@@ -660,54 +660,34 @@ def manual_payload(start,end,estimate_minutes,uid='',pc='',now=None):
          'endFrom':end_from,'minutes':round((en-st).total_seconds()/60.0),
          'by':str(uid or ''),'pc':str(pc or ''),'at':datetime.now().isoformat(timespec='seconds')}
 
-def _work_mark(w):
- """始まった作業の「この時刻より後に入れた停止は、この作業より後のもの」の境（§9.638）。始まりと、その作業の行を予定へ
- 入れた時刻の遅いほう——後から実績をさかのぼって入れた作業（停止を先に入れ、作業の行が後から入った）の前の停止は
- 今までどおり終わった停止に数える（§9.514・網 test_sctimes）。始まりが分からなければ None。"""
- st=entry_start_at(w)
- if st is None:return None
- try:made=_parse_dt(w.get('createdAt')) if w.get('createdAt') else None
- except Exception as _e:
-  quiet('作業の登録日時を読めない（始まりだけで比べる）',_e);made=None
- return max(st,made) if made is not None else st
-
-def _added_after(e,mark):
- """この行が`mark`より後に予定へ入れられたか（§9.638）。どちらかが分からなければ False（今までどおり）。"""
- if mark is None or not e.get('createdAt'):return False
- try:return _parse_dt(e['createdAt'])>mark
- except Exception as _e:
-  quiet('登録日時を読めない（入れた時刻が分からないとして扱う）',_e);return False
-
 def _settle_passed_stops(entries,now,minutes_of):
  """時間的に終わったはずの設備停止を完了にする（§9.514・利用者の選択「後ろの作業が始まったら」）。
 
- ・**後ろの作業が始まった（着手・完了）**なら、その前の設備停止は終わっている
+ ・**すぐ後ろの作業ロットが始まった（着手・完了）**なら、その設備停止は終わっている（§9.643）
  ・開始を固定した停止は、固定した開始＋見積が過ぎたら終わっている
- 並びの後ろから見ていく（「後ろに始まった作業があるか」を1回で数える）。
+ 並びの後ろから見ていく（「すぐ後ろの作業ロット」を1回で数える）。
 
- §9.638: **その作業が始まった後に入れた停止は「終わっている」と読まない**。作業中の行は予定の上へ並ぶ（§9.611）ので、
- 画面では予定の先頭の前へ入れた停止が、表示順ではまだ後ろにある作業中の行の前になる——前はそれだけで完了にしており、
- 入れた停止がすぐ完了の側へ移った（利用者の報告「位置が狙い通りに入らずズレる」・網 test_scinsertpos S2）。
- 比べるのは停止の登録日時と、後ろの始まった作業の境（`_work_mark()`＝始まりと作業の行を入れた時刻の遅いほう）。
- 分からなければ今までどおり。"""
- started_after=False
- last_mark=None
- unknown=False
+ §9.643: 見るのは**すぐ後ろの作業ロット1本だけ**（あいだの設備停止・取消は飛ばす）。前は「後ろのどれかの作業が
+ 始まっていれば」で数えていたので、並びと違う順に流すと（次の1本は現場が選ぶ・§9.339）、**まだ予定のロットの前に
+ 組んだ停止まで**完了になって完了の側へ移った（利用者の報告「組んだ位置に配置されず上の方に追いやられる」）。
+ 「あいだの停止」の数え方は時刻を入れる側（`_strict_between()`・§9.605）と同じになる。
+ §9.638 の登録日時での見分け（`_added_after()`）は外した——予定の先頭の前へ入れた停止のすぐ後ろは予定のロットなので、
+ この数え方なら完了にならない。登録日時で見分けると、実績が後から届くロット（完了突合）の前へ入れた停止が
+ いつまでも予定に残った。
+ 終わった停止には、すぐ後ろのロットの始まり（`passedAt`・分かるときだけ）を控える——時刻の登録の手がかり
+ （`_times_prompts()`）と、画面の完了の側の席が読む。"""
+ next_work=None
  for e in reversed(entries):
   if e.get('parentId') is not None:continue
   if e['kind']=='作業':
-   if not e.get('unplanned') and e['state'] in ('着手','完了'):
-    started_after=True
-    # 停止が「後ろの始まった作業より後に入れた」と言えるのは、後ろの始まった作業の**どれよりも**後に入れたとき。
-    # 1つでも境が分からない作業があれば、今までどおり終わった停止に数える（`unknown`）。
-    mk=_work_mark(e)
-    if mk is None:unknown=True
-    elif last_mark is None or mk>last_mark:last_mark=mk
+   if not e.get('unplanned') and e['state']!='取消':next_work=e
    continue
   if e['kind']!='設備停止' or e['state'] in PLAN_TERMINAL_STATES or e['state']=='着手':continue   # 始まった停止は §9.611 が終える
-  if started_after and (unknown or not _added_after(e,last_mark)):
+  if next_work is not None and next_work['state'] in ('着手','完了'):
    e['state']='完了';e['autoDone']=True
-   e['doneReason']='後ろの作業が始まっているので、この設備停止は終わっています。'
+   e['doneReason']=f'すぐ後ろのロット {next_work.get("lotNo") or ""} が始まっているので、この設備停止は終わっています。'
+   at=entry_start_at(next_work)
+   if at is not None:e['passedAt']=at.isoformat(timespec='minutes')
    continue
   fixed=None
   if e.get('fixedStart'):
@@ -740,10 +720,6 @@ def _settle_stop_times(entries,minutes_of):
  for e in done:
   start=entry_start_at(e)
   prev,stops,prev_end=_strict_between(planned,e)
-  # §9.638: **このロットが始まった後に入れた停止は、あいだの停止に数えない**（これから行う停止）。数えると、予定の
-  # 先頭の前へ入れた停止が表示順では完了したロットより前なので、すぐ完了にされ、書込役の見回り（`actual_keep.persist()`）が
-  # その時刻を共有へ書いて確定させていた（利用者の報告「一回入った位置が共有で書き戻しされる」）。
-  stops=[x for x in stops if not _added_after(x,_work_mark(e))]
   if not stops:continue
   if prev is not None and (prev['state']!='完了' or entry_end_at(prev) is None):continue
   if prev_end is None or prev_end>start:
@@ -831,8 +807,8 @@ def _times_prompts(entries,minutes_of):
  """時刻の登録を促す行と、入力の手がかり（§9.514）。**手がかりの答えはここ1箇所**。
 
  ・`timesNeeded` … 人が確かめる前に終わったとみなした行で、時刻が1つも無い
- ・`timesHint`   … 開始の候補と出どころ（前の行の終わり／完了突合の完了日時−見積／固定した開始）
-                    ・見積の分・終了の候補（完了突合の完了日時）。候補が無ければ空（画面は「今−見積」）"""
+ ・`timesHint`   … 開始の候補と出どころ（完了突合の完了日時−見積／すぐ後ろのロットの開始−見積／前の行の終わり／固定した開始）
+                    ・見積の分・終了の候補（完了突合の完了日時／すぐ後ろのロットの開始）。候補が無ければ空（画面は「今−見積」）"""
  prev_end=None
  for e in entries:
   if e.get('parentId') is not None:continue
@@ -847,6 +823,12 @@ def _times_prompts(entries,minutes_of):
     hint['end']=fin.isoformat(timespec='minutes')
     hint['start']=(fin-timedelta(minutes=mins)).isoformat(timespec='minutes')
     hint['startFrom']='完了突合の完了日時から見積を引いた時刻'
+   elif e.get('passedAt'):
+    # すぐ後ろのロットの始まりで終わった停止（§9.643）: 終わり＝そのロットの始まり・始まり＝見積ぶん前
+    end=_parse_dt(e['passedAt'])
+    hint['end']=end.isoformat(timespec='minutes')
+    hint['start']=(end-timedelta(minutes=mins)).isoformat(timespec='minutes')
+    hint['startFrom']='すぐ後ろのロットの開始から見積を引いた時刻'
    elif prev_end is not None:
     hint['start']=prev_end.isoformat(timespec='minutes');hint['startFrom']='前の行の終わり'
    elif e.get('fixedStart'):

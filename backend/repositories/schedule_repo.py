@@ -340,8 +340,10 @@ def plan_add(c_share,equipment,kind,uid,pc='',position='end',lot_no='',inspectio
   # 既に確定した並びのため動かさない、plan_reorderと同じ不変条件)。
   cur.execute('SELECT Max([表示順]) FROM [作業予定] WHERE [設備名]=? AND ([有効] IS NULL OR [有効]<>0) AND ([状態] IS NOT NULL AND [状態]<>?)',[equipment,PLAN_REORDERABLE_STATE])
   fixed_max=int(cur.fetchone()[0] or 0)
-  cur.execute('UPDATE [作業予定] SET [表示順]=[表示順]+1 WHERE [設備名]=? AND ([有効] IS NULL OR [有効]<>0) AND ([状態] IS NULL OR [状態]=?)',[equipment,PLAN_REORDERABLE_STATE])
+  # §9.643: ずらすのは**入れる番号から後ろの行だけ**。前は予定の行を全部 +1 しており、済んだ行より前にある予定の行
+  # （並びの途中のロットが先に済んだとき）が済んだ行と同じ番号になり、前後が入れ替わった（網 test_scwriteback W11）。
   order=fixed_max+1
+  cur.execute('UPDATE [作業予定] SET [表示順]=[表示順]+1 WHERE [設備名]=? AND ([有効] IS NULL OR [有効]<>0) AND [表示順]>=?',[equipment,order])
  elif position.startswith('before:'):
   # §9.179: 「カーソルがあっている位置へ入れる」。画面で追加してから
   # 並べ替えAPIを叩く形にすると、追加と並べ替えの2往復のあいだに別のPCの
@@ -354,8 +356,10 @@ def plan_add(c_share,equipment,kind,uid,pc='',position='end',lot_no='',inspectio
   ref=position.split(':',1)[1].strip()
   order=_insert_order_before(cur,equipment,ref) if ref else None
   if order is not None:
-   cur.execute('UPDATE [作業予定] SET [表示順]=[表示順]+1 WHERE [設備名]=? AND ([有効] IS NULL OR [有効]<>0) AND '
-               +_MOVABLE_STATE_SQL+' AND [表示順]>=?',[equipment,PLAN_REORDERABLE_STATE,order])
+   # §9.643: 後ろの行は**状態を問わず**ずらす（済んだ行も一緒に後ろへ・組んだ前後を保つ）。前は予定の行だけをずらし、
+   # 並びの途中で先に済んだ行と同じ番号になって、サーバーの並びで済んだ行が予定の行の前へ割り込んだ（網 W10）。
+   cur.execute('UPDATE [作業予定] SET [表示順]=[表示順]+1 WHERE [設備名]=? AND ([有効] IS NULL OR [有効]<>0) AND [表示順]>=?',
+               [equipment,order])
   if order is None:order=_next_plan_order(c_share,equipment)
  else:
   order=_next_plan_order(c_share,equipment)

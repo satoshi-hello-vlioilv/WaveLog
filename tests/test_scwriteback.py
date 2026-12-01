@@ -12,6 +12,8 @@
  W3. 状態欄が空の予定の行（前の版の行）を狙うと、その前に入るか（前は一番下）
  W4. 狙った行が書く前に始まっていたら、その次の予定の前に入るか（前は一番下）
  W5. 狙った行が書く前に完了していても同じ（次の予定の前）。次の予定が無ければ一番下
+ W10. 済んだ行が並びの途中にあるとき「この行の前へ」入れても、表示順が重ならない（§9.643。前は済んだ行と同じ番号になった）
+ W11. 同じとき「先頭へ」入れても、表示順が重ならない・ほかの行の前後が変わらない（§9.643）
  W9. 共有は読めるのに、手元の写しを置き換えられない（Windows で読んでいる最中・WinError 5）とき、
      書込は通り（共有へ届く）、読みも新しい中身を返すか（§9.639。前は「保存できませんでした」が続いた）
 
@@ -194,34 +196,68 @@ try:
     rec('W5 狙った行の後ろに予定が無ければ一番下', s5[-1] == 'w5', s5)
     c.close()
 
-    # ---- W6: 後ろの作業が始まった後に入れた設備停止は、すぐ完了にしない（§9.638） ----
+    # ---- W10・W11: 済んだ行が並びの途中にあるときに入れても、表示順が重ならない・前後が崩れない（§9.643） ----
+    # 次の1本は現場が選ぶ（§9.339）ので、並びの途中のロットが先に済む。前は「この行の前へ」で予定の行だけを +1 しており、
+    # 済んだ行と同じ番号になって（同じ番号は ID 順）サーバーの並びで済んだ行が予定の行の前へ割り込んだ。
+    c = connect(tmp / 'dup.sqlite3', False)
+    sr.ensure_plan_table(c)
+    sr.ensure_plan_table(c)
+    did = {n: add(c, n) for n in 'ABCD'}
+    c.execute("UPDATE [作業予定] SET [状態]='完了' WHERE [予定ID]=?", [did['C']])   # 3本目が先に済んだ
+    c.commit()
+
+    def dup_state():
+        rows = sr.plan_rows(c, EQ)
+        nums = [r[2] for r in rows]
+        return [r[7] for r in rows], len(nums) - len(set(nums))
+    add(c, 'x', position=f"before:{did['A']}")
+    s10, d10 = dup_state()
+    rec('W10 「この行の前へ」: 表示順の重なり 0・組んだ前後（x A B C D）のまま', d10 == 0 and s10 == list('xABCD'), (s10, d10))
+    add(c, 'y', position='start')
+    s11, d11 = dup_state()
+    rec('W11 「先頭へ」: 表示順の重なり 0・ほかの行の前後は変わらない', d11 == 0 and [n for n in s11 if n != 'y'] == list('xABCD'),
+        (s11, d11))
+    c.close()
+
+    # ---- W6: 予定の先頭の前へ入れた設備停止は、表示順の後ろで作業が始まっていても完了にしない（§9.638・§9.643） ----
+    # 見分けるのは登録日時ではなく並び: 終わったと読むのは**すぐ後ろの作業ロットが始まった**停止だけ（§9.643）。
     from datetime import datetime, timedelta
     from backend import schedule_calc as sc
     now = datetime.now()
     started = (now - timedelta(hours=1)).isoformat(timespec='seconds')
 
-    def ents(created):
-        return [{'id': 1, 'kind': '設備停止', 'state': '予定', 'createdAt': created},
-                {'id': 2, 'kind': '作業', 'state': '着手', 'actual': {'startAt': started}}]
+    def ents(stop_made, lot_made=None):
+        """表示順: 停止S・予定のロットP・作業中のロットR（画面では R が上・S は予定の先頭の前）＋ R のすぐ前の停止T。"""
+        return [{'id': 1, 'kind': '設備停止', 'state': '予定', 'createdAt': stop_made},
+                {'id': 2, 'kind': '作業', 'state': '予定', 'lotNo': 'P'},
+                {'id': 3, 'kind': '設備停止', 'state': '予定', 'createdAt': stop_made},
+                {'id': 4, 'kind': '作業', 'state': '着手', 'lotNo': 'R', 'createdAt': lot_made or '',
+                 'actual': {'startAt': started}}]
     late = ents(now.isoformat(timespec='seconds'))
     sc._settle_passed_stops(late, now, lambda e: 30)
     early = ents((now - timedelta(hours=2)).isoformat(timespec='seconds'))
     sc._settle_passed_stops(early, now, lambda e: 30)
-    # W8: 後から実績を入れた（停止を先に入れ、作業の行が後から入って開始をさかのぼって登録した）停止は今までどおり完了
-    retro = [{'id': 1, 'kind': '設備停止', 'state': '予定', 'createdAt': (now - timedelta(minutes=5)).isoformat(timespec='seconds')},
-             {'id': 2, 'kind': '作業', 'state': '着手', 'createdAt': now.isoformat(timespec='seconds'),
-              'actual': {'startAt': started}}]
+    rec('W6 予定のロットの前の停止は、後ろで別のロットが始まっていても予定のまま（入れた時刻によらない）',
+        late[0]['state'] == '予定' and early[0]['state'] == '予定', [late[0]['state'], early[0]['state']])
+    # W8: すぐ後ろのロットが始まった停止は完了（時刻の登録を促す・§9.514）。実績が後から届いた（停止を入れた時刻より前に
+    # 始まっていた）ロットでも、作業の行が後から入って開始をさかのぼって登録したときでも同じ。
+    retro = ents((now - timedelta(minutes=5)).isoformat(timespec='seconds'), now.isoformat(timespec='seconds'))
     sc._settle_passed_stops(retro, now, lambda e: 30)
-    rec('W8 停止の後に作業の行が入り、開始をさかのぼって登録したときは、その停止は完了（時刻の登録を促す・§9.514）',
-        retro[0]['state'] == '完了', retro[0]['state'])
-    rec('W6 後ろの作業が始まった後に入れた停止は予定のまま・始まる前からあった停止は完了',
-        late[0]['state'] == '予定' and early[0]['state'] == '完了', [late[0]['state'], early[0]['state']])
-    # W7: 完了したロットの上の停止へ時刻を入れる決まり（§9.605）も、完了したロットが始まった後に入れた停止には当てない
+    rec('W8 すぐ後ろのロットが始まった停止は完了（入れた時刻が開始より後でも・作業の行が後から入っても）',
+        late[2]['state'] == '完了' and early[2]['state'] == '完了' and retro[2]['state'] == '完了',
+        [late[2]['state'], early[2]['state'], retro[2]['state']])
+    rec('W8 終わった停止は、すぐ後ろのロットの始まりを控える（時刻の候補と完了の側の席）',
+        late[2].get('passedAt') == started[:16], late[2].get('passedAt'))
+    # W7: 完了したロットの上の停止へ時刻を入れる決まり（§9.605）も並びだけで決まる——予定のロットの前の停止には入れず、
+    # 完了したロットのすぐ前の停止には（入れた時刻が開始より後でも）入れる。
     done_ents = [{'id': 1, 'kind': '設備停止', 'state': '予定', 'createdAt': now.isoformat(timespec='seconds'), 'order': 1},
-                 {'id': 2, 'kind': '作業', 'state': '完了', 'lotNo': 'L1', 'order': 2,
+                 {'id': 2, 'kind': '作業', 'state': '予定', 'lotNo': 'P', 'order': 2},
+                 {'id': 3, 'kind': '設備停止', 'state': '予定', 'createdAt': now.isoformat(timespec='seconds'), 'order': 3},
+                 {'id': 4, 'kind': '作業', 'state': '完了', 'lotNo': 'L1', 'order': 4,
                   'actual': {'startAt': started, 'endAt': (now - timedelta(minutes=30)).isoformat(timespec='seconds')}}]
+    sc._settle_passed_stops(done_ents, now, lambda e: 30)
     sc._settle_stop_times(done_ents, lambda e: 30)
-    rec('W7 完了したロットが始まった後に入れた停止は、完了で自動の時刻を入れない（共有へ書き戻さない）',
+    rec('W7 予定のロットの前の停止は、完了で自動の時刻を入れない（共有へ書き戻さない）',
         done_ents[0]['state'] == '予定' and 'stopTimesToSave' not in done_ents[0],
         {k: done_ents[0].get(k) for k in ('state', 'doneReason')})
 finally:

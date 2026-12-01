@@ -20,6 +20,8 @@
  D6. 始まった設備停止に「終了」を打つと、その時刻で終わる（次が設備停止なら、それが始まる）
  D7. 予定の時間の途中で何も起きていなければ「作業中」のまま（時刻は始まりだけ）
  D8. 測定画面でロットを終えたら、次の設備停止は終えた時刻から始まる（開始判定は書込役が残す・開始の口は数えない）
+ D9. 並びと違う順に流したとき、まだ予定のロットの前に組んだ設備停止が予定のまま残る数（§9.643・あるべき 全部。
+     直す前は 4本目を先に流すと 0/2・3本目を先に始めると 0/1）。終わった停止には時刻の候補（すぐ後ろのロットの開始）
 
 **材料は自分で作る**（一時フォルダの共有DB・設定DB）。サーバーは要らない（1段目・純粋な網）。
 ============================================================
@@ -207,6 +209,40 @@ try:
     ents, _m, _x = sc.plan_states(c8, mc, EQ, NOW, actual_index=idx)
     rec('D8: 残したあとは開始の口（plan_states）も同じ答え（作業中）',
         next(e for e in ents if e['id'] == i8['S'])['state'] == '着手')
+
+    # ---- D9: 並びと違う順に流しても、まだ予定のロットの前に組んだ設備停止は予定のまま（§9.643） ----
+    # 表示順 L1・S1・L2・S2・L3・S3・L4。終わったと読むのは**すぐ後ろのロットが始まった**停止だけ。
+    def nine(name):
+        return plan_db(name, [('L1', '作業', 'L1', 60), ('S1', '設備停止', '', 20), ('L2', '作業', 'L2', 60),
+                              ('S2', '設備停止', '', 20), ('L3', '作業', 'L3', 60), ('S3', '設備停止', '', 20),
+                              ('L4', '作業', 'L4', 60)])
+
+    def states(by, ids):
+        return {k: by[ids[k]]['state'] for k in ('S1', 'S2', 'S3')}
+    c9, i9 = nine('d9a.sqlite3')
+    times(c9, i9['L4'], T0, 60)                      # 4本目だけ先に流した
+    _o9, b9 = expand(c9)
+    rec('D9: 4本目を先に流しても、予定のロットの前の停止 2/2 は予定のまま・4本目の前の停止だけ完了',
+        states(b9, i9) == {'S1': '予定', 'S2': '予定', 'S3': '完了'}, states(b9, i9))
+    h9 = b9[i9['S3']].get('timesHint') or {}
+    rec('D9: 前のロットが予定のままなので時刻は入れず、候補を出す（終わり＝4本目の開始・始まり＝見積ぶん前）',
+        b9[i9['S3']].get('timesNeeded') and h9.get('end') == T0.isoformat(timespec='minutes')
+        and h9.get('start') == (T0 - timedelta(minutes=20)).isoformat(timespec='minutes'), h9)
+    c9b, i9b = nine('d9b.sqlite3')
+    started(c9b, i9b['L3'], NOW - timedelta(minutes=20))   # 3本目を先に始めた
+    _o9b, b9b = expand(c9b)
+    rec('D9: 3本目を先に始めても、1本目・2本目のあいだの停止は予定のまま',
+        states(b9b, i9b) == {'S1': '予定', 'S2': '完了', 'S3': '予定'}, states(b9b, i9b))
+    # 実績が後から届く（停止を入れた時刻より前に始まっていたロット）: すぐ前の停止は完了し、あいだの時刻が入る
+    c9c, i9c = nine('d9c.sqlite3')
+    c9c.execute('UPDATE [作業予定] SET [登録日時]=?', [(NOW - timedelta(minutes=5)).isoformat(sep=' ', timespec='seconds')])
+    c9c.commit()
+    times(c9c, i9c['L1'], T0, 60)
+    times(c9c, i9c['L2'], T0 + timedelta(minutes=90), 60)
+    _o9c, b9c = expand(c9c)
+    rec('D9: 入れた時刻より前に始まっていたロットの前の停止も完了し、あいだの時刻（60〜90分）が入る',
+        b9c[i9c['S1']]['state'] == '完了' and act(b9c[i9c['S1']]).get('endAt') == (T0 + timedelta(minutes=90)).isoformat(timespec='minutes')
+        and b9c[i9c['S2']]['state'] == '予定', (b9c[i9c['S1']]['state'], act(b9c[i9c['S1']]), b9c[i9c['S2']]['state']))
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
     rec('一時の置き場を片付けた', not tmp.exists())

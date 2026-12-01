@@ -3340,7 +3340,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   if(!e||catShown)return '';
   const cat=categoryOf(e),cls=SC_STATE_CHIP[cat.key];
   if(!cls)return '';
-  /* 自動で完了にした行は**なぜ完了か**を添える（仕掛から消えた・後ろの作業が始まった） */
+  /* 自動で完了にした行は**なぜ完了か**を添える（仕掛から消えた・すぐ後ろのロットが始まった） */
   const why=cat.key==='done'&&e.doneReason?`${cat.label}（${e.doneReason}）`:cat.label;
   return `<span class="sc-row-state ${cls}" title="${esc(why)}">${esc(cat.label)}</span>`;
  }
@@ -5767,7 +5767,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   const done=e=>e.state==='完了'||e.state==='取消';
   rows.forEach(r=>{
    r.g=done(r.e)?0:r.e.state==='着手'?1:2;
-   if(r.t===null&&(r.e.timesNeeded||done(r.e)))r.t=(Number.isFinite(edge)?edge:Date.now())-1;
+   /* §9.643: すぐ後ろのロットが始まって終わった設備停止（時刻未登録）は、**そのロットの直前**の席（終わりの候補＝
+      そのロットの始まり・`timesHint.end`）。同じ時刻のときは終わりの早いほうが先なので、ロットの上に並ぶ。
+      完了の側の最後へ寄せると、並びと違う順に流したとき、組んだ相手のロットから離れて後ろへ固まった。 */
+   if(r.t===null&&(r.e.timesNeeded||done(r.e)))r.t=passedTimeOf(r.e)??((Number.isFinite(edge)?edge:Date.now())-1);
    const en=r.g===0&&r.e.actual&&r.e.actual.endAt?new Date(r.e.actual.endAt).getTime():NaN;
    r.u=Number.isFinite(en)?en:r.t;
   });
@@ -5802,6 +5805,12 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     ふだんは何も変わらない。固定した行・済んだ行・作業中の行が時刻で決めた席はそのまま残し、
     その席の間を動かせる予定で配列の順に埋め直す（`commitDragOrder()`と同じ「席はそのまま・中身を
     差し替える」作り）。 */
+ /* 時刻未登録の済んだ行が借りる席の時刻（§9.643）: サーバーの終わりの候補（`timesHint.end`）。無ければ null。 */
+ function passedTimeOf(e){
+  const iso=e&&e.timesNeeded&&e.timesHint&&e.timesHint.end;
+  const t=iso?new Date(iso).getTime():NaN;
+  return Number.isFinite(t)?t:null;
+ }
  function planOrdered(e){return !!e&&e.reorderable&&!e.fixedStart&&e.state==='予定'&&e.parentId==null}
  function keepPlanOrder(sorted){
   const slots=[];
@@ -10724,7 +10733,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     <span class="sc-undecided-who" title="${esc(names.join('・'))}">${esc(shown)}</span>
     ${timesEditable()?'<button type="button" class="sc-undecided-fix" id="scTimesInOrder">順に入れる</button>':''}
    </div>
-   <small>仕掛から消えたロットと、後ろの作業が始まった設備停止は完了にしています。時刻を入れると記録（段「履歴」）に残ります。${
+   <small>仕掛から消えたロットと、すぐ後ろのロットが始まった設備停止は完了にしています。時刻を入れると記録（段「履歴」）に残ります。${
     timesEditable()?'各行の操作の列の「時刻入力」からも入れられます。開始だけ入れれば、終わりは見積で決まります。':timesBlockReason()}</small>`;
   const b=$('#scTimesInOrder');
   if(b)b.onclick=()=>openTimesInOrder();
