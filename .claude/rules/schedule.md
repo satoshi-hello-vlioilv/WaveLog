@@ -1,4 +1,4 @@
-# 作業スケジュール（138件）
+# 作業スケジュール（140件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -15,7 +15,9 @@
 | 共有を取り直せない・版を確かめられないときは書かない（`with_write()`が503）。古い写しで共有を上書きしない | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md) |
 | 取り直した写しで手元の写しを置き換えられない（読んでいる最中）だけなら断らない。中身を写し込む（`_settle_cache()`の1箇所） | `test_scwriteback.py` | [§9.639](../../docs/decisions/9.639.md) |
 | 「この行の前」の[表示順]は`_insert_order_before()`の1箇所（空の状態も予定・狙いが始まったら次の予定の前） | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md) |
-| 後ろの作業が始まった後に入れた停止は「終わった」と数えない（`_added_after()`・§9.514と§9.605の両方） | `test_scwriteback.py`・`test_scinsertpos.js` | [§9.638](../../docs/decisions/9.638.md) |
+| 設備停止が終わったと読むのは**すぐ後ろの作業ロットが始まった**ときだけ（`_settle_passed_stops()`・登録日時で見分けない） | `test_doneflow.py`・`test_scwriteback.py` | [§9.643](../../docs/decisions/9.643.md) |
+| 時刻未登録の済んだ設備停止は終わりの候補（`timesHint.end`）の席＝相手のロットのすぐ上（`passedTimeOf()`） | `test_stopkeepui.js` | [§9.643](../../docs/decisions/9.643.md) |
+| 位置を指定して入れるときは後ろの行を状態を問わずずらす（`plan_add()`・`表示順`を重ねない。同じ番号はID順で前後が崩れる） | `test_scwriteback.py` | [§9.643](../../docs/decisions/9.643.md) |
 | 表を描き直す・予定の面を移すときはスクロールを`scrollMark()`／`scrollBack()`で控えて戻す（目印は見えている最初の行） | `test_scscrollkeep.js` | [§9.640](../../docs/decisions/9.640.md) |
 | 落とす先の相手は`insertTargetEntry()`（固定した行も含む）。さかのぼり「なし」は済んだ行を1件も出さない | `test_scinsertpos.js` | [§9.638](../../docs/decisions/9.638.md) |
 | 予定へロットを入れる道は`_plan_add_op()`の1本。設計設備の確かめは`lot_equipment`の1箇所（仕掛の行が先） | `test_lotequip.js` | [§9.637](../../docs/decisions/9.637.md) |
