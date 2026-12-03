@@ -14,7 +14,7 @@
    通る）。ブラウザを起動しないので速い。
    ============================================================
 """
-import ast,pathlib,re,sys
+import ast,json,pathlib,re,sys
 
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 SRC=(ROOT/'backend/changelog_data.py').read_text(encoding='utf-8')
@@ -27,7 +27,7 @@ def _const(name):
     return None
 
 APP_VERSION=_const('APP_VERSION')
-CHANGELOG=_const('CHANGELOG') or []
+CHANGELOG=json.loads((ROOT/'backend/changelog.json').read_text(encoding='utf-8'))  # 本文は1版1行の JSON（§9.644）
 
 R=[]
 def rec(name,ok,detail=''):
@@ -109,9 +109,10 @@ for v in ('2.218.0','2.217.0','2.216.0'):
     e=next((x for x in CHANGELOG if x.get('version')==v),None)
     rec(f'VER{v}（構造の改善）を開発の記録にしている', e is not None and is_dev(e))
 # APIが判定を返していること（画面が自分で判定し直さないための材料）
-CORE=(ROOT/'backend/routes/core.py').read_text(encoding='utf-8')
+# /api/changelog は Rust が答える（§9.644）。判定を返す決まりは Rust の側（wavelog-core の changelog）
+CORE=(ROOT/'desktop/core/src/changelog.rs').read_text(encoding='utf-8')
 rec('/api/changelog が dev と件数を返す',
-    'dev=is_dev(e)' in CORE and 'devCount=' in CORE)
+    'is_dev(' in CORE and 'devCount' in CORE)
 rec('画面のJSに判定を書き写していない',
     'is_dev' not in LV and 'e.dev' in LV)
 

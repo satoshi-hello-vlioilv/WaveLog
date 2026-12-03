@@ -3,18 +3,17 @@
 
 app.pyから移設。ロジックは変更していない(移動のみ)。
 """
-from flask import Blueprint, render_template, request, jsonify, Response
+from flask import Blueprint, request, jsonify, Response
 import subprocess, time
 
 from ..config import APP_ID, PORT
-from .. import app_icon, app_update, boot_status, desktop_shell, desktop_shortcut, terminal_store
+from .. import app_icon, app_update, desktop_shell, desktop_shortcut
 # 更新者IDは名乗るだけ・答えるのは1箇所（§9.276 ③）。**読み込み時に入れる**
 # ——関数の中の import を増やさない（§9.349）。輪は作らない（access_mode は
 # routes を知らない）。
 from ..access_mode import current_login_id, current_permission_flags
 from ..repositories.master_repo import ROLE_DEFAULT, role_can
-from ..changelog_data import APP_VERSION, CHANGELOG, is_dev
-from .. import bundle
+from ..changelog_data import APP_VERSION
 from ..paths import APP_ROOT as BASE
 from ..logging_setup import app_logger
 from ..quiet import quiet
@@ -23,40 +22,8 @@ from .common import api_guard
 
 bp=Blueprint('core',__name__)
 
-# **CSS の連結順・JS の読み込み順は `templates/bundle.list` の1箇所**（§9.644）。Rust も同じ物を読む。
-# 並びを変えるのはそのファイルだけ（ここへ書き戻さない）。連結して配るのは Rust（`/css/boot.css`・`/css/app.css`）で、
-# 起動用（BOOT）は描画をブロックして先に読ませ、残り（BODY）はブロックしない形で後から読む（§9.86）。
-_BUNDLE=bundle.load()
-BOOT_CSS_FILES=_BUNDLE['boot_css']
-BODY_CSS_FILES=_BUNDLE['body_css']
-CSS_FILES=BOOT_CSS_FILES+BODY_CSS_FILES
-# アプリのJSの**読み込み順**（§9.324 R3）。起動ローダー（templates/index.html）はこの並びをそのまま順に挿す（`async=false`）。
-# 唯一の一覧は `templates/bundle.list` の `[js]`（§9.644）。`tests/test_loadorder.py` が順の約束を固定する。
-JS_FILES=_BUNDLE['js']
-def _css_dir(): return BASE/'static'/'css'
-
-def _newest_mtime(paths,what):
- """更新時刻の最大値。**ここで例外を出さない**。
-
- アプリ本体が共有フォルダー上に置かれている場合、stat()はネットワーク越しの
- 問い合わせになり、共有が一瞬応答しないだけで失敗し得る(WinError 59 等。
- §9.75と同じ事故が、DBではなく静的ファイルの側で起きる)。この値は
- ブラウザのキャッシュを捨てさせるためだけのものなので、取れなかった
- ファイルは黙って飛ばし、**画面は必ず出す**。全部失敗したときだけ
- バージョン番号で代用する(更新時に必ず変わるので実用上困らない)。"""
- newest=0;failed=[]
- for p in paths:
-  try:
-   v=p.stat().st_mtime_ns
-   if v>newest:newest=v
-  except OSError as e:
-   failed.append(f'{p.name}({e})')
- if failed:
-  app_logger().warning('%sの更新時刻を取得できませんでした(%d件): %s',
-                       what,len(failed),' / '.join(failed[:5]))
- return str(newest) if newest else APP_VERSION
-
-# 連結した CSS（/css/boot.css・/css/app.css）は Rust が答える（wavelog-core の bundle・§9.644）。
+# 画面の本体（`/`）・連結した CSS（`/css/*.css`）・更新履歴（`/api/changelog`）は Rust が答える（wavelog-core・§9.644）。
+# CSS の連結順と JS の読み込み順は `templates/bundle.list` の1箇所（`backend/bundle.py` が読む）。
 
 def _git_version():
  # 参考情報(ツールチップ用)。git非対応の配布環境では取得できないため
@@ -71,33 +38,6 @@ def _git_version():
   return {'commit':'','commit_at':'','dirty':False}
 GIT_VERSION=_git_version()
 
-@bp.get('/')
-def home():
- # **最初の1リクエストで落とさない。** ここは起動直後に必ず通る経路で、
- # 例外を出すと画面が一切出ない(実際に別端末から「起動時にInternal Server
- # Error」とだけ報告が上がった)。更新時刻はキャッシュ破棄のための値なので、
- # 取得できないファイルがあっても飛ばして進む(_newest_mtime)。
- try:js=list((BASE/'static'/'js').rglob('*.js'))   # 領域フォルダ（§9.334）
- except OSError as e:
-  app_logger().warning('静的JSの一覧を取得できませんでした: %s',e);js=[]
- token=_newest_mtime(js+[_css_dir()/n for n in CSS_FILES],'静的ファイル')
- # バージョンは起動オーバーレイが最初の描画で出すため、APIを待たずに埋め込む
- # (画面本体のバッジは従来どおり /api/build を読んで差し替える)。
- return render_template('index.html', build='current', asset_token=token, app_version=APP_VERSION,
-                        js_files=JS_FILES, terminal=_terminal_settings(),
-                        boot_phases=boot_status.PHASES,
-                        boot_keys=' '.join(k for k, _ in boot_status.BROWSER_STEPS))
-
-
-def _terminal_settings():
- """端末の控えの設定（§9.545）。画面のHTMLへ埋めて渡す——画面のJSが読む前に当てるため
- （取りに行くと、その往復のあいだに画面が古い設定で組み上がる）。
- **読めなくても画面は出す**（控えが無いだけで、ブラウザの保存領域はいつもどおり使える）。"""
- try:
-  return terminal_store.settings(0)
- except Exception as e:
-  app_logger().warning('端末の控えを読めませんでした（画面は控えなしで開きます）: %s',e)
-  return None
 # ========================================================================
 # 「更新は届いたが、まだ再起動していない」の検出(§9.200)
 # ------------------------------------------------------------------------
@@ -295,11 +235,4 @@ def app_update_delete():
   app_logger().info('アプリの版 %s を置き場から消しました（%s）',out['version'],current_login_id() or '名乗りなし')
  return jsonify(**out),(200 if out.get('ok') else 400)
 
-@bp.get('/api/changelog')
-def changelog():
- # 「開発の記録か」は changelog_data.is_dev() の1箇所が答える(§9.336)。
- # **画面へ判定を写さない**——写すと、宣言を足したのに画面だけ古い規則で
- # 分け続ける状態が作れる。
- rows=[dict(e, dev=is_dev(e)) for e in CHANGELOG]
- return jsonify(version=APP_VERSION, entries=rows,
-                devCount=sum(1 for e in rows if e['dev']))
+# 更新履歴（/api/changelog）は Rust が答える（wavelog-core の changelog・§9.644）。本文は backend/changelog.json

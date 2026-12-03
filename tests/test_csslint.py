@@ -203,7 +203,7 @@ html=(ROOT/'templates/index.html').read_text(encoding='utf-8')
 # テストが13件落ちた)。テンプレートが個別ファイルを直接読んでいないこと。
 # **2本だけ**: 起動用(描画をブロック)と本体(ブロックしない)。§9.86
 rec('CSSはまとめて2本で読み込む(起動用と本体)',
-    "'/css/boot.css'" in html and "'/css/app.css'" in html
+    'href="/css/boot.css?t=' in html and 'href="/css/app.css?t=' in html
     and "filename='css/" not in html)
 # 起動用は「最初の描画で起動オーバーレイを出す」ための最小限。ここへ画面の
 # CSSを足すと、また白い画面が戻る(小さいほど白が短い)。

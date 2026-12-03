@@ -103,9 +103,13 @@ def main():
             am.revocation_now = orig
     finally:
         am._mode = mode0
-    html = c.get('/').get_data(as_text=True)
-    rec('8 画面の HTML に控えの設定を埋めて渡している', 'window.__wlTerminal={' in html and '"k5"' in html)
-    from backend.routes.core import JS_FILES
+    # 画面の HTML（/）は Rust が描き、控えの設定は SQLite を読むだけ（§9.644）。読む側（index.rs）と書く側（ここ）が
+    # 同じ表と列の名前を使っていること（読み取りの中身は wavelog-core の index の試験が見る）
+    rs = (ROOT / 'desktop' / 'core' / 'src' / 'index.rs').read_text(encoding='utf-8')
+    rec('8 画面へ埋める控えの設定を Rust も同じ表・列から読む',
+        all(x in rs for x in (f'[{t.SETTINGS}]', f'[{t.META}]', "settings_rev", '[名前]', '[値]', '[通し番号]', t.FILE_NAME)))
+    from backend.bundle import load as _load_bundle
+    JS_FILES = _load_bundle()['js']
     rec('8 控えを当てる JS は画面のJSのいちばん先', JS_FILES[0] == 'core/terminal-sync.js', JS_FILES[0])
     st = c.get('/api/terminal/status').get_json()
     rec('控えの様子を返す（使った画面の印つき）', st.get('ok') and any(o['origin'] == 'http://x' for o in st['origins']))

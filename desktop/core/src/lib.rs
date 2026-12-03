@@ -11,7 +11,9 @@
 //! 移し終えたルートは表へ1行足し、Python の側を消す（同じ役目を2つ持たない）。
 
 pub mod bundle;
+pub mod changelog;
 pub mod env;
+pub mod index;
 pub mod routes;
 pub mod shadow;
 pub mod statics;

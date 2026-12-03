@@ -27,9 +27,7 @@ URLごと変わる。だから「古いものを掴んだまま」にはなら�
 ============================================================
 """
 import pathlib
-import re
 import sys
-import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -55,11 +53,9 @@ def cc(path):
 
 
 def main():
-    # 画面から実際に使われている ?t= を取り出す(埋め込みの形ごと確かめる)
-    html = client.get('/').get_data(as_text=True)
-    m = re.search(r"TOKEN='\?t=(\d+)'", html)
-    token = m.group(1) if m else ''
-    rec('画面が資材の版(?t=)を埋め込んでいる', bool(token), token)
+    # 画面（/）は Rust が描く（§9.644）。版の埋め込み・資材を触ると版が変わる決まりは wavelog-core の index の試験が見る。
+    # ここは Python が配る物（/static・API）の見出しだけ見るので、版は見本の値を使う
+    token = '1700000000000000000'
 
     # ---- 1. 版付きの資材は長期キャッシュ ----
     st, v = cc(f'/static/js/core/base.js?t={token}')
@@ -67,8 +63,7 @@ def main():
     # 連結 CSS（/css/*.css）は Rust が答える（§9.644）。長期キャッシュの決まりは wavelog-core の bundle の試験が見る
 
     # ---- 2. 画面とAPIは毎回取り直させる ----
-    st, v = cc('/')
-    rec('画面(HTML)は毎回取り直させる', 'no-store' in v, v)
+    # 画面(HTML)・更新履歴など Rust が答える物の「毎回取り直させる」は wavelog-core の routes の試験が見る（§9.644）
     st, v = cc('/api/build')
     rec('APIの応答は毎回取り直させる（古い在庫を見せない）', 'no-store' in v, v)
     st, v = cc(f'/api/build?t={token}')
@@ -79,20 +74,7 @@ def main():
     rec('版の無いJSは長期キャッシュしない（どの版か分からないため）',
         'no-store' in v, v)
 
-    # ---- 4. 資材を触ると版が変わる ----
-    target = ROOT / 'static' / 'js' / 'core' / 'base.js'
-    before = target.stat().st_mtime
-    try:
-        now = time.time() + 2
-        import os
-        os.utime(target, (now, now))
-        html2 = client.get('/').get_data(as_text=True)
-        m2 = re.search(r"TOKEN='\?t=(\d+)'", html2)
-        rec('資材を1つ触ると版が変わる（更新が確実に届く）',
-            bool(m2) and m2.group(1) != token, f'{token} → {m2.group(1) if m2 else "?"}')
-    finally:
-        import os
-        os.utime(target, (before, before))
+    # ---- 4. 資材を触ると版が変わる ---- は Rust（wavelog-core の index::asset_token の試験）が見る（§9.644）
 
     print(f'\n== {sum(R)}/{len(R)} PASS ==')
     sys.exit(0 if all(R) else 1)

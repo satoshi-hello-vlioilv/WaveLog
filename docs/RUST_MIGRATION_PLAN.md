@@ -1,6 +1,6 @@
 # 業務の Python を Rust へ移す——計画
 
-**状態（2026-12-03）: P0・P1a〜P1c 済み、P1d は1つ目（連結 CSS・[§9.644](decisions/9.644.md)）まで。Rust が答えるルートは 272 本中 2 本。** 範囲は **Python をすべて無くす（網と道具も含む・§9.644）**。決めたことと経緯は [§9.632](decisions/9.632.md)・[§9.644](decisions/9.644.md)。前の住み分けは [§9.563](decisions/9.563.md)。
+**状態（2026-12-03）: P0・P1（a〜d）済み。Rust が答えるルートは 274 本中 4 本（`/`・`/api/changelog`・連結 CSS 2本）。次は P2。** 範囲は **Python をすべて無くす（網と道具も含む・§9.644）**。決めたことと経緯は [§9.632](decisions/9.632.md)・[§9.644](decisions/9.644.md)・[§9.645](decisions/9.645.md)。前の住み分けは [§9.563](decisions/9.563.md)。
 窓（`desktop/`）の作りは [`DESKTOP_MIGRATION_DESIGN.md`](DESKTOP_MIGRATION_DESIGN.md)。
 
 ## 1. 目的と範囲
@@ -76,8 +76,8 @@ P0 で `wavelog-serve`（`desktop/core/src/bin/serve.rs`）を入れた。表に
 | 段 | 移すもの | 終わった印 | いま |
 |---|---|---|---|
 | **P0 土台** | ワークスペース分離・ルートの表・影の比較・HTTP の入口・書き手の対応表・物差し | 数を出す仕組みが動く | **済み**（§9.633） |
-| **P1 純粋な関数** | P1a〜c: 字の正規化・真偽・日時・並べ替え・`filter_sql`・`rule_cells`・`safe_regex`・式の評価器（43関数・試験表 2,892件）。**P1d**: 資材の並び＋連結 CSS／`index.html`（minijinja）／更新履歴の字と版の読み方 | 試験表で Python と答えが一致・移した関数の Python を消す | P1a〜c 済み。P1d は**連結 CSS だけ済み**（§9.644）。残り: `/`・`/api/changelog` |
-| **P2 読むだけのルート** | 仕掛・品質の一覧（写しを読むだけ）・ダッシュボードの計算・ログの閲覧 | 影の不一致が 0件・Python の側を消す | 未着手 |
+| **P1 純粋な関数** | P1a〜c: 字の正規化・真偽・日時・並べ替え・`filter_sql`・`rule_cells`・`safe_regex`・式の評価器（43関数・試験表 2,892件）。**P1d**: 資材の並び＋連結 CSS／`index.html`（minijinja）／更新履歴の字と版の読み方 | 試験表で Python と答えが一致・移した関数の Python を消す | **済み**（P1d: 連結 CSS＝§9.644・`/`と更新履歴＝§9.645）。Python 側の純粋な関数（`flags.py` など）は呼び手がいるので P2〜P5 で消す |
+| **P2 読むだけのルート** | 仕掛・品質の一覧（写しを読むだけ）・ダッシュボードの計算・ログの閲覧 | 影の不一致が 0件・Python の側を消す | 未着手。**読むだけでも置き場の答え（`paths`・`db_access` の `cfg()`）と SQLite の読み出しが先に要る**（`/` で `terminal.sqlite3` の読み出しと `local_root` は入った） |
 | **P3 保存と共有の層** | `sqlite_io`・`db_access`・`db_mirror`・錠・`master_share`・`storage_layout`・`paths`・`terminal_store`・在席 | 写す・書く役が Rust だけ | 未着手（`/` が `terminal_store` を読むので P1d の残りが先に要る） |
 | **P4 マスタ** | 表の群ごと（設備・操業データ・ロール・刃組・帳票・フィルタ・列・アクセス権限・結合） | 群ごとに切り替え・Python の群を消す | 未着手 |
 | **P5 予定** | 予定の展開・共有スケジュールの書込サイクル・書込役・見張り・突合・履歴・換算係数 | 1つの単位として切り替え（いちばん危ない段） | 未着手 |
@@ -143,17 +143,28 @@ P7 で版の中身（`PAYLOAD`）から `backend`・`program/*.py` が外れ、`
 6. 文書（`CLAUDE.md`・`.claude/rules/`・決定記録・`docs/ARCHITECTURE.md`）から Python の前提を外した（`.py` を指す行・Store 版の決まり）。
 7. 回していない物を言う: JS の網 236本の通しは、各段の終わりに利用者の指示で回す（CLAUDE.md の A）。
 
-## 9. 進み具合（P1d の1つ目の後・2026-12-03）
+## 9. 進み具合（P1d の後・2026-12-03）
 
 | 数 | 計画の初め | いま | 目標 |
 |---|---|---|---|
-| Python が答えるルート | 273 | **272** | 0 |
-| Rust が答える（Serve） | 0 | **2**（`/css/boot.css`・`/css/app.css`） | 全部 |
-| 業務の Python（`backend/`・`program/`・更新履歴の字を除く） | 48,264 行 | 48,348 行（P1 の追加の写しを含む。Rust 側へ写した関数は Python の側がまだ在る＝試験表の正） | 0 |
-| Rust（`desktop/core`＋窓） | — | 4,827 行＋3,036 行 | — |
+| Python が答えるルート | 273 | **270**（物差しの数え方・`rust_progress.py`） | 0 |
+| Rust が答える（Serve） | 0 | **4**（`/`・`/api/changelog`・`/css/boot.css`・`/css/app.css`） | 全部 |
+| 業務の Python（`backend/`・`program/`・更新履歴の字を除く） | 48,264 行 | 48,278 行（Rust へ写した関数の Python の側がまだ在るため、まだ減っていない） | 0 |
+| Python のファイル（`backend/`・`program/`） | 117 本 | 117 本（113＋4） | 0 |
+| Rust（`desktop/core`＋窓） | — | 5,280 行＋3,036 行 | — |
 | 試験表（Python が正の比べ） | 0 | 43 関数・2,892 件 | 移した関数ぶん |
 | 製品を直に読む網 | 83 | 84 | `cargo test` へ 83／83 |
 | `tests/` の Python | 121 本 | 121 本 | 0 |
 
 **消せていない Python がある理由**: P1a〜c は「Rust に写して試験表で一致を確かめる」までで、Python の側（`flags.py`・`datetext.py` など）は
 まだ呼び手がいるので消していない。呼び手ごと Rust へ移る P2〜P5 の単位で、同時に消す（上の「消すのは移すのと同時」）。
+**行数が減らないのは P2 以降**。いま減ったのは「答えるルートの数」と、Python から出した**データ**（資材の並び・更新履歴の本文・起動の段）。
+
+### P2 の前に決めること（P2 の入口で見えた依存）
+
+- 読む先（共有DBの写し・マスタ）の**置き場の答え**（`backend/paths.py`・`db_access.cfg()`・`path_config`・`storage_layout`）を Rust で持つ。
+  P3 の中でここだけを先に移し、**読むだけ**の道（`rusqlite` の読み取り専用）で P2 を始める。書き手は P3 の本体まで Python のまま（§3.2）。
+- `/api/build` は「Python が起動より後に更新されたか」を答える（`_restart_needed`）。Python が無くなる P7 で意味が変わるので、
+  そのとき Rust の版の答えに作り直す（いまは P2 の対象にしない）。
+- 版の字（`APP_VERSION`）の置き場: いまは `changelog_data.py` の1行（窓・CI・Python が読む）。P7 で `.py` を消すとき、
+  非 Python のファイル（例 `backend/version.txt`）へ移し、窓の `update.rs`・CI・`app_update` の読み方を同時に替える。

@@ -37,6 +37,10 @@ pub static ROUTES: &[Route] = &[
     // P1d（§9.644）: 連結した CSS。並びは templates/bundle.list の1箇所
     Route { method: "GET", path: "/css/boot.css", mode: Mode::Serve, handler: crate::bundle::boot_css },
     Route { method: "GET", path: "/css/app.css", mode: Mode::Serve, handler: crate::bundle::app_css },
+    // 画面の本体（templates/index.html を minijinja で描く・§9.644）
+    Route { method: "GET", path: "/", mode: Mode::Serve, handler: crate::index::home },
+    // 更新履歴（本文は backend/changelog.json・版は changelog_data.py の APP_VERSION・§9.644）
+    Route { method: "GET", path: "/api/changelog", mode: Mode::Serve, handler: crate::changelog::changelog },
 ];
 
 /// 書き手を Rust へ移した事実（SQLite の表・ファイル）。**1つの事実の書き手は1言語**（`data.md`）——
@@ -64,10 +68,21 @@ fn matches(pattern: &str, path: &str) -> bool {
     }
 }
 
+/// 版の付かない答えは毎回取り直させる（Python 側 `program/app.py` の `cache_policy` と同じ決まり。API の古い答えを見せない）。
+/// ハンドラが自分で `Cache-Control` を決めた答え（版付きの CSS など）はそのまま。
+fn with_default_cache(mut r: Reply) -> Reply {
+    if r.header("Cache-Control").is_none() {
+        r.headers.push(("Cache-Control".into(), "no-store, no-cache, must-revalidate, max-age=0".into()));
+        r.headers.push(("Pragma".into(), "no-cache".into()));
+        r.headers.push(("Expires".into(), "0".into()));
+    }
+    r
+}
+
 /// 1本を走らせる。**途中で止まっても窓ごと落とさない**（500 の答えにする）。
 pub fn run(route: &Route, ask: &Ask) -> Reply {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (route.handler)(ask))) {
-        Ok(r) => r,
+        Ok(r) => with_default_cache(r),
         Err(e) => {
             let why = e.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| e.downcast_ref::<String>().cloned()).unwrap_or_default();
             error_reply(500, "rust_panic", &format!("アプリの中身（Rust）が {} {} の途中で止まりました: {why}", route.method, route.path))
@@ -97,6 +112,17 @@ pub fn check(table: &[Route]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn answers_are_not_cached_unless_the_handler_says_so() {
+        let r = with_default_cache(Reply::json(200, &serde_json::json!({})));
+        assert_eq!(r.header("Cache-Control"), Some("no-store, no-cache, must-revalidate, max-age=0"));
+        assert_eq!((r.header("Pragma"), r.header("Expires")), (Some("no-cache"), Some("0")));
+        let mut own = Reply::json(200, &serde_json::json!({}));
+        own.headers.push(("Cache-Control".into(), "public, max-age=1".into()));
+        let r = with_default_cache(own);
+        assert_eq!((r.header("Cache-Control"), r.header("Pragma")), (Some("public, max-age=1"), None), "自分で決めた答えは変えない");
+    }
 
     #[test]
     fn segments() {

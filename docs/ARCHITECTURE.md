@@ -136,7 +136,7 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `backend/repositories/master_repo.py` | 各種マスタのデータアクセス層。テーブル定義(`ensure_*_table`)・正規化(`normalize_*_name`)・読み取り(`*_master_rows`/`read_*_names`)・書き込み補助(`set_operator_equipment`/`set_hidden_columns`)。Flaskに依存しない |
 | `backend/repositories/table_def.py` | マスタ1表の列定義の器（§9.324 R1）。`TableDef(table,key,columns,order_by)`が`create`／`add_missing`（`db_access.add_missing_columns`を通す）／`fetch`（**在る列だけ**で読み、無い列は`None`・表が無ければ空）／`get`／`insert`／`update`（渡した鍵だけ書く・監査列はここが書く・知らない列は断る）を1つの`columns`から作る。帳票ブロック(`DEF`)・ロール(`DEF`)・操業データ項目(`ITEM_DEF`)・選択肢(`CHOICE_DEF`)が乗る。固定は`tests/test_tabledef.py` |
 | `backend/flags.py` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4）。`flag_of(v,off=OFF_WORDS)`／`text_or(x,key)`。`None`は`None`のまま（「送っていない」）。写しは`tests/test_flags.py`が数える |
-| `backend/changelog_data.py` | `APP_VERSION` と `CHANGELOG`（データのみ。リリースごとにここを更新） |
+| `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（この1行を窓・CI・Python が読む）と更新履歴の本文（`changelog.json`・1版1行。リリースごとに更新・§9.645） |
 | `backend/db_access.py` | `DBS`(接続先定義)・`APP_ROOT`/`DB_DIR`(パス基準)・`connect`/`cols`/`tables`/`qi`(SQLite専用。`.accdb`/`.mdb`は対処を添えて拒否)・監査列・バックアップテーブル整備・パス設定マスタ(`PATH_CONFIG_TABLE`、旧`config/local.json`。仕掛/品質データの読み込み先・共有パス・各種間隔設定を`db/master.sqlite3`側で管理し、`master_repo.py`と同じ形のCRUDヘルパを提供する) |
 | `backend/query_join.py` | データソース同士のクエリ結合(§9.193)。効く定義の絞り込み・行への適用・保存前の下見を1箇所で持つ。品質データ結合は**保存されない既定の1件の定義**としてここに乗る |
 | `backend/records_export.py` | 測定データバックアップ(`records.sqlite3`)の閲覧用複製(定期・差分あり時のみ) |
@@ -1921,5 +1921,5 @@ A4縦は `fit` 倍率が**高さで決まる**（210×297mm を横長の画面�
   （ランナーが `db/test_fixture/` の `.sqlite3` を指す）。以前は仕掛/品質が
   Access接続で、ドライバの無い環境では `page.route` でモックする必要があった。
 - **リリース**: 意味のある変更ごとに `backend/changelog_data.py` の
-  `APP_VERSION` を上げ、`CHANGELOG` 先頭にエントリを追記する（アプリ内の
-  更新履歴表示がこれを直接参照する）。
+  `APP_VERSION` を上げ、`backend/changelog.json` の先頭へ1行追記する（アプリ内の
+  更新履歴表示がこれを直接参照する・§9.645）。

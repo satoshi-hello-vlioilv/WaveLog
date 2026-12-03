@@ -112,7 +112,21 @@ def contract(app):
         c = route_contract(app.view_functions[r.endpoint])
         rows.append({'rule': r.rule, 'pattern': re.sub(r'<[^>]+>', '{*}', r.rule),
                      'methods': sorted(r.methods - {'HEAD', 'OPTIONS'}), 'endpoint': r.endpoint, **c})
+    # Rust が答える道（desktop/core の ROUTES）も約束に入れる。応答の鍵は Rust の字面から読めないので
+    # `unknown`（型は any のまま）——道・メソッドの突き合わせ（無い道を呼ばない）だけは効かせる（§9.645）
+    have = {(r['pattern'], m) for r in rows for m in r['methods']}
+    for r in _rust_api_routes():
+        pat = re.sub(r'\{[^}]*\}', '{*}', r['path'])
+        if (pat, r['method']) not in have:
+            rows.append({'rule': r['path'], 'pattern': pat, 'methods': [r['method']], 'endpoint': 'rust:' + r['path'],
+                         'body': None, 'strict': False, 'reply': {'kind': 'unknown', 'keys': []}})
     return sorted(rows, key=lambda x: (x['rule'], x['methods']))
+
+
+def _rust_api_routes():
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import rust_progress   # 遅延: ここでしか使わない
+    return [r for r in rust_progress.rust_table()[0] if r['path'].startswith('/api')]
 
 
 def load_app():

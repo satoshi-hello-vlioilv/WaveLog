@@ -169,9 +169,7 @@ def resolve_body():
 
 CASES = [
     # (名前, method, path, query, body, headers)
-    ('画面（HTML）', 'GET', '/', '', b'', None),
     ('部品（版付きの JS・長く使い回す）', 'GET', '/static/js/core/base.js', 't=1', b'', None),
-    ('更新履歴', 'GET', '/api/changelog', '', b'', None),
     ('データソースの一覧', 'GET', '/api/catalog', '', b'', None),
     ('この端末の名乗り', 'GET', '/api/whoami', '', b'', None),
     ('いまのモード', 'GET', '/api/access-mode', '', b'', None),
@@ -202,8 +200,8 @@ def check_answers(side):
             f'{h["status"]} {len(b)}B {digest(b)} / 直接 {want[0]} {len(want[2])}B {digest(want[2])}')
     rec(f'E3 一致した割合 {same}/{len(CASES)}', same == len(CASES))
     # 40本同時（長い問い合わせが短いものを待たせない・番号で持ち主へ返る）
-    want = direct('GET', '/api/changelog')[2]
-    ids = [side.ask('GET', '/api/changelog', f'n={i}') for i in range(40)]
+    want = direct('GET', '/api/catalog')[2]
+    ids = [side.ask('GET', '/api/catalog', f'n={i}') for i in range(40)]
     got = [side.reply(i) for i in ids]
     ok = sum(1 for g in got if g and g[0]['status'] == 200 and g[1] == want)
     rec('E3 40本同時に送っても全部が番号どおりに同じ答え', ok == 40, f'{ok}/40')

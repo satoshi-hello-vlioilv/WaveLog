@@ -8,6 +8,13 @@
 書き出していた。§9.548 でブラウザ版の起動の道を外し、中身の起動の進み具合はデスクトップ版の
 起動画面（desktop/splash・窓口の`progress`の知らせ）が出すので、ここに残るのは顔ぶれだけ。
 """
+import json as _json
+
+from .paths import APP_ROOT
+
+# 見せる4段（PHASES）と画面を組み立てる段（BROWSER_STEPS）は `templates/boot.json` の1箇所（§9.644）。
+# `/`（index.html）を描く Rust も同じ物を読む。サーバー側の段（STEPS）は Python の起動の中だけの話なのでここに残す。
+_FACES=_json.loads((APP_ROOT/'templates'/'boot.json').read_text(encoding='utf-8'))
 
 # 名前は**いまの起動で実際に起きること**を言う（§9.549）。デスクトップ版の窓が Python を探し（窓の起動画面と
 # 同じ言葉）、二重起動を確かめ、窓口（program/sidecar.py）が部品と置き場を確かめて中身を読み込み、画面との
@@ -22,12 +29,7 @@ STEPS=(
 )
 # 中身が起動してから画面を組み立て終えるまでの段。アプリ内の起動の覆い(index.html)が
 # 上の段と**1本の進捗**として数える。合計数をここで決め、両方がこの数を分母にする。
-BROWSER_STEPS=(
- ('assets','画面部品を読み込み'),
- ('permission','権限を確認'),
- ('list','一覧を読み込み'),
- ('layout','表示を整える'),
-)
+BROWSER_STEPS=tuple(tuple(x) for x in _FACES['browser_steps'])
 TOTAL_STEPS=len(STEPS)+len(BROWSER_STEPS)
 
 # 起動画面が**見せる段**は4つ（§9.580、利用者の指示「起動画面と初期画面を有料版の製品くらいのクオリティに」）。
@@ -35,9 +37,4 @@ TOTAL_STEPS=len(STEPS)+len(BROWSER_STEPS)
 # デスクトップ版の起動画面（desktop/splash・exe に入るので写し）とアプリ内の覆い（`#appBoot`）が
 # **同じ4段を同じ言葉で**出し、窓から覆いへ切り替わっても段の並びが続いて見える（tests/test_boot.py が一致を見張る）。
 # 3つ目（screen）の中身が`BROWSER_STEPS`で、覆いが進めるのはこの段だけ。
-PHASES=(
- ('update','版をそろえる','配る版と同じか確かめています'),
- ('app','アプリを起こす','データの置き場につないでいます'),
- ('screen','画面を組み立てる','一覧と権限を読み込んでいます'),
- ('ready','準備完了','まもなく開きます'),
-)
+PHASES=tuple(tuple(x) for x in _FACES['phases'])
