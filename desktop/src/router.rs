@@ -1,7 +1,6 @@
 //! 画面（WebView）からの問い合わせの振り分け（§9.544・§9.633）。得意なほうが答える:
 //!   - 窓そのものの操作      … Rust（終了・自己診断。main.rs が native として渡す）
 //!   - /static/…           … Rust がディスクから直接返す（`wavelog_core::statics`・HTTP の入口と同じ答え）
-//!     連結した CSS（/css/app.css・/css/boot.css）は Python が作るのでそちらへ回す
 //!   - それ以外（画面・API） … 業務の入口（`wavelog_core::Core::answer`）。ルートの表に載ったものは Rust、
 //!     残りは Python（サイドカー）へそのまま渡す。答えはブラウザ版と同じ
 //!
@@ -143,10 +142,11 @@ mod tests {
         let n = r.handle(&req("GET", "wavelog://localhost/__desktop/info", b""));
         assert_eq!((n.status().as_u16(), n.headers()["x-wavelog-by"].to_str().unwrap()), (200, "shell"), "窓のことは Rust");
         assert_eq!(r.handle(&req("GET", "wavelog://localhost/", b"")).headers()["x-wavelog-by"], "python", "画面は Python が作る");
+        // 連結した CSS は業務の入口（Rust）が答える（§9.644）。根が決まっていない試験では 503 だが、答えたのは Rust
         assert_eq!(
             r.handle(&req("GET", "wavelog://localhost/css/app.css?t=1", b"")).headers()["x-wavelog-by"],
-            "python",
-            "連結した CSS は Python が作る"
+            "rust",
+            "連結した CSS は Rust"
         );
         assert_eq!(
             r.handle(&req("POST", "wavelog://localhost/static/js/app.js", b"")).headers()["x-wavelog-by"],

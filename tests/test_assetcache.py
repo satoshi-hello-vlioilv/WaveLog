@@ -64,10 +64,7 @@ def main():
     # ---- 1. 版付きの資材は長期キャッシュ ----
     st, v = cc(f'/static/js/core/base.js?t={token}')
     rec('版付きのJSは長期キャッシュを返す', st == 200 and LONG in v, f'{st} / {v}')
-    st, v = cc(f'/css/app.css?t={token}')
-    rec('版付きのCSSも長期キャッシュを返す', st == 200 and LONG in v, f'{st} / {v}')
-    st, v = cc(f'/css/boot.css?t={token}')
-    rec('起動用CSSも長期キャッシュを返す', st == 200 and LONG in v, f'{st} / {v}')
+    # 連結 CSS（/css/*.css）は Rust が答える（§9.644）。長期キャッシュの決まりは wavelog-core の bundle の試験が見る
 
     # ---- 2. 画面とAPIは毎回取り直させる ----
     st, v = cc('/')

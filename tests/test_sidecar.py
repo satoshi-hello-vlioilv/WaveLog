@@ -171,7 +171,6 @@ CASES = [
     # (名前, method, path, query, body, headers)
     ('画面（HTML）', 'GET', '/', '', b'', None),
     ('部品（版付きの JS・長く使い回す）', 'GET', '/static/js/core/base.js', 't=1', b'', None),
-    ('連結した CSS（Python が作る束）', 'GET', '/css/app.css', 't=1', b'', None),
     ('更新履歴', 'GET', '/api/changelog', '', b'', None),
     ('データソースの一覧', 'GET', '/api/catalog', '', b'', None),
     ('この端末の名乗り', 'GET', '/api/whoami', '', b'', None),

@@ -584,6 +584,10 @@ RULES = [
                                     # §9.445: 「表示」の節（起動アイコン）
                                     'test_uisize', 'test_setpage')),
     ('backend/routes/rne.py', g('test_datasource', 'test_setpage', 'test_modeguard')),
+    ('templates/bundle.list', ['test_csslint', 'test_loadorder', 'test_globallint', 'test_terminalstore']),
+    ('backend/bundle.py', ['test_csslint', 'test_loadorder', 'test_globallint']),
+    ('desktop/core/src/bundle.rs', ['test_rustplan']),
+    ('desktop/core/src/env.rs', ['test_rustplan']),
     ('backend/routes/core.py', g('起動', 'test_error', 'test_nav')),
 
     # --- サーバー(その他) --------------------------------------------

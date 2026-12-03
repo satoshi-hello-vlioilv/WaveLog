@@ -56,7 +56,7 @@ run('test_bootflash: 起動の引き渡しで白い画面を挟まないこと(�
   EXPECTED_JS=(html.match(/var FILES=\[[\s\S]*?\]/)||[''])[0].match(/'[a-z0-9-]+\/[a-z0-9-]+\.js'/g)?.length||0;
   const parserScripts=(html.match(/<script[^>]+src=["'][^"']*\/js\//g)||[]).length;
   rec('HTMLにパーサー実行のアプリJSが無い(描画を止めない)',parserScripts===0,`${parserScripts}本`);
-  rec('起動用CSSはブロッキングで読む',/core\.boot_css|\/css\/boot\.css/.test(html)&&
+  rec('起動用CSSはブロッキングで読む',/\/css\/boot\.css/.test(html)&&
    /href="[^"]*boot\.css[^"]*" rel="stylesheet"/.test(html));
   rec('本体CSSはブロッキングでない形で読む',/id="appCss"[^>]*media="print"/.test(html));
 

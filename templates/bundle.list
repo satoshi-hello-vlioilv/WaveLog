@@ -1,0 +1,152 @@
+# アプリの資材の並び（§9.644）。**この並びがカスケードの順序・JS の読み込み順そのもの**。
+# 並びの唯一の定義はここ——Python（backend/routes/core.py）も Rust（wavelog-core の bundle）も同じ物を読む。
+# 書き方: 1行1ファイル。`#` から後ろは説明。`[名前]` が束の見出し。
+#
+# CSS は画面ごとに static/css/ へ分けてあるが、ブラウザへは1本にまとめて返す。分割の目的は「人が読み書きしやすいこと」
+# なので、配信まで分ける必要はない（<link> を16本並べると1ページごとに16往復増え、起動直後の一覧取得と競合した）。
+# 同じ @layer の中では「後に書いたほうが勝つ」が効くので、順番を変えると見た目が変わる。
+# tests/test_csslint.py と tests/test_loadorder.py が並びを固定している。
+
+[boot_css]
+00-base.css  # レイヤの宣言 + トークン + 素の要素
+95-boot.css  # 起動オーバーレイ(組み上がるまで本体を見せない)
+
+[body_css]
+10-roles.css  # 役割ごとの寸法・文字(唯一の決定場所)
+20-shell.css  # 骨格・左ナビ・ヘッダー・一覧・タブ・ページャ
+30-measure.css  # 測定画面
+35-split.css  # 条割変更モーダル
+40-records.css  # データ一覧・設備設定・保存オーバーレイ
+45-tolerance.css  # 公差数直線・フィルタ
+50-master.css  # マスタ管理
+55-quality.css  # 品質データ分析
+60-report.css  # 測定帳票(画面)
+62-actuals.css  # 実績データリスト・操業データ表(紙とプレビュー)
+63-dashboard.css  # ダッシュボード（§9.628・グリッドのパネル）
+65-calendar.css  # 実績カレンダー
+70-schedule.css  # 作業スケジュール・勤務体系
+72-bladeset.css  # 刃組ガイダンス（§9.377）
+75-master-paths.css  # マスタ管理(パス設定・RNE抽出)
+80-defect.css  # 異常位置判定(画面と専用帳票)
+85-headerbar.css  # ヘッダーの操作列
+88-logs.css  # ログ・診断(ログビュワー)
+89-loaders.css  # 読み込み中の見せ方（loaders.css を同梱・§9.421）
+90-state.css  # state / mode / print / utility
+
+[js]
+# 端末の控え（§9.545）。**いちばん先**——画面のJSが localStorage を読む前に、
+# 控えの設定（もう一方の窓で直したもの）を当てておく。
+core/terminal-sync.js
+core/base.js
+# 失敗を「開発へ報告できる形」で残す（§9.373）。**base のすぐ後**——
+# どの画面よりも先に在れば、読み込みの途中で起きた失敗も拾える。
+core/feedback.js
+core/wl-window.js
+# 浮きメニューの器のふるまい（§9.448）。置き場所・外クリック・Esc・
+# 矢印キー・role を1箇所で持つ。**画面より先**——どの面も開くときに呼ぶ。
+core/pop-menu.js
+# 判定表のセルの書き方と判定（§9.588）。刃組（blade-core）と設備停止の挿入条件（schedule）が使う。**どちらより先**。
+core/rule-cells.js
+list/list-view.js
+list/list-formula.js
+# §9.590: 式を文のように選んで組み立てる部品（`WL.formulaBuilder`）。式の計算器（list-formula）の後。
+core/formula-builder.js
+list/list-columns.js
+list/list-rules.js
+measure/measure-view.js
+measure/measure-input.js
+measure/records-store.js
+measure/measure-tolerance.js
+measure/lot-split.js
+# §9.637: 設計値（丈数・条数・元幅）の訂正。条の設計（lot-split）の上限・屑幅を読むのでその後。
+measure/design-fix.js
+measure/measure-progress.js
+measure/measure-opdata.js
+measure/measure-steps.js
+measure/defect-locator.js
+list/filters.js
+# §9.591: 一覧の道具（LotScope と同じ作り）。絞り込みのバー（filters.js）の後——問い合わせの`filters`へ後から足す。
+list/list-slicer.js  # スライサー（値の一覧と件数・押した値で絞る）
+list/list-marks.js  # 色付け（条件に当たるセル・行に色・凡例）
+list/list-tools.js  # ファイル（Excel に出力・表示の設定）と一覧の拡大
+measure/measure-worklog.js
+master/master-defs.js  # マスタ管理: 定義（MASTER_DEFS / MASTER_GROUPS）
+master/master-maint.js  # マスタ管理: 盤（WL.mm を作る）
+master/master-report.js  # マスタ管理: 帳票ブロック・帳票レイアウト
+master/master-data.js  # マスタ管理: データと接続・作業スケジュール・管理
+master/master-opdata.js  # マスタ管理: 操業データ項目・選択肢・記録した値
+master/master-roll.js  # マスタ管理: ロールマスタの表の計算の列（1周の長さ・見分けにくい相手・§9.537）
+master/master-loadfactor.js  # マスタ管理: 換算係数の散布図・積み上げ・係数の図（§9.543）
+master/master-equse.js  # マスタ管理: 設備の使い分けの表と効き先の図（§9.542）
+master/master-access.js  # マスタ管理: アクセス権限の見張りのタブと行の「できること」（§9.538）
+master/master-update.js  # マスタ管理: 共通設定の段「アプリの更新」（版を置く・配る版を選ぶ・§9.555）
+list/quality-analysis.js
+# 紙まわりの共通核（§9.332）。用紙の表・@page・mm換算・下限つき比例配分・
+# 刷り出しの段取りを持つ。**紙を出す3本より先に読むこと。**
+core/print-core.js
+# §9.642: 帳票の左の一覧の木（日付→直→ロット）。帳票（report-dashboard.js）が描くときに呼ぶ。
+report/report-tree.js
+report/report-dashboard.js
+# §9.628: ダッシュボード（LotScope のグリッドのパネルの移植）。小道具 → 数の書式 → グラフ → 部品 → パネル → 組む所 → 画面の順。
+dash/dash-kit.js
+dash/num-format.js
+dash/pivot-charts.js
+dash/pivot-calc.js
+dash/pivot-dnd.js
+dash/value-filter.js
+dash/hardcopy.js
+dash/dash-panels.js
+dash/dash-ops.js
+dash/dash-filter.js
+dash/dash-slicer.js
+dash/dash-editor.js
+dash/dashboard.js
+schedule/calendar-view.js
+# §9.588: 足りない設備停止の判定（純粋な関数・`WL.stopRules`）。予定の画面が描くときに呼ぶので、その前。
+schedule/stop-rules.js
+schedule/schedule-view.js
+# §9.612: 予定に入れたロットを仕掛一覧から伏せる決まりの札と面（伏せる行は schedule-view.js の`hiddenLotSet()`が答える）。
+schedule/lot-hide.js
+# §9.368: 選んだ予定のロット番号をつないでコピーする（ICASコピー）。
+# schedule-view.js が右クリックメニューから `WL.lotCopy` を呼ぶ。
+schedule/lot-copy.js
+# §9.642: バーコードで読んだロットを予定の先頭へ（無ければ仕掛から組み込む）。予定の画面の口（`WL.scheduleView`）を呼ぶ。
+schedule/lot-scan.js
+schedule/schedule-print.js
+# §9.514: 実際の時刻を手で入れる小窓。予定の画面（時刻を入れる）と段「履歴」（時刻を直す）の
+# 両方が`WL.scheduleTimes.open()`を呼ぶ。**履歴より先**に読む。
+schedule/schedule-times.js
+# §9.502: 作業スケジュールの過去履歴（段「履歴」）。schedule-view.js が段を切り替えたときに
+# `WL.scheduleHistory.show()` を呼ぶ（読み込んだ時点では何もしない）。
+schedule/schedule-history.js
+# §9.580: 初期画面（仕掛一覧）の上の「作業予定」の帯。数え方と始め方は`WL.scheduleView`の口を読むので、その後。
+schedule/plan-strip.js
+# §9.588: 厳密モードの開始の関門（測定画面を開く前に開始の口へ聞く）。開く道（予定・帯・仕掛の一覧）すべてに効く。
+schedule/strict-start.js
+# 刃組ガイダンス（§9.377）。計算（`blade-core.js`）→ 画面（`blade-view.js`）の順。
+# 画面は`WL.bladeSet`を呼ぶので、この順でしか動かない。
+bladeset/blade-core.js
+# 立体図（§9.377 追補）。three.js は**同梱せずCDNから遅延読み込み**するので、
+# このファイル自体は小さい。画面（blade-view.js）より先に読み、`WL.bladeSolid`を
+# 名乗らせる——画面は `attach()` を呼ぶだけになる。
+# 刃組のマスタの盤（§9.529）。共有の作り（頭・2ペイン・判定表）が先、盤が後。
+bladeset/board-kit.js  # 刃組: 盤の共有の作り（設備の頭・一覧＋詳細の2ペイン・2択の札）
+bladeset/rule-table.js  # 刃組: 判定表の部品（保持方式・刃のカテゴリ・刃厚が共有）
+# §9.588: 設備停止の挿入条件の盤。判定表の部品（`WL.ruleTable`）を読み込んだ時点で使うので、その後。
+master/master-stoprule.js
+bladeset/hold-pick.js  # 刃組: 保持方式マスタの盤（フィンガー／ゴムリングの判定表）
+bladeset/blade-pick.js  # 刃組: 刃選択マスタの盤（刃のカテゴリ・刃厚の2つの判定表。hold-pick の後）
+bladeset/blade-board.js  # 刃組: 刃マスタの盤（セットごとのカテゴリ・使用状態と刃厚ごとの行）
+bladeset/ring-board.js  # 刃組: ゴムリングの盤（色ごと・幅ごとの本数）
+bladeset/spacer-outlook.js  # 刃組: スペーサーの在庫の見通し（札・浮く図・全幅の図。stock-board が呼ぶ）
+bladeset/stock-board.js  # 刃組: スペーサー・フィンガーの盤（寸法ごとの在庫をその場で直す）
+bladeset/standard-figs.js  # 刃組: 刃組基準値の節ごとの図（standard-board の前）
+bladeset/standard-board.js  # 刃組: 刃組基準値の盤（2ペイン・節ごとの図＋欄）
+bladeset/blade-3d.js
+bladeset/blade-view.js
+# §9.553: 段組の配置（段×24マスの盤・答え・画面の2段組）。紙（opsheet-print）と一覧（actuals-view）が読む。
+report/record-layout.js
+report/actuals-view.js
+report/opsheet-print.js
+core/log-view.js
+core/access-mode.js

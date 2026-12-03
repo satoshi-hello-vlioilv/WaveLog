@@ -32,8 +32,12 @@ pub struct Route {
     pub handler: Handler,
 }
 
-/// 本番の表。**P0 では 0本**（土台だけ・計画 §4）。移したら1行足す。
-pub static ROUTES: &[Route] = &[];
+/// 本番の表。移したら1行足し、Python の側の同じルートを消す（§9.633）。
+pub static ROUTES: &[Route] = &[
+    // P1d（§9.644）: 連結した CSS。並びは templates/bundle.list の1箇所
+    Route { method: "GET", path: "/css/boot.css", mode: Mode::Serve, handler: crate::bundle::boot_css },
+    Route { method: "GET", path: "/css/app.css", mode: Mode::Serve, handler: crate::bundle::app_css },
+];
 
 /// 書き手を Rust へ移した事実（SQLite の表・ファイル）。**1つの事実の書き手は1言語**（`data.md`）——
 /// ここに載せた物を Python が書いていたら `tests/test_rustplan.py` が落ちる。P0 では空。

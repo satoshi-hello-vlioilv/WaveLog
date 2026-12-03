@@ -96,9 +96,7 @@ try:
     r = client.get('/')
     rec('静的ファイルのstatが失敗してもトップページは出る',
         r.status_code == 200 and len(r.data) > 1000, f'{r.status_code} / {len(r.data)}バイト')
-    r = client.get('/css/app.css')
-    rec('同じ状況でもCSSを返せる（直前に読めた内容を使う）',
-        r.status_code == 200 and len(r.data) > 1000, f'{r.status_code} / {len(r.data)}バイト')
+    # 連結 CSS は Rust が答える（§9.644）。読めない1枚があっても画面を出す決まりは wavelog-core の bundle の試験が見る
 except Exception as e:
     rec('静的ファイルのstatが失敗してもトップページは出る', False, f'{type(e).__name__}: {e}')
 finally:

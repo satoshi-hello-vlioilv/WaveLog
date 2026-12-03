@@ -104,8 +104,8 @@ base_js = (ROOT / 'static' / 'js' / 'core' / 'base.js').read_text(encoding='utf-
 rec('base.jsの段階数がboot_status.pyと一致する',
     ('BOOT_SERVER_STEPS=%d' % len(boot_status.STEPS)) in base_js.replace(' ', '') and
     ('BOOT_TOTAL_STEPS=%d' % boot_status.TOTAL_STEPS) in base_js.replace(' ', ''))
-core = (ROOT / 'backend' / 'routes' / 'core.py').read_text(encoding='utf-8')
-rec('起動オーバーレイのCSSが配信一覧に入っている', "'95-boot.css'" in core)
+bundle_list = (ROOT / 'templates' / 'bundle.list').read_text(encoding='utf-8')  # 並びの唯一の定義（§9.644）
+rec('起動オーバーレイのCSSが配信一覧に入っている', '95-boot.css' in bundle_list.split('[body_css]')[0])
 
 ng = [n for n, ok in R if not ok]
 print('\n== %d/%d PASS ==' % (len(R) - len(ng), len(R)))
