@@ -256,7 +256,10 @@ rec('RNE未設定のデータソースは抽出対象にならない',
 # いた。マスタでキーを変えると、左メニューに古いキーのボタンが残って
 # 「データベース指定が不正です」になり、測定・予定・品質結合・条割の再検索が
 # 黙って消えた(実機で発生)。役割で判定すれば、キーはただの識別子に戻る。
-cat = client.get('/api/catalog').get_json() or {}
+# /api/catalog は Rust が答える（§9.653）。ここでは答えの元になる Python の表（DBS・役割のキー）を見る。
+# 網で本物の答えを見るのは test_dsrestart.js（Rust の入口へ HTTP）・Rust の単体試験。
+cat = {'databases': [{'key': k, 'purpose': v.get('purpose') or ''} for k, v in db_access.DBS.items() if v.get('listed', True)],
+       'workKey': db_access.WORK_DB_KEY, 'qualityKey': db_access.QUALITY_DB_KEY}
 rec('カタログが役割つきで返る',
     all('purpose' in x for x in cat.get('databases', [])),
     str([x.get('purpose') for x in cat.get('databases', [])]))

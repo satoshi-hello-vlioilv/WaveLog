@@ -3,13 +3,14 @@
 //! 表は Python が作る（`python3 tests/lib/parity_cases.py --write`）。**答えの正は Python**。1つでも違えば、
 //! どの領域のどの問いで何が違ったかを全部並べて落ちる（最初の1件で止めない）。
 
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use wavelog_core::formula::{self as fx, V};
 use wavelog_core::pyish::Date;
 use wavelog_core::{
-    datetext, filter_sql, flags, logs, master, mirror, mirror_copy, num_expr, paths, rule_cells, safe_regex, sort_order, textnorm,
+    datasource, datetext, filter_sql, flags, logs, master, mirror, mirror_copy, num_expr, paths, rule_cells, safe_regex, sort_order,
+    textnorm,
 };
 
 fn dir() -> PathBuf {
@@ -72,6 +73,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("paths", _) => paths_call(fun, a)?,
         ("logs" | "logs_routes", _) => logs_call(fun, a)?,
         ("mirror", _) => mirror_call(fun, a)?,
+        ("datasource", _) => datasource_call(fun, a)?,
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
             let local = match arg(0) {
@@ -621,4 +623,103 @@ fn master_path_config(spec: &Value) -> Value {
     let out = Value::Object(master::path_config_at(&p));
     std::fs::remove_dir_all(&d).ok();
     out
+}
+
+// ---- P3 手順 B の4a（§9.653）: データソース（`DBS`）を読む側 ---------------------------------------------------------------
+fn source_from(v: &Value) -> datasource::Source {
+    let t = |k: &str| v.get(k).map(pyish_text).unwrap_or_default();
+    datasource::Source {
+        id: Value::Null,
+        key: t("key"),
+        label: t("label"),
+        rne: t("rne"),
+        table: Some(t("table")).filter(|x| !x.is_empty()).unwrap_or_else(|| "仕掛".into()),
+        output: t("output"),
+        share: t("share"),
+        preferred: t("preferred"),
+        order: 0,
+        active: true,
+        purpose: t("purpose"),
+        mode: t("mode"),
+        listed: v.get("listed").is_none_or(|x| x.as_bool().unwrap_or_else(|| x.as_i64().unwrap_or(1) != 0)),
+        match_keys: String::new(),
+        file_pattern: t("filePattern"),
+    }
+}
+
+fn pyish_text(v: &Value) -> String {
+    v.as_str().map(str::to_string).unwrap_or_default()
+}
+
+fn datasource_call(fun: &str, a: &[Value]) -> Result<Value, String> {
+    use std::path::Path;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let ctx = |local: bool| datasource::Ctx { db_dir: Path::new("/db"), sika_dir: Path::new("/sika"), sikalot_local: local };
+    Ok(match fun {
+        "data_source_rows" => {
+            use rusqlite::Connection;
+            let spec = arg(0);
+            let d = temp_dir("datasource");
+            let c = Connection::open(d.join("m.sqlite3")).unwrap();
+            let cols = spec["cols"].as_str().unwrap_or("none");
+            if cols != "none" {
+                let mut names = vec![
+                    "ソースID",
+                    "キー",
+                    "表示名",
+                    "RNEファイル",
+                    "抽出テーブル",
+                    "出力ファイル",
+                    "共有パス",
+                    "既定テーブル",
+                    "表示順",
+                    "有効",
+                ];
+                if cols == "full" {
+                    names.extend(["役割", "読み方", "一覧表示", "突合キー", "ファイル名の型"]);
+                }
+                c.execute_batch(&format!(
+                    "CREATE TABLE [データソースマスタ] ({})",
+                    names.iter().map(|n| format!("[{n}]")).collect::<Vec<_>>().join(",")
+                ))
+                .unwrap();
+                for row in spec["rows"].as_array().cloned().unwrap_or_default() {
+                    let vals: Vec<rusqlite::types::Value> = row
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .take(names.len())
+                        .map(|v| match v {
+                            Value::Null => rusqlite::types::Value::Null,
+                            Value::String(s) => rusqlite::types::Value::Text(s.clone()),
+                            Value::Bool(b) => rusqlite::types::Value::Integer(i64::from(*b)),
+                            Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap()),
+                            Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap()),
+                            _ => rusqlite::types::Value::Null,
+                        })
+                        .collect();
+                    let ph = vec!["?"; names.len()].join(",");
+                    c.execute(&format!("INSERT INTO [データソースマスタ] VALUES ({ph})"), rusqlite::params_from_iter(vals)).unwrap();
+                }
+            }
+            let out = match datasource::data_source_rows(&c, arg(1).as_bool().unwrap_or(false)) {
+                Ok(rows) => Value::Array(rows.iter().map(datasource::Source::to_json).collect()),
+                Err(_) => json!({"error": "ValueError"}),
+            };
+            drop(c);
+            std::fs::remove_dir_all(&d).ok();
+            out
+        }
+        "source_path" => {
+            let s = source_from(&arg(0));
+            let cfg = arg(1).as_object().cloned().unwrap_or_default();
+            let c = ctx(arg(2).as_bool().unwrap_or(false));
+            json!([datasource::source_path(&s, &cfg, &c).to_string_lossy(), datasource::source_read_mode(&s, &cfg, &c)])
+        }
+        "dbs_entry" => {
+            let s = source_from(&arg(0));
+            datasource::dbs_entry(&s, &Map::new(), &ctx(false))
+        }
+        _ => return Err(format!("Rust に datasource.{fun} がありません")),
+    })
 }

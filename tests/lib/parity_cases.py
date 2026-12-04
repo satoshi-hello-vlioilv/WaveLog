@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 import datetime  # noqa: E402
 import os  # noqa: E402
 
-from backend import datetext, db_mirror, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
+from backend import datetext, db_access, db_mirror, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
 
 # ---- 凍結した表（Python の側を消したので、消す前の答えで固定した領域）--------------------------------------------------
@@ -421,6 +421,72 @@ def _m_sharewanted(mode, master):
     return _in_root(local, None, [], None, go)
 
 
+# ---- P3 手順 B の4a（§9.653）: データソース（`DBS`）を読む側 ----------------------------------------------------------
+_DS_BASE = [1, 'K1', 'ラベル', 'K1.RNE', '仕掛', 'k1.sqlite3', 'K1.sqlite3', '仕掛', 10, 1]
+_DS_SPECS = [
+    {'cols': 'none'}, {'cols': 'full', 'rows': []},
+    {'cols': 'full', 'rows': [_DS_BASE + ['仕掛', '', None, '', ''], [2, 'K2', '', '', '', '', '', '', 5, 1, '品質', 'share', 0, 'a,b', '実績_{設備}.sqlite3']]},
+    {'cols': 'old', 'rows': [_DS_BASE, [2, 'K2', None, None, None, None, None, None, None, None]]},
+    {'cols': 'full', 'rows': [_DS_BASE + ['作業', 'RNE', 1, '', ''], [3, 'K1', 'dup', '', '', '', '', '', 10, 1, '', '', None, '', '']]},
+    {'cols': 'full', 'rows': [[1, ' K ', 'x', '', '', '', '', '', '3', 0, 'zzz', 'bad', 0, '', '{設備}.db'], [2, 'L', 'y', '', '', '', '', '', 2.7, None, '実績', ' Share ', 1, '', 'a_{設備}_{設備}.db']]},
+    {'cols': 'full', 'rows': [[1, '', 'blank key', '', '', '', '', '', 1, 1, '', '', None, '', ''], [2, 'M', 'm', '', '', '', '', '', 'x', 1, '', '', None, '', '']]},
+    {'cols': 'full', 'rows': [[1, 'N', 'n', '', '', '', '', '', 1, '0', '仕掛', '', 0, '', ''], [2, 'O', 'o', '', '', '', '', '', 1, 0, 'スケジュール', 'RNE', 0, '', '｛設備｝.SQLite3']]},
+    {'cols': 'full', 'rows': [[1, 'P', 'p', '', '', '', '', '', ' 7 ', 1, '', '', None, '', ''], [2, 'Q', 'q', '', '', '', '', '', '1_0', 1, '', '', None, '', '']]},
+]
+
+
+def _m_dsrows(spec, include_disabled):
+    import sqlite3
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        c = sqlite3.connect(pathlib.Path(d) / 'm.sqlite3')
+        names = ['ソースID', 'キー', '表示名', 'RNEファイル', '抽出テーブル', '出力ファイル', '共有パス', '既定テーブル', '表示順', '有効']
+        if spec['cols'] != 'none':
+            if spec['cols'] == 'full':
+                names += ['役割', '読み方', '一覧表示', '突合キー', 'ファイル名の型']
+            c.execute('CREATE TABLE [データソースマスタ] (' + ','.join(f'[{n}]' for n in names) + ')')
+            c.executemany('INSERT INTO [データソースマスタ] VALUES (' + ','.join('?' * len(names)) + ')', [r[:len(names)] for r in spec['rows']])
+        c.commit()
+        try:
+            return db_access.data_source_rows(c, include_disabled)
+        except Exception as e:
+            return {'error': type(e).__name__}
+        finally:
+            c.close()
+
+
+_DS_ONE = [
+    {'key': 'K1', 'output': 'k1.sqlite3', 'share': 'K1.sqlite3', 'mode': ''},
+    {'key': 'K1', 'output': 'k1.sqlite3', 'share': 'K1.sqlite3', 'mode': 'rne'},
+    {'key': 'K1', 'output': 'k1.sqlite3', 'share': 'K1.sqlite3', 'mode': 'share'},
+    {'key': 'K1', 'output': '', 'share': 'K1.sqlite3', 'mode': 'rne'},
+    {'key': 'K1', 'output': 'k1.sqlite3', 'share': '', 'mode': 'share'},
+    {'key': 'K1', 'output': '', 'share': '', 'mode': ''},
+    {'key': 'KEY2', 'output': '/abs/o.sqlite3', 'share': '/abs/s.sqlite3', 'mode': ''},
+    {'key': 'KEY2', 'output': 'sub//o.sqlite3', 'share': './s.sqlite3', 'mode': 'rne'},
+    {'key': 'ＫＥＹ', 'output': '', 'share': '', 'mode': 'x'},
+    {'key': 'K1', 'output': 'o', 'share': 's'},
+]
+_DS_CFGS = [{}, {'k1_path': ' /x/y.sqlite3 '}, {'key2_path': ''}, {'k1_path': 'rel/o.db'}, {'ｋｅｙ_path': '/z'}, {'k1_path': 5}]
+
+
+def _m_dspath(entry, cfgmap, local):
+    import unittest.mock as mock
+    from backend import db_access
+    s = dict(entry)
+    with mock.patch.object(db_access, 'DB_DIR', pathlib.Path('/db')), mock.patch.object(db_access, 'SIKA_DIR', pathlib.Path('/sika')), \
+            mock.patch.object(db_access, 'SIKALOT_SOURCE', 'local' if local else 'network'):
+        return [str(db_access._source_path(s, cfgmap)), db_access.source_read_mode(s, cfgmap)]
+
+
+def _m_dsentry(src):
+    import unittest.mock as mock
+    with mock.patch.object(db_access, 'DB_DIR', pathlib.Path('/db')), mock.patch.object(db_access, 'SIKA_DIR', pathlib.Path('/sika')), \
+            mock.patch.object(db_access, '_PATH_CONFIG', {}), mock.patch.object(db_access, 'SIKALOT_SOURCE', 'network'):
+        e = db_access._dbs_entry(src)
+    return {k: (str(v) if k == 'path' else v) for k, v in e.items() if k not in ('engine', 'source')}
+
+
 _STATES = [None, {}, {'mode': 'manual'}, {'items': {'K': {'at': 1700000100.5, 'newer': True}}, 'mode': 'auto'},
            {'items': {'K': {'at': 5, 'newer': False}}}, {'items': {'K': {'newer': 0}}}, {'items': {'K': {'at': True, 'newer': 'x'}}},
            {'items': {'K': {'at': '9'}}}, {'items': {'K': {}}}, {'items': {'K': None}}, {'items': {'L': {'at': 7, 'newer': True}}, 'mode': 'manual'},
@@ -710,9 +776,14 @@ def cases():
          [('not_ready_text', [w], _m_notready) for w in (None, '', 'x', 'a（b）', '理由 99秒')]
     ma = [('path_config', [sp], _m_pathconfig) for sp in _PC_SPECS] + \
           [('share_wanted', [m, mp], _m_sharewanted) for m in _MASTER_MODES for mp in _MASTER_PATHS]
+    ds = [('data_source_rows', [sp, inc], _m_dsrows) for sp in _DS_SPECS for inc in (False, True)] + \
+         [('source_path', [e, cm, lc], _m_dspath) for e in _DS_ONE for cm in _DS_CFGS for lc in (False, True)] + \
+         [('dbs_entry', [e], _m_dsentry) for e in ({'key': 'A', 'label': 'a', 'output': 'a.sqlite3', 'share': '', 'purpose': '仕掛', 'listed': True, 'preferred': 'p', 'table': 't', 'filePattern': ''},
+                                                   {'key': 'B', 'label': 'b', 'output': '', 'share': 's.sqlite3', 'listed': False, 'table': 't', 'filePattern': '実績_{設備}.db'},
+                                                   {'key': 'C', 'label': 'c'}, {'key': 'D', 'label': 'd', 'preferred': '', 'table': '', 'listed': 0, 'purpose': ''})]
     mc = [('scenario', [k, st], _c_scenario) for k, st in _SCENARIOS]
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'master': ma}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'master': ma, 'datasource': ds}
 
 
 def _plain(v):

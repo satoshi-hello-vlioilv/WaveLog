@@ -1,4 +1,4 @@
-# データの置き場と共有（102件）
+# データの置き場と共有（103件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -53,6 +53,7 @@
 | 共有からの写し取りは`mirror_copy::refresh_core()`の1箇所（状態と周回は持たない）。使うのは周回を移す (c) から・それまで写す係は Python | `test_parity.py` | [§9.650](../../docs/decisions/9.650.md) |
 | 写しの状態は`_mirror_state.json`（書くのは写す係の`publish()`）、読む2つの GET は Rust | `test_parity.py`・`test_dbmirror.py` | [§9.651](../../docs/decisions/9.651.md) |
 | マスタ DB は Rust が読み取り専用で読む（`master.rs`・設定は控えでなくマスタの今の値）。開くファイルは`master_share`と同じ決まり | `test_parity.py` | [§9.652](../../docs/decisions/9.652.md) |
+| データソース（`DBS`）は Rust も起動時に1回だけ作り、読み先は`source_path()`の1箇所。`/api/catalog`は Rust | `test_parity.py` | [§9.653](../../docs/decisions/9.653.md) |
 | ログビュワー（`backend/routes/logs.py`／`static/js/core/log-view.js`）は「1行」でなく「1件」で扱う | `test_logs.py`・`test_logview.js` | [§9.99](../../docs/decisions/9.99.md) |
 | 新しいキャッシュは`WL.ttlCache()`を使う | — | [§9.67](../../docs/decisions/9.67.md) |
 | 共有のデータは「読むのは写し・書くのは実物」で揃える | `test_recmirror.py` | [§9.268](../../docs/decisions/9.268.md) |

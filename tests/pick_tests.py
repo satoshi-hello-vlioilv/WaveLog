@@ -595,7 +595,7 @@ RULES = [
     # --- サーバー(その他) --------------------------------------------
     ('backend/access_mode.py', g('権限', '保存の帯', 'test_nav', 'test_crudroutes', 'test_colscope',
                                  'test_mastershare')),
-    ('backend/db_access.py', g('接続', '一覧', 'test_setpage', 'test_boxactual')),
+    ('backend/db_access.py', g('接続', '一覧', 'test_setpage', 'test_boxactual', 'test_parity')),
     # データソースの「できること」の判定(§9.163)。列名の別名解決も
     # ここが持つので、品質結合(/api/table)の網も回す。
     # §9.365: 完了突合もこのエンジンに乗る（用途・完了日時列・スケジュール利用）。
@@ -673,6 +673,7 @@ RULES = [
     ('desktop/core/src/paths.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/mirror_copy.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_atomicio']),
     ('desktop/core/src/atomic_io.rs', ['test_parity', 'test_rustplan', 'test_atomicio']),
+    ('desktop/core/src/datasource.rs', ['test_parity', 'test_rustplan', 'test_datasource', 'test_dsrestart', 'test_dsnav']),
     ('desktop/core/src/master.rs', ['test_parity', 'test_rustplan']),
     ('backend/path_config.py', ['test_parity']),
     ('desktop/core/src/mirror.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_reccopyreason', 'test_listcache']),

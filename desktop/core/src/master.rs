@@ -44,7 +44,7 @@ pub fn local_path_of(root: &Path, env: paths::Env, master: &Path) -> PathBuf {
     mirror_of(root, env, master).unwrap_or_else(|| master.to_path_buf())
 }
 
-fn open(path: &Path) -> rusqlite::Result<Connection> {
+pub(crate) fn open(path: &Path) -> rusqlite::Result<Connection> {
     let c = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI)?;
     c.busy_timeout(std::time::Duration::from_secs(10))?;
     Ok(c)
@@ -67,17 +67,16 @@ pub fn path_config_at(path: &Path) -> Map<String, Value> {
 }
 
 fn read_path_config(path: &Path) -> rusqlite::Result<Map<String, Value>> {
-    let mut out = Map::new();
     if !path.exists() {
-        return Ok(out);
+        return Ok(Map::new());
     }
-    let c = open(path)?;
-    let has: bool = c
-        .query_row("SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name=?1", [PATH_CONFIG_TABLE], |_| {
-            Ok(true)
-        })
-        .or_else(|e| if matches!(e, rusqlite::Error::QueryReturnedNoRows) { Ok(false) } else { Err(e) })?;
-    if !has {
+    path_config_rows(&open(path)?)
+}
+
+/// 開いたマスタからパス設定マスタの全部（表が無ければ空）。`path_config.rows()` と同じ。
+pub fn path_config_rows(c: &Connection) -> rusqlite::Result<Map<String, Value>> {
+    let mut out = Map::new();
+    if !has_table(c, PATH_CONFIG_TABLE)? {
         return Ok(out);
     }
     let mut st = c.prepare("SELECT [設定キー],[設定値] FROM [パス設定マスタ]")?;
@@ -90,6 +89,27 @@ fn read_path_config(path: &Path) -> rusqlite::Result<Map<String, Value>> {
         out.insert(pyish::py_str(&k), Value::String(pyish::py_str(&v)));
     }
     Ok(out)
+}
+
+/// 表があるか（`sqlite_io.tables()` と同じ: `sqlite_` で始まる内部の表は数えない）。
+pub fn has_table(c: &Connection, name: &str) -> rusqlite::Result<bool> {
+    let r = c.query_row("SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name=?1", [name], |_| Ok(true));
+    match r {
+        Ok(b) => Ok(b),
+        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
+/// 列名（`SELECT *` と同じ並び）。
+pub fn columns(c: &Connection, table: &str) -> rusqlite::Result<Vec<String>> {
+    let mut st = c.prepare(&format!("PRAGMA table_info([{}])", table.replace(']', "]]")))?;
+    let names = st.query_map([], |r| r.get::<_, String>(1))?.collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(names)
+}
+
+pub(crate) fn cell_value(v: rusqlite::types::ValueRef<'_>) -> Value {
+    cell(v)
 }
 
 /// この端末が開くマスタの、パス設定マスタ。

@@ -200,7 +200,7 @@ pub fn setting(root: &Path, key: &str) -> (Option<String>, Source) {
 }
 
 /// 区切りの重なり・`.` の階層を畳む（Python の `Path(text)` が文字列に戻るときと同じ）。空は `.`。
-fn normal(text: &str) -> PathBuf {
+pub(crate) fn normal(text: &str) -> PathBuf {
     let p: PathBuf = Path::new(text).components().filter(|c| *c != Component::CurDir).collect();
     if p.as_os_str().is_empty() {
         return PathBuf::from(".");
@@ -214,7 +214,7 @@ fn normal(text: &str) -> PathBuf {
 }
 
 /// `Path(基準) / 名前`。基準が `.` だけなら名前だけ（Python の `Path('.') / 'x'` は `x`）。
-fn join(base: &Path, name: &str) -> PathBuf {
+pub(crate) fn join(base: &Path, name: &str) -> PathBuf {
     if base == Path::new(".") {
         PathBuf::from(name)
     } else {

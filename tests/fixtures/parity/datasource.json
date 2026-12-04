@@ -1,0 +1,3340 @@
+[
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "none"
+},
+false
+],
+"want": []
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "none"
+},
+true
+],
+"want": []
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": []
+},
+false
+],
+"want": []
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": []
+},
+true
+],
+"want": []
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+"K1",
+"ラベル",
+"K1.RNE",
+"仕掛",
+"k1.sqlite3",
+"K1.sqlite3",
+"仕掛",
+10,
+1,
+"仕掛",
+"",
+null,
+"",
+""
+],
+[
+2,
+"K2",
+"",
+"",
+"",
+"",
+"",
+"",
+5,
+1,
+"品質",
+"share",
+0,
+"a,b",
+"実績_{設備}.sqlite3"
+]
+]
+},
+false
+],
+"want": [
+{
+"id": 2,
+"key": "K2",
+"label": "K2",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 5,
+"active": true,
+"purpose": "品質",
+"mode": "share",
+"listed": false,
+"matchKeys": "a,b",
+"filePattern": "実績_{設備}.sqlite3"
+},
+{
+"id": 1,
+"key": "K1",
+"label": "ラベル",
+"rne": "K1.RNE",
+"table": "仕掛",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"preferred": "仕掛",
+"order": 10,
+"active": true,
+"purpose": "仕掛",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+}
+]
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+"K1",
+"ラベル",
+"K1.RNE",
+"仕掛",
+"k1.sqlite3",
+"K1.sqlite3",
+"仕掛",
+10,
+1,
+"仕掛",
+"",
+null,
+"",
+""
+],
+[
+2,
+"K2",
+"",
+"",
+"",
+"",
+"",
+"",
+5,
+1,
+"品質",
+"share",
+0,
+"a,b",
+"実績_{設備}.sqlite3"
+]
+]
+},
+true
+],
+"want": [
+{
+"id": 2,
+"key": "K2",
+"label": "K2",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 5,
+"active": true,
+"purpose": "品質",
+"mode": "share",
+"listed": false,
+"matchKeys": "a,b",
+"filePattern": "実績_{設備}.sqlite3"
+},
+{
+"id": 1,
+"key": "K1",
+"label": "ラベル",
+"rne": "K1.RNE",
+"table": "仕掛",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"preferred": "仕掛",
+"order": 10,
+"active": true,
+"purpose": "仕掛",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+}
+]
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "old",
+"rows": [
+[
+1,
+"K1",
+"ラベル",
+"K1.RNE",
+"仕掛",
+"k1.sqlite3",
+"K1.sqlite3",
+"仕掛",
+10,
+1
+],
+[
+2,
+"K2",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+]
+},
+false
+],
+"want": [
+{
+"id": 2,
+"key": "K2",
+"label": "K2",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 0,
+"active": true,
+"purpose": "",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+},
+{
+"id": 1,
+"key": "K1",
+"label": "ラベル",
+"rne": "K1.RNE",
+"table": "仕掛",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"preferred": "仕掛",
+"order": 10,
+"active": true,
+"purpose": "",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+}
+]
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "old",
+"rows": [
+[
+1,
+"K1",
+"ラベル",
+"K1.RNE",
+"仕掛",
+"k1.sqlite3",
+"K1.sqlite3",
+"仕掛",
+10,
+1
+],
+[
+2,
+"K2",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+]
+},
+true
+],
+"want": [
+{
+"id": 2,
+"key": "K2",
+"label": "K2",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 0,
+"active": true,
+"purpose": "",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+},
+{
+"id": 1,
+"key": "K1",
+"label": "ラベル",
+"rne": "K1.RNE",
+"table": "仕掛",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"preferred": "仕掛",
+"order": 10,
+"active": true,
+"purpose": "",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+}
+]
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+"K1",
+"ラベル",
+"K1.RNE",
+"仕掛",
+"k1.sqlite3",
+"K1.sqlite3",
+"仕掛",
+10,
+1,
+"作業",
+"RNE",
+1,
+"",
+""
+],
+[
+3,
+"K1",
+"dup",
+"",
+"",
+"",
+"",
+"",
+10,
+1,
+"",
+"",
+null,
+"",
+""
+]
+]
+},
+false
+],
+"want": [
+{
+"id": 1,
+"key": "K1",
+"label": "ラベル",
+"rne": "K1.RNE",
+"table": "仕掛",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"preferred": "仕掛",
+"order": 10,
+"active": true,
+"purpose": "仕掛",
+"mode": "rne",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+}
+]
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+"K1",
+"ラベル",
+"K1.RNE",
+"仕掛",
+"k1.sqlite3",
+"K1.sqlite3",
+"仕掛",
+10,
+1,
+"作業",
+"RNE",
+1,
+"",
+""
+],
+[
+3,
+"K1",
+"dup",
+"",
+"",
+"",
+"",
+"",
+10,
+1,
+"",
+"",
+null,
+"",
+""
+]
+]
+},
+true
+],
+"want": [
+{
+"id": 1,
+"key": "K1",
+"label": "ラベル",
+"rne": "K1.RNE",
+"table": "仕掛",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"preferred": "仕掛",
+"order": 10,
+"active": true,
+"purpose": "仕掛",
+"mode": "rne",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+}
+]
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+" K ",
+"x",
+"",
+"",
+"",
+"",
+"",
+"3",
+0,
+"zzz",
+"bad",
+0,
+"",
+"{設備}.db"
+],
+[
+2,
+"L",
+"y",
+"",
+"",
+"",
+"",
+"",
+2.7,
+null,
+"実績",
+" Share ",
+1,
+"",
+"a_{設備}_{設備}.db"
+]
+]
+},
+false
+],
+"want": [
+{
+"id": 2,
+"key": "L",
+"label": "y",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 2,
+"active": true,
+"purpose": "実績",
+"mode": "share",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+}
+]
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+" K ",
+"x",
+"",
+"",
+"",
+"",
+"",
+"3",
+0,
+"zzz",
+"bad",
+0,
+"",
+"{設備}.db"
+],
+[
+2,
+"L",
+"y",
+"",
+"",
+"",
+"",
+"",
+2.7,
+null,
+"実績",
+" Share ",
+1,
+"",
+"a_{設備}_{設備}.db"
+]
+]
+},
+true
+],
+"want": [
+{
+"id": 2,
+"key": "L",
+"label": "y",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 2,
+"active": true,
+"purpose": "実績",
+"mode": "share",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+},
+{
+"id": 1,
+"key": "K",
+"label": "x",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 3,
+"active": false,
+"purpose": "",
+"mode": "",
+"listed": false,
+"matchKeys": "",
+"filePattern": "{設備}.db"
+}
+]
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+"",
+"blank key",
+"",
+"",
+"",
+"",
+"",
+1,
+1,
+"",
+"",
+null,
+"",
+""
+],
+[
+2,
+"M",
+"m",
+"",
+"",
+"",
+"",
+"",
+"x",
+1,
+"",
+"",
+null,
+"",
+""
+]
+]
+},
+false
+],
+"want": {
+"error": "ValueError"
+}
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+"",
+"blank key",
+"",
+"",
+"",
+"",
+"",
+1,
+1,
+"",
+"",
+null,
+"",
+""
+],
+[
+2,
+"M",
+"m",
+"",
+"",
+"",
+"",
+"",
+"x",
+1,
+"",
+"",
+null,
+"",
+""
+]
+]
+},
+true
+],
+"want": {
+"error": "ValueError"
+}
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+"N",
+"n",
+"",
+"",
+"",
+"",
+"",
+1,
+"0",
+"仕掛",
+"",
+0,
+"",
+""
+],
+[
+2,
+"O",
+"o",
+"",
+"",
+"",
+"",
+"",
+1,
+0,
+"スケジュール",
+"RNE",
+0,
+"",
+"｛設備｝.SQLite3"
+]
+]
+},
+false
+],
+"want": [
+{
+"id": 1,
+"key": "N",
+"label": "n",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 1,
+"active": true,
+"purpose": "仕掛",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+}
+]
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+"N",
+"n",
+"",
+"",
+"",
+"",
+"",
+1,
+"0",
+"仕掛",
+"",
+0,
+"",
+""
+],
+[
+2,
+"O",
+"o",
+"",
+"",
+"",
+"",
+"",
+1,
+0,
+"スケジュール",
+"RNE",
+0,
+"",
+"｛設備｝.SQLite3"
+]
+]
+},
+true
+],
+"want": [
+{
+"id": 1,
+"key": "N",
+"label": "n",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 1,
+"active": true,
+"purpose": "仕掛",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+},
+{
+"id": 2,
+"key": "O",
+"label": "o",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 1,
+"active": false,
+"purpose": "スケジュール",
+"mode": "rne",
+"listed": false,
+"matchKeys": "",
+"filePattern": "{設備}.SQLite3"
+}
+]
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+"P",
+"p",
+"",
+"",
+"",
+"",
+"",
+" 7 ",
+1,
+"",
+"",
+null,
+"",
+""
+],
+[
+2,
+"Q",
+"q",
+"",
+"",
+"",
+"",
+"",
+"1_0",
+1,
+"",
+"",
+null,
+"",
+""
+]
+]
+},
+false
+],
+"want": [
+{
+"id": 1,
+"key": "P",
+"label": "p",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 7,
+"active": true,
+"purpose": "",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+},
+{
+"id": 2,
+"key": "Q",
+"label": "q",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 10,
+"active": true,
+"purpose": "",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+}
+]
+},
+{
+"fn": "data_source_rows",
+"args": [
+{
+"cols": "full",
+"rows": [
+[
+1,
+"P",
+"p",
+"",
+"",
+"",
+"",
+"",
+" 7 ",
+1,
+"",
+"",
+null,
+"",
+""
+],
+[
+2,
+"Q",
+"q",
+"",
+"",
+"",
+"",
+"",
+"1_0",
+1,
+"",
+"",
+null,
+"",
+""
+]
+]
+},
+true
+],
+"want": [
+{
+"id": 1,
+"key": "P",
+"label": "p",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 7,
+"active": true,
+"purpose": "",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+},
+{
+"id": 2,
+"key": "Q",
+"label": "q",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 10,
+"active": true,
+"purpose": "",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
+}
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{},
+false
+],
+"want": [
+"/sika/K1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+false
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+true
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{
+"key2_path": ""
+},
+false
+],
+"want": [
+"/sika/K1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{
+"key2_path": ""
+},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{
+"k1_path": "rel/o.db"
+},
+false
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{
+"k1_path": "rel/o.db"
+},
+true
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{
+"ｋｅｙ_path": "/z"
+},
+false
+],
+"want": [
+"/sika/K1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{
+"ｋｅｙ_path": "/z"
+},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{
+"k1_path": 5
+},
+false
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": ""
+},
+{
+"k1_path": 5
+},
+true
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{},
+false
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+false
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+true
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"key2_path": ""
+},
+false
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"key2_path": ""
+},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": "rel/o.db"
+},
+false
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": "rel/o.db"
+},
+true
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+false
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": 5
+},
+false
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": 5
+},
+true
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{},
+false
+],
+"want": [
+"/sika/K1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{},
+true
+],
+"want": [
+"/sika/K1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+false
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+true
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{
+"key2_path": ""
+},
+false
+],
+"want": [
+"/sika/K1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{
+"key2_path": ""
+},
+true
+],
+"want": [
+"/sika/K1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{
+"k1_path": "rel/o.db"
+},
+false
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{
+"k1_path": "rel/o.db"
+},
+true
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+false
+],
+"want": [
+"/sika/K1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+true
+],
+"want": [
+"/sika/K1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{
+"k1_path": 5
+},
+false
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "K1.sqlite3",
+"mode": "share"
+},
+{
+"k1_path": 5
+},
+true
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{},
+false
+],
+"want": [
+"/sika/K1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{},
+true
+],
+"want": [
+"/sika/K1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+false
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+true
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"key2_path": ""
+},
+false
+],
+"want": [
+"/sika/K1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"key2_path": ""
+},
+true
+],
+"want": [
+"/sika/K1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": "rel/o.db"
+},
+false
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": "rel/o.db"
+},
+true
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+false
+],
+"want": [
+"/sika/K1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+true
+],
+"want": [
+"/sika/K1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": 5
+},
+false
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "K1.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": 5
+},
+true
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{},
+false
+],
+"want": [
+"/db/k1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+false
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+true
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{
+"key2_path": ""
+},
+false
+],
+"want": [
+"/db/k1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{
+"key2_path": ""
+},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{
+"k1_path": "rel/o.db"
+},
+false
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{
+"k1_path": "rel/o.db"
+},
+true
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+false
+],
+"want": [
+"/db/k1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{
+"k1_path": 5
+},
+false
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "k1.sqlite3",
+"share": "",
+"mode": "share"
+},
+{
+"k1_path": 5
+},
+true
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{},
+false
+],
+"want": [
+"/db/k1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+false
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+true
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{
+"key2_path": ""
+},
+false
+],
+"want": [
+"/db/k1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{
+"key2_path": ""
+},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{
+"k1_path": "rel/o.db"
+},
+false
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{
+"k1_path": "rel/o.db"
+},
+true
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{
+"ｋｅｙ_path": "/z"
+},
+false
+],
+"want": [
+"/db/k1.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{
+"ｋｅｙ_path": "/z"
+},
+true
+],
+"want": [
+"/db/k1.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{
+"k1_path": 5
+},
+false
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "",
+"share": "",
+"mode": ""
+},
+{
+"k1_path": 5
+},
+true
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{},
+false
+],
+"want": [
+"/abs/s.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{},
+true
+],
+"want": [
+"/abs/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+false
+],
+"want": [
+"/abs/s.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+true
+],
+"want": [
+"/abs/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{
+"key2_path": ""
+},
+false
+],
+"want": [
+"/abs/s.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{
+"key2_path": ""
+},
+true
+],
+"want": [
+"/abs/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{
+"k1_path": "rel/o.db"
+},
+false
+],
+"want": [
+"/abs/s.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{
+"k1_path": "rel/o.db"
+},
+true
+],
+"want": [
+"/abs/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{
+"ｋｅｙ_path": "/z"
+},
+false
+],
+"want": [
+"/abs/s.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{
+"ｋｅｙ_path": "/z"
+},
+true
+],
+"want": [
+"/abs/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{
+"k1_path": 5
+},
+false
+],
+"want": [
+"/abs/s.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "/abs/o.sqlite3",
+"share": "/abs/s.sqlite3",
+"mode": ""
+},
+{
+"k1_path": 5
+},
+true
+],
+"want": [
+"/abs/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{},
+false
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{},
+true
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+false
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+true
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{
+"key2_path": ""
+},
+false
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{
+"key2_path": ""
+},
+true
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": "rel/o.db"
+},
+false
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": "rel/o.db"
+},
+true
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+false
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+true
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": 5
+},
+false
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "KEY2",
+"output": "sub//o.sqlite3",
+"share": "./s.sqlite3",
+"mode": "rne"
+},
+{
+"k1_path": 5
+},
+true
+],
+"want": [
+"/db/sub/o.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{},
+false
+],
+"want": [
+"/db/ｋｅｙ.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{},
+true
+],
+"want": [
+"/db/ｋｅｙ.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+false
+],
+"want": [
+"/db/ｋｅｙ.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+true
+],
+"want": [
+"/db/ｋｅｙ.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{
+"key2_path": ""
+},
+false
+],
+"want": [
+"/db/ｋｅｙ.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{
+"key2_path": ""
+},
+true
+],
+"want": [
+"/db/ｋｅｙ.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{
+"k1_path": "rel/o.db"
+},
+false
+],
+"want": [
+"/db/ｋｅｙ.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{
+"k1_path": "rel/o.db"
+},
+true
+],
+"want": [
+"/db/ｋｅｙ.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+false
+],
+"want": [
+"/z",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+true
+],
+"want": [
+"/z",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{
+"k1_path": 5
+},
+false
+],
+"want": [
+"/db/ｋｅｙ.sqlite3",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "ＫＥＹ",
+"output": "",
+"share": "",
+"mode": "x"
+},
+{
+"k1_path": 5
+},
+true
+],
+"want": [
+"/db/ｋｅｙ.sqlite3",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{},
+false
+],
+"want": [
+"/sika/s",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{},
+true
+],
+"want": [
+"/db/o",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+false
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{
+"k1_path": " /x/y.sqlite3 "
+},
+true
+],
+"want": [
+"/x/y.sqlite3",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{
+"key2_path": ""
+},
+false
+],
+"want": [
+"/sika/s",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{
+"key2_path": ""
+},
+true
+],
+"want": [
+"/db/o",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{
+"k1_path": "rel/o.db"
+},
+false
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{
+"k1_path": "rel/o.db"
+},
+true
+],
+"want": [
+"rel/o.db",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+false
+],
+"want": [
+"/sika/s",
+"share"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{
+"ｋｅｙ_path": "/z"
+},
+true
+],
+"want": [
+"/db/o",
+"rne"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{
+"k1_path": 5
+},
+false
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "source_path",
+"args": [
+{
+"key": "K1",
+"output": "o",
+"share": "s"
+},
+{
+"k1_path": 5
+},
+true
+],
+"want": [
+"5",
+"direct"
+]
+},
+{
+"fn": "dbs_entry",
+"args": [
+{
+"key": "A",
+"label": "a",
+"output": "a.sqlite3",
+"share": "",
+"purpose": "仕掛",
+"listed": true,
+"preferred": "p",
+"table": "t",
+"filePattern": ""
+}
+],
+"want": {
+"path": "/db/a.sqlite3",
+"label": "a",
+"role": "readonly",
+"preferred": "p",
+"purpose": "仕掛",
+"listed": true,
+"pattern": ""
+}
+},
+{
+"fn": "dbs_entry",
+"args": [
+{
+"key": "B",
+"label": "b",
+"output": "",
+"share": "s.sqlite3",
+"listed": false,
+"table": "t",
+"filePattern": "実績_{設備}.db"
+}
+],
+"want": {
+"path": "/sika/s.sqlite3",
+"label": "b",
+"role": "readonly",
+"preferred": "t",
+"purpose": "",
+"listed": false,
+"pattern": "実績_{設備}.db"
+}
+},
+{
+"fn": "dbs_entry",
+"args": [
+{
+"key": "C",
+"label": "c"
+}
+],
+"want": {
+"path": "/db/c.sqlite3",
+"label": "c",
+"role": "readonly",
+"preferred": "仕掛",
+"purpose": "",
+"listed": true,
+"pattern": ""
+}
+},
+{
+"fn": "dbs_entry",
+"args": [
+{
+"key": "D",
+"label": "d",
+"preferred": "",
+"table": "",
+"listed": 0,
+"purpose": ""
+}
+],
+"want": {
+"path": "/db/d.sqlite3",
+"label": "d",
+"role": "readonly",
+"preferred": "仕掛",
+"purpose": "",
+"listed": false,
+"pattern": ""
+}
+}
+]
