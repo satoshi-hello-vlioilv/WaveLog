@@ -668,6 +668,7 @@ RULES = [
                            'test_localwork', 'test_dbmirror', 'test_cleanup', '起動')),
     ('templates/boot.json', ['test_boot', 'test_bootui', 'test_rustplan']),
     ('desktop/core/src/index.rs', ['test_rustplan', 'test_terminalstore', 'test_boot']),
+    ('desktop/core/src/terminal.rs', ['test_rustplan', 'test_terminalstore', 'test_terminal']),
     ('backend/changelog.json', g('test_docindex', 'test_boot', '更新履歴')),
     ('desktop/core/src/changelog.rs', ['test_rustplan', 'test_changelog']),
     ('backend/changelog_data.py', g('test_docindex', 'test_boot', '更新履歴')),

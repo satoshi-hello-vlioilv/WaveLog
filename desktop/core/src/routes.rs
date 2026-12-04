@@ -41,6 +41,10 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/", mode: Mode::Serve, handler: crate::index::home },
     // 更新履歴（本文は backend/changelog.json・版は changelog_data.py の APP_VERSION・§9.644）
     Route { method: "GET", path: "/api/changelog", mode: Mode::Serve, handler: crate::changelog::changelog },
+    // 端末の控えを読む3つ（書くのは Python の terminal_store.py・§9.646）
+    Route { method: "GET", path: "/api/terminal/records", mode: Mode::Serve, handler: crate::terminal::records_index },
+    Route { method: "GET", path: "/api/terminal/settings", mode: Mode::Serve, handler: crate::terminal::settings_get },
+    Route { method: "GET", path: "/api/terminal/status", mode: Mode::Serve, handler: crate::terminal::status_get },
 ];
 
 /// 書き手を Rust へ移した事実（SQLite の表・ファイル）。**1つの事実の書き手は1言語**（`data.md`）——

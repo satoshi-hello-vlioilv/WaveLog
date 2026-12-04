@@ -7,7 +7,7 @@
 use crate::{bundle, changelog, env, error_reply, Ask, Reply};
 use minijinja::value::Serde;
 use minijinja::{context, AutoEscape, Environment};
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
@@ -58,41 +58,9 @@ pub fn asset_token(root: &Path, css: &[String], version: &str) -> String {
     }
 }
 
-/// 端末の控えの設定（`terminal.sqlite3` の `端末の設定`・読むだけ）。
-/// 控えの表がまだ無い（Python が作る前）なら「まだ何も控えていない」答え。読めなければ `Null`（画面は控え無しで開く）。
+/// 端末の控えの設定（読み方は `terminal::settings` の1箇所・§9.646）。読めなければ `Null`（画面は控え無しで開く）。
 pub fn terminal_settings(local_root: &Path) -> Value {
-    let empty = json!({"rev": 0, "revs": {}, "values": {}});
-    let path = local_root.join("terminal").join("terminal.sqlite3");
-    if !path.exists() {
-        return empty;
-    }
-    let read = || -> rusqlite::Result<Value> {
-        let c = rusqlite::Connection::open_with_flags(
-            &path,
-            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_URI,
-        )?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        let rev: i64 = c
-            .query_row("SELECT [値] FROM [端末の控えメタ] WHERE [名前]='settings_rev'", [], |r| r.get::<_, Option<String>>(0))
-            .ok()
-            .flatten()
-            .filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit()))
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0);
-        let mut st = c.prepare("SELECT [名前],[値],[通し番号] FROM [端末の設定] ORDER BY [通し番号]")?;
-        let (mut values, mut revs) = (serde_json::Map::new(), serde_json::Map::new());
-        for row in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, i64>(2)?)))? {
-            let (k, v, n) = row?;
-            values.insert(k.clone(), v.map_or(Value::Null, Value::String));
-            revs.insert(k, json!(n));
-        }
-        Ok(json!({"rev": rev, "revs": revs, "values": values}))
-    };
-    match read() {
-        Ok(v) => v,
-        Err(e) if e.to_string().contains("no such table") => empty,
-        Err(_) => Value::Null,
-    }
+    crate::terminal::settings(local_root, 0).unwrap_or(Value::Null)
 }
 
 /// 描く。材料は呼ぶ側が渡す（試験で置き場を差し替えられる）。
@@ -163,6 +131,7 @@ pub fn home(_ask: &Ask) -> Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     fn boot() -> Boot {
         Boot {
