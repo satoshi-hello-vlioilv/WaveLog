@@ -408,6 +408,9 @@ fn same_answer(got: &Value, want: &Value) -> bool {
     }
 }
 
+/// 場所（パス）の流儀に答えが左右される試験表の領域。
+const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "datasource"];
+
 #[test]
 fn every_case_matches_python() {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir()).expect("試験表の置き場").filter_map(|e| e.ok().map(|e| e.path())).collect();
@@ -417,6 +420,13 @@ fn every_case_matches_python() {
     let (mut n, mut bad) = (0, Vec::new());
     for p in &files {
         let area = p.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+        // 場所の答え（paths・写し・データソースの読み先）の表は Linux の Python（POSIX の区切り・`/` 始まりは手元の絶対パス）で作った物。
+        // Windows では区切りも「ネットワークか」の判定も OS の流儀で変わる（本物の答え）ので、この表を当てない。
+        // Windows 向けの表は Windows の Python で作る別の仕事（docs/RUST_MIGRATION_PLAN.md の未了）。
+        if cfg!(windows) && PATH_AREAS.contains(&area.as_str()) {
+            eprintln!("（Windows では {area} の試験表を当てない）");
+            continue;
+        }
         let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(p).expect("読める")).expect("JSON");
         for c in cases {
             n += 1;
