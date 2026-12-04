@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 
 import datetime  # noqa: E402
 
-from backend import datetext, filter_sql, flags, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
+from backend import datetext, filter_sql, flags, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
 
 # ---- 問い ---------------------------------------------------------------------------------------------------------
@@ -209,6 +209,86 @@ def _expr(src, xs):
     return [None if fn is None else [fn(x) for x in xs], msg, text]
 
 
+# ---- P2（§9.647）: 置き場の答え（paths）------------------------------------------------------------------------------
+# 環境変数と置き場（アプリの根）を問いの中で決める。根は一時の置き場で、答えの中の根は `<ROOT>` に置き換える。
+_PENV = {'WLP_A': '値A', 'WLP_B': 'b b', 'WLP_C': '$WLP_A', 'HOME': '/home/wlp/'}
+_PRAW = ['', None, '%WLP_A%/x', '%WLP_A%\\sub', '$WLP_A/x', '${WLP_A}/x', '%WLP_NOPE%/x', '$WLP_NOPE', '${WLP_NOPE}', '${WLP_NOPE',
+         '$', '$$', '%', '%%', '100%', '%1%', '%WLP_A', 'a%WLP_A%b%WLP_B%c', '%WLP_C%/y', '$WLP_C', '${}', '$ WLP_A', '$1', '${WLP_A}${WLP_B}',
+         'x/$WLP_A.y', '$WLP_A_', '~', '~/x', '~\\x', '~wlp_nouser/x', 'a~/x', '%WLP_A%%WLP_B%', '%wlp_a%', '%%WLP_A%%', 'C:\\Users\\%WLP_A%\\d']
+_HEX = lambda t: t.encode('utf-8').hex()  # noqa: E731
+_LOCALS = [None, _HEX('{}'), _HEX('{"db_dir": "/data/db"}'), '\ufeff'.encode('utf-8').hex() + _HEX('{"db_dir": "/bom"}'),
+           _HEX('{"db_dir": "x",}'), _HEX('[1]'), _HEX(''), _HEX('"x"'), _HEX('null'),
+           '{"db_dir": "日本語"}'.encode('cp932').hex(), 'ff fe 00'.replace(' ', ''), '7b2264625f646972223a22'.replace(' ', '') + '82',
+           _HEX('{"db_dir": "%WLP_A%/db", "master_db_path": "/m/", "records_db_path": "/r/R.db"}'),
+           _HEX('{"master_db_path": "/shared/Master.SQLITE3"}'), _HEX('{"master_db_path": "/shared/dir//x/./y/"}'),
+           _HEX('{"master_db_path": 0, "db_dir": ""}'), _HEX('{"master_db_path": 5, "db_dir": true}'), _HEX('{"master_db_path": 1.5}'),
+           _HEX('{"master_db_path": "  /pad/  "}'), _HEX('{"master_db_path": "/a.db"}'), _HEX('{"master_db_path": "."}'),
+           _HEX('{"db_dir": "./rel/db"}'), _HEX('{"master_db_path": "/x/.sqlite3"}'), _HEX('{"master_db_path": [], "db_dir": null}')]
+_SEEDS = [None, _HEX('{}'), _HEX('{"master_db_path": "  /seed/m  ", "master_share_mode": " on "}'), _HEX('{"master_share_mode": ""}'),
+          _HEX('{"master_db_path": "   "}'), _HEX('[1]'), _HEX('oops'), '\ufeff'.encode('utf-8').hex() + _HEX('{"master_db_path": "/bom/m"}')]
+_PKEYS = ['master_db_path', 'master_share_mode', 'db_dir', 'records_db_path', 'other']
+_FILES = [[], ['db/master.sqlite3'], ['Master.sqlite3'], ['data/マスタ.sqlite3', 'マスタデータ.sqlite3'], ['マスタ.sqlite3', 'data/Master.sqlite3']]
+
+
+def _in_root(local, seed, files, env, fn):
+    """一時の置き場を「アプリの根」にして `fn()` を呼ぶ。答えの中の根は `<ROOT>`。環境変数は問いのとおり（決めた名前は後で戻す）。"""
+    import os
+    import tempfile
+    import unittest.mock as mock
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        root = pathlib.Path(d).resolve()
+        (root / 'config').mkdir()
+        for name, hexs in (('local.json', local), ('install.json', seed)):
+            if hexs is not None:
+                (root / 'config' / name).write_bytes(bytes.fromhex(hexs))
+        for f in files:
+            (root / f).parent.mkdir(parents=True, exist_ok=True)
+            (root / f).write_bytes(b'')
+        with mock.patch.object(paths, 'APP_ROOT', root), mock.patch.object(paths, '_LEGACY_LOCATIONS', (root / 'data', root)), \
+                mock.patch.dict(os.environ, env or {}):
+            out = fn()
+        return _unroot(out, str(root))
+
+
+def _unroot(v, root):
+    if isinstance(v, str):
+        return v.replace(root, '<ROOT>')
+    if isinstance(v, (list, tuple)):
+        return [_unroot(x, root) for x in v]
+    return v
+
+
+def _p_expand(raw, home_less=False):
+    import os
+    import unittest.mock as mock
+    with mock.patch.dict(os.environ, _PENV):
+        return paths.expand_path(raw)
+
+
+def _p_load(local, seed):
+    def go():
+        c = paths.load_local_config()
+        return [c, paths.local_config_error() is not None]
+    return _in_root(local, seed, [], None, go)
+
+
+def _p_setting(local, seed, key):
+    return _in_root(local, seed, [], None, lambda: list(paths.setting(key)))
+
+
+def _p_configured(local, key):
+    return _in_root(local, None, [], _PENV, lambda: str(paths.configured_path(key)) if paths.configured_path(key) else None)
+
+
+def _p_master(local, seed, files):
+    return _in_root(local, seed, files, _PENV, lambda: [str(paths.master_db_file()), str(paths.db_dir())])
+
+
+def _p_resolve(raw, filename):
+    r = paths.resolve_db_file(raw, filename)
+    return None if r is None else str(r)
+
+
 # 領域 → [(関数の名前, 引数の並び, Python の答えを出す関数)]
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
@@ -258,8 +338,15 @@ def cases():
           for q, f, e in (('', '', None), (' a ', '', None), ('x', json.dumps(_FILTERS[5], ensure_ascii=False), {'計': 'X'}),
                           ('', [{'column': '計', 'op': 'gt', 'value': '1'}], {'計': '(A*2)'}))] + \
          [('ignored_filter_columns', [f, _TABLE_COLS, ['計']], filter_sql.ignored_filter_columns) for f in _FILTERS]
+    pa = [('expand_path', [r], _p_expand) for r in _PRAW] + \
+         [('load_local_config', [lo, se], _p_load) for lo in _LOCALS for se in (None, _SEEDS[2])] + \
+         [('setting', [lo, se, k], _p_setting) for lo in _LOCALS[:12] + _LOCALS[15:20] for se in _SEEDS for k in _PKEYS] + \
+         [('configured_path', [lo, k], _p_configured) for lo in _LOCALS for k in ('db_dir', 'master_db_path', 'records_db_path')] + \
+         [('master_db_file', [lo, se, f], _p_master) for lo in _LOCALS for se in (None, _SEEDS[2]) for f in _FILES] + \
+         [('resolve_db_file', [r, n], _p_resolve) for r in (None, '', '  ', '/x/y', '/x/y/', '/x/y\\\\', ' /x/y.db ', '/x/M.SQLITE3', '/x/m.Db', '/x/.sqlite3',
+                                                              '/x/a.sqlite', '/x/a.txt', 'rel/dir', 'a//b', '/x/./y', '.', '..', '/x/a.') for n in ('master.sqlite3', 'records.sqlite3')]
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases()}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa}
 
 
 def _plain(v):

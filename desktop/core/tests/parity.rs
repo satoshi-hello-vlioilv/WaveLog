@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use wavelog_core::formula::{self as fx, V};
 use wavelog_core::pyish::Date;
-use wavelog_core::{datetext, filter_sql, flags, num_expr, rule_cells, safe_regex, sort_order, textnorm};
+use wavelog_core::{datetext, filter_sql, flags, num_expr, paths, rule_cells, safe_regex, sort_order, textnorm};
 
 fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/parity")
@@ -67,7 +67,78 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("sort_order", _) => sort_call(fun, a)?,
         ("filter_sql", _) => filter_call(fun, a)?,
         ("formula", _) => formula_call(fun, a)?,
+        ("paths", _) => paths_call(fun, a)?,
         _ => return Err(format!("Rust に {area}.{fun} がありません")),
+    })
+}
+
+/// 置き場の問いの環境変数（`tests/lib/parity_cases.py` の `_PENV` と同じ）。
+fn penv(k: &str) -> Option<String> {
+    match k {
+        "WLP_A" => Some("値A".into()),
+        "WLP_B" => Some("b b".into()),
+        "WLP_C" => Some("$WLP_A".into()),
+        "HOME" => Some("/home/wlp/".into()),
+        _ => None,
+    }
+}
+
+/// 一時の置き場を「アプリの根」にして答える（Python の `_in_root` と同じ）。答えの中の根は `<ROOT>`。
+fn in_root(local: &Value, seed: &Value, files: &[String], f: impl Fn(&std::path::Path) -> Value) -> Value {
+    let hex = |v: &Value| -> Option<Vec<u8>> {
+        v.as_str().map(|h| (0..h.len() / 2).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect())
+    };
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let d = std::env::temp_dir().join(format!("wl-parity-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
+    std::fs::create_dir_all(d.join("config")).unwrap();
+    let root = d.canonicalize().unwrap();
+    for (name, v) in [("local.json", local), ("install.json", seed)] {
+        if let Some(b) = hex(v) {
+            std::fs::write(root.join("config").join(name), b).unwrap();
+        }
+    }
+    for rel in files {
+        let p = root.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, b"").unwrap();
+    }
+    let out = f(&root);
+    std::fs::remove_dir_all(&d).ok();
+    unroot(&out, &root.to_string_lossy())
+}
+
+fn unroot(v: &Value, root: &str) -> Value {
+    match v {
+        Value::String(s) => json!(s.replace(root, "<ROOT>")),
+        Value::Array(a) => Value::Array(a.iter().map(|x| unroot(x, root)).collect()),
+        other => other.clone(),
+    }
+}
+
+fn paths_call(fun: &str, a: &[Value]) -> Result<Value, String> {
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let files = || strs(&arg(2));
+    Ok(match fun {
+        "expand_path" => json!(paths::expand_path(arg(0).as_str().unwrap_or(""), &penv)),
+        "load_local_config" => in_root(&arg(0), &arg(1), &[], |r| {
+            let c = paths::load_local_config(r);
+            json!([c.values, c.error.is_some()])
+        }),
+        "setting" => in_root(&arg(0), &arg(1), &[], |r| {
+            let (v, s) = paths::setting(r, arg(2).as_str().unwrap_or(""));
+            json!([v, s.word()])
+        }),
+        "configured_path" => in_root(&arg(0), &Value::Null, &[], |r| {
+            json!(paths::configured_path(r, arg(1).as_str().unwrap_or(""), &penv).map(|p| p.to_string_lossy().into_owned()))
+        }),
+        "master_db_file" => in_root(&arg(0), &arg(1), &files(), |r| {
+            json!([paths::master_db_file(r, &penv).to_string_lossy(), paths::db_dir(r, &penv).to_string_lossy()])
+        }),
+        "resolve_db_file" => {
+            json!(paths::resolve_db_file(arg(0).as_str().unwrap_or(""), arg(1).as_str().unwrap_or(""))
+                .map(|p| p.to_string_lossy().into_owned()))
+        }
+        _ => return Err(format!("Rust に paths.{fun} がありません")),
     })
 }
 

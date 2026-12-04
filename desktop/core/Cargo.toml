@@ -21,6 +21,8 @@ caseless = "0.2"
 fancy-regex = "0.20"
 tiny_http = { version = "0.12", optional = true }
 minijinja = { version = "3.1.0", features = ["json", "serde"] }
+# config/local.json を CP932（日本語 Windows のメモ帳の「ANSI」）でも読む（paths・§9.647）
+encoding_rs = "0.8"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 
 [[bin]]

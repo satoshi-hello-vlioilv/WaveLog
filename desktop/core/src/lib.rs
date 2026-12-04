@@ -14,6 +14,7 @@ pub mod bundle;
 pub mod changelog;
 pub mod env;
 pub mod index;
+pub mod paths;
 pub mod routes;
 pub mod shadow;
 pub mod statics;
