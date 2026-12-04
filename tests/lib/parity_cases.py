@@ -378,6 +378,28 @@ def _m_ledger(ledger, files, key, op, arg):
     return _in_cache(ledger, files, go)
 
 
+_STATES = [None, {}, {'mode': 'manual'}, {'items': {'K': {'at': 1700000100.5, 'newer': True}}, 'mode': 'auto'},
+           {'items': {'K': {'at': 5, 'newer': False}}}, {'items': {'K': {'newer': 0}}}, {'items': {'K': {'at': True, 'newer': 'x'}}},
+           {'items': {'K': {'at': '9'}}}, {'items': {'K': {}}}, {'items': {'K': None}}, {'items': {'L': {'at': 7, 'newer': True}}, 'mode': 'manual'},
+           {'items': {'K': {'at': None, 'newer': None}}}, {'items': {'K': {'at': 1.5}}, 'mode': 'x'}]
+
+
+def _m_info(ledger, files, key, path, state):
+    """`source_info`（一覧の元データは「いつのものか」）。状態（`_state`・モード）は引数で与える。"""
+    def go(root):
+        import unittest.mock as mock
+        st = state or {}
+        items = {k: v for k, v in (st.get('items') or {}).items() if v is not None}
+        path_ = None if path is None else path.replace('<ROOT>', root)
+        with mock.patch.object(db_mirror, '_state', items), mock.patch.object(db_mirror, 'update_mode', lambda: st.get('mode') if st.get('mode') in ('auto', 'manual') else 'auto'):
+            info = db_mirror.source_info(key, path_)
+        # 時刻そのもの（取り込んだ時・手元のファイルの更新時刻）は実行ごとに違う。有るかだけ比べる
+        info['at'] = info['at'] if info['mirrored'] else info['at'] is not None
+        info['copiedAt'] = info['copiedAt'] is not None
+        return info
+    return _in_cache(ledger, files, go)
+
+
 def _explain_results():
     out = [None, {}]
     for reason in ('', None, 'x', '入れ替わった', '写しが正しくない: a', '写せませんでした: Permission denied', '写せませんでした: x', '写せませんでした: WinError 5] x',
@@ -636,6 +658,8 @@ def cases():
                          ('facts', '<ROOT>/cache/none.db'))] + \
          [('ledger', [lg, fl, 'K', op, ar], _m_ledger) for lg in _LEDGERS[7:] for fl in _CFILES[5:] for op, ar in (('mirror_path', None), ('copied', '/s/k.db'), ('facts', None))] + \
          [('ledger', [lg, [], '', op, None], _m_ledger) for lg in _LEDGERS[:12] for op in ('mirror_path', 'entry')] + \
+         [('info', [lg, fl, k, ar, st], _m_info) for lg in _LEDGERS[7:9] + _LEDGERS[16:17] for fl in _CFILES[:2] for k in ('K', 'L')
+          for ar, st in [(a_, {}) for a_ in (None, '<ROOT>/cache/present.db', '<ROOT>/cache/none.db')] + [(None, s_) for s_ in _STATES]] + \
          [('explain', [r], db_mirror.explain) for r in _explain_results()] + \
          [('enabled', [v], _m_enabled) for v in (None, '', 'auto', 'on', 'off', 'OFF', ' no ', 'False', 'false', '0', '1', 'x', ' 0 ', 'ＯＦＦ', 'No\u3000')] + \
          [('update_mode', [v], _m_mode) for v in (None, '', 'auto', 'manual', ' Manual ', 'MANUAL', 'x', 'ｍanual', 'manual\u3000')] + \

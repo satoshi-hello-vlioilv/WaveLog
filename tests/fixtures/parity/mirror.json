@@ -24434,6 +24434,4446 @@ null
 "want": null
 },
 {
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+null
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1700000100.5,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 5.0,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1.0,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1.5,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+null
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 7.0,
+"newer": true,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+null
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": 1700000100.5,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": 5.0,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": 1.0,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": 1700000000.5,
+"mirrored": true,
+"copiedAt": true,
+"checkedAt": 1.5,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+null
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 7.0,
+"newer": true,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20222f732f6b2e6462222c202273697a65223a20332c20226d74696d655f6e73223a20313730303030303030303530303030303030307d2c202266696c65223a20224b2e67372e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+null
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1700000100.5,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 5.0,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1.0,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1.5,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+null
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 7.0,
+"newer": true,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+null
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1700000100.5,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 5.0,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1.0,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1.5,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+null
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 7.0,
+"newer": true,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b22736f75726365223a20223c524f4f543e2f732f6b2e6462222c20226d74696d655f6e73223a20357d2c202266696c65223a20224b2e67322e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+null
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1700000100.5,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 5.0,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1.0,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1.5,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+null
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 7.0,
+"newer": true,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+null
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1700000100.5,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 5.0,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1.0,
+"newer": true,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": false,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"K",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 1.5,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+"<ROOT>/cache/present.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+"<ROOT>/cache/none.db",
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+null
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1700000100.5,
+"newer": true
+}
+},
+"mode": "auto"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 5,
+"newer": false
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"newer": 0
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": true,
+"newer": "x"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": "9"
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": null
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"L": {
+"at": 7,
+"newer": true
+}
+},
+"mode": "manual"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": 7.0,
+"newer": true,
+"mode": "manual"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": null,
+"newer": null
+}
+}
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
+"fn": "info",
+"args": [
+"7b224b223a207b227369676e6174757265223a207b226d74696d655f6e73223a20312e356531387d2c202266696c65223a20224b2e67312e73716c69746533227d7d",
+[
+"K.g7.sqlite3"
+],
+"L",
+null,
+{
+"items": {
+"K": {
+"at": 1.5
+}
+},
+"mode": "x"
+}
+],
+"want": {
+"at": false,
+"mirrored": false,
+"copiedAt": false,
+"checkedAt": null,
+"newer": null,
+"mode": "auto"
+}
+},
+{
 "fn": "explain",
 "args": [
 null

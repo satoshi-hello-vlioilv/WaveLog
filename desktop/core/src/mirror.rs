@@ -4,7 +4,7 @@
 //! ここは**台帳（`_mirror.json`）を読む**だけ——書き手は1言語（Python）のまま、読み手が増えるだけなので規則に反しない。
 //! 写しは `<キー>.g<世代>.sqlite3` という毎回新しい名前で置かれ（§9.108）、台帳の `file` が今読む世代を指す。
 
-use crate::pyish;
+use crate::{error_reply, pyish, Ask, Reply};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
@@ -117,6 +117,107 @@ pub fn source_facts(cache: &Path, key: &str, path: Option<&str>) -> SourceFacts 
 pub fn not_ready_text(why: &str) -> String {
     let tail = if why.is_empty() { String::new() } else { format!("（{why}）") };
     format!("共有の元ファイルを、まだ手元へ写せていません{tail}。写し終えると一覧が出ます。")
+}
+
+// ---------------------------------------------------------------- 状態の控え（§9.651）
+/// Python の写す係が周回ごとに書く 1 ファイル（直近の結果・設定・読み込み先）。書くのは Python だけ・ここは読むだけ。
+/// 写す係を Rust へ移すとき、書き手ごと置き換わる。
+pub const STATE_FILE: &str = "_mirror_state.json";
+
+pub fn state_path(cache: &Path) -> PathBuf {
+    cache.join(STATE_FILE)
+}
+
+/// 控えを読む。まだ無い・読めない・形が違うなら None（「まだ控えていない」と言う）。
+pub fn load_state(cache: &Path) -> Option<Map<String, Value>> {
+    let bytes = std::fs::read(state_path(cache)).ok()?;
+    match serde_json::from_slice::<Value>(&bytes).ok()? {
+        Value::Object(m) => Some(m),
+        _ => None,
+    }
+}
+
+fn num_of(v: Option<&Value>) -> Option<f64> {
+    match v {
+        Some(Value::Number(n)) => n.as_f64(),
+        Some(Value::Bool(b)) => Some(f64::from(u8::from(*b))), // Python では bool も数
+        _ => None,
+    }
+}
+
+fn item_of<'a>(state: &'a Map<String, Value>, key: &str) -> Option<&'a Map<String, Value>> {
+    state.get("items")?.get(key)?.as_object().filter(|m| !m.is_empty())
+}
+
+/// その鍵が「データソース」か（読み込み先の控え `sources` に在るか）と、その読み込み先。
+pub fn source_path<'a>(state: &'a Map<String, Value>, key: &str) -> Option<Option<&'a str>> {
+    let src = state.get("sources")?.as_object()?;
+    src.get(key).map(|v| v.as_str())
+}
+
+/// その一覧の元データは「いつのものか」（`db_mirror.source_info`）。**共有を見に行かない**。
+/// 取れないものは None（「分からない」を 0 や「たった今」にしない）。
+pub fn source_info(cache: &Path, key: &str, path: Option<&str>, state: &Map<String, Value>) -> Value {
+    let f = source_facts(cache, key, path);
+    let st = item_of(state, key);
+    json!({
+        "at": f.at,
+        "mirrored": f.mirrored,
+        "copiedAt": f.copied_at,
+        "checkedAt": st.and_then(|m| num_of(m.get("at"))),
+        "newer": st.and_then(|m| m.get("newer")).map(pyish::truthy),
+        "mode": update_mode_of(state.get("mode").and_then(Value::as_str)),
+    })
+}
+
+/// 共有 DB の写しの状態（`GET /api/db-mirror`）。置き場の答えは呼ぶ側が渡す。
+pub fn status_doc(cache: &Path, state: &Map<String, Value>, relocated_reason: &str) -> Value {
+    json!({
+        "ok": true,
+        "enabled": state.get("enabled").is_none_or(pyish::truthy),
+        "interval_sec": state.get("intervalSec").map_or(DEFAULT_INTERVAL_SEC, interval_of),
+        "cacheDir": cache.to_string_lossy(),
+        "cacheRelocated": !relocated_reason.is_empty(),
+        "cacheRelocatedReason": relocated_reason,
+        "cacheCloudSync": crate::paths::cloud_sync_hint(&cache.to_string_lossy()),
+        "replaceStats": state.get("replaceStats").cloned().unwrap_or_else(|| json!({})),
+        "items": state.get("items").cloned().unwrap_or_else(|| json!({})),
+    })
+}
+
+// ---------------------------------------------------------------- ルート
+fn cache_and_state() -> Result<(PathBuf, Map<String, Value>), Reply> {
+    let Some(root) = crate::env::root() else {
+        return Err(error_reply(503, "root_unset", "アプリの置き場が決まっていません。"));
+    };
+    let cache = cache_dir(&crate::paths::work_dir(root, &crate::paths::std_env));
+    match load_state(&cache) {
+        Some(s) => Ok((cache, s)),
+        None => Err(error_reply(503, "copying", "共有の写しの状態を、まだ控えていません。しばらくしてからもう一度開いてください。")),
+    }
+}
+
+pub fn api_get(_ask: &Ask) -> Reply {
+    match cache_and_state() {
+        Ok((cache, state)) => {
+            let root = crate::env::root().expect("cache_and_state が確かめた");
+            let why = crate::paths::work_dir_reason(root, &crate::paths::std_env);
+            Reply::json(200, &status_doc(&cache, &state, &why))
+        }
+        Err(r) => r,
+    }
+}
+
+pub fn source_get(ask: &Ask) -> Reply {
+    let key = crate::query::get(ask.query, "db").unwrap_or_default();
+    let key = pyish::py_strip(&key);
+    match cache_and_state() {
+        Ok((cache, state)) => match source_path(&state, key) {
+            None => Reply::json(404, &json!({"error": "データソースがありません。"})),
+            Some(path) => Reply::json(200, &json!({"ok": true, "source": source_info(&cache, key, path, &state)})),
+        },
+        Err(r) => r,
+    }
 }
 
 // ---------------------------------------------------------------- 写せない理由の言葉（§9.619）
@@ -304,5 +405,39 @@ mod tests {
         assert_eq!(interval_of(&json!("abc")), 60);
         assert_eq!(interval_of(&Value::Null), 60);
         assert_eq!(not_ready_text(""), "共有の元ファイルを、まだ手元へ写せていません。写し終えると一覧が出ます。");
+    }
+
+    #[test]
+    fn state_file_gives_status_and_source() {
+        let c = temp("state");
+        assert!(load_state(&c).is_none(), "控えが無い");
+        std::fs::write(state_path(&c), "[1]").unwrap();
+        assert!(load_state(&c).is_none(), "形が違う");
+        std::fs::write(
+            state_path(&c),
+            r#"{"enabled":false,"mode":"manual","intervalSec":5,"replaceStats":{"a":{"retried":1}},
+                "sources":{"K":"/s/k.db","N":null},"items":{"K":{"at":1700000100.5,"newer":true,"reason":"x"}}}"#,
+        )
+        .unwrap();
+        let st = load_state(&c).unwrap();
+        assert_eq!(source_path(&st, "K"), Some(Some("/s/k.db")));
+        assert_eq!(source_path(&st, "N"), Some(None));
+        assert_eq!(source_path(&st, "Z"), None, "データソースではない鍵");
+        let info = source_info(&c, "K", Some("/s/k.db"), &st);
+        assert_eq!(info["checkedAt"], json!(1700000100.5));
+        assert_eq!(info["newer"], json!(true));
+        assert_eq!(info["mode"], json!("manual"));
+        assert_eq!(info["mirrored"], json!(false));
+        let none = source_info(&c, "N", None, &st);
+        assert!(none["checkedAt"].is_null() && none["newer"].is_null(), "確かめていなければ分からない");
+        let doc = status_doc(&c, &st, "共有の上");
+        assert_eq!(doc["enabled"], json!(false));
+        assert_eq!(doc["interval_sec"], json!(10), "下限");
+        assert_eq!(doc["cacheRelocated"], json!(true));
+        assert_eq!(doc["items"]["K"]["reason"], json!("x"));
+        assert_eq!(doc["replaceStats"]["a"]["retried"], json!(1));
+        let empty = status_doc(&c, &Map::new(), "");
+        assert_eq!(empty["enabled"], json!(true));
+        assert_eq!(empty["interval_sec"], json!(60));
     }
 }

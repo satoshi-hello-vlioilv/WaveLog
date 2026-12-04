@@ -50,6 +50,9 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/api/terminal/records", mode: Mode::Serve, handler: crate::terminal::records_index },
     Route { method: "GET", path: "/api/terminal/settings", mode: Mode::Serve, handler: crate::terminal::settings_get },
     Route { method: "GET", path: "/api/terminal/status", mode: Mode::Serve, handler: crate::terminal::status_get },
+    // 共有 DB の写しの状態を読む2つ（控えは Python の写す係が書く・POST /refresh は Python のまま・§9.651）
+    Route { method: "GET", path: "/api/db-mirror", mode: Mode::Serve, handler: crate::mirror::api_get },
+    Route { method: "GET", path: "/api/db-mirror/source", mode: Mode::Serve, handler: crate::mirror::source_get },
 ];
 
 /// 書き手を Rust へ移した事実（SQLite の表・ファイル）。**1つの事実の書き手は1言語**（`data.md`）——

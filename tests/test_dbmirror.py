@@ -423,6 +423,20 @@ try:
     rec('写すときは置き換えを許す開き方で開く（R4）',
         '_SHARE_ALL' in src4 and 'CreateFile' in src4 and 'open_shared_read' in _insp.getsource(db_mirror._copy_shared))
     # 約束の文書（3つのリポジトリに同じ文）がこの実装の版を名乗る
+    # ---- 状態の控え（§9.651）: Rust が読む1ファイル ----
+    sp = db_mirror.state_path()
+    sp.unlink(missing_ok=True)
+    db_mirror._pub_cfg = None
+    db_mirror.refresh_one(KEY, remote)
+    rec('周回がまだ設定を読んでいないうちは控えを書かない（読み込み先の無い控えを出さない）', not sp.exists())
+    db_mirror.publish(refresh=True)
+    sdoc = json.loads(sp.read_text(encoding='utf-8')) if sp.exists() else {}
+    rec('周回の頭で、設定・読み込み先・直近の結果を1ファイルへ控える',
+        sdoc.get('version') == 1 and isinstance(sdoc.get('sources'), dict) and sdoc.get('mode') in ('auto', 'manual')
+        and isinstance(sdoc.get('enabled'), bool) and isinstance(sdoc.get('intervalSec'), int)
+        and KEY in sdoc.get('items', {}) and 'replaceStats' in sdoc, str(sorted(sdoc)))
+    rec('控えの読み込み先は`DBS`の鍵と同じ', set(sdoc.get('sources', {})) == set(db_access.DBS), str(sorted(sdoc.get('sources', {}))))
+    rec('控えの一時ファイルを残さない', not sp.with_name(sp.name + '.tmp').exists())
     doc = (ROOT / 'docs' / 'SHARED_READ.md').read_text(encoding='utf-8')
     rec('約束の文書がこの実装の版を名乗り、決まりを全部持つ',
         f'（第{db_mirror.CONTRACT_VERSION}版）' in doc.splitlines()[0]

@@ -463,6 +463,19 @@ fn mirror_call(fun: &str, a: &[Value]) -> Result<Value, String> {
                 }
             })
         }
+        "info" => {
+            let (key, state) = (text(arg(2)), arg(4));
+            in_cache(&arg(0), &strs(&arg(1)), |root, cache| {
+                let ar = arg(3).as_str().map(|s| s.replace("<ROOT>", root));
+                let st = state.as_object().cloned().unwrap_or_default();
+                let mut v = mirror::source_info(cache, &key, ar.as_deref(), &st);
+                // 時刻そのもの（取り込んだ時・手元のファイルの更新時刻）は実行ごとに違う。有るかだけ比べる
+                let mirrored = v["mirrored"].as_bool().unwrap_or(false);
+                v["at"] = if mirrored { v["at"].clone() } else { json!(!v["at"].is_null()) };
+                v["copiedAt"] = json!(!v["copiedAt"].is_null());
+                v
+            })
+        }
         "explain" => mirror::explain(&arg(0)),
         "enabled" => json!(mirror::enabled_of(arg(0).as_str())),
         "update_mode" => json!(mirror::update_mode_of(arg(0).as_str())),
