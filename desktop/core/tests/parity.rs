@@ -505,6 +505,14 @@ fn mirror_call(fun: &str, a: &[Value]) -> Result<Value, String> {
 const T0_CLOCK: f64 = 1_800_000_000.0;
 
 fn set_mtime(p: &std::path::Path, ns: u64) {
+    // ファイルにもフォルダにも使う。Windows は読み取りだけで開いたハンドルでは更新時刻を変えられず（アクセス拒否）、
+    // フォルダは FILE_FLAG_BACKUP_SEMANTICS で開く必要がある（属性を書く権限 FILE_WRITE_ATTRIBUTES だけで足りる）。
+    #[cfg(windows)]
+    let f = {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new().access_mode(0x100).custom_flags(0x0200_0000).open(p).unwrap()
+    };
+    #[cfg(not(windows))]
     let f = std::fs::File::open(p).unwrap();
     f.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_nanos(ns)).unwrap();
 }
