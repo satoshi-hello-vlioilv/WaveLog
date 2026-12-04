@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use wavelog_core::formula::{self as fx, V};
 use wavelog_core::pyish::Date;
-use wavelog_core::{datetext, filter_sql, flags, num_expr, paths, rule_cells, safe_regex, sort_order, textnorm};
+use wavelog_core::{datetext, filter_sql, flags, logs, num_expr, paths, rule_cells, safe_regex, sort_order, textnorm};
 
 fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/parity")
@@ -68,6 +68,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("filter_sql", _) => filter_call(fun, a)?,
         ("formula", _) => formula_call(fun, a)?,
         ("paths", _) => paths_call(fun, a)?,
+        ("logs" | "logs_routes", _) => logs_call(fun, a)?,
         _ => return Err(format!("Rust に {area}.{fun} がありません")),
     })
 }
@@ -111,6 +112,7 @@ fn unroot(v: &Value, root: &str) -> Value {
     match v {
         Value::String(s) => json!(s.replace(root, "<ROOT>")),
         Value::Array(a) => Value::Array(a.iter().map(|x| unroot(x, root)).collect()),
+        Value::Object(o) => Value::Object(o.iter().map(|(k, x)| (k.clone(), unroot(x, root))).collect()),
         other => other.clone(),
     }
 }
@@ -139,6 +141,87 @@ fn paths_call(fun: &str, a: &[Value]) -> Result<Value, String> {
                 .map(|p| p.to_string_lossy().into_owned()))
         }
         _ => return Err(format!("Rust に paths.{fun} がありません")),
+    })
+}
+
+/// ファイルの中身の指定（Python の `_content` と同じ）: 16進の字、または `[字, 回数]`。
+fn content(spec: &Value) -> Vec<u8> {
+    match spec {
+        Value::String(h) => (0..h.len() / 2).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect(),
+        other => other[0].as_str().unwrap_or("").repeat(other[1].as_u64().unwrap_or(0) as usize).into_bytes(),
+    }
+}
+
+fn no_mtime(v: &Value) -> Value {
+    match v {
+        Value::Array(a) => Value::Array(a.iter().map(no_mtime).collect()),
+        Value::Object(o) => Value::Object(o.iter().filter(|(k, _)| *k != "mtime").map(|(k, x)| (k.clone(), no_mtime(x))).collect()),
+        other => other.clone(),
+    }
+}
+
+fn temp_dir(tag: &str) -> PathBuf {
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let d = std::env::temp_dir().join(format!(
+        "wl-parity-{tag}-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    ));
+    std::fs::create_dir_all(&d).unwrap();
+    d.canonicalize().unwrap()
+}
+
+fn logs_call(fun: &str, a: &[Value]) -> Result<Value, String> {
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let lines = || strs(&arg(0));
+    Ok(match fun {
+        "splitlines" => json!(logs::splitlines(arg(0).as_str().unwrap_or(""))),
+        "parse_records" => json!(logs::parse_records(&lines(), "app", "app.log")),
+        "matches" => {
+            let recs = logs::parse_records(&lines(), "app", "app.log");
+            let (q, lv, since) = (arg(1), arg(2), arg(3));
+            json!(recs
+                .iter()
+                .map(|r| logs::matches(r, q.as_str().unwrap_or(""), lv.as_str().unwrap_or(""), since.as_str().unwrap_or("")))
+                .collect::<Vec<_>>())
+        }
+        "problem_digest" => logs::problem_digest(&logs::parse_records(&lines(), "app", "app.log"), arg(1).as_u64().unwrap_or(0) as usize),
+        "tail_lines" => {
+            let d = temp_dir("tail");
+            std::fs::write(d.join("x.log"), content(&arg(0))).unwrap();
+            let (l, size, cut) = logs::tail_lines(&d.join("x.log"), arg(1).as_u64().unwrap_or(0));
+            std::fs::remove_dir_all(&d).ok();
+            json!([l.len(), l.iter().take(3).collect::<Vec<_>>(), l[l.len().saturating_sub(3)..].to_vec(), size, cut])
+        }
+        "route" => {
+            let d = temp_dir("logs");
+            for (name, spec) in obj(&arg(1)) {
+                std::fs::write(d.join(name), content(&spec)).unwrap();
+            }
+            let (kind, query) = (arg(0), arg(2));
+            let (kind, query) = (kind.as_str().unwrap_or(""), query.as_str().unwrap_or(""));
+            let now = chrono::Local::now();
+            let out = if kind == "download" {
+                let r = logs::download_in(&d, query, now);
+                let stamp = regex::Regex::new(r"\d{8}-\d{6}").unwrap();
+                let disp = stamp.replace_all(r.header("Content-Disposition").unwrap_or(""), "STAMP").into_owned();
+                let ok = r.status == 200;
+                let hex: String = r.body.iter().map(|b| format!("{b:02x}")).collect();
+                let body = if ok { json!(hex) } else { serde_json::from_slice(&r.body).unwrap() };
+                json!([r.status, r.header("Content-Type"), disp, body])
+            } else {
+                let v = match kind {
+                    "files" => logs::files_in(&d),
+                    "read" => logs::read_in(&d, query, now),
+                    "problems" => logs::problems_in(&d),
+                    _ => return Err(format!("道 {kind} が分からない")),
+                };
+                unroot(&no_mtime(&json!([200, v])), &d.to_string_lossy())
+            };
+            std::fs::remove_dir_all(&d).ok();
+            out
+        }
+        _ => return Err(format!("Rust に logs.{fun} がありません")),
     })
 }
 

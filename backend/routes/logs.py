@@ -53,6 +53,8 @@ launcher側の `--- 起動 ---` 行で、画面はこれでまとめて表示す
 ============================================================
 モードと権限
 ------------------------------------------------------------
+**読む4つの GET（`/api/logs`・`/files`・`/problems`・`/download`）は Rust が答える**（`desktop/core/src/logs.rs`・§9.648）。
+ここに残るのは書き換え（消す・区切る）と、Python のプロセスの状態を使う起動の状況・報告の文章。
 読み出し(GET)は全モードから。**消す・区切るはeditモードだけ**
 (`access_mode._WRITE_ALLOWED_MODES` に `'logs':{'edit'}`)。ログは端末ごとの
 ローカルファイルで共有データではないが、消えると調査ができなくなる。
@@ -65,7 +67,7 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from flask import Blueprint, jsonify, request, send_file
+from flask import Blueprint, jsonify, request
 from .body import body, any_
 
 from .. import master_share, schedule_sync
@@ -90,11 +92,6 @@ STREAMS={
 # 現行ファイル1本はこの窓に収まる。古い版が残していた大きなファイルでも
 # 画面が固まらないよう、窓そのものは決め打ちにしておく。
 READ_BYTES=2*1024*1024
-# 1回に返す件数の上限。既定でも十分に遡れる量にしつつ、絞り込みを
-# 変えるたびに取り直すので、1回の転送は軽くしておく。
-DEFAULT_LIMIT=1500
-MAX_LIMIT=5000
-
 # 1件の先頭。`2026-08-12 10:23:45,123 INFO    [app] 本文`
 _HEAD=re.compile(r'^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),(\d{3}) +([A-Z]+) +\[([^\]]*)\] ?(.*)$')
 # 起動セッションの区切り(launcher.logの`--- 起動 ---`)。
@@ -189,18 +186,6 @@ def parse_records(lines,source,filename):
 def _sort_key(rec):
  """時間順。日時の無い件(先頭の半端な続き行)は最初に置く。"""
  return (rec['ts'] or '', rec['ms'] or '')
-
-
-def _matches(rec,q,level,since):
- if level and level!='all':
-  if level=='problem':
-   if rec['level'] not in ('error','warning'):return False
-  elif rec['level']!=level:return False
- if since and rec['ts'] and rec['ts']<since:return False
- if q:
-  hay=(rec['text']+' '+' '.join(rec['extra'])+' '+rec['logger']).lower()
-  if q not in hay:return False
- return True
 
 
 # ========================================================================
@@ -389,12 +374,6 @@ def problem_digest(records,top=PROBLEM_TOP):
  return {'counts':counts,'kinds':kinds,'items':items[:top],'more':max(0,len(items)-top)}
 
 
-@bp.get('/api/logs/problems')
-def log_problems():
- """ログを見る段の「問題のまとめ」（§9.510）。読むだけ。"""
- return jsonify(ok=True,**problem_digest(_current_records()))
-
-
 def last_boot_records(limit=400,recs=None):
  """直近の起動1回ぶん（§9.316）。`launcher.log`の`--- 起動 ---`から後ろを
     `app.log`と合わせて1本の時間軸へ並べる（この画面の既定と同じ扱い）。
@@ -552,51 +531,6 @@ def feedback_context_route():
  return jsonify(ok=True,**feedback_context(at_ms))
 
 
-@bp.get('/api/logs/files')
-def log_files():
- return jsonify(ok=True,files=_log_files(),dir=str(logs_dir()),
-                streams=[{'key':k,'label':v[0],'file':v[1]} for k,v in STREAMS.items()])
-
-
-@bp.get('/api/logs')
-def read_logs():
- """絞り込んだ末尾を1本の時間軸で返す。
-
- 絞り込みはサーバー側だけで行う(画面側にも同じ判定を置くと、片方だけ直した
- 状態が作れる)。1MB級のファイルなので、条件を変えるたびに取り直してよい。"""
- files=request.args.get('files','')
- want=[x.strip() for x in files.split(',') if x.strip()]
- available={f['name']:f for f in _log_files()}
- targets=[n for n in want if n in available] or [f['name'] for f in available.values() if f['current']]
- q=(request.args.get('q') or '').strip().lower()
- level=(request.args.get('level') or 'all').strip()
- try:days=int(request.args.get('days') or 0)
- except ValueError:days=0
- since=(datetime.now()-timedelta(days=days)).strftime('%Y-%m-%d %H:%M:%S') if days>0 else ''
- try:limit=int(request.args.get('limit') or DEFAULT_LIMIT)
- except ValueError:limit=DEFAULT_LIMIT
- limit=max(1,min(limit,MAX_LIMIT))
-
- records=[];total=0;clipped=False;sizes={}
- for name in targets:
-  path=logs_dir()/name
-  lines,size,cut=_tail_lines(path,READ_BYTES)
-  clipped=clipped or cut
-  sizes[name]=size
-  recs=parse_records(lines,_stream_of(name),name)
-  total+=len(recs)
-  records+=recs
- records.sort(key=_sort_key)
- matched=[r for r in records if _matches(r,q,level,since)]
- shown=matched[-limit:]
- counts={'error':0,'warning':0,'info':0,'debug':0}
- for r in records:counts[r['level']]=counts.get(r['level'],0)+1
- return jsonify(ok=True,records=shown,total=total,matched=len(matched),
-                shown=len(shown),clipped=clipped,counts=counts,
-                windowBytes=READ_BYTES,files=_log_files(),targets=targets,
-                sizes=sizes,dir=str(logs_dir()))
-
-
 # ========================================================================
 # 書き換え系。ロガーが開いたままのファイルへ触るので、必ず _rewrite()/
 # _with_handlers() を通すこと(冒頭の説明を参照)。
@@ -724,13 +658,3 @@ def delete_old():
   return removed
  removed=_with_handlers(name,do)
  return jsonify(ok=True,removed=removed,days=days,files=_log_files())
-
-
-@bp.get('/api/logs/download')
-def download_log():
- """そのままの1本を保存する。貼り付けでは崩れる長いログを渡すため。"""
- path=_resolve(request.args.get('file') or '')
- if path is None:return jsonify(ok=False,error='そのログは扱えません'),400
- stamp=time.strftime('%Y%m%d-%H%M%S')
- return send_file(path,as_attachment=True,mimetype='text/plain',
-                  download_name=f'{Path(path).stem}-{stamp}.log')

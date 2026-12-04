@@ -4352,6 +4352,7 @@ name = "wavelog-core"
 version = "0.1.0"
 dependencies = [
  "caseless",
+ "chrono",
  "encoding_rs",
  "fancy-regex",
  "minijinja",

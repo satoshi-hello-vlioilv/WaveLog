@@ -27,7 +27,6 @@ import re
 import shutil
 import sys
 import tempfile
-import urllib.parse
 from datetime import datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -75,14 +74,18 @@ def seed():
     (TMP / 'launcher.log').write_text(LAUNCHER_LOG, encoding='utf-8')
 
 
-def get(path):
-    r = client.get(path)
-    return r.status_code, r.get_json() or {}
-
-
 def post(path, payload):
     r = client.post(path, json=payload)
     return r.status_code, r.get_json() or {}
+
+
+def read(names):
+    """絞り込まずに読んだ件（`/api/logs` は Rust が答える・§9.648。ここは Python が使い続ける畳み方そのものを見る）。"""
+    recs = []
+    for n in names:
+        lines, _size, _cut = logs_mod._tail_lines(TMP / n, logs_mod.READ_BYTES)
+        recs += logs_mod.parse_records(lines, logs_mod._stream_of(n), n)
+    return sorted(recs, key=logs_mod._sort_key)
 
 
 def main():
@@ -90,9 +93,8 @@ def main():
     seed()
 
     # ---- 1. 折りたたみ（1行ではなく1件） ----
-    st, d = get('/api/logs?files=app.log')
-    recs = d.get('records') or []
-    rec('現行のログを読める', st == 200 and bool(recs), f'{st} / {len(recs)}件')
+    recs = read(['app.log'])
+    rec('現行のログを読める', bool(recs), f'{len(recs)}件')
     err = next((r for r in recs if r['level'] == 'error'), None)
     rec('日時で始まる行が1件になる（4件）', len(recs) == 4, [r['text'][:18] for r in recs])
     rec('トレースバックは直前の件へ畳まれる',
@@ -105,8 +107,7 @@ def main():
         [r['level'] for r in recs])
 
     # ---- 2. 2系統を1本の時間軸へ ----
-    st, d = get('/api/logs?files=app.log,launcher.log')
-    recs = d.get('records') or []
+    recs = read(['app.log', 'launcher.log'])
     times = [r['ts'] for r in recs]
     rec('2系統を1本の時間軸に並べる（日時順・両方が混ざる）',
         times == sorted(times) and {r['source'] for r in recs} == {'app', 'launcher'},
@@ -119,32 +120,16 @@ def main():
     rec('起動の区切りに印が付く（画面はここでまとめる）',
         any(r.get('boot') for r in recs), sum(1 for r in recs if r.get('boot')))
 
-    # ---- 3. 絞り込み ----
-    st, d = get('/api/logs?files=app.log&level=problem')
-    rec('レベルで絞れる（警告とエラー）',
-        [r['level'] for r in d.get('records') or []] == ['error', 'warning'],
-        [r['level'] for r in d.get('records') or []])
-    st, d = get('/api/logs?files=app.log&q=' + urllib.parse.quote('共有'))
-    rec('文字で絞れる', len(d.get('records') or []) == 1, len(d.get('records') or []))
-    st, d = get('/api/logs?files=app.log&q=ValueError')
-    rec('畳んだ続きの行も検索の対象',
-        len(d.get('records') or []) == 1, len(d.get('records') or []))
-    st, d = get('/api/logs?files=app.log&days=3')
-    rec('期間で絞れる（9日前の1件が落ちる）',
-        len(d.get('records') or []) == 3, len(d.get('records') or []))
-    st, d = get('/api/logs?files=app.log')
-    rec('絞っていないときの件数を返す（何件中の何件かが分かる）',
-        d.get('total') == 4 and d.get('matched') == 4, f"total={d.get('total')} matched={d.get('matched')}")
-
+    # ---- 3. 絞り込みと GET の通しは Rust が答える（§9.648）。desktop/core の logs の試験と凍結した表 logs_routes が見る ----
     # ---- 3b. 問題のまとめ（§9.510） ----
     # 同じ内容（数字だけ違う）は1つ・エラーが先・見本はトレースバックごと。
     extra = (f"{stamp(0,'10:00:04')},400 WARNING [app] 共有が遅い elapsed=12s\n"
              f"{stamp(0,'10:00:05')},500 WARNING [app] 共有が遅い elapsed=3s\n")
     (TMP / 'app.log').write_text(APP_LOG + extra, encoding='utf-8')
-    st, d = get('/api/logs/problems')
+    d = logs_mod.problem_digest(logs_mod._current_records())
     items = d.get('items') or []
     rec('問題のまとめを返す（件数と種類の数）',
-        st == 200 and d.get('counts') == {'error': 1, 'warning': 3}
+        d.get('counts') == {'error': 1, 'warning': 3}
         and d.get('kinds') == {'error': 1, 'warning': 1},
         f"{d.get('counts')} / {d.get('kinds')}")
     rec('数字だけ違う文は同じ内容として1つにまとめる（×3）',
@@ -156,9 +141,6 @@ def main():
         items[0]['lines'][-1] if items else '')
     rec('絞り込みの語は数字の手前まで（起きるたびに違う数字で外れない）',
         len(items) == 2 and items[1]['query'] == '共有が遅い elapsed=', items[1]['query'] if len(items) == 2 else '')
-    st, d2 = get('/api/logs?files=app.log&q=' + urllib.parse.quote(items[1]['query'] if len(items) == 2 else 'x'))
-    rec('その語で一覧を絞るとまとめた件数と同じだけ出る',
-        len(d2.get('records') or []) == 3, len(d2.get('records') or []))
     text = logs_mod.boot_report_text({'version': '9.9.9'}, [], [], True,
                                      logs_mod.problem_digest(logs_mod._current_records()))
     rec('報告の文章にもまとめが入る（件数×とトレースバック）',
@@ -184,8 +166,7 @@ def main():
 
     # ---- 4. 削除は件の単位（見出しだけ消えない） ----
     seed()
-    st, d = get('/api/logs?files=app.log')
-    err = next(r for r in d['records'] if r['level'] == 'error')
+    err = next(r for r in read(['app.log']) if r['level'] == 'error')
     st, d = post('/api/logs/delete-lines', {'file': 'app.log', 'lines': err['lines']})
     body = (TMP / 'app.log').read_text(encoding='utf-8')
     rec('選んだ件を消せる', st == 200 and d.get('removed') == 5, f"{st} / {d.get('removed')}")
@@ -221,8 +202,7 @@ def main():
         rec('書き込み中のログは区切れる', st == 200, f"{st} / {str(d)[:60]}")
         rec('1つ古い世代へ送られる', (TMP / 'app.log.1').exists())
         rec('新しいログは空から始まる', (TMP / 'app.log').read_text(encoding='utf-8') == '')
-        st, d = get('/api/logs/files')
-        names = [f['name'] for f in d.get('files') or []]
+        names = [f['name'] for f in logs_mod._log_files()]
         rec('世代も一覧に出る', 'app.log.1' in names, names)
         # ハンドラを閉じたあとも書き続けられること(次のemitで開き直す)
         seed()

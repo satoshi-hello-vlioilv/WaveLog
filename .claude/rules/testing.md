@@ -1,4 +1,4 @@
-# 検証（テスト）（66件）
+# 検証（テスト）（67件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -14,6 +14,7 @@
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
 | 網は Rust の HTTP の入口（外 5029）＋内側の Python（5030）に通す（既定・§9.644）。止めるのは両方のポートが空くまで | — | [§9.633](../../docs/decisions/9.633.md) |
+| Python の側を消した単位の試験表は凍結する（`FROZEN`・消す前の答えが正）。凍結した表は作り直さない | `test_parity.py` | [§9.648](../../docs/decisions/9.648.md) |
 | 網の土台は起動時の画面を「仕掛一覧」にして始める（網が作る文脈にも）。既定（ダッシュボード）を見る網は`start:'dashboard'` | `test_homenav.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 網が借りるマスタの行（検証用設備の停止内容）はフィクスチャが中身ごと戻す（`make_fixture`の`_STOP_FIX`） | `test_actualmatch.py`・`test_scstop.js` | [§9.595](../../docs/decisions/9.595.md)・[§9.598](../../docs/decisions/9.598.md) |
 | 字の寸法を見る網が落ちたら書体のせいにせず、決め打ちの寸法（px・em の係数・式の変数の`parseFloat`）を疑う | `test_fit.js`・`test_listperf.js` | [§9.594](../../docs/decisions/9.594.md) |

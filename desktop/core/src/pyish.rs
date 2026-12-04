@@ -39,6 +39,16 @@ pub fn py_int(s: &str) -> Option<i64> {
     s.chars().try_fold(0i64, |n, c| n.checked_mul(10)?.checked_add(digit_value(c)? as i64))
 }
 
+/// Python の `int(字)`（前後の空白・先頭の符号を許す）。読めなければ None。`int(x or 0)` の書き方は呼ぶ側が決める。
+pub fn py_int_str(s: &str) -> Option<i64> {
+    let t = py_strip(s);
+    let (neg, digits) = match t.strip_prefix('-') {
+        Some(r) => (true, r),
+        None => (false, t.strip_prefix('+').unwrap_or(t)),
+    };
+    py_int(digits).map(|n| if neg { -n } else { n })
+}
+
 /// 数字をすべて ASCII の数字へ（`float()` へ渡す前に）。
 pub fn ascii_digits(s: &str) -> String {
     s.chars().map(|c| digit_value(c).map_or(c, |d| char::from(b'0' + d as u8))).collect()

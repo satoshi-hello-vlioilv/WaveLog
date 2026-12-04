@@ -572,7 +572,9 @@ RULES = [
                                         'test_recsplit', 'test_srcread', 'test_ctxfail')),
     ('backend/routes/quality.py', g('test_uiux', 'test_headbar', 'test_tablequery',
                                     'test_modeguard', 'test_srcread')),
-    ('backend/routes/logs.py', g('ログ', 'test_modeguard')),
+    ('backend/routes/logs.py', g('ログ', 'test_modeguard') + ['test_parity']),
+    ('desktop/core/src/logs.rs', ['test_parity', 'test_rustplan', 'test_logs', 'test_logview']),
+    ('desktop/core/src/query.rs', ['test_rustplan']),
     ('backend/routes/path_config.py', g('test_setpage', 'test_datasource', 'test_dbopen',
                                         'test_crudroutes', 'test_modeguard', 'test_dscap',
                                         # §9.267: 置き場を1枚で見せて、その場で直す

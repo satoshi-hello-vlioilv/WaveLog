@@ -41,6 +41,11 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/", mode: Mode::Serve, handler: crate::index::home },
     // 更新履歴（本文は backend/changelog.json・版は changelog_data.py の APP_VERSION・§9.644）
     Route { method: "GET", path: "/api/changelog", mode: Mode::Serve, handler: crate::changelog::changelog },
+    // ログの閲覧（読む4つ。書き換えと起動の状況は Python のまま・§9.648）
+    Route { method: "GET", path: "/api/logs", mode: Mode::Serve, handler: crate::logs::read_get },
+    Route { method: "GET", path: "/api/logs/files", mode: Mode::Serve, handler: crate::logs::files_get },
+    Route { method: "GET", path: "/api/logs/problems", mode: Mode::Serve, handler: crate::logs::problems_get },
+    Route { method: "GET", path: "/api/logs/download", mode: Mode::Serve, handler: crate::logs::download_get },
     // 端末の控えを読む3つ（書くのは Python の terminal_store.py・§9.646）
     Route { method: "GET", path: "/api/terminal/records", mode: Mode::Serve, handler: crate::terminal::records_index },
     Route { method: "GET", path: "/api/terminal/settings", mode: Mode::Serve, handler: crate::terminal::settings_get },
