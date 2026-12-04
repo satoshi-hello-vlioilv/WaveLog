@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use wavelog_core::formula::{self as fx, V};
 use wavelog_core::pyish::Date;
-use wavelog_core::{datetext, filter_sql, flags, logs, mirror, num_expr, paths, rule_cells, safe_regex, sort_order, textnorm};
+use wavelog_core::{datetext, filter_sql, flags, logs, mirror, mirror_copy, num_expr, paths, rule_cells, safe_regex, sort_order, textnorm};
 
 fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/parity")
@@ -70,6 +70,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("paths", _) => paths_call(fun, a)?,
         ("logs" | "logs_routes", _) => logs_call(fun, a)?,
         ("mirror", _) => mirror_call(fun, a)?,
+        ("mirror_copy", "scenario") => scenario(&arg(0), &arg(1)),
         _ => return Err(format!("Rust に {area}.{fun} がありません")),
     })
 }
@@ -469,4 +470,94 @@ fn mirror_call(fun: &str, a: &[Value]) -> Result<Value, String> {
         "not_ready_text" => json!(mirror::not_ready_text(arg(0).as_str().unwrap_or(""))),
         _ => return Err(format!("Rust に mirror.{fun} がありません")),
     })
+}
+
+// ---- P3 (b)（§9.650）: 共有からの写し取り -------------------------------------------------------------------------------
+const T0_CLOCK: f64 = 1_800_000_000.0;
+
+fn set_mtime(p: &std::path::Path, ns: u64) {
+    let f = std::fs::File::open(p).unwrap();
+    f.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_nanos(ns)).unwrap();
+}
+
+fn write_remote(path: &std::path::Path, kind: &str, mtime: u64) {
+    if path.is_dir() {
+        std::fs::remove_dir(path).unwrap();
+    }
+    match kind {
+        "db" => {
+            let _ = std::fs::remove_file(path);
+            let c = rusqlite::Connection::open(path).unwrap();
+            c.execute_batch("create table t(a); insert into t values('x');").unwrap();
+            drop(c);
+        }
+        "dir" => std::fs::create_dir(path).unwrap(),
+        "empty" => std::fs::write(path, b"").unwrap(),
+        _ => std::fs::write(path, vec![b'x'; 200]).unwrap(), // garbage
+    }
+    set_mtime(path, mtime);
+}
+
+/// 場面（Python の `_c_scenario` と同じ）: 元ファイルを置く・消す・書き手の印・時計・確かめて写す、の列。毎回の答えを並べる。
+fn scenario(key: &Value, steps: &Value) -> Value {
+    let key = key.as_str().unwrap_or("").to_string();
+    let d = temp_dir("copy");
+    let (cache, share) = (d.join("cache"), d.join("share"));
+    std::fs::create_dir_all(&share).unwrap();
+    let mut tracker = mirror_copy::MarkTracker::default();
+    let mut clock = 0.0;
+    let mut out = Vec::new();
+    for st in steps.as_array().unwrap() {
+        let s = |i: usize| st[i].as_str().unwrap_or("").to_string();
+        match s(0).as_str() {
+            "put" => write_remote(&share.join(s(1)), &s(2), st[3].as_u64().unwrap()),
+            "rm" => std::fs::remove_file(share.join(s(1))).unwrap(),
+            "mark" => {
+                std::fs::write(share.join(s(1)), b"m").unwrap();
+                set_mtime(&share.join(s(1)), 1_700_000_000_000_000_000);
+            }
+            "unmark" => std::fs::remove_file(share.join(s(1))).unwrap(),
+            "seed" => {
+                std::fs::create_dir_all(&cache).unwrap();
+                std::fs::write(cache.join(s(1)), b"x").unwrap();
+            }
+            "advance" => clock += st[1].as_f64().unwrap(),
+            _ => {
+                let remote = share.join(s(1));
+                let now = T0_CLOCK + clock;
+                let mut stale = |marks: &[String], sig: &mirror_copy::Signature| tracker.check(&key, &remote, marks, sig, now);
+                let mut o = mirror_copy::Opts { retry: st[2].as_bool().unwrap_or(false), sleep: &|_| {}, stale: &mut stale };
+                let r = mirror_copy::refresh_core(&cache, &key, &remote, &mut o);
+                let get = |k: &str| r.result.get(k).cloned().unwrap_or(Value::Null);
+                let flag = |k: &str| json!(get(k).as_bool().unwrap_or(false));
+                let mut ledger = serde_json::Map::new();
+                for (k, e) in mirror::load_ledger(&cache) {
+                    let sig: serde_json::Map<String, Value> = e["signature"]
+                        .as_object()
+                        .unwrap()
+                        .iter()
+                        .filter(|(a, _)| *a != "size")
+                        .map(|(a, b)| (a.clone(), b.clone()))
+                        .collect();
+                    ledger.insert(k, json!({"file": e["file"], "signature": sig}));
+                }
+                let mut names: Vec<String> = std::fs::read_dir(&cache)
+                    .map(|it| it.filter_map(Result::ok).map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+                    .unwrap_or_default();
+                names.sort();
+                let local = get("local");
+                out.push(json!({
+                    "updated": flag("updated"), "skipped": flag("skipped"), "busy": r.busy, "unreachable": r.unreachable.is_some(),
+                    "error": r.unreachable.as_ref().map(|(_, e)| e.clone()),
+                    "reason": if r.unreachable.is_some() { Value::Null } else { get("reason") },
+                    "newer": get("newer"), "how": get("how"), "note": get("note"),
+                    "local": std::path::Path::new(local.as_str().unwrap_or("")).file_name().map(|n| n.to_string_lossy().into_owned()),
+                    "ledger": ledger, "cache": names,
+                }));
+            }
+        }
+    }
+    let root = d.to_string_lossy().into_owned();
+    std::fs::remove_dir_all(&d).ok();
+    unroot(&Value::Array(out), &root)
 }

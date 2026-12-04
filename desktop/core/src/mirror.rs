@@ -24,6 +24,11 @@ pub fn safe_key(key: &str) -> String {
     key.chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect()
 }
 
+/// 台帳ファイルの置き場所。
+pub fn ledger_path(cache: &Path) -> PathBuf {
+    cache.join(LEDGER_FILE)
+}
+
 /// 世代を入れる前の決まった名前（既にある端末のために読むだけ読む）。
 pub fn legacy_path(cache: &Path, key: &str) -> PathBuf {
     cache.join(format!("{}.sqlite3", safe_key(key)))

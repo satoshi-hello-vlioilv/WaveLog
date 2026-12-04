@@ -10,12 +10,14 @@
 //!
 //! 移し終えたルートは表へ1行足し、Python の側を消す（同じ役目を2つ持たない）。
 
+pub mod atomic_io;
 pub mod bundle;
 pub mod changelog;
 pub mod env;
 pub mod index;
 pub mod logs;
 pub mod mirror;
+pub mod mirror_copy;
 pub mod paths;
 pub mod query;
 pub mod routes;

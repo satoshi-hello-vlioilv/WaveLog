@@ -23,6 +23,7 @@ OUT = ROOT / 'tests' / 'fixtures' / 'parity'
 sys.path.insert(0, str(ROOT))
 
 import datetime  # noqa: E402
+import os  # noqa: E402
 
 from backend import datetext, db_mirror, filter_sql, flags, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
@@ -414,6 +415,109 @@ def _m_notready(why):
         return db_mirror.not_ready_text('K')
 
 
+# ---- P3 (b)（§9.650）: 共有からの写し取り（db_mirror.refresh_one の写し取りの部分）-----------------------------------------------------
+# 1つの場面＝「元ファイルを置く・消す・書き手の印を置く・時計を進める・確かめて写す」の列。一時の置き場で動かし、
+# 毎回の結果（飾り付ける前の部分）・台帳・置き場の中身を答えにする。時刻は固定（元ファイルの更新時刻・時計）。
+_T0 = 1_700_000_000_000_000_000  # 元ファイルの更新時刻の起点（ns）
+_CLOCK0 = 1_800_000_000.0
+_KINDS = {'db': None, 'empty': b'', 'garbage': b'x' * 200, 'dir': 'dir'}
+
+
+def _write_remote(path, kind, mtime):
+    import sqlite3
+    if path.exists() and path.is_dir():
+        path.rmdir()
+    if kind == 'db':
+        if path.exists():
+            path.unlink()
+        c = sqlite3.connect(str(path))
+        c.execute('create table t(a)')
+        c.execute("insert into t values('x')")
+        c.commit()
+        c.close()
+    elif kind == 'dir':
+        path.mkdir()
+    else:
+        path.write_bytes(_KINDS[kind])
+    os.utime(path, ns=(mtime, mtime))
+
+
+def _c_scenario(key, steps):
+    import tempfile
+    import unittest.mock as mock
+    clock = [0.0]
+    out = []
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        root = pathlib.Path(d).resolve()
+        cache, share = root / 'cache', root / 'share'
+        share.mkdir()
+        db_mirror._state.clear()
+        db_mirror._marks_seen.clear()
+        with mock.patch.object(db_mirror, 'cache_dir', lambda: cache), mock.patch.object(db_mirror, 'update_mode', lambda: 'auto'), \
+                mock.patch.object(db_mirror.time, 'sleep', lambda s: None), mock.patch.object(db_mirror.time, 'time', lambda: _CLOCK0 + clock[0]):
+            for st in steps:
+                op = st[0]
+                if op == 'put':
+                    _write_remote(share / st[1], st[2], st[3])
+                elif op == 'rm':
+                    (share / st[1]).unlink()
+                elif op == 'mark':
+                    (share / st[1]).write_bytes(b'm')
+                    os.utime(share / st[1], ns=(_T0, _T0))
+                elif op == 'unmark':
+                    (share / st[1]).unlink()
+                elif op == 'seed':
+                    cache.mkdir(exist_ok=True)
+                    (cache / st[1]).write_bytes(b'x')
+                elif op == 'advance':
+                    clock[0] += st[1]
+                elif op == 'refresh':
+                    r = db_mirror.refresh_one(key, share / st[1], retry=st[2])
+                    led = {}
+                    if (cache / '_mirror.json').exists():
+                        for k, e in json.loads((cache / '_mirror.json').read_text(encoding='utf-8')).items():
+                            led[k] = {'file': e.get('file'), 'signature': {a: b for a, b in e['signature'].items() if a != 'size'}}
+                    out.append({'updated': bool(r.get('updated')), 'skipped': bool(r.get('skipped')), 'busy': bool(r.get('busy')),
+                                'unreachable': bool(r.get('unreachable')), 'error': r.get('error') if r.get('unreachable') else None,
+                                'reason': None if r.get('unreachable') else r.get('reason'), 'newer': r.get('newer'), 'how': r.get('how'),
+                                'note': r.get('note'), 'local': pathlib.Path(r['local']).name, 'ledger': led,
+                                'cache': sorted(p.name for p in cache.iterdir()) if cache.exists() else []})
+        return _unroot(out, str(root))
+
+
+_S = lambda *steps: list(steps)  # noqa: E731
+_SCENARIOS = [
+    ('K', _S(('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False), ('refresh', 'a.db', False), ('put', 'a.db', 'db', _T0 + 5), ('refresh', 'a.db', False),
+             ('refresh', 'a.db', False))),
+    ('K', _S(('refresh', 'a.db', False), ('refresh', 'a.db', True))),
+    ('K', _S(('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False), ('rm', 'a.db'), ('refresh', 'a.db', False), ('refresh', 'a.db', True))),
+    ('K', _S(('put', 'a.db', 'db', _T0), ('mark', '.a.db.123.incoming'), ('refresh', 'a.db', False), ('unmark', '.a.db.123.incoming'), ('refresh', 'a.db', False))),
+    ('K', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-journal'), ('refresh', 'a.db', False), ('advance', 100), ('refresh', 'a.db', False))),
+    ('K', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-wal'), ('refresh', 'a.db', False), ('advance', 100), ('refresh', 'a.db', False))),
+    ('records:設備A', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-journal'), ('refresh', 'a.db', False), ('advance', 30), ('refresh', 'a.db', False),
+                       ('advance', 31), ('refresh', 'a.db', False), ('refresh', 'a.db', False))),
+    ('records:設備A', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-journal'), ('refresh', 'a.db', False), ('advance', 59), ('refresh', 'a.db', False),
+                       ('advance', 2), ('refresh', 'a.db', False), ('unmark', 'a.db-journal'), ('refresh', 'a.db', False))),
+    ('records:x', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-journal'), ('mark', '.a.db.9.incoming'), ('refresh', 'a.db', False), ('advance', 100),
+                    ('refresh', 'a.db', False))),
+    ('records:x', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-journal'), ('refresh', 'a.db', False), ('advance', 40), ('mark', 'a.db-journal'),
+                    ('put', 'a.db', 'db', _T0 + 1), ('refresh', 'a.db', False), ('advance', 40), ('refresh', 'a.db', False))),
+    ('K', _S(('put', 'a.db', 'garbage', _T0), ('refresh', 'a.db', False), ('put', 'a.db', 'db', _T0 + 1), ('refresh', 'a.db', False))),
+    ('K', _S(('put', 'a.db', 'empty', _T0), ('refresh', 'a.db', False))),
+    ('K', _S(('put', 'a.db', 'dir', _T0), ('refresh', 'a.db', False))),
+    ("it's", _S(('put', "it's.db", 'dir', _T0), ('refresh', "it's.db", False))),
+    ('K', _S(('seed', 'K.sqlite3'), ('seed', 'K.g5.sqlite3'), ('seed', 'K.g2.sqlite3'), ('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False))),
+    ('K', _S(('seed', 'K.g.sqlite3'), ('seed', 'K.gx.sqlite3'), ('seed', 'K.g-3.sqlite3'), ('seed', 'K.g 7.sqlite3'), ('seed', 'K.g1_0.sqlite3'),
+             ('seed', 'L.g9.sqlite3'), ('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False))),
+    ('K', _S(('put', 'a.db', 'db', _T0), ('put', 'b.db', 'db', _T0 + 1), ('refresh', 'a.db', False), ('refresh', 'b.db', False), ('refresh', 'a.db', False))),
+    ('K', _S(('put', 'a.db', 'db', _T0), ('mark', '.other.incoming'), ('mark', 'a.db-shm'), ('mark', 'a.db.bak'), ('refresh', 'a.db', False))),
+    ('K', _S(('put', 'A.DB', 'db', _T0), ('mark', '.a.db.1.INCOMING'), ('refresh', 'A.DB', False))),
+    ('設備 A/1', _S(('put', '設備A.db', 'db', _T0), ('refresh', '設備A.db', False), ('put', '設備A.db', 'db', _T0 + 9), ('refresh', '設備A.db', False))),
+    ('', _S(('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False))),
+    ('K', _S(('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False), ('put', 'a.db', 'garbage', _T0 + 3), ('refresh', 'a.db', False), ('refresh', 'a.db', False))),
+]
+
+
 # ---- P2（§9.648）: ログの閲覧（routes/logs.py の読む4つの GET）---------------------------------------------------------
 _H = lambda lv, lg, body, ts='2020-08-12 10:23:45', ms='123': f'{ts},{ms} {lv:<7} [{lg}] {body}'  # noqa: E731
 _LOGLINES = [
@@ -537,8 +641,9 @@ def cases():
          [('update_mode', [v], _m_mode) for v in (None, '', 'auto', 'manual', ' Manual ', 'MANUAL', 'x', 'ｍanual', 'manual\u3000')] + \
          [('interval_sec', [v], _m_interval) for v in (None, '', 5, '5', 10, '10', 9, '120', '120.9', ' 30 ', 'abc', '1e2', True, 0, -5, '-5', 60.7, '٣٠', '1_0', ' ')] + \
          [('not_ready_text', [w], _m_notready) for w in (None, '', 'x', 'a（b）', '理由 99秒')]
+    mc = [('scenario', [k, st], _c_scenario) for k, st in _SCENARIOS]
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc}
 
 
 def _plain(v):

@@ -1,0 +1,1692 @@
+[
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000005
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+},
+{
+"updated": false,
+"skipped": true,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"how": null,
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g2.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g2.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000005
+}
+}
+},
+"cache": [
+"K.g2.sqlite3",
+"_mirror.json"
+]
+},
+{
+"updated": false,
+"skipped": true,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"how": null,
+"note": null,
+"local": "K.g2.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g2.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000005
+}
+}
+},
+"cache": [
+"K.g2.sqlite3",
+"_mirror.json"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"refresh",
+"a.db",
+false
+],
+[
+"refresh",
+"a.db",
+true
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": null,
+"newer": false,
+"how": null,
+"note": null,
+"local": "K.sqlite3",
+"ledger": {},
+"cache": []
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": null,
+"newer": false,
+"how": null,
+"note": null,
+"local": "K.sqlite3",
+"ledger": {},
+"cache": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"rm",
+"a.db"
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"refresh",
+"a.db",
+true
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": null,
+"newer": false,
+"how": null,
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": null,
+"newer": false,
+"how": null,
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"mark",
+".a.db.123.incoming"
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"unmark",
+".a.db.123.incoming"
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（.a.db.123.incoming）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "K.sqlite3",
+"ledger": {},
+"cache": []
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"mark",
+"a.db-journal"
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"advance",
+100
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（a.db-journal）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "K.sqlite3",
+"ledger": {},
+"cache": []
+},
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（a.db-journal）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "K.sqlite3",
+"ledger": {},
+"cache": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"mark",
+"a.db-wal"
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"advance",
+100
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（a.db-wal）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "K.sqlite3",
+"ledger": {},
+"cache": []
+},
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（a.db-wal）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "K.sqlite3",
+"ledger": {},
+"cache": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"records:設備A",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"mark",
+"a.db-journal"
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"advance",
+30
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"advance",
+31
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（a.db-journal）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "records_設備A.sqlite3",
+"ledger": {},
+"cache": []
+},
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（a.db-journal）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "records_設備A.sqlite3",
+"ledger": {},
+"cache": []
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": "書き手の印（a.db-journal）が60秒以上同じ形のまま残っているため、書き手は作業中でないとみて写しました",
+"local": "records_設備A.g1.sqlite3",
+"ledger": {
+"records:設備A": {
+"file": "records_設備A.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"_mirror.json",
+"records_設備A.g1.sqlite3"
+]
+},
+{
+"updated": false,
+"skipped": true,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"how": null,
+"note": null,
+"local": "records_設備A.g1.sqlite3",
+"ledger": {
+"records:設備A": {
+"file": "records_設備A.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"_mirror.json",
+"records_設備A.g1.sqlite3"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"records:設備A",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"mark",
+"a.db-journal"
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"advance",
+59
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"advance",
+2
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"unmark",
+"a.db-journal"
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（a.db-journal）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "records_設備A.sqlite3",
+"ledger": {},
+"cache": []
+},
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（a.db-journal）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "records_設備A.sqlite3",
+"ledger": {},
+"cache": []
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": "書き手の印（a.db-journal）が60秒以上同じ形のまま残っているため、書き手は作業中でないとみて写しました",
+"local": "records_設備A.g1.sqlite3",
+"ledger": {
+"records:設備A": {
+"file": "records_設備A.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"_mirror.json",
+"records_設備A.g1.sqlite3"
+]
+},
+{
+"updated": false,
+"skipped": true,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"how": null,
+"note": null,
+"local": "records_設備A.g1.sqlite3",
+"ledger": {
+"records:設備A": {
+"file": "records_設備A.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"_mirror.json",
+"records_設備A.g1.sqlite3"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"records:x",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"mark",
+"a.db-journal"
+],
+[
+"mark",
+".a.db.9.incoming"
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"advance",
+100
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（.a.db.9.incoming）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "records_x.sqlite3",
+"ledger": {},
+"cache": []
+},
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（.a.db.9.incoming）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "records_x.sqlite3",
+"ledger": {},
+"cache": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"records:x",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"mark",
+"a.db-journal"
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"advance",
+40
+],
+[
+"mark",
+"a.db-journal"
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000001
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"advance",
+40
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（a.db-journal）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "records_x.sqlite3",
+"ledger": {},
+"cache": []
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "records_x.g1.sqlite3",
+"ledger": {
+"records:x": {
+"file": "records_x.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000001
+}
+}
+},
+"cache": [
+"_mirror.json",
+"records_x.g1.sqlite3"
+]
+},
+{
+"updated": false,
+"skipped": true,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"how": null,
+"note": null,
+"local": "records_x.g1.sqlite3",
+"ledger": {
+"records:x": {
+"file": "records_x.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000001
+}
+}
+},
+"cache": [
+"_mirror.json",
+"records_x.g1.sqlite3"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"a.db",
+"garbage",
+1700000000000000000
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000001
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しが正しくないため見送りました(読めません: file is not a database)",
+"newer": true,
+"how": null,
+"note": null,
+"local": "K.sqlite3",
+"ledger": {},
+"cache": []
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000001
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"a.db",
+"empty",
+1700000000000000000
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しが正しくないため見送りました(テーブルが1つもありません(まだ書き込み中の可能性))",
+"newer": true,
+"how": null,
+"note": null,
+"local": "K.sqlite3",
+"ledger": {},
+"cache": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"a.db",
+"dir",
+1700000000000000000
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写せませんでした: [Errno 21] Is a directory: '<ROOT>/share/a.db'",
+"newer": true,
+"how": null,
+"note": null,
+"local": "K.sqlite3",
+"ledger": {},
+"cache": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"it's",
+[
+[
+"put",
+"it's.db",
+"dir",
+1700000000000000000
+],
+[
+"refresh",
+"it's.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写せませんでした: [Errno 21] Is a directory: \"<ROOT>/share/it's.db\"",
+"newer": true,
+"how": null,
+"note": null,
+"local": "it_s.sqlite3",
+"ledger": {},
+"cache": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"seed",
+"K.sqlite3"
+],
+[
+"seed",
+"K.g5.sqlite3"
+],
+[
+"seed",
+"K.g2.sqlite3"
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g6.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g6.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g6.sqlite3",
+"_mirror.json"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"seed",
+"K.g.sqlite3"
+],
+[
+"seed",
+"K.gx.sqlite3"
+],
+[
+"seed",
+"K.g-3.sqlite3"
+],
+[
+"seed",
+"K.g 7.sqlite3"
+],
+[
+"seed",
+"K.g1_0.sqlite3"
+],
+[
+"seed",
+"L.g9.sqlite3"
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g11.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g11.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g11.sqlite3",
+"L.g9.sqlite3",
+"_mirror.json"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"put",
+"b.db",
+"db",
+1700000000000000001
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"refresh",
+"b.db",
+false
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g2.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g2.sqlite3",
+"signature": {
+"source": "<ROOT>/share/b.db",
+"mtime_ns": 1700000000000000001
+}
+}
+},
+"cache": [
+"K.g2.sqlite3",
+"_mirror.json"
+]
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g3.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g3.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g3.sqlite3",
+"_mirror.json"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"mark",
+".other.incoming"
+],
+[
+"mark",
+"a.db-shm"
+],
+[
+"mark",
+"a.db.bak"
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"A.DB",
+"db",
+1700000000000000000
+],
+[
+"mark",
+".a.db.1.INCOMING"
+],
+[
+"refresh",
+"A.DB",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（.a.db.1.INCOMING）。少し空けて写し直します",
+"newer": true,
+"how": null,
+"note": null,
+"local": "K.sqlite3",
+"ledger": {},
+"cache": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"設備 A/1",
+[
+[
+"put",
+"設備A.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"設備A.db",
+false
+],
+[
+"put",
+"設備A.db",
+"db",
+1700000000000000009
+],
+[
+"refresh",
+"設備A.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "設備_A_1.g1.sqlite3",
+"ledger": {
+"設備 A/1": {
+"file": "設備_A_1.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/設備A.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"_mirror.json",
+"設備_A_1.g1.sqlite3"
+]
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "設備_A_1.g2.sqlite3",
+"ledger": {
+"設備 A/1": {
+"file": "設備_A_1.g2.sqlite3",
+"signature": {
+"source": "<ROOT>/share/設備A.db",
+"mtime_ns": 1700000000000000009
+}
+}
+},
+"cache": [
+"_mirror.json",
+"設備_A_1.g2.sqlite3"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "db.g1.sqlite3",
+"ledger": {
+"": {
+"file": "db.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"_mirror.json",
+"db.g1.sqlite3"
+]
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"K",
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"put",
+"a.db",
+"garbage",
+1700000000000000003
+],
+[
+"refresh",
+"a.db",
+false
+],
+[
+"refresh",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"how": "copy",
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しが正しくないため見送りました(読めません: file is not a database)",
+"newer": true,
+"how": null,
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しが正しくないため見送りました(読めません: file is not a database)",
+"newer": true,
+"how": null,
+"note": null,
+"local": "K.g1.sqlite3",
+"ledger": {
+"K": {
+"file": "K.g1.sqlite3",
+"signature": {
+"source": "<ROOT>/share/a.db",
+"mtime_ns": 1700000000000000000
+}
+}
+},
+"cache": [
+"K.g1.sqlite3",
+"_mirror.json"
+]
+}
+]
+}
+]

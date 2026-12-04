@@ -671,6 +671,8 @@ RULES = [
     ('backend/paths.py', ['test_parity']),
     ('backend/db_mirror.py', ['test_parity']),   # 読む側（台帳・理由の言葉・設定）は Rust（mirror.rs）へ写した・試験表で見張る（§9.649）   # 置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
     ('desktop/core/src/paths.rs', ['test_parity', 'test_rustplan']),
+    ('desktop/core/src/mirror_copy.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_atomicio']),
+    ('desktop/core/src/atomic_io.rs', ['test_parity', 'test_rustplan', 'test_atomicio']),
     ('desktop/core/src/mirror.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_reccopyreason']),
     ('templates/boot.json', ['test_boot', 'test_bootui', 'test_rustplan']),
     ('desktop/core/src/index.rs', ['test_rustplan', 'test_terminalstore', 'test_boot']),

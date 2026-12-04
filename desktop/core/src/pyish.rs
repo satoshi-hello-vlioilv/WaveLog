@@ -46,7 +46,16 @@ pub fn py_int_str(s: &str) -> Option<i64> {
         Some(r) => (true, r),
         None => (false, t.strip_prefix('+').unwrap_or(t)),
     };
-    py_int(digits).map(|n| if neg { -n } else { n })
+    // 桁区切りの `_` は数字と数字の間に1つだけ（`1_0`＝10・`1__0`・`_1`・`1_` は読めない）
+    let compact: String = if digits.contains('_') {
+        if digits.starts_with('_') || digits.ends_with('_') || digits.contains("__") {
+            return None;
+        }
+        digits.replace('_', "")
+    } else {
+        digits.to_string()
+    };
+    py_int(&compact).map(|n| if neg { -n } else { n })
 }
 
 /// 数字をすべて ASCII の数字へ（`float()` へ渡す前に）。
@@ -312,6 +321,15 @@ pub fn month_days(y: i64, m: i64) -> i64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn int_with_digit_separators() {
+        assert_eq!(py_int_str("1_0"), Some(10));
+        assert_eq!(py_int_str(" -1_000 "), Some(-1000));
+        for bad in ["1__0", "_1", "1_", "", "+_1", "1_a"] {
+            assert_eq!(py_int_str(bad), None, "{bad}");
+        }
+    }
+
     use super::*;
 
     #[test]
