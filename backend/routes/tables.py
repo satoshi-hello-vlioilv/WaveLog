@@ -19,7 +19,7 @@ from .. import sort_order
 from .. import db_mirror
 from .. import xlsx_io
 from ..db_access import (DBS, qi, connect, cols, tables, cfg, pattern_files, cfg_for, source_pattern, no_pattern_file_text,
-                         WORK_DB_KEY, QUALITY_DB_KEY, SCHEDULE_DB_KEY)
+                         WORK_DB_KEY)
 from ..logging_setup import app_logger
 from ..errors import os_error_hint
 from ..quiet import quiet
@@ -104,36 +104,8 @@ def api_db_diagnose():
                  for key,d in DBS.items()]
  return jsonify(out),200
 
-@bp.get('/api/db-mirror')
-def api_db_mirror():
- """共有DBの写しの状態(§9.89)。いつの写しを読んでいるかを画面へ出す。
-
- 置き換えの再試行の実績(§9.108)も返す。**「たまに」なのか「毎回」なのかは
- 数字でしか分からない**ので、回線の揺らぎ(再試行で吸収され、failedは
- 増えない)と構造的な問題(failedが積み上がる)を切り分けられるようにする。"""
- from .. import atomic_io, db_mirror, paths
- cache=str(db_mirror.cache_dir())
- return jsonify(ok=True,enabled=db_mirror.enabled(),
-                interval_sec=db_mirror.interval_sec(),
-                cacheDir=cache,
-                # 置き場を手元へ逃がしたか(§9.109)。設定は不要で、
-                # **何が起きたかを確かめるためだけ**に返す。
-                cacheRelocated=paths.work_dir_relocated(),
-                cacheRelocatedReason=paths.work_dir_reason(),
-                cacheCloudSync=atomic_io.cloud_sync_hint(cache),
-                replaceStats=atomic_io.stats(),
-                items=db_mirror.status())
-
-@bp.get('/api/db-mirror/source')
-def api_db_mirror_source():
- """その一覧の元データの素性だけ（§9.463）。**共有を見に行かない**——背景の周回が
- 控えた答えを返すだけなので軽い。画面はこれを間隔を置いて聞き、写しが
- 新しくなっていれば一覧を読み直す／手動なら「新しい版あり」と出す。"""
- k=str(request.args.get('db') or '').strip()
- if k not in DBS:return jsonify(error='データソースがありません。'),404
- try:path=cfg(k).get('path')
- except Exception as _e:quiet('読み込み先が決まっていない（元の時刻は出さない）',_e);path=None
- return jsonify(ok=True,source=db_mirror.source_info(k,path))
+# GET /api/db-mirror と GET /api/db-mirror/source は Rust が答える（desktop/core/src/mirror.rs・§9.651）。
+# 状態は Python の写す係が書く `_mirror_state.json`（db_mirror.publish）から読む。
 
 @bp.post('/api/db-mirror/refresh')
 def api_db_mirror_refresh():
@@ -217,64 +189,7 @@ def _fetch_custom_sorted(c,t,cs,where,params,keys,size,start):
  return [out[i] for i in ids if i in out]
 
 
-@bp.get('/api/catalog')
-def catalog():
- # purpose(役割)まで返す。画面はキーの文字列ではなくこれで「作業対象の
- # 一覧か/品質データか」を判断する(§9.87)。
- # **`preferred`(既定テーブル)はここから返さない**(§9.93)。往復を1本
- # 減らすために一度返したが、あれは**設定値**で、そのDBに実在するとは
- # 限らない(品質データの既定が「仕掛」のまま、という実例がある)。
- # 実在しないテーブルを開きに行って読み直す羽目になったので、画面側は
- # 「前回**実際に確認した**テーブル一覧」を端末に覚える方式にした。
- # **一覧に出さないデータソースはここに載せない**(§9.193)。結合の相手として
- # だけ読むデータ(品質・単価表など)は左メニューに並べても押す用が無い——
- # 出しておいて「見るところが無い」より、出さないほうが探す手間が減る。
- # 読むこと自体は止めない（クエリ結合は DBS から直接引く）。
- return jsonify(databases=[{"key":k,"label":v['label'],"file_name":v['path'].name,
-                            "role":v['role'],"purpose":v.get('purpose') or ''}
-                           for k,v in DBS.items() if v.get('listed',True)],
-                workKey=WORK_DB_KEY,qualityKey=QUALITY_DB_KEY,
-                scheduleKey=SCHEDULE_DB_KEY,
-                restartPending=_restart_pending())
-
-def _restart_pending():
- """データソースマスタで保存済みだが、このプロセスにはまだ効いていない変更(§9.183)。
-
- 接続先も**表示名も**起動時に1回だけ確定する(DBSはプロセス起動時の写し)。
- 読み込み先については既にマスタ管理画面が「再起動待ち」を出していたが、
- **名称の変更は誰も何も言わなかった**——左のボタンが古い名前のままなのを
- 見て、利用者からは「マスタで直したのに反映されない」としか見えない。
- 一覧側でも言えるように、ここで突き合わせて返す。
-
- **読むだけ・失敗しても空で返す**(左メニューが出なくなるのが一番困る)。
- 種別: 'label'=名称だけ / 'path'=読み込み先 / 'new'=まだ読んでいない /
- 'gone'=無効にした(再起動で消える)。"""
- try:
-  from ..db_access import data_source_rows,_source_path,path_config_rows
-  master=DBS['MASTER']['path']
-  with connect(master,True) as c:
-   rows=data_source_rows(c,include_disabled=True)
-   saved=path_config_rows(c)
-  out=[];live=set()
-  for r in rows:
-   key=r['key'];cur=DBS.get(key)
-   if not r['active']:
-    if cur:out.append({'key':key,'label':r['label'],'kind':'gone',
-                       'now':str(cur.get('label') or ''),'next':''})
-    continue
-   live.add(key)
-   if not cur:
-    out.append({'key':key,'label':r['label'],'kind':'new','now':'','next':r['label']});continue
-   if str(_source_path(r,saved))!=str(cur.get('path') or ''):
-    out.append({'key':key,'label':r['label'],'kind':'path',
-                'now':str(cur.get('path') or ''),'next':str(_source_path(r,saved))})
-   elif str(r['label'])!=str(cur.get('label') or ''):
-    out.append({'key':key,'label':r['label'],'kind':'label',
-                'now':str(cur.get('label') or ''),'next':r['label']})
-  return out
- except Exception as e:
-  app_logger().warning('再起動待ちの変更を確かめられませんでした: %s',e)
-  return []
+# GET /api/catalog は Rust が答える（desktop/core/src/datasource.rs・§9.653）。`DBS` は起動時に1回だけ作る。
 @bp.get('/api/tables')
 def api_tables():
  k=request.args.get('db','')

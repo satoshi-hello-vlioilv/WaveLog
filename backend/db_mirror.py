@@ -612,6 +612,64 @@ def _record(key, result):
   prev = _state.get(key) or {}
   _state[key] = result
  _log_change(key, prev, result)
+ publish()
+
+
+# ------------------------------------------------------------------
+# 状態の控え（§9.651）
+# ------------------------------------------------------------------
+# 写しの状態（直近の結果・設定・読み込み先）は Python のメモリにしか無かったので、Rust が答える
+# `GET /api/db-mirror`・`/api/db-mirror/source` は読めなかった。**書き手は Python のまま**、周回のたびに
+# 1ファイルへ控える（読み手は何言語でもよい・data.md）。写す係を Rust へ移すとき、書き手ごとこの関数を消す。
+STATE_FILE = '_mirror_state.json'
+STATE_VERSION = 1
+_pub_lock = threading.Lock()
+_pub_cfg = None   # 設定と読み込み先の控え（周回の頭で取り直す。1件ごとにマスタを開き直さない）
+
+
+def state_path():
+ return cache_dir() / STATE_FILE
+
+
+def _config_snapshot():
+ """周回が読んでいる設定と、データソースの読み込み先（`DBS`に在る鍵だけ）。
+
+ 読み込み先は**手元のファイルだけ**（Rust が `source_info` の「写していない置き場」に使う）。共有の元は載せない
+ （写しがあれば台帳が答え、無ければ「分からない」）。**`cfg()`は呼ばない**——`read_path()`は最初の周回を待つので、
+ 周回の中から呼ぶと自分を待つ（鍵の数だけ30秒止まる）うえ、単発の呼び出しでは共有へ触りに行く。"""
+ from .db_access import DBS  # 遅延: db_access は起動時に db_mirror を読む（循環を避ける）
+ on = enabled()
+ sources = {}
+ for k, entry in list(DBS.items()):
+  entry = entry or {}
+  if entry.get('role') != 'readonly':
+   p = entry.get('path')
+  else:
+   p = None if (on or entry.get('pattern')) else entry.get('path')   # 写さない端末は元そのものを読む（`read_path()`と同じ）
+  sources[k] = None if p is None else str(p)
+ return {'enabled': on, 'mode': update_mode(), 'intervalSec': interval_sec(), 'sources': sources}
+
+
+def publish(refresh=False):
+ """いまの状態を `_mirror_state.json` へ控える。**失敗しても写しを止めない**（控えは読む側の便宜）。
+ 設定と読み込み先を取る（`db_access`を読み込む）のは周回（`refresh=True`）だけ——1件の結果を書くたびに取らない。"""
+ global _pub_cfg
+ try:
+  with _pub_lock:
+   if refresh:
+    _pub_cfg = _config_snapshot()
+   if _pub_cfg is None:
+    return   # 周回がまだ設定を読んでいない（1件の結果だけ書くと読み込み先の無い控えになる）
+   with _lock:
+    items = {k: dict(v) for k, v in _state.items()}
+   doc = dict(_pub_cfg, version=STATE_VERSION, writtenAt=time.time(), replaceStats=atomic_io.stats(), items=items)
+   dst = state_path()
+   dst.parent.mkdir(parents=True, exist_ok=True)
+   tmp = dst.with_name(dst.name + '.tmp')
+   tmp.write_text(json.dumps(doc, ensure_ascii=False, default=str), encoding='utf-8')
+   atomic_io.replace(tmp, dst, budget_sec=0.5, label='mirror.state')
+ except Exception as e:
+  app_logger().debug('写しの状態を控えられませんでした: %s', e)
 
 
 def _ok(result):
@@ -898,14 +956,19 @@ def refresh_all():
 # 背景スレッド
 # ------------------------------------------------------------------
 def _cycle():
- """1周ぶん。自動なら写し直し、手動なら新しい版があるかだけ確かめる（§9.463）。"""
+ """1周ぶん。自動なら写し直し、手動なら新しい版があるかだけ確かめる（§9.463）。
+ 周回の頭と終わりに状態を控える（設定と読み込み先は頭で取り直す・§9.651）。"""
  global _retry_at
  _retry_at = 0.0
- if not enabled():
-  return []
- if update_mode() == 'manual':
-  return check_all()
- return refresh_all()
+ publish(refresh=True)
+ try:
+  if not enabled():
+   return []
+  if update_mode() == 'manual':
+   return check_all()
+  return refresh_all()
+ finally:
+  publish()
 
 
 def _sleep_until_next(results):

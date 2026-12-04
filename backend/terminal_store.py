@@ -129,19 +129,6 @@ def delete_records(ids, deleted_at=''):
     return n
 
 
-def index():
-    """控えの見出し（中身なし）。→ [{'id','updatedAt','deletedAt'}]
-    画面は開くたびにこれと突き合わせる。**中身は運ばない**——記録は1件で数十KBあり、
-    全件を毎回運ぶと開くたびに数MBを読むことになる。中身は要る記録だけ`records(ids)`で取る。"""
-    with _lock:
-        c = _open()
-        try:
-            rows = c.execute(f'SELECT [記録ID],[更新時刻ISO],[削除時刻ISO] FROM {qi(RECORDS)} ORDER BY [記録ID]').fetchall()
-        finally:
-            c.close()
-    return [{'id': rid, 'updatedAt': at or '', 'deletedAt': dat or ''} for rid, at, dat in rows]
-
-
 def records(ids):
     """指定した記録の中身。→ [{'id','updatedAt','deletedAt','record'}]（消した物・読めない物は record が None）"""
     want = [str(i) for i in (ids or []) if str(i or '').strip()]
@@ -198,20 +185,6 @@ def put_settings(values):
             c.close()
 
 
-def settings(since=0):
-    """通し番号が since より後の設定。→ {'rev': いまの番号, 'values': {名前: 値|None}, 'revs': {名前: 番号}}
-
-    `revs`は画面が「最後に見た番号より後に変わった名前」だけを当てるのに使う。"""
-    with _lock:
-        c = _open()
-        try:
-            rows = c.execute(f'SELECT [名前],[値],[通し番号] FROM {qi(SETTINGS)} WHERE [通し番号]>? ORDER BY [通し番号]',
-                             [int(since or 0)]).fetchall()
-            return {'rev': _rev(c), 'values': {k: v for k, v, _r in rows}, 'revs': {k: r for k, _v, r in rows}}
-        finally:
-            c.close()
-
-
 # ------------------------------------------------------------------
 # どの画面が控えを使ったか（引き継ぎの印）
 # ------------------------------------------------------------------
@@ -227,19 +200,5 @@ def note_origin(origin, records_sent=0, settings_sent=0):
             c.execute(f'UPDATE {qi(ORIGINS)} SET [最後]=?, [送った記録]=[送った記録]+?, [送った設定]=[送った設定]+? '
                       'WHERE [画面]=?', [now, int(records_sent or 0), int(settings_sent or 0), origin])
             c.commit()
-        finally:
-            c.close()
-
-
-def status():
-    """控えの様子（画面・窓・網が読む）。"""
-    with _lock:
-        c = _open()
-        try:
-            live, gone = c.execute(f"SELECT SUM([削除時刻ISO]=''), SUM([削除時刻ISO]<>'') FROM {qi(RECORDS)}").fetchone()
-            origins = [{'origin': o, 'first': f, 'last': la, 'records': r, 'settings': s}
-                       for o, f, la, r, s in c.execute(f'SELECT * FROM {qi(ORIGINS)} ORDER BY [初めて]').fetchall()]
-            return {'path': str(store_path()), 'records': int(live or 0), 'deleted': int(gone or 0),
-                    'settingsRev': _rev(c), 'origins': origins}
         finally:
             c.close()

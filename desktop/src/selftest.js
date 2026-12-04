@@ -16,16 +16,16 @@
     while (document.documentElement.classList.contains("app-booting") && performance.now() < end) await sleep(200);
     ok("起動が終わる（起動の覆いが外れる）", !document.documentElement.classList.contains("app-booting"),
        ((performance.now() - t0) / 1000).toFixed(1) + " 秒");
-    ok("画面の題（Python が作った HTML）", /測定伝送システム/.test(document.title), document.title);
+    ok("画面の題（Rust が作った HTML）", /測定伝送システム/.test(document.title), document.title);
     ok("画面のJSが動いている（WL・記録の層）", typeof WL === "object" && WL.records && typeof WL.records.reliableAll === "function");
 
     // 2) 振り分け
     const js = await get("/static/js/core/base.js?t=selftest");
     ok("部品は Rust が返す（長く使い回す）", js.by === "shell" && js.r.ok && /immutable/.test(js.r.headers.get("Cache-Control") || ""), js.by);
     const page = await get("/");
-    ok("画面は Python が作る", page.by === "python" && page.r.ok, page.by);
+    ok("画面は Rust が作る（§9.645）", page.by === "rust" && page.r.ok, page.by);
     const css = await get("/css/app.css?t=selftest");
-    ok("連結した CSS は Python が作る", css.by === "python" && css.r.ok && css.text.length > 10000, `${css.by} ${css.text.length}字`);
+    ok("連結した CSS は Rust が作る（§9.644）", css.by === "rust" && css.r.ok && css.text.length > 10000, `${css.by} ${css.text.length}字`);
 
     // 3) API
     const b = await get("/api/build");

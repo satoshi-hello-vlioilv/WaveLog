@@ -10,9 +10,22 @@
 //!
 //! 移し終えたルートは表へ1行足し、Python の側を消す（同じ役目を2つ持たない）。
 
+pub mod atomic_io;
+pub mod bundle;
+pub mod changelog;
+pub mod datasource;
+pub mod env;
+pub mod index;
+pub mod logs;
+pub mod master;
+pub mod mirror;
+pub mod mirror_copy;
+pub mod paths;
+pub mod query;
 pub mod routes;
 pub mod shadow;
 pub mod statics;
+pub mod terminal;
 
 // P1（§9.634）: Python から移した純粋な関数。答えが Python と同じかは試験表（tests/fixtures/parity）が見る
 pub mod datetext;

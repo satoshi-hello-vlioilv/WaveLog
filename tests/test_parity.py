@@ -13,6 +13,7 @@ Rust の側が表と同じかは `cargo test -p wavelog-core --test parity`（�
 ------------------------------------------------------------
  * 表は `tests/lib/parity_cases.py` の問いを今の Python に通した物と1字も違わない（作り直しは `--write`）。
  * 表に無い領域のファイルを置かない（消した領域の表が残ると、Rust だけが古い答えを見続ける）。
+   **ただし凍結した領域**（`parity_cases.FROZEN`・Python の側を消したので作り直せない表）は残す。在って、空でないことだけ見る。
  * どの領域も問いを持つ（空の表は「同じ」と言うだけで何も見ていない）。
  * 網そのものが素通りしないこと: 表の答えを1つ書き換えると落ちる（記憶の中だけ・本物の置き場へは書かない）。
 ============================================================
@@ -48,8 +49,12 @@ def main():
     saved = {p.stem: p.read_text(encoding='utf-8') for p in pc.OUT.glob('*.json')}
     old = stale(areas, lambda a: saved.get(a))
     rec('試験表が今の Python の答えと同じ', not old, f'{old}（python3 tests/lib/parity_cases.py --write）')
-    extra = sorted(set(saved) - set(areas))
+    extra = sorted(set(saved) - set(areas) - set(pc.FROZEN))
     rec('表に無い領域のファイルが無い', not extra, extra)
+    lost = [a for a in pc.FROZEN if not json.loads(saved.get(a) or '[]')]
+    rec('凍結した表が在って空でない（消す前の Python の答えを失わない）', not lost, lost)
+    both = sorted(set(pc.FROZEN) & set(areas))
+    rec('凍結した領域を、まだ作り直せる領域として持たない', not both, both)
     empty = [a for a in areas if not pc.cases()[a]]
     rec('どの領域も問いを持つ', not empty, empty)
     n = sum(len(v) for v in pc.cases().values())

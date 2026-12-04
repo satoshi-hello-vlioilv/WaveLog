@@ -1,5 +1,7 @@
 """terminal.py（ルート）: 端末の控え（§9.545・`backend/terminal_store.py`）。
 
+**読む3つの GET（見出し・設定・様子）は Rust が答える**（`desktop/core/src/terminal.rs`・§9.646）。ここは書く口だけ。
+
 画面（ブラウザ版・デスクトップ版のどちら）も、端末の保存領域へ書くのと同じときに
 ここへも書き、開いたときにここと突き合わせる。**控えは端末の手元にしか無い**
 （共有ではない）ので、モードでも切断（§9.272）でも塞がない——塞ぐと、共有へ
@@ -16,13 +18,6 @@ bp = Blueprint('terminal', __name__)
 
 def _origin(x):
     return x.text('origin') or request.headers.get('Origin') or ''
-
-
-@bp.get('/api/terminal/records')
-@api_guard('端末の控えを読めませんでした')
-def terminal_records():
-    """見出しだけ（中身は運ばない。要る記録は`/get`で取る）。"""
-    return jsonify(ok=True, items=terminal_store.index())
 
 
 @bp.post('/api/terminal/records/get')
@@ -60,16 +55,6 @@ def terminal_records_delete():
     return jsonify(ok=True, deleted=n)
 
 
-@bp.get('/api/terminal/settings')
-@api_guard('端末の設定の控えを読めませんでした')
-def terminal_settings():
-    try:
-        since = int(request.args.get('since') or 0)
-    except ValueError:
-        since = 0
-    return jsonify(ok=True, **terminal_store.settings(since))
-
-
 @bp.post('/api/terminal/settings')
 @api_guard('端末の設定を控えられませんでした')
 def terminal_settings_put():
@@ -80,9 +65,3 @@ def terminal_settings_put():
     rev = terminal_store.put_settings(values)
     terminal_store.note_origin(_origin(x), settings_sent=len(values))
     return jsonify(ok=True, rev=rev)
-
-
-@bp.get('/api/terminal/status')
-@api_guard('端末の控えの様子を読めませんでした')
-def terminal_status():
-    return jsonify(ok=True, **terminal_store.status())

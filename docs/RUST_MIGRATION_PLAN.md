@@ -1,14 +1,16 @@
 # 業務の Python を Rust へ移す——計画
 
-**状態: P0（土台と物差し・[§9.633](decisions/9.633.md)）・P1a（純粋な関数6つ・[§9.634](decisions/9.634.md)）・P1b（並べ替え・書式・絞り込み・[§9.635](decisions/9.635.md)）・P1c（ダッシュボードの式・[§9.636](decisions/9.636.md)）済み。移したルートはまだ 0本。** 決めたことと経緯は [§9.632](decisions/9.632.md)。前の住み分けは [§9.563](decisions/9.563.md)。
+**状態（2026-12-03）: P0・P1（a〜d）済み。P2 は途中（端末の控えの読み3本）。Rust が答えるルートは 274 本中 11 本。** 範囲は **Python をすべて無くす（網と道具も含む・§9.644）**。決めたことと経緯は [§9.632](decisions/9.632.md)・[§9.644](decisions/9.644.md)・[§9.645](decisions/9.645.md)。前の住み分けは [§9.563](decisions/9.563.md)。
 窓（`desktop/`）の作りは [`DESKTOP_MIGRATION_DESIGN.md`](DESKTOP_MIGRATION_DESIGN.md)。
 
 ## 1. 目的と範囲
 
 - **目的**: 製品が動くのに各 PC の Python を要らなくする。配る物は小さいまま（Python も flask も同梱しない・§9.563 追補）。
   この2つを両立できる道は、業務を Rust の exe へ移すことだけになった。
-- **範囲は製品が動く部分だけ**（利用者の判断）。網・道具（`tests/run_all.sh`・`tests/make_fixture.py`・lint の網・
-  `tests/pick_tests.py`）は開発と CI でしか動かないので Python のまま残す。
+- **範囲は Python のすべて**（利用者の指示・§9.644。前は「製品だけ」だった）。製品（`backend/`・`program/`）→ 網・道具（`tests/` の Python 121本・
+  `run_all.sh` が呼ぶ道具）の順に移し、**最後に Python が1行も残らない**ところまでを完了とする（§8）。
+- **消すのは移すのと同時**。移した関数・ルート・表の書き手は、同じ変更の中で Python の側を消す（二重に持たない・§3.2）。
+  最後にまとめて消す物（flask・窓口・Python を探す処理）だけが P7 に残る。
 - **画面（JS・CSS）は変えない**。画面は `fetch("/api/...")` のままで、答える側だけが替わる。
 
 ### 利点と、減らないもの
@@ -71,18 +73,23 @@ P0 で `wavelog-serve`（`desktop/core/src/bin/serve.rs`）を入れた。表に
 
 ## 4. 段階
 
-| 段 | 移すもの | 終わった印 |
-|---|---|---|
-| **P0 土台**（済み・§9.633） | ワークスペースを分ける・「Rust が答える表＋Python へ回す」の振り分け・影で比べる仕組みと不一致の記録・HTTP の入口・書き手の対応表・物差し（§5）の基準値 | 数を出す仕組みが動く。移したルートは 0本 |
-| **P1 純粋な関数**（P1a〜P1c 済み・§9.634〜§9.636。残りは P1d CSS・画面・更新履歴） | 字の正規化（NFKC）・真偽の読み方（`flags`）・日時（`datetext`）・並べ替え（`sort_order`）・`filter_sql`・`rule_cells`・`safe_regex`・式の評価器（`dashboard/formula`・`num_expr`。JS の `WL.formula` と**共通の試験表**を作る）・更新履歴（字をデータファイルへ出す）・CSS の連結・`index.html`（minijinja） | 試験表で Python と答えが一致する |
-| **P2 読むだけのルート** | 仕掛・品質の一覧（写しを読むだけ）・ダッシュボードの計算・ログの閲覧 | 影の不一致が 0件 |
-| **P3 保存と共有の層** | `sqlite_io`・`db_access`・`db_mirror`・錠・`master_share`・`storage_layout`・`paths`・`terminal_store`・在席（`presence`） | 写す・書く役が Rust だけになる |
-| **P4 マスタ** | 表の群ごとに（設備・操業データ・ロール・刃組・帳票・フィルタ・列・アクセス権限・結合） | 群ごとに切り替えた |
-| **P5 予定** | 予定の展開（`schedule_calc`）・共有スケジュールの書込サイクル（`schedule_sync`）・書込役（`schedule_owner`）・見張り・突合（`actual_match`・`actual_keep`）・履歴・換算係数 | **いちばん危ない段**。1つの単位として切り替える |
-| **P6 残り** | 測定記録・更新の置き場（`app_update`）・ショートカット（`desktop_shortcut`）・Excel（`xlsx_io`）・RNE（Navigator の DLL を `libloading` で呼ぶ。DLL は 64bit・exe も 64bit） | 全ルートが Rust |
-| **P7 撤去** | `program/sidecar.py`・`program/app.py`・flask・Python を探す処理（`locate::python()`）・`protocol` の版・Store 版の決まり（§9.318・§9.496）・`program/requirements.txt`・`.claude/rules/` と決定記録の更新 | 窓が Python を起こさない |
+| 段 | 移すもの | 終わった印 | いま |
+|---|---|---|---|
+| **P0 土台** | ワークスペース分離・ルートの表・影の比較・HTTP の入口・書き手の対応表・物差し | 数を出す仕組みが動く | **済み**（§9.633） |
+| **P1 純粋な関数** | P1a〜c: 字の正規化・真偽・日時・並べ替え・`filter_sql`・`rule_cells`・`safe_regex`・式の評価器（43関数・試験表 2,892件）。**P1d**: 資材の並び＋連結 CSS／`index.html`（minijinja）／更新履歴の字と版の読み方 | 試験表で Python と答えが一致・移した関数の Python を消す | **済み**（P1d: 連結 CSS＝§9.644・`/`と更新履歴＝§9.645）。Python 側の純粋な関数（`flags.py` など）は呼び手がいるので P2〜P5 で消す |
+| **P2 読むだけのルート** | 仕掛・品質の一覧（写しを読むだけ）・ダッシュボードの計算・ログの閲覧 | 影の不一致が 0件・Python の側を消す | **途中**（§9.646: 端末の控えを読む3本・§9.647: 置き場の答え `paths`・§9.648: ログ閲覧の読む4本・§9.649: P3(a)＝`work_dir` と写しを読む側）。**読むだけでも置き場の答え（`paths`・`db_access` の `cfg()`）と SQLite の読み出しが先に要る**（`/` で `terminal.sqlite3` の読み出しと `local_root` は入った） |
+| **P3 保存と共有の層** | `sqlite_io`・`db_access`・`db_mirror`・錠・`master_share`・`storage_layout`・`paths`・`terminal_store`・在席 | 写す・書く役が Rust だけ | **途中**（§9.649: **(a)** `work_dir`＋写しを読む側は済み。§9.650: **(b)** 共有からの写し取り・検査・世代・置き換えの再試行は済み（まだ誰も呼ばない）→ **手順 B**（読み口を先に・写す係は最後）: §9.651＝状態の控え `_mirror_state.json`＋`GET /api/db-mirror`・`/source` を Rust へ済み → §9.652＝マスタ DB（パス設定）の読み口は済み → §9.653＝`DBS`（データソース）の読み口と `GET /api/catalog` は済み →（次）4b: `/api/tables`・`/api/table-columns` → 4c: `/api/table` 系と表示ルール・列レイアウト・結合 → 書き手を Rust へ替えて `db_mirror.py` を消す。読む側だけでは Python を消せない: 呼び手が全部 Python で、読む側は写す係のプロセス内の記憶を読むため） |
+| **P4 マスタ** | 表の群ごと（設備・操業データ・ロール・刃組・帳票・フィルタ・列・アクセス権限・結合） | 群ごとに切り替え・Python の群を消す | 未着手 |
+| **P5 予定** | 予定の展開・共有スケジュールの書込サイクル・書込役・見張り・突合・履歴・換算係数 | 1つの単位として切り替え（いちばん危ない段） | 未着手 |
+| **P6 残り** | 測定記録・更新の置き場・ショートカット・Excel・RNE（Navigator DLL・64bit） | 全ルートが Rust（Python のルートが 0） | 未着手 |
+| **P7 製品の Python の撤去** | `program/sidecar.py`・`program/app.py`・flask・`locate::python()`・`protocol`・Store 版の決まり・`requirements.txt`・`backend/` の空になった束 | 窓が Python を起こさない・`backend/`・`program/` に `.py` が 0 | 未着手 |
+| **P8 網と道具** | 製品を直に読む網 83本→`cargo test`／HTTP 越しの Python の網→JS か `cargo test`／`run_all.sh`・`make_fixture.py`・`pick_tests.py`・lint の網→Rust の道具（`cargo xtask` 等）。CI を差し替える | `tests/`・`.github/` から Python が 0 | 未着手（網は製品の移行に引きずられて**少しずつ**移す。移した製品の単位の網はその場で `cargo test` へ） |
 
 **P2 を終えた時点で実測し、続けるかをもう一度決める**（移した行数あたりの日数・影の不一致の出方・exe の大きさ）。
+
+### 移した単位の網の扱い（P8 を最後に回さない）
+
+単位を Rust へ移す変更には、①その単位だけを読む Python の網を `cargo test`（試験表）へ移す ②Python の側を消す ③`tests/pick_tests.py` の対応表を直す、までを含める。製品を直に読む網 83本は、移した単位ぶんだけ毎回減らす。P8 に残るのは「単位に属さない網」（lint・文書の索引・CI・ランナー）だけ。
 
 ### 更新の配り方
 
@@ -123,3 +130,41 @@ P7 で版の中身（`PAYLOAD`）から `backend`・`program/*.py` が外れ、`
 - **直し**: Python の側で直したら、同じ単位を移すときの試験表へ1行足す（直した事実を移し漏らさない）。
 - **網**: JS の網は変えない。Python の網は単位を移すときに `cargo test` へ移し、移したら Python の側を消す。
 - push の前の検査（CLAUDE.md の F）は、窓を触るときと同じく `cargo fmt --check`・`cargo clippy`（Windows の的も）・`cargo test`。
+
+## 8. 完了の定義（Python が 0）
+
+次の**全部**が真になったら終わり。数は `python3 tests/lib/rust_progress.py` が出す（写しを持たない）。
+
+1. Python が答えるルート 0（いま 272）・影のルート 0。
+2. 業務の Python の行数 0（いま 48,348）・Python が書く表 0（いま 51）。
+3. `backend/`・`program/` に `.py` が無い（いま 117 本）。`program/requirements.txt`・flask・`locate::python()`・sidecar の枠・`protocol` の版を消した。
+4. `tests/` に Python が無い（いま 121 本・27,278 行）。`run_all.sh` は Rust の道具か最小のシェルが回す。CI（`.github/workflows`）に `python` の段が無い。
+5. 窓の exe 1本で起動・更新・共有の読み書き・RNE が動く（Windows の実機で測る: 起動の秒・メモリ・exe の大きさが悪くなっていない）。
+6. 文書（`CLAUDE.md`・`.claude/rules/`・決定記録・`docs/ARCHITECTURE.md`）から Python の前提を外した（`.py` を指す行・Store 版の決まり）。
+7. 回していない物を言う: JS の網 236本の通しは、各段の終わりに利用者の指示で回す（CLAUDE.md の A）。
+
+## 9. 進み具合（P2 の1つ目の後・2026-12-04）
+
+| 数 | 計画の初め | いま | 目標 |
+|---|---|---|---|
+| Python が答えるルート | 273 | **263**（物差しの数え方・`rust_progress.py`） | 0 |
+| Rust が答える（Serve） | 0 | **11**（`/`・`/api/changelog`・連結 CSS 2本・端末の控えを読む3本・ログ閲覧の読む4本） | 全部 |
+| 業務の Python（`backend/`・`program/`・更新履歴の字を除く） | 48,264 行 | 48,140 行（P2 でルートを移した分 138 行減った。Rust へ写した関数の Python の側は呼び手がいるので残っている） | 0 |
+| Python のファイル（`backend/`・`program/`） | 117 本 | 117 本（113＋4） | 0 |
+| Rust（`desktop/core`＋窓） | — | 5,280 行＋3,036 行 | — |
+| 試験表（Python が正の比べ） | 0 | 67 関数・6,430 件（`paths`・`logs`・`mirror`・`mirror_copy` を足した・うち凍結 305 件・§9.647〜§9.650） | 移した関数ぶん |
+| 製品を直に読む網 | 83 | 84 | `cargo test` へ 83／83 |
+| `tests/` の Python | 121 本 | 121 本 | 0 |
+
+**消せていない Python がある理由**: P1a〜c は「Rust に写して試験表で一致を確かめる」までで、Python の側（`flags.py`・`datetext.py` など）は
+まだ呼び手がいるので消していない。呼び手ごと Rust へ移る P2〜P5 の単位で、同時に消す（上の「消すのは移すのと同時」）。
+**行数が減らないのは P2 以降**。いま減ったのは「答えるルートの数」と、Python から出した**データ**（資材の並び・更新履歴の本文・起動の段）。
+
+### P2 の前に決めること（P2 の入口で見えた依存）
+
+- 読む先（共有DBの写し・マスタ）の**置き場の答え**（`backend/paths.py`・`db_access.cfg()`・`path_config`・`storage_layout`）を Rust で持つ。
+  P3 の中でここだけを先に移し、**読むだけ**の道（`rusqlite` の読み取り専用）で P2 を始める。書き手は P3 の本体まで Python のまま（§3.2）。
+- `/api/build` は「Python が起動より後に更新されたか」を答える（`_restart_needed`）。Python が無くなる P7 で意味が変わるので、
+  そのとき Rust の版の答えに作り直す（いまは P2 の対象にしない）。
+- 版の字（`APP_VERSION`）の置き場: いまは `changelog_data.py` の1行（窓・CI・Python が読む）。P7 で `.py` を消すとき、
+  非 Python のファイル（例 `backend/version.txt`）へ移し、窓の `update.rs`・CI・`app_update` の読み方を同時に替える。

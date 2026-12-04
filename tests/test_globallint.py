@@ -167,11 +167,11 @@ def main():
 
     # 読み込み一覧と実ファイルが食い違っていないか。
     # 足したのに読み込まれない/消したのに残っている、はどちらも静かに壊れる。
-    # §9.324 R3: 一覧は backend/routes/core.py の JS_FILES（index.html は描くだけ）。
-    core_py = (ROOT / 'backend' / 'routes' / 'core.py').read_text(encoding='utf-8')
-    block = re.search(r'JS_FILES=\[(.*?)\n\]', core_py, re.S)
+    # §9.324 R3・§9.644: 一覧は templates/bundle.list の [js]（index.html は描くだけ）。
     # 領域フォルダ（§9.334）なので `<領域>/<名前>.js` で突き合わせる。
-    listed = re.findall(r"'([a-z0-9-]+/[a-z0-9-]+\.js)'", block.group(1) if block else '')
+    _txt = (ROOT / 'templates' / 'bundle.list').read_text(encoding='utf-8')
+    _js = _txt.split('[js]', 1)[1] if '[js]' in _txt else ''
+    listed = re.findall(r"^([a-z0-9-]+/[a-z0-9-]+\.js)", _js, re.M)
     on_disk = {p.relative_to(JS).as_posix() for p in JS.rglob('*.js')}
     missing = [f for f in listed if f not in on_disk]
     unlisted = sorted(on_disk - set(listed))

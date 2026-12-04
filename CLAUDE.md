@@ -3,9 +3,9 @@
 **この1枚は「汎用」だけを持つ**——利用者からの恒久的な指示（すべての作業・
 すべてのコード・すべての画面に常時かかるもの）と、置き場への入口。
 領域ごとの**個別**の規則は
-[`.claude/rules/`](.claude/rules/README.md)（1404件・領域別の15枚）、
+[`.claude/rules/`](.claude/rules/README.md)（1415件・領域別の15枚）、
 なぜそうなのか（実測値・撤回した案・踏んだ罠）は
-[`docs/decisions/`](docs/decisions/README.md)（529の決定記録＋主題別の索引）。
+[`docs/decisions/`](docs/decisions/README.md)（537の決定記録＋主題別の索引）。
 **コードを触る前に、触る領域の1枚を開くこと。**
 
 ## 作業の進め方（利用者からの恒久的な指示・最優先）
@@ -184,7 +184,7 @@ python3 tests/make_fixture.py           # 検証用フィクスチャの作り�
 
 - **テストを書くときの約束・後片付け・待ち方・踏んだ罠**は[`testing.md`](.claude/rules/testing.md)と`tests/README.md`。
 - **バージョンは意味のある変更ごとに** `backend/changelog_data.py` の
-  `APP_VERSION` を上げ、`CHANGELOG` の先頭へ1件足す
+  `APP_VERSION` を上げ、`backend/changelog.json` の先頭へ1行足す
   （[決まり](docs/decisions/rules-misc.md)）。
 
 ## 参照

@@ -156,7 +156,7 @@ backend/                   Flask本体以外のバックエンドロジック(Py
   paths.py                   ローカル領域(%LOCALAPPDATA%)の解決・共有配置の検出・config/local.jsonの読込
   logging_setup.py           ログ初期化(launcher / app の2系統)
   watchdog.py                プロセスの生存管理(ハートビート監視・明示停止)
-  changelog_data.py          バージョン番号(APP_VERSION)と更新履歴(CHANGELOG)
+  changelog_data.py          バージョン番号(APP_VERSION)。更新履歴の本文は changelog.json（1版1行）
   db_access.py                SQLite接続・DB定義・共通ヘルパ
   masters.py                   各種マスタCRUD API(Blueprint、db/master.sqlite3)
 db/                         ローカルDBの既定の置き場所(config/local.jsonで変更可)

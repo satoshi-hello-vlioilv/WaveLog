@@ -34,6 +34,25 @@ def rec(name, ok, detail=''):
 def main():
     from backend import paths, terminal_store as t
     T = lambda m: f'2026-10-02T01:{m:02d}:00.000Z'  # noqa: E731
+    import sqlite3
+
+    # 読む3つの GET は Rust が答える（§9.646・wavelog-core の terminal の試験が見る）。ここは書き手の確かめなので、
+    # 書いた結果は表を直に読んで見る
+    def _sql(q, a=()):
+        c = sqlite3.connect(str(t.store_path()))
+        try:
+            return c.execute(q, a).fetchall()
+        finally:
+            c.close()
+
+    def _index():
+        return [{'id': i, 'updatedAt': a or '', 'deletedAt': d or ''}
+                for i, a, d in _sql('SELECT [記録ID],[更新時刻ISO],[削除時刻ISO] FROM [%s] ORDER BY [記録ID]' % t.RECORDS)]
+
+    def _settings(since=0):
+        rows = _sql('SELECT [名前],[値],[通し番号] FROM [%s] WHERE [通し番号]>? ORDER BY [通し番号]' % t.SETTINGS, (since,))
+        rev = _sql("SELECT [値] FROM [%s] WHERE [名前]='settings_rev'" % t.META)
+        return {'rev': int(rev[0][0]) if rev else 0, 'values': {k: v for k, v, _ in rows}, 'revs': {k: r for k, _, r in rows}}
 
     # ---- 6. 置き場 ----
     p = t.store_path()
@@ -53,17 +72,17 @@ def main():
 
     # ---- 2. 消した印 ----
     rec('2 消すと印が残る', t.delete_records(['b'], T(20)) == 1
-        and [x for x in t.index() if x['id'] == 'b'][0]['deletedAt'] == T(20))
+        and [x for x in _index() if x['id'] == 'b'][0]['deletedAt'] == T(20))
     r = t.put_records([{'id': 'b', 'updatedAt': T(15)}])
     rec('2 消した後に届いた古い記録は受け付けない（消したものが別の窓から戻らない）', r['refused'] == 1, str(r))
     rec('2 消した記録は中身を持たない', t.records(['b'])[0]['record'] is None)
     rec('2 前の削除より古い時刻で消し直しても印は動かない', t.delete_records(['b'], T(5)) == 0)
     r = t.put_records([{'id': 'b', 'updatedAt': T(25), 'again': True}])
     rec('2 消した後に作り直した新しい記録は受け付ける（印は外れる）', r['stored'] == 1
-        and [x for x in t.index() if x['id'] == 'b'][0]['deletedAt'] == '')
+        and [x for x in _index() if x['id'] == 'b'][0]['deletedAt'] == '')
 
     # ---- 3. 見出しと中身 ----
-    idx = t.index()
+    idx = _index()
     rec('3 見出しは中身を運ばない', all(set(x) == {'id', 'updatedAt', 'deletedAt'} for x in idx), str(idx[:1]))
     many = [{'id': f'm{i:04d}', 'updatedAt': T(30)} for i in range(1200)]
     t.put_records(many)
@@ -71,16 +90,16 @@ def main():
     rec('3 中身は指定した記録だけ（SQLの変数の上限を超える数でも）', len(got) == 1200, f'{len(got)}件')
 
     # ---- 4・5. 設定 ----
-    r0 = t.settings(0)['rev']
+    r0 = _settings(0)['rev']
     r1 = t.put_settings({'k1': 'v1', 'k2': 'v2'})
     r2 = t.put_settings({'k1': 'v1'})
     rec('4 同じ値では通し番号を進めない（相手の窓に無駄な取り直しをさせない）', r1 == r0 + 2 and r2 == r1, f'{r0}→{r1}→{r2}')
     r3 = t.put_settings({'k2': None, 'k3': 'x' * (t.MAX_SETTING_BYTES + 1), 'k4': 5})
-    s = t.settings(r1)
+    s = _settings(r1)
     rec('4 送った名前だけ重ね、消した名前は None で残る（大きすぎる値・文字列でない値は捨てる）',
         s['values'] == {'k2': None} and r3 == r1 + 1, str(s))
     rec('5 最後に見た番号より後だけを返し、名前ごとの番号を添える',
-        s['revs'] == {'k2': r3} and set(t.settings(0)['values']) == {'k1', 'k2'})
+        s['revs'] == {'k2': r3} and set(_settings(0)['values']) == {'k1', 'k2'})
 
     # ---- 7・8. ルート ----
     import apppath  # noqa: F401  `program/` を探索先へ（§9.404）
@@ -103,12 +122,16 @@ def main():
             am.revocation_now = orig
     finally:
         am._mode = mode0
-    html = c.get('/').get_data(as_text=True)
-    rec('8 画面の HTML に控えの設定を埋めて渡している', 'window.__wlTerminal={' in html and '"k5"' in html)
-    from backend.routes.core import JS_FILES
+    # 画面の HTML（/）は Rust が描き、控えの設定は SQLite を読むだけ（§9.644）。読む側（index.rs）と書く側（ここ）が
+    # 同じ表と列の名前を使っていること（読み取りの中身は wavelog-core の index の試験が見る）
+    rs = (ROOT / 'desktop' / 'core' / 'src' / 'terminal.rs').read_text(encoding='utf-8')
+    rec('8 控えを読む Rust（terminal.rs）も同じ表・列から読む',
+        all(x in rs for x in (f'[{t.RECORDS}]', f'[{t.SETTINGS}]', f'[{t.META}]', f'[{t.ORIGINS}]', 'settings_rev',
+                              '[名前]', '[値]', '[通し番号]', '[記録ID]', '[更新時刻ISO]', '[削除時刻ISO]', t.FILE_NAME)))
+    from backend.bundle import load as _load_bundle
+    JS_FILES = _load_bundle()['js']
     rec('8 控えを当てる JS は画面のJSのいちばん先', JS_FILES[0] == 'core/terminal-sync.js', JS_FILES[0])
-    st = c.get('/api/terminal/status').get_json()
-    rec('控えの様子を返す（使った画面の印つき）', st.get('ok') and any(o['origin'] == 'http://x' for o in st['origins']))
+    rec('使った画面の印が残る（様子を返すのは Rust）', any(o[0] == 'http://x' for o in _sql('SELECT [画面] FROM [%s]' % t.ORIGINS)))
 
     print(f'\n== {sum(R)}/{len(R)} PASS ==')
     return 0 if all(R) else 1

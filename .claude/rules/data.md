@@ -1,4 +1,4 @@
-# データの置き場と共有（95件）
+# データの置き場と共有（103件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -28,6 +28,7 @@
 | 書込は全部`api()`から`WL.feedback.request()`へ控える（本文は識別子だけ）。失敗の1通には問い合わせ・そのときのサーバーの記録・共有の状態を入れる | `test_feedback.js`・`test_logs.py` | [§9.578](../../docs/decisions/9.578.md) |
 | 共有へ書き出せなかったマスタの変更は写しに残し、取り直す前に送り直す（`_settle_pending()`の1箇所）。共有が先に進んでいたら控えへ逃がして言う | `test_mastershare.py` | [§9.576](../../docs/decisions/9.576.md) |
 | 端末の測定データと設定は端末の控え（`terminal_store`・Python・`local_root()/terminal`）へも写す。`%TEMP%`・`db/`に置かない | `test_terminalstore.py` | [§9.545](../../docs/decisions/9.545.md) |
+| 端末の控えを読む3つの GET は Rust（`terminal.rs`・読み出しの答えは1箇所）。書き手は Python | `test_terminalstore.py`・`test_terminal.js` | [§9.646](../../docs/decisions/9.646.md) |
 | 記録は`updatedAt`の新しいほうを採り、消した印より古い記録は戻さない。突き合わせは`reconcileTerminal()`の1箇所 | `test_terminal.js` | [§9.545](../../docs/decisions/9.545.md) |
 | 設定は画面のJSより先に当てる（`terminal-sync.js`が先頭）。手元で変えて送れていない値は手元が勝つ（値の指紋） | `test_terminal.js` | [§9.545](../../docs/decisions/9.545.md) |
 | 共有の層（共有の基本部品を読むモジュール）は画面のポート・問い合わせの出どころ（`PORT`・`request.host`…）を読まない | `test_portdep.py` | [§9.544](../../docs/decisions/9.544.md) |
@@ -47,12 +48,19 @@
 | ログ・診断は3段（報告する＝既定・いつもここで開く／ログを見る／点検と整理）。【§9.641で改めた】消す操作は点検と整理の段だけ | `test_logview.js` | [§9.510](../../docs/decisions/9.510.md) |
 | 報告は1手で全部（メモ・画面の失敗・起動の状況・エラーのまとめ）。写すのは**見えているプレビューそのもの** | `test_logview.js`・`test_feedback.js` | [§9.510](../../docs/decisions/9.510.md) |
 | エラー・警告のまとめは`problem_digest()`の1箇所（数字だけ違う文は1つ・エラーが先）。置き場の「直すべきか」は`_place()`の`bad` | `test_logs.py`・`test_bootreport.js` | [§9.510](../../docs/decisions/9.510.md) |
+| ログ閲覧の読む4つの GET は Rust（`logs.rs`）。書き換えと起動の状況は Python | `test_logs.py`・`test_parity.py` | [§9.648](../../docs/decisions/9.648.md) |
+| 写しを読む側（台帳・理由の言葉）と作業場所の判定は Rust（`mirror.rs`）。台帳の書き手は写す係（Python）だけ | `test_parity.py`・`test_dbmirror.py` | [§9.649](../../docs/decisions/9.649.md) |
+| 共有からの写し取りは`mirror_copy::refresh_core()`の1箇所（状態と周回は持たない）。使うのは周回を移す (c) から・それまで写す係は Python | `test_parity.py` | [§9.650](../../docs/decisions/9.650.md) |
+| 写しの状態は`_mirror_state.json`（書くのは写す係の`publish()`）、読む2つの GET は Rust | `test_parity.py`・`test_dbmirror.py` | [§9.651](../../docs/decisions/9.651.md) |
+| マスタ DB は Rust が読み取り専用で読む（`master.rs`・設定は控えでなくマスタの今の値）。開くファイルは`master_share`と同じ決まり | `test_parity.py` | [§9.652](../../docs/decisions/9.652.md) |
+| データソース（`DBS`）は Rust も起動時に1回だけ作り、読み先は`source_path()`の1箇所。`/api/catalog`は Rust | `test_parity.py` | [§9.653](../../docs/decisions/9.653.md) |
 | ログビュワー（`backend/routes/logs.py`／`static/js/core/log-view.js`）は「1行」でなく「1件」で扱う | `test_logs.py`・`test_logview.js` | [§9.99](../../docs/decisions/9.99.md) |
 | 新しいキャッシュは`WL.ttlCache()`を使う | — | [§9.67](../../docs/decisions/9.67.md) |
 | 共有のデータは「読むのは写し・書くのは実物」で揃える | `test_recmirror.py` | [§9.268](../../docs/decisions/9.268.md) |
 | 共有マスタの錠は「持ち主が自分なら引き継ぐ」。名乗れない端末は自分と言わない | `test_mastershare.py` | [§9.384](../../docs/decisions/9.384.md) |
 | 錠待ち（409）は錠が切れるまで粘る。編集権(423)は待っても戻らないので即言う | `test_scfail.js`・`test_mastershare.py` | [§9.384](../../docs/decisions/9.384.md) |
 | 元データは「見る」と「取り込む」を分ける。見るのは全端末・書くのは書ける端末だけ | `test_scperm.js` | [§9.378](../../docs/decisions/9.378.md) |
+| 置き場の答えは Rust の`paths.rs`にも在る（環境は引数）。Python の`paths.py`は試験表で見張る | `test_parity.py` | [§9.647](../../docs/decisions/9.647.md) |
 | `config/local.json`のパスは環境変数を展開する。保存は書いたまま | — | [§9.268](../../docs/decisions/9.268.md) |
 | `config/local.json`を読めなかったことを黙らないこと | — | [§9.271](../../docs/decisions/9.271.md) |
 | 置き場はフォルダで書いてよい。答えるのは`resolve_db_file()`の1箇所 | — | [§9.271](../../docs/decisions/9.271.md) |

@@ -112,7 +112,7 @@ except Exception as _e:
 # 読み直すことになる。
 #
 # 以前ここは**全ての応答へ無条件に no-store を付けていた**。そのため
-# `core.py` の `_css_bundle()` が明示していた
+# 連結 CSS（いまは Rust・§9.644）が明示していた
 # `public, max-age=31536000, immutable` は、後から走るこの関数に
 # 上書きされて**一度も効いていなかった**(「以前は no-cache で毎回取り直して
 # おり…」というコメント付きの対処が、効かないまま残っていた)。
@@ -124,7 +124,7 @@ except Exception as _e:
 # それを合図にすると`/static/`が1つも長期キャッシュにならない(実際にそうなった)。
 # ========================================================================
 _LONG_CACHE='public, max-age=31536000, immutable'
-_VERSIONED_ENDPOINTS={'static','core.app_css','core.boot_css'}
+_VERSIONED_ENDPOINTS={'static'}
 
 @app.after_request
 def cache_policy(response):

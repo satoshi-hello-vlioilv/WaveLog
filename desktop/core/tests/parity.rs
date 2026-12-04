@@ -3,12 +3,15 @@
 //! 表は Python が作る（`python3 tests/lib/parity_cases.py --write`）。**答えの正は Python**。1つでも違えば、
 //! どの領域のどの問いで何が違ったかを全部並べて落ちる（最初の1件で止めない）。
 
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use wavelog_core::formula::{self as fx, V};
 use wavelog_core::pyish::Date;
-use wavelog_core::{datetext, filter_sql, flags, num_expr, rule_cells, safe_regex, sort_order, textnorm};
+use wavelog_core::{
+    datasource, datetext, filter_sql, flags, logs, master, mirror, mirror_copy, num_expr, paths, rule_cells, safe_regex, sort_order,
+    textnorm,
+};
 
 fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/parity")
@@ -67,7 +70,195 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("sort_order", _) => sort_call(fun, a)?,
         ("filter_sql", _) => filter_call(fun, a)?,
         ("formula", _) => formula_call(fun, a)?,
+        ("paths", _) => paths_call(fun, a)?,
+        ("logs" | "logs_routes", _) => logs_call(fun, a)?,
+        ("mirror", _) => mirror_call(fun, a)?,
+        ("datasource", _) => datasource_call(fun, a)?,
+        ("master", "path_config") => master_path_config(&arg(0)),
+        ("master", "share_wanted") => {
+            let local = match arg(0) {
+                Value::Null => Value::Null,
+                m => json!(serde_json::to_string(&json!({"master_share_mode": m}))
+                    .unwrap()
+                    .bytes()
+                    .map(|b| format!("{b:02x}"))
+                    .collect::<String>()),
+            };
+            in_root(&local, &Value::Null, &[], |r| json!(master::mirror_wanted(r, std::path::Path::new(arg(1).as_str().unwrap_or("")))))
+        }
+        ("mirror_copy", "scenario") => scenario(&arg(0), &arg(1)),
         _ => return Err(format!("Rust に {area}.{fun} がありません")),
+    })
+}
+
+/// 置き場の問いの環境変数（`tests/lib/parity_cases.py` の `_PENV` と同じ）。
+fn penv(k: &str) -> Option<String> {
+    match k {
+        "WLP_A" => Some("値A".into()),
+        "WLP_B" => Some("b b".into()),
+        "WLP_C" => Some("$WLP_A".into()),
+        "HOME" => Some("/home/wlp/".into()),
+        _ => None,
+    }
+}
+
+/// 一時の置き場を「アプリの根」にして答える（Python の `_in_root` と同じ）。答えの中の根は `<ROOT>`。
+fn in_root(local: &Value, seed: &Value, files: &[String], f: impl Fn(&std::path::Path) -> Value) -> Value {
+    let hex = |v: &Value| -> Option<Vec<u8>> {
+        v.as_str().map(|h| (0..h.len() / 2).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect())
+    };
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let d = std::env::temp_dir().join(format!("wl-parity-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
+    std::fs::create_dir_all(d.join("config")).unwrap();
+    let root = d.canonicalize().unwrap();
+    for (name, v) in [("local.json", local), ("install.json", seed)] {
+        if let Some(b) = hex(v) {
+            std::fs::write(root.join("config").join(name), b).unwrap();
+        }
+    }
+    for rel in files {
+        let p = root.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, b"").unwrap();
+    }
+    let out = f(&root);
+    std::fs::remove_dir_all(&d).ok();
+    unroot(&out, &root.to_string_lossy())
+}
+
+fn unroot(v: &Value, root: &str) -> Value {
+    match v {
+        Value::String(s) => json!(s.replace(root, "<ROOT>")),
+        Value::Array(a) => Value::Array(a.iter().map(|x| unroot(x, root)).collect()),
+        Value::Object(o) => Value::Object(o.iter().map(|(k, x)| (k.clone(), unroot(x, root))).collect()),
+        other => other.clone(),
+    }
+}
+
+fn paths_call(fun: &str, a: &[Value]) -> Result<Value, String> {
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let files = || strs(&arg(2));
+    Ok(match fun {
+        "expand_path" => json!(paths::expand_path(arg(0).as_str().unwrap_or(""), &penv)),
+        "load_local_config" => in_root(&arg(0), &arg(1), &[], |r| {
+            let c = paths::load_local_config(r);
+            json!([c.values, c.error.is_some()])
+        }),
+        "setting" => in_root(&arg(0), &arg(1), &[], |r| {
+            let (v, s) = paths::setting(r, arg(2).as_str().unwrap_or(""));
+            json!([v, s.word()])
+        }),
+        "configured_path" => in_root(&arg(0), &Value::Null, &[], |r| {
+            json!(paths::configured_path(r, arg(1).as_str().unwrap_or(""), &penv).map(|p| p.to_string_lossy().into_owned()))
+        }),
+        "master_db_file" => in_root(&arg(0), &arg(1), &files(), |r| {
+            json!([paths::master_db_file(r, &penv).to_string_lossy(), paths::db_dir(r, &penv).to_string_lossy()])
+        }),
+        "work_dir" => {
+            // 作り直せるファイルの置き場: この PC の領域は `/lr` に決め打ち（問いと同じ）。判定は Linux の `is_network_path`
+            in_root(&json_hex(&arg(0)), &Value::Null, &[], |r| {
+                let lr = std::path::Path::new("/lr");
+                let (p, why) = paths::decide_work_dir(r, &penv, lr, &paths::is_network_path);
+                json!([p.to_string_lossy(), why])
+            })
+        }
+        "install_id" => json!(paths::install_id(arg(0).as_str().unwrap_or(""))),
+        "cloud_sync_hint" => json!(paths::cloud_sync_hint(arg(0).as_str().unwrap_or(""))),
+        "is_network_path" => json!(paths::is_network_path(arg(0).as_str().unwrap_or(""))),
+        "resolve_db_file" => {
+            json!(paths::resolve_db_file(arg(0).as_str().unwrap_or(""), arg(1).as_str().unwrap_or(""))
+                .map(|p| p.to_string_lossy().into_owned()))
+        }
+        _ => return Err(format!("Rust に paths.{fun} がありません")),
+    })
+}
+
+/// ファイルの中身の指定（Python の `_content` と同じ）: 16進の字、または `[字, 回数]`。
+fn content(spec: &Value) -> Vec<u8> {
+    match spec {
+        Value::String(h) => (0..h.len() / 2).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect(),
+        other => other[0].as_str().unwrap_or("").repeat(other[1].as_u64().unwrap_or(0) as usize).into_bytes(),
+    }
+}
+
+/// 置き場の設定（`db_dir`）の16進の `config/local.json`（Python の `_p_workdir` が作るのと同じ形）。
+fn json_hex(db_dir: &Value) -> Value {
+    match db_dir {
+        Value::Null => Value::Null,
+        d => json!(serde_json::to_string(&json!({"db_dir": d})).unwrap().bytes().map(|b| format!("{b:02x}")).collect::<String>()),
+    }
+}
+
+fn no_mtime(v: &Value) -> Value {
+    match v {
+        Value::Array(a) => Value::Array(a.iter().map(no_mtime).collect()),
+        Value::Object(o) => Value::Object(o.iter().filter(|(k, _)| *k != "mtime").map(|(k, x)| (k.clone(), no_mtime(x))).collect()),
+        other => other.clone(),
+    }
+}
+
+fn temp_dir(tag: &str) -> PathBuf {
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let d = std::env::temp_dir().join(format!(
+        "wl-parity-{tag}-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    ));
+    std::fs::create_dir_all(&d).unwrap();
+    d.canonicalize().unwrap()
+}
+
+fn logs_call(fun: &str, a: &[Value]) -> Result<Value, String> {
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let lines = || strs(&arg(0));
+    Ok(match fun {
+        "splitlines" => json!(logs::splitlines(arg(0).as_str().unwrap_or(""))),
+        "parse_records" => json!(logs::parse_records(&lines(), "app", "app.log")),
+        "matches" => {
+            let recs = logs::parse_records(&lines(), "app", "app.log");
+            let (q, lv, since) = (arg(1), arg(2), arg(3));
+            json!(recs
+                .iter()
+                .map(|r| logs::matches(r, q.as_str().unwrap_or(""), lv.as_str().unwrap_or(""), since.as_str().unwrap_or("")))
+                .collect::<Vec<_>>())
+        }
+        "problem_digest" => logs::problem_digest(&logs::parse_records(&lines(), "app", "app.log"), arg(1).as_u64().unwrap_or(0) as usize),
+        "tail_lines" => {
+            let d = temp_dir("tail");
+            std::fs::write(d.join("x.log"), content(&arg(0))).unwrap();
+            let (l, size, cut) = logs::tail_lines(&d.join("x.log"), arg(1).as_u64().unwrap_or(0));
+            std::fs::remove_dir_all(&d).ok();
+            json!([l.len(), l.iter().take(3).collect::<Vec<_>>(), l[l.len().saturating_sub(3)..].to_vec(), size, cut])
+        }
+        "route" => {
+            let d = temp_dir("logs");
+            for (name, spec) in obj(&arg(1)) {
+                std::fs::write(d.join(name), content(&spec)).unwrap();
+            }
+            let (kind, query) = (arg(0), arg(2));
+            let (kind, query) = (kind.as_str().unwrap_or(""), query.as_str().unwrap_or(""));
+            let now = chrono::Local::now();
+            let out = if kind == "download" {
+                let r = logs::download_in(&d, query, now);
+                let stamp = regex::Regex::new(r"\d{8}-\d{6}").unwrap();
+                let disp = stamp.replace_all(r.header("Content-Disposition").unwrap_or(""), "STAMP").into_owned();
+                let ok = r.status == 200;
+                let hex: String = r.body.iter().map(|b| format!("{b:02x}")).collect();
+                let body = if ok { json!(hex) } else { serde_json::from_slice(&r.body).unwrap() };
+                json!([r.status, r.header("Content-Type"), disp, body])
+            } else {
+                let v = match kind {
+                    "files" => logs::files_in(&d),
+                    "read" => logs::read_in(&d, query, now),
+                    "problems" => logs::problems_in(&d),
+                    _ => return Err(format!("道 {kind} が分からない")),
+                };
+                unroot(&no_mtime(&json!([200, v])), &d.to_string_lossy())
+            };
+            std::fs::remove_dir_all(&d).ok();
+            out
+        }
+        _ => return Err(format!("Rust に logs.{fun} がありません")),
     })
 }
 
@@ -217,6 +408,9 @@ fn same_answer(got: &Value, want: &Value) -> bool {
     }
 }
 
+/// 場所（パス）の流儀に答えが左右される試験表の領域。
+const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "datasource"];
+
 #[test]
 fn every_case_matches_python() {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir()).expect("試験表の置き場").filter_map(|e| e.ok().map(|e| e.path())).collect();
@@ -226,6 +420,13 @@ fn every_case_matches_python() {
     let (mut n, mut bad) = (0, Vec::new());
     for p in &files {
         let area = p.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+        // 場所の答え（paths・写し・データソースの読み先）の表は Linux の Python（POSIX の区切り・`/` 始まりは手元の絶対パス）で作った物。
+        // Windows では区切りも「ネットワークか」の判定も OS の流儀で変わる（本物の答え）ので、この表を当てない。
+        // Windows 向けの表は Windows の Python で作る別の仕事（docs/RUST_MIGRATION_PLAN.md の未了）。
+        if cfg!(windows) && PATH_AREAS.contains(&area.as_str()) {
+            eprintln!("（Windows では {area} の試験表を当てない）");
+            continue;
+        }
         let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(p).expect("読める")).expect("JSON");
         for c in cases {
             n += 1;
@@ -239,4 +440,304 @@ fn every_case_matches_python() {
     }
     assert!(bad.is_empty(), "{} / {n} 問が Python と違う:\n{}", bad.len(), bad.join("\n"));
     eprintln!("試験表 {n} 問・{} 領域が Python と同じ", files.len());
+}
+
+// ---- P3 (a)（§9.649）: 写しを読む側 -------------------------------------------------------------------------------------
+/// 一時の `cache/` を写しの置き場にして答える（Python の `_in_cache` と同じ）。引数の `<ROOT>` は根へ、答えの根は `<ROOT>`。
+fn in_cache(ledger: &Value, files: &[String], f: impl Fn(&str, &std::path::Path) -> Value) -> Value {
+    let d = temp_dir("mirror");
+    let root = d.to_string_lossy().into_owned();
+    let cache = d.join("cache");
+    std::fs::create_dir_all(&cache).unwrap();
+    if let Some(h) = ledger.as_str() {
+        let bytes: Vec<u8> = (0..h.len() / 2).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect();
+        let text = String::from_utf8_lossy(&bytes).replace("<ROOT>", &root);
+        std::fs::write(cache.join("_mirror.json"), if std::str::from_utf8(&bytes).is_ok() { text.into_bytes() } else { bytes }).unwrap();
+    }
+    for rel in files {
+        let p = cache.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, b"x").unwrap();
+    }
+    let out = f(&root, &cache);
+    std::fs::remove_dir_all(&d).ok();
+    unroot(&out, &root)
+}
+
+fn mirror_call(fun: &str, a: &[Value]) -> Result<Value, String> {
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let text = |v: Value| v.as_str().unwrap_or("").to_string();
+    Ok(match fun {
+        "safe_key" => json!(mirror::safe_key(arg(0).as_str().unwrap_or(""))),
+        "ledger" => {
+            let (key, op, ar) = (text(arg(2)), text(arg(3)), arg(4));
+            in_cache(&arg(0), &strs(&arg(1)), |root, cache| {
+                let ar = ar.as_str().map(|s| s.replace("<ROOT>", root));
+                match op.as_str() {
+                    "mirror_path" => json!(mirror::mirror_path(cache, &key).to_string_lossy()),
+                    "entry" => mirror::entry(cache, &key).map_or(Value::Null, Value::Object),
+                    "copied" => json!(mirror::copied(cache, &key, ar.as_deref().unwrap_or("")).map(|p| p.to_string_lossy().into_owned())),
+                    _ => {
+                        let f = mirror::source_facts(cache, &key, ar.as_deref());
+                        // 時刻そのもの（取り込んだ時・手元のファイルの更新時刻）は実行ごとに違う。有るかだけ比べる
+                        json!([
+                            f.mirrored,
+                            if f.mirrored { f.at.map_or(Value::Null, |x| json!(x)) } else { json!(f.at.is_some()) },
+                            f.copied_at.is_some()
+                        ])
+                    }
+                }
+            })
+        }
+        "info" => {
+            let (key, state) = (text(arg(2)), arg(4));
+            in_cache(&arg(0), &strs(&arg(1)), |root, cache| {
+                let ar = arg(3).as_str().map(|s| s.replace("<ROOT>", root));
+                let st = state.as_object().cloned().unwrap_or_default();
+                let mut v = mirror::source_info(cache, &key, ar.as_deref(), &st);
+                // 時刻そのもの（取り込んだ時・手元のファイルの更新時刻）は実行ごとに違う。有るかだけ比べる
+                let mirrored = v["mirrored"].as_bool().unwrap_or(false);
+                v["at"] = if mirrored { v["at"].clone() } else { json!(!v["at"].is_null()) };
+                v["copiedAt"] = json!(!v["copiedAt"].is_null());
+                v
+            })
+        }
+        "explain" => mirror::explain(&arg(0)),
+        "enabled" => json!(mirror::enabled_of(arg(0).as_str())),
+        "update_mode" => json!(mirror::update_mode_of(arg(0).as_str())),
+        "interval_sec" => json!(mirror::interval_of(&arg(0))),
+        "not_ready_text" => json!(mirror::not_ready_text(arg(0).as_str().unwrap_or(""))),
+        _ => return Err(format!("Rust に mirror.{fun} がありません")),
+    })
+}
+
+// ---- P3 (b)（§9.650）: 共有からの写し取り -------------------------------------------------------------------------------
+const T0_CLOCK: f64 = 1_800_000_000.0;
+
+fn set_mtime(p: &std::path::Path, ns: u64) {
+    // ファイルにもフォルダにも使う。Windows は読み取りだけで開いたハンドルでは更新時刻を変えられず（アクセス拒否）、
+    // フォルダは FILE_FLAG_BACKUP_SEMANTICS で開く必要がある（属性を書く権限 FILE_WRITE_ATTRIBUTES だけで足りる）。
+    #[cfg(windows)]
+    let f = {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new().access_mode(0x100).custom_flags(0x0200_0000).open(p).unwrap()
+    };
+    #[cfg(not(windows))]
+    let f = std::fs::File::open(p).unwrap();
+    f.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_nanos(ns)).unwrap();
+}
+
+fn write_remote(path: &std::path::Path, kind: &str, mtime: u64) {
+    if path.is_dir() {
+        std::fs::remove_dir(path).unwrap();
+    }
+    match kind {
+        "db" => {
+            let _ = std::fs::remove_file(path);
+            let c = rusqlite::Connection::open(path).unwrap();
+            c.execute_batch("create table t(a); insert into t values('x');").unwrap();
+            drop(c);
+        }
+        "dir" => std::fs::create_dir(path).unwrap(),
+        "empty" => std::fs::write(path, b"").unwrap(),
+        _ => std::fs::write(path, vec![b'x'; 200]).unwrap(), // garbage
+    }
+    set_mtime(path, mtime);
+}
+
+/// 場面（Python の `_c_scenario` と同じ）: 元ファイルを置く・消す・書き手の印・時計・確かめて写す、の列。毎回の答えを並べる。
+fn scenario(key: &Value, steps: &Value) -> Value {
+    let key = key.as_str().unwrap_or("").to_string();
+    let d = temp_dir("copy");
+    let (cache, share) = (d.join("cache"), d.join("share"));
+    std::fs::create_dir_all(&share).unwrap();
+    let mut tracker = mirror_copy::MarkTracker::default();
+    let mut clock = 0.0;
+    let mut out = Vec::new();
+    for st in steps.as_array().unwrap() {
+        let s = |i: usize| st[i].as_str().unwrap_or("").to_string();
+        match s(0).as_str() {
+            "put" => write_remote(&share.join(s(1)), &s(2), st[3].as_u64().unwrap()),
+            "rm" => std::fs::remove_file(share.join(s(1))).unwrap(),
+            "mark" => {
+                std::fs::write(share.join(s(1)), b"m").unwrap();
+                set_mtime(&share.join(s(1)), 1_700_000_000_000_000_000);
+            }
+            "unmark" => std::fs::remove_file(share.join(s(1))).unwrap(),
+            "seed" => {
+                std::fs::create_dir_all(&cache).unwrap();
+                std::fs::write(cache.join(s(1)), b"x").unwrap();
+            }
+            "advance" => clock += st[1].as_f64().unwrap(),
+            _ => {
+                let remote = share.join(s(1));
+                let now = T0_CLOCK + clock;
+                let mut stale = |marks: &[String], sig: &mirror_copy::Signature| tracker.check(&key, &remote, marks, sig, now);
+                let mut o = mirror_copy::Opts { retry: st[2].as_bool().unwrap_or(false), sleep: &|_| {}, stale: &mut stale };
+                let r = mirror_copy::refresh_core(&cache, &key, &remote, &mut o);
+                let get = |k: &str| r.result.get(k).cloned().unwrap_or(Value::Null);
+                let flag = |k: &str| json!(get(k).as_bool().unwrap_or(false));
+                let mut ledger = serde_json::Map::new();
+                for (k, e) in mirror::load_ledger(&cache) {
+                    let sig: serde_json::Map<String, Value> = e["signature"]
+                        .as_object()
+                        .unwrap()
+                        .iter()
+                        .filter(|(a, _)| *a != "size")
+                        .map(|(a, b)| (a.clone(), b.clone()))
+                        .collect();
+                    ledger.insert(k, json!({"file": e["file"], "signature": sig}));
+                }
+                let mut names: Vec<String> = std::fs::read_dir(&cache)
+                    .map(|it| it.filter_map(Result::ok).map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+                    .unwrap_or_default();
+                names.sort();
+                let local = get("local");
+                out.push(json!({
+                    "updated": flag("updated"), "skipped": flag("skipped"), "busy": r.busy, "unreachable": r.unreachable.is_some(),
+                    "error": r.unreachable.as_ref().map(|(_, e)| e.clone()),
+                    "reason": if r.unreachable.is_some() { Value::Null } else { get("reason") },
+                    "newer": get("newer"), "how": get("how"), "note": get("note"),
+                    "local": std::path::Path::new(local.as_str().unwrap_or("")).file_name().map(|n| n.to_string_lossy().into_owned()),
+                    "ledger": ledger, "cache": names,
+                }));
+            }
+        }
+    }
+    let root = d.to_string_lossy().into_owned();
+    std::fs::remove_dir_all(&d).ok();
+    unroot(&Value::Array(out), &root)
+}
+
+// ---- P3 手順 B の3つ目（§9.652）: マスタ DB を読む側 ---------------------------------------------------------------------
+fn master_path_config(spec: &Value) -> Value {
+    use rusqlite::Connection;
+    let d = temp_dir("master");
+    let p = d.join("m.sqlite3");
+    let flag = |k: &str, dflt: bool| spec.get(k).and_then(Value::as_bool).unwrap_or(dflt);
+    if flag("garbage", false) {
+        std::fs::write(&p, b"not a database at all").unwrap();
+    } else if flag("file", true) {
+        let c = Connection::open(&p).unwrap();
+        if flag("table", true) {
+            c.execute_batch("CREATE TABLE [パス設定マスタ] ([設定キー] TEXT, [設定値] TEXT)").unwrap();
+            for row in spec.get("rows").and_then(Value::as_array).cloned().unwrap_or_default() {
+                let bind = |v: &Value| -> rusqlite::types::Value {
+                    match v {
+                        Value::Null => rusqlite::types::Value::Null,
+                        Value::String(s) => rusqlite::types::Value::Text(s.clone()),
+                        Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap()),
+                        Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap()),
+                        _ => rusqlite::types::Value::Null,
+                    }
+                };
+                // 列の型は TEXT なので、数は SQLite が文字へ直して入れる（Python も同じ）
+                c.execute("INSERT INTO [パス設定マスタ] VALUES (?1,?2)", [bind(&row[0]), bind(&row[1])]).unwrap();
+            }
+        } else {
+            c.execute_batch("CREATE TABLE [別の表] (x TEXT)").unwrap();
+        }
+    }
+    let out = Value::Object(master::path_config_at(&p));
+    std::fs::remove_dir_all(&d).ok();
+    out
+}
+
+// ---- P3 手順 B の4a（§9.653）: データソース（`DBS`）を読む側 ---------------------------------------------------------------
+fn source_from(v: &Value) -> datasource::Source {
+    let t = |k: &str| v.get(k).map(pyish_text).unwrap_or_default();
+    datasource::Source {
+        id: Value::Null,
+        key: t("key"),
+        label: t("label"),
+        rne: t("rne"),
+        table: Some(t("table")).filter(|x| !x.is_empty()).unwrap_or_else(|| "仕掛".into()),
+        output: t("output"),
+        share: t("share"),
+        preferred: t("preferred"),
+        order: 0,
+        active: true,
+        purpose: t("purpose"),
+        mode: t("mode"),
+        listed: v.get("listed").is_none_or(|x| x.as_bool().unwrap_or_else(|| x.as_i64().unwrap_or(1) != 0)),
+        match_keys: String::new(),
+        file_pattern: t("filePattern"),
+    }
+}
+
+fn pyish_text(v: &Value) -> String {
+    v.as_str().map(str::to_string).unwrap_or_default()
+}
+
+fn datasource_call(fun: &str, a: &[Value]) -> Result<Value, String> {
+    use std::path::Path;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let ctx = |local: bool| datasource::Ctx { db_dir: Path::new("/db"), sika_dir: Path::new("/sika"), sikalot_local: local };
+    Ok(match fun {
+        "data_source_rows" => {
+            use rusqlite::Connection;
+            let spec = arg(0);
+            let d = temp_dir("datasource");
+            let c = Connection::open(d.join("m.sqlite3")).unwrap();
+            let cols = spec["cols"].as_str().unwrap_or("none");
+            if cols != "none" {
+                let mut names = vec![
+                    "ソースID",
+                    "キー",
+                    "表示名",
+                    "RNEファイル",
+                    "抽出テーブル",
+                    "出力ファイル",
+                    "共有パス",
+                    "既定テーブル",
+                    "表示順",
+                    "有効",
+                ];
+                if cols == "full" {
+                    names.extend(["役割", "読み方", "一覧表示", "突合キー", "ファイル名の型"]);
+                }
+                c.execute_batch(&format!(
+                    "CREATE TABLE [データソースマスタ] ({})",
+                    names.iter().map(|n| format!("[{n}]")).collect::<Vec<_>>().join(",")
+                ))
+                .unwrap();
+                for row in spec["rows"].as_array().cloned().unwrap_or_default() {
+                    let vals: Vec<rusqlite::types::Value> = row
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .take(names.len())
+                        .map(|v| match v {
+                            Value::Null => rusqlite::types::Value::Null,
+                            Value::String(s) => rusqlite::types::Value::Text(s.clone()),
+                            Value::Bool(b) => rusqlite::types::Value::Integer(i64::from(*b)),
+                            Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap()),
+                            Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap()),
+                            _ => rusqlite::types::Value::Null,
+                        })
+                        .collect();
+                    let ph = vec!["?"; names.len()].join(",");
+                    c.execute(&format!("INSERT INTO [データソースマスタ] VALUES ({ph})"), rusqlite::params_from_iter(vals)).unwrap();
+                }
+            }
+            let out = match datasource::data_source_rows(&c, arg(1).as_bool().unwrap_or(false)) {
+                Ok(rows) => Value::Array(rows.iter().map(datasource::Source::to_json).collect()),
+                Err(_) => json!({"error": "ValueError"}),
+            };
+            drop(c);
+            std::fs::remove_dir_all(&d).ok();
+            out
+        }
+        "source_path" => {
+            let s = source_from(&arg(0));
+            let cfg = arg(1).as_object().cloned().unwrap_or_default();
+            let c = ctx(arg(2).as_bool().unwrap_or(false));
+            json!([datasource::source_path(&s, &cfg, &c).to_string_lossy(), datasource::source_read_mode(&s, &cfg, &c)])
+        }
+        "dbs_entry" => {
+            let s = source_from(&arg(0));
+            datasource::dbs_entry(&s, &Map::new(), &ctx(false))
+        }
+        _ => return Err(format!("Rust に datasource.{fun} がありません")),
+    })
 }

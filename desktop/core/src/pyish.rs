@@ -39,6 +39,25 @@ pub fn py_int(s: &str) -> Option<i64> {
     s.chars().try_fold(0i64, |n, c| n.checked_mul(10)?.checked_add(digit_value(c)? as i64))
 }
 
+/// Python の `int(字)`（前後の空白・先頭の符号を許す）。読めなければ None。`int(x or 0)` の書き方は呼ぶ側が決める。
+pub fn py_int_str(s: &str) -> Option<i64> {
+    let t = py_strip(s);
+    let (neg, digits) = match t.strip_prefix('-') {
+        Some(r) => (true, r),
+        None => (false, t.strip_prefix('+').unwrap_or(t)),
+    };
+    // 桁区切りの `_` は数字と数字の間に1つだけ（`1_0`＝10・`1__0`・`_1`・`1_` は読めない）
+    let compact: String = if digits.contains('_') {
+        if digits.starts_with('_') || digits.ends_with('_') || digits.contains("__") {
+            return None;
+        }
+        digits.replace('_', "")
+    } else {
+        digits.to_string()
+    };
+    py_int(&compact).map(|n| if neg { -n } else { n })
+}
+
 /// 数字をすべて ASCII の数字へ（`float()` へ渡す前に）。
 pub fn ascii_digits(s: &str) -> String {
     s.chars().map(|c| digit_value(c).map_or(c, |d| char::from(b'0' + d as u8))).collect()
@@ -302,6 +321,15 @@ pub fn month_days(y: i64, m: i64) -> i64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn int_with_digit_separators() {
+        assert_eq!(py_int_str("1_0"), Some(10));
+        assert_eq!(py_int_str(" -1_000 "), Some(-1000));
+        for bad in ["1__0", "_1", "1_", "", "+_1", "1_a"] {
+            assert_eq!(py_int_str(bad), None, "{bad}");
+        }
+    }
+
     use super::*;
 
     #[test]

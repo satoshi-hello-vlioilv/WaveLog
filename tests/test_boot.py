@@ -6,6 +6,7 @@
 #   ② 見せる4段が boot_status.PHASES の1箇所から出て（覆いと窓の起動画面）、base.js の分母も一致
 #   ③ 本体を伏せる印と、base.js が読めなかったときの保険
 #   ④ 外した物（待機画面・進捗の書き手）が残っていない
+import json
 import re, sys
 from pathlib import Path
 
@@ -81,10 +82,14 @@ rec('起動の画面と段の名前は、無くなったブラウザ版・Webサ
 # 覆い（index.html）はテンプレートが PHASES を回して描き、進める段の中身（BROWSER_STEPS）は data-boot-keys が名乗る。
 # 窓の起動画面（exe に入る・写し）は同じ4段を同じ言葉で持つ。片方だけ直すと、窓から覆いへ切り替わったとき段が入れ替わる。
 index = (ROOT / 'templates' / 'index.html').read_text(encoding='utf-8')
-rec('アプリ内の起動の覆いは見せる段を boot_status.PHASES から描く',
+# 段の顔ぶれは templates/boot.json の1箇所（§9.644）。覆いは Rust（index.rs）がそれを回して描き、Python の boot_status も同じ物を読む
+_rs_index = (ROOT / 'desktop' / 'core' / 'src' / 'index.rs').read_text(encoding='utf-8')
+_boot_json = json.loads((ROOT / 'templates' / 'boot.json').read_text(encoding='utf-8'))
+rec('アプリ内の起動の覆いは見せる段を boot_status.PHASES（templates/boot.json）から描く',
     '{% for key, label, hint in boot_phases %}' in index and 'data-boot-keys="{{boot_keys}}"' in index
-    and 'boot_phases=boot_status.PHASES' in core_src
-    and "boot_keys=' '.join(k for k, _ in boot_status.BROWSER_STEPS)" in core_src)
+    and 'boot.json' in _rs_index and 'boot_phases' in _rs_index
+    and boot_status.PHASES == tuple(tuple(x) for x in _boot_json['phases'])
+    and boot_status.BROWSER_STEPS == tuple(tuple(x) for x in _boot_json['browser_steps']))
 splash_phases = re.findall(r'<li[^>]*id="p-(\w+)"[^>]*>.*?<b>([^<]+)</b><span class="d">([^<]*)</span></li>', SPLASH)
 rec('デスクトップ版の起動画面の4段が boot_status.PHASES と同じ（鍵・名前・一言）',
     splash_phases == [tuple(p) for p in boot_status.PHASES], '/'.join(l for _, l, _ in splash_phases))
@@ -104,8 +109,8 @@ base_js = (ROOT / 'static' / 'js' / 'core' / 'base.js').read_text(encoding='utf-
 rec('base.jsの段階数がboot_status.pyと一致する',
     ('BOOT_SERVER_STEPS=%d' % len(boot_status.STEPS)) in base_js.replace(' ', '') and
     ('BOOT_TOTAL_STEPS=%d' % boot_status.TOTAL_STEPS) in base_js.replace(' ', ''))
-core = (ROOT / 'backend' / 'routes' / 'core.py').read_text(encoding='utf-8')
-rec('起動オーバーレイのCSSが配信一覧に入っている', "'95-boot.css'" in core)
+bundle_list = (ROOT / 'templates' / 'bundle.list').read_text(encoding='utf-8')  # 並びの唯一の定義（§9.644）
+rec('起動オーバーレイのCSSが配信一覧に入っている', '95-boot.css' in bundle_list.split('[body_css]')[0])
 
 ng = [n for n, ok in R if not ok]
 print('\n== %d/%d PASS ==' % (len(R) - len(ng), len(R)))

@@ -20,6 +20,13 @@ caseless = "0.2"
 # 利用者が書いた正規表現の照合（表示ルール・ダッシュボードの式・§9.635）。後読み・後方参照も読む
 fancy-regex = "0.20"
 tiny_http = { version = "0.12", optional = true }
+minijinja = { version = "3.1.0", features = ["json", "serde"] }
+# ローカル時刻の字（ログのファイルの更新時刻・絞り込みの起点・保存名・§9.648）。Tauri が既に使っている
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# config/local.json を CP932（日本語 Windows のメモ帳の「ANSI」）でも読む（paths・§9.647）
+encoding_rs = "0.8"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+sha1 = "0.10"
 
 [[bin]]
 name = "wavelog-serve"

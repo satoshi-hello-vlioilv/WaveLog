@@ -433,6 +433,10 @@ run('test_qjoinui: クエリ結合の画面（§9.193）', async ({page,rec,B,W,
    if(el){el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}))}
   });
   await page.waitForFunction(()=>!document.querySelector('.qj-kinds'),{timeout:20000});
+  /* 相手の列は /api/table-columns の返りで入る（描いた直後は「選ばない」の1つだけ）。返るまで待ってから数える。 */
+  await page.waitForFunction(()=>{
+   const el=document.querySelector('[data-qj-field="finishColumn"]');return !!el&&el.options.length>1;
+  },{timeout:20000});
   const fin=await page.evaluate(()=>({
    secs:[...document.querySelectorAll('.qj-sec .mm-fieldgroup')].map(x=>x.textContent.trim()),
    kinds:document.querySelectorAll('.qj-kinds .qj-kind').length,

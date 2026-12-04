@@ -1,0 +1,112 @@
+//! 開いている間は置き換え・削除を拒む OS（Windows）への備え（`backend/atomic_io.py` の置き換え・削除・共有の読み開きの写し・§9.650）。
+//!
+//! 一時的な失敗（読み手が掴んでいる・同期ソフトが触っている）は、予算いっぱいまで間を伸ばしながらやり直す。
+//! 本物の失敗（権限・存在しない）は隠さない。**削除は後始末なので例外にしない**（消せなければ偽を返し、次の周回で試す）。
+
+use std::fs::File;
+use std::io;
+use std::path::Path;
+use std::time::Duration;
+
+pub const DEFAULT_BUDGET_SEC: f64 = 5.0;
+const FIRST_DELAY_SEC: f64 = 0.05;
+const MAX_DELAY_SEC: f64 = 0.5;
+
+/// 待てば直る見込みのある失敗か。Windows は 5（拒否）・32/33（使用中）・1224（開かれている）、POSIX は EBUSY・ETXTBSY
+/// （EACCES は入れない——本物の権限エラーを隠すため）。
+pub fn is_transient(e: &io::Error) -> bool {
+    #[cfg(windows)]
+    {
+        matches!(e.raw_os_error(), Some(5 | 32 | 33 | 1224))
+    }
+    #[cfg(not(windows))]
+    {
+        matches!(e.kind(), io::ErrorKind::ResourceBusy | io::ErrorKind::ExecutableFileBusy)
+    }
+}
+
+/// 0.05 → 0.1 → 0.2 → 0.4 → 0.5… と伸ばしながら予算を使い切るまでの待ち。少し散らす（複数の PC が揃って再試行して揃って失敗しない）。
+fn delays(budget_sec: f64) -> Vec<f64> {
+    let (mut out, mut waited, mut delay) = (Vec::new(), 0.0, FIRST_DELAY_SEC);
+    let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
+    let mut n = 0u32;
+    while waited < budget_sec {
+        let d: f64 = delay.min(MAX_DELAY_SEC).min(budget_sec - waited);
+        n = n.wrapping_mul(1_103_515_245).wrapping_add(12_345 ^ seed);
+        out.push(d + d * 0.25 * f64::from(n >> 8) / f64::from(1u32 << 24));
+        waited += d;
+        delay *= 2.0;
+    }
+    out
+}
+
+/// `os.replace(src, dst)`。一時的な失敗なら予算いっぱいまでやり直し、成功したら何回目で通ったか（0＝1回目）を返す。
+/// 予算を使い切っても駄目なら最後の失敗をそのまま返す（握り潰すと呼び出し側が「置き換えたつもり」で先へ進む）。
+pub fn replace(src: &Path, dst: &Path, budget_sec: f64) -> io::Result<u32> {
+    let mut attempt = 0;
+    for d in delays(budget_sec) {
+        match std::fs::rename(src, dst) {
+            Ok(()) => return Ok(attempt),
+            Err(e) if !is_transient(&e) => return Err(e),
+            Err(_) => attempt += 1,
+        }
+        std::thread::sleep(Duration::from_secs_f64(d));
+    }
+    std::fs::rename(src, dst).map(|()| attempt) // 予算切れ。待ち終わった直後に空いていることがある
+}
+
+/// `Path.unlink()`。消せたら真。消せなくても**例外は投げない**（後始末）。無いものは `missing_ok` を返す。
+pub fn unlink(path: &Path, budget_sec: f64, missing_ok: bool) -> bool {
+    let once = || match std::fs::remove_file(path) {
+        Ok(()) => Some(true),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Some(missing_ok),
+        Err(e) if !is_transient(&e) => Some(false),
+        Err(_) => None,
+    };
+    for d in delays(budget_sec) {
+        if let Some(r) = once() {
+            return r;
+        }
+        std::thread::sleep(Duration::from_secs_f64(d));
+    }
+    once().unwrap_or(false)
+}
+
+/// 読むために開く。**Windows では、開いている間も書き手が置き換えられる開き方**（`FILE_SHARE_DELETE` まで許す）にする。
+pub fn open_shared_read(path: &Path) -> io::Result<File> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const SHARE_ALL: u32 = 0x1 | 0x2 | 0x4; // FILE_SHARE_READ | WRITE | DELETE
+        const SEQUENTIAL: u32 = 0x0800_0000; // FILE_FLAG_SEQUENTIAL_SCAN
+        std::fs::OpenOptions::new().read(true).share_mode(SHARE_ALL).custom_flags(SEQUENTIAL).open(path)
+    }
+    #[cfg(not(windows))]
+    {
+        File::open(path)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn budget_is_spent_and_not_exceeded_much() {
+        let d = delays(0.5);
+        let total: f64 = d.iter().sum();
+        assert!(d.len() >= 3 && (0.5..0.7).contains(&total), "{d:?}");
+    }
+
+    #[test]
+    fn replace_and_unlink_work_and_do_not_hide_real_errors() {
+        let dir = std::env::temp_dir().join(format!("wl-atomic-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (a, b) = (dir.join("a"), dir.join("b"));
+        std::fs::write(&a, b"x").unwrap();
+        assert_eq!(replace(&a, &b, 1.0).unwrap(), 0);
+        assert!(replace(&a, &b, 0.2).is_err()); // 元が無い＝本物の失敗
+        assert!(unlink(&b, 0.2, true) && unlink(&b, 0.2, true) && !unlink(&b, 0.2, false));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}

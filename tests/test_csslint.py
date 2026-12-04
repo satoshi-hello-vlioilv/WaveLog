@@ -16,17 +16,22 @@ ROOT=pathlib.Path(__file__).resolve().parent.parent
 # CSSは static/css/ 配下へ分割してある(§9.72)。@layer の中では今も
 # 「後に書いたほうが勝つ」が効くので、**読み込み順＝カスケードの順序**。
 # ここでは読み込み順に連結したものを1枚のCSSとして検査する。
-# 並びの唯一の定義は backend/routes/core.py の CSS_FILES(そこが連結して配信する)。
+# 並びの唯一の定義は templates/bundle.list（§9.644。Rust が連結して配信し、Python の core.py も同じ物を読む）。
 # ここでも同じものを読み、ディスクの中身と食い違っていないかを見る。
 # 配信は2本立て(§9.86)。起動オーバーレイを最初の描画で出すための小さな
 # BOOT_CSS_FILES(描画をブロックする)と、残りの BODY_CSS_FILES(ブロックしない)。
 # カスケードの順序は「起動用 → 本体」なので、この順に連結して検査する。
-_core=(ROOT/'backend/routes/core.py').read_text(encoding='utf-8')
-def _css_list(name):
-    m=re.search(name+r'=\[(.*?)\]',_core,re.S)
-    return re.findall(r"'([\w.-]+\.css)'",m.group(1)) if m else []
-BOOT_CSS_ORDER=_css_list('BOOT_CSS_FILES')
-BODY_CSS_ORDER=_css_list('BODY_CSS_FILES')
+def _bundle_list(name):
+    # 見出し [name] の下の行（# から後ろは説明）。読み方は backend/bundle.py と同じ約束
+    out,cur=[],None
+    for raw in (ROOT/'templates/bundle.list').read_text(encoding='utf-8').splitlines():
+        line=raw.split('#',1)[0].strip()
+        if not line:continue
+        if line.startswith('['):cur=line.strip('[]');continue
+        if cur==name:out.append(line)
+    return out
+BOOT_CSS_ORDER=_bundle_list('boot_css')
+BODY_CSS_ORDER=_bundle_list('body_css')
 CSS_ORDER=BOOT_CSS_ORDER+BODY_CSS_ORDER
 CSS_DIR=ROOT/'static/css'
 CSS='\n'.join((CSS_DIR/n).read_text(encoding='utf-8') for n in CSS_ORDER)
@@ -190,7 +195,7 @@ rec('役割ごとの寸法を1箇所で決めるブロックがある',
 # ---- 9) 分割したCSSの読み込み順(§9.72) ----
 # 順番が変わるとカスケードが変わる。テンプレートの<link>の並びが
 # CSS_ORDER と一致していること、余計なCSSが混ざっていないことを見る。
-rec('CSSの読み込み順が1箇所(core.pyのCSS_FILES)で定義されている',len(CSS_ORDER)>=10,
+rec('CSSの読み込み順が1箇所(templates/bundle.list)で定義されている',len(CSS_ORDER)>=10,
     f'{len(CSS_ORDER)}件')
 html=(ROOT/'templates/index.html').read_text(encoding='utf-8')
 # 分割したCSSは実行時にまとめて返す(<link>を分割数ぶん並べると、
@@ -198,7 +203,7 @@ html=(ROOT/'templates/index.html').read_text(encoding='utf-8')
 # テストが13件落ちた)。テンプレートが個別ファイルを直接読んでいないこと。
 # **2本だけ**: 起動用(描画をブロック)と本体(ブロックしない)。§9.86
 rec('CSSはまとめて2本で読み込む(起動用と本体)',
-    "url_for('core.boot_css')" in html and "url_for('core.app_css')" in html
+    'href="/css/boot.css?t=' in html and 'href="/css/app.css?t=' in html
     and "filename='css/" not in html)
 # 起動用は「最初の描画で起動オーバーレイを出す」ための最小限。ここへ画面の
 # CSSを足すと、また白い画面が戻る(小さいほど白が短い)。

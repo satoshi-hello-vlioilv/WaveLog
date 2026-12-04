@@ -93,14 +93,12 @@ orig_stat, orig_glob = pathlib.Path.stat, pathlib.Path.glob
 pathlib.Path.stat = lambda self, *a, **k: (_ for _ in ()).throw(net_error())
 pathlib.Path.glob = lambda self, p, *a, **k: (_ for _ in ()).throw(net_error())   # 3.12 から case_sensitive を受ける
 try:
-    r = client.get('/')
-    rec('静的ファイルのstatが失敗してもトップページは出る',
-        r.status_code == 200 and len(r.data) > 1000, f'{r.status_code} / {len(r.data)}バイト')
-    r = client.get('/css/app.css')
-    rec('同じ状況でもCSSを返せる（直前に読めた内容を使う）',
-        r.status_code == 200 and len(r.data) > 1000, f'{r.status_code} / {len(r.data)}バイト')
+    # トップページ（/）は Rust が描く（§9.644）。更新時刻が取れなくても画面を出す決まりは wavelog-core の index の試験が見る
+    r = client.get('/api/build')
+    rec('静的ファイルのstatが失敗しても起動確認の応答は出る',
+        r.status_code == 200 and len(r.data) > 10, f'{r.status_code} / {len(r.data)}バイト')
 except Exception as e:
-    rec('静的ファイルのstatが失敗してもトップページは出る', False, f'{type(e).__name__}: {e}')
+    rec('静的ファイルのstatが失敗しても起動確認の応答は出る', False, f'{type(e).__name__}: {e}')
 finally:
     pathlib.Path.stat, pathlib.Path.glob = orig_stat, orig_glob
 

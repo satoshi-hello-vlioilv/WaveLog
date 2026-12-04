@@ -268,6 +268,8 @@ run('test_presenceui: 接続状況の画面（§9.272）', async ({page,rec,B,W,
  await W.leaveFocus(page);
  await page.evaluate(()=>document.querySelector('.layout>aside .build-badge').click());
  await page.waitForSelector('#changelogModal:not([hidden])');
+ /* 版は /api/changelog の返りで入る（開いた直後は「読み込んでいます…」）。返るまで待ってから読む。 */
+ await page.waitForFunction(()=>/VER/.test(document.getElementById('changelogSub').textContent),{timeout:15000});
  const sub=await page.evaluate(()=>({t:document.getElementById('changelogSub').textContent,
   marks:document.querySelector('.layout>aside .brand .build-badge').parentElement.children.length-1}));
  await page.click('#closeChangelog');

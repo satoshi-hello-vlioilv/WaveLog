@@ -572,7 +572,9 @@ RULES = [
                                         'test_recsplit', 'test_srcread', 'test_ctxfail')),
     ('backend/routes/quality.py', g('test_uiux', 'test_headbar', 'test_tablequery',
                                     'test_modeguard', 'test_srcread')),
-    ('backend/routes/logs.py', g('ログ', 'test_modeguard')),
+    ('backend/routes/logs.py', g('ログ', 'test_modeguard') + ['test_parity']),
+    ('desktop/core/src/logs.rs', ['test_parity', 'test_rustplan', 'test_logs', 'test_logview']),
+    ('desktop/core/src/query.rs', ['test_rustplan']),
     ('backend/routes/path_config.py', g('test_setpage', 'test_datasource', 'test_dbopen',
                                         'test_crudroutes', 'test_modeguard', 'test_dscap',
                                         # §9.267: 置き場を1枚で見せて、その場で直す
@@ -584,12 +586,16 @@ RULES = [
                                     # §9.445: 「表示」の節（起動アイコン）
                                     'test_uisize', 'test_setpage')),
     ('backend/routes/rne.py', g('test_datasource', 'test_setpage', 'test_modeguard')),
+    ('templates/bundle.list', ['test_csslint', 'test_loadorder', 'test_globallint', 'test_terminalstore']),
+    ('backend/bundle.py', ['test_csslint', 'test_loadorder', 'test_globallint']),
+    ('desktop/core/src/bundle.rs', ['test_rustplan']),
+    ('desktop/core/src/env.rs', ['test_rustplan']),
     ('backend/routes/core.py', g('起動', 'test_error', 'test_nav')),
 
     # --- サーバー(その他) --------------------------------------------
     ('backend/access_mode.py', g('権限', '保存の帯', 'test_nav', 'test_crudroutes', 'test_colscope',
                                  'test_mastershare')),
-    ('backend/db_access.py', g('接続', '一覧', 'test_setpage', 'test_boxactual')),
+    ('backend/db_access.py', g('接続', '一覧', 'test_setpage', 'test_boxactual', 'test_parity')),
     # データソースの「できること」の判定(§9.163)。列名の別名解決も
     # ここが持つので、品質結合(/api/table)の網も回す。
     # §9.365: 完了突合もこのエンジンに乗る（用途・完了日時列・スケジュール利用）。
@@ -662,6 +668,20 @@ RULES = [
     ('backend/errors.py', g('test_error')),
     ('backend/paths.py', g('test_setpage', 'test_dbopen', 'test_datasource',
                            'test_localwork', 'test_dbmirror', 'test_cleanup', '起動')),
+    ('backend/paths.py', ['test_parity']),
+    ('backend/db_mirror.py', ['test_parity']),   # 読む側（台帳・理由の言葉・設定）は Rust（mirror.rs）へ写した・試験表で見張る（§9.649）   # 置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
+    ('desktop/core/src/paths.rs', ['test_parity', 'test_rustplan']),
+    ('desktop/core/src/mirror_copy.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_atomicio']),
+    ('desktop/core/src/atomic_io.rs', ['test_parity', 'test_rustplan', 'test_atomicio']),
+    ('desktop/core/src/datasource.rs', ['test_parity', 'test_rustplan', 'test_datasource', 'test_dsrestart', 'test_dsnav']),
+    ('desktop/core/src/master.rs', ['test_parity', 'test_rustplan']),
+    ('backend/path_config.py', ['test_parity']),
+    ('desktop/core/src/mirror.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_reccopyreason', 'test_listcache']),
+    ('templates/boot.json', ['test_boot', 'test_bootui', 'test_rustplan']),
+    ('desktop/core/src/index.rs', ['test_rustplan', 'test_terminalstore', 'test_boot']),
+    ('desktop/core/src/terminal.rs', ['test_rustplan', 'test_terminalstore', 'test_terminal']),
+    ('backend/changelog.json', g('test_docindex', 'test_boot', '更新履歴')),
+    ('desktop/core/src/changelog.rs', ['test_rustplan', 'test_changelog']),
     ('backend/changelog_data.py', g('test_docindex', 'test_boot', '更新履歴')),
     ('backend/rne_', g('test_datasource', 'test_setpage', 'test_atomicio')),
     ('backend/navigator_api.py', g('test_datasource')),

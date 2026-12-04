@@ -495,6 +495,7 @@ fn start(app: AppHandle, slot: Arc<OnceLock<AppRouter>>, splash: Arc<Splash>, fr
     });
     let static_dir = program.parent().unwrap_or(Path::new(".")).join("static");
     // 業務の入口（ルートの表・影の比較・§9.633）。影の違いは作業場所の logs/shadow.jsonl へ
+    wavelog_core::env::init(program.parent().unwrap_or(Path::new(".")));
     let core = wavelog_core::Core::new(Some(locate::local_root().join("logs")));
     let _ = slot.set(Router { static_dir, backend: sup, core, native: native(app.clone(), info), after: after(app.clone(), slot.clone()) });
     splash.step(&app, "open", "now", "画面を開いています…");

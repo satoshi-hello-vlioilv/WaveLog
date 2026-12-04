@@ -27,7 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.routes.core import JS_FILES  # noqa: E402
+from backend.bundle import load as _load_bundle  # noqa: E402
+JS_FILES = _load_bundle()['js']  # 読み込み順の唯一の定義は templates/bundle.list（§9.644）
 
 R = []
 

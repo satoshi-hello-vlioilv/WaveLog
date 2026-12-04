@@ -224,8 +224,9 @@ fingerprint(){
 }
 # **Rust の HTTP の入口を通して回す**（`WAVELOG_SERVE=rust`・§9.633）: 外側の 5029 を Rust（`wavelog-serve`）、
 # 内側の 5030 を Python（`program/app.py`）にする。表に無い問い合わせは Rust が内側へそのまま渡すので、
-# 網は窓と同じ道（業務の入口`Core::answer`・静的ファイル）を通る。既定（空）は今までどおり Python だけ。
-SERVE="${WAVELOG_SERVE:-}"
+# 網は窓と同じ道（業務の入口`Core::answer`・静的ファイル）を通る。
+# **既定は rust**（§9.644）: 連結 CSS など Rust が答えるルートができたので、Python だけの入口では画面が出ない。
+SERVE="${WAVELOG_SERVE:-rust}"
 INNER_PORT=5030
 INNER=http://127.0.0.1:$INNER_PORT
 RUST_SERVE="$ROOT/desktop/target/debug/wavelog-serve"
