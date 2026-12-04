@@ -1,0 +1,840 @@
+[
+{
+"fn": "path_config",
+"args": [
+{
+"file": false
+}
+],
+"want": {}
+},
+{
+"fn": "path_config",
+"args": [
+{
+"file": true,
+"table": false
+}
+],
+"want": {}
+},
+{
+"fn": "path_config",
+"args": [
+{
+"garbage": true
+}
+],
+"want": {}
+},
+{
+"fn": "path_config",
+"args": [
+{
+"file": true,
+"table": true,
+"rows": []
+}
+],
+"want": {}
+},
+{
+"fn": "path_config",
+"args": [
+{
+"rows": [
+[
+"db_mirror_enabled",
+"off"
+],
+[
+"db_mirror_interval_sec",
+"30"
+]
+]
+}
+],
+"want": {
+"db_mirror_enabled": "off",
+"db_mirror_interval_sec": "30"
+}
+},
+{
+"fn": "path_config",
+"args": [
+{
+"rows": [
+[
+"a",
+""
+],
+[
+"b",
+null
+],
+[
+"",
+"x"
+],
+[
+null,
+"y"
+],
+[
+"c",
+" z "
+]
+]
+}
+],
+"want": {
+"c": " z "
+}
+},
+{
+"fn": "path_config",
+"args": [
+{
+"rows": [
+[
+"n",
+5
+],
+[
+"f",
+1.5
+],
+[
+"g",
+1e+20
+],
+[
+"h",
+0
+],
+[
+"i",
+-0.0
+],
+[
+7,
+"seven"
+],
+[
+0,
+"zero"
+]
+]
+}
+],
+"want": {
+"n": "5",
+"f": "1.5",
+"g": "1.0e+20",
+"h": "0",
+"i": "0.0",
+"7": "seven",
+"0": "zero"
+}
+},
+{
+"fn": "path_config",
+"args": [
+{
+"rows": [
+[
+"dup",
+"1"
+],
+[
+"dup",
+"2"
+]
+]
+}
+],
+"want": {
+"dup": "2"
+}
+},
+{
+"fn": "path_config",
+"args": [
+{
+"rows": [
+[
+"日本語",
+"値 あ"
+]
+]
+}
+],
+"want": {
+"日本語": "値 あ"
+}
+},
+{
+"fn": "path_config",
+"args": [
+{
+"rows": [
+[
+"q",
+"it's"
+]
+]
+}
+],
+"want": {
+"q": "it's"
+}
+},
+{
+"fn": "share_wanted",
+"args": [
+null,
+"/data/db/master.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+null,
+"//srv/share/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+null,
+"/x/Box/y/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+null,
+"/home/OneDrive/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+null,
+"C:\\Users\\a\\OneDrive\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+null,
+"\\\\srv\\s\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+null,
+"/g/Google Drive/m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+null,
+"rel/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+null,
+"/plain/boxes/m"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"on",
+"/data/db/master.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"on",
+"//srv/share/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"on",
+"/x/Box/y/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"on",
+"/home/OneDrive/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"on",
+"C:\\Users\\a\\OneDrive\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"on",
+"\\\\srv\\s\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"on",
+"/g/Google Drive/m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"on",
+"rel/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"on",
+"/plain/boxes/m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"off",
+"/data/db/master.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"off",
+"//srv/share/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"off",
+"/x/Box/y/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"off",
+"/home/OneDrive/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"off",
+"C:\\Users\\a\\OneDrive\\m"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"off",
+"\\\\srv\\s\\m"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"off",
+"/g/Google Drive/m"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"off",
+"rel/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"off",
+"/plain/boxes/m"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"auto",
+"/data/db/master.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"auto",
+"//srv/share/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"auto",
+"/x/Box/y/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"auto",
+"/home/OneDrive/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"auto",
+"C:\\Users\\a\\OneDrive\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"auto",
+"\\\\srv\\s\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"auto",
+"/g/Google Drive/m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"auto",
+"rel/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"auto",
+"/plain/boxes/m"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"ON",
+"/data/db/master.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"ON",
+"//srv/share/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"ON",
+"/x/Box/y/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"ON",
+"/home/OneDrive/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"ON",
+"C:\\Users\\a\\OneDrive\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"ON",
+"\\\\srv\\s\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"ON",
+"/g/Google Drive/m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"ON",
+"rel/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"ON",
+"/plain/boxes/m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+" On ",
+"/data/db/master.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+" On ",
+"//srv/share/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+" On ",
+"/x/Box/y/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+" On ",
+"/home/OneDrive/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+" On ",
+"C:\\Users\\a\\OneDrive\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+" On ",
+"\\\\srv\\s\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+" On ",
+"/g/Google Drive/m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+" On ",
+"rel/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+" On ",
+"/plain/boxes/m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"x",
+"/data/db/master.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"x",
+"//srv/share/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"x",
+"/x/Box/y/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"x",
+"/home/OneDrive/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"x",
+"C:\\Users\\a\\OneDrive\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"x",
+"\\\\srv\\s\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"x",
+"/g/Google Drive/m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"x",
+"rel/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"x",
+"/plain/boxes/m"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"",
+"/data/db/master.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"",
+"//srv/share/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"",
+"/x/Box/y/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"",
+"/home/OneDrive/m.sqlite3"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"",
+"C:\\Users\\a\\OneDrive\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"",
+"\\\\srv\\s\\m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"",
+"/g/Google Drive/m"
+],
+"want": true
+},
+{
+"fn": "share_wanted",
+"args": [
+"",
+"rel/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"",
+"/plain/boxes/m"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"OFF　",
+"/data/db/master.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"OFF　",
+"//srv/share/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"OFF　",
+"/x/Box/y/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"OFF　",
+"/home/OneDrive/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"OFF　",
+"C:\\Users\\a\\OneDrive\\m"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"OFF　",
+"\\\\srv\\s\\m"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"OFF　",
+"/g/Google Drive/m"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"OFF　",
+"rel/m.sqlite3"
+],
+"want": false
+},
+{
+"fn": "share_wanted",
+"args": [
+"OFF　",
+"/plain/boxes/m"
+],
+"want": false
+}
+]

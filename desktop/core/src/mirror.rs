@@ -185,6 +185,18 @@ pub fn status_doc(cache: &Path, state: &Map<String, Value>, relocated_reason: &s
     })
 }
 
+/// 設定（写して読むか・自動か手動か・間隔）は控えの値でなく**マスタの今の値**で答える（控えは周回の頭の値で、変えた直後は古い）。
+/// 読み込み先と直近の結果は控えのまま（写す係のメモリにしか無い）。
+pub fn with_live_config(state: &Map<String, Value>, cfg: &Map<String, Value>) -> Map<String, Value> {
+    let get = |k: &str| crate::master::path_config_value(cfg, k);
+    let mut s = state.clone();
+    s.insert("enabled".into(), json!(enabled_of(get("db_mirror_enabled").as_deref())));
+    s.insert("mode".into(), json!(update_mode_of(get("db_mirror_update").as_deref())));
+    let sec = get("db_mirror_interval_sec").map_or(json!(DEFAULT_INTERVAL_SEC), Value::String);
+    s.insert("intervalSec".into(), json!(interval_of(&sec)));
+    s
+}
+
 // ---------------------------------------------------------------- ルート
 fn cache_and_state() -> Result<(PathBuf, Map<String, Value>), Reply> {
     let Some(root) = crate::env::root() else {
@@ -192,7 +204,7 @@ fn cache_and_state() -> Result<(PathBuf, Map<String, Value>), Reply> {
     };
     let cache = cache_dir(&crate::paths::work_dir(root, &crate::paths::std_env));
     match load_state(&cache) {
-        Some(s) => Ok((cache, s)),
+        Some(s) => Ok((cache, with_live_config(&s, &crate::master::path_config(root, &crate::paths::std_env)))),
         None => Err(error_reply(503, "copying", "共有の写しの状態を、まだ控えていません。しばらくしてからもう一度開いてください。")),
     }
 }
@@ -439,5 +451,20 @@ mod tests {
         let empty = status_doc(&c, &Map::new(), "");
         assert_eq!(empty["enabled"], json!(true));
         assert_eq!(empty["interval_sec"], json!(60));
+    }
+
+    #[test]
+    fn live_config_overrides_the_state_file() {
+        let st: Map<String, Value> = serde_json::from_str(r#"{"enabled":true,"mode":"auto","intervalSec":60,"items":{}}"#).unwrap();
+        let cfg: Map<String, Value> =
+            serde_json::from_str(r#"{"db_mirror_enabled":"off","db_mirror_update":"manual","db_mirror_interval_sec":"5"}"#).unwrap();
+        let live = with_live_config(&st, &cfg);
+        assert_eq!(
+            (live["enabled"].clone(), live["mode"].clone(), live["intervalSec"].clone()),
+            (json!(false), json!("manual"), json!(10))
+        );
+        let dflt = with_live_config(&st, &Map::new());
+        assert_eq!((dflt["enabled"].clone(), dflt["mode"].clone(), dflt["intervalSec"].clone()), (json!(true), json!("auto"), json!(60)));
+        assert!(live.contains_key("items"), "控えのほかの項目はそのまま");
     }
 }

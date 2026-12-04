@@ -16,6 +16,7 @@ pub mod changelog;
 pub mod env;
 pub mod index;
 pub mod logs;
+pub mod master;
 pub mod mirror;
 pub mod mirror_copy;
 pub mod paths;

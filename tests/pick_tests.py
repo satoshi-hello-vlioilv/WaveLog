@@ -673,6 +673,8 @@ RULES = [
     ('desktop/core/src/paths.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/mirror_copy.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_atomicio']),
     ('desktop/core/src/atomic_io.rs', ['test_parity', 'test_rustplan', 'test_atomicio']),
+    ('desktop/core/src/master.rs', ['test_parity', 'test_rustplan']),
+    ('backend/path_config.py', ['test_parity']),
     ('desktop/core/src/mirror.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_reccopyreason', 'test_listcache']),
     ('templates/boot.json', ['test_boot', 'test_bootui', 'test_rustplan']),
     ('desktop/core/src/index.rs', ['test_rustplan', 'test_terminalstore', 'test_boot']),

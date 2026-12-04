@@ -8,7 +8,9 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use wavelog_core::formula::{self as fx, V};
 use wavelog_core::pyish::Date;
-use wavelog_core::{datetext, filter_sql, flags, logs, mirror, mirror_copy, num_expr, paths, rule_cells, safe_regex, sort_order, textnorm};
+use wavelog_core::{
+    datetext, filter_sql, flags, logs, master, mirror, mirror_copy, num_expr, paths, rule_cells, safe_regex, sort_order, textnorm,
+};
 
 fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/parity")
@@ -70,6 +72,18 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("paths", _) => paths_call(fun, a)?,
         ("logs" | "logs_routes", _) => logs_call(fun, a)?,
         ("mirror", _) => mirror_call(fun, a)?,
+        ("master", "path_config") => master_path_config(&arg(0)),
+        ("master", "share_wanted") => {
+            let local = match arg(0) {
+                Value::Null => Value::Null,
+                m => json!(serde_json::to_string(&json!({"master_share_mode": m}))
+                    .unwrap()
+                    .bytes()
+                    .map(|b| format!("{b:02x}"))
+                    .collect::<String>()),
+            };
+            in_root(&local, &Value::Null, &[], |r| json!(master::mirror_wanted(r, std::path::Path::new(arg(1).as_str().unwrap_or("")))))
+        }
         ("mirror_copy", "scenario") => scenario(&arg(0), &arg(1)),
         _ => return Err(format!("Rust に {area}.{fun} がありません")),
     })
@@ -573,4 +587,38 @@ fn scenario(key: &Value, steps: &Value) -> Value {
     let root = d.to_string_lossy().into_owned();
     std::fs::remove_dir_all(&d).ok();
     unroot(&Value::Array(out), &root)
+}
+
+// ---- P3 手順 B の3つ目（§9.652）: マスタ DB を読む側 ---------------------------------------------------------------------
+fn master_path_config(spec: &Value) -> Value {
+    use rusqlite::Connection;
+    let d = temp_dir("master");
+    let p = d.join("m.sqlite3");
+    let flag = |k: &str, dflt: bool| spec.get(k).and_then(Value::as_bool).unwrap_or(dflt);
+    if flag("garbage", false) {
+        std::fs::write(&p, b"not a database at all").unwrap();
+    } else if flag("file", true) {
+        let c = Connection::open(&p).unwrap();
+        if flag("table", true) {
+            c.execute_batch("CREATE TABLE [パス設定マスタ] ([設定キー] TEXT, [設定値] TEXT)").unwrap();
+            for row in spec.get("rows").and_then(Value::as_array).cloned().unwrap_or_default() {
+                let bind = |v: &Value| -> rusqlite::types::Value {
+                    match v {
+                        Value::Null => rusqlite::types::Value::Null,
+                        Value::String(s) => rusqlite::types::Value::Text(s.clone()),
+                        Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap()),
+                        Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap()),
+                        _ => rusqlite::types::Value::Null,
+                    }
+                };
+                // 列の型は TEXT なので、数は SQLite が文字へ直して入れる（Python も同じ）
+                c.execute("INSERT INTO [パス設定マスタ] VALUES (?1,?2)", [bind(&row[0]), bind(&row[1])]).unwrap();
+            }
+        } else {
+            c.execute_batch("CREATE TABLE [別の表] (x TEXT)").unwrap();
+        }
+    }
+    let out = Value::Object(master::path_config_at(&p));
+    std::fs::remove_dir_all(&d).ok();
+    out
 }

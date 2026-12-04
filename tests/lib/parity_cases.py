@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 import datetime  # noqa: E402
 import os  # noqa: E402
 
-from backend import datetext, db_mirror, filter_sql, flags, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
+from backend import datetext, db_mirror, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
 
 # ---- 凍結した表（Python の側を消したので、消す前の答えで固定した領域）--------------------------------------------------
@@ -378,6 +378,49 @@ def _m_ledger(ledger, files, key, op, arg):
     return _in_cache(ledger, files, go)
 
 
+# ---- P3 手順 B の3つ目（§9.652）: マスタ DB を読む側 ---------------------------------------------------------------------
+_PC_SPECS = [{'file': False}, {'file': True, 'table': False}, {'garbage': True}, {'file': True, 'table': True, 'rows': []},
+             {'rows': [['db_mirror_enabled', 'off'], ['db_mirror_interval_sec', '30']]},
+             {'rows': [['a', ''], ['b', None], ['', 'x'], [None, 'y'], ['c', ' z ']]},
+             {'rows': [['n', 5], ['f', 1.5], ['g', 1e20], ['h', 0], ['i', -0.0], [7, 'seven'], [0, 'zero']]},
+             {'rows': [['dup', '1'], ['dup', '2']]}, {'rows': [['日本語', '値 あ']]}, {'rows': [['q', "it's"]]}]
+
+
+def _m_pathconfig(spec):
+    """`path_config.read(path)`。一時のマスタ DB を spec どおりに作って読ませる。"""
+    import sqlite3
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        p = pathlib.Path(d) / 'm.sqlite3'
+        if spec.get('garbage'):
+            p.write_bytes(b'not a database at all')
+        elif spec.get('file', True):
+            c = sqlite3.connect(p)
+            if spec.get('table', True):
+                c.execute('CREATE TABLE [パス設定マスタ] ([設定キー] TEXT, [設定値] TEXT)')
+                c.executemany('INSERT INTO [パス設定マスタ] VALUES (?,?)', spec.get('rows') or [])
+            else:
+                c.execute('CREATE TABLE [別の表] (x TEXT)')
+            c.commit()
+            c.close()
+        return path_config.read(p)
+
+
+_MASTER_MODES = [None, 'on', 'off', 'auto', 'ON', ' On ', 'x', '', 'OFF\u3000']
+_MASTER_PATHS = ['/data/db/master.sqlite3', '//srv/share/m.sqlite3', '/x/Box/y/m.sqlite3', '/home/OneDrive/m.sqlite3', 'C:\\Users\\a\\OneDrive\\m',
+                 '\\\\srv\\s\\m', '/g/Google Drive/m', 'rel/m.sqlite3', '/plain/boxes/m']
+
+
+def _m_sharewanted(mode, master):
+    import unittest.mock as mock
+    local = None if mode is None else _HEX(json.dumps({'master_share_mode': mode}, ensure_ascii=False))
+
+    def go():
+        with mock.patch.object(paths, 'work_dir', lambda: pathlib.Path('/w')):
+            return master_share._mirror_of(pathlib.Path(master)) is not None
+    return _in_root(local, None, [], None, go)
+
+
 _STATES = [None, {}, {'mode': 'manual'}, {'items': {'K': {'at': 1700000100.5, 'newer': True}}, 'mode': 'auto'},
            {'items': {'K': {'at': 5, 'newer': False}}}, {'items': {'K': {'newer': 0}}}, {'items': {'K': {'at': True, 'newer': 'x'}}},
            {'items': {'K': {'at': '9'}}}, {'items': {'K': {}}}, {'items': {'K': None}}, {'items': {'L': {'at': 7, 'newer': True}}, 'mode': 'manual'},
@@ -665,9 +708,11 @@ def cases():
          [('update_mode', [v], _m_mode) for v in (None, '', 'auto', 'manual', ' Manual ', 'MANUAL', 'x', 'ｍanual', 'manual\u3000')] + \
          [('interval_sec', [v], _m_interval) for v in (None, '', 5, '5', 10, '10', 9, '120', '120.9', ' 30 ', 'abc', '1e2', True, 0, -5, '-5', 60.7, '٣٠', '1_0', ' ')] + \
          [('not_ready_text', [w], _m_notready) for w in (None, '', 'x', 'a（b）', '理由 99秒')]
+    ma = [('path_config', [sp], _m_pathconfig) for sp in _PC_SPECS] + \
+          [('share_wanted', [m, mp], _m_sharewanted) for m in _MASTER_MODES for mp in _MASTER_PATHS]
     mc = [('scenario', [k, st], _c_scenario) for k, st in _SCENARIOS]
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'master': ma}
 
 
 def _plain(v):
