@@ -13225,5 +13225,598 @@ null,
 "records.sqlite3"
 ],
 "want": "/x/a./records.sqlite3"
+},
+{
+"fn": "work_dir",
+"args": [
+null
+],
+"want": [
+"<ROOT>/db",
+""
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/data/db"
+],
+"want": [
+"/data/db",
+""
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/home/OneDrive/db"
+],
+"want": [
+"/lr/work/42d106d2",
+"OneDriveの中のため手元へ移しました"
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/x/Box/y"
+],
+"want": [
+"/lr/work/c0638d84",
+"Boxの中のため手元へ移しました"
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/x/Dropbox/y"
+],
+"want": [
+"/lr/work/e7605ff2",
+"Dropboxの中のため手元へ移しました"
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"//srv/share/db"
+],
+"want": [
+"/lr/work/48a4e6c5",
+"ネットワーク上のため手元へ移しました"
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"\\\\srv\\share\\db"
+],
+"want": [
+"/lr/work/abf8251d",
+"ネットワーク上のため手元へ移しました"
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"C:\\Users\\a\\OneDrive - 社\\db"
+],
+"want": [
+"/lr/work/018ed554",
+"OneDriveの中のため手元へ移しました"
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/g/Google Drive/x"
+],
+"want": [
+"/lr/work/29f2669f",
+"Google ドライブの中のため手元へ移しました"
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/home/GoogleDrive/x"
+],
+"want": [
+"/lr/work/a7500d44",
+"Google ドライブの中のため手元へ移しました"
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/x/boxdrive/y"
+],
+"want": [
+"/lr/work/7aa5c603",
+"Box Driveの中のため手元へ移しました"
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/x/ICLOUD/y"
+],
+"want": [
+"/lr/work/766cbd82",
+"iCloudの中のため手元へ移しました"
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/n/Nextcloud/z"
+],
+"want": [
+"/lr/work/93097388",
+"Nextcloudの中のため手元へ移しました"
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/plain"
+],
+"want": [
+"/plain",
+""
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/x/boxes/y"
+],
+"want": [
+"/x/boxes/y",
+""
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"/x/BOX"
+],
+"want": [
+"/x/BOX",
+""
+]
+},
+{
+"fn": "work_dir",
+"args": [
+"///x/y"
+],
+"want": [
+"/x/y",
+""
+]
+},
+{
+"fn": "work_dir",
+"args": [
+""
+],
+"want": [
+"<ROOT>/db",
+""
+]
+},
+{
+"fn": "install_id",
+"args": [
+"/data/db"
+],
+"want": "f54c5cb0"
+},
+{
+"fn": "install_id",
+"args": [
+""
+],
+"want": "da39a3ee"
+},
+{
+"fn": "install_id",
+"args": [
+"C:\\\\Users\\\\a"
+],
+"want": "64a3f6a4"
+},
+{
+"fn": "install_id",
+"args": [
+"日本語/db"
+],
+"want": "6ec8403b"
+},
+{
+"fn": "install_id",
+"args": [
+"/x"
+],
+"want": "629e2b1d"
+},
+{
+"fn": "install_id",
+"args": [
+"a b"
+],
+"want": "7dbde935"
+},
+{
+"fn": "install_id",
+"args": [
+"\\\\\\\\srv\\\\s"
+],
+"want": "0ca246fe"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+null
+],
+"want": ""
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/data/db"
+],
+"want": ""
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/home/OneDrive/db"
+],
+"want": "OneDrive"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/x/Box/y"
+],
+"want": "Box"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/x/Dropbox/y"
+],
+"want": "Dropbox"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"//srv/share/db"
+],
+"want": ""
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"\\\\srv\\share\\db"
+],
+"want": ""
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"C:\\Users\\a\\OneDrive - 社\\db"
+],
+"want": "OneDrive"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/g/Google Drive/x"
+],
+"want": "Google ドライブ"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/home/GoogleDrive/x"
+],
+"want": "Google ドライブ"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/x/boxdrive/y"
+],
+"want": "Box Drive"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/x/ICLOUD/y"
+],
+"want": "iCloud"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/n/Nextcloud/z"
+],
+"want": "Nextcloud"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/plain"
+],
+"want": ""
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/x/boxes/y"
+],
+"want": ""
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/x/BOX"
+],
+"want": ""
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"///x/y"
+],
+"want": ""
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+""
+],
+"want": ""
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+null
+],
+"want": ""
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"BOXDRIVE"
+],
+"want": "Box Drive"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"Google　Drive"
+],
+"want": ""
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"D:\\\\Box\\\\y"
+],
+"want": "Box"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"D:\\\\BOX\\\\y"
+],
+"want": "Box"
+},
+{
+"fn": "cloud_sync_hint",
+"args": [
+"/a/box/"
+],
+"want": "Box"
+},
+{
+"fn": "is_network_path",
+"args": [
+"/data/db"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/home/OneDrive/db"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/x/Box/y"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/x/Dropbox/y"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"//srv/share/db"
+],
+"want": true
+},
+{
+"fn": "is_network_path",
+"args": [
+"\\\\srv\\share\\db"
+],
+"want": true
+},
+{
+"fn": "is_network_path",
+"args": [
+"C:\\Users\\a\\OneDrive - 社\\db"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/g/Google Drive/x"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/home/GoogleDrive/x"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/x/boxdrive/y"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/x/ICLOUD/y"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/n/Nextcloud/z"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/plain"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/x/boxes/y"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/x/BOX"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"///x/y"
+],
+"want": true
+},
+{
+"fn": "is_network_path",
+"args": [
+""
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+""
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/x"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"//srv/x"
+],
+"want": true
+},
+{
+"fn": "is_network_path",
+"args": [
+"\\\\\\\\srv\\\\x"
+],
+"want": true
+},
+{
+"fn": "is_network_path",
+"args": [
+"///x"
+],
+"want": true
+},
+{
+"fn": "is_network_path",
+"args": [
+"rel"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"C:\\\\x"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"x//y"
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"/a/b/.."
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"."
+],
+"want": false
+},
+{
+"fn": "is_network_path",
+"args": [
+"\\\\x"
+],
+"want": true
 }
 ]

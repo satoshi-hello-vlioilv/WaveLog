@@ -668,8 +668,10 @@ RULES = [
     ('backend/errors.py', g('test_error')),
     ('backend/paths.py', g('test_setpage', 'test_dbopen', 'test_datasource',
                            'test_localwork', 'test_dbmirror', 'test_cleanup', '起動')),
-    ('backend/paths.py', ['test_parity']),   # 置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
+    ('backend/paths.py', ['test_parity']),
+    ('backend/db_mirror.py', ['test_parity']),   # 読む側（台帳・理由の言葉・設定）は Rust（mirror.rs）へ写した・試験表で見張る（§9.649）   # 置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
     ('desktop/core/src/paths.rs', ['test_parity', 'test_rustplan']),
+    ('desktop/core/src/mirror.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_reccopyreason']),
     ('templates/boot.json', ['test_boot', 'test_bootui', 'test_rustplan']),
     ('desktop/core/src/index.rs', ['test_rustplan', 'test_terminalstore', 'test_boot']),
     ('desktop/core/src/terminal.rs', ['test_rustplan', 'test_terminalstore', 'test_terminal']),

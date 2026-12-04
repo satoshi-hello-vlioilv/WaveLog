@@ -1,4 +1,4 @@
-# データの置き場と共有（98件）
+# データの置き場と共有（99件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -49,6 +49,7 @@
 | 報告は1手で全部（メモ・画面の失敗・起動の状況・エラーのまとめ）。写すのは**見えているプレビューそのもの** | `test_logview.js`・`test_feedback.js` | [§9.510](../../docs/decisions/9.510.md) |
 | エラー・警告のまとめは`problem_digest()`の1箇所（数字だけ違う文は1つ・エラーが先）。置き場の「直すべきか」は`_place()`の`bad` | `test_logs.py`・`test_bootreport.js` | [§9.510](../../docs/decisions/9.510.md) |
 | ログ閲覧の読む4つの GET は Rust（`logs.rs`）。書き換えと起動の状況は Python | `test_logs.py`・`test_parity.py` | [§9.648](../../docs/decisions/9.648.md) |
+| 写しを読む側（台帳・理由の言葉）と作業場所の判定は Rust（`mirror.rs`）。台帳の書き手は写す係（Python）だけ | `test_parity.py`・`test_dbmirror.py` | [§9.649](../../docs/decisions/9.649.md) |
 | ログビュワー（`backend/routes/logs.py`／`static/js/core/log-view.js`）は「1行」でなく「1件」で扱う | `test_logs.py`・`test_logview.js` | [§9.99](../../docs/decisions/9.99.md) |
 | 新しいキャッシュは`WL.ttlCache()`を使う | — | [§9.67](../../docs/decisions/9.67.md) |
 | 共有のデータは「読むのは写し・書くのは実物」で揃える | `test_recmirror.py` | [§9.268](../../docs/decisions/9.268.md) |

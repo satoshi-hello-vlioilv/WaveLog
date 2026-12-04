@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use wavelog_core::formula::{self as fx, V};
 use wavelog_core::pyish::Date;
-use wavelog_core::{datetext, filter_sql, flags, logs, num_expr, paths, rule_cells, safe_regex, sort_order, textnorm};
+use wavelog_core::{datetext, filter_sql, flags, logs, mirror, num_expr, paths, rule_cells, safe_regex, sort_order, textnorm};
 
 fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/parity")
@@ -69,6 +69,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("formula", _) => formula_call(fun, a)?,
         ("paths", _) => paths_call(fun, a)?,
         ("logs" | "logs_routes", _) => logs_call(fun, a)?,
+        ("mirror", _) => mirror_call(fun, a)?,
         _ => return Err(format!("Rust に {area}.{fun} がありません")),
     })
 }
@@ -136,6 +137,17 @@ fn paths_call(fun: &str, a: &[Value]) -> Result<Value, String> {
         "master_db_file" => in_root(&arg(0), &arg(1), &files(), |r| {
             json!([paths::master_db_file(r, &penv).to_string_lossy(), paths::db_dir(r, &penv).to_string_lossy()])
         }),
+        "work_dir" => {
+            // 作り直せるファイルの置き場: この PC の領域は `/lr` に決め打ち（問いと同じ）。判定は Linux の `is_network_path`
+            in_root(&json_hex(&arg(0)), &Value::Null, &[], |r| {
+                let lr = std::path::Path::new("/lr");
+                let (p, why) = paths::decide_work_dir(r, &penv, lr, &paths::is_network_path);
+                json!([p.to_string_lossy(), why])
+            })
+        }
+        "install_id" => json!(paths::install_id(arg(0).as_str().unwrap_or(""))),
+        "cloud_sync_hint" => json!(paths::cloud_sync_hint(arg(0).as_str().unwrap_or(""))),
+        "is_network_path" => json!(paths::is_network_path(arg(0).as_str().unwrap_or(""))),
         "resolve_db_file" => {
             json!(paths::resolve_db_file(arg(0).as_str().unwrap_or(""), arg(1).as_str().unwrap_or(""))
                 .map(|p| p.to_string_lossy().into_owned()))
@@ -149,6 +161,14 @@ fn content(spec: &Value) -> Vec<u8> {
     match spec {
         Value::String(h) => (0..h.len() / 2).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect(),
         other => other[0].as_str().unwrap_or("").repeat(other[1].as_u64().unwrap_or(0) as usize).into_bytes(),
+    }
+}
+
+/// 置き場の設定（`db_dir`）の16進の `config/local.json`（Python の `_p_workdir` が作るのと同じ形）。
+fn json_hex(db_dir: &Value) -> Value {
+    match db_dir {
+        Value::Null => Value::Null,
+        d => json!(serde_json::to_string(&json!({"db_dir": d})).unwrap().bytes().map(|b| format!("{b:02x}")).collect::<String>()),
     }
 }
 
@@ -393,4 +413,60 @@ fn every_case_matches_python() {
     }
     assert!(bad.is_empty(), "{} / {n} 問が Python と違う:\n{}", bad.len(), bad.join("\n"));
     eprintln!("試験表 {n} 問・{} 領域が Python と同じ", files.len());
+}
+
+// ---- P3 (a)（§9.649）: 写しを読む側 -------------------------------------------------------------------------------------
+/// 一時の `cache/` を写しの置き場にして答える（Python の `_in_cache` と同じ）。引数の `<ROOT>` は根へ、答えの根は `<ROOT>`。
+fn in_cache(ledger: &Value, files: &[String], f: impl Fn(&str, &std::path::Path) -> Value) -> Value {
+    let d = temp_dir("mirror");
+    let root = d.to_string_lossy().into_owned();
+    let cache = d.join("cache");
+    std::fs::create_dir_all(&cache).unwrap();
+    if let Some(h) = ledger.as_str() {
+        let bytes: Vec<u8> = (0..h.len() / 2).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect();
+        let text = String::from_utf8_lossy(&bytes).replace("<ROOT>", &root);
+        std::fs::write(cache.join("_mirror.json"), if std::str::from_utf8(&bytes).is_ok() { text.into_bytes() } else { bytes }).unwrap();
+    }
+    for rel in files {
+        let p = cache.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, b"x").unwrap();
+    }
+    let out = f(&root, &cache);
+    std::fs::remove_dir_all(&d).ok();
+    unroot(&out, &root)
+}
+
+fn mirror_call(fun: &str, a: &[Value]) -> Result<Value, String> {
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let text = |v: Value| v.as_str().unwrap_or("").to_string();
+    Ok(match fun {
+        "safe_key" => json!(mirror::safe_key(arg(0).as_str().unwrap_or(""))),
+        "ledger" => {
+            let (key, op, ar) = (text(arg(2)), text(arg(3)), arg(4));
+            in_cache(&arg(0), &strs(&arg(1)), |root, cache| {
+                let ar = ar.as_str().map(|s| s.replace("<ROOT>", root));
+                match op.as_str() {
+                    "mirror_path" => json!(mirror::mirror_path(cache, &key).to_string_lossy()),
+                    "entry" => mirror::entry(cache, &key).map_or(Value::Null, Value::Object),
+                    "copied" => json!(mirror::copied(cache, &key, ar.as_deref().unwrap_or("")).map(|p| p.to_string_lossy().into_owned())),
+                    _ => {
+                        let f = mirror::source_facts(cache, &key, ar.as_deref());
+                        // 時刻そのもの（取り込んだ時・手元のファイルの更新時刻）は実行ごとに違う。有るかだけ比べる
+                        json!([
+                            f.mirrored,
+                            if f.mirrored { f.at.map_or(Value::Null, |x| json!(x)) } else { json!(f.at.is_some()) },
+                            f.copied_at.is_some()
+                        ])
+                    }
+                }
+            })
+        }
+        "explain" => mirror::explain(&arg(0)),
+        "enabled" => json!(mirror::enabled_of(arg(0).as_str())),
+        "update_mode" => json!(mirror::update_mode_of(arg(0).as_str())),
+        "interval_sec" => json!(mirror::interval_of(&arg(0))),
+        "not_ready_text" => json!(mirror::not_ready_text(arg(0).as_str().unwrap_or(""))),
+        _ => return Err(format!("Rust に mirror.{fun} がありません")),
+    })
 }

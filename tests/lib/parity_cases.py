@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 
 import datetime  # noqa: E402
 
-from backend import datetext, filter_sql, flags, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
+from backend import datetext, db_mirror, filter_sql, flags, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
 
 # ---- 凍結した表（Python の側を消したので、消す前の答えで固定した領域）--------------------------------------------------
@@ -298,6 +298,122 @@ def _p_resolve(raw, filename):
     return None if r is None else str(r)
 
 
+# ---- P3 (a)（§9.649）: 作り直せるファイルの置き場（work_dir）と、写しを読む側（db_mirror の台帳・理由の言葉・設定）--------------------
+_DBDIRS = [None, '/data/db', '/home/OneDrive/db', '/x/Box/y', '/x/Dropbox/y', '//srv/share/db', '\\\\srv\\share\\db', 'C:\\Users\\a\\OneDrive - 社\\db',
+           '/g/Google Drive/x', '/home/GoogleDrive/x', '/x/boxdrive/y', '/x/ICLOUD/y', '/n/Nextcloud/z', '/plain', '/x/boxes/y', '/x/BOX', '///x/y', '']
+
+
+def _p_workdir(dbdir):
+    import pathlib as pl
+    import unittest.mock as mock
+    local = None if dbdir is None else _HEX(json.dumps({'db_dir': dbdir}, ensure_ascii=False))
+
+    def go():
+        with mock.patch.object(paths, 'local_root', lambda: pl.Path('/lr')):
+            path, why = paths._decide_work_dir()
+        return [str(path), why]
+    return _in_root(local, None, [], None, go)
+
+
+def _p_install(db_dir):
+    import unittest.mock as mock
+    with mock.patch.object(paths, 'db_dir', lambda: db_dir):
+        return paths._install_id()
+
+
+_LEDGERS = [None, _HEX(''), _HEX('[1]'), _HEX('{oops'), _HEX('{}'), '\ufeff'.encode('utf-8').hex() + _HEX('{}'), 'ff00',
+            _HEX('{"K": {"signature": {"source": "/s/k.db", "size": 3, "mtime_ns": 1700000000500000000}, "file": "K.g7.sqlite3"}}'),
+            _HEX('{"K": {"signature": {"source": "<ROOT>/s/k.db", "mtime_ns": 5}, "file": "K.g2.sqlite3"}}'),
+            _HEX('{"K": {"source": "/s/k.db", "size": 1, "mtime_ns": 1}}'),
+            _HEX('{"K": {}}'), _HEX('{"K": []}'), _HEX('{"K": null}'), _HEX('{"K": "x"}'),
+            _HEX('{"K": {"signature": {}, "file": ""}}'), _HEX('{"K": {"signature": null, "file": "K.g1.sqlite3"}}'),
+            _HEX('{"K": {"signature": {"mtime_ns": 1.5e18}, "file": "K.g1.sqlite3"}}'),
+            _HEX('{"K": {"signature": {"mtime_ns": "9"}, "file": "K.g1.sqlite3"}}'),
+            _HEX('{"K": {"signature": {"mtime_ns": true}, "file": "K.g1.sqlite3"}}'),
+            _HEX('{"K": {"signature": {"mtime_ns": 0}, "file": "K.g1.sqlite3"}}'),
+            _HEX('{"K": {"signature": {"source": ""}, "file": "K.g1.sqlite3"}}'),
+            _HEX('{"K": {"signature": {"source": 5}, "file": "K.g1.sqlite3"}}'),
+            _HEX('{"K": {"signature": {"mtime_ns": 7}, "file": 5}}'),
+            _HEX('{"K": {"signature": {"mtime_ns": 7}, "file": "/abs/x.sqlite3"}}'),
+            _HEX('{"K": {"signature": {"mtime_ns": 7}, "file": "sub/K.g1.sqlite3"}}'),
+            _HEX('{"K": {"signature": {"mtime_ns": 7}}}'),
+            _HEX('{"K": {"signature": {"mtime_ns": 7}, "file": "K.g3.sqlite3"}, "L": {"signature": {"mtime_ns": 8}, "file": "L.g1.sqlite3"}}')]
+_CFILES = [[], ['K.g7.sqlite3'], ['K.sqlite3'], ['K.g1.sqlite3'], ['K.g2.sqlite3', 'present.db'], ['K.g3.sqlite3', 'L.g1.sqlite3'], ['sub/K.g1.sqlite3']]
+
+
+def _in_cache(ledger, files, fn):
+    """一時の置き場の `cache/` を写しの置き場にして `fn(root)` を呼ぶ。答えの中の根は `<ROOT>`（引数の `<ROOT>` は根へ直す）。"""
+    import tempfile
+    import unittest.mock as mock
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        root = pathlib.Path(d).resolve()
+        cache = root / 'cache'
+        cache.mkdir()
+        if ledger is not None:
+            (cache / '_mirror.json').write_bytes(bytes.fromhex(ledger.replace('<ROOT>'.encode().hex(), str(root).encode().hex())))
+        for f in files:
+            (cache / f).parent.mkdir(parents=True, exist_ok=True)
+            (cache / f).write_bytes(b'x')
+        with mock.patch.object(db_mirror, 'cache_dir', lambda: cache):
+            out = fn(str(root))
+        return _unroot(out, str(root))
+
+
+def _m_ledger(ledger, files, key, op, arg):
+    def go(root):
+        arg_ = None if arg is None else arg.replace('<ROOT>', root)
+        if op == 'mirror_path':
+            return str(db_mirror.mirror_path(key))
+        if op == 'entry':
+            return db_mirror._entry(key)
+        if op == 'copied':
+            r = db_mirror._copied(key, arg_)
+            return None if r is None else str(r)
+        import unittest.mock as mock
+        with mock.patch.object(db_mirror, 'update_mode', lambda: 'auto'):
+            info = db_mirror.source_info(key, arg_)
+        # 時刻そのもの（取り込んだ時・手元のファイルの更新時刻）は実行ごとに違う。有るかだけ比べる
+        return [info['mirrored'], info['at'] if info['mirrored'] else info['at'] is not None, info['copiedAt'] is not None]
+    return _in_cache(ledger, files, go)
+
+
+def _explain_results():
+    out = [None, {}]
+    for reason in ('', None, 'x', '入れ替わった', '写しが正しくない: a', '写せませんでした: Permission denied', '写せませんでした: x', '写せませんでした: WinError 5] x',
+                   '共有の元ファイルへ到達できません', 'あ 入れ替わった い'):
+        for unreachable in (None, True):
+            for busy in (None, True):
+                for error in (None, '', '[WinError 5] アクセスが拒否されました', 'Errno 13', 'timeout', 'Access is Denied'):
+                    out.append({'reason': reason, 'unreachable': unreachable, 'busy': busy, 'error': error})
+    out += [{'reason': 'x', 'updated': True}, {'reason': 'x', 'skipped': True}, {'reason': 'x', 'updated': False, 'skipped': 0}, {'updated': True},
+            {'reason': 'x', 'unreachable': 1, 'error': 'permission'}, {'reason': 'x', 'unreachable': True, 'error': 5}]
+    return out
+
+
+def _m_enabled(v):
+    import unittest.mock as mock
+    with mock.patch('backend.db_access.path_config_value', lambda k, d=None: v if v not in (None, '') else d):
+        return db_mirror.enabled()
+
+
+def _m_mode(v):
+    import unittest.mock as mock
+    with mock.patch('backend.db_access.path_config_value', lambda k, d=None: v if v not in (None, '') else d):
+        return db_mirror.update_mode()
+
+
+def _m_interval(v):
+    import unittest.mock as mock
+    with mock.patch('backend.db_access.path_config_value', lambda k, d=None: v if v not in (None, '') else d):
+        return db_mirror.interval_sec()
+
+
+def _m_notready(why):
+    import unittest.mock as mock
+    with mock.patch.dict(db_mirror._state, {'K': {'reason': why}}, clear=True):
+        return db_mirror.not_ready_text('K')
+
+
 # ---- P2（§9.648）: ログの閲覧（routes/logs.py の読む4つの GET）---------------------------------------------------------
 _H = lambda lv, lg, body, ts='2020-08-12 10:23:45', ms='123': f'{ts},{ms} {lv:<7} [{lg}] {body}'  # noqa: E731
 _LOGLINES = [
@@ -405,8 +521,24 @@ def cases():
          [('problem_digest', [ls, 15], _l_digest) for ls in _LOGLINES] + \
          [('tail_lines', [c, n], _l_tail) for c, n in ((_HEX('AAAAAAAAAA\nBBBB\nCCCC\n'), 12), (_HEX('AAAAAAAAAA\nBBBB\nCCCC\n'), 100), (_HEX('あいう\nえお\n'), 7),
                                                        (_HEX(''), 5), ('ff00fe0a', 2), ('ff00fe0a', 100), (_BIG, 2 * 1024 * 1024), (_BIG, 100))]
+    pa += [('work_dir', [d], _p_workdir) for d in _DBDIRS] + \
+          [('install_id', [d], _p_install) for d in ('/data/db', '', 'C:\\\\Users\\\\a', '日本語/db', '/x', 'a b', '\\\\\\\\srv\\\\s')] + \
+          [('cloud_sync_hint', [d], paths.cloud_sync_hint) for d in _DBDIRS + [None, 'BOXDRIVE', 'Google　Drive', 'D:\\\\Box\\\\y', 'D:\\\\BOX\\\\y', '/a/box/']] + \
+          [('is_network_path', [d], paths.is_network_path) for d in _DBDIRS[1:] + ['', '/x', '//srv/x', '\\\\\\\\srv\\\\x', '///x', 'rel', 'C:\\\\x', 'x//y', '/a/b/..', '.', '\\\\x']]
+    mi = [('safe_key', [k], db_mirror._safe_key) for k in ('SIKALOT', 'records:設備A/1', '', None, 'a b', 'a.b', '日本語', 'ａｂｃ', '²', '٣', '〇', 'Ⅳ', 'é',
+                                                          'e\u0301', 'ー', '々', 'ｶ', '_', '-', ' ', '設備-A_1', 'a/b\\\\c', '\u3099', '漢字\u200d')] + \
+         [('ledger', [lg, fl, k, op, ar], _m_ledger) for lg in _LEDGERS for fl in _CFILES[:3] + _CFILES[4:5] for k in ('K', 'L')
+          for op, ar in (('mirror_path', None), ('entry', None), ('copied', '/s/k.db'), ('copied', '<ROOT>/s/k.db'), ('facts', None), ('facts', '<ROOT>/cache/present.db'),
+                         ('facts', '<ROOT>/cache/none.db'))] + \
+         [('ledger', [lg, fl, 'K', op, ar], _m_ledger) for lg in _LEDGERS[7:] for fl in _CFILES[5:] for op, ar in (('mirror_path', None), ('copied', '/s/k.db'), ('facts', None))] + \
+         [('ledger', [lg, [], '', op, None], _m_ledger) for lg in _LEDGERS[:12] for op in ('mirror_path', 'entry')] + \
+         [('explain', [r], db_mirror.explain) for r in _explain_results()] + \
+         [('enabled', [v], _m_enabled) for v in (None, '', 'auto', 'on', 'off', 'OFF', ' no ', 'False', 'false', '0', '1', 'x', ' 0 ', 'ＯＦＦ', 'No\u3000')] + \
+         [('update_mode', [v], _m_mode) for v in (None, '', 'auto', 'manual', ' Manual ', 'MANUAL', 'x', 'ｍanual', 'manual\u3000')] + \
+         [('interval_sec', [v], _m_interval) for v in (None, '', 5, '5', 10, '10', 9, '120', '120.9', ' 30 ', 'abc', '1e2', True, 0, -5, '-5', 60.7, '٣٠', '1_0', ' ')] + \
+         [('not_ready_text', [w], _m_notready) for w in (None, '', 'x', 'a（b）', '理由 99秒')]
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi}
 
 
 def _plain(v):

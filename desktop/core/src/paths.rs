@@ -203,10 +203,14 @@ pub fn setting(root: &Path, key: &str) -> (Option<String>, Source) {
 fn normal(text: &str) -> PathBuf {
     let p: PathBuf = Path::new(text).components().filter(|c| *c != Component::CurDir).collect();
     if p.as_os_str().is_empty() {
-        PathBuf::from(".")
-    } else {
-        p
+        return PathBuf::from(".");
     }
+    // POSIX の Python（`PurePosixPath`）は、ちょうど2つの先頭の `/` だけ残す（3つ以上は1つ）。Windows は UNC として畳まれる
+    #[cfg(not(windows))]
+    if text.starts_with("//") && !text.starts_with("///") {
+        return PathBuf::from(format!("/{}", p.to_string_lossy()));
+    }
+    p
 }
 
 /// `Path(基準) / 名前`。基準が `.` だけなら名前だけ（Python の `Path('.') / 'x'` は `x`）。
@@ -264,6 +268,110 @@ pub fn master_db_file(root: &Path, env: Env) -> PathBuf {
         .unwrap_or_else(|| resolve_local_db(root, env, "master.sqlite3", &["マスタ.sqlite3", "マスタデータ.sqlite3", "Master.sqlite3"]))
 }
 
+// ---------------------------------------------------------------- 作り直せるファイルの置き場（work_dir）
+/// クラウド同期フォルダの見分け（名前だけ・確証ではない）。(目印の小文字, 呼び名)
+const CLOUD_MARKERS: [(&str, &str); 9] = [
+    ("boxdrive", "Box Drive"),
+    ("/box/", "Box"),
+    ("\\box\\", "Box"),
+    ("onedrive", "OneDrive"),
+    ("dropbox", "Dropbox"),
+    ("google drive", "Google ドライブ"),
+    ("googledrive", "Google ドライブ"),
+    ("icloud", "iCloud"),
+    ("nextcloud", "Nextcloud"),
+];
+
+/// そのパスがクラウド同期フォルダの中に見えるなら、その名前（見えなければ空）。
+pub fn cloud_sync_hint(path: &str) -> &'static str {
+    let s = path.to_lowercase();
+    CLOUD_MARKERS.iter().find(|(m, _)| s.contains(m)).map_or("", |(_, name)| name)
+}
+
+/// パスが UNC またはネットワークドライブ上か。**UNC は解決の前に、渡された字そのもので見る**
+/// （共有が落ちていると解決が失敗するし、Linux では `\\server\share` がただの名前になる）。
+pub fn is_network_path(path: &str) -> bool {
+    if path.starts_with("\\\\") || path.starts_with("//") {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        windows_is_remote(path)
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+#[cfg(windows)]
+fn windows_is_remote(path: &str) -> bool {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetDriveTypeW(root: *const u16) -> u32;
+    }
+    const DRIVE_REMOTE: u32 = 4;
+    // 解決できなければ絶対にした字で見る。それも出来ないなら「手元ではない」（確かめられないものを手元と見ない）
+    let full = match std::fs::canonicalize(path).or_else(|_| std::path::absolute(path)) {
+        Ok(p) => p,
+        Err(_) => return true,
+    };
+    let text = full.to_string_lossy().into_owned();
+    if text.starts_with("\\\\?\\UNC\\") {
+        return true;
+    }
+    let text = text.strip_prefix("\\\\?\\").unwrap_or(&text);
+    if text.starts_with("\\\\") || text.starts_with("//") {
+        return true;
+    }
+    let b = text.as_bytes();
+    if b.len() < 2 || !b[0].is_ascii_alphabetic() || b[1] != b':' {
+        return false;
+    }
+    let root: Vec<u16> = format!("{}:\\", b[0] as char).encode_utf16().chain(std::iter::once(0)).collect();
+    // SAFETY: root は NUL で終わる有効な UTF-16。GetDriveTypeW は読むだけ
+    unsafe { GetDriveTypeW(root.as_ptr()) == DRIVE_REMOTE }
+}
+
+/// 同じ PC に複数のインストールがあっても混ざらないための短い印（置き場の字の SHA-1 の先頭 8 字）。
+pub fn install_id(db_dir: &str) -> String {
+    use sha1::{Digest, Sha1};
+    let sum = Sha1::digest(db_dir.as_bytes());
+    sum.iter().take(4).map(|b| format!("{b:02x}")).collect()
+}
+
+/// 作り直せるファイルをどこへ置くか → (置き場, 手元へ移した理由)。クラウド同期・ネットワークの上なら手元の領域へ逃がす。
+pub fn decide_work_dir(root: &Path, env: Env, local_root: &Path, is_remote: &dyn Fn(&str) -> bool) -> (PathBuf, String) {
+    let base = db_dir(root, env);
+    let text = base.to_string_lossy().into_owned();
+    let moved = || local_root.join("work").join(install_id(&text));
+    let cloud = cloud_sync_hint(&text);
+    if !cloud.is_empty() {
+        return (moved(), format!("{cloud}の中のため手元へ移しました"));
+    }
+    if is_remote(&text) {
+        return (moved(), "ネットワーク上のため手元へ移しました".into());
+    }
+    (base, String::new())
+}
+
+/// 写し・作業コピーなど作り直せるファイルの置き場。**判定は1回だけ**（`is_network_path` は共有が不調だとそれ自体が詰まる）。
+pub fn work_dir(root: &Path, env: Env) -> PathBuf {
+    let (path, _) = work_dir_decision(root, env);
+    let _ = std::fs::create_dir_all(path); // 作れなくてもパスを返す
+    path.clone()
+}
+
+/// 手元へ逃がした理由（逃がしていなければ空）。
+pub fn work_dir_reason(root: &Path, env: Env) -> String {
+    work_dir_decision(root, env).1.clone()
+}
+
+fn work_dir_decision(root: &Path, env: Env) -> &'static (PathBuf, String) {
+    static DECIDED: std::sync::OnceLock<(PathBuf, String)> = std::sync::OnceLock::new();
+    DECIDED.get_or_init(|| decide_work_dir(root, env, &crate::env::local_root(), &is_network_path))
+}
+
 // ---------------------------------------------------------------- ローカル領域の下
 fn sub_dir(name: &str) -> PathBuf {
     let p = env::local_root().join(name);
@@ -289,6 +397,21 @@ mod tests {
             "HOME" => Some("/home/u".into()),
             _ => None,
         }
+    }
+
+    #[test]
+    fn work_dir_moves_off_clouds_and_shares() {
+        let none = |_: &str| None;
+        let lr = Path::new("/lr");
+        let (p, why) = decide_work_dir(Path::new("/app"), &none, lr, &|_| false);
+        assert_eq!((p, why.as_str()), (PathBuf::from("/app/db"), ""));
+        // db_dir の上書きは設定ファイルから来る（試験表が通しで見る）。ここは判定の部品だけ
+        assert_eq!(cloud_sync_hint("C:\\Users\\a\\OneDrive - X\\db"), "OneDrive");
+        assert_eq!(cloud_sync_hint("/x/Box/y"), "Box");
+        assert_eq!(cloud_sync_hint("D:\\Box\\y"), "Box");
+        assert_eq!(cloud_sync_hint("/plain/db"), "");
+        assert!(is_network_path("\\\\srv\\share") && is_network_path("//srv/share") && !is_network_path("/plain"));
+        assert_eq!(install_id("/data/db").len(), 8);
     }
 
     #[test]

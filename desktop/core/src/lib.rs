@@ -15,6 +15,7 @@ pub mod changelog;
 pub mod env;
 pub mod index;
 pub mod logs;
+pub mod mirror;
 pub mod paths;
 pub mod query;
 pub mod routes;
