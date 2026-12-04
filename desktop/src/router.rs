@@ -141,7 +141,8 @@ mod tests {
 
         let n = r.handle(&req("GET", "wavelog://localhost/__desktop/info", b""));
         assert_eq!((n.status().as_u16(), n.headers()["x-wavelog-by"].to_str().unwrap()), (200, "shell"), "窓のことは Rust");
-        assert_eq!(r.handle(&req("GET", "wavelog://localhost/", b"")).headers()["x-wavelog-by"], "python", "画面は Python が作る");
+        // 画面の本体（`/`）は業務の入口（Rust）が答える（§9.645）。根が決まっていない試験では 503 だが、答えたのは Rust
+        assert_eq!(r.handle(&req("GET", "wavelog://localhost/", b"")).headers()["x-wavelog-by"], "rust", "画面の本体は Rust");
         // 連結した CSS は業務の入口（Rust）が答える（§9.644）。根が決まっていない試験では 503 だが、答えたのは Rust
         assert_eq!(
             r.handle(&req("GET", "wavelog://localhost/css/app.css?t=1", b"")).headers()["x-wavelog-by"],
