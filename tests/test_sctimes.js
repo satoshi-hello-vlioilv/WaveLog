@@ -153,11 +153,13 @@ run('test_sctimes: 実際の時刻を入れる（§9.514）', async ({page,rec,B
    const before=await page.evaluate(()=>document.getElementById('sctStart').value);
    await page.click('[data-sct="start:+5"]');
    await page.click('#appConfirmOk');
-   await W.until(page,()=>!WL.scheduleHistory.state().loading,null,{ms:20000,what:'履歴を読み直した'});
-   const after=await page.evaluate(id=>{const r=document.querySelector(`#shScroll tr[data-id="${id}"] .sh-c-time`);
-    return r?r.textContent:''},s1);
    const want=before.slice(11,16).split(':').map(Number);const m=want[0]*60+want[1]+5;
    const hhmm=`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+   /* 「読み込み中でない」だけでは、再読込が始まる前に抜ける。直した時刻が行に出るまで待つ。 */
+   await W.until(page,([id,t])=>{const r=document.querySelector(`#shScroll tr[data-id="${id}"] .sh-c-time`);
+    return !WL.scheduleHistory.state().loading&&!!r&&r.textContent.includes(t)},[s1,hhmm],{ms:20000,what:'直した時刻が履歴に出た'});
+   const after=await page.evaluate(id=>{const r=document.querySelector(`#shScroll tr[data-id="${id}"] .sh-c-time`);
+    return r?r.textContent:''},s1);
    rec('6: 窓は「直す」と名乗る',/直す/.test(title),title);
    rec('6: 直した時刻が履歴に出る',after.includes(hhmm),`${after} ⊃ ${hhmm}?`);
   }
