@@ -184,7 +184,7 @@ def main():
  # ---- §9.581 数の読み方（サーバー側） ----
  # 画面の`WL.formula.looseNum`と同じ決まり。3桁区切りは正しい位置のときだけ・字の全体だけを読む。
  from backend import sort_order as so
- from backend.routes import tables as tb
+ from backend import filter_sql as tb
  nums=[('1,200',1200.0),('12.50',12.5),('+5',5.0),('.5',0.5),('1,2',None),('12,00',None),('1,2,3',None),
        ('010',10.0),('-1,500',-1500.0),('12A',None),('2026-10-11',None)]
  badn=[f'{v!r}→{so.num_of(v)!r}' for v,w in nums if so.num_of(v)!=w]
@@ -204,7 +204,7 @@ def main():
    fc.execute('create table t(x)')
    def hit(v,op,lim):
     fc.execute('delete from t');fc.execute('insert into t values(?)',(v,))
-    parts,params=tb._build_filter_where([{'column':'x','op':op,'value':lim}])
+    parts,params=tb.build_filter_where([{'column':'x','op':op,'value':lim}])
     return bool(fc.execute('select count(*) from t where '+' and '.join(parts),params).fetchone()[0])
    fcases=[('1,200','gt','1000',True),('','lt','5',False),('12A','gt','10',False),('2026-10-11','gt','100',False),
            ('1,200','lt','5',False),('-1,500','lt','-1000',True),(1200,'gte','1,200',True),('5','lt','abc',False)]

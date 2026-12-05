@@ -1,4 +1,4 @@
-"""tables.py: 汎用DB一覧API — カタログ/テーブル一覧/データ取得(フィルタ・検索・並替)。
+"""tables.py: 汎用DB一覧API — 接続診断・結合の下見・Excel出力（一覧の行そのものは Rust の `tableview.rs`・§9.659）。
 
 app.pyから移設(Phase 3)。接続先は全てSQLite(Access接続は廃止)。
 
@@ -8,32 +8,18 @@ SQLiteには無いため、sqlite_io.connect()がユーザー定義関数とし�
 と同じ読み方）で読み、パラメータ側もPythonで数値化してから渡す（SQLiteは値の
 ストレージクラス優先で比較するので、文字列パラメータだと常に不成立になる）。
 """
-import io, json, time
+import io, time
 from flask import Blueprint, request, jsonify, send_file
 from .body import body, flag, any_
 
-from .. import filter_sql
-from .. import lot_identity
 from .. import query_join
-from .. import sort_order
 from .. import db_mirror
 from .. import xlsx_io
-from ..db_access import (DBS, qi, connect, cols, tables, cfg, WORK_DB_KEY)
+from ..db_access import (DBS, connect, tables, cfg, WORK_DB_KEY)
 from ..logging_setup import app_logger
 from ..errors import os_error_hint
-from ..quiet import quiet
 
 bp=Blueprint('tables',__name__)
-
-# 1ページの件数（§9.286 ③、利用者の指示「200,500,1000,2000,3000,5000を準備し、
-# 1000件としたい」）。**画面の選択肢とそろえること**——以前ここは500で
-# 頭打ちにしていたので、画面が1000を選んでも**500件しか返らなかった**
-# （画面だけ増やしても効かない。実測で頭打ちを確認）。
-# 上限は画面のいちばん大きい選択肢と同じ。**下限は1**——`columns=`で1列だけ
-# 引く内部の問い合わせ（§9.94）は少量でよく、50へ切り上げると余分に運ぶ。
-PAGE_SIZE_MAX=5000
-PAGE_SIZE_DEFAULT=1000
-
 
 # ========================================================================
 # 結合(§9.193): 別のデータソースの列を、突合キーで一覧へ足す。
@@ -42,7 +28,6 @@ PAGE_SIZE_DEFAULT=1000
 # 以前ここにあった品質データ結合(`_join_quality_data`)は、保存されない
 # 既定の1件の定義として同じエンジンへ移した。
 # ========================================================================
-_unique_columns=query_join.unique_columns
 
 
 def _error_hint(e):
@@ -119,79 +104,6 @@ def api_db_mirror_refresh():
  db_mirror.wake()
  return jsonify(ok=True,queued=True)
 
-def _display_rule_rows(name,cache):
- """読み替えルールの中身。**名前で引く**(§9.88 段4)ので、無い名前は
-    「読み替えなし」で済ませる。読めなければ空(並べ替えは生の値になる)。"""
- name=str(name or '').strip()
- if not name:return None
- if name in cache:return cache[name]
- rows=None
- try:
-  from ..repositories import master_repo as mr
-  with connect(DBS['MASTER']['path'],True) as mc:
-   rows=(mr.display_rules(mc) or {}).get(name)
- except Exception as e:
-  app_logger().warning('読み替えルール「%s」を読めませんでした: %s',name,e)
- cache[name]=rows
- return rows
-
-
-def _fetch_custom_sorted(c,t,cs,where,params,keys,size,start):
- """列ごとの並べ替え(§9.187)を当てて、そのページの行だけを返す。
-
- **2段で引く。** 1段目は並べ替えに要る列とROWIDだけ(214列を丸ごと運ぶと
- 2万行で数十MBになる)。Pythonで並べてから、2段目でそのページのROWIDを
- 本体から引き直す。戻す形は通常の`SELECT *`と同じ列順のタプル
- ——呼び出し側は`dict(zip(cs,row))`で読むので、ここで形を変えないこと。
-
- ROWIDを持たない表(WITHOUT ROWID)では1段目が失敗する。**その場合は
- 例外を投げて呼び出し側のfail-openに任せる**（黙って別の並びで出さず、
- 「当てられなかった」と画面に書く）。"""
- rule_cache={}
- need=set()
- for k in keys:
-  if k['column'] in cs:need.add(k['column'])
-  if k.get('spec') and k['spec'].get('on')=='display':
-   k['ruleRows']=_display_rule_rows(k.get('rule'),rule_cache)
-   # 式（条件の式・「式が真なら」・表示の値が`=`で始まる）は画面の`WL.formula`だけが解く（§9.581）。
-   # ここで黙って字として扱うと、並びが画面の表示と食い違う——**できないと言って**ふだんの並びへ倒す。
-   if sort_order.rules_need_formula(k.get('ruleRows')):
-    raise ValueError(f'列「{k["column"]}」の表示ルールが式を使っているので、表示の値では並べ替えられません')
-   # 条件が他の列を見ていることがある(「区分が3のときだけ」)。その列も引く。
-   for r in (k.get('ruleRows') or []):
-    for cd in sort_order.rule_leaves(r.get('conditions')):
-     for side in (cd.get('left'),cd.get('right'),cd.get('right2')):
-      if isinstance(side,dict) and side.get('kind')=='column':
-       nm=str(side.get('column') or '').strip()
-       if nm in cs:need.add(nm)
- want=[x for x in cs if x in need]
- if not want:raise ValueError('並べ替えに使える列がありません')
- cur=c.cursor()
- sel=','.join(qi(x) for x in want)
- cur.execute(f'SELECT ROWID,{sel} FROM {qi(t)}'+where,params)
- rows=[dict(zip(want,r[1:]),__rid=r[0]) for r in cur.fetchall()]
- def value_of(row,k):
-  v=row.get(k['column'])
-  if (k.get('spec') or {}).get('on')=='display':
-   return sort_order.display_text(v,k.get('fmt'),k.get('ruleRows'),row,k['column'])
-  return v
- ordered=sort_order.order_rows(rows,keys,value_of)
- ids=[r['__rid'] for r in ordered[start:start+size]]
- if not ids:return []
- out={}
- # パラメータ数の上限があるので小分けにする(1ページ最大500件だが念のため)。
- for i in range(0,len(ids),200):
-  chunk=ids[i:i+200]
-  ph=','.join('?'*len(chunk))
-  cur.execute(f'SELECT ROWID,* FROM {qi(t)} WHERE ROWID IN ({ph})',chunk)
-  for r in cur.fetchall():out[r[0]]=tuple(r[1:])
- return [out[i] for i in ids if i in out]
-
-
-# GET /api/catalog は Rust が答える（desktop/core/src/datasource.rs・§9.653）。`DBS` は起動時に1回だけ作る。
-# GET /api/tables・GET /api/table-columns は Rust が答える（desktop/core/src/tables.rs・§9.654）。
-# 読むのは写し（共有は直接読まない）。設備ごとのファイルは1つの設備のファイルで列を見る（§9.595）。
-
 @bp.get('/api/query-join/keys')
 def api_query_join_keys():
  """この一覧に効く結合が、**どの列の値を必要としているか**(§9.193)。
@@ -253,247 +165,6 @@ def api_query_join_resolve():
  except Exception as e:
   app_logger().warning('/api/query-join/resolve db=%s で失敗しました: %s',k,e)
   return jsonify(error=str(e)),500
-
-MARK_RULES_MAX=8     # 色付けの決まりの数の上限（§9.591）
-MARK_CONDS_MAX=6     # 1つの決まりの条件の数の上限
-# 条件の読み方と WHERE の組み立ては`filter_sql`の1箇所（§9.628。一覧・スライサー・色付け・ダッシュボードの集計が同じ答えを読む）。
-IN_MAX=filter_sql.IN_MAX;FILTERS_MAX=filter_sql.FILTERS_MAX
-_safe_filters=filter_sql.safe_filters
-_build_filter_where=filter_sql.build_filter_where
-_ignored_filter_columns=filter_sql.ignored_filter_columns
-
-
-def _table_counts(cur,t,where,params):
- """(絞った件数, 絞る前の件数)。帯が「n件 / 全 N件」と言う（§9.612）——絞っていなければ同じ数なので数え直さない。"""
- cur.execute(f'SELECT COUNT(*) FROM {qi(t)}'+where,params);count=int(cur.fetchone()[0])
- if not where:return count,count
- cur.execute(f'SELECT COUNT(*) FROM {qi(t)}');return count,int(cur.fetchone()[0])
-
-
-def _row_dicts(k,cs,rows):
- """行を dict へ。作業の一覧の行はロットの鍵を持つ（§9.612・予定と同じ`lot_identity`の1箇所）。
- **列を絞る前に**付ける（鍵の列を出していなくても作れる）。"""
- out=[dict(zip(cs,r)) for r in rows]
- if WORK_DB_KEY and k==WORK_DB_KEY:lot_identity.attach(out)
- return out
-
-
-def _table_where(cs,q,filter_payload):
- """一覧の絞り込み（検索の字・条件）→ `(' WHERE …', 値, 効いた条件)`。一覧・スライサー・色付けの数が同じ答えを読む（§9.591）。"""
- filters=_safe_filters(filter_payload,cs)
- where_parts,params=filter_sql.search_filter_where(cs,q,filters)
- return ((' WHERE '+' AND '.join(where_parts)) if where_parts else ''),params,filters
-
-
-def _mark_rules(text,cs):
- """色付けの決まり（§9.591）→ `[(条件の WHERE の字, 値) | None]`。列が表に無い決まりは None（当てない・数えない）。"""
- try:items=json.loads(text) if text else []
- except (TypeError,ValueError):return []
- out=[]
- for conds in (items if isinstance(items,list) else [])[:MARK_RULES_MAX]:
-  conds=conds if isinstance(conds,list) else []
-  ok=_safe_filters(json.dumps(conds[:MARK_CONDS_MAX]),cs)
-  if not ok or len(ok)!=len(conds[:MARK_CONDS_MAX]):out.append(None);continue
-  parts,params=_build_filter_where(ok)
-  out.append(('('+' AND '.join(parts)+')',params))
- return out
-
-
-def _mark_hits(c,cs,rows,rules):
- """そのページの行のうち、決まりごとに当たる行の番号（§9.591）。**判定はSQLの1本**（一覧の絞り込みと同じ`_build_filter_where`）
- ——ページの行を`VALUES`の表にして、同じ字の条件で引く。"""
- out=[[] for _ in rules]
- live=[(i,r) for i,r in enumerate(rules) if r]
- if not live or not rows:return out
- cur=c.cursor()
- names=','.join(['__i']+[qi(x) for x in cs])
- step=max(1,min(400,30000//(len(cs)+1)))
- for at in range(0,len(rows),step):
-  part=rows[at:at+step]
-  vals=','.join('('+','.join('?'*(len(cs)+1))+')' for _ in part)
-  base=[v for k,row in enumerate(part) for v in [at+k]+list(row)]
-  for i,(w,p) in live:
-   cur.execute(f'WITH v({names}) AS (VALUES {vals}) SELECT __i FROM v WHERE {w}',base+p)
-   out[i] += [int(x[0]) for x in cur.fetchall()]
- return out
-
-
-def _mark_counts(c,t,where,params,rules):
- """絞り込んだ全件のうち、決まりごとに当たる件数（凡例の数）。"""
- live=[(i,r) for i,r in enumerate(rules) if r]
- out=[None]*len(rules)
- if not live:return out
- cur=c.cursor()
- sel=','.join(f'SUM(CASE WHEN {w} THEN 1 ELSE 0 END)' for _i,(w,_p) in live)
- cur.execute(f'SELECT {sel} FROM {qi(t)}'+where,[v for _i,(_w,p) in live for v in p]+params)
- got=cur.fetchone() or []
- for (i,_r),n in zip(live,got):out[i]=int(n or 0)
- return out
-
-
-def _table_order(cs):
- """並び順（§9.88）。`(ORDER BY の句, 列ごとの並べ替えの決まり)`。"""
- # 並び順は複数キーを受け付ける(§9.88)。sorts=[{"column":..,"dir":"asc"}..]
- # のJSON。従来の sort / sort_dir (1列)も引き続き使える(見出しクリック)。
- # **実在する列だけを通す**(cs との照合)。qi()で括ってはいるが、そもそも
- # 列名を組み立てに使う箇所なので、素性の分かるものだけに絞る。
- order_parts=[];order_keys=[]
- raw_sorts=request.args.get('sorts','').strip()
- if raw_sorts:
-  try:items=json.loads(raw_sorts)
-  except Exception as _e:quiet('保存された値を読めない（既定で続ける）',_e);items=[]
-  for it in (items if isinstance(items,list) else []):
-   if isinstance(it,str):it={'column':it}
-   if not isinstance(it,dict):continue
-   col=str(it.get('column') or '').strip()
-   if col not in cs or any(col==x[0] for x in order_parts):continue
-   order_parts.append((col,'DESC' if str(it.get('dir') or '').lower()=='desc' else 'ASC'))
-   # 列ごとの並べ替えの決まり(§9.187)。**指定が無ければNone**＝今までどおり
-   # SQLのORDER BY。画面が送るのは「いま当たっている設定」なので、
-   # 保存前の試し(stage)もそのまま効く。
-   order_keys.append({'column':col,
-                      'dir':'desc' if str(it.get('dir') or '').lower()=='desc' else 'asc',
-                      'spec':sort_order.normalize_spec(it.get('sort')),
-                      'fmt':it.get('fmt') if isinstance(it.get('fmt'),dict) else None,
-                      'rule':str(it.get('rule') or '').strip()})
- if not order_parts:
-  sort_col=request.args.get('sort','').strip()
-  sort_dir='DESC' if request.args.get('sort_dir','').strip().lower()=='desc' else 'ASC'
-  if sort_col in cs:
-   order_parts.append((sort_col,sort_dir))
-   order_keys.append({'column':sort_col,'dir':sort_dir.lower(),'spec':None,'fmt':None,'rule':''})
- order=(' ORDER BY '+','.join(f'{qi(c2)} {d}' for c2,d in order_parts)) if order_parts else ''
- return order,order_keys
-
-
-def _table_fetch_page(c,cur,t,cs,where,params,order,order_keys,size,start):
- """そのページぶんを取り出す。`(行, 並べ替えを当てられなかったときの断り)`。"""
- sort_note=''
- custom=[k for k in order_keys if k.get('spec')]
- if custom:
-  # **並べ替えの決まりがある列だけこの経路**(§9.187)。SQLでは書けないので
-  # Pythonで並べてからページを切り出す。失敗しても一覧は出す(fail-open)
-  # ——並びの設定で表そのものが開けなくなるのが一番困る。
-  try:
-   rows=_fetch_custom_sorted(c,t,cs,where,params,order_keys,size,start)
-  except Exception as e:
-   app_logger().warning('列ごとの並べ替えを当てられませんでした(table=%s): %s',t,e)
-   sort_note=f'この列の並べ替えの設定を当てられなかったので、ふだんの並びで出しています（{e}）'
-   cur.execute(f'SELECT * FROM {qi(t)}'+where+order+f' LIMIT {size} OFFSET {start}',params)
-   rows=cur.fetchall()
- else:
-  cur.execute(f'SELECT * FROM {qi(t)}'+where+order+f' LIMIT {size} OFFSET {start}',params)
-  rows=cur.fetchall()
- return rows,sort_note
-
-
-def _table_joins(k,t,visible_cs,row_dicts,lap):
- """頼まれた結合を当てる（§9.193）。`(列, 行, 結合の一覧, 品質の結合の要約)`。"""
- join_info=None;join_list=[]
- # 結合(§9.193)。**明示的に頼まれたときだけ**当てる——一覧を出す本筋の
- # 問い合わせ(`join=1`)と、既定の品質データ結合(`join_quality=1`)の2つ。
- # 内部の軽い問い合わせ(§9.94の`columns=`)には付かないので、行の追い判定の
- # たびに相手のDBを引くことにはならない。
- want_join=request.args.get('join')=='1'
- want_quality=bool(WORK_DB_KEY) and k==WORK_DB_KEY and request.args.get('join_quality')=='1'
- if want_join or want_quality:
-  t_join=time.perf_counter()
-  defs=query_join.definitions_for(k,t,include_builtin=want_quality) if want_join else []
-  if want_quality and not want_join:
-   # 既定の品質データ結合は解除できる(§9.194)。解除されていたら**何も
-   # 起きないだけ**——品質の列が足されないので、その列を見ていた設定は
-   # 「無い列」として静かに落ちる（エラーにしない。利用者の指示）。
-   b=query_join.builtin_quality_def() if query_join.builtin_quality_enabled() else None
-   defs=[b] if b else []
-  visible_cs,row_dicts,join_list=query_join.apply_joins(k,t,visible_cs,row_dicts,defs)
-  visible_cs=_unique_columns(visible_cs)
-  join_info=query_join.summarize(join_list) if join_list else None
-  lap('join',t_join)
- return visible_cs,row_dicts,join_list,join_info
-
-
-@bp.get('/api/table')
-def api_table():
- # 一覧が出るまでの内訳を測って返す(§9.90)。「遅い」という報告に対して、
- # 共有から読んでいるのか・件数の数え上げなのか・結合なのか・単に量が多くて
- # 転送と描画に時間がかかっているのかを、現地で切り分けられるようにする。
- # 測るのは**サーバー側でできるところまで**で、転送と描画は画面側が足す。
- timing={};t0=time.perf_counter()
- def lap(name,since):
-  timing[name]=round((time.perf_counter()-since)*1000)
- try:
-  k=request.args['db'];t=request.args['table'];page=max(1,int(request.args.get('page',1)));size=min(PAGE_SIZE_MAX,max(1,int(request.args.get('page_size',PAGE_SIZE_DEFAULT))));q=request.args.get('search','').strip();cf=cfg(k)
-  filter_payload=request.args.get('filters','').strip()
-  t_open=time.perf_counter()
-  with connect(cf['path'],cf['role']=='readonly') as c:
-   lap('open',t_open)
-   t_cols=time.perf_counter()
-   cs=cols(c,t,source=cf['path']);lap('cols',t_cols)
-   where,params,filters=_table_where(cs,q,filter_payload)
-   ignored=_ignored_filter_columns(filter_payload,cs)
-   order,order_keys=_table_order(cs)
-   t_count=time.perf_counter()
-   cur=c.cursor();count,count_all=_table_counts(cur,t,where,params)
-   lap('count',t_count)
-   # そのページぶんだけ取り出す。以前は頭からpage*size件を取ってPython側で
-   # 切り出しており、後ろのページほど無駄が増えていた(§9.95。「全件」は
-   # ページを順に読み進めるので、1..12ページで19,500行を読んで3,000行を
-   # 使う、という形になっていた)。SQLiteはOFFSETを解するので素直に渡す。
-   t_fetch=time.perf_counter()
-   start=(page-1)*size
-   rows,sort_note=_table_fetch_page(c,cur,t,cs,where,params,order,order_keys,size,start)
-   lap('fetch',t_fetch)
-   # 色付け（§9.591）。行は落とさない——ページの行の番号と、絞り込んだ全件の当たる数だけ返す。
-   rules=_mark_rules(request.args.get('marks','').strip(),cs)
-   marks=_mark_hits(c,cs,rows,rules) if rules else []
-   mark_counts=_mark_counts(c,t,where,params,rules) if rules else []
-  # **どの列を出すかはサーバーが決めない**(§9.165)。以前はここで「表示マスタ」
-  # (DB単位・行の存在=非表示)を引いて列を落としていたが、同じことを列レイアウト
-  # マスタが対象(`list:<DB>:<表>`)ごとに、並び・幅・表示名・書式・読み替えまで
-  # 含めて持つようになったため、**劣化した重複**になっていた。サーバーが列を
-  # 落とすと画面側は落ちた列を選ぶことすらできない(候補に出てこない)ので、
-  # 落とす役はやめて画面へ一本化した。`include_hidden`は受け取っても何もしない
-  # (古い呼び出しを落とさないため。付いていても外れていても同じ結果)。
-  hidden=set()
-  # 欲しい列だけを返す(§9.94)。**絞り込み・並べ替えの対象(cs)は絞らない**
-  # ——効かせるのは戻す量だけ。仕掛の実データは200列を超えることがあり、
-  # 「ロット番号があるかどうか」を知りたいだけの内部問い合わせでも1回
-  # 450KBを運んでいた(1ページの追い判定で30MB。受け取ったJSONを解くたびに
-  # 画面が止まり、実機で「固まる」と報告された)。
-  want=[x.strip() for x in (request.args.get('columns','') or '').split(',') if x.strip()]
-  keep=set(x for x in want if x in cs) or None
-  # **1つも当たらなければ絞らない**(fail-open)。列名を打ち間違えた・
-  # データ側で列名が変わった場合に、空の表を黙って返すのが一番困る。
-  row_dicts=_row_dicts(k,cs,rows)
-  # 名前は1つずつ(§9.113)。行はdictで同名を1つしか持てないので、列だけ
-  # 2つ返すと本数が食い違い、画面では列が増えて見える。
-  visible_cs=_unique_columns([x for x in cs if x not in hidden and (keep is None or x in keep)])
-  if hidden or keep is not None:
-   drop=lambda col:col!=lot_identity.ROW_KEY and ((col in hidden) or (keep is not None and col not in keep))
-   row_dicts=[{col:v for col,v in d.items() if not drop(col)} for d in row_dicts]
-  visible_cs,row_dicts,join_list,join_info=_table_joins(k,t,visible_cs,row_dicts,lap)
-  timing['server']=round((time.perf_counter()-t0)*1000)
-  # どこのファイルを読んだのかも一緒に返す。共有を直接読んでいるのか、
-  # 手元の写し(§9.89)を読んでいるのかで、遅さの意味がまったく違う。
-  timing['source']='mirror' if cf.get('mirrored') else ('share' if cf.get('role')=='readonly' else 'local')
-  timing['rows']=len(row_dicts);timing['columns']=len(visible_cs)
-  # **その一覧が読んだデータは「いつのものか」**（§9.286 ④）。この応答に
-  # 添えるのは、**いま画面に出ている行と同じ問い合わせの答え**にするため
-  # ——別の口で取りに行くと、一覧と鮮度が別のタイミングの話になりうる。
-  try:src_info=db_mirror.source_info(k,cf.get('path'))
-  except Exception as _e:quiet('元データの時刻を引けない（鮮度を出さない）',_e);src_info=None
-  resp=jsonify(columns=visible_cs,rows=row_dicts,count=count,countAll=count_all,
-               filters_applied=len(filters),filtersIgnored=ignored,joinQuality=join_info,joins=join_list,
-               timing=timing,sortNote=sort_note,source=src_info,marks=marks,markCounts=mark_counts)
-  # 開発者ツールのネットワーク欄でも同じ内訳が読めるようにする。
-  resp.headers['Server-Timing']=','.join(
-   f'{n};dur={v}' for n,v in timing.items() if isinstance(v,int))
-  return resp
- except Exception as e:
-  # まだ写せていない（共有は直接読まない・§9.582）なら 503 と`kind`。画面は写し終えたら読み直す。
-  extra,status=db_mirror.error_status(e)
-  return jsonify(error=str(e),**extra),status
-
 
 @bp.post('/api/table/export-xlsx')
 def api_table_export_xlsx():

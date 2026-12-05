@@ -87,6 +87,17 @@ def post(path, body):
 
 
 def get(path):
+    if path.startswith('/api/table?'):
+        # 一覧の行は Rust が答える（§9.659）ので実サーバーの入口（5029）へ聞く。
+        import urllib.request, urllib.error, urllib.parse
+        try:
+            with urllib.request.urlopen('http://127.0.0.1:5029' + urllib.parse.quote(path, safe='/?&=:,%[]{}"'), timeout=60) as r:
+                return r.status, json.loads(r.read() or b'{}')
+        except urllib.error.HTTPError as e:
+            try:
+                return e.code, json.loads(e.read() or b'{}')
+            except ValueError:
+                return e.code, {}
     r = client.get(path)
     return r.status_code, (r.get_json() or {})
 

@@ -34,7 +34,6 @@ sys.path.insert(0, str(ROOT))
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                                    # noqa: E402
 from backend import db_access, query_join, source_capability  # noqa: E402
-from backend.routes import tables as tables_route          # noqa: E402
 
 R = []
 def rec(name, ok, detail=''):
@@ -68,8 +67,6 @@ try:
     rec('列名の別名解決は1箇所（クエリ結合も同じ関数を借りる）',
         query_join.find_column is source_capability.find_column
         and query_join.norm_name is source_capability.norm_name)
-    rec('一覧APIの列の一意化もクエリ結合の1箇所を借りる',
-        tables_route._unique_columns is query_join.unique_columns)
     rec('別名解決は全角/半角のゆれを吸収する',
         source_capability.find_column(['ﾛｯﾄ番号'], source_capability.FEATURE_ALIASES['lotNo']) == 'ﾛｯﾄ番号'
         and source_capability.find_column(['ロット番号'], source_capability.FEATURE_ALIASES['lotNo']) == 'ロット番号')
