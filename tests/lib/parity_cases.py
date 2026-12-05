@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 import datetime  # noqa: E402
 import os  # noqa: E402
 
+from backend import lot_identity  # noqa: E402
 from backend import datetext, db_access, db_mirror, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
 
@@ -696,6 +697,61 @@ def _l_tail(content, max_bytes):
 
 
 # 領域 → [(関数の名前, 引数の並び, Python の答えを出す関数)]
+def _li_parse(raw):
+    p = lot_identity.parse(raw)
+    return [p['keys'], p['pass'], p['isDefault']]
+
+
+def _li_key(row, raw):
+    return lot_identity.key_of(row, lot_identity.parse(raw))
+
+
+def _li_read(spec):
+    """`lot_identity._read()`。一時のマスタ DB（データソースマスタ）を spec どおりに作って読ませる。"""
+    import sqlite3
+    import tempfile
+    from unittest import mock
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        p = pathlib.Path(d) / 'm.sqlite3'
+        if spec.get('garbage'):
+            p.write_bytes(b'not a database at all')
+        elif spec.get('file', True):
+            c = sqlite3.connect(p)
+            if spec.get('table', True):
+                col = ', [ロット識別JSON]' if spec.get('col', True) else ''
+                c.execute(f'CREATE TABLE [データソースマスタ] ([役割] TEXT, [有効] INTEGER{col})')
+                for r in spec.get('rows') or []:
+                    c.execute(f'INSERT INTO [データソースマスタ] VALUES (?,?{",?" if col else ""})', r if col else r[:2])
+            else:
+                c.execute('CREATE TABLE [別の表] (x TEXT)')
+            c.commit()
+            c.close()
+        with mock.patch.dict(db_access.DBS, {'MASTER': dict(db_access.DBS['MASTER'], path=p)}):
+            lot_identity.forget()
+            r = _li_parse_conf(lot_identity._read())
+            lot_identity.forget()
+            return r
+
+
+def _li_parse_conf(p):
+    return [p['keys'], p['pass'], p['isDefault']]
+
+
+_LI_RAWS = [None, '', '  ', '{}', '[]', '5', 'null', '{"keys":["ロット番号"]}', '{"keys":["a","b"],"pass":["c","a"]}', '{"keys":[],"pass":["x"]}',
+            '{"pass":["x"]}', '{"keys":"abc"}', '{"keys":[1,0,null," ロット ","ａｂ"," "]}', '{"keys":["a","a"," a"]}', '{bad', {'keys': ['鋳造番号'], 'pass': ['終了日']},
+            {'keys': None}, 5, [], ['x'], True, '{"keys":["a"],"pass":"x"}', '{"keys":[1.5,true,false]}', '\u3000{"keys":["A"]}\u3000']
+_LI_ROWS = [{}, {'ロット番号': 'L001'}, {'ﾛｯﾄ番号': ' l001 '}, {'LTNO': 'ｌ１'}, {'lotNo': 'x1'}, {'ロット番号': '', 'ﾛｯﾄ番号': 'z'}, {'ロット番号': None, 'LTNO': 7},
+            {'ロット番号': 1.0}, {'ロット番号': ' '}, {'ロット番号': 'a', '鋳造番号': 'c', '製造材質': 'm'}, {'ロット番号': 'a', 'CYNO': 'ｃ', 'LTA': 'Ｍ'},
+            {'ロット番号': 'a', 'castingNo': 'c2'}, {'ロット番号': 'ß'}, {'ロット番号': 'a', '終了日': '2026/9/5'}, {'設備': 'E1', 'ロット番号': 'a'}]
+_LI_CONFS = [None, '{"keys":["ロット番号","設備"]}', '{"keys":["ロット番号"],"pass":["終了日"]}', '{"keys":["設備"]}', '{"keys":["ｌｏｔNo"]}']
+_LI_READS = [
+    {'rows': [['仕掛', 1, '{"keys":["a"],"pass":["b"]}']]}, {'rows': [['仕掛', None, '{"keys":["a"]}']]}, {'rows': [['仕掛', 0, '{"keys":["a"]}']]},
+    {'rows': [['品質', 1, '{"keys":["a"]}']]}, {'rows': []}, {'rows': [['仕掛', 1, None]]}, {'rows': [['仕掛', 1, '']]}, {'rows': [['仕掛', 1, '{bad']]},
+    {'rows': [['仕掛', 0, '{"keys":["x"]}'], ['仕掛', 1, '{"keys":["y"]}']]}, {'rows': [['仕掛', 1, '{"keys":["x"]}'], ['仕掛', 1, '{"keys":["y"]}']]},
+    {'rows': [['仕掛', 1, 5]]}, {'col': False, 'rows': [['仕掛', 1]]}, {'table': False}, {'file': False}, {'garbage': True},
+]
+
+
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
          [('search_fold', [v], textnorm.search_fold) for v in _TEXTS]
@@ -784,8 +840,11 @@ def cases():
                                                    {'key': 'B', 'label': 'b', 'output': '', 'share': 's.sqlite3', 'listed': False, 'table': 't', 'filePattern': '実績_{設備}.db'},
                                                    {'key': 'C', 'label': 'c'}, {'key': 'D', 'label': 'd', 'preferred': '', 'table': '', 'listed': 0, 'purpose': ''})]
     mc = [('scenario', [k, st], _c_scenario) for k, st in _SCENARIOS]
+    li = [('parse', [r], _li_parse) for r in _LI_RAWS] + \
+         [('key_of', [row, cf], _li_key) for row in _LI_ROWS for cf in _LI_CONFS] + \
+         [('read', [sp], _li_read) for sp in _LI_READS]
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'master': ma, 'datasource': ds}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'master': ma, 'datasource': ds, 'lot_identity': li}
 
 
 def _plain(v):

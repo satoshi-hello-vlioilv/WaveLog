@@ -1,4 +1,4 @@
-# 作業スケジュール（140件）
+# 作業スケジュール（141件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| ロットの見分け方（`lot_identity`）の読む側は Rust にも在る（`lot_identity.rs`・書き手は Python）。試験表で見張る | `test_parity.py` | [§9.656](../../docs/decisions/9.656.md) |
 | 読んで先頭への判定は`WL.lotScan.decide()`の1箇所。動かすのはドラッグ・仕掛一覧と同じ道（`commitPlanOrder()`） | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 読んで先頭へは並べ替えか組み込みのできる端末だけ（`sync()`）。段は一覧の下の棚（表を覆わない）。組み込めない端末は変えず字で言う | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 共有を取り直せない・版を確かめられないときは書かない（`with_write()`が503）。古い写しで共有を上書きしない | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md) |

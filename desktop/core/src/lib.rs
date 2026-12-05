@@ -17,6 +17,7 @@ pub mod datasource;
 pub mod env;
 pub mod index;
 pub mod logs;
+pub mod lot_identity;
 pub mod master;
 pub mod mirror;
 pub mod mirror_copy;

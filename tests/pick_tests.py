@@ -676,6 +676,7 @@ RULES = [
     ('desktop/core/src/datasource.rs', ['test_parity', 'test_rustplan', 'test_datasource', 'test_dsrestart', 'test_dsnav']),
     ('desktop/core/src/master.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/tables.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_colscache', 'test_colsripple']),
+    ('desktop/core/src/lot_identity.rs', ['test_parity', 'test_rustplan', 'test_lotident']),   # ロットの見分け方の読む側（§9.656）
     ('desktop/core/src/sqlfn.rs', ['test_parity', 'test_rustplan', 'test_listtoolsui', 'test_filtersavedui']),   # SQL 関数の登録（§9.655）
     ('desktop/core/src/tabledata.rs', ['test_parity', 'test_rustplan', 'test_listtoolsui', 'test_filtersavedui']),   # スライサー（§9.655）
     ('backend/path_config.py', ['test_parity']),

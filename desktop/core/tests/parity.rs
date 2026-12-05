@@ -75,6 +75,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("mirror", _) => mirror_call(fun, a)?,
         ("datasource", _) => datasource_call(fun, a)?,
         ("tables", _) => tables_call(fun, a)?,
+        ("lot_identity", _) => lot_identity_call(fun, a),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
@@ -869,4 +870,58 @@ fn tabledata_scenario(spec: &Value) -> Value {
     let root = d.to_string_lossy().into_owned();
     let text = json!([r.status, body]).to_string().replace(&root.replace('\\', "\\\\"), "<ROOT>");
     serde_json::from_str(&text).unwrap()
+}
+
+fn conf_json(c: &wavelog_core::lot_identity::Conf) -> Value {
+    json!([c.keys, c.pass, c.is_default])
+}
+
+fn lot_identity_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::lot_identity as li;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    match fun {
+        "parse" => conf_json(&li::parse(&arg(0))),
+        "key_of" => json!(li::key_of(arg(0).as_object().unwrap(), &li::parse(&arg(1)))),
+        _ => {
+            use rusqlite::{params_from_iter, types::Value as Sv, Connection};
+            let spec = arg(0);
+            let d = temp_dir("lotid");
+            let p = d.join("m.sqlite3");
+            let flag = |k: &str, dflt: bool| spec.get(k).and_then(Value::as_bool).unwrap_or(dflt);
+            if flag("garbage", false) {
+                std::fs::write(&p, b"not a database at all").unwrap();
+            } else if flag("file", true) {
+                let c = Connection::open(&p).unwrap();
+                if flag("table", true) {
+                    let col = flag("col", true);
+                    c.execute_batch(&format!(
+                        "CREATE TABLE [データソースマスタ] ([役割] TEXT, [有効] INTEGER{})",
+                        if col { ", [ロット識別JSON]" } else { "" }
+                    ))
+                    .unwrap();
+                    for r in spec["rows"].as_array().cloned().unwrap_or_default() {
+                        let vals: Vec<Sv> = r
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|v| match v {
+                                Value::Null => Sv::Null,
+                                Value::Number(n) if n.is_i64() => Sv::Integer(n.as_i64().unwrap()),
+                                Value::Number(n) => Sv::Real(n.as_f64().unwrap()),
+                                other => Sv::Text(other.as_str().unwrap().to_string()),
+                            })
+                            .collect();
+                        c.execute(
+                            &format!("INSERT INTO [データソースマスタ] VALUES (?,?{})", if col { ",?" } else { "" }),
+                            params_from_iter(vals),
+                        )
+                        .unwrap();
+                    }
+                } else {
+                    c.execute_batch("CREATE TABLE [別の表] (x TEXT)").unwrap();
+                }
+            }
+            conf_json(&li::read(&p))
+        }
+    }
 }
