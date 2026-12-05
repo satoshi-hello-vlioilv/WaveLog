@@ -867,6 +867,220 @@ _TS_SORTS = [
     [{'column': 'ロット', 'sort': {'natural': True}}, {'column': '数量', 'sort': {'buckets': ['num']}, 'dir': 'desc'}],
 ]
 
+# ---- クエリ結合（§9.658）---------------------------------------------------------------------------------------------
+_QJ_BASE = ('結合ID', '結合名', '対象データソース', '対象テーブル', '相手データソース', '相手テーブル', '突合キーJSON', '取り込む列JSON',
+            '接頭辞', '複数一致', '表示順', '有効')
+_QJ_EXTRA = ('結合方法', '用途', '完了日時列', 'スケジュール除外', '開始日時列', '完了の条件', '持ち帰る値')
+
+
+def _qj_files(spec, d):
+    """spec どおりにデータソースの DB 群とマスタ DB を作り、(DBS の写し, マスタのパス) を返す。"""
+    import sqlite3
+    dbs = {}
+    for key, e in (spec.get('dbs') or {}).items():
+        p = d / (key + '.sqlite3')
+        if e.get('tables') is not None:
+            _ts_db(p, e['tables'])
+        dbs[key] = {'label': e.get('label', ''), 'pattern': 'x' if e.get('pattern') else '', 'path': p, 'role': 'readonly',
+                    'preferred': e.get('preferred', ''), 'cfgerr': bool(e.get('cfgerr'))}
+    m = d / 'master.sqlite3'
+    c = sqlite3.connect(m)
+    ms = spec.get('master')
+    if ms is not None and ms.get('table', True):
+        extra = _QJ_EXTRA if ms.get('extra', True) else ()
+        cols = list(_QJ_BASE) + list(extra)
+        c.execute('CREATE TABLE [クエリ結合マスタ] (' + ','.join('[' + x + ']' for x in cols) + ')')
+        for r in ms['rows']:
+            use = [x for x in cols if x in r]
+            c.execute('INSERT INTO [クエリ結合マスタ] (' + ','.join('[' + x + ']' for x in use) + ') VALUES (' + ','.join('?' * len(use)) + ')',
+                      [r[x] for x in use])
+    c.commit()
+    c.close()
+    return dbs, m
+
+
+def _qj_run(op, spec, *args):
+    import tempfile
+    from unittest import mock
+    from backend import query_join as Q
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        d = pathlib.Path(d)
+        dbs, m = _qj_files(spec, d)
+        table = {k: {x: v for x, v in e.items() if x != 'cfgerr'} for k, e in dbs.items()}
+        table['MASTER'] = {'path': m, 'label': 'マスタ', 'role': 'master'}
+
+        def fake_cfg(k):
+            if dbs[k]['cfgerr']:
+                raise RuntimeError('読めない')
+            return table[k]
+
+        def fake_pcv(key, default=None):
+            return spec.get('off') if key == Q.BUILTIN_QUALITY_SWITCH_KEY and spec.get('off') is not None else default
+
+        with mock.patch.dict(Q.DBS, table, clear=True), mock.patch.object(Q, 'cfg', fake_cfg), \
+                mock.patch.object(Q, 'WORK_DB_KEY', spec.get('work') or ''), mock.patch.object(Q, 'QUALITY_DB_KEY', spec.get('quality') or ''), \
+                mock.patch.object(Q, 'path_config_value', fake_pcv):
+            if op == 'query_joins':
+                from backend.repositories import master_repo as mr
+                from backend.sqlite_io import connect
+                try:
+                    with connect(m, True) as c:
+                        return mr.query_joins(c, include_disabled=bool(args[0]))
+                except Exception:
+                    return {'error': True}
+            if op == 'definitions':
+                return Q.definitions_for(*args)
+            base_key, base_table, cols_, rows, defs = args
+            if isinstance(defs, dict):
+                defs = Q.definitions_for(*defs['for'])
+            cs, out, infos = Q.apply_joins(base_key, base_table, cols_, rows, defs)
+            return {'columns': cs, 'rows': out, 'infos': infos, 'summary': Q.summarize(infos), 'defs': defs}
+
+
+_QJ_L = {'cols': ['ロット番号', '鋳造番号', '製造材質', '設備', '備考'],
+         'rows': [['L1', 'C1', 'M1', 'A', 'x1'], ['L2', 'C2', 'M2', 'A', 'x2'], ['L3', 'C3', 'M3', 'B', None], ['ＬＯＴ４', 'C4', 'M4', 'B', 'x4'],
+                  ['L5', 'C5', 'M5', 'A', ''], ['L6', 'C6', 'M6', 'C', 'x6'], ['', 'C7', 'M7', 'C', 'x7'], [' L8 ', 'C8', 'M8', 'A', 'x8']]}
+_QJ_R = {'cols': ['ロット番号', '鋳造番号', '製造材質', '強度', '硬度', '備考'],
+         'rows': [['L1', 'C1', 'M1', 100, 1.5, 'q1'], ['L1', 'C1', 'M1', 101, 2.5, 'q1b'], ['L2', 'C2', 'M2', 200, None, 'q2'],
+                  ['ＬＯＴ４', 'C4', 'M4', 400, 4.0, 'q4'], ['L9', 'C9', 'M9', 900, 9.5, 'q9'], ['L8', 'C8', 'M8', 800, 8.5, 'q8'], ['L10', 'C10', 'M10', 1000, 0, 'q10']]}
+_QJ_R_ALT = {'cols': ['ﾛｯﾄ番号', 'ﾁｭｳｿﾞｳ番号', 'ﾒｲｿﾞｳ材質', 'val'], 'rows': [['L1', 'C1', 'M1', 'a'], ['L2', 'C2', 'M2', 'b'], ['L7', 'C7', 'M7', 'c']]}
+_QJ_DBS = {'W': {'label': '仕掛', 'tables': {'W': _QJ_L, 'Other': {'cols': ['a'], 'rows': [['1']]}}},
+           'Q': {'label': '品質', 'preferred': 'Q', 'tables': {'Q': _QJ_R, 'Z': {'cols': ['ロット番号'], 'rows': [['L1']]}}},
+           'QA': {'label': '別名の品質', 'tables': {'T0': {'cols': ['x'], 'rows': []}, 'T1': _QJ_R_ALT}},
+           'E': {'label': '空の相手', 'tables': {'Q': {'cols': _QJ_R['cols'], 'rows': []}}},
+           'N': {'label': '表の無い相手', 'tables': {}}, 'P': {'label': '設備ごと', 'pattern': True, 'tables': {'Q': _QJ_R}},
+           'CE': {'label': '読めない相手', 'cfgerr': True, 'tables': {'Q': _QJ_R}}, 'NF': {'label': 'ファイル無し', 'tables': None}}
+_QJ_KEY1 = [{'left': 'ロット番号', 'right': 'ロット番号'}]
+_QJ_KEY3 = [{'left': 'ロット番号', 'right': 'ロット番号'}, {'left': '鋳造番号', 'right': '鋳造番号'}]
+
+
+def _qj_def(**kw):
+    d = {'id': 1, 'name': '品質', 'left': 'W', 'leftTable': '', 'right': 'Q', 'rightTable': '', 'keys': _QJ_KEY1, 'columns': [], 'prefix': '',
+         'multi': 'first', 'kind': 'left', 'purpose': '', 'useInSchedule': True, 'order': 0, 'active': True}
+    d.update(kw)
+    return d
+
+
+def _qj_spec(**kw):
+    s = {'dbs': _QJ_DBS, 'work': 'W', 'quality': 'Q'}
+    s.update(kw)
+    return s
+
+
+def _qj_rows(n=None):
+    rows = [dict(zip(_QJ_L['cols'], r)) for r in _QJ_L['rows']]
+    return rows if n is None else rows[:n]
+
+
+def _qj_jrow(i, **kw):
+    r = {'結合ID': i, '結合名': '結合%d' % i, '対象データソース': 'W', '対象テーブル': '', '相手データソース': 'Q', '相手テーブル': '',
+         '突合キーJSON': json.dumps(_QJ_KEY1, ensure_ascii=False), '取り込む列JSON': '[]', '接頭辞': '', '複数一致': 'first', '表示順': i,
+         '有効': 1, '結合方法': '', '用途': '', '完了日時列': '', 'スケジュール除外': 0, '開始日時列': '', '完了の条件': '', '持ち帰る値': ''}
+    r.update(kw)
+    return r
+
+
+def _qj_cases():
+    out = []
+    ap = lambda spec, defs, rows=None, key='W', table='W', cols=None: ('apply', [spec, key, table, cols or list(_QJ_L['cols']), _qj_rows() if rows is None else rows, defs], _qj_ap)
+    # 結合の仕方 × 複数一致 × 取り込む列・接頭辞
+    for kind in ('left', 'inner', 'right', 'full', 'leftOnly', 'rightOnly', '', 'bogus', None):
+        for multi in ('first', 'blank'):
+            for extra in ({}, {'columns': ['強度', '備考'], 'prefix': 'Q_'}, {'prefix': 'Q_'}, {'columns': ['強度']}, {'columns': ['無い列']},
+                          {'keys': _QJ_KEY3}):
+                out.append(ap(_qj_spec(), [_qj_def(kind=kind, multi=multi, **extra)]))
+    # ページの一部だけを渡す（相手にしかない行はDBの全体と比べる）
+    for kind in ('right', 'full', 'rightOnly'):
+        out.append(ap(_qj_spec(), [_qj_def(kind=kind)], rows=_qj_rows(3)))
+        out.append(ap(_qj_spec(), [_qj_def(kind=kind)], rows=_qj_rows(3), table=''))
+        out.append(ap(_qj_spec(), [_qj_def(kind=kind)], rows=_qj_rows(3), key='CE'))
+        out.append(ap(_qj_spec(), [_qj_def(kind=kind)], rows=_qj_rows(3), key='Nope'))
+        out.append(ap(_qj_spec(), [_qj_def(kind=kind)], rows=_qj_rows(3), table='無い表'))
+        out.append(ap(_qj_spec(), [_qj_def(kind=kind)], rows=[]))
+    # 当たらない・空・できない
+    for kind in ('left', 'inner', 'right', 'full', 'leftOnly'):
+        out.append(ap(_qj_spec(), [_qj_def(kind=kind)], rows=[_qj_rows()[5]]))
+        out.append(ap(_qj_spec(), [_qj_def(kind=kind, right='E')]))
+        out.append(ap(_qj_spec(), [_qj_def(kind=kind)], rows=[]))
+        out.append(ap(_qj_spec(), [_qj_def(kind=kind)], rows=[_qj_rows()[6]]))
+    for right in ('N', 'P', 'CE', 'Nope', ''):
+        out.append(ap(_qj_spec(), [_qj_def(right=right)]))
+    for rt in ('Q', 'Z', '無い表', ' Q '):
+        out.append(ap(_qj_spec(), [_qj_def(rightTable=rt)]))
+    out.append(ap(_qj_spec(), [_qj_def(keys=[])]))
+    out.append(ap(_qj_spec(), [_qj_def(keys=[{'left': '無い列', 'right': 'ロット番号'}])]))
+    out.append(ap(_qj_spec(), [_qj_def(keys=[{'left': 'ロット番号', 'right': '無い列'}])]))
+    out.append(ap(_qj_spec(), [_qj_def(keys=[{'left': 'ロット番号', 'right': '無い列'}, {'left': 'x', 'right': 'y'}])]))
+    out.append(ap(_qj_spec(), [_qj_def(keys=[{'left': 'ﾛｯﾄ番号', 'right': 'ﾛｯﾄ番号'}])]))
+    out.append(ap(_qj_spec(), [_qj_def(keys=[{'left': 'ロット番号', 'right': 'ロット番号'}], columns=['ロット番号', '強度'])]))
+    out.append(ap(_qj_spec(), [_qj_def(keys=_QJ_KEY1, columns=['ロット番号'])]))
+    # 別名で引く既定の結合
+    ak = [{'left': 'ロット番号', 'right': 'ロット番号', 'alias': 'lotNo'}, {'left': '鋳造番号', 'right': '鋳造番号', 'alias': 'castingNo'},
+          {'left': '製造材質', 'right': '製造材質', 'alias': 'mfgMaterial'}]
+    for right in ('QA', 'Q', 'E'):
+        for builtin in (True, False):
+            out.append(ap(_qj_spec(), [_qj_def(right=right, keys=ak, builtin=builtin, name='品質データ', id=0)]))
+    out.append(ap(_qj_spec(), [_qj_def(right='QA', keys=ak[:1], builtin=False, rightTable='T1')]))
+    # 2つ以上を重ねる・全く同じ名前の列
+    out.append(ap(_qj_spec(), [_qj_def(prefix='A_', columns=['強度']), _qj_def(id=2, name='別', prefix='B_', columns=['硬度'], kind='inner')]))
+    out.append(ap(_qj_spec(), [_qj_def(columns=['備考']), _qj_def(id=2, name='別', columns=['備考'], prefix='z')]))
+    out.append(ap(_qj_spec(), [_qj_def(kind='right'), _qj_def(id=2, name='別', kind='leftOnly')]))
+    out.append(ap(_qj_spec(), []))
+    out.append(ap(_qj_spec(), [_qj_def(id=None, name=None, right=None)]))
+    # 定義を引いて当てる
+    for key, table, bi, sch in (('W', 'W', True, False), ('W', '', True, False), ('W', 'W', False, False), ('W', 'W', True, True), ('Q', 'Q', True, False),
+                                ('W', 'Other', True, False)):
+        for sp in (_qj_spec(master={'rows': [_qj_jrow(1), _qj_jrow(2, 結合方法='inner', 相手データソース='QA')]}),
+                   _qj_spec(master={'rows': []}), _qj_spec(), _qj_spec(off='off'), _qj_spec(off=' OFF '), _qj_spec(off='on'),
+                   _qj_spec(work=None), _qj_spec(quality=None)):
+            out.append(('apply', [sp, key, table, list(_QJ_L['cols']), _qj_rows(), {'for': [key, table, bi, sch]}], _qj_ap))
+    return out
+
+
+def _qj_ap(spec, *a):
+    return _qj_run('apply', spec, *a)
+
+
+def _qj_defs_cases():
+    out = []
+    ms = {'rows': [_qj_jrow(1), _qj_jrow(2, 結合ID=2, 対象テーブル='W', 相手データソース='QA'), _qj_jrow(3, 対象テーブル='Other'), _qj_jrow(4, 有効=0),
+                   _qj_jrow(5, 用途='完了突合'), _qj_jrow(6, 相手データソース='P'), _qj_jrow(7, スケジュール除外=1), _qj_jrow(8, 対象データソース='Q'),
+                   _qj_jrow(9, 相手データソース='Q')]}
+    for sp in (_qj_spec(master=ms), _qj_spec(master={'rows': ms['rows'][:1]}), _qj_spec(master={'rows': ms['rows'][3:4]})):
+        for key, table, bi, sch in (('W', 'W', True, False), ('W', 'W', False, True), ('W', '', True, True), ('W', 'Other', True, False), ('Q', '', True, False),
+                                    ('Nope', '', True, False)):
+            out.append(('definitions', [sp, key, table, bi, sch], _qj_defs))
+    return out
+
+
+def _qj_defs(spec, *a):
+    return _qj_run('definitions', spec, *a)
+
+
+def _qj_qj(spec, inc):
+    return _qj_run('query_joins', spec, inc)
+
+
+def _qj_joins_cases():
+    out = []
+    odd = [_qj_jrow(1, 結合名='  ', 結合方法='x', 用途='y', 複数一致='blank', 接頭辞='あ' * 50, 突合キーJSON='{bad', 取り込む列JSON='[1,"a","a",""," b "]'),
+           _qj_jrow(2, 結合ID=None, 結合名=None, 有効=None, 表示順=None, 突合キーJSON=None, 取り込む列JSON=None, スケジュール除外=None),
+           _qj_jrow(3, 用途='完了突合', 持ち帰る値='some', 取り込む列JSON='[]', 完了の条件='hit', 完了日時列='終了', 開始日時列='開始'),
+           _qj_jrow(4, 用途='完了突合', 持ち帰る値='some', 取り込む列JSON='["a"]'), _qj_jrow(5, 用途='完了突合', 持ち帰る値='bogus', 取り込む列JSON='["a"]'),
+           _qj_jrow(6, 用途='完了突合', 持ち帰る値='times', 完了の条件='zz'), _qj_jrow(7, 用途='完了突合', 持ち帰る値='', 取り込む列JSON=''),
+           _qj_jrow(8, 突合キーJSON=json.dumps([{'left': 'a', 'right': 'b'}, {'left': 'a', 'right': 'b'}, {'left': '', 'right': 'c'}, 5, {'left': 'x', 'right': 'y'}]
+                                              + [{'left': 'k%d' % i, 'right': 'v%d' % i} for i in range(8)])),
+           _qj_jrow(9, 有効=0, 表示順=-3), _qj_jrow(10, 表示順='7'), _qj_jrow(11, 表示順=2.7), _qj_jrow(12, 結合方法='rightOnly', 複数一致='blank', スケジュール除外='1')]
+    for inc in (False, True):
+        out.append(('query_joins', [_qj_spec(master={'rows': odd}), inc], _qj_qj))
+        out.append(('query_joins', [_qj_spec(master={'rows': odd, 'extra': False}), inc], _qj_qj))
+        out.append(('query_joins', [_qj_spec(master={'rows': [], 'table': True}), inc], _qj_qj))
+        out.append(('query_joins', [_qj_spec(master={'rows': [], 'table': False}), inc], _qj_qj))
+        out.append(('query_joins', [_qj_spec(), inc], _qj_qj))
+        out.append(('query_joins', [_qj_spec(master={'rows': [_qj_jrow(1, 表示順='abc')]}), inc], _qj_qj))
+    return out
+
+
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
          [('search_fold', [v], textnorm.search_fold) for v in _TEXTS]
@@ -967,8 +1181,9 @@ def cases():
     li = [('parse', [r], _li_parse) for r in _LI_RAWS] + \
          [('key_of', [row, cf], _li_key) for row in _LI_ROWS for cf in _LI_CONFS] + \
          [('read', [sp], _li_read) for sp in _LI_READS]
+    qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'master': ma, 'datasource': ds, 'lot_identity': li, 'tablesort': ts}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'master': ma, 'datasource': ds, 'lot_identity': li, 'tablesort': ts, 'query_join': qj}
 
 
 def _plain(v):

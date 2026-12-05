@@ -24,6 +24,7 @@ pub mod mirror;
 pub mod mirror_copy;
 pub mod paths;
 pub mod query;
+pub mod query_join;
 pub mod routes;
 pub mod shadow;
 pub mod sqlfn;
