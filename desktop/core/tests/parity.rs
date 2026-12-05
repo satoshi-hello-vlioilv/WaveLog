@@ -77,6 +77,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("tables", _) => tables_call(fun, a)?,
         ("tablesort", _) => tablesort_call(fun, a),
         ("lot_identity", _) => lot_identity_call(fun, a),
+        ("query_join", _) => query_join_call(fun, a),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
@@ -875,6 +876,177 @@ fn tabledata_scenario(spec: &Value) -> Value {
 
 fn conf_json(c: &wavelog_core::lot_identity::Conf) -> Value {
     json!([c.keys, c.pass, c.is_default])
+}
+
+// ---------------------------------------------------------------- クエリ結合（§9.658）
+struct Scn {
+    dbs: Map<String, Value>,
+    dir: PathBuf,
+    work: Option<String>,
+    quality: Option<String>,
+    off: Option<String>,
+}
+
+impl Scn {
+    fn path(&self, key: &str) -> PathBuf {
+        self.dir.join(format!("{key}.sqlite3"))
+    }
+    fn e(&self, key: &str) -> Option<&Value> {
+        self.dbs.get(key)
+    }
+}
+
+impl wavelog_core::query_join::Sources for Scn {
+    fn entry(&self, key: &str) -> Option<wavelog_core::query_join::Entry> {
+        let e = self.e(key)?;
+        Some(wavelog_core::query_join::Entry {
+            label: e.get("label").and_then(Value::as_str).unwrap_or("").to_string(),
+            pattern: e.get("pattern").and_then(Value::as_bool).unwrap_or(false),
+        })
+    }
+    fn cfg(&self, key: &str) -> Result<wavelog_core::tables::Cf, wavelog_core::tables::Fail> {
+        if self.e(key).and_then(|e| e.get("cfgerr")).and_then(Value::as_bool).unwrap_or(false) {
+            return Err(wavelog_core::tables::Fail { status: 500, copying: false, msg: "読めない".into(), hint: String::new() });
+        }
+        Ok(self.raw_cf(key).unwrap())
+    }
+    fn raw_cf(&self, key: &str) -> Option<wavelog_core::tables::Cf> {
+        let e = self.e(key)?;
+        Some(wavelog_core::tables::Cf {
+            path: self.path(key),
+            preferred: e.get("preferred").and_then(Value::as_str).unwrap_or("").to_string(),
+        })
+    }
+    fn work_key(&self) -> Option<String> {
+        self.work.clone()
+    }
+    fn quality_key(&self) -> Option<String> {
+        self.quality.clone()
+    }
+    fn master_path(&self) -> PathBuf {
+        self.dir.join("master.sqlite3")
+    }
+    fn path_config(&self, key: &str) -> Option<String> {
+        if key == "builtin_quality_join" {
+            self.off.clone()
+        } else {
+            None
+        }
+    }
+}
+
+fn sql_value(v: &Value) -> rusqlite::types::Value {
+    use rusqlite::types::Value as Sv;
+    match v {
+        Value::Null => Sv::Null,
+        Value::Number(n) if n.is_i64() => Sv::Integer(n.as_i64().unwrap()),
+        Value::Number(n) => Sv::Real(n.as_f64().unwrap()),
+        other => Sv::Text(other.as_str().unwrap().to_string()),
+    }
+}
+
+fn write_tables(path: &std::path::Path, tables: &Value) {
+    let c = rusqlite::Connection::open(path).unwrap();
+    for (name, t) in tables.as_object().cloned().unwrap_or_default() {
+        let cols: Vec<String> = t["cols"].as_array().unwrap().iter().map(|c| format!("[{}]", c.as_str().unwrap())).collect();
+        c.execute_batch(&format!("CREATE TABLE [{name}] ({})", cols.join(","))).unwrap();
+        for r in t["rows"].as_array().unwrap() {
+            let vals: Vec<_> = r.as_array().unwrap().iter().map(sql_value).collect();
+            c.execute(&format!("INSERT INTO [{name}] VALUES ({})", vec!["?"; cols.len()].join(",")), rusqlite::params_from_iter(vals))
+                .unwrap();
+        }
+    }
+}
+
+fn query_join_scn(spec: &Value) -> Scn {
+    let dir = temp_dir("qjoin");
+    let dbs = spec["dbs"].as_object().cloned().unwrap_or_default();
+    for (key, e) in &dbs {
+        if !e["tables"].is_null() {
+            write_tables(&dir.join(format!("{key}.sqlite3")), &e["tables"]);
+        }
+    }
+    let c = rusqlite::Connection::open(dir.join("master.sqlite3")).unwrap();
+    let ms = &spec["master"];
+    if ms.is_object() && ms.get("table").and_then(Value::as_bool).unwrap_or(true) {
+        const BASE: [&str; 12] = [
+            "結合ID",
+            "結合名",
+            "対象データソース",
+            "対象テーブル",
+            "相手データソース",
+            "相手テーブル",
+            "突合キーJSON",
+            "取り込む列JSON",
+            "接頭辞",
+            "複数一致",
+            "表示順",
+            "有効",
+        ];
+        const EXTRA: [&str; 7] = ["結合方法", "用途", "完了日時列", "スケジュール除外", "開始日時列", "完了の条件", "持ち帰る値"];
+        let mut cols: Vec<&str> = BASE.to_vec();
+        if ms.get("extra").and_then(Value::as_bool).unwrap_or(true) {
+            cols.extend(EXTRA);
+        }
+        c.execute_batch(&format!(
+            "CREATE TABLE [クエリ結合マスタ] ({})",
+            cols.iter().map(|x| format!("[{x}]")).collect::<Vec<_>>().join(",")
+        ))
+        .unwrap();
+        for r in ms["rows"].as_array().unwrap() {
+            let use_: Vec<&&str> = cols.iter().filter(|x| r.get(**x).is_some()).collect();
+            let vals: Vec<_> = use_.iter().map(|x| sql_value(&r[**x])).collect();
+            c.execute(
+                &format!(
+                    "INSERT INTO [クエリ結合マスタ] ({}) VALUES ({})",
+                    use_.iter().map(|x| format!("[{x}]")).collect::<Vec<_>>().join(","),
+                    vec!["?"; use_.len()].join(",")
+                ),
+                rusqlite::params_from_iter(vals),
+            )
+            .unwrap();
+        }
+    }
+    drop(c);
+    let text = |k: &str| spec.get(k).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string);
+    Scn { dbs, dir, work: text("work"), quality: text("quality"), off: spec.get("off").and_then(Value::as_str).map(str::to_string) }
+}
+
+fn query_join_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::query_join as q;
+    let scn = query_join_scn(&a[0]);
+    let flag = |i: usize| a.get(i).and_then(Value::as_bool).unwrap_or(false);
+    let text = |i: usize| a.get(i).and_then(Value::as_str).unwrap_or("").to_string();
+    match fun {
+        "query_joins" => match wavelog_core::tables::open_ro(&wavelog_core::query_join::Sources::master_path(&scn))
+            .map_err(|f| f.msg)
+            .and_then(|c| q::query_joins(&c, flag(1)))
+        {
+            Ok(v) => json!(v),
+            Err(_) => json!({"error": true}),
+        },
+        "definitions" => json!(q::definitions_for(&scn, &text(1), &text(2), flag(3), flag(4))),
+        _ => {
+            let cols: Vec<String> = a[3].as_array().unwrap().iter().map(|c| c.as_str().unwrap().to_string()).collect();
+            let rows: Vec<q::Row> = a[4].as_array().unwrap().iter().map(|r| r.as_object().unwrap().clone()).collect();
+            let defs: Vec<Value> = match &a[5] {
+                Value::Object(o) => {
+                    let f = o["for"].as_array().unwrap();
+                    q::definitions_for(
+                        &scn,
+                        f[0].as_str().unwrap(),
+                        f[1].as_str().unwrap(),
+                        f[2].as_bool().unwrap(),
+                        f[3].as_bool().unwrap(),
+                    )
+                }
+                other => other.as_array().unwrap().clone(),
+            };
+            let (c, r, infos) = q::apply_joins(&scn, &text(1), &text(2), cols, rows, &defs);
+            let summary = q::summarize(&infos);
+            json!({"columns": c, "rows": r, "infos": infos, "summary": summary, "defs": defs})
+        }
+    }
 }
 
 fn lot_identity_call(fun: &str, a: &[Value]) -> Value {
