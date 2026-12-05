@@ -149,6 +149,11 @@ fn item_of<'a>(state: &'a Map<String, Value>, key: &str) -> Option<&'a Map<Strin
     state.get("items")?.get(key)?.as_object().filter(|m| !m.is_empty())
 }
 
+/// そのデータソースが写せていない理由（写す係の直近の結果・無ければ空）。
+pub fn reason_of(cache: &Path, key: &str) -> String {
+    load_state(cache).and_then(|s| item_of(&s, key).and_then(|m| m.get("reason").map(pyish::py_str_or_empty))).unwrap_or_default()
+}
+
 /// その鍵が「データソース」か（読み込み先の控え `sources` に在るか）と、その読み込み先。
 pub fn source_path<'a>(state: &'a Map<String, Value>, key: &str) -> Option<Option<&'a str>> {
     let src = state.get("sources")?.as_object()?;

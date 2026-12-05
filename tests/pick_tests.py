@@ -675,6 +675,7 @@ RULES = [
     ('desktop/core/src/atomic_io.rs', ['test_parity', 'test_rustplan', 'test_atomicio']),
     ('desktop/core/src/datasource.rs', ['test_parity', 'test_rustplan', 'test_datasource', 'test_dsrestart', 'test_dsnav']),
     ('desktop/core/src/master.rs', ['test_parity', 'test_rustplan']),
+    ('desktop/core/src/tables.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_colscache', 'test_colsripple']),
     ('backend/path_config.py', ['test_parity']),
     ('desktop/core/src/mirror.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_reccopyreason', 'test_listcache']),
     ('templates/boot.json', ['test_boot', 'test_bootui', 'test_rustplan']),

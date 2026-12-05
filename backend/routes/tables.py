@@ -18,8 +18,7 @@ from .. import query_join
 from .. import sort_order
 from .. import db_mirror
 from .. import xlsx_io
-from ..db_access import (DBS, qi, connect, cols, tables, cfg, pattern_files, cfg_for, source_pattern, no_pattern_file_text,
-                         WORK_DB_KEY)
+from ..db_access import (DBS, qi, connect, cols, tables, cfg, WORK_DB_KEY)
 from ..logging_setup import app_logger
 from ..errors import os_error_hint
 from ..quiet import quiet
@@ -190,73 +189,8 @@ def _fetch_custom_sorted(c,t,cs,where,params,keys,size,start):
 
 
 # GET /api/catalog は Rust が答える（desktop/core/src/datasource.rs・§9.653）。`DBS` は起動時に1回だけ作る。
-@bp.get('/api/tables')
-def api_tables():
- k=request.args.get('db','')
- try:
-  cf=cfg(k)
-  with connect(cf['path'],cf['role']=='readonly') as c: a=tables(c)
-  if cf['preferred'] in a:a=[cf['preferred']]+[x for x in a if x!=cf['preferred']]
-  return jsonify(tables=a)
- except Exception as e:
-  # **必ずtracebackをログへ残す**。以前はstr(e)だけを返しており、別端末で
-  # 「[WinError 59] 予期しないネットワークエラー」とパスだけが画面に出て、
-  # どの行から出たのか(存在確認なのか接続なのか)を現地で切り分けられなかった。
-  extra,status=db_mirror.error_status(e)
-  if status==500:app_logger().exception('/api/tables db=%s で失敗しました',k)
-  return jsonify(error=str(e),db=k,hint=_error_hint(e),**extra),status
-@bp.get('/api/table-columns')
-def api_table_columns():
- """列の名前だけを返す(§9.193)。**行は運ばない。**
-
- クエリ結合の設定画面は「左右どちらの表のどの列で突き合わせるか」を選ばせる
- ので、両側の列名が要る。`/api/table`を50件で叩けば列名は分かるが、実データは
- 200列を超えるため1回450KBを運ぶことになる(§9.94)——名前だけなら数KBで済む。"""
- k=request.args.get('db','');t=request.args.get('table','')
- want_samples=request.args.get('samples')=='1'
- try:
-  # 設備ごとのファイル(§9.595)は**1つの設備のファイルで**列を見る（`equipment`、無ければ先頭）。
-  # どの設備のファイルを見たか・ほかに何があるかも返す（列がファイルごとに違えば気づける）。
-  files=[]
-  equip=''
-  if source_pattern(k):
-   files=sorted(v[0] for v in pattern_files(k).values())
-   if not files:
-    return jsonify(error=no_pattern_file_text(k),tables=[],files=[]),400
-   equip=request.args.get('equipment') or files[0]
-   cf=cfg_for(k,equip)
-  else:
-   cf=cfg(k)
-  with connect(cf['path'],cf['role']=='readonly') as c:
-   names=tables(c)
-   if not t:
-    t=cf['preferred'] if cf.get('preferred') in names else (names[0] if names else '')
-   if not t or t not in names:
-    return jsonify(error=f'表「{t or "(未指定)"}」がありません。',tables=names),400
-   cs=cols(c,t,source=cf['path'])
-   # 突合キーを選ぶ側は「同じ名前らしい列」を知りたいが、**名前のゆれを
-   # 吸収する規則を画面に写さないこと**(§9.163)——判定はサーバーの
-   # norm_name が1箇所で持つので、その結果だけを渡して画面は等しいかを
-   # 見るだけにする。
-   normalized={c2:query_join.norm_name(c2) for c2 in cs}
-   samples={}
-   if want_samples:
-    # 実データの見本。**キーが合うかどうかは形を見れば分かる**（L0001 と
-    # A-1 は突き合わない）ので、選ぶ前に見せる。20行だけ読む。
-    cur=c.cursor();cur.execute(f'SELECT * FROM {qi(t)} LIMIT 20')
-    got=cur.fetchall()
-    for i,c2 in enumerate(cs):
-     vals=[]
-     for r in got:
-      v='' if i>=len(r) or r[i] is None else str(r[i]).strip()
-      if v and v not in vals:vals.append(v)
-      if len(vals)>=3:break
-     samples[c2]=vals
-   return jsonify(ok=True,db=k,table=t,tables=names,columns=cs,
-                  normalized=normalized,samples=samples,files=files,equipment=equip)
- except Exception as e:
-  app_logger().warning('/api/table-columns db=%s table=%s で失敗しました: %s',k,t,e)
-  return jsonify(error=str(e),hint=_error_hint(e)),500
+# GET /api/tables・GET /api/table-columns は Rust が答える（desktop/core/src/tables.rs・§9.654）。
+# 読むのは写し（共有は直接読まない）。設備ごとのファイルは1つの設備のファイルで列を見る（§9.595）。
 
 @bp.get('/api/query-join/keys')
 def api_query_join_keys():

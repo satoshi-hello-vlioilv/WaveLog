@@ -74,6 +74,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("logs" | "logs_routes", _) => logs_call(fun, a)?,
         ("mirror", _) => mirror_call(fun, a)?,
         ("datasource", _) => datasource_call(fun, a)?,
+        ("tables", _) => tables_call(fun, a)?,
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
             let local = match arg(0) {
@@ -409,7 +410,7 @@ fn same_answer(got: &Value, want: &Value) -> bool {
 }
 
 /// 場所（パス）の流儀に答えが左右される試験表の領域。
-const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "datasource"];
+const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "datasource", "tables"];
 
 #[test]
 fn every_case_matches_python() {
@@ -740,4 +741,104 @@ fn datasource_call(fun: &str, a: &[Value]) -> Result<Value, String> {
         }
         _ => return Err(format!("Rust に datasource.{fun} がありません")),
     })
+}
+
+// ---- P3 手順B（4b・§9.654）: 表の名前と列の名前 ------------------------------------------------------------------------
+fn tables_call(fun: &str, a: &[Value]) -> Result<Value, String> {
+    use wavelog_core::tables;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    Ok(match fun {
+        "equipment_of_file" => json!(tables::equipment_of_file(arg(0).as_str().unwrap_or(""), arg(1).as_str().unwrap_or(""))),
+        "norm_name" => json!(tables::norm_name(&wavelog_core::pyish::py_str_or_empty(&arg(0)))),
+        "scan_pattern_folder" => {
+            let d = temp_dir("tables-scan");
+            for n in arg(1).as_array().cloned().unwrap_or_default() {
+                let n = n.as_str().unwrap_or("");
+                match n.strip_suffix('/') {
+                    Some(dir) => std::fs::create_dir_all(d.join(dir)).unwrap(),
+                    None => std::fs::write(d.join(n), b"").unwrap(),
+                }
+            }
+            let mut v: Vec<Value> = tables::scan_pattern_folder(&d, arg(0).as_str().unwrap_or(""))
+                .into_iter()
+                .map(|(_, e, p)| json!([e, p.file_name().unwrap().to_string_lossy()]))
+                .collect();
+            v.sort_by_key(|x| x.to_string());
+            json!(v)
+        }
+        "scenario" => tables_scenario(&arg(0)),
+        _ => return Err(format!("Rust に tables.{fun} がありません")),
+    })
+}
+
+fn tables_scenario(spec: &Value) -> Value {
+    use rusqlite::{params_from_iter, types::Value as Sv, Connection};
+    use wavelog_core::tables::{self, Cf, Fail, PatternView};
+    let d = temp_dir("tables");
+    let path = d.join("x.sqlite3");
+    match spec["file"].as_str().unwrap_or("db") {
+        "db" => {
+            let c = Connection::open(&path).unwrap();
+            for (name, t) in spec["db"].as_object().cloned().unwrap_or_default() {
+                let cols: Vec<String> = t["cols"].as_array().unwrap().iter().map(|c| format!("[{}]", c.as_str().unwrap())).collect();
+                c.execute_batch(&format!("CREATE TABLE [{name}] ({})", cols.join(","))).unwrap();
+                for r in t["rows"].as_array().unwrap() {
+                    let vals: Vec<Sv> = r
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|v| match v {
+                            Value::Null => Sv::Null,
+                            Value::Number(n) if n.is_i64() => Sv::Integer(n.as_i64().unwrap()),
+                            Value::Number(n) => Sv::Real(n.as_f64().unwrap()),
+                            other => Sv::Text(other.as_str().unwrap().to_string()),
+                        })
+                        .collect();
+                    c.execute(&format!("INSERT INTO [{name}] VALUES ({})", vec!["?"; cols.len()].join(",")), params_from_iter(vals))
+                        .unwrap();
+                }
+            }
+        }
+        "text" => std::fs::write(&path, "これはDBではありません".repeat(30)).unwrap(),
+        _ => {}
+    }
+    let cf: Result<Cf, Fail> = match spec["cfgerr"].as_array() {
+        Some(e) => {
+            let msg = e[1].as_str().unwrap().to_string();
+            Err(match e[0].as_str().unwrap() {
+                "copying" => Fail { status: 503, copying: true, msg, hint: String::new() },
+                "notfound" => Fail { status: 500, copying: false, msg, hint: tables::HINT_NOT_FOUND.into() },
+                _ => Fail { status: 500, copying: false, msg, hint: String::new() },
+            })
+        }
+        None => Ok(Cf { path: path.clone(), preferred: spec["preferred"].as_str().unwrap_or("").to_string() }),
+    };
+    let q = |k: &str| spec["q"][k].as_str().unwrap_or("").to_string();
+    let (status, body) = if spec["route"] == "tables" {
+        tables::tables_doc(&q("db"), cf)
+    } else {
+        let pat = spec.get("pat").filter(|p| !p.is_null());
+        let view = pat.map(|p| {
+            let mut files: Vec<String> = p["equips"].as_array().unwrap().iter().map(|e| e.as_str().unwrap().to_string()).collect();
+            files.sort();
+            PatternView {
+                files,
+                none_text: format!("フォルダ「/f」に、型「{}」に合うファイルがありません。", p["pattern"].as_str().unwrap()),
+            }
+        });
+        let known: Vec<String> = pat
+            .map(|p| p["known"].as_array().unwrap().iter().map(wavelog_core::textnorm::normalize_equipment_name).collect())
+            .unwrap_or_default();
+        let miss = pat.map(|p| p["miss"].as_str().unwrap().to_string()).unwrap_or_default();
+        let resolve = |eq: &str| -> Result<Cf, Fail> {
+            if pat.is_some() && !known.contains(&wavelog_core::textnorm::normalize_equipment_name(&json!(eq))) {
+                return Err(Fail { status: 500, copying: false, msg: miss.clone(), hint: String::new() });
+            }
+            cf.clone()
+        };
+        tables::columns_doc(&q("table"), &q("equipment"), q("samples") == "1", view.as_ref(), &resolve, &q("db"))
+    };
+    let root = d.to_string_lossy().into_owned();
+    let text = json!([status, body]).to_string().replace(&root.replace('\\', "\\\\"), "<ROOT>");
+    serde_json::from_str(&text).unwrap()
 }
