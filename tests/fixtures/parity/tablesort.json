@@ -1,0 +1,20523 @@
+[
+{
+"fn": "normalize_conditions",
+"args": [
+null
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[]
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+"x"
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+1,
+"a",
+null
+]
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{}
+]
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "self"
+},
+"op": "eq",
+"right": {
+"kind": "value",
+"value": "A"
+}
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "self"
+},
+"op": "eq",
+"right": {
+"kind": "value",
+"value": "A"
+}
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "self"
+},
+"op": "nope"
+}
+]
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "value"
+},
+"op": "eq"
+}
+]
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "self"
+},
+"op": "between",
+"right": {
+"kind": "value",
+"value": 1
+},
+"right2": {
+"kind": "value",
+"value": null
+}
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "self"
+},
+"op": "between",
+"right": {
+"kind": "value",
+"value": "1"
+},
+"right2": {
+"kind": "value",
+"value": ""
+}
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "self"
+},
+"op": "between",
+"right": {
+"kind": "value",
+"value": 1
+}
+}
+]
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "calc",
+"expr": " [a]>1 "
+},
+"op": "formula"
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "calc",
+"expr": "[a]>1"
+},
+"op": "formula"
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "self"
+},
+"op": "formula"
+}
+]
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "calc",
+"expr": ""
+},
+"op": "formula"
+}
+]
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "column",
+"column": " 列 "
+},
+"op": "gt",
+"right": {
+"kind": "value",
+"value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+}
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "column",
+"column": "列"
+},
+"op": "gt",
+"right": {
+"kind": "value",
+"value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+}
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "calc",
+"expr": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+},
+"op": "formula"
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "calc",
+"expr": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+},
+"op": "formula"
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "self"
+},
+"op": "eq",
+"right": {
+"kind": "value",
+"value": 5
+},
+"join": "or"
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "self"
+},
+"op": "eq",
+"right": {
+"kind": "value",
+"value": "5"
+}
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "self"
+},
+"op": "eq",
+"right": {
+"kind": "value",
+"value": "a"
+}
+},
+{
+"left": {
+"kind": "self"
+},
+"op": "eq",
+"right": {
+"kind": "value",
+"value": "b"
+},
+"join": "or"
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "self"
+},
+"op": "eq",
+"right": {
+"kind": "value",
+"value": "a"
+}
+},
+{
+"left": {
+"kind": "self"
+},
+"op": "eq",
+"right": {
+"kind": "value",
+"value": "b"
+},
+"join": "or"
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "self"
+},
+"op": "nope",
+"join": "or"
+},
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"kind": "group",
+"conditions": [
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+}
+]
+}
+]
+],
+"want": [
+{
+"kind": "group",
+"conditions": [
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+}
+]
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"kind": "group",
+"conditions": []
+}
+]
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"kind": "group"
+}
+]
+],
+"want": []
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+},
+{
+"kind": "group",
+"join": "or",
+"conditions": [
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+},
+{
+"kind": "group",
+"conditions": [
+{
+"left": {
+"kind": "self"
+},
+"op": "notEmpty",
+"join": "or"
+},
+{
+"kind": "group",
+"join": "or",
+"conditions": [
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+}
+]
+}
+]
+}
+]
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+},
+{
+"kind": "group",
+"conditions": [
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+},
+{
+"kind": "group",
+"conditions": [
+{
+"left": {
+"kind": "self"
+},
+"op": "notEmpty"
+},
+{
+"left": {
+"kind": "self"
+},
+"op": "empty",
+"join": "or"
+}
+]
+}
+],
+"join": "or"
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"kind": "group",
+"conditions": [
+{
+"kind": "group",
+"conditions": [
+{
+"kind": "group",
+"conditions": [
+{
+"left": {
+"kind": "self"
+},
+"op": "empty",
+"join": "or"
+}
+]
+}
+]
+}
+]
+}
+]
+],
+"want": [
+{
+"kind": "group",
+"conditions": [
+{
+"kind": "group",
+"conditions": [
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+}
+]
+}
+]
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": " self "
+},
+"op": " empty "
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "self"
+},
+"op": "empty"
+}
+]
+},
+{
+"fn": "normalize_conditions",
+"args": [
+[
+{
+"left": {
+"kind": "value",
+"value": 1.5
+},
+"op": "eq",
+"right": {
+"kind": "self"
+}
+}
+]
+],
+"want": [
+{
+"left": {
+"kind": "value",
+"value": "1.5"
+},
+"op": "eq",
+"right": {
+"kind": "self"
+}
+}
+]
+},
+{
+"fn": "display_rules",
+"args": [
+{
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+]
+}
+],
+"want": {
+"区分名": [
+{
+"conditions": [
+{
+"left": {
+"kind": "self"
+},
+"op": "eq",
+"right": {
+"kind": "value",
+"value": "A"
+}
+}
+],
+"text": "1番",
+"color": "ok"
+},
+{
+"conditions": [
+{
+"left": {
+"kind": "self"
+},
+"op": "eq",
+"right": {
+"kind": "value",
+"value": "B"
+}
+}
+],
+"text": "2番",
+"color": ""
+},
+{
+"conditions": [],
+"text": "その他",
+"color": ""
+}
+],
+"壊れ": [
+{
+"conditions": [],
+"text": "ok",
+"color": "muted"
+}
+],
+"式名": [
+{
+"conditions": [
+{
+"left": {
+"kind": "calc",
+"expr": "[数量]>1"
+},
+"op": "formula"
+}
+],
+"text": "大",
+"color": ""
+}
+],
+"式字": [
+{
+"conditions": [],
+"text": "=[数量]",
+"color": ""
+}
+],
+"数量名": [
+{
+"conditions": [
+{
+"left": {
+"kind": "column",
+"column": "区分"
+},
+"op": "eq",
+"right": {
+"kind": "value",
+"value": "A"
+}
+}
+],
+"text": "エー",
+"color": "warn"
+}
+]
+}
+},
+{
+"fn": "display_rules",
+"args": [
+{
+"rules": []
+}
+],
+"want": {}
+},
+{
+"fn": "display_rules",
+"args": [
+{
+"rules": null
+}
+],
+"want": {}
+},
+{
+"fn": "display_rules",
+"args": [
+{
+"rules": [
+[
+"x",
+1,
+5,
+"a",
+""
+]
+]
+}
+],
+"want": {
+"x": [
+{
+"conditions": [],
+"text": "a",
+"color": ""
+}
+]
+}
+},
+{
+"fn": "display_rules",
+"args": [
+{
+"rules": [
+[
+"x",
+1,
+null,
+"a",
+""
+],
+[
+"x",
+0,
+"",
+"b",
+"ok"
+]
+]
+}
+],
+"want": {
+"x": [
+{
+"conditions": [],
+"text": "b",
+"color": "ok"
+},
+{
+"conditions": [],
+"text": "a",
+"color": ""
+}
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"dir\": \"asc\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"dir\": \"asc\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"dir\": \"asc\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"dir\": \"asc\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"dir\": \"desc\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] DESC",
+"keys": [
+{
+"column": "数量",
+"dir": "desc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"dir\": \"desc\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] DESC",
+"keys": [
+{
+"column": "数量",
+"dir": "desc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"dir\": \"desc\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] DESC",
+"keys": [
+{
+"column": "数量",
+"dir": "desc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"dir\": \"desc\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] DESC",
+"keys": [
+{
+"column": "数量",
+"dir": "desc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\"}, {\"column\": \"数量\", \"dir\": \"desc\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC,[数量] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+},
+{
+"column": "数量",
+"dir": "desc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\"}, {\"column\": \"数量\", \"dir\": \"desc\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC,[数量] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+},
+{
+"column": "数量",
+"dir": "desc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\"}, {\"column\": \"数量\", \"dir\": \"desc\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC,[数量] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+},
+{
+"column": "数量",
+"dir": "desc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\"}, {\"column\": \"数量\", \"dir\": \"desc\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC,[数量] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+},
+{
+"column": "数量",
+"dir": "desc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"sort\": {\"natural\": true}}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"sort\": {\"natural\": true}}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"sort\": {\"natural\": true}}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"sort\": {\"natural\": true}}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"dir\": \"desc\", \"sort\": {\"natural\": true}}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"dir\": \"desc\", \"sort\": {\"natural\": true}}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"dir\": \"desc\", \"sort\": {\"natural\": true}}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"dir\": \"desc\", \"sort\": {\"natural\": true}}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"buckets\": [\"num\", \"text\", \"date\", \"empty\"]}}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [
+"num",
+"text",
+"date",
+"empty"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"buckets\": [\"num\", \"text\", \"date\", \"empty\"]}}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [
+"num",
+"text",
+"date",
+"empty"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"buckets\": [\"num\", \"text\", \"date\", \"empty\"]}}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [
+"num",
+"text",
+"date",
+"empty"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"buckets\": [\"num\", \"text\", \"date\", \"empty\"]}}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [
+"num",
+"text",
+"date",
+"empty"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"buckets\": [\"date\"]}}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] ASC",
+"keys": [
+{
+"column": "日付",
+"dir": "asc",
+"spec": {
+"buckets": [
+"date",
+"empty",
+"num",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"buckets\": [\"date\"]}}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] ASC",
+"keys": [
+{
+"column": "日付",
+"dir": "asc",
+"spec": {
+"buckets": [
+"date",
+"empty",
+"num",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"buckets\": [\"date\"]}}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] ASC",
+"keys": [
+{
+"column": "日付",
+"dir": "asc",
+"spec": {
+"buckets": [
+"date",
+"empty",
+"num",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"buckets\": [\"date\"]}}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] ASC",
+"keys": [
+{
+"column": "日付",
+"dir": "asc",
+"spec": {
+"buckets": [
+"date",
+"empty",
+"num",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"buckets\": [\"empty\", \"date\", \"num\", \"text\"]}, \"dir\": \"desc\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] DESC",
+"keys": [
+{
+"column": "日付",
+"dir": "desc",
+"spec": {
+"buckets": [
+"empty",
+"date",
+"num",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"buckets\": [\"empty\", \"date\", \"num\", \"text\"]}, \"dir\": \"desc\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] DESC",
+"keys": [
+{
+"column": "日付",
+"dir": "desc",
+"spec": {
+"buckets": [
+"empty",
+"date",
+"num",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"buckets\": [\"empty\", \"date\", \"num\", \"text\"]}, \"dir\": \"desc\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] DESC",
+"keys": [
+{
+"column": "日付",
+"dir": "desc",
+"spec": {
+"buckets": [
+"empty",
+"date",
+"num",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"buckets\": [\"empty\", \"date\", \"num\", \"text\"]}, \"dir\": \"desc\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] DESC",
+"keys": [
+{
+"column": "日付",
+"dir": "desc",
+"spec": {
+"buckets": [
+"empty",
+"date",
+"num",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"区分名\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "区分名"
+}
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"区分名\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "区分名"
+}
+],
+"rows": [
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"区分名\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "区分名"
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"区分名\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "区分名"
+}
+],
+"rows": [
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"区分名\", \"dir\": \"desc\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] DESC",
+"keys": [
+{
+"column": "区分",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "区分名"
+}
+],
+"rows": [
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"区分名\", \"dir\": \"desc\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] DESC",
+"keys": [
+{
+"column": "区分",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "区分名"
+}
+],
+"rows": [
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"区分名\", \"dir\": \"desc\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] DESC",
+"keys": [
+{
+"column": "区分",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "区分名"
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"区分名\", \"dir\": \"desc\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] DESC",
+"keys": [
+{
+"column": "区分",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "区分名"
+}
+],
+"rows": [
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"on\": \"display\"}, \"rule\": \"数量名\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "数量名"
+}
+],
+"rows": [
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"on\": \"display\"}, \"rule\": \"数量名\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "数量名"
+}
+],
+"rows": [
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"on\": \"display\"}, \"rule\": \"数量名\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "数量名"
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"on\": \"display\"}, \"rule\": \"数量名\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "数量名"
+}
+],
+"rows": [
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"無い名前\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "無い名前"
+}
+],
+"rows": [
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"無い名前\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "無い名前"
+}
+],
+"rows": [
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"無い名前\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "無い名前"
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"無い名前\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "無い名前"
+}
+],
+"rows": [
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"式名\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "式名"
+}
+],
+"error": "列「区分」の表示ルールが式を使っているので、表示の値では並べ替えられません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"式名\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "式名"
+}
+],
+"error": "列「区分」の表示ルールが式を使っているので、表示の値では並べ替えられません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"式名\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "式名"
+}
+],
+"error": "列「区分」の表示ルールが式を使っているので、表示の値では並べ替えられません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"式名\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "式名"
+}
+],
+"error": "列「区分」の表示ルールが式を使っているので、表示の値では並べ替えられません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"式字\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "式字"
+}
+],
+"error": "列「区分」の表示ルールが式を使っているので、表示の値では並べ替えられません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"式字\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "式字"
+}
+],
+"error": "列「区分」の表示ルールが式を使っているので、表示の値では並べ替えられません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"式字\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "式字"
+}
+],
+"error": "列「区分」の表示ルールが式を使っているので、表示の値では並べ替えられません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"式字\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "式字"
+}
+],
+"error": "列「区分」の表示ルールが式を使っているので、表示の値では並べ替えられません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"壊れ\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "壊れ"
+}
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"壊れ\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "壊れ"
+}
+],
+"rows": [
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"壊れ\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "壊れ"
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"壊れ\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "壊れ"
+}
+],
+"rows": [
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"number\", \"decimals\": 1, \"thousands\": true, \"suffix\": \"個\"}}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "number",
+"decimals": 1,
+"thousands": true,
+"suffix": "個"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"number\", \"decimals\": 1, \"thousands\": true, \"suffix\": \"個\"}}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "number",
+"decimals": 1,
+"thousands": true,
+"suffix": "個"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"number\", \"decimals\": 1, \"thousands\": true, \"suffix\": \"個\"}}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "number",
+"decimals": 1,
+"thousands": true,
+"suffix": "個"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"数量\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"number\", \"decimals\": 1, \"thousands\": true, \"suffix\": \"個\"}}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "number",
+"decimals": 1,
+"thousands": true,
+"suffix": "個"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"datetime\", \"pattern\": \"yyyy年M月d日\"}}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] ASC",
+"keys": [
+{
+"column": "日付",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "datetime",
+"pattern": "yyyy年M月d日"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"datetime\", \"pattern\": \"yyyy年M月d日\"}}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] ASC",
+"keys": [
+{
+"column": "日付",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "datetime",
+"pattern": "yyyy年M月d日"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"datetime\", \"pattern\": \"yyyy年M月d日\"}}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] ASC",
+"keys": [
+{
+"column": "日付",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "datetime",
+"pattern": "yyyy年M月d日"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"日付\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"datetime\", \"pattern\": \"yyyy年M月d日\"}}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [日付] ASC",
+"keys": [
+{
+"column": "日付",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "datetime",
+"pattern": "yyyy年M月d日"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"備考\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"text\", \"prefix\": \"<\", \"suffix\": \">\"}, \"dir\": \"desc\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [備考] DESC",
+"keys": [
+{
+"column": "備考",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "text",
+"prefix": "<",
+"suffix": ">"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"備考\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"text\", \"prefix\": \"<\", \"suffix\": \">\"}, \"dir\": \"desc\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [備考] DESC",
+"keys": [
+{
+"column": "備考",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "text",
+"prefix": "<",
+"suffix": ">"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"備考\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"text\", \"prefix\": \"<\", \"suffix\": \">\"}, \"dir\": \"desc\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [備考] DESC",
+"keys": [
+{
+"column": "備考",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "text",
+"prefix": "<",
+"suffix": ">"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"備考\", \"sort\": {\"on\": \"display\"}, \"fmt\": {\"kind\": \"text\", \"prefix\": \"<\", \"suffix\": \">\"}, \"dir\": \"desc\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [備考] DESC",
+"keys": [
+{
+"column": "備考",
+"dir": "desc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": {
+"kind": "text",
+"prefix": "<",
+"suffix": ">"
+},
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[\"ロット\", {\"column\": \"ない列\"}, {\"column\": \"ロット\"}, 5, null]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[\"ロット\", {\"column\": \"ない列\"}, {\"column\": \"ロット\"}, 5, null]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[\"ロット\", {\"column\": \"ない列\"}, {\"column\": \"ロット\"}, 5, null]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[\"ロット\", {\"column\": \"ない列\"}, {\"column\": \"ロット\"}, 5, null]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ない列\", \"sort\": {\"natural\": true}}]"
+}
+}
+],
+"want": {
+"order": "",
+"keys": [],
+"error": "並べ替えに使える列がありません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ない列\", \"sort\": {\"natural\": true}}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": "",
+"keys": [],
+"error": "並べ替えに使える列がありません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ない列\", \"sort\": {\"natural\": true}}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": "",
+"keys": [],
+"error": "並べ替えに使える列がありません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ない列\", \"sort\": {\"natural\": true}}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": "",
+"keys": [],
+"error": "並べ替えに使える列がありません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[]"
+}
+}
+],
+"want": {
+"order": "",
+"keys": [],
+"error": "並べ替えに使える列がありません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": "",
+"keys": [],
+"error": "並べ替えに使える列がありません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": "",
+"keys": [],
+"error": "並べ替えに使える列がありません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": "",
+"keys": [],
+"error": "並べ替えに使える列がありません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"sort\": {\"natural\": true}}, {\"column\": \"数量\", \"sort\": {\"buckets\": [\"num\"]}, \"dir\": \"desc\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC,[数量] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+},
+{
+"column": "数量",
+"dir": "desc",
+"spec": {
+"buckets": [
+"num",
+"empty",
+"date",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"sort\": {\"natural\": true}}, {\"column\": \"数量\", \"sort\": {\"buckets\": [\"num\"]}, \"dir\": \"desc\"}]",
+"size": 3,
+"start": 2
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC,[数量] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+},
+{
+"column": "数量",
+"dir": "desc",
+"spec": {
+"buckets": [
+"num",
+"empty",
+"date",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"sort\": {\"natural\": true}}, {\"column\": \"数量\", \"sort\": {\"buckets\": [\"num\"]}, \"dir\": \"desc\"}]",
+"search": "L2",
+"size": 20
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC,[数量] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+},
+{
+"column": "数量",
+"dir": "desc",
+"spec": {
+"buckets": [
+"num",
+"empty",
+"date",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"ロット\", \"sort\": {\"natural\": true}}, {\"column\": \"数量\", \"sort\": {\"buckets\": [\"num\"]}, \"dir\": \"desc\"}]",
+"size": 4,
+"start": 8
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] ASC,[数量] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "raw",
+"natural": true
+},
+"fmt": null,
+"rule": ""
+},
+{
+"column": "数量",
+"dir": "desc",
+"spec": {
+"buckets": [
+"num",
+"empty",
+"date",
+"text"
+],
+"on": "raw",
+"natural": false
+},
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sort": "数量",
+"sort_dir": "desc"
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] DESC",
+"keys": [
+{
+"column": "数量",
+"dir": "desc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sort": "ない"
+}
+}
+],
+"want": {
+"order": "",
+"keys": [],
+"error": "並べ替えに使える列がありません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sort": " ロット ",
+"sort_dir": " DESC "
+}
+}
+],
+"want": {
+"order": " ORDER BY [ロット] DESC",
+"keys": [
+{
+"column": "ロット",
+"dir": "desc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "これはJSONでない",
+"sort": "数量"
+}
+}
+],
+"want": {
+"order": " ORDER BY [数量] ASC",
+"keys": [
+{
+"column": "数量",
+"dir": "asc",
+"spec": null,
+"fmt": null,
+"rule": ""
+}
+],
+"rows": [
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "{\"a\":1}"
+}
+}
+],
+"want": {
+"order": "",
+"keys": [],
+"error": "並べ替えに使える列がありません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {}
+}
+],
+"want": {
+"order": "",
+"keys": [],
+"error": "並べ替えに使える列がありません"
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": [
+[
+"区分名",
+1,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"1番",
+"ok"
+],
+[
+"区分名",
+2,
+"[{\"left\":{\"kind\":\"self\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"B\"}}]",
+"2番",
+""
+],
+[
+"区分名",
+3,
+"[]",
+"その他",
+"bad"
+],
+[
+"数量名",
+1,
+"[{\"left\":{\"kind\":\"column\",\"column\":\"区分\"},\"op\":\"eq\",\"right\":{\"kind\":\"value\",\"value\":\"A\"}}]",
+"エー",
+"warn"
+],
+[
+"式名",
+1,
+"[{\"left\":{\"kind\":\"calc\",\"expr\":\"[数量]>1\"},\"op\":\"formula\"}]",
+"大",
+""
+],
+[
+"式字",
+1,
+"[]",
+"=[数量]",
+""
+],
+[
+"",
+1,
+"[]",
+"x",
+""
+],
+[
+"壊れ",
+1,
+"{bad",
+"x",
+""
+],
+[
+"壊れ",
+2,
+"[]",
+"ok",
+"muted"
+]
+],
+"args": {
+"sorts": "[{\"column\": \"\\u533a\\u5206\", \"sort\": {\"on\": \"display\"}, \"rule\": \"\\u533a\\u5206\\u540d\"}]",
+"filters": "[{\"column\": \"\\u533a\\u5206\", \"op\": \"neq\", \"value\": \"C\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "区分名"
+}
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+]
+]
+}
+},
+{
+"fn": "sort",
+"args": [
+{
+"db": {
+"T": {
+"cols": [
+"ロット",
+"数量",
+"区分",
+"日付",
+"備考"
+],
+"rows": [
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"L2",
+"1,200",
+"B",
+"2026-09-28",
+""
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L3",
+"",
+"C",
+"2025/01/01",
+null
+],
+[
+"L20",
+0,
+"B",
+"2026/12/31",
+"z"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"",
+7,
+"C",
+"2026.01.15",
+"w"
+],
+[
+"L2",
+5,
+"B",
+"2026/09/05",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+},
+"table": "T",
+"rules": null,
+"args": {
+"sorts": "[{\"column\": \"区分\", \"sort\": {\"on\": \"display\"}, \"rule\": \"区分名\"}]"
+}
+}
+],
+"want": {
+"order": " ORDER BY [区分] ASC",
+"keys": [
+{
+"column": "区分",
+"dir": "asc",
+"spec": {
+"buckets": [],
+"on": "display",
+"natural": false
+},
+"fmt": null,
+"rule": "区分名"
+}
+],
+"rows": [
+[
+"L10",
+"12A",
+null,
+"26/09/28",
+"x"
+],
+[
+"L10",
+5,
+"A",
+"2026/09/05",
+"x"
+],
+[
+"l1",
+3.5,
+"A",
+null,
+"y"
+],
+[
+"L02",
+"-4",
+"A",
+"20260928",
+"x"
+],
+[
+"ＬＯＴ９",
+1,
+"A",
+"abc",
+"q"
+]
+]
+}
+}
+]

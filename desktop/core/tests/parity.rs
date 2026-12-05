@@ -75,6 +75,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("mirror", _) => mirror_call(fun, a)?,
         ("datasource", _) => datasource_call(fun, a)?,
         ("tables", _) => tables_call(fun, a)?,
+        ("tablesort", _) => tablesort_call(fun, a),
         ("lot_identity", _) => lot_identity_call(fun, a),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
         ("master", "path_config") => master_path_config(&arg(0)),
@@ -922,6 +923,76 @@ fn lot_identity_call(fun: &str, a: &[Value]) -> Value {
                 }
             }
             conf_json(&li::read(&p))
+        }
+    }
+}
+
+fn sv_of(v: &Value) -> rusqlite::types::Value {
+    use rusqlite::types::Value as Sv;
+    match v {
+        Value::Null => Sv::Null,
+        Value::Number(n) if n.is_i64() => Sv::Integer(n.as_i64().unwrap()),
+        Value::Number(n) => Sv::Real(n.as_f64().unwrap()),
+        other => Sv::Text(other.as_str().unwrap().to_string()),
+    }
+}
+
+/// 表示ルールマスタを作る（`rules` が null なら表そのものを作らない）。
+fn make_rule_master(path: &std::path::Path, rules: &Value) {
+    let c = rusqlite::Connection::open(path).unwrap();
+    if let Some(rows) = rules.as_array() {
+        c.execute_batch("CREATE TABLE [表示ルールマスタ] ([ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ルール名] TEXT, [表示順] INTEGER, [条件JSON] TEXT, [表示値] TEXT, [色] TEXT)").unwrap();
+        for r in rows {
+            let vals: Vec<_> = r.as_array().unwrap().iter().map(sv_of).collect();
+            c.execute(
+                "INSERT INTO [表示ルールマスタ] ([ルール名],[表示順],[条件JSON],[表示値],[色]) VALUES (?,?,?,?,?)",
+                rusqlite::params_from_iter(vals),
+            )
+            .unwrap();
+        }
+    }
+}
+
+fn tablesort_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::{display_rules, tabledata};
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    match fun {
+        "normalize_conditions" => json!(display_rules::normalize_conditions(&arg(0), 0)),
+        "display_rules" => {
+            let d = temp_dir("rules");
+            let p = d.join("m.sqlite3");
+            make_rule_master(&p, &arg(0)["rules"]);
+            let c = rusqlite::Connection::open(&p).unwrap();
+            json!(display_rules::read(&c).unwrap())
+        }
+        _ => {
+            let spec = arg(0);
+            let d = temp_dir("tablesort");
+            let (p, m) = (d.join("x.sqlite3"), d.join("m.sqlite3"));
+            let mut sp = spec.clone();
+            sp["file"] = json!("db");
+            let cf = scenario_cf(&sp, &d).unwrap();
+            assert_eq!(cf.path, p);
+            make_rule_master(&m, &spec["rules"]);
+            let args = &spec["args"];
+            let g = |k: &str| args[k].as_str().unwrap_or("").to_string();
+            let c = tabledata::open_fn(&cf).unwrap();
+            let t = spec["table"].as_str().unwrap();
+            let cs = tabledata::cols_of(&c, t).unwrap();
+            let (where_, params) = tabledata::table_where(&cs, &g("search"), &g("filters"));
+            let (order, keys) = tabledata::table_order(&cs, &g("sorts"), &g("sort"), &g("sort_dir"));
+            let num = |k: &str, dflt: usize| args[k].as_u64().map_or(dflt, |n| n as usize);
+            let rules = || -> Option<tabledata::RuleBook> {
+                let mc = rusqlite::Connection::open(&m).ok()?;
+                display_rules::read(&mc).ok()
+            };
+            let mut out = json!({"order": order});
+            match tabledata::fetch_custom_sorted(&c, t, &cs, &where_, &params, &keys, num("size", 5), num("start", 0), &rules) {
+                Ok(rows) => out["rows"] = json!(rows),
+                Err(e) => out["error"] = json!(e.msg),
+            }
+            out["keys"] = json!(keys);
+            out
         }
     }
 }

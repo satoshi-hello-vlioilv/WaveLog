@@ -1,4 +1,4 @@
-# 一覧と列（191件）
+# 一覧と列（192件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 列ごとの並べ替えの2段引き・表示ルールの読み出しは Rust にも在る（`tabledata.rs`・`display_rules.rs`・書き手は Python）。試験表で見張る | `test_parity.py` | [§9.657](../../docs/decisions/9.657.md) |
 | 測定実績の列は使い方の順（記録の基本→測定画面で入れた項目〈値あり→値なし〉→作った値→仕掛から写した値）。群の使い方は`actuals.group_use()`の1箇所 | `test_acinput.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 測定実績は横に送っても留める列を持たない。行の箱は列の合計の幅、列幅は`WL.list.estimateColumnWidth`の1箇所 | `test_aclayout.js`・`test_acinput.js` | [§9.631](../../docs/decisions/9.631.md) |
 | 測定実績の作業開始・終了は記録の打刻、無いほうだけ予定の行の実績（`_with_plan_times()`）。値が無くても外さない | `test_actimes.py`・`test_aclayout.js` | [§9.631](../../docs/decisions/9.631.md) |
