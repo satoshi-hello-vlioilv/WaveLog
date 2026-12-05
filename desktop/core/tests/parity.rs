@@ -74,6 +74,10 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("logs" | "logs_routes", _) => logs_call(fun, a)?,
         ("mirror", _) => mirror_call(fun, a)?,
         ("datasource", _) => datasource_call(fun, a)?,
+        ("tables", _) => tables_call(fun, a)?,
+        ("tablesort", _) => tablesort_call(fun, a),
+        ("lot_identity", _) => lot_identity_call(fun, a),
+        ("tabledata", "scenario") => tabledata_scenario(&a[0]),
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
             let local = match arg(0) {
@@ -409,7 +413,7 @@ fn same_answer(got: &Value, want: &Value) -> bool {
 }
 
 /// 場所（パス）の流儀に答えが左右される試験表の領域。
-const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "datasource"];
+const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "datasource", "tables", "tabledata"];
 
 #[test]
 fn every_case_matches_python() {
@@ -740,4 +744,255 @@ fn datasource_call(fun: &str, a: &[Value]) -> Result<Value, String> {
         }
         _ => return Err(format!("Rust に datasource.{fun} がありません")),
     })
+}
+
+// ---- P3 手順B（4b・§9.654）: 表の名前と列の名前 ------------------------------------------------------------------------
+fn tables_call(fun: &str, a: &[Value]) -> Result<Value, String> {
+    use wavelog_core::tables;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    Ok(match fun {
+        "equipment_of_file" => json!(tables::equipment_of_file(arg(0).as_str().unwrap_or(""), arg(1).as_str().unwrap_or(""))),
+        "norm_name" => json!(tables::norm_name(&wavelog_core::pyish::py_str_or_empty(&arg(0)))),
+        "scan_pattern_folder" => {
+            let d = temp_dir("tables-scan");
+            for n in arg(1).as_array().cloned().unwrap_or_default() {
+                let n = n.as_str().unwrap_or("");
+                match n.strip_suffix('/') {
+                    Some(dir) => std::fs::create_dir_all(d.join(dir)).unwrap(),
+                    None => std::fs::write(d.join(n), b"").unwrap(),
+                }
+            }
+            let mut v: Vec<Value> = tables::scan_pattern_folder(&d, arg(0).as_str().unwrap_or(""))
+                .into_iter()
+                .map(|(_, e, p)| json!([e, p.file_name().unwrap().to_string_lossy()]))
+                .collect();
+            v.sort_by_key(|x| x.to_string());
+            json!(v)
+        }
+        "scenario" => tables_scenario(&arg(0)),
+        _ => return Err(format!("Rust に tables.{fun} がありません")),
+    })
+}
+
+/// 試験表の「DB の中身」（`{表名: {cols, rows}}`）から、読む場所（`Cf`）を作る。`cfgerr` があれば失敗を返す。
+fn scenario_cf(spec: &Value, d: &std::path::Path) -> Result<wavelog_core::tables::Cf, wavelog_core::tables::Fail> {
+    use rusqlite::{params_from_iter, types::Value as Sv, Connection};
+    use wavelog_core::tables::{self, Cf, Fail};
+    let path = d.join("x.sqlite3");
+    match spec["file"].as_str().unwrap_or("db") {
+        "db" => {
+            let c = Connection::open(&path).unwrap();
+            for (name, t) in spec["db"].as_object().cloned().unwrap_or_default() {
+                let cols: Vec<String> = t["cols"].as_array().unwrap().iter().map(|c| format!("[{}]", c.as_str().unwrap())).collect();
+                c.execute_batch(&format!("CREATE TABLE [{name}] ({})", cols.join(","))).unwrap();
+                for r in t["rows"].as_array().unwrap() {
+                    let vals: Vec<Sv> = r
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|v| match v {
+                            Value::Null => Sv::Null,
+                            Value::Number(n) if n.is_i64() => Sv::Integer(n.as_i64().unwrap()),
+                            Value::Number(n) => Sv::Real(n.as_f64().unwrap()),
+                            other => Sv::Text(other.as_str().unwrap().to_string()),
+                        })
+                        .collect();
+                    c.execute(&format!("INSERT INTO [{name}] VALUES ({})", vec!["?"; cols.len()].join(",")), params_from_iter(vals))
+                        .unwrap();
+                }
+            }
+        }
+        "text" => std::fs::write(&path, "これはDBではありません".repeat(30)).unwrap(),
+        _ => {}
+    }
+    match spec["cfgerr"].as_array() {
+        Some(e) => {
+            let msg = e[1].as_str().unwrap().to_string();
+            Err(match e[0].as_str().unwrap() {
+                "copying" => Fail { status: 503, copying: true, msg, hint: String::new() },
+                "notfound" => Fail { status: 500, copying: false, msg, hint: tables::HINT_NOT_FOUND.into() },
+                _ => Fail { status: 500, copying: false, msg, hint: String::new() },
+            })
+        }
+        None => Ok(Cf { path: path.clone(), preferred: spec["preferred"].as_str().unwrap_or("").to_string() }),
+    }
+}
+
+fn tables_scenario(spec: &Value) -> Value {
+    use wavelog_core::tables::{self, Cf, Fail, PatternView};
+    let d = temp_dir("tables");
+    let cf: Result<Cf, Fail> = scenario_cf(spec, &d);
+    let q = |k: &str| spec["q"][k].as_str().unwrap_or("").to_string();
+    let (status, body) = if spec["route"] == "tables" {
+        tables::tables_doc(&q("db"), cf)
+    } else {
+        let pat = spec.get("pat").filter(|p| !p.is_null());
+        let view = pat.map(|p| {
+            let mut files: Vec<String> = p["equips"].as_array().unwrap().iter().map(|e| e.as_str().unwrap().to_string()).collect();
+            files.sort();
+            PatternView {
+                files,
+                none_text: format!("フォルダ「/f」に、型「{}」に合うファイルがありません。", p["pattern"].as_str().unwrap()),
+            }
+        });
+        let known: Vec<String> = pat
+            .map(|p| p["known"].as_array().unwrap().iter().map(wavelog_core::textnorm::normalize_equipment_name).collect())
+            .unwrap_or_default();
+        let miss = pat.map(|p| p["miss"].as_str().unwrap().to_string()).unwrap_or_default();
+        let resolve = |eq: &str| -> Result<Cf, Fail> {
+            if pat.is_some() && !known.contains(&wavelog_core::textnorm::normalize_equipment_name(&json!(eq))) {
+                return Err(Fail { status: 500, copying: false, msg: miss.clone(), hint: String::new() });
+            }
+            cf.clone()
+        };
+        tables::columns_doc(&q("table"), &q("equipment"), q("samples") == "1", view.as_ref(), &resolve, &q("db"))
+    };
+    let root = d.to_string_lossy().into_owned();
+    let text = json!([status, body]).to_string().replace(&root.replace('\\', "\\\\"), "<ROOT>");
+    serde_json::from_str(&text).unwrap()
+}
+
+/// 問い合わせの字（`k=v&…`・値は %XX で包む）。
+fn query_text(q: &Value) -> String {
+    let enc = |s: &str| {
+        s.bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect::<String>()
+    };
+    q.as_object()
+        .map(|m| m.iter().map(|(k, v)| format!("{}={}", enc(k), enc(v.as_str().unwrap_or("")))).collect::<Vec<_>>().join("&"))
+        .unwrap_or_default()
+}
+
+fn tabledata_scenario(spec: &Value) -> Value {
+    use wavelog_core::tabledata;
+    let d = temp_dir("tabledata");
+    let cf = scenario_cf(spec, &d);
+    let r = tabledata::slicer_with(&query_text(&spec["q"]), &|_| cf.clone());
+    let body: Value = serde_json::from_slice(&r.body).unwrap();
+    let root = d.to_string_lossy().into_owned();
+    let text = json!([r.status, body]).to_string().replace(&root.replace('\\', "\\\\"), "<ROOT>");
+    serde_json::from_str(&text).unwrap()
+}
+
+fn conf_json(c: &wavelog_core::lot_identity::Conf) -> Value {
+    json!([c.keys, c.pass, c.is_default])
+}
+
+fn lot_identity_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::lot_identity as li;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    match fun {
+        "parse" => conf_json(&li::parse(&arg(0))),
+        "key_of" => json!(li::key_of(arg(0).as_object().unwrap(), &li::parse(&arg(1)))),
+        _ => {
+            use rusqlite::{params_from_iter, types::Value as Sv, Connection};
+            let spec = arg(0);
+            let d = temp_dir("lotid");
+            let p = d.join("m.sqlite3");
+            let flag = |k: &str, dflt: bool| spec.get(k).and_then(Value::as_bool).unwrap_or(dflt);
+            if flag("garbage", false) {
+                std::fs::write(&p, b"not a database at all").unwrap();
+            } else if flag("file", true) {
+                let c = Connection::open(&p).unwrap();
+                if flag("table", true) {
+                    let col = flag("col", true);
+                    c.execute_batch(&format!(
+                        "CREATE TABLE [データソースマスタ] ([役割] TEXT, [有効] INTEGER{})",
+                        if col { ", [ロット識別JSON]" } else { "" }
+                    ))
+                    .unwrap();
+                    for r in spec["rows"].as_array().cloned().unwrap_or_default() {
+                        let vals: Vec<Sv> = r
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|v| match v {
+                                Value::Null => Sv::Null,
+                                Value::Number(n) if n.is_i64() => Sv::Integer(n.as_i64().unwrap()),
+                                Value::Number(n) => Sv::Real(n.as_f64().unwrap()),
+                                other => Sv::Text(other.as_str().unwrap().to_string()),
+                            })
+                            .collect();
+                        c.execute(
+                            &format!("INSERT INTO [データソースマスタ] VALUES (?,?{})", if col { ",?" } else { "" }),
+                            params_from_iter(vals),
+                        )
+                        .unwrap();
+                    }
+                } else {
+                    c.execute_batch("CREATE TABLE [別の表] (x TEXT)").unwrap();
+                }
+            }
+            conf_json(&li::read(&p))
+        }
+    }
+}
+
+fn sv_of(v: &Value) -> rusqlite::types::Value {
+    use rusqlite::types::Value as Sv;
+    match v {
+        Value::Null => Sv::Null,
+        Value::Number(n) if n.is_i64() => Sv::Integer(n.as_i64().unwrap()),
+        Value::Number(n) => Sv::Real(n.as_f64().unwrap()),
+        other => Sv::Text(other.as_str().unwrap().to_string()),
+    }
+}
+
+/// 表示ルールマスタを作る（`rules` が null なら表そのものを作らない）。
+fn make_rule_master(path: &std::path::Path, rules: &Value) {
+    let c = rusqlite::Connection::open(path).unwrap();
+    if let Some(rows) = rules.as_array() {
+        c.execute_batch("CREATE TABLE [表示ルールマスタ] ([ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ルール名] TEXT, [表示順] INTEGER, [条件JSON] TEXT, [表示値] TEXT, [色] TEXT)").unwrap();
+        for r in rows {
+            let vals: Vec<_> = r.as_array().unwrap().iter().map(sv_of).collect();
+            c.execute(
+                "INSERT INTO [表示ルールマスタ] ([ルール名],[表示順],[条件JSON],[表示値],[色]) VALUES (?,?,?,?,?)",
+                rusqlite::params_from_iter(vals),
+            )
+            .unwrap();
+        }
+    }
+}
+
+fn tablesort_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::{display_rules, tabledata};
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    match fun {
+        "normalize_conditions" => json!(display_rules::normalize_conditions(&arg(0), 0)),
+        "display_rules" => {
+            let d = temp_dir("rules");
+            let p = d.join("m.sqlite3");
+            make_rule_master(&p, &arg(0)["rules"]);
+            let c = rusqlite::Connection::open(&p).unwrap();
+            json!(display_rules::read(&c).unwrap())
+        }
+        _ => {
+            let spec = arg(0);
+            let d = temp_dir("tablesort");
+            let (p, m) = (d.join("x.sqlite3"), d.join("m.sqlite3"));
+            let mut sp = spec.clone();
+            sp["file"] = json!("db");
+            let cf = scenario_cf(&sp, &d).unwrap();
+            assert_eq!(cf.path, p);
+            make_rule_master(&m, &spec["rules"]);
+            let args = &spec["args"];
+            let g = |k: &str| args[k].as_str().unwrap_or("").to_string();
+            let c = tabledata::open_fn(&cf).unwrap();
+            let t = spec["table"].as_str().unwrap();
+            let cs = tabledata::cols_of(&c, t).unwrap();
+            let (where_, params) = tabledata::table_where(&cs, &g("search"), &g("filters"));
+            let (order, keys) = tabledata::table_order(&cs, &g("sorts"), &g("sort"), &g("sort_dir"));
+            let num = |k: &str, dflt: usize| args[k].as_u64().map_or(dflt, |n| n as usize);
+            let rules = || -> Option<tabledata::RuleBook> {
+                let mc = rusqlite::Connection::open(&m).ok()?;
+                display_rules::read(&mc).ok()
+            };
+            let mut out = json!({"order": order});
+            match tabledata::fetch_custom_sorted(&c, t, &cs, &where_, &params, &keys, num("size", 5), num("start", 0), &rules) {
+                Ok(rows) => out["rows"] = json!(rows),
+                Err(e) => out["error"] = json!(e.msg),
+            }
+            out["keys"] = json!(keys);
+            out
+        }
+    }
 }

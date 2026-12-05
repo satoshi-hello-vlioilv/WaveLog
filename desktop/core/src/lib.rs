@@ -14,9 +14,11 @@ pub mod atomic_io;
 pub mod bundle;
 pub mod changelog;
 pub mod datasource;
+pub mod display_rules;
 pub mod env;
 pub mod index;
 pub mod logs;
+pub mod lot_identity;
 pub mod master;
 pub mod mirror;
 pub mod mirror_copy;
@@ -24,7 +26,10 @@ pub mod paths;
 pub mod query;
 pub mod routes;
 pub mod shadow;
+pub mod sqlfn;
 pub mod statics;
+pub mod tabledata;
+pub mod tables;
 pub mod terminal;
 
 // P1（§9.634）: Python から移した純粋な関数。答えが Python と同じかは試験表（tests/fixtures/parity）が見る

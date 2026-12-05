@@ -245,11 +245,8 @@ try:
         len(res.get('values') or []) == 2 and res['values'][1] == {},
         str(len(res.get('values') or [])))
 
-    # ---- 9) 列名だけを引く ----
-    st, c = get(f'/api/table-columns?db={QUALITY}')
-    rec('列の名前だけを引ける（行は運ばない）',
-        st == 200 and len(c.get('columns') or []) > 0 and 'rows' not in c,
-        f"{c.get('table')} {len(c.get('columns') or [])}列")
+    # ---- 9) 列名だけを引く ---- は Rust が答える（§9.654）。答えは凍結した試験表（tests/fixtures/parity/tables.json）と
+    #      Rust の入口へ HTTP で聞く網（test_qjoinui.js）が見る。
 
     # ---- 10) 結合の仕方（6通り）----
     # **行がどう増減するかを確かめる。** 相手として、①この一覧の表示中の行に
@@ -388,17 +385,7 @@ try:
     rec('既定に戻せる',
         st == 200 and r.get('enabled') is True and query_join.builtin_quality_enabled() is True)
 
-    # ---- 12) 突合キーを選ぶための見本 ----
-    st, c = get(f'/api/table-columns?db={QUALITY}&samples=1')
-    samples = c.get('samples') or {}
-    rec('列の見本を返す（形が合うかを見て選べる）',
-        st == 200 and len(samples) > 0
-        and any(len(v) > 0 for v in samples.values())
-        and all(len(v) <= 3 for v in samples.values()),
-        json.dumps({k2: v for k2, v in list(samples.items())[:2]}, ensure_ascii=False)[:100])
-    rec('名前のゆれを吸収した名前もサーバーが返す（規則を画面へ写さない）',
-        isinstance(c.get('normalized'), dict) and len(c.get('normalized') or {}) == len(c.get('columns') or []),
-        str(len(c.get('normalized') or {})))
+    # ---- 12) 突合キーを選ぶための見本 ---- も同じ（試験表の見本・名前のゆれ・test_qjoinui.js）。
 
     # ---- 13) 削除 ----
     st, r = post('/api/query-join-master/delete', {'user_id': UID, 'id': jid})
