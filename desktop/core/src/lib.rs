@@ -31,6 +31,7 @@ pub mod sqlfn;
 pub mod statics;
 pub mod tabledata;
 pub mod tables;
+pub mod tableview;
 pub mod terminal;
 
 // P1（§9.634）: Python から移した純粋な関数。答えが Python と同じかは試験表（tests/fixtures/parity）が見る

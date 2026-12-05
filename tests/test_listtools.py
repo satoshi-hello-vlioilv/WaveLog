@@ -10,10 +10,8 @@
 
 固定すること（サーバーの答え。画面は `test_listtools.js`）:
  1. 「どれかと同じ」（`in`）: 並びのどれかに当たる・空の字は空欄（NULL も''も）・読めない並びは何にも当たらない
- 2. 色付けの決まり: 表に無い列を使う決まりは当てない（None）。条件は かつ
- 3. ページの行の当たりは一覧の絞り込みと同じSQL（`_build_filter_where`）で引く（数の読み方も同じ＝`NumOf`）
- 4. 当たる数は絞り込んだ全件で数える（ページの外も）
- 5. 一覧・スライサー・色付けの数は同じ絞り込み（`_table_where`）を読む
+ 5. 一覧・スライサー・色付けの数は同じ絞り込み（`filter_sql.search_filter_where`）を読む
+（2〜4＝色付けの決まり・ページの当たり・全件の数は Rust の `tableview.rs`・試験表 `tableget`＝§9.659）
 
 **材料は自分で作る**（一時フォルダの SQLite）。サーバーは要らない（1段目・純粋な網）。
 ============================================================
@@ -27,7 +25,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
-from backend.routes import tables as tb  # noqa: E402 パスを通してから読む
+from backend import filter_sql  # noqa: E402 パスを通してから読む
 
 R = []
 
@@ -47,7 +45,8 @@ cs = ['ロット', '材質', '板幅']
 
 
 def lots(filters, q=''):
-    where, params, _f = tb._table_where(cs, q, json.dumps(filters))
+    parts, params = filter_sql.search_filter_where(cs, q, json.dumps(filters))
+    where = (' WHERE ' + ' AND '.join(parts)) if parts else ''
     return [r[0] for r in c.execute('SELECT ロット FROM t' + where + ' ORDER BY ロット', params).fetchall()]
 
 
@@ -58,23 +57,8 @@ rec('1: 字で来た並び（JSON）も読む', lots([{'column': '材質', 'op':
 rec('1: 読めない並びは何にも当たらない', lots([{'column': '材質', 'op': 'in', 'value': 'A1100'}]) == [])
 rec('1: 空の並びも何にも当たらない', lots([{'column': '材質', 'op': 'in', 'value': []}]) == [])
 
-# ---- 2 ----
-rules = tb._mark_rules(json.dumps([[{'column': '板幅', 'op': 'gte', 'value': '1200'}],
-                                   [{'column': '無い列', 'op': 'eq', 'value': 'x'}],
-                                   [{'column': '材質', 'op': 'starts', 'value': 'A'}, {'column': '板幅', 'op': 'lt', 'value': '1100'}]]), cs)
-rec('2: 表に無い列を使う決まりは当てない（None）', rules[1] is None and rules[0] and rules[2], [bool(x) for x in rules])
-rec('2: 決まりは8つまで', len(tb._mark_rules(json.dumps([[{'column': '材質', 'op': 'empty', 'value': ''}]] * 12), cs)) == tb.MARK_RULES_MAX)
-
-# ---- 3 ----
-rows = c.execute('SELECT * FROM t ORDER BY ロット').fetchall()
-hits = tb._mark_hits(c, cs, rows, rules)
-rec('3: 板幅 ≧ 1200 は 1,250 と 1300（3桁区切りも数・12A は数でない）', hits[0] == [1, 3], hits)
-rec('3: 当てない決まりは空・かつ（A で始まる かつ 板幅 ＜ 1100）は L1 だけ', hits[1] == [] and hits[2] == [0], hits)
-
-# ---- 4・5 ----
-where, params, _f = tb._table_where(cs, '', json.dumps([{'column': 'ロット', 'op': 'neq', 'value': 'L2'}]))
-cnt = tb._mark_counts(c, 't', where, params, rules)
-rec('4: 当たる数は絞り込んだ全件で数える（L2 を外すと 板幅≧1200 は1件）', cnt == [1, None, 1], cnt)
+# ---- 5 ----
+# （2〜4＝色付けの決まり・ページの当たり・全件の数は Rust の `tableview.rs`。試験表 `tableget`＝§9.659 が見張る）
 rec('5: 検索の字もスライサー・色付けと同じ絞り込みに効く', lots([], q='A11') == ['L2'])
 
 print(f'== {sum(R)}/{len(R)} PASS ==')

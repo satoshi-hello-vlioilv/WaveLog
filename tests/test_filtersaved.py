@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT))
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                                   # noqa: E402
 from backend import db_access                              # noqa: E402
-from backend.routes import tables as tb                    # noqa: E402
+from backend import filter_sql as tb                          # noqa: E402
 
 R = []
 
@@ -108,8 +108,8 @@ try:
     rec('6: 条件を直したらメンバーは空（展開ではなく書いた条件を返す）', st == 200 and got.get('members') == [] and got.get('filters') == F2, got)
     # ---- 7 ----
     many = [{'column': 'a', 'op': 'eq', 'value': str(i)} for i in range(tb.FILTERS_MAX + 3)]
-    kept = tb._safe_filters(json.dumps(many), ['a'])
-    ign = tb._ignored_filter_columns(json.dumps(many), ['a'])
+    kept = tb.safe_filters(json.dumps(many), ['a'])
+    ign = tb.ignored_filter_columns(json.dumps(many), ['a'])
     rec('7: 上限まで当て、越えたぶんは効いていない条件として名乗る',
         len(kept) == tb.FILTERS_MAX and any('越えた3件' in x for x in ign), (len(kept), ign))
     # ---- 8 ----
@@ -123,7 +123,7 @@ try:
             c.commit()
             def hits(filters):
                 # 本番と同じ道（画面から来た条件は`_safe_filters()`が整えてから WHERE になる）
-                w, prm = tb._build_filter_where(tb._safe_filters(json.dumps(filters), ['k']))
+                w, prm = tb.build_filter_where(tb.safe_filters(json.dumps(filters), ['k']))
                 sql = 'SELECT k FROM t' + (' WHERE ' + ' AND '.join(w) if w else '')
                 return sorted(['∅' if r[0] is None else r[0] for r in c.execute(sql, prm).fetchall()])
             got = {
@@ -136,7 +136,7 @@ try:
         rec('8: 除く（not_in）は選んだ値だけを除き、空欄の行は残す', got['not_in_A_B'] == ['', 'C', '∅'], got['not_in_A_B'])
         rec('8: 空欄を除くと空欄（NULL と空の字）の行が消える', got['not_in_blank'] == ['A', 'B', 'C'], got['not_in_blank'])
         rec('8: 値の無い「除く」は絞らない・値の無い「選ぶ」は1行も出さない', len(got['not_in_none']) == 5 and got['in_none'] == [] and got['in_A'] == ['A'], got)
-        rec('8: not_in は効く条件として受け付ける（捨てない）', len(tb._safe_filters(json.dumps([{'column': 'k', 'op': 'not_in', 'value': ['A']}]), ['k'])) == 1)
+        rec('8: not_in は効く条件として受け付ける（捨てない）', len(tb.safe_filters(json.dumps([{'column': 'k', 'op': 'not_in', 'value': ['A']}]), ['k'])) == 1)
     finally:
         os.remove(tmp)
 finally:

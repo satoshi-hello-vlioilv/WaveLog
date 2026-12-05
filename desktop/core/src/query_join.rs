@@ -19,7 +19,7 @@ use crate::{datasource, sqlfn};
 use rusqlite::{params_from_iter, Connection};
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use unicode_normalization::UnicodeNormalization;
 
 const IN_CHUNK: usize = 100;
@@ -92,6 +92,8 @@ pub trait Sources {
     fn master_path(&self) -> PathBuf;
     /// パス設定マスタの1項目。
     fn path_config(&self, key: &str) -> Option<String>;
+    /// 一覧がどこを読んだか（`mirror`＝手元の写し・`share`＝共有・`local`＝この端末の物）。応答の `timing.source`。
+    fn source_kind(&self, key: &str) -> &'static str;
 }
 
 /// 本番の `Sources`（起動時の `DBS` と `tables::cfg`）。
@@ -120,8 +122,22 @@ impl Sources for Live {
     fn master_path(&self) -> PathBuf {
         datasource::dbs().map(|d| d.master_path.clone()).unwrap_or_default()
     }
+    /// 結合のスイッチ（既定の結合の解除）は**押した直後から効く**（再起動を待たせない・§9.193）ので、
+    /// 起動時の控え（`dbs().cfg`）ではなく**マスタの今の値**を都度読む（Python の `path_config_value()` と同じ）。
     fn path_config(&self, key: &str) -> Option<String> {
-        crate::master::path_config_value(&datasource::dbs()?.cfg, key)
+        let d = datasource::dbs()?;
+        crate::master::path_config_value(&crate::master::path_config_at(&d.master_path), key)
+    }
+    fn source_kind(&self, key: &str) -> &'static str {
+        let (Some(e), Ok(cf)) = (datasource::dbs().and_then(|d| d.entry(key)), self.cfg(key)) else { return "local" };
+        let text = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("");
+        if text("role") != "readonly" {
+            "local"
+        } else if cf.path.as_path() != Path::new(text("path")) {
+            "mirror"
+        } else {
+            "share"
+        }
     }
 }
 
@@ -874,4 +890,17 @@ pub fn summarize(infos: &[Value]) -> Value {
         "failedNames": failed.iter().map(|i| i["name"].clone()).collect::<Vec<_>>(),
         "failedReasons": failed.iter().map(|i| json!(py_str_or_empty(&i["reason"]))).collect::<Vec<_>>(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unique_columns;
+
+    /// 列名の重複は1つへ畳み、並びは最初の出現順（画面は列を名前で引くので、同じ名前を2つ返さない・§9.113）。
+    #[test]
+    fn unique_columns_drops_duplicates_keeping_order() {
+        let v = |xs: &[&str]| xs.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert_eq!(unique_columns(&v(&["a", "b", "a", "c", "b"])), v(&["a", "b", "c"]));
+        assert_eq!(unique_columns(&v(&[])), v(&[]));
+    }
 }

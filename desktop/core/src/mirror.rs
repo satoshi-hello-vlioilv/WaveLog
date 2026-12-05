@@ -214,6 +214,12 @@ fn cache_and_state() -> Result<(PathBuf, Map<String, Value>), Reply> {
     }
 }
 
+/// 本番の `source_info`（写しの控えから。控えが無ければ None）。
+pub fn live_source_info(key: &str, path: &Path) -> Option<Value> {
+    let (cache, state) = cache_and_state().ok()?;
+    Some(source_info(&cache, key, Some(&path.to_string_lossy()), &state))
+}
+
 pub fn api_get(_ask: &Ask) -> Reply {
     match cache_and_state() {
         Ok((cache, state)) => {

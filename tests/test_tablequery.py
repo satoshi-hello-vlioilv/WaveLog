@@ -28,7 +28,6 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app          # noqa: E402
 from backend import db_access    # noqa: E402
 # 一覧の行に添える鍵（§9.612・`__lotKey`）は列ではない（画面がロットを比べるための鍵）。名前は製品の1箇所から引く。
 from backend.lot_identity import ROW_KEY  # noqa: E402
@@ -38,14 +37,26 @@ def rec(name, ok, detail=''):
     R.append((name, ok, detail))
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
-client = flask_app.app.test_client()
 DB = db_access.WORK_DB_KEY or 'SIKALOTNOW'
+
+
+def _http_get(path):
+    """読む側（GET /api/table）は Rust が答える（§9.659）ので、Flask の test_client ではなく
+    実サーバーの入口（5029）へ聞く。"""
+    import urllib.request, urllib.error, urllib.parse
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:5029' + urllib.parse.quote(path, safe='/?&=:,%[]{}"'), timeout=60) as r:
+            return r.status, json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read() or b'{}')
+        except ValueError:
+            return e.code, {}
 
 
 def get(**params):
     q = '&'.join(f'{k}={v}' for k, v in params.items())
-    r = client.get(f'/api/table?db={DB}&{q}')
-    return r.status_code, (r.get_json() or {})
+    return _http_get(f'/api/table?db={DB}&{q}')
 
 
 def main():
@@ -159,40 +170,14 @@ def main():
         rec(f'行のキーが列に無い、が起きない（{label}）', not extra, str(extra[:4]))
 
     # 重複した列名を渡したら1つに畳むこと（この関数が実際の防波堤）。
-    from backend.routes.tables import _unique_columns
-    rec('_unique_columns は重複を落として順序を保つ',
+    from backend.query_join import unique_columns as _unique_columns
+    rec('unique_columns は重複を落として順序を保つ',
         _unique_columns(['a', 'b', 'a', 'c', 'b']) == ['a', 'b', 'c'],
         str(_unique_columns(['a', 'b', 'a', 'c', 'b'])))
 
-    # **本物の重複を注ぎ込んで確かめる。** 検証用DBの列名は重なっていない
-    # ので、上の「重複しない」は直す前でも通ってしまう(通るだけの網は
-    # 何も確かめていない)。列名の出どころ(cols()のキャッシュ)へ同じ名前を
-    # 2つ入れ、それでもAPIが一意で返すことを見る。実データでは、品質側が
-    # ビューで同名の列を持っていた場合などにこの形になる。
-    # 列名の写しを持っているのは **sqlite_io**（§9.329でdb_accessから出した）。
-    from backend import sqlite_io as _dba
-    key = None
-    with _dba._cols_cache_lock:
-        for k in list(_dba._cols_cache):
-            if k[1] == '仕掛':
-                key = k
-                break
-    if key:
-        with _dba._cols_cache_lock:
-            ts, orig = _dba._cols_cache[key]
-            _dba._cols_cache[key] = (ts, list(orig) + [orig[0]])   # 先頭の列名をもう1つ
-        try:
-            st, d = get(table='仕掛', page=1, page_size=3, include_hidden=1)
-            cs = (d or {}).get('columns') or []
-            rec('同じ列名が2つ来ても一覧は1つに畳む（注入して確認）',
-                st == 200 and cs.count(orig[0]) == 1,
-                f'{orig[0]} × {cs.count(orig[0])}')
-        finally:
-            with _dba._cols_cache_lock:
-                _dba._cols_cache[key] = (ts, list(orig))
-    else:
-        rec('同じ列名が2つ来ても一覧は1つに畳む（注入して確認）', False,
-            'cols()のキャッシュに仕掛が見つからず、注入できなかった')
+    # （同じ列名が2つ来ても一覧は1つに畳む防波堤は Rust の `query_join::unique_columns`。
+    #  列名の写しは Rust 側の物なので、ここ（Python のキャッシュ）へは注入できない。
+    #  単体の試験は `cargo test unique_columns_drops_duplicates_keeping_order`。）
 
     ng = [x for x in R if not x[1]]
     print(f'\n== {len(R) - len(ng)}/{len(R)} PASS ==')
