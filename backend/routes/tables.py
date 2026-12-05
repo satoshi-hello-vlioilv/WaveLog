@@ -254,7 +254,6 @@ def api_query_join_resolve():
   app_logger().warning('/api/query-join/resolve db=%s で失敗しました: %s',k,e)
   return jsonify(error=str(e)),500
 
-SLICER_MAX=200       # スライサーが返す値の数の上限（越えたら`truncated`）
 MARK_RULES_MAX=8     # 色付けの決まりの数の上限（§9.591）
 MARK_CONDS_MAX=6     # 1つの決まりの条件の数の上限
 # 条件の読み方と WHERE の組み立ては`filter_sql`の1箇所（§9.628。一覧・スライサー・色付け・ダッシュボードの集計が同じ答えを読む）。
@@ -492,41 +491,6 @@ def api_table():
   return resp
  except Exception as e:
   # まだ写せていない（共有は直接読まない・§9.582）なら 503 と`kind`。画面は写し終えたら読み直す。
-  extra,status=db_mirror.error_status(e)
-  return jsonify(error=str(e),**extra),status
-
-
-@bp.get('/api/table/slicer')
-def api_table_slicer():
- """スライサーの1列ぶん（§9.591・LotScope と同じ作り）: その列の値ごとの件数。
- `count`＝**ほかの絞り込み**（検索・条件・ほかのスライサー）に当たる件数、`all`＝絞り込む前の件数。
- 自分の列の選択は呼ぶ側が`filters`から外して渡す（選んでいない値も数が見えるように）。空欄は''。"""
- try:
-  k=request.args['db'];t=request.args['table'];col=str(request.args.get('column') or '').strip()
-  q=request.args.get('search','').strip();cf=cfg(k)
-  # 値の一覧の中を探す字（§9.614・見出しの値の一覧）。値が多くて上限で切れる列でも、探せば出る。
-  vq=str(request.args.get('q') or '').strip()
-  with connect(cf['path'],cf['role']=='readonly') as c:
-   cs=cols(c,t,source=cf['path'])
-   if col not in cs:return jsonify(error=f'この表に「{col}」という列はありません。',values=[]),400
-   where,params,_f=_table_where(cs,q,request.args.get('filters','').strip())
-   cond=where[len(' WHERE '):] if where else '1=1'
-   x=qi(col)
-   cur=c.cursor()
-   vwhere=f' WHERE CStr({x}) LIKE ?' if vq else ''
-   cur.execute(f'SELECT CStr({x}) v,SUM(CASE WHEN {cond} THEN 1 ELSE 0 END) n,COUNT(*) a FROM {qi(t)}{vwhere} '
-               f'GROUP BY 1 ORDER BY v IS NULL, NumOf(v) IS NULL, NumOf(v), v LIMIT {SLICER_MAX*2+2}',params+([f'%{vq}%'] if vq else []))
-   got={}
-   order=[]
-   for v,n,a in cur.fetchall():
-    key='' if v is None or str(v).strip()=='' else str(v)
-    if key not in got:got[key]=[0,0];order.append(key)
-    got[key][0]+=int(n or 0);got[key][1]+=int(a or 0)
-   # 空欄は最後（数として読めない値の後ろ）。
-   order=[x for x in order if x!='']+([''] if '' in got else [])
-   values=[{'value':v,'count':got[v][0],'all':got[v][1]} for v in order[:SLICER_MAX]]
-  return jsonify(column=col,values=values,truncated=len(order)>SLICER_MAX)
- except Exception as e:
   extra,status=db_mirror.error_status(e)
   return jsonify(error=str(e),**extra),status
 

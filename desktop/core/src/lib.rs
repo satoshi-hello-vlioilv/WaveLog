@@ -24,7 +24,9 @@ pub mod paths;
 pub mod query;
 pub mod routes;
 pub mod shadow;
+pub mod sqlfn;
 pub mod statics;
+pub mod tabledata;
 pub mod tables;
 pub mod terminal;
 

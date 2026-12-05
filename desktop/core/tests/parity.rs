@@ -75,6 +75,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("mirror", _) => mirror_call(fun, a)?,
         ("datasource", _) => datasource_call(fun, a)?,
         ("tables", _) => tables_call(fun, a)?,
+        ("tabledata", "scenario") => tabledata_scenario(&a[0]),
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
             let local = match arg(0) {
@@ -410,7 +411,7 @@ fn same_answer(got: &Value, want: &Value) -> bool {
 }
 
 /// 場所（パス）の流儀に答えが左右される試験表の領域。
-const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "datasource", "tables"];
+const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "datasource", "tables", "tabledata"];
 
 #[test]
 fn every_case_matches_python() {
@@ -771,10 +772,10 @@ fn tables_call(fun: &str, a: &[Value]) -> Result<Value, String> {
     })
 }
 
-fn tables_scenario(spec: &Value) -> Value {
+/// 試験表の「DB の中身」（`{表名: {cols, rows}}`）から、読む場所（`Cf`）を作る。`cfgerr` があれば失敗を返す。
+fn scenario_cf(spec: &Value, d: &std::path::Path) -> Result<wavelog_core::tables::Cf, wavelog_core::tables::Fail> {
     use rusqlite::{params_from_iter, types::Value as Sv, Connection};
-    use wavelog_core::tables::{self, Cf, Fail, PatternView};
-    let d = temp_dir("tables");
+    use wavelog_core::tables::{self, Cf, Fail};
     let path = d.join("x.sqlite3");
     match spec["file"].as_str().unwrap_or("db") {
         "db" => {
@@ -802,7 +803,7 @@ fn tables_scenario(spec: &Value) -> Value {
         "text" => std::fs::write(&path, "これはDBではありません".repeat(30)).unwrap(),
         _ => {}
     }
-    let cf: Result<Cf, Fail> = match spec["cfgerr"].as_array() {
+    match spec["cfgerr"].as_array() {
         Some(e) => {
             let msg = e[1].as_str().unwrap().to_string();
             Err(match e[0].as_str().unwrap() {
@@ -812,7 +813,13 @@ fn tables_scenario(spec: &Value) -> Value {
             })
         }
         None => Ok(Cf { path: path.clone(), preferred: spec["preferred"].as_str().unwrap_or("").to_string() }),
-    };
+    }
+}
+
+fn tables_scenario(spec: &Value) -> Value {
+    use wavelog_core::tables::{self, Cf, Fail, PatternView};
+    let d = temp_dir("tables");
+    let cf: Result<Cf, Fail> = scenario_cf(spec, &d);
     let q = |k: &str| spec["q"][k].as_str().unwrap_or("").to_string();
     let (status, body) = if spec["route"] == "tables" {
         tables::tables_doc(&q("db"), cf)
@@ -840,5 +847,26 @@ fn tables_scenario(spec: &Value) -> Value {
     };
     let root = d.to_string_lossy().into_owned();
     let text = json!([status, body]).to_string().replace(&root.replace('\\', "\\\\"), "<ROOT>");
+    serde_json::from_str(&text).unwrap()
+}
+
+/// 問い合わせの字（`k=v&…`・値は %XX で包む）。
+fn query_text(q: &Value) -> String {
+    let enc = |s: &str| {
+        s.bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect::<String>()
+    };
+    q.as_object()
+        .map(|m| m.iter().map(|(k, v)| format!("{}={}", enc(k), enc(v.as_str().unwrap_or("")))).collect::<Vec<_>>().join("&"))
+        .unwrap_or_default()
+}
+
+fn tabledata_scenario(spec: &Value) -> Value {
+    use wavelog_core::tabledata;
+    let d = temp_dir("tabledata");
+    let cf = scenario_cf(spec, &d);
+    let r = tabledata::slicer_with(&query_text(&spec["q"]), &|_| cf.clone());
+    let body: Value = serde_json::from_slice(&r.body).unwrap();
+    let root = d.to_string_lossy().into_owned();
+    let text = json!([r.status, body]).to_string().replace(&root.replace('\\', "\\\\"), "<ROOT>");
     serde_json::from_str(&text).unwrap()
 }
