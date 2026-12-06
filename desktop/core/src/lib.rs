@@ -83,6 +83,20 @@ pub trait Backend: Send + Sync {
     fn ask(&self, ask: &Ask) -> Reply;
 }
 
+/// 中身（Python）から Rust を呼ぶ口（§9.661）。**Rust が答えるルートだけ**に答える——表に無い道を Python へ回すと、
+/// 呼んだ側へ戻って詰まる（呼び返し）。窓は標準入出力の枠で、網と開発は HTTP の入口で、同じ口へ届く。
+pub fn call(ask: &Ask) -> Reply {
+    match routes::find(routes::ROUTES, ask.method, ask.path) {
+        Some(r) if r.mode == routes::Mode::Serve => routes::run(r, ask),
+        _ => error_reply(404, "not_in_core", &format!("Rust が答えるルートではありません: {} {}", ask.method, ask.path)),
+    }
+}
+
+/// 呼べるかの確かめ（`GET /__core/ping`）。Python の `core_call` と枠の網が最初に呼ぶ。
+pub fn ping(_ask: &Ask) -> Reply {
+    Reply::json(200, &json!({"ok": true, "by": "rust"}))
+}
+
 /// 誤りの答え（画面の `api()` が読む形 `{"error", "kind"}`）。
 pub fn error_reply(status: u16, kind: &str, message: &str) -> Reply {
     Reply::json(status, &json!({"error": message, "kind": kind}))
@@ -213,6 +227,15 @@ mod tests {
         let (r, by) = c.answer(&ask("GET", STATUS_PATH), &py);
         let v: Value = serde_json::from_slice(&r.body).unwrap();
         assert_eq!((by, v["serve"].as_u64(), v["routes"].as_array().map(Vec::len)), (By::Rust, Some(2), Some(3)));
+    }
+
+    #[test]
+    fn call_answers_only_what_rust_serves() {
+        let ok = call(&ask("GET", "/__core/ping"));
+        assert_eq!((ok.status, ok.header("Cache-Control").is_some()), (200, true));
+        let no = call(&ask("GET", "/api/not-here"));
+        assert_eq!(no.status, 404, "表に無い道は Python へ回さない（呼び返しで詰まる）");
+        assert!(String::from_utf8_lossy(&no.body).contains("not_in_core"));
     }
 
     #[test]

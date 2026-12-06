@@ -15,6 +15,9 @@
   問い合わせ {"id", "method", "path", "query", "headers": {名前: 値}, "len"}
   答え       {"id", "status", "headers": [[名前, 値], ...], "len"}
   知らせ     {"id": 0, "event": "progress" | "ready" | "fatal", ...}（id 0 は問い合わせに使わない）
+  逆向きの呼び出し（§9.661・版2から）: Python → Rust は {"cid", "method", "path", "query", "headers", "len"}、
+             Rust → Python の答えは {"cid", "status", "headers", "len"}。窓にはポートが無いので、Python が Rust を呼ぶ道はこれだけ
+             （呼ぶ側は`backend/core_call.py`の1箇所・番号は Python が振る）
 
 アプリ本体（Flask）はそのまま WSGI として呼ぶ。画面・ルート・網はブラウザ版と同じものを使う。
 """
@@ -37,7 +40,7 @@ WORKERS = 16
 # 枠の約束の版。**窓（Rust）と食い違ったら、窓が「開き直してください」と言う**——exe は端末の手元へ
 # 写して使い、Python は共有のフォルダから読むので、更新が届くと版がずれることがある（§9.544）。
 # 枠の形（ヘッダーの鍵・知らせの種類）を変えたら1つ上げる。
-PROTOCOL = 1
+PROTOCOL = 2
 # 「窓を閉じた」ときの終了理由（launcher.log に残る。網もこの字で確かめる）
 EXIT_REASON = '窓を閉じた（標準入力が閉じた・デスクトップ版）'
 
@@ -72,6 +75,45 @@ class Writer:
             self.stream.flush()
 
 
+class CoreCalls:
+    """Python → Rust の呼び出し（枠の逆向き・§9.661）。答えは入力の読み手（`serve`）が番号（cid）で持ち主へ返す。"""
+
+    def __init__(self, writer):
+        self.writer = writer
+        self.lock = threading.Lock()
+        self.next = 0
+        self.pending = {}
+
+    def call(self, method, path, query='', body=b'', headers=None, timeout=30.0):
+        from backend.core_call import CoreUnavailable
+        with self.lock:
+            self.next += 1
+            cid = self.next
+            slot = {'event': threading.Event(), 'reply': None}
+            self.pending[cid] = slot
+        try:
+            self.writer.send({'cid': cid, 'method': method, 'path': path, 'query': query or '', 'headers': dict(headers or {})}, body or b'')
+            if not slot['event'].wait(timeout):
+                raise CoreUnavailable(f'Rust の答えが {timeout:g} 秒たっても来ません（{method} {path}）')
+        except OSError as e:
+            raise CoreUnavailable(f'Rust へ送れません（{method} {path}）: {e}') from e
+        finally:
+            with self.lock:
+                self.pending.pop(cid, None)
+        return slot['reply']
+
+    def deliver(self, head, body):
+        """Rust の答え（cid つきの枠）を呼んだ糸へ渡す。待っていない番号（時間切れの後など）は捨てる。"""
+        with self.lock:
+            slot = self.pending.get(head.get('cid'))
+        if slot is None:
+            return False
+        headers = {k: v for k, v in (head.get('headers') or [])}
+        slot['reply'] = (int(head.get('status') or 500), headers, body)
+        slot['event'].set()
+        return True
+
+
 # ---------------- 1つの問い合わせをアプリへ渡す ----------------
 def handle(app, head, body):
     """問い合わせのヘッダー・本文 → (答えのヘッダー, 本文)。アプリの中で何が起きても答えは返す。"""
@@ -97,7 +139,7 @@ def handle(app, head, body):
         return {'id': rid, 'status': 500, 'headers': [['Content-Type', 'application/json']]}, msg
 
 
-def serve(app, rin, writer, workers=WORKERS):
+def serve(app, rin, writer, workers=WORKERS, calls=None):
     """入力が閉じるまで問い合わせを読み、糸の組で答える（長い問い合わせが短いものを待たせない）。"""
     def one(head, body):
         h, b = handle(app, head, body)
@@ -113,6 +155,10 @@ def serve(app, rin, writer, workers=WORKERS):
                 continue
             if frame is None:
                 break
+            if 'cid' in frame[0]:      # Rust が答えた逆向きの呼び出し（問い合わせではない）
+                if calls is not None:
+                    calls.deliver(*frame)
+                continue
             pool.submit(one, *frame)
     finally:
         # 入力が閉じた＝窓が終わった。答える先が無いので、待っている問い合わせは捨てる
@@ -179,6 +225,9 @@ def main():
             return 1
         from backend.app_module import flask_app as _app   # 素の`from app import`を書かない（§9.404）
         flask_app = _app()
+        from backend import core_call
+        calls = CoreCalls(writer)
+        core_call.set_transport(calls.call)    # 窓にはポートが無い。Rust を呼ぶ道は枠（§9.661）
         from backend.launcher import services
         services.start(log)
         from backend.changelog_data import APP_VERSION
@@ -191,7 +240,7 @@ def main():
     writer.send({'id': 0, 'event': 'ready', 'version': APP_VERSION, 'protocol': PROTOCOL, 'pid': os.getpid(),
                  'python': sys.executable, 'elapsed': elapsed})
     try:
-        serve(flask_app, rin, writer)
+        serve(flask_app, rin, writer, calls=calls)
     finally:
         # **終わり方は1本**（§9.301 ②）: 書込役・編集セッション・在席の片付けを通してから終わる。
         # 裏の糸（写し・見張り）は待たない。親（窓）はもう居ない。

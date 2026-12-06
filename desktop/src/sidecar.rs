@@ -4,6 +4,8 @@
 //! - 窓が終わればこの値が捨てられ、標準入力が閉じる → Python は入力の終わりを見て自分で終わる
 //!   （親が強制終了されてもパイプは OS が閉じるので、子は残らない）
 //! - 子が途中で止まったら、待っている問い合わせへ失敗を返し、Supervisor が次の問い合わせで起こし直す
+//! - 逆向きの呼び出し（§9.661）: Python が `cid` つきの枠で送ってきた問い合わせへ、読み手の糸が別の糸で `wavelog_core::call`（Rust が答えるルートだけ）
+//!   を呼んで答える。窓にはポートが無いので、Python が Rust を呼べるのはこの道だけ
 //! - 枠の約束の版（`protocol`）が窓と違えば起こさない（exe は手元へ写し、Python は共有から読むので、更新で版がずれうる）
 
 use crate::frame::{read_frame, write_frame};
@@ -22,7 +24,7 @@ use std::time::{Duration, Instant};
 pub use wavelog_core::{Ask, Reply};
 
 /// 枠の約束の版。program/sidecar.py の PROTOCOL と同じ数（枠の形を変えたら両方を1つ上げる）。
-pub const PROTOCOL: u64 = 1;
+pub const PROTOCOL: u64 = 2;
 /// 片付け（書込役・編集セッション・在席）に Python が使う持ち時間は3秒（watchdog.TEARDOWN_BUDGET_SEC）。
 /// 入力を閉じてからこれだけ待ち、終わらなければ止める（片付けの途中で止めない）。
 const STOP_WAIT: Duration = Duration::from_millis(5000);
@@ -34,7 +36,7 @@ pub type Progress = Arc<dyn Fn(&Value) + Send + Sync>;
 
 pub struct Sidecar {
     /// 書き口。終わるときに先に閉じる（閉じれば Python は入力の終わりを見て自分で終わる）
-    stdin: Mutex<Option<BufWriter<ChildStdin>>>,
+    stdin: Arc<Mutex<Option<BufWriter<ChildStdin>>>>,
     pending: Arc<Mutex<HashMap<u64, Sender<Reply>>>>,
     next: AtomicU64,
     alive: Arc<AtomicBool>,
@@ -124,16 +126,10 @@ impl Sidecar {
         let pending: Arc<Mutex<HashMap<u64, Sender<Reply>>>> = Arc::default();
         let alive = Arc::new(AtomicBool::new(true));
         let (p2, a2) = (pending.clone(), alive.clone());
-        std::thread::Builder::new().name("sidecar-reader".into()).spawn(move || read_loop(out, p2, a2)).map_err(|e| e.to_string())?;
-        Ok(Sidecar {
-            stdin: Mutex::new(Some(BufWriter::new(stdin))),
-            pending,
-            next: AtomicU64::new(1),
-            alive,
-            child: Mutex::new(child),
-            stopped: AtomicBool::new(false),
-            ready,
-        })
+        let stdin: Arc<Mutex<Option<BufWriter<ChildStdin>>>> = Arc::new(Mutex::new(Some(BufWriter::new(stdin))));
+        let w2 = stdin.clone();
+        std::thread::Builder::new().name("sidecar-reader".into()).spawn(move || read_loop(out, p2, a2, w2)).map_err(|e| e.to_string())?;
+        Ok(Sidecar { stdin, pending, next: AtomicU64::new(1), alive, child: Mutex::new(child), stopped: AtomicBool::new(false), ready })
     }
 
     pub fn is_alive(&self) -> bool {
@@ -237,8 +233,43 @@ pub enum RequestError {
     Timeout,
 }
 
-fn read_loop(mut out: BufReader<std::process::ChildStdout>, pending: Arc<Mutex<HashMap<u64, Sender<Reply>>>>, alive: Arc<AtomicBool>) {
+/// Python からの呼び出し（`cid` つきの枠）に答えて書き返す。読み手の糸を塞がないよう、答えるのは別の糸。
+fn answer_call(f: crate::frame::Frame, writer: Arc<Mutex<Option<BufWriter<ChildStdin>>>>) {
+    let spawned = std::thread::Builder::new().name("sidecar-call".into()).spawn(move || {
+        let h = &f.head;
+        let headers: Vec<(String, String)> = h["headers"]
+            .as_object()
+            .map(|m| m.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect())
+            .unwrap_or_default();
+        let ask = Ask {
+            method: h["method"].as_str().unwrap_or("GET"),
+            path: h["path"].as_str().unwrap_or("/"),
+            query: h["query"].as_str().unwrap_or(""),
+            headers,
+            body: &f.body,
+        };
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| wavelog_core::call(&ask)))
+            .unwrap_or_else(|_| wavelog_core::error_reply(500, "rust_panic", "Rust の側が呼び出しの途中で止まりました"));
+        let head =
+            json!({"cid": h["cid"], "status": r.status, "headers": r.headers.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>()});
+        if let Some(w) = writer.lock().unwrap().as_mut() {
+            let _ = write_frame(w, &head, &r.body); // 書けない＝窓が終わる途中。Python は入力の終わりを見て自分で終わる
+        }
+    });
+    let _ = spawned; // 糸を作れない（資源不足）ときは答えない: Python 側の時間切れが理由を言う
+}
+
+fn read_loop(
+    mut out: BufReader<std::process::ChildStdout>,
+    pending: Arc<Mutex<HashMap<u64, Sender<Reply>>>>,
+    alive: Arc<AtomicBool>,
+    writer: Arc<Mutex<Option<BufWriter<ChildStdin>>>>,
+) {
     while let Ok(Some(f)) = read_frame(&mut out) {
+        if f.head.get("cid").is_some() {
+            answer_call(f, writer.clone());
+            continue;
+        }
         let id = f.head["id"].as_u64().unwrap_or(0);
         if id == 0 {
             continue; // 知らせ（今は ready だけ。答えではない）
@@ -314,7 +345,7 @@ mod tests {
 
     /// 本物の program/sidecar.py の代わり: 「準備できた」を言い、入力が閉じるまで待って終わるだけの Python。
     const FAKE_SIDECAR: &str = "import json, os, sys\n\
-        sys.stdout.buffer.write((json.dumps({'id': 0, 'event': 'ready', 'protocol': 1, 'pid': os.getpid(), 'len': 0}) + '\\n').encode())\n\
+        sys.stdout.buffer.write((json.dumps({'id': 0, 'event': 'ready', 'protocol': 2, 'pid': os.getpid(), 'len': 0}) + '\\n').encode())\n\
         sys.stdout.buffer.flush()\n\
         sys.stdin.buffer.read()\n";
 
@@ -323,6 +354,41 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(d.join("sidecar.py"), FAKE_SIDECAR).unwrap();
         d
+    }
+
+    /// Python が `cid` つきの枠で Rust を呼び、答えを自分の標準エラーへ書くだけの偽の中身。
+    const CALLING_SIDECAR: &str = "import json, os, sys\n\
+        w = sys.stdout.buffer\n\
+        w.write((json.dumps({'id': 0, 'event': 'ready', 'protocol': 2, 'pid': os.getpid(), 'len': 0}) + '\\n').encode()); w.flush()\n\
+        for n, path in ((7, '/__core/ping'), (8, '/api/none')):\n\
+        \tw.write((json.dumps({'cid': n, 'method': 'GET', 'path': path, 'query': '', 'headers': {}, 'len': 0}) + '\\n').encode()); w.flush()\n\
+        got = {}\n\
+        r = sys.stdin.buffer\n\
+        while len(got) < 2:\n\
+        \th = json.loads(r.readline()); b = r.read(h['len']); got[h['cid']] = [h['status'], b.decode()]\n\
+        open(os.environ['CALL_OUT'], 'w').write(json.dumps(got))\n\
+        r.read()\n";
+
+    #[test]
+    fn python_can_call_rust_over_the_frame() {
+        let dir = std::env::temp_dir().join(format!("wl-sidecar-call-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("sidecar.py"), CALLING_SIDECAR).unwrap();
+        let out = dir.join("out.json");
+        std::env::set_var("CALL_OUT", &out);
+        let sup = Supervisor::new(py(), dir.clone(), dir.join("logs"), Arc::new(|_: &Value| {}));
+        let held = sup.get().expect("偽の中身を起こせる");
+        let t0 = Instant::now();
+        while !out.exists() && t0.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let got: Value = serde_json::from_str(&std::fs::read_to_string(&out).expect("Python が答えを受け取った")).unwrap();
+        assert_eq!(got["7"][0], 200, "{got}");
+        assert!(got["7"][1].as_str().unwrap().contains("\"by\":\"rust\""), "{got}");
+        assert_eq!(got["8"][0], 404, "Rust が答えない道は Python へ回さず断る: {got}");
+        drop(held);
+        sup.stop();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn py() -> Python {

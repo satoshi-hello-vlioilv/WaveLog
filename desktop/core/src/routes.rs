@@ -34,6 +34,8 @@ pub struct Route {
 
 /// 本番の表。移したら1行足し、Python の側の同じルートを消す（§9.633）。
 pub static ROUTES: &[Route] = &[
+    // 中身（Python）から Rust を呼べるかの確かめ（§9.661）
+    Route { method: "GET", path: "/__core/ping", mode: Mode::Serve, handler: crate::ping },
     // P1d（§9.644）: 連結した CSS。並びは templates/bundle.list の1箇所
     Route { method: "GET", path: "/css/boot.css", mode: Mode::Serve, handler: crate::bundle::boot_css },
     Route { method: "GET", path: "/css/app.css", mode: Mode::Serve, handler: crate::bundle::app_css },
