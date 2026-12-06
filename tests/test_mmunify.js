@@ -20,6 +20,8 @@ const post = (p, body) => fetch(B + p, { method: 'POST', headers: { 'Content-Typ
 
 H.run('test_mmunify: マスタの部品は画面をまたいで1つの型（§9.604）', async ({ page, rec, setMode, idle }) => {
  await post('/api/access-mode', { mode: 'edit' });
+ /* 刃組の盤（ゴムリング・刃）は登録済みの行が前提。検証用マスタには無いので自分で入れる（足し算にならない・増えた行は土台が消す）。 */
+ await post('/api/bladeset/seed', { equipment: 'テスト設備A' });
  await page.goto(B + '/', { waitUntil: 'domcontentloaded' }); await W.booted(page);
  await setMode('edit');
  await page.click('[data-db-key="SIKALOTNOW"]');

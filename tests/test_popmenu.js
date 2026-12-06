@@ -128,6 +128,9 @@ run('test_popmenu: 浮きメニュー（§9.448・§9.449）', async ({page,rec,
 
  await page.mouse.click(box.x+box.width/2, box.y+box.height/2, {button:'right'});
  await page.waitForSelector('.col-head-menu',{timeout:8000});
+ /* 外クリックの受け口は開いた「次の巡回」で付く（pop-menu.js の open()）。網は見えた直後に押すので、
+    負荷の高い回は付く前に押して閉じない——同じ待ち時間（0）の次の巡回を1つ待ってから押す。 */
+ await page.evaluate(()=>new Promise(r=>setTimeout(r,0)));
  await page.mouse.click(5,5);
  await page.waitForSelector('.col-head-menu',{state:'detached',timeout:5000});
  rec('外を押すと閉じる',

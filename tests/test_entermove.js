@@ -44,6 +44,8 @@ run('test_entermove: 測定画面の入力欄は Enter でも次へ進む（§9.
   return list.map(e=>({t:e.dataset.emT,id:e.id||e.name||e.dataset.f||e.dataset.opf||e.tagName}));
  });
  const tryEnter=async(t,shift)=>{
+  /* 直前の Enter で欄が作り直されることがある（印も一緒に消える）ので、押す直前に印を付け直す（並びは同じ）。 */
+  await fields();
   await page.focus(`[data-em-t="${t}"]`);
   if(shift)await page.keyboard.down('Shift');
   await page.keyboard.press('Enter');

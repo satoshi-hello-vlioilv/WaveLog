@@ -19,6 +19,21 @@ const {run,seedRecord}=require('./lib/harness.js');
 const B='http://127.0.0.1:5029',EQ='テスト設備A';
 const settle=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 
+/* 紙は描いたあと2フレームで測って組み直し、大きさが変わるたびに測り直す（`rpAfterPaint`・`rpWatchFit`）。
+   網が固定のフレーム数だけ待つと組み上がる前を測る回がある（「塊の下が切れる 89>22」・要素が無い）——
+   **観測が2回続けて同じになるまで**待つ（条件で待つ）。 */
+async function steady(page){
+ let prev=null,cur=null;
+ for(let i=0;i<60;i++){
+  await settle(page);
+  cur=await observe(page);
+  const k=JSON.stringify(cur);
+  if(k===prev)return cur;
+  prev=k;
+ }
+ return cur;
+}
+
 /* 紙の中の観測: 字を持つ要素ごとの字の大きさ（道で鍵を作る）・倍率・切れ。 */
 const observe=page=>page.evaluate(()=>{
  const pg=document.querySelector('#reportContent .rp-page')||document.querySelector('#reportContent');
@@ -97,10 +112,9 @@ run('test_rppaper: 帳票の紙は PC の環境の設定で字の大きさ・中
    await W.openRecordReport(page);
    await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
    await page.evaluate(()=>document.fonts&&document.fonts.ready);
-   await settle(page);
-   const screen=await observe(page);
-   await page.emulateMedia({media:'print'});await settle(page);
-   const paper=await observe(page);
+   const screen=await steady(page);
+   await page.emulateMedia({media:'print'});
+   const paper=await steady(page);
    got[sc.name]={screen,paper,ui:await page.evaluate(()=>document.documentElement.getAttribute('data-ui-size')||'md')};
   }finally{await ctx.close()}
  }
