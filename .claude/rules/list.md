@@ -137,7 +137,7 @@
 | 【§9.299で組み直した】操業データ項目の設定窓は「見本の帯＋3列」 | — | [§9.288](../../docs/decisions/9.288.md) |
 | 一覧の道具（`#grid`・`#tabs`・`#genericFilterBar`・`#listToolbar`）を伏せるのは`90-state.css`の`:is()`1本 | `test_actuals.js` | [§9.288](../../docs/decisions/9.288.md) |
 | 実績データの列は「帳票と同じ候補」から作る | — | [§9.288](../../docs/decisions/9.288.md) |
-| Excelの読み書きは`backend/xlsx_io.py`の1箇所。依存を足さない | `test_rollio.py` | [§9.240](../../docs/decisions/9.240.md) |
+| Excelの読み取りとロールの書き出しは`xlsx_io.py`の1箇所（一覧の出力は Rust）。依存を足さない | `test_rollio.py` | [§9.240](../../docs/decisions/9.240.md) |
 | マスタ一覧はカテゴリごとに畳め、移行済みは消せる | — | [§9.250](../../docs/decisions/9.250.md) |
 | マスタの表は並べ替え・列幅調整できる。道具は`WL.columnWidthGrip`を使い回す | — | [§9.250](../../docs/decisions/9.250.md) |
 | 決めることが多い編集窓は段（タブ）に分ける | — | [§9.250](../../docs/decisions/9.250.md) |
