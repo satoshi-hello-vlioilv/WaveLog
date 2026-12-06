@@ -56,6 +56,8 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/api/tables", mode: Mode::Serve, handler: crate::tables::tables_get },
     Route { method: "GET", path: "/api/table-columns", mode: Mode::Serve, handler: crate::tables::columns_get },
     Route { method: "GET", path: "/api/table", mode: Mode::Serve, handler: crate::tableview::table_get },
+    // 一覧の Excel 出力（渡された値を詰めて返すだけ＝読むだけ・§9.660）
+    Route { method: "POST", path: "/api/table/export-xlsx", mode: Mode::Serve, handler: crate::xlsx::export_post },
     Route { method: "GET", path: "/api/table/slicer", mode: Mode::Serve, handler: crate::tabledata::slicer_get },
     // 共有 DB の写しの状態を読む2つ（控えは Python の写す係が書く・POST /refresh は Python のまま・§9.651）
     Route { method: "GET", path: "/api/db-mirror", mode: Mode::Serve, handler: crate::mirror::api_get },

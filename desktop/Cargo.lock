@@ -4364,8 +4364,10 @@ version = "0.1.0"
 dependencies = [
  "caseless",
  "chrono",
+ "crc32fast",
  "encoding_rs",
  "fancy-regex",
+ "flate2",
  "minijinja",
  "regex",
  "rusqlite",
