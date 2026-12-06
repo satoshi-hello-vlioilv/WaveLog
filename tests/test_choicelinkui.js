@@ -86,6 +86,10 @@ run('test_choicelinkui: 選択肢の親子（リンクマスタ）の盤（§9.3
   rec('① マスタ管理のナビに「選択肢の親子」が出る',inNav,'');
   if(!inNav)throw Error('ナビに無い');
   await page.waitForSelector('.cl-edit',{timeout:20000});
+  /* 盤の骨組み（`.cl-edit`）は先に出て、一覧と木は選択肢の取得が済んでから描かれる。見るものそのものを待つ（負荷の高い回は一覧が0枚のまま測っていた）。 */
+  await page.waitForSelector('.cl-list',{timeout:20000});
+  await page.waitForSelector('.cl-tree',{timeout:20000});
+  await page.waitForSelector('.cl-pool',{timeout:20000});
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 
   /* ---- 2) まとまりの一覧は1枚だけ ---- */

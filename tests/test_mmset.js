@@ -98,6 +98,8 @@ H.run('test_mmset: 設定型のマスタを共通設定と同じ型へ（§9.601
  await page.waitForSelector('#mmActMenu:not([hidden]) [data-ds-act="disable"]', { timeout: 5000 });
  const dis = await page.evaluate(() => document.querySelector('#mmActMenu [data-ds-act="disable"]').classList.contains('is-danger'));
  rec('7) 無効にするは窓の ⋯ の中の危ない操作', dis);
+ /* 受け口（Esc・外クリック）は開いた「次の巡回」で付く（pop-menu.js の open()）。見えた直後に押すと取りこぼすので、巡回を1つ回してから押す。 */
+ await page.evaluate(() => new Promise(r => setTimeout(r, 0)));
  await page.keyboard.press('Escape');
  await W.until(page, () => !!document.querySelector('#mmActMenu') && document.querySelector('#mmActMenu').hidden, null, { ms: 5000, what: 'メニューが閉じる' });
  const stays = await page.evaluate(() => !document.getElementById('maintEditorModal').hidden);
