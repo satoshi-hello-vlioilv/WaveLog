@@ -78,6 +78,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("tablesort", _) => tablesort_call(fun, a),
         ("lot_identity", _) => lot_identity_call(fun, a),
         ("query_join", _) => query_join_call(fun, a),
+        ("tableget", _) => tableget_call(&a[0], &a[1]),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
@@ -905,8 +906,14 @@ impl wavelog_core::query_join::Sources for Scn {
         })
     }
     fn cfg(&self, key: &str) -> Result<wavelog_core::tables::Cf, wavelog_core::tables::Fail> {
-        if self.e(key).and_then(|e| e.get("cfgerr")).and_then(Value::as_bool).unwrap_or(false) {
-            return Err(wavelog_core::tables::Fail { status: 500, copying: false, msg: "読めない".into(), hint: String::new() });
+        match self.e(key).and_then(|e| e.get("cfgerr")) {
+            Some(Value::String(_)) => {
+                return Err(wavelog_core::tables::Fail { status: 503, copying: true, msg: "写し中です".into(), hint: String::new() })
+            }
+            Some(Value::Bool(true)) => {
+                return Err(wavelog_core::tables::Fail { status: 500, copying: false, msg: "読めない".into(), hint: String::new() })
+            }
+            _ => {}
         }
         Ok(self.raw_cf(key).unwrap())
     }
@@ -931,6 +938,16 @@ impl wavelog_core::query_join::Sources for Scn {
             self.off.clone()
         } else {
             None
+        }
+    }
+    fn source_kind(&self, key: &str) -> &'static str {
+        let b = |k: &str, d: bool| self.e(key).and_then(|e| e.get(k)).and_then(Value::as_bool).unwrap_or(d);
+        if b("mirrored", false) {
+            "mirror"
+        } else if b("readonly", true) {
+            "share"
+        } else {
+            "local"
         }
     }
 }
@@ -1008,8 +1025,52 @@ fn query_join_scn(spec: &Value) -> Scn {
         }
     }
     drop(c);
+    if spec["rules"].is_array() {
+        make_rule_master(&dir.join("master.sqlite3"), &spec["rules"]);
+    }
     let text = |k: &str| spec.get(k).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string);
     Scn { dbs, dir, work: text("work"), quality: text("quality"), off: spec.get("off").and_then(Value::as_str).map(str::to_string) }
+}
+
+fn tableget_call(spec: &Value, query: &Value) -> Value {
+    use wavelog_core::{display_rules, lot_identity, tableview};
+    let scn = query_join_scn(spec);
+    let qs: String = query
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(k, v)| format!("{}={}", urlenc(k), urlenc(v.as_str().unwrap())))
+        .collect::<Vec<_>>()
+        .join("&");
+    let master = scn.dir.join("master.sqlite3");
+    let rules = || -> Option<wavelog_core::tabledata::RuleBook> {
+        let c = rusqlite::Connection::open(&master).ok()?;
+        display_rules::read(&c).ok()
+    };
+    let conf = spec["lotconf"].clone();
+    let identity = || lot_identity::parse(&conf);
+    let fail = spec["infofail"].as_bool().unwrap_or(false);
+    let info = |k: &str, p: &std::path::Path| -> Option<Value> {
+        (!fail).then(|| json!({"key": k, "file": p.file_name().unwrap().to_string_lossy()}))
+    };
+    let v = tableview::View { src: &scn, identity: &identity, source_info: &info, rules: &rules };
+    let r = tableview::table_with(&qs, &v);
+    let mut body: Value = serde_json::from_slice(&r.body).unwrap();
+    if let Some(t) = body.get_mut("timing").and_then(Value::as_object_mut) {
+        for (k, x) in t.iter_mut() {
+            if !["source", "rows", "columns"].contains(&k.as_str()) {
+                *x = json!(0);
+            }
+        }
+    }
+    let header = r.header("Server-Timing").map(|h| json!(h.split(',').map(|x| x.split(';').next().unwrap()).collect::<Vec<_>>()));
+    json!({"status": r.status, "body": body, "header": header.unwrap_or(Value::Null)})
+}
+
+fn urlenc(s: &str) -> String {
+    s.bytes()
+        .map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
+        .collect()
 }
 
 fn query_join_call(fun: &str, a: &[Value]) -> Value {

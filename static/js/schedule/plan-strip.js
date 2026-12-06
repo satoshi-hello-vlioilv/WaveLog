@@ -86,6 +86,9 @@
  /* 一覧を描いたあと（初回・設備や表の切り替え・測定から戻った読み直し）と、設備を変えたとき。 */
  WL.listHooks.onAfter(()=>{refresh(false)});
  WL.equipment.onChange(()=>{refresh(true)});
+ /* 一覧の最初の描画が、この部品を読み込む前に終わっていることがある（アプリのJSは1本ずつ挿入順に読む）。
+    その回の「描画後」の知らせは取りこぼすので、読み込んだ時点で一度だけ状態を見る（一覧がまだなら何も出さず、後の知らせを待つ）。 */
+ refresh(false).catch(e=>WL.quiet.note('作業予定の帯を最初に確かめられない（次の一覧の描画で出し直す）',e));
  window.WL=window.WL||{};
  WL.planStrip={refresh,plan};
 })();

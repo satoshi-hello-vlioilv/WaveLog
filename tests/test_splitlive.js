@@ -197,7 +197,7 @@ page.on('dialog',d=>{dialogs.push(d.message().slice(0,80))});
    const sel=bs.filter(e=>e.classList.contains('is-selected'));
    return{選ばれた数:sel.length,先頭が選ばれた:bs[0]?.classList.contains('is-selected')||false,
      印:sel[0]?getComputedStyle(sel[0]).boxShadow.includes('inset'):false,
-     外枠:sel[0]?getComputedStyle(sel[0]).outlineWidth:'',
+     外枠:sel[0]?(getComputedStyle(sel[0]).outlineStyle==='none'?'0px':getComputedStyle(sel[0]).outlineWidth):'',
      説明:(d.textContent||'').trim(),説明が出ている:!d.hidden,案内が引っ込んだ:!!h.hidden,
      図の高さ:Math.round(document.getElementById('splitVisualStrip').getBoundingClientRect().height)};
   });
@@ -205,7 +205,8 @@ page.on('dialog',d=>{dialogs.push(d.message().slice(0,80))});
    `${before.図の高さ}px → ${tapped.図の高さ}px`);
   rec('押した条に印が付く（1つだけ）',tapped.選ばれた数===1&&tapped.先頭が選ばれた,
    JSON.stringify(tapped));
-  /* 印は**内側**に描く。`outline`だと隣の帯（絶対配置）が上に来て片側が消える。 */
+  /* 印は**内側**に描く。`outline`だと隣の帯（絶対配置）が上に来て片側が消える。
+     （描かれない外枠は`outline-style:none`で、幅だけ3pxと読めることがある＝描かれるかどうかで見る） */
   rec('印は内側に描く（外枠で隣にかぶせない）',tapped.印&&(tapped.外枠==='0px'||tapped.外枠===''),
    JSON.stringify({印:tapped.印,外枠:tapped.外枠}));
   rec('押した条の説明が案内と入れ替わって出る',

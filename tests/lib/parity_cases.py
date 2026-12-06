@@ -35,6 +35,8 @@ from backend.dashboard import num_expr  # noqa: E402
 FROZEN = {
     'tables': '§9.654: 表の名前と列の名前の2つの GET（/api/tables・/api/table-columns）と、設備ごとのファイルの型の読み方。消す前の routes/tables.py・db_access.py の答え',
     'tabledata': '§9.655: 一覧の行を読む側の GET（/api/table/slicer）。消す前の routes/tables.py の答え',
+    'tablesort': '§9.659: 一覧の並び順と列ごとの並べ替え（2段引き）・表示ルールの読み出し。消す前の routes/tables.py の答え',
+    'tableget': '§9.659: 一覧の行を返す GET /api/table（引数・件数・ページ・並べ替えの失敗・色付け・列の絞り・結合・内訳・鮮度）。消す前の routes/tables.py の答え',
     'logs_routes': '§9.648: ログの閲覧の4つの GET（絞り込みの判定 matches・通しの route）。消す前の routes/logs.py の答え',
 }
 
@@ -740,20 +742,6 @@ def _li_parse_conf(p):
 _LI_RAWS = [None, '', '  ', '{}', '[]', '5', 'null', '{"keys":["ロット番号"]}', '{"keys":["a","b"],"pass":["c","a"]}', '{"keys":[],"pass":["x"]}',
             '{"pass":["x"]}', '{"keys":"abc"}', '{"keys":[1,0,null," ロット ","ａｂ"," "]}', '{"keys":["a","a"," a"]}', '{bad', {'keys': ['鋳造番号'], 'pass': ['終了日']},
             {'keys': None}, 5, [], ['x'], True, '{"keys":["a"],"pass":"x"}', '{"keys":[1.5,true,false]}', '\u3000{"keys":["A"]}\u3000']
-_TS_CONDS = [None, [], 'x', [1, 'a', None], [{}], [{'left': {'kind': 'self'}, 'op': 'eq', 'right': {'kind': 'value', 'value': 'A'}}],
-             [{'left': {'kind': 'self'}, 'op': 'empty'}], [{'left': {'kind': 'self'}, 'op': 'nope'}], [{'left': {'kind': 'value'}, 'op': 'eq'}],
-             [{'left': {'kind': 'self'}, 'op': 'between', 'right': {'kind': 'value', 'value': 1}, 'right2': {'kind': 'value', 'value': None}}],
-             [{'left': {'kind': 'self'}, 'op': 'between', 'right': {'kind': 'value', 'value': 1}}],
-             [{'left': {'kind': 'calc', 'expr': ' [a]>1 '}, 'op': 'formula'}], [{'left': {'kind': 'self'}, 'op': 'formula'}], [{'left': {'kind': 'calc', 'expr': ''}, 'op': 'formula'}],
-             [{'left': {'kind': 'column', 'column': ' 列 '}, 'op': 'gt', 'right': {'kind': 'value', 'value': 'x' * 130}}],
-             [{'left': {'kind': 'calc', 'expr': 'y' * 2100}, 'op': 'formula'}], [{'left': {'kind': 'self'}, 'op': 'eq', 'right': {'kind': 'value', 'value': 5}, 'join': 'or'}],
-             [{'left': {'kind': 'self'}, 'op': 'eq', 'right': {'kind': 'value', 'value': 'a'}}, {'left': {'kind': 'self'}, 'op': 'eq', 'right': {'kind': 'value', 'value': 'b'}, 'join': 'or'}],
-             [{'left': {'kind': 'self'}, 'op': 'nope', 'join': 'or'}, {'left': {'kind': 'self'}, 'op': 'empty'}],
-             [{'kind': 'group', 'conditions': [{'left': {'kind': 'self'}, 'op': 'empty'}]}], [{'kind': 'group', 'conditions': []}], [{'kind': 'group'}],
-             [{'left': {'kind': 'self'}, 'op': 'empty'}, {'kind': 'group', 'join': 'or', 'conditions': [{'left': {'kind': 'self'}, 'op': 'empty'}, {'kind': 'group', 'conditions': [
-                 {'left': {'kind': 'self'}, 'op': 'notEmpty', 'join': 'or'}, {'kind': 'group', 'join': 'or', 'conditions': [{'left': {'kind': 'self'}, 'op': 'empty'}]}]}]}],
-             [{'kind': 'group', 'conditions': [{'kind': 'group', 'conditions': [{'kind': 'group', 'conditions': [{'left': {'kind': 'self'}, 'op': 'empty', 'join': 'or'}]}]}]}],
-             [{'left': {'kind': ' self '}, 'op': ' empty '}], [{'left': {'kind': 'value', 'value': 1.5}, 'op': 'eq', 'right': {'kind': 'self'}}]]
 _LI_ROWS = [{}, {'ロット番号': 'L001'}, {'ﾛｯﾄ番号': ' l001 '}, {'LTNO': 'ｌ１'}, {'lotNo': 'x1'}, {'ロット番号': '', 'ﾛｯﾄ番号': 'z'}, {'ロット番号': None, 'LTNO': 7},
             {'ロット番号': 1.0}, {'ロット番号': ' '}, {'ロット番号': 'a', '鋳造番号': 'c', '製造材質': 'm'}, {'ロット番号': 'a', 'CYNO': 'ｃ', 'LTA': 'Ｍ'},
             {'ロット番号': 'a', 'castingNo': 'c2'}, {'ロット番号': 'ß'}, {'ロット番号': 'a', '終了日': '2026/9/5'}, {'設備': 'E1', 'ロット番号': 'a'}]
@@ -789,84 +777,6 @@ def _ts_master(path, rules):
     c.close()
 
 
-def _ts_norm(raw):
-    from backend.repositories import master_repo as mr
-    return mr.normalize_rule_conditions(raw)
-
-
-def _ts_rules(spec):
-    """`master_repo.display_rules()`。一時のマスタ DB を spec どおりに作って読ませる。"""
-    import tempfile
-    from backend.repositories import master_repo as mr
-    from backend.sqlite_io import connect
-    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
-        p = pathlib.Path(d) / 'm.sqlite3'
-        _ts_master(p, spec.get('rules'))
-        with connect(p, True) as c:
-            return mr.display_rules(c)
-
-
-def _ts_sort(spec):
-    """`_table_order`＋`_fetch_custom_sorted`（列ごとの並べ替えの2段引き）。"""
-    import tempfile
-    import flask
-    from urllib.parse import urlencode
-    from unittest import mock
-    from backend.routes import tables as T
-    from backend.sqlite_io import connect
-    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
-        d = pathlib.Path(d)
-        p, m = d / 'x.sqlite3', d / 'm.sqlite3'
-        _ts_db(p, spec['db'])
-        _ts_master(m, spec.get('rules'))
-        a = spec.get('args') or {}
-        with mock.patch.dict(T.DBS, {'MASTER': dict(T.DBS['MASTER'], path=m)}):
-            with flask.Flask('p').test_request_context('/?' + urlencode(a)):
-                with connect(p, True) as c:
-                    cs = T.cols(c, spec['table'])
-                    where, params, _f = T._table_where(cs, a.get('search', '').strip(), a.get('filters', '').strip())
-                    order, keys = T._table_order(cs)
-                    out = {'order': order, 'keys': [{k: v for k, v in x.items()} for x in keys]}
-                    try:
-                        rows = T._fetch_custom_sorted(c, spec['table'], cs, where, params, keys, int(a.get('size', 5)), int(a.get('start', 0)))
-                        out['rows'] = [list(r) for r in rows]
-                    except Exception as e:
-                        out['error'] = str(e)
-                    out['keys'] = [{k: v for k, v in x.items() if k != 'ruleRows'} for x in keys]
-                    return out
-
-_TS_ROWS = [['L10', 5, 'A', '2026/09/05', 'x'], ['L2', '1,200', 'B', '2026-09-28', ''], ['l1', 3.5, 'A', None, 'y'], ['L10', '12A', None, '26/09/28', 'x'],
-            ['L3', '', 'C', '2025/01/01', None], ['L20', 0, 'B', '2026/12/31', 'z'], ['L02', '-4', 'A', '20260928', 'x'], ['', 7, 'C', '2026.01.15', 'w'],
-            ['L2', 5, 'B', '2026/09/05', 'x'], ['ＬＯＴ９', 1, 'A', 'abc', 'q']]
-_TS_DB = {'T': {'cols': ['ロット', '数量', '区分', '日付', '備考'], 'rows': _TS_ROWS}}
-_TS_RULES = [['区分名', 1, '[{"left":{"kind":"self"},"op":"eq","right":{"kind":"value","value":"A"}}]', '1番', 'ok'],
-             ['区分名', 2, '[{"left":{"kind":"self"},"op":"eq","right":{"kind":"value","value":"B"}}]', '2番', ''],
-             ['区分名', 3, '[]', 'その他', 'bad'],
-             ['数量名', 1, '[{"left":{"kind":"column","column":"区分"},"op":"eq","right":{"kind":"value","value":"A"}}]', 'エー', 'warn'],
-             ['式名', 1, '[{"left":{"kind":"calc","expr":"[数量]>1"},"op":"formula"}]', '大', ''],
-             ['式字', 1, '[]', '=[数量]', ''], ['', 1, '[]', 'x', ''], ['壊れ', 1, '{bad', 'x', ''], ['壊れ', 2, '[]', 'ok', 'muted']]
-
-
-def _ts_args(sorts, **kw):
-    return dict({'sorts': json.dumps(sorts, ensure_ascii=False)}, **kw)
-
-
-_TS_SORTS = [
-    [{'column': '数量', 'dir': 'asc'}], [{'column': '数量', 'dir': 'desc'}], [{'column': 'ロット'}, {'column': '数量', 'dir': 'desc'}],
-    [{'column': 'ロット', 'sort': {'natural': True}}], [{'column': 'ロット', 'dir': 'desc', 'sort': {'natural': True}}],
-    [{'column': '数量', 'sort': {'buckets': ['num', 'text', 'date', 'empty']}}], [{'column': '日付', 'sort': {'buckets': ['date']}}],
-    [{'column': '日付', 'sort': {'buckets': ['empty', 'date', 'num', 'text']}, 'dir': 'desc'}],
-    [{'column': '区分', 'sort': {'on': 'display'}, 'rule': '区分名'}], [{'column': '区分', 'sort': {'on': 'display'}, 'rule': '区分名', 'dir': 'desc'}],
-    [{'column': '数量', 'sort': {'on': 'display'}, 'rule': '数量名'}], [{'column': '区分', 'sort': {'on': 'display'}, 'rule': '無い名前'}],
-    [{'column': '区分', 'sort': {'on': 'display'}, 'rule': '式名'}], [{'column': '区分', 'sort': {'on': 'display'}, 'rule': '式字'}],
-    [{'column': '区分', 'sort': {'on': 'display'}, 'rule': ''}], [{'column': '区分', 'sort': {'on': 'display'}, 'rule': '壊れ'}],
-    [{'column': '数量', 'sort': {'on': 'display'}, 'fmt': {'kind': 'number', 'decimals': 1, 'thousands': True, 'suffix': '個'}}],
-    [{'column': '日付', 'sort': {'on': 'display'}, 'fmt': {'kind': 'datetime', 'pattern': 'yyyy年M月d日'}}],
-    [{'column': '備考', 'sort': {'on': 'display'}, 'fmt': {'kind': 'text', 'prefix': '<', 'suffix': '>'}, 'dir': 'desc'}],
-    ['ロット', {'column': 'ない列'}, {'column': 'ロット'}, 5, None], [{'column': 'ない列', 'sort': {'natural': True}}], [],
-    [{'column': 'ロット', 'sort': {'natural': True}}, {'column': '数量', 'sort': {'buckets': ['num']}, 'dir': 'desc'}],
-]
-
 # ---- クエリ結合（§9.658）---------------------------------------------------------------------------------------------
 _QJ_BASE = ('結合ID', '結合名', '対象データソース', '対象テーブル', '相手データソース', '相手テーブル', '突合キーJSON', '取り込む列JSON',
             '接頭辞', '複数一致', '表示順', '有効')
@@ -882,7 +792,8 @@ def _qj_files(spec, d):
         if e.get('tables') is not None:
             _ts_db(p, e['tables'])
         dbs[key] = {'label': e.get('label', ''), 'pattern': 'x' if e.get('pattern') else '', 'path': p, 'role': 'readonly',
-                    'preferred': e.get('preferred', ''), 'cfgerr': bool(e.get('cfgerr'))}
+                    'preferred': e.get('preferred', ''), 'cfgerr': e.get('cfgerr'), 'mirrored': bool(e.get('mirrored')),
+                    'readonly': e.get('readonly', True)}
     m = d / 'master.sqlite3'
     c = sqlite3.connect(m)
     ms = spec.get('master')
@@ -896,45 +807,85 @@ def _qj_files(spec, d):
                       [r[x] for x in use])
     c.commit()
     c.close()
+    if spec.get('rules') is not None:
+        _ts_master(m, spec['rules'])
     return dbs, m
 
 
-def _qj_run(op, spec, *args):
-    import tempfile
-    from unittest import mock
-    from backend import query_join as Q
-    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
-        d = pathlib.Path(d)
+class _qj_ctx:
+    """spec どおりの DB 群を作り、`query_join`（と `routes.tables`）が読む `DBS`・`cfg` などを差し替える。"""
+
+    def __init__(self, spec):
+        self.spec = spec
+
+    def __enter__(self):
+        import contextlib
+        import tempfile
+        from unittest import mock
+        from backend import db_mirror as dm
+        from backend import query_join as Q
+        from backend.routes import tables as T
+        spec = self.spec
+        self.stack = contextlib.ExitStack()
+        d = pathlib.Path(self.stack.enter_context(tempfile.TemporaryDirectory(prefix='wl-parity-')))
         dbs, m = _qj_files(spec, d)
-        table = {k: {x: v for x, v in e.items() if x != 'cfgerr'} for k, e in dbs.items()}
+        table = {}
+        for k, e in dbs.items():
+            table[k] = {'label': e['label'], 'pattern': e['pattern'], 'path': e['path'], 'preferred': e['preferred'],
+                        'role': 'readonly' if e['readonly'] else ''}
+            if e['mirrored']:
+                table[k]['mirrored'] = True
         table['MASTER'] = {'path': m, 'label': 'マスタ', 'role': 'master'}
 
         def fake_cfg(k):
-            if dbs[k]['cfgerr']:
+            err = dbs[k]['cfgerr']
+            if err == 'copying':
+                raise dm.NotCopiedYet('写し中です')
+            if err:
                 raise RuntimeError('読めない')
             return table[k]
 
         def fake_pcv(key, default=None):
             return spec.get('off') if key == Q.BUILTIN_QUALITY_SWITCH_KEY and spec.get('off') is not None else default
 
-        with mock.patch.dict(Q.DBS, table, clear=True), mock.patch.object(Q, 'cfg', fake_cfg), \
-                mock.patch.object(Q, 'WORK_DB_KEY', spec.get('work') or ''), mock.patch.object(Q, 'QUALITY_DB_KEY', spec.get('quality') or ''), \
-                mock.patch.object(Q, 'path_config_value', fake_pcv):
-            if op == 'query_joins':
-                from backend.repositories import master_repo as mr
-                from backend.sqlite_io import connect
-                try:
-                    with connect(m, True) as c:
-                        return mr.query_joins(c, include_disabled=bool(args[0]))
-                except Exception:
-                    return {'error': True}
-            if op == 'definitions':
-                return Q.definitions_for(*args)
-            base_key, base_table, cols_, rows, defs = args
-            if isinstance(defs, dict):
-                defs = Q.definitions_for(*defs['for'])
-            cs, out, infos = Q.apply_joins(base_key, base_table, cols_, rows, defs)
-            return {'columns': cs, 'rows': out, 'infos': infos, 'summary': Q.summarize(infos), 'defs': defs}
+        def fake_info(k, p):
+            if spec.get('infofail'):
+                raise RuntimeError('鮮度を引けない')
+            return {'key': k, 'file': pathlib.Path(p).name}
+
+        P = self.stack.enter_context
+        P(mock.patch.dict(Q.DBS, table, clear=True))
+        P(mock.patch.object(Q, 'cfg', fake_cfg))
+        P(mock.patch.object(T, 'cfg', fake_cfg))
+        P(mock.patch.object(Q, 'WORK_DB_KEY', spec.get('work') or ''))
+        P(mock.patch.object(T, 'WORK_DB_KEY', spec.get('work') or ''))
+        P(mock.patch.object(Q, 'QUALITY_DB_KEY', spec.get('quality') or ''))
+        P(mock.patch.object(Q, 'path_config_value', fake_pcv))
+        P(mock.patch.object(dm, 'source_info', fake_info))
+        P(mock.patch.object(lot_identity, 'identity', lambda: lot_identity.parse(spec.get('lotconf'))))
+        return Q, m
+
+    def __exit__(self, *a):
+        self.stack.close()
+
+
+def _qj_run(op, spec, *args):
+    with _qj_ctx(spec) as (Q, m):
+        if op == 'query_joins':
+            from backend.repositories import master_repo as mr
+            from backend.sqlite_io import connect
+            try:
+                with connect(m, True) as c:
+                    return mr.query_joins(c, include_disabled=bool(args[0]))
+            except Exception:
+                return {'error': True}
+        if op == 'definitions':
+            return Q.definitions_for(*args)
+        base_key, base_table, cols_, rows, defs = args
+        if isinstance(defs, dict):
+            defs = Q.definitions_for(*defs['for'])
+        cs, out, infos = Q.apply_joins(base_key, base_table, cols_, rows, defs)
+        return {'columns': cs, 'rows': out, 'infos': infos, 'summary': Q.summarize(infos), 'defs': defs}
 
 
 _QJ_L = {'cols': ['ロット番号', '鋳造番号', '製造材質', '設備', '備考'],
@@ -1081,6 +1032,8 @@ def _qj_joins_cases():
     return out
 
 
+
+
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
          [('search_fold', [v], textnorm.search_fold) for v in _TEXTS]
@@ -1169,21 +1122,12 @@ def cases():
                                                    {'key': 'B', 'label': 'b', 'output': '', 'share': 's.sqlite3', 'listed': False, 'table': 't', 'filePattern': '実績_{設備}.db'},
                                                    {'key': 'C', 'label': 'c'}, {'key': 'D', 'label': 'd', 'preferred': '', 'table': '', 'listed': 0, 'purpose': ''})]
     mc = [('scenario', [k, st], _c_scenario) for k, st in _SCENARIOS]
-    ts = [('normalize_conditions', [c], _ts_norm) for c in _TS_CONDS] + \
-         [('display_rules', [sp], _ts_rules) for sp in ({'rules': _TS_RULES}, {'rules': []}, {'rules': None}, {'rules': [['x', 1, 5, 'a', '']]},
-                                                         {'rules': [['x', 1, None, 'a', ''], ['x', 0, '', 'b', 'ok']]})] + \
-         [('sort', [{'db': _TS_DB, 'table': 'T', 'rules': _TS_RULES, 'args': _ts_args(sx, **kw)}], _ts_sort) for sx in _TS_SORTS
-          for kw in ({}, {'size': 3, 'start': 2}, {'search': 'L2', 'size': 20}, {'size': 4, 'start': 8})] + \
-         [('sort', [{'db': _TS_DB, 'table': 'T', 'rules': _TS_RULES, 'args': a}], _ts_sort) for a in
-          ({'sort': '数量', 'sort_dir': 'desc'}, {'sort': 'ない'}, {'sort': ' ロット ', 'sort_dir': ' DESC '}, {'sorts': 'これはJSONでない', 'sort': '数量'}, {'sorts': '{"a":1}'},
-           {}, {'sorts': json.dumps([{'column': '区分', 'sort': {'on': 'display'}, 'rule': '区分名'}]), 'filters': json.dumps([{'column': '区分', 'op': 'neq', 'value': 'C'}])})] + \
-         [('sort', [{'db': _TS_DB, 'table': 'T', 'rules': None, 'args': _ts_args([{'column': '区分', 'sort': {'on': 'display'}, 'rule': '区分名'}])}], _ts_sort)]
     li = [('parse', [r], _li_parse) for r in _LI_RAWS] + \
          [('key_of', [row, cf], _li_key) for row in _LI_ROWS for cf in _LI_CONFS] + \
          [('read', [sp], _li_read) for sp in _LI_READS]
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'master': ma, 'datasource': ds, 'lot_identity': li, 'tablesort': ts, 'query_join': qj}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj}
 
 
 def _plain(v):

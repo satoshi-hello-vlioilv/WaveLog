@@ -16,9 +16,9 @@ use std::collections::{BTreeMap, HashMap};
 pub const SLICER_MAX: usize = 200;
 
 /// 鍵が無いときの Flask の答え（`request.args['db']` → `BadRequestKeyError`・状態 500）。
-const MISSING_ARG: &str = "400 Bad Request: The browser (or proxy) sent a request that this server could not understand.";
+pub(crate) const MISSING_ARG: &str = "400 Bad Request: The browser (or proxy) sent a request that this server could not understand.";
 
-fn fail_reply(f: &Fail) -> Reply {
+pub(crate) fn fail_reply(f: &Fail) -> Reply {
     let mut m = Map::new();
     m.insert("error".into(), json!(f.msg));
     if f.copying {

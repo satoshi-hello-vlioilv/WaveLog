@@ -31,6 +31,8 @@ H.run('test_mmlist: 汎用の表のマスタの一覧（§9.599）', async ({ pa
   /* ---------- 1) サーバーの対応表 ---------- */
   const cat = (await getj('/api/master-table/catalog')).tables || [];
   const of = t => cat.find(x => x.table === t);
+  /* テーブル生データで選ぶ表は**行を持つ表**（検証用マスタではゴムリングマスタは0行＝空の表では「有効」の列を引けない）。 */
+  const RAW_PICK = '設備マスタ', RAW_OTHER = '勤務区分マスタ';
   const BLADE = ['ゴムリングマスタ', 'スペーサーマスタ', 'フィンガーマスタ', '刃マスタ', '刃セットマスタ', '刃選択マスタ', '刃組基準値マスタ', '保持方式マスタ', '設備停止挿入条件マスタ'];
   const wrong = BLADE.filter(t => of(t) && of(t).kind !== 'covered');
   rec('1) 刃組の盤・設備停止が持つ表は専用の画面を指す（内部データに出さない）', !wrong.length, JSON.stringify(wrong));
@@ -145,7 +147,7 @@ H.run('test_mmlist: 汎用の表のマスタの一覧（§9.599）', async ({ pa
 
   /* ---------- 7) テーブル生データへ移っても「すべて開く／畳む」が残らない・8) 生データの型 ---------- */
   await openNav('rawTable');
-  await page.evaluate(() => { const s = document.getElementById('rawTableSelect'); if (s && s.value !== 'ゴムリングマスタ' && [...s.options].some(o => o.value === 'ゴムリングマスタ')) { s.value = 'ゴムリングマスタ'; s.dispatchEvent(new Event('change')); } });
+  await page.evaluate(RAW_PICK => { const s = document.getElementById('rawTableSelect'); if (s && s.value !== RAW_PICK && [...s.options].some(o => o.value === RAW_PICK)) { s.value = RAW_PICK; s.dispatchEvent(new Event('change')); } }, RAW_PICK);
   await W.until(page, () => document.querySelectorAll('.mm-raw-table tbody tr').length > 0, null, { ms: 15000, what: '生データの行' });
   const raw = await page.evaluate(() => {
    const fold = document.getElementById('masterMaintFold');
@@ -164,7 +166,7 @@ H.run('test_mmlist: 汎用の表のマスタの一覧（§9.599）', async ({ pa
   /* 8) 表を替えた回も欄の字と絞り込みは食い違わない（字を打ったまま別の表を選ぶと、欄は空・タブは「中身 N件」）。 */
   await page.fill('#masterMaintList .mm-lbar .mm-find input', '00');
   await W.until(page, () => /\d+ \/ /.test((document.querySelector('#masterMaintList .mm-lbar .mm-ltab.is-on') || {}).textContent || ''), null, { ms: 6000, what: '生データで絞る' });
-  const other = await page.evaluate(() => { const s = document.getElementById('rawTableSelect'); const o = [...s.options].find(x => x.value && x.value !== s.value && x.value !== 'ゴムリングマスタ' && x.value === '設備マスタ') || [...s.options].find(x => x.value && x.value !== s.value); s.value = o.value; s.dispatchEvent(new Event('change')); return o.value; });
+  const other = await page.evaluate(RAW_OTHER => { const s = document.getElementById('rawTableSelect'); const o = [...s.options].find(x => x.value && x.value !== s.value && x.value === RAW_OTHER) || [...s.options].find(x => x.value && x.value !== s.value); s.value = o.value; s.dispatchEvent(new Event('change')); return o.value; }, RAW_OTHER);
   await W.until(page, t => (document.querySelector('#masterMaintList .mm-lbar') || {}).dataset?.key === 'raw:' + t && document.querySelectorAll('.mm-raw-table tbody tr').length > 0, other, { ms: 15000, what: '別の表の行' });
   const sw = await page.evaluate(() => ({ tab: ((document.querySelector('#masterMaintList .mm-lbar .mm-ltab.is-on') || {}).textContent || '').trim(), val: (document.querySelector('#masterMaintList .mm-lbar .mm-find input') || {}).value }));
   rec('8) 字を打ったまま別の表を選ぶと、欄は空・タブは「中身 N件」（絞ったまま空の欄にしない）', sw.val === '' && /^中身/.test(sw.tab) && !/ \/ /.test(sw.tab.replace(/^中身先頭\d+ \/ 全/, '')), JSON.stringify({ other, ...sw }));

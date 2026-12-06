@@ -32,6 +32,9 @@ const post=(p,body)=>fetch(B+p,{method:'POST',headers:{'Content-Type':'applicati
 const get=p=>fetch(B+p).then(r=>r.json());
 
 run('test_opblanktint: 未入力・未選択の配色と、増やした色（§9.286 ⑥）', async ({page,rec,B,W,idle,paint,errs,browser})=>{
+/* 条件が成り立つまで（2フレームずつ・上限50回）測り直す。成り立たなければ最後の値を返し、判定側が落とす。 */
+ const untilOk=async(fn,ok)=>{let v;for(let i=0;i<50;i++){v=await fn();if(ok(v))return v;
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))}return v};
 
  const items=async()=>(await get('/api/operation-item-master')).items||[];
  const byName=async nm=>(await items()).find(x=>x.name===nm)||{};
@@ -142,7 +145,9 @@ run('test_opblanktint: 未入力・未選択の配色と、増やした色（§9
            面:cs.backgroundColor,帯:cs.boxShadow,
            器:getComputedStyle(host).backgroundColor};
   },KEY);
-  const empty=await shot();
+  /* 塗りは描いた直後の1〜2フレームあとに当たる（白のまま読むことがある）——塗られるまで測り直す（条件で待つ・上限あり）。 */
+  const painted=e=>e.ある&&e.面!=='rgba(0, 0, 0, 0)'&&e.面!=='transparent'&&e.面!=='rgb(255, 255, 255)';
+  const empty=await untilOk(shot,painted);
   rec('未入力のあいだ、その欄に色の印が付く',
       empty.ある&&empty.tint==='pink'&&empty.空===true,JSON.stringify(empty));
   /* **実際に塗られていること**まで見る（印だけでは絵は変わらない）。 */
@@ -283,7 +288,7 @@ run('test_opblanktint: 未入力・未選択の配色と、増やした色（§9
   savedWidget0=String(before.widget||'');
   await put(TARGET,{blankTint:'pink',widget:'パネル'});
   await openMeasure();
-  const real=await page.evaluate(key=>{
+  const realShot=()=>page.evaluate(key=>{
    const sel=document.getElementById(key);
    const host=sel&&sel.closest('.opf-host');
    if(!host)return {ある:false};
@@ -296,6 +301,8 @@ run('test_opblanktint: 未入力・未選択の配色と、増やした色（§9
    return {ある:true,面の印:true,面:getComputedStyle(face).backgroundColor,中:bg,
            器:face.className,空:host.classList.contains('is-blank')};
   },KEY);
+  /* 窓を開いた直後は暗幕が重なって、面の真上の要素が暗幕になる回がある——面そのものが見えるまで測り直す。 */
+  const real=await untilOk(realShot,r=>r.ある&&r.面の印&&r.中===r.面);
   rec('実機の測定画面でも、パネルの面が塗られる',
       real.ある&&real.面の印&&real.空===true
       &&!/^rgba?\(255, ?255, ?255/.test(String(real.面||''))
