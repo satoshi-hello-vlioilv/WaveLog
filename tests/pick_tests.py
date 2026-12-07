@@ -252,7 +252,7 @@ G['起動'] = ['test_boot', 'test_bootui', 'test_splashorder', 'test_planstrip',
              'test_shortcut',
              # §9.544: デスクトップ版の窓口（標準入出力・ポートなし）。起動の背景処理を共有する
              'test_sidecar']
-G['接続'] = ['test_mastershare', 'test_storage', 'test_storageui', 'test_recmirror', 'test_recshare', 'test_recfresh', 'test_reccopyreason', 'test_dbopen', 'test_dbmirror', 'test_datasource', 'test_tablequery',
+G['接続'] = ['test_mastershare', 'test_storage', 'test_storageui', 'test_recshare', 'test_dbopen', 'test_datasource', 'test_tablequery',
              'test_atomicio', 'test_localwork', 'test_dscap',
              'test_qjoin', 'test_qjoinui',
              # §9.258: 測定データは設備ごとに1ファイル（置き場の解決）
@@ -605,11 +605,11 @@ RULES = [
                                        'test_tablequery', 'test_uiux',
                                        # §9.285 ④: 仕掛の生の列を帳票の候補へ
                                        'test_rbcatalog')),
-    ('backend/db_mirror.py', g('test_dbmirror', 'test_dbopen', 'test_listcache', 'test_boxactual',
-                               'test_atomicio', 'test_cleanup', 'test_srcread')),
+    ('desktop/core/src/mirror_service.rs', g('test_dbopen', 'test_listcache', 'test_boxactual',
+                                             'test_atomicio', 'test_cleanup', 'test_srcread', 'test_rustplan')),
     # 不要ファイルの掃除(§9.249 (1))。置き場の判定を触ると対象が変わるので、
     # 写し・置き場の網も一緒に回す。
-    ('backend/file_cleanup.py', g('test_cleanup', 'test_dbmirror', 'test_localwork',
+    ('backend/file_cleanup.py', g('test_cleanup', 'test_localwork',
                                   'test_modeguard')),
     ('backend/routes/cleanup.py', g('test_cleanup', 'test_modeguard', 'test_crudroutes')),
     # 専用タブを持たないマスタの編集(§9.249 (2))。対応表がタブのキーを指すので、
@@ -617,7 +617,7 @@ RULES = [
     ('backend/routes/master_tables.py', g('test_rawmaster', 'test_modeguard',
                                           'test_crudroutes', 'test_maint', 'test_mmtable')),
     # 置き換えの粘り(§9.108)は写し・共有JSON・RNE公開の全部が通る土台。
-    ('backend/atomic_io.py', g('test_atomicio', 'test_dbmirror', 'test_sclock',
+    ('backend/atomic_io.py', g('test_atomicio', 'test_sclock',
                                'test_scsync', 'test_datasource', 'test_cleanup')),
     # 権限区分・マスタ編集の判定もここが持つ（§9.272/§9.322）ので「権限」ごと。
     ('backend/repositories/master_repo.py', g('マスタ', '列', '権限', 'test_workable', 'test_oplimit', 'test_strictstart', 'test_boxactual', 'test_filtersaved')),
@@ -667,17 +667,19 @@ RULES = [
     ('backend/routes/presence.py', g('権限')),
     ('backend/errors.py', g('test_error')),
     ('backend/paths.py', g('test_setpage', 'test_dbopen', 'test_datasource',
-                           'test_localwork', 'test_dbmirror', 'test_cleanup', '起動')),
+                           'test_localwork', 'test_cleanup', '起動')),
     ('backend/paths.py', ['test_parity']),
-    ('backend/db_mirror.py', ['test_parity']),   # 読む側（台帳・理由の言葉・設定）は Rust（mirror.rs）へ写した・試験表で見張る（§9.649）   # 置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
+    #   置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
     ('desktop/core/src/paths.rs', ['test_parity', 'test_rustplan']),
-    ('desktop/core/src/mirror_copy.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_atomicio']),
+    ('desktop/core/src/mirror_copy.rs', ['test_parity', 'test_rustplan', 'test_atomicio']),
     ('desktop/core/src/atomic_io.rs', ['test_parity', 'test_rustplan', 'test_atomicio']),
     ('desktop/core/src/datasource.rs', ['test_parity', 'test_rustplan', 'test_datasource', 'test_dsrestart', 'test_dsnav']),
     ('desktop/core/src/master.rs', ['test_parity', 'test_rustplan']),
     ('backend/core_call.py', ['test_corecall', 'test_sidecar']),
     ('program/sidecar.py', ['test_corecall', 'test_sidecar']),
     ('desktop/src/sidecar.rs', ['test_corecall', 'test_sidecar']),
+    ('desktop/core/src/mirror_state.rs', ['test_parity', 'test_rustplan']),
+    ('desktop/core/src/mirror_targets.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/xlsx.rs', ['test_parity', 'test_rustplan', 'test_xlsxexport']),
     ('desktop/core/src/tables.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_colscache', 'test_colsripple']),
     ('desktop/core/src/lot_identity.rs', ['test_parity', 'test_rustplan', 'test_lotident']),   # ロットの見分け方の読む側（§9.656）
@@ -687,7 +689,7 @@ RULES = [
     ('desktop/core/src/sqlfn.rs', ['test_parity', 'test_rustplan', 'test_listtoolsui', 'test_filtersavedui']),   # SQL 関数の登録（§9.655）
     ('desktop/core/src/tabledata.rs', ['test_parity', 'test_rustplan', 'test_listtoolsui', 'test_filtersavedui']),   # スライサー（§9.655）
     ('backend/path_config.py', ['test_parity']),
-    ('desktop/core/src/mirror.rs', ['test_parity', 'test_rustplan', 'test_dbmirror', 'test_reccopyreason', 'test_listcache']),
+    ('desktop/core/src/mirror.rs', ['test_parity', 'test_rustplan', 'test_listcache']),
     ('templates/boot.json', ['test_boot', 'test_bootui', 'test_rustplan']),
     ('desktop/core/src/index.rs', ['test_rustplan', 'test_terminalstore', 'test_boot']),
     ('desktop/core/src/terminal.rs', ['test_rustplan', 'test_terminalstore', 'test_terminal']),

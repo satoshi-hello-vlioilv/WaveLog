@@ -43,6 +43,11 @@ def _http(method, path, query, body, headers, timeout):
         raise CoreUnavailable(f'Rust へ届きません（{url}）: {e}') from e
 
 
+def has_road():
+    """Rust を呼ぶ道があるか（窓の枠か`WAVELOG_CORE_URL`）。無いのは、Rust の写す係がいない使い方（単発のスクリプト・Rust 抜きの開発・純粋な網）。"""
+    return bool(_transport or os.environ.get(ENV_URL))
+
+
 def call(method, path, query='', body=b'', headers=None, timeout=30.0):
     """Rust のルートを呼ぶ → (status, headers, body)。道が無い・届かない・時間切れは`CoreUnavailable`。"""
     fn = _transport or _http

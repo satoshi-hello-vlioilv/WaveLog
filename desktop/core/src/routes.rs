@@ -64,6 +64,19 @@ pub static ROUTES: &[Route] = &[
     // 共有 DB の写しの状態を読む2つ（控えは Python の写す係が書く・POST /refresh は Python のまま・§9.651）
     Route { method: "GET", path: "/api/db-mirror", mode: Mode::Serve, handler: crate::mirror::api_get },
     Route { method: "GET", path: "/api/db-mirror/source", mode: Mode::Serve, handler: crate::mirror::source_get },
+    // 写す係（書き手は Rust・§9.664）。「再読込」と、Python の呼び手が `core_call` で叩く内部の口
+    Route { method: "POST", path: "/api/db-mirror/refresh", mode: Mode::Serve, handler: crate::mirror_service::refresh_post },
+    Route { method: "GET", path: "/__core/mirror/read-path", mode: Mode::Serve, handler: crate::mirror_service::read_path_get },
+    Route { method: "GET", path: "/__core/mirror/has-copy", mode: Mode::Serve, handler: crate::mirror_service::has_copy_get },
+    Route { method: "GET", path: "/__core/mirror/records-targets", mode: Mode::Serve, handler: crate::mirror_service::records_targets_get },
+    Route {
+        method: "POST",
+        path: "/__core/mirror/refresh-records",
+        mode: Mode::Serve,
+        handler: crate::mirror_service::records_refresh_post,
+    },
+    Route { method: "POST", path: "/__core/mirror/written", mode: Mode::Serve, handler: crate::mirror_service::written_post },
+    Route { method: "POST", path: "/__core/mirror/wake", mode: Mode::Serve, handler: crate::mirror_service::wake_post },
 ];
 
 /// 書き手を Rust へ移した事実（SQLite の表・ファイル）。**1つの事実の書き手は1言語**（`data.md`）——

@@ -1,0 +1,596 @@
+[
+{
+"fn": "targets",
+"args": [
+{
+"sources": []
+}
+],
+"want": {
+"ordered": [],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [
+[
+"A",
+{
+"role": "readonly",
+"path": "{T}/s/a.sqlite3",
+"purpose": "仕掛"
+}
+]
+]
+}
+],
+"want": {
+"ordered": [
+[
+"A",
+"{T}/s/a.sqlite3"
+]
+],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [
+[
+"A",
+{
+"role": "readonly",
+"path": "{T}/s/a.sqlite3",
+"purpose": "仕掛"
+}
+],
+[
+"Q",
+{
+"role": "readonly",
+"path": "{T}/s/q.sqlite3",
+"purpose": "品質"
+}
+],
+[
+"S",
+{
+"role": "readonly",
+"path": "{T}/s/sched.sqlite3",
+"purpose": "スケジュール"
+}
+],
+[
+"M",
+{
+"role": "master",
+"path": "{T}/m.sqlite3"
+}
+],
+[
+"X",
+{
+"role": "readwrite",
+"path": "{T}/x.sqlite3"
+}
+],
+[
+"P",
+{
+"role": "readonly",
+"path": "{T}/none",
+"pattern": ""
+}
+]
+]
+}
+],
+"want": {
+"ordered": [
+[
+"A",
+"{T}/s/a.sqlite3"
+],
+[
+"Q",
+"{T}/s/q.sqlite3"
+],
+[
+"P",
+"{T}/none"
+]
+],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [
+[
+"A",
+{
+"role": "readonly",
+"path": "{T}/s/a.sqlite3",
+"purpose": "仕掛"
+}
+],
+[
+"S",
+{
+"role": "readonly",
+"path": "{T}/s/sched.sqlite3",
+"purpose": "スケジュール"
+}
+],
+[
+"M",
+{
+"role": "master",
+"path": "{T}/m.sqlite3"
+}
+],
+[
+"X",
+{
+"role": "readwrite",
+"path": "{T}/x.sqlite3"
+}
+]
+]
+}
+],
+"want": {
+"ordered": [
+[
+"A",
+"{T}/s/a.sqlite3"
+]
+],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [
+[
+"P",
+{
+"role": "readonly",
+"path": "{T}/pat",
+"purpose": "実績",
+"pattern": "実績_{設備}.db"
+}
+]
+],
+"make": [
+"pat/実績_LS4.db",
+"pat/実績_ｌｓ５.db",
+"pat/other.txt",
+"pat/dir/"
+]
+}
+],
+"want": {
+"ordered": [],
+"patterns": [
+[
+"P@LS4",
+"{T}/pat/実績_LS4.db"
+],
+[
+"P@LS5",
+"{T}/pat/実績_ｌｓ５.db"
+]
+]
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [
+[
+"P",
+{
+"role": "readonly",
+"path": "{T}/pat",
+"purpose": "実績",
+"pattern": "実績_{設備}.db"
+}
+]
+],
+"make": [
+"pat/実績_.db",
+"pat/実績_ A .db"
+]
+}
+],
+"want": {
+"ordered": [],
+"patterns": [
+[
+"P@A",
+"{T}/pat/実績_ A .db"
+]
+]
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [
+[
+"P",
+{
+"role": "readonly",
+"path": "{T}/pat",
+"purpose": "実績",
+"pattern": "実績_{設備}.db"
+}
+]
+]
+}
+],
+"want": {
+"ordered": [],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [
+[
+"A",
+{
+"role": "readonly",
+"path": "{T}/s/a.sqlite3",
+"purpose": "仕掛"
+}
+]
+],
+"share": "{T}/rd",
+"make": [
+"rd/LS4/records.sqlite3",
+"rd/ＬＳ５/records.sqlite3",
+"rd/presence/x.json",
+"rd/_未設定/records.sqlite3",
+"rd/emptydir/",
+"rd/file.txt"
+]
+}
+],
+"want": {
+"ordered": [
+[
+"A",
+"{T}/s/a.sqlite3"
+],
+[
+"records:LS4",
+"{T}/rd/LS4/records.sqlite3"
+],
+[
+"records:_未設定",
+"{T}/rd/_未設定/records.sqlite3"
+],
+[
+"records:ＬＳ５",
+"{T}/rd/ＬＳ５/records.sqlite3"
+]
+],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [],
+"share": "{T}/rd",
+"make": [
+"rd/LS4/records.sqlite3",
+"rd/ＬＳ５/records.sqlite3",
+"rd/presence/x.json",
+"rd/_未設定/records.sqlite3",
+"rd/emptydir/",
+"rd/file.txt"
+]
+}
+],
+"want": {
+"ordered": [
+[
+"records:LS4",
+"{T}/rd/LS4/records.sqlite3"
+],
+[
+"records:_未設定",
+"{T}/rd/_未設定/records.sqlite3"
+],
+[
+"records:ＬＳ５",
+"{T}/rd/ＬＳ５/records.sqlite3"
+]
+],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [],
+"share": "{T}/rd",
+"make": [
+"rd/LS4/records.sqlite3",
+"rd/ＬＳ５/records.sqlite3",
+"rd/presence/x.json",
+"rd/_未設定/records.sqlite3",
+"rd/emptydir/",
+"rd/file.txt"
+],
+"written": [
+"{T}/rd/LS4/records.sqlite3"
+]
+}
+],
+"want": {
+"ordered": [
+[
+"records:_未設定",
+"{T}/rd/_未設定/records.sqlite3"
+],
+[
+"records:ＬＳ５",
+"{T}/rd/ＬＳ５/records.sqlite3"
+]
+],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [],
+"share": "{T}/rd",
+"make": [
+"rd/LS4/records.sqlite3",
+"rd/ＬＳ５/records.sqlite3",
+"rd/presence/x.json",
+"rd/_未設定/records.sqlite3",
+"rd/emptydir/",
+"rd/file.txt"
+],
+"export": "{T}/exp/records.sqlite3"
+}
+],
+"want": {
+"ordered": [
+[
+"records:LS4",
+"{T}/rd/LS4/records.sqlite3"
+],
+[
+"records:_未設定",
+"{T}/rd/_未設定/records.sqlite3"
+],
+[
+"records:ＬＳ５",
+"{T}/rd/ＬＳ５/records.sqlite3"
+],
+[
+"records:_export",
+"{T}/exp/records.sqlite3"
+]
+],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [],
+"share": "{T}/rd",
+"make": [
+"rd/LS4/records.sqlite3",
+"rd/ＬＳ５/records.sqlite3",
+"rd/presence/x.json",
+"rd/_未設定/records.sqlite3",
+"rd/emptydir/",
+"rd/file.txt"
+],
+"export": "{T}/exp/records.sqlite3",
+"written": [
+"{T}/exp/records.sqlite3"
+]
+}
+],
+"want": {
+"ordered": [
+[
+"records:LS4",
+"{T}/rd/LS4/records.sqlite3"
+],
+[
+"records:_未設定",
+"{T}/rd/_未設定/records.sqlite3"
+],
+[
+"records:ＬＳ５",
+"{T}/rd/ＬＳ５/records.sqlite3"
+]
+],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [],
+"export": "{T}/exp/records.sqlite3"
+}
+],
+"want": {
+"ordered": [
+[
+"records:_export",
+"{T}/exp/records.sqlite3"
+]
+],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [],
+"share": "{T}/nope"
+}
+],
+"want": {
+"ordered": [],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [],
+"share": "{T}/nope",
+"export": "{T}/exp/records.sqlite3"
+}
+],
+"want": {
+"ordered": [
+[
+"records:_export",
+"{T}/exp/records.sqlite3"
+]
+],
+"patterns": []
+}
+},
+{
+"fn": "targets",
+"args": [
+{
+"sources": [
+[
+"A",
+{
+"role": "readonly",
+"path": "{T}/s/a.sqlite3",
+"purpose": "仕掛"
+}
+],
+[
+"Q",
+{
+"role": "readonly",
+"path": "{T}/s/q.sqlite3",
+"purpose": "品質"
+}
+],
+[
+"S",
+{
+"role": "readonly",
+"path": "{T}/s/sched.sqlite3",
+"purpose": "スケジュール"
+}
+],
+[
+"M",
+{
+"role": "master",
+"path": "{T}/m.sqlite3"
+}
+],
+[
+"X",
+{
+"role": "readwrite",
+"path": "{T}/x.sqlite3"
+}
+],
+[
+"P",
+{
+"role": "readonly",
+"path": "{T}/pat",
+"purpose": "実績",
+"pattern": "実績_{設備}.db"
+}
+]
+],
+"share": "{T}/rd",
+"export": "{T}/exp/r.sqlite3",
+"make": [
+"rd/LS4/records.sqlite3",
+"rd/ＬＳ５/records.sqlite3",
+"rd/presence/x.json",
+"rd/_未設定/records.sqlite3",
+"rd/emptydir/",
+"rd/file.txt",
+"pat/実績_A.db",
+"pat/実績_B.db"
+],
+"written": [
+"{T}/rd/ＬＳ５/records.sqlite3"
+]
+}
+],
+"want": {
+"ordered": [
+[
+"A",
+"{T}/s/a.sqlite3"
+],
+[
+"Q",
+"{T}/s/q.sqlite3"
+],
+[
+"records:LS4",
+"{T}/rd/LS4/records.sqlite3"
+],
+[
+"records:_未設定",
+"{T}/rd/_未設定/records.sqlite3"
+],
+[
+"records:_export",
+"{T}/exp/r.sqlite3"
+]
+],
+"patterns": [
+[
+"P@A",
+"{T}/pat/実績_A.db"
+],
+[
+"P@B",
+"{T}/pat/実績_B.db"
+]
+]
+}
+}
+]

@@ -118,11 +118,6 @@ def unpatch():
 
 try:
     patch()
-    # 台帳は db_mirror 経由で読むので、そちらの置き場も同じところへ向ける。
-    from backend import db_mirror
-    _real_mirror_cache = db_mirror.cache_dir
-    db_mirror.cache_dir = lambda: cache
-
     d = file_cleanup.survey()
     by = {c['key']: c for c in d['categories']}
 
@@ -297,10 +292,6 @@ try:
     rec('survey() が総量と決まりと置き場を返す',
         {'categories', 'total', 'policy', 'state', 'places'} <= set(d), str(sorted(d)))
 finally:
-    try:
-        db_mirror.cache_dir = _real_mirror_cache
-    except Exception:
-        pass
     unpatch()
     shutil.rmtree(tmp, ignore_errors=True)
 

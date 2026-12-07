@@ -18,22 +18,15 @@ import threading
 
 def start(log):
  """写し・見張り・書込役を始める。`log`は起動の記録（launcher.log）。"""
- # 共有上の読み取り専用DBを手元へ写す背景処理(§9.89)。共有の更新と読み取りが
- # 重なると正しく読めないため、画面は常に手元の写しを読む。写せなくても
- # 画面は前の写し(または共有)で動くので、ここでの失敗は起動を止めない。
+ # 共有上の読み取り専用DBを手元へ写す背景処理は Rust の写す係が持つ（§9.664・窓と HTTP の入口が起動時に始める）。
+ # ここ（Python）は写さない——画面は常に手元の写しを読み、写しの場所は`db_access.mirror_local()`が Rust に聞く。
  try:
-  from backend import db_mirror, paths  # 遅延: 読めなくても起動は止めない（写しが無くても画面は共有を直に読む）
-  if db_mirror.enabled():
-   db_mirror.start()
-   log.info('共有DBの写し: %d秒ごとに更新します',db_mirror.interval_sec())
-   # 置き場が共有・クラウド同期フォルダーの上なら、写しは自動で手元へ
-   # 逃がしてある(§9.109)。**利用者に設定を求めない**ので、ここは
-   # 「こうしてください」ではなく「こうしました」を残すだけにする。
-   if paths.work_dir_relocated():
-    log.info('作業用ファイル(写し・作業コピー)は手元へ置きます: %s（%s）',
-             paths.work_dir(),paths.work_dir_reason())
+  from backend import paths  # 遅延: 読めなくても起動は止めない
+  if paths.work_dir_relocated():
+   log.info('作業用ファイル(写し・作業コピー)は手元へ置きます: %s（%s）',
+            paths.work_dir(),paths.work_dir_reason())
  except Exception as e:
-  log.warning('共有DBの写しを開始できませんでした: %s',e)
+  log.warning('作業用ファイルの置き場を確かめられませんでした: %s',e)
  # 共有スケジュールの見張り(§9.188)。**読むたびに共有から写すのをやめ**、
  # 改訂番号だけを見て変わったときだけ写す。写せなくても画面は前の写しで
  # 動くので、ここでの失敗は起動を止めない。

@@ -23,10 +23,9 @@ OUT = ROOT / 'tests' / 'fixtures' / 'parity'
 sys.path.insert(0, str(ROOT))
 
 import datetime  # noqa: E402
-import os  # noqa: E402
 
 from backend import lot_identity  # noqa: E402
-from backend import datetext, db_access, db_mirror, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
+from backend import datetext, db_access, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
 
 # ---- 凍結した表（Python の側を消したので、消す前の答えで固定した領域）--------------------------------------------------
@@ -38,6 +37,10 @@ FROZEN = {
     'tablesort': '§9.659: 一覧の並び順と列ごとの並べ替え（2段引き）・表示ルールの読み出し。消す前の routes/tables.py の答え',
     'tableget': '§9.659: 一覧の行を返す GET /api/table（引数・件数・ページ・並べ替えの失敗・色付け・列の絞り・結合・内訳・鮮度）。消す前の routes/tables.py の答え',
     'xlsxexport': '§9.660: 一覧の Excel 出力 POST /api/table/export-xlsx（シートの XML・書式・保存名の見出し・zip の部品）。消す前の routes/tables.py と werkzeug の答え',
+    'mirror': '§9.649: 写しを読む側（台帳・理由の言葉・設定の読み方・元の鮮度）。消す前の backend/db_mirror.py の答え',
+    'mirror_copy': '§9.650: 共有からの写し取り（元を見る・書き手の印・写す・検査・世代）の場面。消す前の backend/db_mirror.py の答え',
+    'mirror_targets': '§9.662: 写す対象の数え上げ。消す前の backend/db_mirror.py の答え',
+    'mirror_state': '§9.663: 写す係の結果の扱いと周回（状態・届かない回数・ログ・待ち）の場面。消す前の backend/db_mirror.py の答え',
     'logs_routes': '§9.648: ログの閲覧の4つの GET（絞り込みの判定 matches・通しの route）。消す前の routes/logs.py の答え',
 }
 
@@ -328,62 +331,6 @@ def _p_install(db_dir):
         return paths._install_id()
 
 
-_LEDGERS = [None, _HEX(''), _HEX('[1]'), _HEX('{oops'), _HEX('{}'), '\ufeff'.encode('utf-8').hex() + _HEX('{}'), 'ff00',
-            _HEX('{"K": {"signature": {"source": "/s/k.db", "size": 3, "mtime_ns": 1700000000500000000}, "file": "K.g7.sqlite3"}}'),
-            _HEX('{"K": {"signature": {"source": "<ROOT>/s/k.db", "mtime_ns": 5}, "file": "K.g2.sqlite3"}}'),
-            _HEX('{"K": {"source": "/s/k.db", "size": 1, "mtime_ns": 1}}'),
-            _HEX('{"K": {}}'), _HEX('{"K": []}'), _HEX('{"K": null}'), _HEX('{"K": "x"}'),
-            _HEX('{"K": {"signature": {}, "file": ""}}'), _HEX('{"K": {"signature": null, "file": "K.g1.sqlite3"}}'),
-            _HEX('{"K": {"signature": {"mtime_ns": 1.5e18}, "file": "K.g1.sqlite3"}}'),
-            _HEX('{"K": {"signature": {"mtime_ns": "9"}, "file": "K.g1.sqlite3"}}'),
-            _HEX('{"K": {"signature": {"mtime_ns": true}, "file": "K.g1.sqlite3"}}'),
-            _HEX('{"K": {"signature": {"mtime_ns": 0}, "file": "K.g1.sqlite3"}}'),
-            _HEX('{"K": {"signature": {"source": ""}, "file": "K.g1.sqlite3"}}'),
-            _HEX('{"K": {"signature": {"source": 5}, "file": "K.g1.sqlite3"}}'),
-            _HEX('{"K": {"signature": {"mtime_ns": 7}, "file": 5}}'),
-            _HEX('{"K": {"signature": {"mtime_ns": 7}, "file": "/abs/x.sqlite3"}}'),
-            _HEX('{"K": {"signature": {"mtime_ns": 7}, "file": "sub/K.g1.sqlite3"}}'),
-            _HEX('{"K": {"signature": {"mtime_ns": 7}}}'),
-            _HEX('{"K": {"signature": {"mtime_ns": 7}, "file": "K.g3.sqlite3"}, "L": {"signature": {"mtime_ns": 8}, "file": "L.g1.sqlite3"}}')]
-_CFILES = [[], ['K.g7.sqlite3'], ['K.sqlite3'], ['K.g1.sqlite3'], ['K.g2.sqlite3', 'present.db'], ['K.g3.sqlite3', 'L.g1.sqlite3'], ['sub/K.g1.sqlite3']]
-
-
-def _in_cache(ledger, files, fn):
-    """一時の置き場の `cache/` を写しの置き場にして `fn(root)` を呼ぶ。答えの中の根は `<ROOT>`（引数の `<ROOT>` は根へ直す）。"""
-    import tempfile
-    import unittest.mock as mock
-    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
-        root = pathlib.Path(d).resolve()
-        cache = root / 'cache'
-        cache.mkdir()
-        if ledger is not None:
-            (cache / '_mirror.json').write_bytes(bytes.fromhex(ledger.replace('<ROOT>'.encode().hex(), str(root).encode().hex())))
-        for f in files:
-            (cache / f).parent.mkdir(parents=True, exist_ok=True)
-            (cache / f).write_bytes(b'x')
-        with mock.patch.object(db_mirror, 'cache_dir', lambda: cache):
-            out = fn(str(root))
-        return _unroot(out, str(root))
-
-
-def _m_ledger(ledger, files, key, op, arg):
-    def go(root):
-        arg_ = None if arg is None else arg.replace('<ROOT>', root)
-        if op == 'mirror_path':
-            return str(db_mirror.mirror_path(key))
-        if op == 'entry':
-            return db_mirror._entry(key)
-        if op == 'copied':
-            r = db_mirror._copied(key, arg_)
-            return None if r is None else str(r)
-        import unittest.mock as mock
-        with mock.patch.object(db_mirror, 'update_mode', lambda: 'auto'):
-            info = db_mirror.source_info(key, arg_)
-        # 時刻そのもの（取り込んだ時・手元のファイルの更新時刻）は実行ごとに違う。有るかだけ比べる
-        return [info['mirrored'], info['at'] if info['mirrored'] else info['at'] is not None, info['copiedAt'] is not None]
-    return _in_cache(ledger, files, go)
-
-
 # ---- P3 手順 B の3つ目（§9.652）: マスタ DB を読む側 ---------------------------------------------------------------------
 _PC_SPECS = [{'file': False}, {'file': True, 'table': False}, {'garbage': True}, {'file': True, 'table': True, 'rows': []},
              {'rows': [['db_mirror_enabled', 'off'], ['db_mirror_interval_sec', '30']]},
@@ -492,167 +439,6 @@ def _m_dsentry(src):
         e = db_access._dbs_entry(src)
     return {k: (str(v) if k == 'path' else v) for k, v in e.items() if k not in ('engine', 'source')}
 
-
-_STATES = [None, {}, {'mode': 'manual'}, {'items': {'K': {'at': 1700000100.5, 'newer': True}}, 'mode': 'auto'},
-           {'items': {'K': {'at': 5, 'newer': False}}}, {'items': {'K': {'newer': 0}}}, {'items': {'K': {'at': True, 'newer': 'x'}}},
-           {'items': {'K': {'at': '9'}}}, {'items': {'K': {}}}, {'items': {'K': None}}, {'items': {'L': {'at': 7, 'newer': True}}, 'mode': 'manual'},
-           {'items': {'K': {'at': None, 'newer': None}}}, {'items': {'K': {'at': 1.5}}, 'mode': 'x'}]
-
-
-def _m_info(ledger, files, key, path, state):
-    """`source_info`（一覧の元データは「いつのものか」）。状態（`_state`・モード）は引数で与える。"""
-    def go(root):
-        import unittest.mock as mock
-        st = state or {}
-        items = {k: v for k, v in (st.get('items') or {}).items() if v is not None}
-        path_ = None if path is None else path.replace('<ROOT>', root)
-        with mock.patch.object(db_mirror, '_state', items), mock.patch.object(db_mirror, 'update_mode', lambda: st.get('mode') if st.get('mode') in ('auto', 'manual') else 'auto'):
-            info = db_mirror.source_info(key, path_)
-        # 時刻そのもの（取り込んだ時・手元のファイルの更新時刻）は実行ごとに違う。有るかだけ比べる
-        info['at'] = info['at'] if info['mirrored'] else info['at'] is not None
-        info['copiedAt'] = info['copiedAt'] is not None
-        return info
-    return _in_cache(ledger, files, go)
-
-
-def _explain_results():
-    out = [None, {}]
-    for reason in ('', None, 'x', '入れ替わった', '写しが正しくない: a', '写せませんでした: Permission denied', '写せませんでした: x', '写せませんでした: WinError 5] x',
-                   '共有の元ファイルへ到達できません', 'あ 入れ替わった い'):
-        for unreachable in (None, True):
-            for busy in (None, True):
-                for error in (None, '', '[WinError 5] アクセスが拒否されました', 'Errno 13', 'timeout', 'Access is Denied'):
-                    out.append({'reason': reason, 'unreachable': unreachable, 'busy': busy, 'error': error})
-    out += [{'reason': 'x', 'updated': True}, {'reason': 'x', 'skipped': True}, {'reason': 'x', 'updated': False, 'skipped': 0}, {'updated': True},
-            {'reason': 'x', 'unreachable': 1, 'error': 'permission'}, {'reason': 'x', 'unreachable': True, 'error': 5}]
-    return out
-
-
-def _m_enabled(v):
-    import unittest.mock as mock
-    with mock.patch('backend.db_access.path_config_value', lambda k, d=None: v if v not in (None, '') else d):
-        return db_mirror.enabled()
-
-
-def _m_mode(v):
-    import unittest.mock as mock
-    with mock.patch('backend.db_access.path_config_value', lambda k, d=None: v if v not in (None, '') else d):
-        return db_mirror.update_mode()
-
-
-def _m_interval(v):
-    import unittest.mock as mock
-    with mock.patch('backend.db_access.path_config_value', lambda k, d=None: v if v not in (None, '') else d):
-        return db_mirror.interval_sec()
-
-
-def _m_notready(why):
-    import unittest.mock as mock
-    with mock.patch.dict(db_mirror._state, {'K': {'reason': why}}, clear=True):
-        return db_mirror.not_ready_text('K')
-
-
-# ---- P3 (b)（§9.650）: 共有からの写し取り（db_mirror.refresh_one の写し取りの部分）-----------------------------------------------------
-# 1つの場面＝「元ファイルを置く・消す・書き手の印を置く・時計を進める・確かめて写す」の列。一時の置き場で動かし、
-# 毎回の結果（飾り付ける前の部分）・台帳・置き場の中身を答えにする。時刻は固定（元ファイルの更新時刻・時計）。
-_T0 = 1_700_000_000_000_000_000  # 元ファイルの更新時刻の起点（ns）
-_CLOCK0 = 1_800_000_000.0
-_KINDS = {'db': None, 'empty': b'', 'garbage': b'x' * 200, 'dir': 'dir'}
-
-
-def _write_remote(path, kind, mtime):
-    import sqlite3
-    if path.exists() and path.is_dir():
-        path.rmdir()
-    if kind == 'db':
-        if path.exists():
-            path.unlink()
-        c = sqlite3.connect(str(path))
-        c.execute('create table t(a)')
-        c.execute("insert into t values('x')")
-        c.commit()
-        c.close()
-    elif kind == 'dir':
-        path.mkdir()
-    else:
-        path.write_bytes(_KINDS[kind])
-    os.utime(path, ns=(mtime, mtime))
-
-
-def _c_scenario(key, steps):
-    import tempfile
-    import unittest.mock as mock
-    clock = [0.0]
-    out = []
-    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
-        root = pathlib.Path(d).resolve()
-        cache, share = root / 'cache', root / 'share'
-        share.mkdir()
-        db_mirror._state.clear()
-        db_mirror._marks_seen.clear()
-        with mock.patch.object(db_mirror, 'cache_dir', lambda: cache), mock.patch.object(db_mirror, 'update_mode', lambda: 'auto'), \
-                mock.patch.object(db_mirror.time, 'sleep', lambda s: None), mock.patch.object(db_mirror.time, 'time', lambda: _CLOCK0 + clock[0]):
-            for st in steps:
-                op = st[0]
-                if op == 'put':
-                    _write_remote(share / st[1], st[2], st[3])
-                elif op == 'rm':
-                    (share / st[1]).unlink()
-                elif op == 'mark':
-                    (share / st[1]).write_bytes(b'm')
-                    os.utime(share / st[1], ns=(_T0, _T0))
-                elif op == 'unmark':
-                    (share / st[1]).unlink()
-                elif op == 'seed':
-                    cache.mkdir(exist_ok=True)
-                    (cache / st[1]).write_bytes(b'x')
-                elif op == 'advance':
-                    clock[0] += st[1]
-                elif op == 'refresh':
-                    r = db_mirror.refresh_one(key, share / st[1], retry=st[2])
-                    led = {}
-                    if (cache / '_mirror.json').exists():
-                        for k, e in json.loads((cache / '_mirror.json').read_text(encoding='utf-8')).items():
-                            led[k] = {'file': e.get('file'), 'signature': {a: b for a, b in e['signature'].items() if a != 'size'}}
-                    out.append({'updated': bool(r.get('updated')), 'skipped': bool(r.get('skipped')), 'busy': bool(r.get('busy')),
-                                'unreachable': bool(r.get('unreachable')), 'error': r.get('error') if r.get('unreachable') else None,
-                                'reason': None if r.get('unreachable') else r.get('reason'), 'newer': r.get('newer'), 'how': r.get('how'),
-                                'note': r.get('note'), 'local': pathlib.Path(r['local']).name, 'ledger': led,
-                                'cache': sorted(p.name for p in cache.iterdir()) if cache.exists() else []})
-        return _unroot(out, str(root))
-
-
-_S = lambda *steps: list(steps)  # noqa: E731
-_SCENARIOS = [
-    ('K', _S(('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False), ('refresh', 'a.db', False), ('put', 'a.db', 'db', _T0 + 5), ('refresh', 'a.db', False),
-             ('refresh', 'a.db', False))),
-    ('K', _S(('refresh', 'a.db', False), ('refresh', 'a.db', True))),
-    ('K', _S(('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False), ('rm', 'a.db'), ('refresh', 'a.db', False), ('refresh', 'a.db', True))),
-    ('K', _S(('put', 'a.db', 'db', _T0), ('mark', '.a.db.123.incoming'), ('refresh', 'a.db', False), ('unmark', '.a.db.123.incoming'), ('refresh', 'a.db', False))),
-    ('K', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-journal'), ('refresh', 'a.db', False), ('advance', 100), ('refresh', 'a.db', False))),
-    ('K', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-wal'), ('refresh', 'a.db', False), ('advance', 100), ('refresh', 'a.db', False))),
-    ('records:設備A', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-journal'), ('refresh', 'a.db', False), ('advance', 30), ('refresh', 'a.db', False),
-                       ('advance', 31), ('refresh', 'a.db', False), ('refresh', 'a.db', False))),
-    ('records:設備A', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-journal'), ('refresh', 'a.db', False), ('advance', 59), ('refresh', 'a.db', False),
-                       ('advance', 2), ('refresh', 'a.db', False), ('unmark', 'a.db-journal'), ('refresh', 'a.db', False))),
-    ('records:x', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-journal'), ('mark', '.a.db.9.incoming'), ('refresh', 'a.db', False), ('advance', 100),
-                    ('refresh', 'a.db', False))),
-    ('records:x', _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-journal'), ('refresh', 'a.db', False), ('advance', 40), ('mark', 'a.db-journal'),
-                    ('put', 'a.db', 'db', _T0 + 1), ('refresh', 'a.db', False), ('advance', 40), ('refresh', 'a.db', False))),
-    ('K', _S(('put', 'a.db', 'garbage', _T0), ('refresh', 'a.db', False), ('put', 'a.db', 'db', _T0 + 1), ('refresh', 'a.db', False))),
-    ('K', _S(('put', 'a.db', 'empty', _T0), ('refresh', 'a.db', False))),
-    ('K', _S(('put', 'a.db', 'dir', _T0), ('refresh', 'a.db', False))),
-    ("it's", _S(('put', "it's.db", 'dir', _T0), ('refresh', "it's.db", False))),
-    ('K', _S(('seed', 'K.sqlite3'), ('seed', 'K.g5.sqlite3'), ('seed', 'K.g2.sqlite3'), ('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False))),
-    ('K', _S(('seed', 'K.g.sqlite3'), ('seed', 'K.gx.sqlite3'), ('seed', 'K.g-3.sqlite3'), ('seed', 'K.g 7.sqlite3'), ('seed', 'K.g1_0.sqlite3'),
-             ('seed', 'L.g9.sqlite3'), ('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False))),
-    ('K', _S(('put', 'a.db', 'db', _T0), ('put', 'b.db', 'db', _T0 + 1), ('refresh', 'a.db', False), ('refresh', 'b.db', False), ('refresh', 'a.db', False))),
-    ('K', _S(('put', 'a.db', 'db', _T0), ('mark', '.other.incoming'), ('mark', 'a.db-shm'), ('mark', 'a.db.bak'), ('refresh', 'a.db', False))),
-    ('K', _S(('put', 'A.DB', 'db', _T0), ('mark', '.a.db.1.INCOMING'), ('refresh', 'A.DB', False))),
-    ('設備 A/1', _S(('put', '設備A.db', 'db', _T0), ('refresh', '設備A.db', False), ('put', '設備A.db', 'db', _T0 + 9), ('refresh', '設備A.db', False))),
-    ('', _S(('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False))),
-    ('K', _S(('put', 'a.db', 'db', _T0), ('refresh', 'a.db', False), ('put', 'a.db', 'garbage', _T0 + 3), ('refresh', 'a.db', False), ('refresh', 'a.db', False))),
-]
 
 
 # ---- P2（§9.648）: ログの閲覧（routes/logs.py の読む4つの GET）---------------------------------------------------------
@@ -823,7 +609,6 @@ class _qj_ctx:
         import contextlib
         import tempfile
         from unittest import mock
-        from backend import db_mirror as dm
         from backend import query_join as Q
         from backend.routes import tables as T
         spec = self.spec
@@ -841,18 +626,13 @@ class _qj_ctx:
         def fake_cfg(k):
             err = dbs[k]['cfgerr']
             if err == 'copying':
-                raise dm.NotCopiedYet('写し中です')
+                raise db_access.NotCopiedYet('写し中です')
             if err:
                 raise RuntimeError('読めない')
             return table[k]
 
         def fake_pcv(key, default=None):
             return spec.get('off') if key == Q.BUILTIN_QUALITY_SWITCH_KEY and spec.get('off') is not None else default
-
-        def fake_info(k, p):
-            if spec.get('infofail'):
-                raise RuntimeError('鮮度を引けない')
-            return {'key': k, 'file': pathlib.Path(p).name}
 
         P = self.stack.enter_context
         P(mock.patch.dict(Q.DBS, table, clear=True))
@@ -862,7 +642,6 @@ class _qj_ctx:
         P(mock.patch.object(T, 'WORK_DB_KEY', spec.get('work') or ''))
         P(mock.patch.object(Q, 'QUALITY_DB_KEY', spec.get('quality') or ''))
         P(mock.patch.object(Q, 'path_config_value', fake_pcv))
-        P(mock.patch.object(dm, 'source_info', fake_info))
         P(mock.patch.object(lot_identity, 'identity', lambda: lot_identity.parse(spec.get('lotconf'))))
         return Q, m
 
@@ -1101,20 +880,6 @@ def cases():
           [('install_id', [d], _p_install) for d in ('/data/db', '', 'C:\\\\Users\\\\a', '日本語/db', '/x', 'a b', '\\\\\\\\srv\\\\s')] + \
           [('cloud_sync_hint', [d], paths.cloud_sync_hint) for d in _DBDIRS + [None, 'BOXDRIVE', 'Google　Drive', 'D:\\\\Box\\\\y', 'D:\\\\BOX\\\\y', '/a/box/']] + \
           [('is_network_path', [d], paths.is_network_path) for d in _DBDIRS[1:] + ['', '/x', '//srv/x', '\\\\\\\\srv\\\\x', '///x', 'rel', 'C:\\\\x', 'x//y', '/a/b/..', '.', '\\\\x']]
-    mi = [('safe_key', [k], db_mirror._safe_key) for k in ('SIKALOT', 'records:設備A/1', '', None, 'a b', 'a.b', '日本語', 'ａｂｃ', '²', '٣', '〇', 'Ⅳ', 'é',
-                                                          'e\u0301', 'ー', '々', 'ｶ', '_', '-', ' ', '設備-A_1', 'a/b\\\\c', '\u3099', '漢字\u200d')] + \
-         [('ledger', [lg, fl, k, op, ar], _m_ledger) for lg in _LEDGERS for fl in _CFILES[:3] + _CFILES[4:5] for k in ('K', 'L')
-          for op, ar in (('mirror_path', None), ('entry', None), ('copied', '/s/k.db'), ('copied', '<ROOT>/s/k.db'), ('facts', None), ('facts', '<ROOT>/cache/present.db'),
-                         ('facts', '<ROOT>/cache/none.db'))] + \
-         [('ledger', [lg, fl, 'K', op, ar], _m_ledger) for lg in _LEDGERS[7:] for fl in _CFILES[5:] for op, ar in (('mirror_path', None), ('copied', '/s/k.db'), ('facts', None))] + \
-         [('ledger', [lg, [], '', op, None], _m_ledger) for lg in _LEDGERS[:12] for op in ('mirror_path', 'entry')] + \
-         [('info', [lg, fl, k, ar, st], _m_info) for lg in _LEDGERS[7:9] + _LEDGERS[16:17] for fl in _CFILES[:2] for k in ('K', 'L')
-          for ar, st in [(a_, {}) for a_ in (None, '<ROOT>/cache/present.db', '<ROOT>/cache/none.db')] + [(None, s_) for s_ in _STATES]] + \
-         [('explain', [r], db_mirror.explain) for r in _explain_results()] + \
-         [('enabled', [v], _m_enabled) for v in (None, '', 'auto', 'on', 'off', 'OFF', ' no ', 'False', 'false', '0', '1', 'x', ' 0 ', 'ＯＦＦ', 'No\u3000')] + \
-         [('update_mode', [v], _m_mode) for v in (None, '', 'auto', 'manual', ' Manual ', 'MANUAL', 'x', 'ｍanual', 'manual\u3000')] + \
-         [('interval_sec', [v], _m_interval) for v in (None, '', 5, '5', 10, '10', 9, '120', '120.9', ' 30 ', 'abc', '1e2', True, 0, -5, '-5', 60.7, '٣٠', '1_0', ' ')] + \
-         [('not_ready_text', [w], _m_notready) for w in (None, '', 'x', 'a（b）', '理由 99秒')]
     ma = [('path_config', [sp], _m_pathconfig) for sp in _PC_SPECS] + \
           [('share_wanted', [m, mp], _m_sharewanted) for m in _MASTER_MODES for mp in _MASTER_PATHS]
     ds = [('data_source_rows', [sp, inc], _m_dsrows) for sp in _DS_SPECS for inc in (False, True)] + \
@@ -1122,13 +887,13 @@ def cases():
          [('dbs_entry', [e], _m_dsentry) for e in ({'key': 'A', 'label': 'a', 'output': 'a.sqlite3', 'share': '', 'purpose': '仕掛', 'listed': True, 'preferred': 'p', 'table': 't', 'filePattern': ''},
                                                    {'key': 'B', 'label': 'b', 'output': '', 'share': 's.sqlite3', 'listed': False, 'table': 't', 'filePattern': '実績_{設備}.db'},
                                                    {'key': 'C', 'label': 'c'}, {'key': 'D', 'label': 'd', 'preferred': '', 'table': '', 'listed': 0, 'purpose': ''})]
-    mc = [('scenario', [k, st], _c_scenario) for k, st in _SCENARIOS]
     li = [('parse', [r], _li_parse) for r in _LI_RAWS] + \
          [('key_of', [row, cf], _li_key) for row in _LI_ROWS for cf in _LI_CONFS] + \
          [('read', [sp], _li_read) for sp in _LI_READS]
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj}
+
 
 
 def _plain(v):

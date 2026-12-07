@@ -1,0 +1,2504 @@
+[
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000004
+],
+[
+"refresh",
+"K",
+"a.db",
+null
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:K: 共有から手元へ写しました(8192 bytes, K.g1.sqlite3)"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": false,
+"skipped": true,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"skipped",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:K: 共有から手元へ写しました(8192 bytes, K.g2.sqlite3)"
+],
+"wait": 60,
+"retry": null
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"refresh",
+"K",
+"gone.db",
+false
+],
+[
+"advance",
+5
+],
+[
+"refresh",
+"K",
+"gone.db",
+false
+],
+[
+"refresh",
+"K",
+"gone.db",
+null
+],
+[
+"put",
+"gone.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"K",
+"gone.db",
+false
+],
+[
+"refresh",
+"K",
+"gone.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます",
+"newer": false,
+"fails": 1,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [
+"W:K: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/gone.db"
+],
+"wait": 10,
+"retry": 10
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。60秒ごとに確かめています",
+"newer": false,
+"fails": 2,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": 5
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。60秒ごとに確かめています",
+"newer": false,
+"fails": 3,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": 5
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:K: 共有から手元へ写しました(8192 bytes, K.g1.sqlite3)",
+"I:K: 写せるようになりました（前の理由: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。60秒ごとに確かめています）— 元: <ROOT>/share/gone.db"
+],
+"wait": 60,
+"retry": 5
+},
+{
+"updated": false,
+"skipped": true,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"skipped",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": 5
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"rm",
+"a.db"
+],
+[
+"refresh",
+"K",
+"a.db",
+true
+],
+[
+"refresh",
+"K",
+"a.db",
+null
+],
+[
+"refresh",
+"K",
+"a.db",
+null
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"K",
+"a.db",
+null
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:K: 共有から手元へ写しました(8192 bytes, K.g1.sqlite3)"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できないため、前の写しを使い続けます（a.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます",
+"newer": false,
+"fails": 1,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [
+"W:K: 共有の元ファイルへ到達できないため、前の写しを使い続けます（a.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/a.db"
+],
+"wait": 10,
+"retry": 10
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できないため、前の写しを使い続けます（a.db: Errno 2 No such file or directory）。60秒ごとに確かめています",
+"newer": false,
+"fails": 2,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": 10
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できないため、前の写しを使い続けます（a.db: Errno 2 No such file or directory）。60秒ごとに確かめています",
+"newer": false,
+"fails": 3,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": 10
+},
+{
+"updated": false,
+"skipped": true,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"skipped",
+"updated"
+],
+"logs": [
+"I:K: 写せるようになりました（前の理由: 共有の元ファイルへ到達できないため、前の写しを使い続けます（a.db: Errno 2 No such file or directory）。60秒ごとに確かめています）— 元: <ROOT>/share/a.db"
+],
+"wait": 60,
+"retry": 10
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"mode",
+"manual"
+],
+[
+"refresh",
+"K",
+"gone.db",
+false
+],
+[
+"refresh",
+"K",
+"gone.db",
+false
+],
+[
+"put",
+"gone.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"K",
+"gone.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）",
+"newer": false,
+"fails": 1,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [
+"W:K: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory） — 元: <ROOT>/share/gone.db"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）",
+"newer": false,
+"fails": 2,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:K: 共有から手元へ写しました(8192 bytes, K.g1.sqlite3)",
+"I:K: 写せるようになりました（前の理由: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory））— 元: <ROOT>/share/gone.db"
+],
+"wait": 60,
+"retry": null
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"mode",
+"manual"
+],
+[
+"check",
+"K",
+"a.db"
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000008
+],
+[
+"check",
+"K",
+"a.db"
+],
+[
+"check",
+"K",
+"a.db"
+],
+[
+"mode",
+"auto"
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"check",
+"K",
+"a.db"
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:K: 共有から手元へ写しました(8192 bytes, K.g1.sqlite3)"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": "",
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"error",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": "",
+"reason": "元に新しい版があります（手動のため写していません）",
+"newer": true,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"error",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": "",
+"reason": "元に新しい版があります（手動のため写していません）",
+"newer": true,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"error",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:K: 共有から手元へ写しました(8192 bytes, K.g2.sqlite3)"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": "",
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"error",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": null
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"rm",
+"a.db"
+],
+[
+"mode",
+"manual"
+],
+[
+"check",
+"K",
+"a.db"
+],
+[
+"check",
+"K",
+"a.db"
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"check",
+"K",
+"a.db"
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:K: 共有から手元へ写しました(8192 bytes, K.g1.sqlite3)"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できません（前の写しを使い続けます）（a.db: Errno 2 No such file or directory）",
+"newer": false,
+"fails": 1,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [
+"W:K: 共有の元ファイルへ到達できません（前の写しを使い続けます）（a.db: Errno 2 No such file or directory） — 元: <ROOT>/share/a.db"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できません（前の写しを使い続けます）（a.db: Errno 2 No such file or directory）",
+"newer": false,
+"fails": 2,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": "",
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"fails": 2,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": null
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"mark",
+".a.db.1.incoming"
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"clear"
+],
+[
+"unmark",
+".a.db.1.incoming"
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（.a.db.1.incoming）。少し空けて写し直します",
+"newer": true,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"busy",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"W:K: 写せません: 書き手が公開している途中のため、写すのを見送りました（.a.db.1.incoming）。少し空けて写し直します — 元: <ROOT>/share/a.db"
+],
+"wait": 5,
+"retry": 5
+},
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（.a.db.1.incoming）。少し空けて写し直します",
+"newer": true,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"busy",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [],
+"wait": 5,
+"retry": 5
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:K: 共有から手元へ写しました(8192 bytes, K.g1.sqlite3)",
+"I:K: 写せるようになりました（前の理由: 書き手が公開している途中のため、写すのを見送りました（.a.db.1.incoming）。少し空けて写し直します）— 元: <ROOT>/share/a.db"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": false,
+"skipped": true,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"skipped",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": null
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"mode",
+"manual"
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"mark",
+".a.db.1.incoming"
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"unmark",
+".a.db.1.incoming"
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（.a.db.1.incoming）。少し空けて写し直します",
+"newer": true,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"busy",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"W:K: 写せません: 書き手が公開している途中のため、写すのを見送りました（.a.db.1.incoming）。少し空けて写し直します — 元: <ROOT>/share/a.db"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:K: 共有から手元へ写しました(8192 bytes, K.g1.sqlite3)",
+"I:K: 写せるようになりました（前の理由: 書き手が公開している途中のため、写すのを見送りました（.a.db.1.incoming）。少し空けて写し直します）— 元: <ROOT>/share/a.db"
+],
+"wait": 60,
+"retry": null
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"interval",
+12
+],
+[
+"refresh",
+"K",
+"gone.db",
+false
+],
+[
+"refresh",
+"K",
+"gone.db",
+false
+],
+[
+"interval",
+5
+],
+[
+"refresh",
+"K",
+"gone.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます",
+"newer": false,
+"fails": 1,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [
+"W:K: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/gone.db"
+],
+"wait": 10,
+"retry": 10
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。12秒ごとに確かめています",
+"newer": false,
+"fails": 2,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 12,
+"retry": 10
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。5秒ごとに確かめています",
+"newer": false,
+"fails": 3,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 5,
+"retry": 10
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"garbage",
+1700000000000000000
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000001
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"put",
+"a.db",
+"garbage",
+1700000000000000002
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しが正しくないため見送りました(読めません: file is not a database)",
+"newer": true,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"W:K: 写せません: 写しが正しくないため見送りました(読めません: file is not a database) — 元: <ROOT>/share/a.db"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しが正しくないため見送りました(読めません: file is not a database)",
+"newer": true,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:K: 共有から手元へ写しました(8192 bytes, K.g1.sqlite3)",
+"I:K: 写せるようになりました（前の理由: 写しが正しくないため見送りました(読めません: file is not a database)）— 元: <ROOT>/share/a.db"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しが正しくないため見送りました(読めません: file is not a database)",
+"newer": true,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"W:K: 写せません: 写しが正しくないため見送りました(読めません: file is not a database) — 元: <ROOT>/share/a.db"
+],
+"wait": 60,
+"retry": null
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"put",
+"b.db",
+"db",
+1700000000000000000
+],
+[
+"refresh",
+"A",
+"a.db",
+false
+],
+[
+"refresh",
+"B",
+"gone.db",
+false
+],
+[
+"refresh",
+"A",
+"a.db",
+false
+],
+[
+"refresh",
+"B",
+"b.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:A: 共有から手元へ写しました(8192 bytes, A.g1.sqlite3)"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます",
+"newer": false,
+"fails": 1,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [
+"W:B: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/gone.db"
+],
+"wait": 10,
+"retry": 10
+},
+{
+"updated": false,
+"skipped": true,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"skipped",
+"updated"
+],
+"logs": [],
+"wait": 10,
+"retry": 10
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:B: 共有から手元へ写しました(8192 bytes, B.g1.sqlite3)",
+"I:B: 写せるようになりました（前の理由: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます）— 元: <ROOT>/share/b.db"
+],
+"wait": 60,
+"retry": 10
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"mark",
+"a.db-journal"
+],
+[
+"refresh",
+"records:x",
+"a.db",
+false
+],
+[
+"advance",
+61
+],
+[
+"refresh",
+"records:x",
+"a.db",
+false
+],
+[
+"refresh",
+"records:x",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": true,
+"unreachable": false,
+"error": null,
+"reason": "書き手が公開している途中のため、写すのを見送りました（a.db-journal）。少し空けて写し直します",
+"newer": true,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"busy",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"W:records:x: 写せません: 書き手が公開している途中のため、写すのを見送りました（a.db-journal）。少し空けて写し直します — 元: <ROOT>/share/a.db"
+],
+"wait": 5,
+"retry": 5
+},
+{
+"updated": true,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写しを更新しました",
+"newer": false,
+"fails": null,
+"note": "書き手の印（a.db-journal）が60秒以上同じ形のまま残っているため、書き手は作業中でないとみて写しました",
+"keys": [
+"at",
+"how",
+"key",
+"local",
+"newer",
+"note",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"I:records:x: 共有から手元へ写しました(8192 bytes, records_x.g1.sqlite3)",
+"I:records:x: 写せるようになりました（前の理由: 書き手が公開している途中のため、写すのを見送りました（a.db-journal）。少し空けて写し直します）— 元: <ROOT>/share/a.db",
+"W:records:x: 書き手の印（a.db-journal）が60秒以上同じ形のまま残っているため、書き手は作業中でないとみて写しました — 元: <ROOT>/share/a.db"
+],
+"wait": 60,
+"retry": -56
+},
+{
+"updated": false,
+"skipped": true,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "元ファイルは変わっていません",
+"newer": false,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"skipped",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": -56
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"dir",
+1700000000000000000
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+],
+[
+"refresh",
+"K",
+"a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写せませんでした: [Errno 21] Is a directory: '<ROOT>/share/a.db'",
+"newer": true,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [
+"W:K: 写せません: 写せませんでした: [Errno 21] Is a directory: '<ROOT>/share/a.db' — 元: <ROOT>/share/a.db"
+],
+"wait": 60,
+"retry": null
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": false,
+"error": null,
+"reason": "写せませんでした: [Errno 21] Is a directory: '<ROOT>/share/a.db'",
+"newer": true,
+"fails": null,
+"note": null,
+"keys": [
+"at",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": null
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"refresh",
+"K",
+"sub/a.db",
+false
+],
+[
+"refresh",
+"K",
+"sub/a.db",
+false
+],
+[
+"put",
+"sub",
+"garbage",
+1700000000000000000
+],
+[
+"refresh",
+"K",
+"sub/a.db",
+false
+],
+[
+"refresh",
+"K",
+"sub/a.db",
+false
+]
+]
+],
+"want": [
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（a.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます",
+"newer": false,
+"fails": 1,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [
+"W:K: 共有の元ファイルへ到達できず、写しもまだありません（a.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/sub/a.db"
+],
+"wait": 10,
+"retry": 10
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 2 No such file or directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（a.db: Errno 2 No such file or directory）。60秒ごとに確かめています",
+"newer": false,
+"fails": 2,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": 10
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 20 Not a directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（a.db: Errno 20 Not a directory）。60秒ごとに確かめています",
+"newer": false,
+"fails": 3,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [
+"W:K: 共有の元ファイルへ到達できず、写しもまだありません（a.db: Errno 20 Not a directory）。60秒ごとに確かめています — 元: <ROOT>/share/sub/a.db"
+],
+"wait": 60,
+"retry": 10
+},
+{
+"updated": false,
+"skipped": false,
+"busy": false,
+"unreachable": true,
+"error": "Errno 20 Not a directory",
+"reason": "共有の元ファイルへ到達できず、写しもまだありません（a.db: Errno 20 Not a directory）。60秒ごとに確かめています",
+"newer": false,
+"fails": 4,
+"note": null,
+"keys": [
+"at",
+"error",
+"fails",
+"key",
+"local",
+"newer",
+"reason",
+"remote",
+"unreachable",
+"updated"
+],
+"logs": [],
+"wait": 60,
+"retry": 10
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"put",
+"b.db",
+"db",
+1700000000000000001
+],
+[
+"targets",
+[
+[
+"A",
+"a.db"
+],
+[
+"B",
+"b.db"
+],
+[
+"C",
+"gone.db"
+]
+]
+],
+[
+"cycle"
+],
+[
+"cycle"
+],
+[
+"put",
+"b.db",
+"db",
+1700000000000000009
+],
+[
+"cycle"
+],
+[
+"enabled",
+false
+],
+[
+"cycle"
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000020
+],
+[
+"enabled",
+true
+],
+[
+"mode",
+"manual"
+],
+[
+"cycle"
+],
+[
+"cycle"
+]
+]
+],
+"want": [
+{
+"op": "cycle",
+"n": [
+[
+"A",
+true,
+false,
+false,
+false,
+null,
+"写しを更新しました"
+],
+[
+"B",
+true,
+false,
+false,
+false,
+null,
+"写しを更新しました"
+],
+[
+"C",
+false,
+false,
+false,
+true,
+1,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます"
+]
+],
+"logs": [
+"I:A: 共有から手元へ写しました(8192 bytes, A.g1.sqlite3)",
+"I:B: 共有から手元へ写しました(8192 bytes, B.g1.sqlite3)",
+"W:C: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/gone.db"
+],
+"wait": 10,
+"retry": 10
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+true,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"B",
+false,
+true,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"C",
+false,
+false,
+false,
+true,
+2,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。60秒ごとに確かめています"
+]
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+true,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"B",
+true,
+false,
+false,
+false,
+null,
+"写しを更新しました"
+],
+[
+"C",
+false,
+false,
+false,
+true,
+3,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。60秒ごとに確かめています"
+]
+],
+"logs": [
+"I:B: 共有から手元へ写しました(8192 bytes, B.g2.sqlite3)"
+],
+"wait": 60,
+"retry": null
+},
+{
+"op": "cycle",
+"n": [],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+true,
+false,
+false,
+null,
+"元に新しい版があります（手動のため写していません）"
+],
+[
+"B",
+true,
+false,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"C",
+false,
+false,
+false,
+true,
+4,
+"共有の元ファイルへ到達できません（前の写しを使い続けます）（gone.db: Errno 2 No such file or directory）"
+]
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+true,
+false,
+false,
+null,
+"元に新しい版があります（手動のため写していません）"
+],
+[
+"B",
+true,
+false,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"C",
+false,
+false,
+false,
+true,
+5,
+"共有の元ファイルへ到達できません（前の写しを使い続けます）（gone.db: Errno 2 No such file or directory）"
+]
+],
+"logs": [],
+"wait": 60,
+"retry": null
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"rtargets",
+[
+[
+"records:x",
+"a.db"
+],
+[
+"records:y",
+"gone.db"
+]
+]
+],
+[
+"records",
+false
+],
+[
+"records",
+false
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000005
+],
+[
+"mode",
+"manual"
+],
+[
+"records",
+false
+],
+[
+"records",
+true
+],
+[
+"enabled",
+false
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000006
+],
+[
+"records",
+true
+],
+[
+"enabled",
+true
+],
+[
+"mode",
+"auto"
+],
+[
+"records",
+false
+]
+]
+],
+"want": [
+{
+"op": "records",
+"n": 1,
+"logs": [
+"I:records:x: 共有から手元へ写しました(8192 bytes, records_x.g1.sqlite3)",
+"W:records:y: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/gone.db"
+],
+"wait": 10,
+"retry": 10
+},
+{
+"op": "records",
+"n": 0,
+"logs": [],
+"wait": 60,
+"retry": 10
+},
+{
+"op": "records",
+"n": 0,
+"logs": [],
+"wait": 60,
+"retry": 10
+},
+{
+"op": "records",
+"n": 1,
+"logs": [
+"I:records:x: 共有から手元へ写しました(8192 bytes, records_x.g2.sqlite3)"
+],
+"wait": 60,
+"retry": 10
+},
+{
+"op": "records",
+"n": 0,
+"logs": [],
+"wait": 60,
+"retry": 10
+},
+{
+"op": "records",
+"n": 1,
+"logs": [
+"I:records:x: 共有から手元へ写しました(8192 bytes, records_x.g3.sqlite3)"
+],
+"wait": 60,
+"retry": 10
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"targets",
+[
+[
+"A",
+"a.db"
+],
+[
+"G",
+"gone.db"
+]
+]
+],
+[
+"cycle"
+],
+[
+"advance",
+3
+],
+[
+"cycle"
+],
+[
+"rm",
+"a.db"
+],
+[
+"cycle"
+]
+]
+],
+"want": [
+{
+"op": "cycle",
+"n": [
+[
+"A",
+true,
+false,
+false,
+false,
+null,
+"写しを更新しました"
+],
+[
+"G",
+false,
+false,
+false,
+true,
+1,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます"
+]
+],
+"logs": [
+"I:A: 共有から手元へ写しました(8192 bytes, A.g1.sqlite3)",
+"W:G: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/gone.db"
+],
+"wait": 10,
+"retry": 10
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+true,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"G",
+false,
+false,
+false,
+true,
+2,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。60秒ごとに確かめています"
+]
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+false,
+false,
+true,
+1,
+"共有の元ファイルへ到達できないため、前の写しを使い続けます（a.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます"
+],
+[
+"G",
+false,
+false,
+false,
+true,
+3,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。60秒ごとに確かめています"
+]
+],
+"logs": [
+"W:A: 共有の元ファイルへ到達できないため、前の写しを使い続けます（a.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/a.db"
+],
+"wait": 10,
+"retry": 10
+}
+]
+}
+]

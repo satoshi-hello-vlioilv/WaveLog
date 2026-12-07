@@ -84,6 +84,10 @@ class Side:
             if f is None:
                 break
             head, body = f
+            if head.get('cid'):
+                # 窓の役: Python が Rust（写す係）を呼ぶ逆向きの呼び出しには答える（答えないと呼んだ糸が時間切れまで待つ・§9.664）
+                self._answer_core(head)
+                continue
             with self.cv:
                 if head.get('id'):
                     self.replies[head['id']] = (head, body)
@@ -93,6 +97,12 @@ class Side:
         with self.cv:
             self.notices.append({'event': 'eof'})
             self.cv.notify_all()
+
+    def _answer_core(self, head):
+        """Rust の写す係の代役: 何も写していない・対象も無い、と答える（中身は Rust の試験が見る）。"""
+        body = json.dumps({'ok': True, 'targets': [], 'items': {}, 'results': [], 'n': 0}).encode('utf-8')
+        out = {'cid': head['cid'], 'status': 200, 'headers': [['Content-Type', 'application/json']], 'len': len(body)}
+        self.raw(json.dumps(out).encode('utf-8') + b'\n' + body)
 
     def wait_event(self, names, timeout):
         end = time.monotonic() + timeout

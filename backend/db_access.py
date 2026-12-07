@@ -20,8 +20,9 @@ import unicodedata
 import json as _json
 import threading
 import time
+from urllib.parse import urlencode
 
-from . import paths
+from . import core_call, paths
 from .textnorm import normalize_equipment_name
 from .paths import configured_path, load_local_config, local_config_error
 from .logging_setup import app_logger
@@ -55,11 +56,72 @@ DB_DIR=paths.db_dir()
 # 同期対象から外れる。
 WORK_DIR=paths.work_dir()
 SIKA_DIR=Path(r"\\Nlmsrvngy03\Read\【New】仕掛\台帳")
+class NotCopiedYet(RuntimeError):
+ """共有の元を、まだ手元へ写せていない（共有は直接読まない・R8）。文はそのまま画面へ出す。"""
+
+def mirror_enabled():
+ """写して読むかどうか（パス設定マスタ`db_mirror_enabled`・既定は有効）。切っていれば元を直に読むので Rust を呼ばない。"""
+ v=str(path_config_value('db_mirror_enabled','auto') or 'auto').strip().lower()
+ return v not in ('off','no','false','0')
+
+# `cfg()`は1つの操作で数千回呼ばれる熱い経路（実測 5041回/45秒・Rust への往復は1回8.6ms）。見つかった写しの場所だけを
+# 短く覚える。古い世代のファイルは読み手が読み終えるまで残る（§9.108）ので、この間に台帳が進んでも読める。
+MIRROR_SEEN_SEC=1.0
+_mirror_seen={}
+
+def mirror_read(key,remote):
+ """実際に読む場所と、写せていない理由の文 -> (Path or None, 文)。写しを作るのは Rust の写す係（§9.664）。
+ 起動して最初の周回が済むまでは待つ（前回の起動の写しを出さない）。写しがまだ無ければ None（共有は直接読まない）。"""
+ if not mirror_enabled() or not core_call.has_road():return Path(remote),''   # 道が無い＝写す係がいない使い方（窓・網の入口では必ず有る）
+ ck=(key,str(remote))
+ hit=_mirror_seen.get(ck)
+ if hit and time.monotonic()<hit[0]:return hit[1],''
+ status,doc=core_call.get_json('/__core/mirror/read-path',urlencode({'key':key,'remote':str(remote)}),timeout=40.0)
+ if status!=200:raise core_call.CoreUnavailable(f'写しの場所を引けません（{status}）')
+ p=doc.get('path')
+ if not p:return None,str(doc.get('text') or '')   # 写しが無い答えは覚えない（できたらすぐ読む）
+ _mirror_seen[ck]=(time.monotonic()+MIRROR_SEEN_SEC,Path(p))
+ return Path(p),''
+
+def mirror_local(key,remote):
+ """`mirror_read()`の写し。まだ無ければ`NotCopiedYet`（文は画面へそのまま出す）。"""
+ p,text=mirror_read(key,remote)
+ if p is None:raise NotCopiedYet(text)
+ return p
+
+def mirror_has_copy(key,remote):
+ """いま読める写しがあるか（待たない・写さない）。写して読まない端末は真。"""
+ if not mirror_enabled() or not core_call.has_road():return True
+ status,doc=core_call.get_json('/__core/mirror/has-copy',urlencode({'key':key,'remote':str(remote)}))
+ return bool(status==200 and doc.get('ok'))
+
+def mirror_post(path,body=None,timeout=60.0):
+ """写す係への書き込み系の呼び出し（再読込・今すぐ確かめる・書いたファイルを知らせる・起こす）。答えの JSON を返す。"""
+ if not core_call.has_road():return {}
+ _mirror_seen.clear()   # 写し直しや書いたファイルの知らせのあとは、場所を聞き直す
+ status,_h,raw=core_call.call('POST',path,'',_json.dumps(body or {}).encode('utf-8'),{'Content-Type':'application/json'},timeout=timeout)
+ try:return _json.loads(raw.decode('utf-8'))
+ except ValueError as e:raise core_call.CoreUnavailable(f'写す係の答えが JSON ではありません（{path}・{status}）') from e
+
+def mirror_records_targets():
+ """共有の測定データのうち、この端末が書かないファイル -> [(鍵, Path)]（答えは Rust の`records_targets()`・§9.662）。"""
+ if not core_call.has_road():return []
+ status,doc=core_call.get_json('/__core/mirror/records-targets')
+ if status!=200:return []
+ return [(k,Path(p)) for k,p in doc.get('targets') or []]
+
+def mirror_items():
+ """写す係の直近の結果（鍵 -> 結果）。控え（`_mirror_state.json`）を Rust が書く。まだ無ければ空。"""
+ try:
+  status,doc=core_call.get_json('/api/db-mirror')
+  return dict(doc.get('items') or {}) if status==200 else {}
+ except core_call.CoreUnavailable:return {}
+
 def cfg(k):
  """そのデータソースの設定。**読む場所は写し(あれば)を指す**(§9.89)。
 
  共有上の .sqlite3 は別PCの別アプリが更新しており、直接読むと更新と
- 重なったときに正しく読めない。db_mirror が手元へ写しているので、
+ 重なったときに正しく読めない。Rust の写す係（§9.664）が手元へ写しているので、
  読むときはそちらを見る。設定として保存されている元のパスは
  ['path_remote'] に残す(パス設定画面・接続診断はこちらを使う)。"""
  if k not in DBS:
@@ -78,9 +140,7 @@ def cfg(k):
                    '一覧としては開けません（完了突合の相手として使います）。')
  # **共有は直接読まない**（§9.582・docs/SHARED_READ.md の R8）。写しがまだ無ければ理由を言って断る
  # （以前は写しが無い・引けないと共有の元を返していた＝DataRelay の置き換えを止めうる読み方）。
- from . import db_mirror  # 遅延: db_mirror は起動時にこのモジュールの設定を読む（循環を避ける）
- local=db_mirror.read_path(k,entry['path'])
- if local is None:raise db_mirror.NotCopiedYet(db_mirror.not_ready_text(k))
+ local=mirror_local(k,entry['path'])
  if Path(local)==Path(entry['path']):return entry
  out=dict(entry);out['path_remote']=entry['path'];out['path']=Path(local);out['mirrored']=True
  return out
@@ -154,7 +214,7 @@ PATH_CONFIG_STATIC_KEYS=('sikalot_source','sikalotnow_path','sikalotdef_path','r
 # 共有上の読み取り専用DBを手元へ写してから読むか(§9.89)。
 #   'auto'(既定)/'on' … 写して読む  /  'off' … 従来どおり共有を直接読む
 # 別PCの別アプリが更新している .sqlite3 を直接読むと、更新と重なったときに
-# 正しく読めない(SQLiteのロックは共有では当てにならない)。詳細はbackend/db_mirror.py。
+# 正しく読めない(SQLiteのロックは共有では当てにならない)。詳細は desktop/core/src/mirror_service.rs（§9.664）。
 # 共有スケジュールの見張り(§9.188)。
 #   schedule_watch_enabled  … 'auto'(既定)/'on' … 見張る / 'off' … 読むたびに写す(従来)
 #   schedule_watch_interval_sec … 変化を見る間隔(秒)。写しはこの間だけ「新しい」
@@ -765,10 +825,8 @@ def cfg_for(k,equipment):
  if not hit:
   raise NoEquipmentFile(f'「{entry["path"]}」に{entry["pattern"].replace(EQUIPMENT_TOKEN,str(equipment or "（設備なし）"))}がありません'
                         f'（見つかった設備: {"、".join(v[0] for v in files.values()) or "なし"}）。')
- from . import db_mirror  # 遅延: db_mirror は起動時にこのモジュールの設定を読む（循環を避ける）
  mkey=pattern_mirror_key(k,hit[0])
- local=db_mirror.read_path(mkey,hit[1])
- if local is None:raise db_mirror.NotCopiedYet(db_mirror.not_ready_text(mkey))
+ local=mirror_local(mkey,hit[1])
  out=dict(entry);out['path_remote']=hit[1];out['path']=Path(local);out['mirrored']=Path(local)!=hit[1]
  out['equipment']=hit[0]
  return out
@@ -970,7 +1028,7 @@ def records_shared():
 
 def records_share_files():
  """共有に置かれている設備ごとの測定データファイル。**この名前で公開する**
- のは`db_mirror`が写す対象を作るため（§9.268）。"""
+ のは写す係（Rust）が写す対象を作るため（§9.268）。"""
  return _records_share_files()
 
 def _holds_records(folder):
@@ -1054,11 +1112,9 @@ def note_records_written(path):
  with _records_written_lock:
   if str(path) in _records_written_here:return
   _records_written_here.add(str(path))
- # 写す対象から外れるので、背景スレッドに知らせて台帳を作り直させる。
- try:
-  from . import db_mirror
-  db_mirror.wake()
- except Exception as _e:quiet('写しの取り直しを起こせない（次の巡回で写す）',_e)
+ # 写す対象から外れるので、写す係（Rust）に知らせて台帳を作り直させる。
+ try:mirror_post('/__core/mirror/written',{'path':str(path)},timeout=5.0)
+ except Exception as _e:quiet('写す係へ書いたファイルを知らせられない（次の周回まで写す対象に残る）',_e)
 
 def records_written_here():
  with _records_written_lock:
@@ -1071,13 +1127,12 @@ def records_read_plan():
  （docs/SHARED_READ.md の R8。以前は実物を読んでいた）。写し終えた周回から読む。
  **自分が書いたぶんと、この端末のMEAS_DBは常に実物**（写す対象ではない）。"""
  mine=records_written_here()
- from . import db_mirror  # 遅延: db_mirror は起動時にこのモジュールの設定を読む（循環を避ける）
- by_path={str(remote):key for key,remote in db_mirror.records_targets()}
+ by_path={str(remote):key for key,remote in mirror_records_targets()}
  out=[]
  for real in records_paths_all():
   key=by_path.get(str(real))
   if key and str(real) not in mine:
-   local=db_mirror.read_path(key,real)
+   local,_why=mirror_read(key,real)
    out.append((real,Path(local) if local is not None else None))
   else:out.append((real,real))
  return out
@@ -1086,20 +1141,19 @@ def records_copy_report():
  """共有の測定データの1ファイルごとの読み方と、写せない理由（§9.619・共通設定の「置き場」の行が出す）。
 
  `state`: `mine`＝この端末が書く（実物を読む）／`copied`＝写しを読む／`waiting`＝まだ写せていない（一覧に入らない）。
- `reason`は直近に写せなかった理由の元の字、`why`はその種類と人の言葉（`db_mirror.explain()`）。写しを読んでいても、
+ `reason`は直近に写せなかった理由の元の字、`why`はその種類と人の言葉（`mirror::explain()`（Rust））。写しを読んでいても、
  新しい版を写せていなければ言う。
  以前は本数だけを言い、どのファイルがなぜ写せないかがどこにも出ていなかった。"""
  if RECORDS_SHARE_DIR is None:return []
- from . import db_mirror  # 遅延: db_mirror は起動時にこのモジュールの設定を読む（循環を避ける）
  use=dict((str(r),u) for r,u in records_read_plan())
- keys={str(remote):key for key,remote in db_mirror.records_targets()}
- last=db_mirror.status()
+ keys={str(remote):key for key,remote in mirror_records_targets()}
+ last=mirror_items()
  out=[]
  for real in _records_share_files():
   key=keys.get(str(real))
   s=(last.get(key) or {}) if key else {}
   state='mine' if key is None else ('waiting' if use.get(str(real)) is None else 'copied')
-  why=db_mirror.explain(s) if key else None
+  why=(s.get('why') or None) if key else None
   out.append({'equipment':real.parent.name,'path':str(real),'state':state,
               'reason':why['detail'] if why else '','why':why,
               'note':str(s.get('note') or ''),'at':s.get('at')})
@@ -1312,15 +1366,14 @@ def _merged_backup_rows_uncached():
 
 def fresh_backup_rows():
  """**一覧を開いたとき**の読み（§9.618）。答える前に、ほかの端末が書く測定データの元が変わったかを確かめ、
- 変わったファイルだけその場で写し直す（`db_mirror.refresh_records()`・変わっていなければ stat 1回）。
+ 変わったファイルだけその場で写し直す（Rust の`refresh_records`・変わっていなければ stat 1回）。
 
  以前は`merged_backup_rows()`が裏の係を起こすだけで待たず、前の写しで答えていた——別の PC が完了した直後に
  一覧を開くと「編集中」のまま出て、完了の一覧に出なかった（利用者の報告）。作業スケジュール・実績の集計は
  今までどおり覚えと周回で読む（描くたびに共有へ確かめに行かない）。"""
  updated=0
  try:
-  from . import db_mirror  # 遅延: db_mirror は起動時にこのモジュールの設定を読む（循環を避ける）
-  updated=db_mirror.refresh_records()
+  updated=int(mirror_post('/__core/mirror/refresh-records',{}).get('n') or 0)
  except Exception as _e:quiet('写しを確かめられない（前の写しで答える）',_e)
  return merged_backup_rows(force=bool(updated))
 
@@ -1340,9 +1393,7 @@ def merged_backup_rows(force=False):
  # **写しを取り直す合図を送る**（§9.268）。ここは「20秒の覚えが切れた／
  # 明示的に取り直したい」瞬間なので、背景スレッドを起こしておくと次の
  # 読みでは新しい写しが読める（このリクエストは待たせない）。
- try:
-  from . import db_mirror
-  db_mirror.wake()
+ try:mirror_post('/__core/mirror/wake',timeout=5.0)
  except Exception as _e:quiet('写しの取り直しを起こせない（次の巡回で写す）',_e)
  sig=_backup_sources_signature()
  if not force:

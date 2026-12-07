@@ -9,10 +9,9 @@ SQLiteには無いため、sqlite_io.connect()がユーザー定義関数とし�
 ストレージクラス優先で比較するので、文字列パラメータだと常に不成立になる）。
 """
 from flask import Blueprint, request, jsonify
-from .body import body, flag, any_
+from .body import body, any_
 
 from .. import query_join
-from .. import db_mirror
 from ..db_access import (DBS, connect, tables, cfg, WORK_DB_KEY)
 from ..logging_setup import app_logger
 from ..errors import os_error_hint
@@ -86,21 +85,8 @@ def api_db_diagnose():
                  for key,d in DBS.items()]
  return jsonify(out),200
 
-# GET /api/db-mirror と GET /api/db-mirror/source は Rust が答える（desktop/core/src/mirror.rs・§9.651）。
-# 状態は Python の写す係が書く `_mirror_state.json`（db_mirror.publish）から読む。
-
-@bp.post('/api/db-mirror/refresh')
-def api_db_mirror_refresh():
- """今すぐ確かめ、元が変わっていれば写し直す(一覧の「再読込」から呼ぶ)。`wait`なら終えるまで待って
- 結果を返す（画面はそれを字で言う・§9.463）。**変わっていない元は写し直さない**（§9.582・
- docs/SHARED_READ.md の R2。以前は`force`で必ず写し直しており、押す人・端末が増えるほど共有を
- 時刻を選ばずに開いて、DataRelay の置き換えとぶつかる見込みを上げていた）。"""
- x=body({'wait': flag}, silent=True, strict=True)
- if x.flag('wait'):
-  return jsonify(ok=True,mode=db_mirror.update_mode(),
-                 results=db_mirror.refresh_all())
- db_mirror.wake()
- return jsonify(ok=True,queued=True)
+# /api/db-mirror の3本（状態・元の鮮度・再読込）は Rust が答える（desktop/core/src/mirror.rs・mirror_service.rs・§9.651・§9.664）。
+# 写す係の書き手も Rust。
 
 @bp.get('/api/query-join/keys')
 def api_query_join_keys():

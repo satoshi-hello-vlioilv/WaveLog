@@ -28,7 +28,6 @@ sys.path.insert(0, str(ROOT))
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app  # noqa: E402 パスを通してから読む
 from backend import db_access as d  # noqa: E402
-from backend import db_mirror as m  # noqa: E402
 
 R = []
 
@@ -54,7 +53,6 @@ def seed(path, rid, eq, status):
 share = pathlib.Path(tempfile.mkdtemp(prefix='wl-recshare-share-'))
 work = pathlib.Path(tempfile.mkdtemp(prefix='wl-recshare-work-'))
 orig = (d.RECORDS_SHARE_DIR, d.MEAS_DB, d.RECORDS_BACKUP_EXPORT_PATH, set(d._records_written_here))
-_orig_cache_dir = m.cache_dir
 client = flask_app.app.test_client()
 try:
     # 別の PC（設備 LS4）が共有へ書いた完了。この端末（設備 LS5）の手元には何も無い。
@@ -64,7 +62,6 @@ try:
     d.RECORDS_BACKUP_EXPORT_PATH = None
     d._records_written_here.clear()
     d.invalidate_records_dirs_cache()
-    m.cache_dir = lambda: work / 'mirror'
     d.invalidate_backup_rows_cache()
 
     s1 = client.get('/api/measurement/backup/summary').get_json() or {}
@@ -97,7 +94,6 @@ finally:
     d._records_written_here.update(orig[3])
     d.invalidate_records_dirs_cache()
     d.invalidate_backup_rows_cache()
-    m.cache_dir = _orig_cache_dir
     shutil.rmtree(share, ignore_errors=True)
     shutil.rmtree(work, ignore_errors=True)
 

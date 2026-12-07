@@ -48,12 +48,7 @@ R = []
 # db_access の関数の中から読んでよいbackendのモジュールと、その理由。
 # **増やすときは理由を書くこと**（理由の書けない遅延importは、輪を隠して
 # いるだけ）。
-DEEP_ALLOW = {
-    'backend.db_mirror':
-        '写し（読む先）を引く。db_mirrorは逆に置き場の答え（DBS・パス設定）を'
-        '必要とするので、この1組だけは残っている。解くには置き場の答えを'
-        '別モジュールへ出す必要がある（REVIEW 3-2 の②。未実施）',
-}
+DEEP_ALLOW = {}   # 写しを引く道は Rust の写す係へ移した（§9.664）。db_access の中から読むbackendのモジュールの例外は無い
 NO_CYCLE_WITH = ('backend.access_mode', 'backend.master_share',
                  'backend.repositories.master_repo')
 
@@ -133,8 +128,43 @@ def db_digest():
     return out
 
 
+def check_mirror_read_is_cheap():
+    """11) `cfg()`は1つの操作で数千回呼ばれる。写しの場所を引くたびに Rust へ往復しない（実測 5041回・43秒＝1回8.6ms・§9.664）。"""
+    import json
+    from backend import core_call, db_access as d
+    calls = []
+
+    def fake(method, path, query, body, headers, timeout):
+        calls.append(path)
+        return 200, {}, json.dumps({'path': '/tmp/copy.sqlite3'} if 'ok' in query else {'path': None, 'text': 'まだ写せていません'}).encode()
+
+    saved = (core_call._transport, d.mirror_enabled)
+    core_call.set_transport(fake)
+    d.mirror_enabled = lambda: True
+    d._mirror_seen.clear()
+    try:
+        for _ in range(500):
+            d.mirror_read('k', 'ok-remote')
+        rec('写しの場所は覚える（500回引いて Rust へ1回）', len(calls) == 1, f'{len(calls)}回')
+        calls.clear()
+        for _ in range(5):
+            p, text = d.mirror_read('k2', 'none-remote')
+        rec('写しが無い答えは覚えない（できたらすぐ読む）', len(calls) == 5 and p is None and bool(text), f'{len(calls)}回')
+        calls.clear()
+        d.mirror_read('k', 'ok-remote')
+        d.mirror_post('/__core/mirror/wake', {})
+        d.mirror_read('k', 'ok-remote')
+        rec('写す係へ書き込み系を呼んだら覚えを捨てる', calls.count('/__core/mirror/read-path') == 1 and len(calls) == 2, str(calls))
+    finally:
+        core_call.set_transport(saved[0])
+        d.mirror_enabled = saved[1]
+        d._mirror_seen.clear()
+
+
 def main():
     top, deep = graph(BACKEND)
+
+    check_mirror_read_is_cheap()
 
     # 1) sqlite_io は置き場を知らない
     src = (BACKEND / 'sqlite_io.py').read_text(encoding='utf-8')
@@ -144,8 +174,8 @@ def main():
         if isinstance(n, (ast.Import, ast.ImportFrom)):
             imported |= set(targets('backend.sqlite_io', n, modules(BACKEND)))
     bad = sorted(m for m in imported
-                 if m in ('backend.db_access', 'backend.db_mirror', 'backend.paths'))
-    rec('sqlite_io は置き場（db_access／db_mirror／paths）を読まない', not bad, bad)
+                 if m in ('backend.db_access', 'backend.paths'))
+    rec('sqlite_io は置き場（db_access／paths）を読まない', not bad, bad)
     # 実行される字として DBS が出てこないこと（説明文の中は数えない——
     # ここには「持ち込まないこと」と書いてあるので、素の文字列検索では必ず当たる）
     names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}

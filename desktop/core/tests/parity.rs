@@ -80,6 +80,8 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("query_join", _) => query_join_call(fun, a),
         ("tableget", _) => tableget_call(&a[0], &a[1]),
         ("xlsxexport", _) => xlsxexport_call(&a[0]),
+        ("mirror_targets", "targets") => targets_call(&a[0]),
+        ("mirror_state", "scene") => scene(&arg(0)),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
@@ -213,6 +215,45 @@ fn temp_dir(tag: &str) -> PathBuf {
     ));
     std::fs::create_dir_all(&d).unwrap();
     d.canonicalize().unwrap()
+}
+
+/// 写す対象の数え上げ（Python の `_c_targets` と同じ）: 一時の置き場へ物を作り、差し替えた表で `targets()` を呼ぶ。
+fn targets_call(spec: &Value) -> Value {
+    use wavelog_core::mirror_targets as mt;
+    let d = temp_dir("targets");
+    let root = d.to_string_lossy().into_owned();
+    let sub = |v: &Value| v.as_str().map(|s| s.replace("{T}", &root));
+    for rel in spec["make"].as_array().cloned().unwrap_or_default() {
+        let rel = rel.as_str().unwrap();
+        let q = d.join(rel);
+        if rel.ends_with('/') {
+            std::fs::create_dir_all(&q).unwrap();
+        } else {
+            std::fs::create_dir_all(q.parent().unwrap()).unwrap();
+            std::fs::write(&q, b"x").unwrap();
+        }
+    }
+    let sources: Vec<(String, Value)> = spec["sources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|kv| {
+            let mut v = kv[1].clone();
+            let p = sub(&v["path"]).unwrap_or_default();
+            v["path"] = json!(p);
+            (kv[0].as_str().unwrap().to_string(), v)
+        })
+        .collect();
+    let (share, export) = (sub(&spec["share"]).map(PathBuf::from), sub(&spec["export"]).map(PathBuf::from));
+    let written: std::collections::HashSet<String> =
+        spec["written"].as_array().cloned().unwrap_or_default().iter().filter_map(sub).collect();
+    let got = mt::targets(&sources, &mut mt::ShareScan::default(), share.as_deref(), export.as_deref(), &written);
+    let back = |p: &PathBuf| p.to_string_lossy().replace(&root, "{T}");
+    let ordered: Vec<Value> = got.iter().filter(|(k, _)| !k.contains('@')).map(|(k, p)| json!([k, back(p)])).collect();
+    let mut patterns: Vec<(String, String)> = got.iter().filter(|(k, _)| k.contains('@')).map(|(k, p)| (k.clone(), back(p))).collect();
+    patterns.sort();
+    let _ = std::fs::remove_dir_all(&d);
+    json!({"ordered": ordered, "patterns": patterns.into_iter().map(|(k, p)| json!([k, p])).collect::<Vec<_>>()})
 }
 
 fn logs_call(fun: &str, a: &[Value]) -> Result<Value, String> {
@@ -416,7 +457,7 @@ fn same_answer(got: &Value, want: &Value) -> bool {
 }
 
 /// 場所（パス）の流儀に答えが左右される試験表の領域。
-const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "datasource", "tables", "tabledata"];
+const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "mirror_targets", "mirror_state", "datasource", "tables", "tabledata"];
 
 #[test]
 fn every_case_matches_python() {
@@ -607,6 +648,90 @@ fn scenario(key: &Value, steps: &Value) -> Value {
                     "newer": get("newer"), "how": get("how"), "note": get("note"),
                     "local": std::path::Path::new(local.as_str().unwrap_or("")).file_name().map(|n| n.to_string_lossy().into_owned()),
                     "ledger": ledger, "cache": names,
+                }));
+            }
+        }
+    }
+    let root = d.to_string_lossy().into_owned();
+    std::fs::remove_dir_all(&d).ok();
+    unroot(&Value::Array(out), &root)
+}
+
+// ---- P3 (c2b)（§9.663）: 写す係の結果の扱い -----------------------------------------------------------------------------
+/// 場面（Python の `_c_scene` と同じ）: 元ファイルの操作・モード・間隔・確かめて写す／確かめるだけ、の列。毎回の要約を並べる。
+fn scene(steps: &Value) -> Value {
+    use wavelog_core::mirror_state::{self, Book, Cfg, Ctx, Level};
+    let d = temp_dir("scene");
+    let (cache, share) = (d.join("cache"), d.join("share"));
+    std::fs::create_dir_all(&share).unwrap();
+    let mut book = Book::default();
+    let (mut clock, mut cfg) = (0.0, Cfg { auto: true, interval_sec: 60, enabled: true });
+    let (mut targets, mut rtargets): (Vec<mirror_state::Target>, Vec<mirror_state::Target>) = (vec![], vec![]);
+    let pairs = |v: &Value, share: &std::path::Path| -> Vec<mirror_state::Target> {
+        v.as_array().unwrap().iter().map(|p| (p[0].as_str().unwrap().to_string(), share.join(p[1].as_str().unwrap()))).collect()
+    };
+    let mut out = Vec::new();
+    for st in steps.as_array().unwrap() {
+        let s = |i: usize| st[i].as_str().unwrap_or("").to_string();
+        match s(0).as_str() {
+            "put" => write_remote(&share.join(s(1)), &s(2), st[3].as_u64().unwrap()),
+            "rm" | "unmark" => std::fs::remove_file(share.join(s(1))).unwrap(),
+            "mark" => {
+                std::fs::write(share.join(s(1)), b"m").unwrap();
+                set_mtime(&share.join(s(1)), 1_700_000_000_000_000_000);
+            }
+            "advance" => clock += st[1].as_f64().unwrap(),
+            "mode" => cfg.auto = s(1) == "auto",
+            "interval" => cfg.interval_sec = st[1].as_i64().unwrap(),
+            "clear" => book.clear_retry(),
+            "enabled" => cfg.enabled = st[1].as_bool().unwrap(),
+            "targets" => targets = pairs(&st[1], &share),
+            "rtargets" => rtargets = pairs(&st[1], &share),
+            "cycle" | "records" => {
+                let clock_fn = || T0_CLOCK + clock;
+                let (n, now) = if s(0) == "cycle" {
+                    let rs = book.cycle(&cache, &targets, cfg, &clock_fn, &|_| {});
+                    let n: Vec<Value> = rs
+                        .iter()
+                        .map(|r| {
+                            let b = |k: &str| json!(r.get(k).and_then(Value::as_bool).unwrap_or(false));
+                            json!([
+                                r["key"],
+                                b("updated"),
+                                b("skipped"),
+                                b("busy"),
+                                b("unreachable"),
+                                r.get("fails").cloned().unwrap_or(Value::Null),
+                                r["reason"]
+                            ])
+                        })
+                        .collect();
+                    (json!(n), T0_CLOCK + clock)
+                } else {
+                    (json!(book.refresh_records(&cache, st[1].as_bool().unwrap(), &rtargets, cfg, &clock_fn, &|_| {})), T0_CLOCK + clock)
+                };
+                let logs: Vec<String> =
+                    book.take_logs().into_iter().map(|(l, t)| format!("{}:{t}", if l == Level::Info { "I" } else { "W" })).collect();
+                out.push(json!({"op": s(0), "n": n, "logs": logs, "wait": book.next_wait_sec(cfg), "retry": book.retry_at().map(|t| (t - now).round() as i64)}));
+            }
+            op => {
+                let (key, remote, now) = (s(1), share.join(s(2)), T0_CLOCK + clock);
+                let r = if op == "refresh" {
+                    book.refresh_one(&cache, &key, &remote, st[3].as_bool(), Ctx { cfg, now }, &|_| {})
+                } else {
+                    book.check_one(&cache, &key, &remote, Ctx { cfg, now }, &|_| {})
+                };
+                let mut keys: Vec<String> = book.status().get(&key).map(|i| i.keys().cloned().collect()).unwrap_or_default();
+                keys.sort();
+                let get = |k: &str| r.get(k).cloned().unwrap_or(Value::Null);
+                let flag = |k: &str| json!(get(k).as_bool().unwrap_or(false));
+                let logs: Vec<String> =
+                    book.take_logs().into_iter().map(|(l, t)| format!("{}:{t}", if l == Level::Info { "I" } else { "W" })).collect();
+                out.push(json!({
+                    "updated": flag("updated"), "skipped": flag("skipped"), "busy": flag("busy"), "unreachable": flag("unreachable"),
+                    "error": get("error"), "reason": get("reason"), "newer": get("newer"), "fails": get("fails"), "note": get("note"),
+                    "keys": keys, "logs": logs, "wait": book.next_wait_sec(cfg),
+                    "retry": book.retry_at().map(|t| (t - now).round() as i64),
                 }));
             }
         }
