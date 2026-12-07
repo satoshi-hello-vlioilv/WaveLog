@@ -38,7 +38,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend import db_access, db_mirror, actual_match, query_join, schedule_calc  # noqa: E402 パスを通してから読む
+from backend import db_access, actual_match, query_join, schedule_calc  # noqa: E402 パスを通してから読む
 from backend import actual_keep, source_capability                               # noqa: E402 パスを通してから読む
 from backend.repositories import master_repo                                     # noqa: E402 パスを通してから読む
 
@@ -90,16 +90,14 @@ DEF = {'id': -1, 'name': 'BOX実績突合（網）', 'purpose': '完了突合', 
        'keys': [{'left': l, 'right': r} for l, r in master_repo.BOX_ACTUAL_JOIN_KEYS],
        'columns': [], 'prefix': '', 'finishColumn': END, 'startColumn': START, 'finishWhen': 'hit'}
 
-saved = {'defs': query_join.finish_definitions, 'work': actual_match.WORK_DB_KEY,
-         'enabled': db_mirror.enabled}
+saved = {'defs': query_join.finish_definitions, 'work': actual_match.WORK_DB_KEY}
 db_access.DBS[WK] = {'path': WIP, 'label': '仕掛（網）', 'role': 'readonly', 'preferred': '仕掛',
                      'purpose': 'その他', 'listed': False, 'pattern': '', 'engine': 'sqlite'}
 db_access.DBS[AK] = {'path': FOLDER, 'label': '実績（網）', 'role': 'readonly', 'preferred': '',
                      'purpose': 'その他', 'listed': False, 'pattern': PATTERN, 'engine': 'sqlite'}
 query_join.finish_definitions = lambda: [dict(DEF)]
 actual_match.WORK_DB_KEY = WK
-# 写しは作らない（一時の置き場をそのまま読む。写しの係の作法は test_dbmirror が見る）。
-db_mirror.enabled = lambda: False
+# 写しは作らない（一時の置き場をそのまま読む。写す係は Rust・作法は Rust の試験が見る）。
 actual_match.forget()
 
 
@@ -145,10 +143,7 @@ try:
         rec('設備のファイルが無ければ、見つかった設備まで言って断る', 'LS4' in str(e) and 'LS5' in str(e), str(e))
     got = db_access.cfg_for(AK, 'ｌｓ４')
     rec('設備名で引くと、その設備の1ファイルを指す', got['path'].name == '実績_ＬＳ４.sqlite3', str(got['path']))
-    tg = dict(db_mirror.targets())
-    rec('写しの係は設備ごとに1つずつ写し、フォルダそのものは写さない',
-        db_access.pattern_mirror_key(AK, 'LS4') in tg and db_access.pattern_mirror_key(AK, 'LS5') in tg
-        and AK not in tg, json.dumps(sorted(k for k in tg if k.startswith(AK)), ensure_ascii=False))
+    # 写す対象の数え上げ（設備ごとに1つずつ・フォルダは写さない）は Rust の試験表が見る（mirror_targets・§9.662）
 
     # ---- 2〜5. 突き合わせ -------------------------------------------------
     p1 = run_plan(*plan(1, 'L1', 'C1', 'B1'))
@@ -334,7 +329,6 @@ try:
 finally:
     query_join.finish_definitions = saved['defs']
     actual_match.WORK_DB_KEY = saved['work']
-    db_mirror.enabled = saved['enabled']
     db_access.DBS.pop(WK, None)
     db_access.DBS.pop(AK, None)
     actual_match.forget()

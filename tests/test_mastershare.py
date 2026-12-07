@@ -317,7 +317,7 @@ try:
     # **綴りではなく構文木で見る**——説明文の中の `with connect(...)` まで
     # 拾ってしまい、直したのに落ちたままになる（実際にそうなった）。
     leaky = []
-    for name in ('master_share.py', 'schedule_sync.py', 'db_mirror.py'):
+    for name in ('master_share.py', 'schedule_sync.py'):
         tree = ast.parse((ROOT / 'backend' / name).read_text(encoding='utf-8'))
         for node in ast.walk(tree):
             if not isinstance(node, ast.With):
@@ -331,7 +331,7 @@ try:
                 if nm == 'connect':
                     leaky.append(f'{name}:{fn.lineno}')
     rec('置き換える側のモジュールは with connect(...) を書かない（閉じないため）',
-        not leaky, '／'.join(leaky) if leaky else 'master_share/schedule_sync/db_mirror')
+        not leaky, '／'.join(leaky) if leaky else 'master_share/schedule_sync')
     # ---- 9. 書き出せなかった変更を次の取り直しで消さない（§9.576） --------
     # 実機の報告: 内訳を足した直後の予定の追加が 400「指定のサブカテゴリが
     # 見つかりません」。同じ分に共有への書込が WinError 59／5 で落ちていた。

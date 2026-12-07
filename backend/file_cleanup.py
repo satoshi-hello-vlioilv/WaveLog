@@ -22,6 +22,7 @@ master.sqlite3 / records.sqlite3 / 共有スケジュール / 仕掛・品質の
 実害が無い。件数だけ返して理由を添える。
 """
 from pathlib import Path
+import json
 import shutil
 import threading
 import time
@@ -106,9 +107,30 @@ def _safe(fn, fallback=None):
   return fallback
 
 
+MIRROR_CACHE_DIRNAME = 'cache'
+MIRROR_LEDGER = '_mirror.json'
+
+
 def _cache_dir():
- from . import db_mirror
- return _safe(db_mirror.cache_dir)
+ """共有DBの写しの置き場（`paths.work_dir()`の下・書くのは Rust の写す係）。"""
+ from .paths import work_dir
+ return _safe(lambda: Path(work_dir()) / MIRROR_CACHE_DIRNAME)
+
+
+def _mirror_current_files(d):
+ """台帳が今指している写しのファイル名（読み手が開いている世代＝消さない）。台帳が読めなければ空。"""
+ try:
+  led = json.loads((d / MIRROR_LEDGER).read_text(encoding='utf-8'))
+ except Exception as e:
+  quiet('写しの台帳を読めない（今の世代を数えない）', e)
+  return set()
+ out = set()
+ for key, ent in (led.items() if isinstance(led, dict) else []):
+  name = ent.get('file') if isinstance(ent, dict) else None
+  if not name:   # 世代を入れる前の旧い形（決まった名前）
+   name = ''.join(c if (c.isalnum() or c in '-_') else '_' for c in str(key or 'db')) + '.sqlite3'
+  out.add(str(name))
+ return out
 
 
 def _logs_dir():
@@ -206,12 +228,7 @@ def _scan_mirror():
  d = _cache_dir()
  if not d or not _safe(d.is_dir, False):
   return out
- from . import db_mirror
- current = set()
- for key in _safe(lambda: list((db_mirror._load_ledger() or {}).keys()), []) or []:
-  p = _safe(lambda k=key: db_mirror.mirror_path(k))
-  if p:
-   current.add(p.name)
+ current = _mirror_current_files(d)
  for p in sorted(_safe(lambda: [x for x in d.iterdir() if x.is_file()], []) or []):
   if p.suffix != '.sqlite3':
    continue
@@ -221,7 +238,7 @@ def _scan_mirror():
   else:
    # **世代を切り替えた直後は触らない。** 台帳が次の世代を指した後も、
    # 開いたまま読み終えていない画面がある(§9.108の「読み手は開いた世代を
-   # 最後まで読み切れる」)。`db_mirror`自身も毎周回で片付けを試みるので、
+   # 最後まで読み切れる」)。写す係（Rust）自身も毎周回で片付けを試みるので、
    # ここが急ぐ理由は無い——古くなったものだけを引き受ける。
    age = time.time() - (it['mtime'] or 0)
    if age < TMP_MIN_AGE_SEC:

@@ -27,7 +27,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend import atomic_io, db_access, db_mirror, paths  # noqa: E402
+from backend import db_access, file_cleanup, paths  # noqa: E402
 
 R = []
 
@@ -49,7 +49,6 @@ _orig_load = paths.load_local_config
 _orig_is_network = paths.is_network_path
 _orig_work_dir = paths.work_dir
 _orig_relocated = paths.work_dir_relocated
-_orig_cache_dir = db_mirror.cache_dir
 _orig_db_dir_const = db_access.DB_DIR
 
 try:
@@ -125,8 +124,8 @@ try:
     moved.mkdir(parents=True, exist_ok=True)
     paths.work_dir = lambda: moved
     try:
-        rec('写しの置き場は work_dir に従う', db_mirror.cache_dir() == moved / 'cache',
-            str(db_mirror.cache_dir()))
+        rec('写しの置き場は work_dir に従う', file_cleanup._cache_dir() == moved / 'cache',
+            str(file_cleanup._cache_dir()))
         rec('マスタDBは work_dir へ動かさない',
             pathlib.Path(db_access._MASTER_PATH).parent != moved,
             str(db_access._MASTER_PATH))
@@ -141,43 +140,7 @@ try:
     finally:
         paths.work_dir = _orig_work_dir
 
-    # ---- 7) 前の置き場の後始末は「自分の生成物だけ」 ----
-    old = tmp / 'old_cache'
-    new = tmp / 'new_cache'
-    old.mkdir(parents=True, exist_ok=True)
-    new.mkdir(parents=True, exist_ok=True)
-    (old / 'SIKALOT.g1.sqlite3').write_bytes(b'x')
-    (old / 'SIKALOT.g2.sqlite3.tmp').write_bytes(b'x')
-    (old / '_mirror.json').write_text('{}', encoding='utf-8')
-    (old / 'メモ.txt').write_text('利用者のファイル', encoding='utf-8')
-    db_access.DB_DIR = old.parent          # _former_cache_dir() は DB_DIR/cache
-    (old.parent / 'cache').mkdir(exist_ok=True)
-    for name in ('SIKALOT.g1.sqlite3', '_mirror.json', 'メモ.txt'):
-        (old.parent / 'cache' / name).write_text('x', encoding='utf-8')
-    db_mirror.cache_dir = lambda: new
-    paths.work_dir_relocated = lambda: True
-    try:
-        gone = db_mirror.sweep_former_cache()
-        left = sorted(p.name for p in (old.parent / 'cache').iterdir())
-        rec('前の置き場の写しは片付ける', gone == 2, f'{gone}件')
-        rec('利用者のファイルには触らない', left == ['メモ.txt'], str(left))
-
-        # 消せなくても落ちないこと（共有・クラウドの上では普通に起きる）。
-        (old.parent / 'cache' / 'SIKALOT.g9.sqlite3').write_text('x', encoding='utf-8')
-        _orig_unlink = atomic_io.unlink
-        atomic_io.unlink = lambda *a, **k: False
-        try:
-            gone2 = db_mirror.sweep_former_cache()
-            rec('消せなくても落ちない', gone2 == 0, f'{gone2}件')
-        finally:
-            atomic_io.unlink = _orig_unlink
-
-        # 逃がしていないときは何もしない（今の置き場を消したら大事故）。
-        paths.work_dir_relocated = lambda: False
-        rec('逃がしていなければ後始末はしない', db_mirror.sweep_former_cache() == 0)
-    finally:
-        paths.work_dir_relocated = _orig_relocated
-        db_access.DB_DIR = _orig_db_dir_const
+    # ---- 7) 前の置き場の後始末は Rust の写す係の仕事（mirror_service.rs の単体試験が見張る・§9.664）----
 
 except Exception as e:
     import traceback
@@ -189,7 +152,6 @@ finally:
     paths.is_network_path = _orig_is_network
     paths.work_dir = _orig_work_dir
     paths.work_dir_relocated = _orig_relocated
-    db_mirror.cache_dir = _orig_cache_dir
     db_access.DB_DIR = _orig_db_dir_const
     paths.reset_work_dir_cache()
     import shutil

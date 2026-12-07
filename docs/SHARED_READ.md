@@ -65,4 +65,4 @@ WaveLog `docs/SHARED_READ.md`）。変えるときは3つを同時に変える�
 | S9 | 同じ元を同時に2本開かない | R9 |
 
 各リポジトリの網が、自分の読み手についてこの場面を確かめる（LotScope `program/tests/test_mirror_writer.py`・
-WaveLog `tests/test_dbmirror.py`・DataRelay `tests/test_shared_read.py`）。
+WaveLog `desktop/core/src/mirror_copy.rs`の試験・DataRelay `tests/test_shared_read.py`）。

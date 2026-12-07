@@ -53,7 +53,6 @@ sys.path.insert(0, str(ROOT))
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                                     # noqa: E402
 from backend import db_access as d                          # noqa: E402
-from backend import db_mirror as m                          # noqa: E402
 
 R = []
 def rec(n, ok, x=''):
@@ -77,7 +76,6 @@ ALLOWED = {
     'backend/routes/logs.py': '起動の状況（§9.316。見に行っている先を出す）',
     'backend/source_capability.py': '登録内容の下見（保存前の設定も見る）',
     'backend/query_join.py': 'cfg()へ委譲する窓口（source_cfg）',
-    'backend/db_mirror.py': '写しを作る側',
     'backend/db_access.py': 'cfg() の定義そのもの',
     'backend/storage_layout.py': '置き場の一覧（設定を出す側）',
     'backend/access_mode.py': 'マスタDB（MASTERのみ）',
@@ -150,11 +148,11 @@ seed(SHARE, LOT, '共有を直接読んだ')
 seed(MIRROR, LOT, '写しから読んだ')
 
 orig_entry = dict(d.DBS.get(QKEY) or {}) if QKEY else None
-orig_read_path = m.read_path
+orig_read_path = d.mirror_read
 ok_setup = bool(QKEY and orig_entry)
 if ok_setup:
     d.DBS[QKEY] = dict(orig_entry, path=SHARE, role='readonly', preferred='品質情報')
-    m.read_path = lambda key, remote: (MIRROR if key == QKEY else orig_read_path(key, remote))
+    d.mirror_read = lambda key, remote: ((MIRROR, '') if key == QKEY else orig_read_path(key, remote))
 rec('検証の材料を用意できた（役割「品質」のデータソースが在る）', ok_setup,
     f'key={QKEY}')
 
@@ -205,7 +203,7 @@ try:
         f'{r.status_code} exists呼び出し={denied["n"]} {got}')
 
     # --- 5. 品質が読めなくても測定は続く（理由は返す） ---
-    m.read_path = lambda key, remote: (tmp / 'missing' / 'none.sqlite3') if key == QKEY else orig_read_path(key, remote)
+    d.mirror_read = lambda key, remote: ((tmp / 'missing' / 'none.sqlite3', '') if key == QKEY else orig_read_path(key, remote))
     r = context()
     j = r.get_json() or {}
     diag = j.get('diagnostics') or {}
@@ -220,7 +218,7 @@ try:
 finally:
     if ok_setup:
         d.DBS[QKEY] = orig_entry
-    m.read_path = orig_read_path
+    d.mirror_read = orig_read_path
     import shutil
     shutil.rmtree(tmp, ignore_errors=True)
 

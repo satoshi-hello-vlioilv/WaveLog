@@ -19,7 +19,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-from .. import actuals, db_access, db_mirror, paths, schedule_calc, schedule_sync
+from .. import actuals, db_access, paths, schedule_calc, schedule_sync
 from ..quiet import quiet
 from ..repositories import master_repo as mr
 from ..repositories import schedule_repo as sr
@@ -115,7 +115,7 @@ def _src_parts(key, equips):
  if not entry.get('pattern'):
   try:
    c = db_access.cfg(key)
-  except db_mirror.NotCopiedYet as e:
+  except db_access.NotCopiedYet as e:
    raise _copy_fail(e) from None
   return [pivot.Part(c['path'], preferred_table=entry.get('preferred') or '', equip=_equip_spec(c['path'], entry.get('preferred') or ''),
                      name=name)], [], name
@@ -127,7 +127,7 @@ def _src_parts(key, equips):
    continue
   try:
    c = db_access.cfg_for(key, eq)
-  except db_mirror.NotCopiedYet as e:
+  except db_access.NotCopiedYet as e:
    copying = copying or e
    failed.append({'name': eq, 'error': str(e), 'kind': 'copying'})
    continue
@@ -473,7 +473,7 @@ def source_state(key, entry):
  if entry.get('pattern'):
   return 'ready'          # 設備ごとのファイル: 読めない設備は数えるときに名指しする（`_src_parts()`の failed）
  try:
-  return 'ready' if db_mirror.has_copy(key, path) else 'copying'
+  return 'ready' if db_access.mirror_has_copy(key, path) else 'copying'
  except Exception as e:
   quiet('写しの有無を確かめられない（写し中として出す）', e)
   return 'copying'

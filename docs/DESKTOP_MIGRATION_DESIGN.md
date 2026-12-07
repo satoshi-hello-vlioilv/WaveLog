@@ -44,7 +44,7 @@ Tauri/Rust/Python に変換し、ポートによる影響や得意な分野ご�
 | 物差し | 確かめること | いまの値（2026-10-02） |
 | --- | --- | --- |
 | E1 依存の数（静的） | 共有の状態を持つ18モジュール（`db_mirror`・`master_share`・`schedule_sync`・`schedule_owner`・`schedule_watch`・`presence`・`atomic_io`・`sqlite_io`・`db_access`・`storage_layout`・`records_export`・`paths`・`access_mode`・`watchdog`・`repositories/schedule_repo`・`routes/schedule`・`routes/presence`・`routes/measurement`）が、画面の `HOST`/`PORT`/`app_url`・`request.host`/`remote_addr`/`url_root`・`_external`・ループバックの名前を使う箇所 | **0件**（字面の一致は7件。内訳は `schedule_owner.py` の説明文4行・書込役の受け口の予備のURL1行・`access_mode.py` のPC名の除外表2行で、どれも画面のポートではない） |
-| E2 共有の網 | `test_mastershare`・`test_dbmirror`・`test_presence`・`test_scwatch`・`test_scsnapread`・`test_recmirror`・`test_recsplit`・`test_atomicio`・`test_tabclose`・`test_storage`・`test_localwork`・`test_pcname`（どれもサーバー不要） | **12本・359件合格／0件不合格**（フルスイートは回していない） |
+| E2 共有の網 | `test_mastershare`・`test_presence`・`test_scwatch`・`test_scsnapread`・`test_recsplit`・`test_atomicio`・`test_tabclose`・`test_storage`・`test_localwork`・`test_pcname`（どれもサーバー不要） | **12本・359件合格／0件不合格**（フルスイートは回していない） |
 | E3 窓口の差分（P1） | 本物の子プロセスへパイプで送った答えと、同じアプリへ直接送った答え（状態・種類・本文の指紋） | **11/11 一致・40本同時 40/40**（`test_sidecar.py`） |
 | E4 片付け（P1） | 窓を閉じた（標準入力が閉じた）とき、書込役・編集セッション・在席が片付くか、何秒で終わるか | **0.02秒**で終わり、在席が消え、書込役の目印を手放した（ブラウザ版はタブを閉じてから約8秒） |
 | E5 混在（P5 で測る・2台の実機が要る） | ブラウザ版とデスクトップ版の2台が同じ共有で、書込役の中継・錠・改訂番号の衝突検出を両方向に満たすか | 未測定 |

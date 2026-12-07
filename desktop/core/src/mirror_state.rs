@@ -8,7 +8,7 @@
 use crate::mirror::entry;
 use crate::mirror_copy::{refresh_core, remote_stat, MarkTracker, Opts, Signature, STAT_RETRY_SEC};
 use serde_json::{json, Map, Value};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -48,8 +48,6 @@ pub struct Book {
     state: BTreeMap<String, Item>,
     retry_at: Option<f64>,
     tracker: MarkTracker,
-    /// この端末が書いた測定データ（写さない・§9.620）。呼ぶ側が`note_written`で渡す
-    written: HashSet<String>,
     logs: Vec<(Level, String)>,
 }
 
@@ -178,15 +176,6 @@ impl Book {
         }
         self.record(key, result.clone());
         result
-    }
-
-    /// この端末が書いたファイルの鍵を足す（`records_targets` が写さない）。
-    pub fn note_written(&mut self, key: &str) {
-        self.written.insert(key.to_string());
-    }
-
-    pub fn written(&self) -> &HashSet<String> {
-        &self.written
     }
 
     /// 全部の対象を確かめて写す（自動）。

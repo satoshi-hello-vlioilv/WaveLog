@@ -270,7 +270,7 @@ _ENDPOINT_EXTRA_MODES={
 # 実際にファイルを開いて「何ができるか」を返すだけでマスタには1件も書かない。
 # 除外せず表に載せるのは、あとで本物の書込を足したときに無防備にならない
 # ようにするため(CLAUDE.md「読み取り専用のPOSTしか持たないBlueprintも宣言する」)。
-_READ_ONLY_POST_ENDPOINTS={'rne.rne_extract_run','tables.api_db_mirror_refresh',
+_READ_ONLY_POST_ENDPOINTS={'rne.rne_extract_run',
                            # ダッシュボードのパネルの数・列の札(§9.628)。数えるだけ（パネルの中身が長いので POST）。
                            'masters.dashboard_query','masters.dashboard_fields',
                            # 測定データの写し直し(§9.619)。共有を手元へ写すだけ。

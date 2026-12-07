@@ -5,7 +5,7 @@ app.pyから移設。ロジックは変更していない(移動のみ)。
 import json
 from flask import Blueprint, request, jsonify
 
-from ..db_access import DBS, cfg, MEAS_DB, qi, connect, cols, tables, ensure_backup_table, merged_backup_rows, fresh_backup_rows, records_path_for, records_paths_all, records_copy_report, records_paths_holding, note_records_written, records_shared, invalidate_backup_rows_cache, QUALITY_DB_KEY, path_exists_safe
+from ..db_access import DBS, cfg, MEAS_DB, qi, connect, cols, tables, ensure_backup_table, merged_backup_rows, fresh_backup_rows, records_path_for, records_paths_all, records_copy_report, records_paths_holding, note_records_written, records_shared, invalidate_backup_rows_cache, NotCopiedYet, mirror_post, QUALITY_DB_KEY, path_exists_safe
 from ..access_mode import request_user_id, request_pc_name
 from .body import body, any_
 from .common import api_guard
@@ -22,7 +22,6 @@ from ..repositories import operation_repo as op
 from .. import records_export
 from ..dashboard import sources as dash_sources
 from ..logging_setup import app_logger
-from .. import db_mirror
 from .. import actuals as actuals_mod
 from ..quiet import quiet
 
@@ -53,7 +52,7 @@ def _read_quality(lot,result):
  # 品質データは役割で引く(§9.87)。キーの綴りで探すと、マスタでキーを
  # 変えた端末で KeyError になり測定画面ごと開けなくなる。
  # **`cfg()`で引くこと**（§9.317・§9.198）。`DBS`が持っているのは設定に
- # 書いてある元のパス＝**共有そのもの**で、`cfg()`が`db_mirror`の写しへ
+ # 書いてある元のパス＝**共有そのもの**で、`cfg()`が写し（Rust の写す係）へ
  # 差し替える。ここが`DBS`のままだったため、**測定画面を開くたびに共有の
  # 品質データを直接開いて**いた（一覧は`cfg()`を通るので、同じ端末でも
  # 一覧は出るのに測定画面だけ開けない、という分かりにくい形になる）。
@@ -61,7 +60,7 @@ def _read_quality(lot,result):
  # 知らないキーで送出するので、`DBS`に居ることを先に見る。
  # 品質データの写しがまだ無いときも測定画面は開く（共有は直接読まない・§9.582。品質の欄が空になるだけ）。
  try:qcfg=(cfg(QUALITY_DB_KEY) if (QUALITY_DB_KEY and QUALITY_DB_KEY in DBS) else {})
- except db_mirror.NotCopiedYet as _e:
+ except NotCopiedYet as _e:
   quiet('品質データをまだ手元へ写せていない（品質の欄は空で開く）',_e);qcfg={}
  qpath=qcfg.get('path')
  # **開く前に存在確認をしない**（§9.108・§9.317）。`Path.exists()`が
@@ -453,7 +452,7 @@ def records_recopy():
 
  **読むだけのPOST**（共有は写すだけ・業務データは1行も書かない）。手動の設定でも写す（押したことが合図）。
  答えは1ファイルごとの読み方と理由（`records_copy_report()`）——押した結果を行で返す。"""
- n=db_mirror.refresh_records(manual=True)
+ n=int(mirror_post('/__core/mirror/refresh-records',{'manual':True}).get('n') or 0)
  if n:invalidate_backup_rows_cache()
  return jsonify(ok=True,updated=n,files=records_copy_report())
 
