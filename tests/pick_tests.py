@@ -675,6 +675,9 @@ RULES = [
     ('desktop/core/src/atomic_io.rs', ['test_parity', 'test_rustplan', 'test_atomicio']),
     ('desktop/core/src/datasource.rs', ['test_parity', 'test_rustplan', 'test_datasource', 'test_dsrestart', 'test_dsnav']),
     ('desktop/core/src/master.rs', ['test_parity', 'test_rustplan']),
+    ('backend/core_call.py', ['test_corecall', 'test_sidecar']),
+    ('program/sidecar.py', ['test_corecall', 'test_sidecar']),
+    ('desktop/src/sidecar.rs', ['test_corecall', 'test_sidecar']),
     ('desktop/core/src/xlsx.rs', ['test_parity', 'test_rustplan', 'test_xlsxexport']),
     ('desktop/core/src/tables.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_colscache', 'test_colsripple']),
     ('desktop/core/src/lot_identity.rs', ['test_parity', 'test_rustplan', 'test_lotident']),   # ロットの見分け方の読む側（§9.656）

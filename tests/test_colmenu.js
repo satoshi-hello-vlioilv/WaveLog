@@ -90,6 +90,8 @@ try{
    await page.evaluate(()=>!!document.querySelector('.col-head-menu')));
 
   /* ---- 6) 閉じ方 ---- */
+  /* 受け口（Esc・外クリック）は開いた「次の巡回」で付く（pop-menu.js の open()）。見えた直後に押すと取りこぼすので、巡回を1つ回してから押す。 */
+  await page.evaluate(()=>new Promise(r=>setTimeout(r,0)));
   await page.keyboard.press('Escape');
   await W.until(page,()=>!document.querySelector('.col-head-menu'),null,{ms:3000,what:'Escでメニューが閉じる'});
   rec('Escで閉じる',await page.evaluate(()=>!document.querySelector('.col-head-menu')));

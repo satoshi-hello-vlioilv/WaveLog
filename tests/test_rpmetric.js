@@ -55,7 +55,9 @@ run('test_rpmetric: 紙の字の幅は字の描き方の設定で変わらない
  const hinted=await launchBrowser({FONTCONFIG_FILE:conf});
  try{
   const a=await observe(browser,W),b=await observe(hinted,W);
-  const ks=Object.keys(a.widths).filter(k=>k in b.widths&&a.widths[k]>0);
+  /* 「帳票作成: 日時」は**開いた時刻**の字（`fmtDT(new Date())`）。2つの環境を数秒ずらして開くと分の数字が変わり、数字の幅が±2%動く
+     （字の描き方の差ではない）。時刻の字は比べる対象から外す。 */
+  const ks=Object.keys(a.widths).filter(k=>k in b.widths&&a.widths[k]>0&&!k.includes('帳票作成:'));
   const off=ks.filter(k=>Math.abs(b.widths[k]-a.widths[k])>a.widths[k]*0.005);
   const worst=off.map(k=>[k,b.widths[k]/a.widths[k]]).sort((x,y)=>Math.abs(y[1]-1)-Math.abs(x[1]-1)).slice(0,3)
    .map(([k,r])=>`${k.split('/').pop()} ×${r.toFixed(3)}`);

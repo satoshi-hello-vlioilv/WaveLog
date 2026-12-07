@@ -199,6 +199,8 @@ run('test_rplayout: 帳票の塊を行のグリッドへ載せ、パレットか
   rec('浮き出しは器の外へ出し、画面の中に収める',
       helpTxt.body直下===true&&helpTxt.画面の中===true,JSON.stringify(helpTxt));
   /* **閉じられること**（§9.222 ①。控えないと外クリックでもEscでも閉じない）。 */
+  /* 受け口（外クリック・Esc）は開いた「次のフレーム」で付く（`rpOpenPaletteHelp()`）。見えた直後に押すと取りこぼすので、フレームを回してから押す。 */
+  await paint();
   await page.keyboard.press('Escape');
   await paint();
   rec('浮き出しはEscで閉じる',
