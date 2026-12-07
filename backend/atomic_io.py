@@ -209,7 +209,7 @@ def open_shared_read(path):
  """読むために開く（`with`で閉じる）。**Windowsでは、開いている間も書き手が置き換えられる開き方**
  （`FILE_SHARE_DELETE`まで許す）にする——Pythonの`open()`はそれを付けないので、こちらが写している
  一瞬に DataRelay の置き換えが当たると「使用中」で待たされる（上の説明の WinError 5 と同じ理由）。
- Quality-Analysis の`fsio.open_shared_read`と同じ作り。ほかのOSは`open()`。"""
+ LotScope の`mirror::open_shared`（desktop/src/mirror.rs）と同じ作り。ほかのOSは`open()`。"""
  if os.name != 'nt':
   return open(path, 'rb')
  import _winapi  # 遅延: Windows にしか無い
