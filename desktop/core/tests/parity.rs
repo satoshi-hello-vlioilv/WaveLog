@@ -660,12 +660,16 @@ fn scenario(key: &Value, steps: &Value) -> Value {
 // ---- P3 (c2b)（§9.663）: 写す係の結果の扱い -----------------------------------------------------------------------------
 /// 場面（Python の `_c_scene` と同じ）: 元ファイルの操作・モード・間隔・確かめて写す／確かめるだけ、の列。毎回の要約を並べる。
 fn scene(steps: &Value) -> Value {
-    use wavelog_core::mirror_state::{Book, Cfg, Ctx, Level};
+    use wavelog_core::mirror_state::{self, Book, Cfg, Ctx, Level};
     let d = temp_dir("scene");
     let (cache, share) = (d.join("cache"), d.join("share"));
     std::fs::create_dir_all(&share).unwrap();
     let mut book = Book::default();
-    let (mut clock, mut cfg) = (0.0, Cfg { auto: true, interval_sec: 60 });
+    let (mut clock, mut cfg) = (0.0, Cfg { auto: true, interval_sec: 60, enabled: true });
+    let (mut targets, mut rtargets): (Vec<mirror_state::Target>, Vec<mirror_state::Target>) = (vec![], vec![]);
+    let pairs = |v: &Value, share: &std::path::Path| -> Vec<mirror_state::Target> {
+        v.as_array().unwrap().iter().map(|p| (p[0].as_str().unwrap().to_string(), share.join(p[1].as_str().unwrap()))).collect()
+    };
     let mut out = Vec::new();
     for st in steps.as_array().unwrap() {
         let s = |i: usize| st[i].as_str().unwrap_or("").to_string();
@@ -680,6 +684,36 @@ fn scene(steps: &Value) -> Value {
             "mode" => cfg.auto = s(1) == "auto",
             "interval" => cfg.interval_sec = st[1].as_i64().unwrap(),
             "clear" => book.clear_retry(),
+            "enabled" => cfg.enabled = st[1].as_bool().unwrap(),
+            "targets" => targets = pairs(&st[1], &share),
+            "rtargets" => rtargets = pairs(&st[1], &share),
+            "cycle" | "records" => {
+                let clock_fn = || T0_CLOCK + clock;
+                let (n, now) = if s(0) == "cycle" {
+                    let rs = book.cycle(&cache, &targets, cfg, &clock_fn, &|_| {});
+                    let n: Vec<Value> = rs
+                        .iter()
+                        .map(|r| {
+                            let b = |k: &str| json!(r.get(k).and_then(Value::as_bool).unwrap_or(false));
+                            json!([
+                                r["key"],
+                                b("updated"),
+                                b("skipped"),
+                                b("busy"),
+                                b("unreachable"),
+                                r.get("fails").cloned().unwrap_or(Value::Null),
+                                r["reason"]
+                            ])
+                        })
+                        .collect();
+                    (json!(n), T0_CLOCK + clock)
+                } else {
+                    (json!(book.refresh_records(&cache, st[1].as_bool().unwrap(), &rtargets, cfg, &clock_fn, &|_| {})), T0_CLOCK + clock)
+                };
+                let logs: Vec<String> =
+                    book.take_logs().into_iter().map(|(l, t)| format!("{}:{t}", if l == Level::Info { "I" } else { "W" })).collect();
+                out.push(json!({"op": s(0), "n": n, "logs": logs, "wait": book.next_wait_sec(cfg), "retry": book.retry_at().map(|t| (t - now).round() as i64)}));
+            }
             op => {
                 let (key, remote, now) = (s(1), share.join(s(2)), T0_CLOCK + clock);
                 let r = if op == "refresh" {

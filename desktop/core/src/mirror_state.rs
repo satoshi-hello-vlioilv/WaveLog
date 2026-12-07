@@ -8,8 +8,9 @@
 use crate::mirror::entry;
 use crate::mirror_copy::{refresh_core, remote_stat, MarkTracker, Opts, Signature, STAT_RETRY_SEC};
 use serde_json::{json, Map, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
+use std::path::PathBuf;
 
 /// 書き手が作業中で見送ったとき、少し空けて確かめ直す秒数。
 pub const RETRY_AFTER_BUSY_SEC: i64 = 5;
@@ -21,6 +22,8 @@ pub struct Cfg {
     /// 更新が自動か（手動は元が変わったことだけ言う）
     pub auto: bool,
     pub interval_sec: i64,
+    /// 写して読む設定か（切っていれば周回は何もしない）
+    pub enabled: bool,
 }
 
 /// 1回の呼び出しの「いま」と設定。
@@ -37,12 +40,16 @@ pub enum Level {
 }
 
 pub type Item = Map<String, Value>;
+/// 写す対象（鍵・元のパス）。
+pub type Target = (String, PathBuf);
 
 #[derive(Default)]
 pub struct Book {
     state: BTreeMap<String, Item>,
     retry_at: Option<f64>,
     tracker: MarkTracker,
+    /// この端末が書いた測定データ（写さない・§9.620）。呼ぶ側が`note_written`で渡す
+    written: HashSet<String>,
     logs: Vec<(Level, String)>,
 }
 
@@ -173,6 +180,58 @@ impl Book {
         result
     }
 
+    /// この端末が書いたファイルの鍵を足す（`records_targets` が写さない）。
+    pub fn note_written(&mut self, key: &str) {
+        self.written.insert(key.to_string());
+    }
+
+    pub fn written(&self) -> &HashSet<String> {
+        &self.written
+    }
+
+    /// 全部の対象を確かめて写す（自動）。
+    pub fn refresh_all(&mut self, cache: &Path, targets: &[Target], cfg: Cfg, clock: &dyn Fn() -> f64, sleep: &dyn Fn(f64)) -> Vec<Item> {
+        targets.iter().map(|(k, r)| self.refresh_one(cache, k, r, None, Ctx { cfg, now: clock() }, sleep)).collect()
+    }
+
+    /// 全部の対象を、写さずに新しい版があるかだけ確かめる（手動）。
+    pub fn check_all(&mut self, cache: &Path, targets: &[Target], cfg: Cfg, clock: &dyn Fn() -> f64, sleep: &dyn Fn(f64)) -> Vec<Item> {
+        targets.iter().map(|(k, r)| self.check_one(cache, k, r, Ctx { cfg, now: clock() }, sleep)).collect()
+    }
+
+    /// 1周ぶん。早める時刻を捨て、写す設定でなければ何もしない。手動なら確かめるだけ、自動なら写し直す（§9.463）。
+    pub fn cycle(&mut self, cache: &Path, targets: &[Target], cfg: Cfg, clock: &dyn Fn() -> f64, sleep: &dyn Fn(f64)) -> Vec<Item> {
+        self.retry_at = None;
+        if !cfg.enabled {
+            return vec![];
+        }
+        if cfg.auto {
+            self.refresh_all(cache, targets, cfg, clock, sleep)
+        } else {
+            self.check_all(cache, targets, cfg, clock, sleep)
+        }
+    }
+
+    /// ほかの端末が書く測定データの写しを**いま**確かめる（§9.618）。写し直したファイルの数。
+    /// 手動の設定でも `manual`（人が「写し直す」を押した）なら写す。届かない元は待たない。
+    pub fn refresh_records(
+        &mut self,
+        cache: &Path,
+        manual: bool,
+        targets: &[Target],
+        cfg: Cfg,
+        clock: &dyn Fn() -> f64,
+        sleep: &dyn Fn(f64),
+    ) -> usize {
+        if !cfg.enabled || (!cfg.auto && !manual) {
+            return 0;
+        }
+        targets
+            .iter()
+            .filter(|(k, r)| flag(&self.refresh_one(cache, k, r, Some(false), Ctx { cfg, now: clock() }, sleep), "updated"))
+            .count()
+    }
+
     /// 次の周回まで何秒待つか。**届かなくなったばかりの元が1つでもあれば早める**（§9.495）。早めるのは自動のときだけ。
     pub fn next_wait_sec(&self, cfg: Cfg) -> i64 {
         let base = cfg.interval_sec;
@@ -255,7 +314,7 @@ mod tests {
     use super::*;
 
     fn cfg(auto: bool) -> Cfg {
-        Cfg { auto, interval_sec: 60 }
+        Cfg { auto, interval_sec: 60, enabled: true }
     }
 
     fn ctx(auto: bool, now: f64) -> Ctx {

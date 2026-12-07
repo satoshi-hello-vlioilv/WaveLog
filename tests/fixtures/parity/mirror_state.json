@@ -1975,5 +1975,530 @@ false
 "retry": 10
 }
 ]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"put",
+"b.db",
+"db",
+1700000000000000001
+],
+[
+"targets",
+[
+[
+"A",
+"a.db"
+],
+[
+"B",
+"b.db"
+],
+[
+"C",
+"gone.db"
+]
+]
+],
+[
+"cycle"
+],
+[
+"cycle"
+],
+[
+"put",
+"b.db",
+"db",
+1700000000000000009
+],
+[
+"cycle"
+],
+[
+"enabled",
+false
+],
+[
+"cycle"
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000020
+],
+[
+"enabled",
+true
+],
+[
+"mode",
+"manual"
+],
+[
+"cycle"
+],
+[
+"cycle"
+]
+]
+],
+"want": [
+{
+"op": "cycle",
+"n": [
+[
+"A",
+true,
+false,
+false,
+false,
+null,
+"写しを更新しました"
+],
+[
+"B",
+true,
+false,
+false,
+false,
+null,
+"写しを更新しました"
+],
+[
+"C",
+false,
+false,
+false,
+true,
+1,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます"
+]
+],
+"logs": [
+"I:A: 共有から手元へ写しました(8192 bytes, A.g1.sqlite3)",
+"I:B: 共有から手元へ写しました(8192 bytes, B.g1.sqlite3)",
+"W:C: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/gone.db"
+],
+"wait": 10,
+"retry": 10
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+true,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"B",
+false,
+true,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"C",
+false,
+false,
+false,
+true,
+2,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。60秒ごとに確かめています"
+]
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+true,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"B",
+true,
+false,
+false,
+false,
+null,
+"写しを更新しました"
+],
+[
+"C",
+false,
+false,
+false,
+true,
+3,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。60秒ごとに確かめています"
+]
+],
+"logs": [
+"I:B: 共有から手元へ写しました(8192 bytes, B.g2.sqlite3)"
+],
+"wait": 60,
+"retry": null
+},
+{
+"op": "cycle",
+"n": [],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+true,
+false,
+false,
+null,
+"元に新しい版があります（手動のため写していません）"
+],
+[
+"B",
+true,
+false,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"C",
+false,
+false,
+false,
+true,
+4,
+"共有の元ファイルへ到達できません（前の写しを使い続けます）（gone.db: Errno 2 No such file or directory）"
+]
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+true,
+false,
+false,
+null,
+"元に新しい版があります（手動のため写していません）"
+],
+[
+"B",
+true,
+false,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"C",
+false,
+false,
+false,
+true,
+5,
+"共有の元ファイルへ到達できません（前の写しを使い続けます）（gone.db: Errno 2 No such file or directory）"
+]
+],
+"logs": [],
+"wait": 60,
+"retry": null
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"rtargets",
+[
+[
+"records:x",
+"a.db"
+],
+[
+"records:y",
+"gone.db"
+]
+]
+],
+[
+"records",
+false
+],
+[
+"records",
+false
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000005
+],
+[
+"mode",
+"manual"
+],
+[
+"records",
+false
+],
+[
+"records",
+true
+],
+[
+"enabled",
+false
+],
+[
+"put",
+"a.db",
+"db",
+1700000000000000006
+],
+[
+"records",
+true
+],
+[
+"enabled",
+true
+],
+[
+"mode",
+"auto"
+],
+[
+"records",
+false
+]
+]
+],
+"want": [
+{
+"op": "records",
+"n": 1,
+"logs": [
+"I:records:x: 共有から手元へ写しました(8192 bytes, records_x.g1.sqlite3)",
+"W:records:y: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/gone.db"
+],
+"wait": 10,
+"retry": 10
+},
+{
+"op": "records",
+"n": 0,
+"logs": [],
+"wait": 60,
+"retry": 10
+},
+{
+"op": "records",
+"n": 0,
+"logs": [],
+"wait": 60,
+"retry": 10
+},
+{
+"op": "records",
+"n": 1,
+"logs": [
+"I:records:x: 共有から手元へ写しました(8192 bytes, records_x.g2.sqlite3)"
+],
+"wait": 60,
+"retry": 10
+},
+{
+"op": "records",
+"n": 0,
+"logs": [],
+"wait": 60,
+"retry": 10
+},
+{
+"op": "records",
+"n": 1,
+"logs": [
+"I:records:x: 共有から手元へ写しました(8192 bytes, records_x.g3.sqlite3)"
+],
+"wait": 60,
+"retry": 10
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"put",
+"a.db",
+"db",
+1700000000000000000
+],
+[
+"targets",
+[
+[
+"A",
+"a.db"
+],
+[
+"G",
+"gone.db"
+]
+]
+],
+[
+"cycle"
+],
+[
+"advance",
+3
+],
+[
+"cycle"
+],
+[
+"rm",
+"a.db"
+],
+[
+"cycle"
+]
+]
+],
+"want": [
+{
+"op": "cycle",
+"n": [
+[
+"A",
+true,
+false,
+false,
+false,
+null,
+"写しを更新しました"
+],
+[
+"G",
+false,
+false,
+false,
+true,
+1,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます"
+]
+],
+"logs": [
+"I:A: 共有から手元へ写しました(8192 bytes, A.g1.sqlite3)",
+"W:G: 共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/gone.db"
+],
+"wait": 10,
+"retry": 10
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+true,
+false,
+false,
+null,
+"元ファイルは変わっていません"
+],
+[
+"G",
+false,
+false,
+false,
+true,
+2,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。60秒ごとに確かめています"
+]
+],
+"logs": [],
+"wait": 60,
+"retry": null
+},
+{
+"op": "cycle",
+"n": [
+[
+"A",
+false,
+false,
+false,
+true,
+1,
+"共有の元ファイルへ到達できないため、前の写しを使い続けます（a.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます"
+],
+[
+"G",
+false,
+false,
+false,
+true,
+3,
+"共有の元ファイルへ到達できず、写しもまだありません（gone.db: Errno 2 No such file or directory）。60秒ごとに確かめています"
+]
+],
+"logs": [
+"W:A: 共有の元ファイルへ到達できないため、前の写しを使い続けます（a.db: Errno 2 No such file or directory）。10秒後に自動でもう一度取りに行きます — 元: <ROOT>/share/a.db"
+],
+"wait": 10,
+"retry": 10
+}
+]
 }
 ]

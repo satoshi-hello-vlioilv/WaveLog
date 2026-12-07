@@ -1139,7 +1139,7 @@ def _c_scene(steps):
     import tempfile
     import unittest.mock as mock
     clock = [0.0]
-    cfg = {'mode': 'auto', 'interval': 60}
+    cfg = {'mode': 'auto', 'interval': 60, 'enabled': True, 'targets': [], 'rtargets': []}
     logs = []
 
     class _Log:
@@ -1162,6 +1162,9 @@ def _c_scene(steps):
         db_mirror._retry_at = 0.0
         with mock.patch.object(db_mirror, 'cache_dir', lambda: cache), mock.patch.object(db_mirror, 'update_mode', lambda: cfg['mode']), \
                 mock.patch.object(db_mirror, 'interval_sec', lambda: cfg['interval']), mock.patch.object(db_mirror, 'app_logger', lambda: _Log()), \
+                mock.patch.object(db_mirror, 'enabled', lambda: cfg['enabled']), mock.patch.object(db_mirror, 'publish', lambda refresh=False: None), \
+                mock.patch.object(db_mirror, 'targets', lambda: [(k, share / f) for k, f in cfg['targets']]), \
+                mock.patch.object(db_mirror, 'records_targets', lambda: [(k, share / f) for k, f in cfg['rtargets']]), \
                 mock.patch.object(db_mirror.time, 'sleep', lambda s: None), mock.patch.object(db_mirror.time, 'time', lambda: _CLOCK0 + clock[0]):
             for st in steps:
                 op = st[0]
@@ -1182,6 +1185,18 @@ def _c_scene(steps):
                     cfg['interval'] = st[1]
                 elif op == 'clear':
                     db_mirror._retry_at = 0.0
+                elif op in ('enabled', 'targets', 'rtargets'):
+                    cfg[op] = st[1]
+                elif op in ('cycle', 'records'):
+                    if op == 'cycle':
+                        rs = db_mirror._cycle()
+                    else:
+                        rs = db_mirror.refresh_records(manual=st[1])
+                    ra = db_mirror._retry_at
+                    out.append({'op': op, 'n': rs if op == 'records' else [[r.get('key'), bool(r.get('updated')), bool(r.get('skipped')), bool(r.get('busy')),
+                                                                          bool(r.get('unreachable')), r.get('fails'), r.get('reason')] for r in rs],
+                                'logs': list(logs), 'wait': db_mirror.next_wait_sec(), 'retry': round(ra - (_CLOCK0 + clock[0])) if ra else None})
+                    logs.clear()
                 elif op in ('refresh', 'check'):
                     key = st[1]
                     if op == 'refresh':
@@ -1224,6 +1239,13 @@ _SC = [
     # 同じ元で OS の答えだけ変わる（無い → 途中がファイル）: 続けて届かない回数は増え、ログは答えが変わったときだけ
     _S(('refresh', 'K', 'sub/a.db', False), ('refresh', 'K', 'sub/a.db', False), ('put', 'sub', 'garbage', _T0), ('refresh', 'K', 'sub/a.db', False),
        ('refresh', 'K', 'sub/a.db', False)),
+    # 周回（c2c）: 対象の並べ方・写さない設定・手動・今すぐ写す（records）
+    _S(('put', 'a.db', 'db', _T0), ('put', 'b.db', 'db', _T0 + 1), ('targets', [['A', 'a.db'], ['B', 'b.db'], ['C', 'gone.db']]), ('cycle',), ('cycle',),
+       ('put', 'b.db', 'db', _T0 + 9), ('cycle',), ('enabled', False), ('cycle',), ('put', 'a.db', 'db', _T0 + 20), ('enabled', True), ('mode', 'manual'), ('cycle',), ('cycle',)),
+    _S(('put', 'a.db', 'db', _T0), ('rtargets', [['records:x', 'a.db'], ['records:y', 'gone.db']]), ('records', False), ('records', False), ('put', 'a.db', 'db', _T0 + 5),
+       ('mode', 'manual'), ('records', False), ('records', True), ('enabled', False), ('put', 'a.db', 'db', _T0 + 6), ('records', True), ('enabled', True), ('mode', 'auto'),
+       ('records', False)),
+    _S(('put', 'a.db', 'db', _T0), ('targets', [['A', 'a.db'], ['G', 'gone.db']]), ('cycle',), ('advance', 3), ('cycle',), ('rm', 'a.db'), ('cycle',)),
 ]
 
 
