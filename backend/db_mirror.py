@@ -24,7 +24,7 @@
 
 写し方は「共有の写し方の約束」(docs/SHARED_READ.md・§9.582)
 ------------------------------------------------------------
-Quality-Analysis・DataRelay（ビュワー）と**同じ文の約束**に従う（3つのリポジトリに同じ文を置く）。
+LotScope・DataRelay（ビュワー）と**同じ文の約束**に従う（3つのリポジトリに同じ文を置く）。
 共有の元は DataRelay が丸ごと置き換えて出す。Windowsでは、こちらが開いている一瞬に置き換えが
 当たると書き手が待たされ（最大20秒）、待ちきれなければ15分後まで保留になる。そこで:
 
@@ -89,7 +89,7 @@ _SIGNATURE_FILE = '_mirror.json'
 # 既定の写し直し間隔。短くしても共有への負荷は「statを1回」なので軽い。
 DEFAULT_INTERVAL_SEC = 60
 MIN_INTERVAL_SEC = 10
-# 従っている「共有の写し方の約束」の版（docs/SHARED_READ.md の題。Quality-Analysis・DataRelay と同じ文）。
+# 従っている「共有の写し方の約束」の版（docs/SHARED_READ.md の題。LotScope・DataRelay と同じ文）。
 CONTRACT_VERSION = 1
 # 書き手が作業中・写す間に元が変わったときは、少し空けて確かめ直す（約束の R3・R5）。
 RETRY_AFTER_BUSY_SEC = 5
@@ -347,7 +347,7 @@ def next_wait_sec(results=None):
 def writer_marks(remote):
  """書き手が作業中の印（元ファイルと同じフォルダ）。あれば名前の並び、無ければ []（約束の R3）。
  DataRelay の公開の書きかけ（`.<名前>.<番号>.incoming`）と、SQLite の中を書き換える書き手
- （ほかの端末の測定データ）の`-journal`・`-wal`。Quality-Analysis の`writer_marks`と同じ。"""
+ （ほかの端末の測定データ）の`-journal`・`-wal`。LotScope の`mirror::writer_marks`と同じ。"""
  p = Path(remote)
  name, low = p.name, p.name.lower()
  if not name:
@@ -932,7 +932,7 @@ def has_copy(key, remote):
 
 
 def not_ready_text(key):
- """写しがまだ無いときに画面へ出す文（なぜ無いか＋写し終えたら出ること）。Quality-Analysis と同じ文。"""
+ """写しがまだ無いときに画面へ出す文（なぜ無いか＋写し終えたら出ること）。LotScope と同じ文。"""
  with _lock:
   why = str((_state.get(key) or {}).get('reason') or '')
  return '共有の元ファイルを、まだ手元へ写せていません' + (f'（{why}）' if why else '') + '。写し終えると一覧が出ます。'
