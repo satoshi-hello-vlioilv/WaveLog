@@ -79,6 +79,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("lot_identity", _) => lot_identity_call(fun, a),
         ("query_join", _) => query_join_call(fun, a),
         ("tableget", _) => tableget_call(&a[0], &a[1]),
+        ("xlsxexport", _) => xlsxexport_call(&a[0]),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
@@ -1228,4 +1229,42 @@ fn tablesort_call(fun: &str, a: &[Value]) -> Value {
             out
         }
     }
+}
+
+/// `POST /api/table/export-xlsx`（§9.660）。印は固定の字。zip は**本物を読み戻して**（中央ディレクトリ・検査値）部品の字にする。
+fn xlsxexport_call(spec: &Value) -> Value {
+    use std::io::Read;
+    let body = serde_json::to_vec(&spec["json"]).unwrap();
+    let r = wavelog_core::xlsx::export_with(&body, "STAMP");
+    if r.status != 200 {
+        return json!({"status": r.status, "json": serde_json::from_slice::<Value>(&r.body).unwrap()});
+    }
+    let d = &r.body;
+    let u16at = |o: usize| u16::from_le_bytes([d[o], d[o + 1]]) as usize;
+    let u32at = |o: usize| u32::from_le_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]]);
+    assert_eq!(u32at(d.len() - 22), 0x0605_4b50, "終わりの印");
+    let (n, mut at) = (u16at(d.len() - 12), u32at(d.len() - 6) as usize);
+    let mut parts = Map::new();
+    for _ in 0..n {
+        assert_eq!(u32at(at), 0x0201_4b50, "中央ディレクトリの印");
+        let (crc, csize, usize_, nl, el, cl, lo) = (
+            u32at(at + 16),
+            u32at(at + 20) as usize,
+            u32at(at + 24) as usize,
+            u16at(at + 28),
+            u16at(at + 30),
+            u16at(at + 32),
+            u32at(at + 42) as usize,
+        );
+        let name = String::from_utf8(d[at + 46..at + 46 + nl].to_vec()).unwrap();
+        assert_eq!(u32at(lo), 0x0403_4b50, "ローカルヘッダの印");
+        let start = lo + 30 + u16at(lo + 26) + u16at(lo + 28);
+        let mut text = Vec::new();
+        flate2::read::DeflateDecoder::new(&d[start..start + csize]).read_to_end(&mut text).unwrap();
+        assert_eq!(text.len(), usize_, "{name} の大きさ");
+        assert_eq!(crc32fast::hash(&text), crc, "{name} の検査値");
+        parts.insert(name, Value::String(String::from_utf8(text).unwrap()));
+        at += 46 + nl + el + cl;
+    }
+    json!({"status": 200, "type": r.header("Content-Type"), "disposition": r.header("Content-Disposition"), "parts": parts})
 }

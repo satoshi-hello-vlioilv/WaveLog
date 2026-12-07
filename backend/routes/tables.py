@@ -1,4 +1,4 @@
-"""tables.py: 汎用DB一覧API — 接続診断・結合の下見・Excel出力（一覧の行そのものは Rust の `tableview.rs`・§9.659）。
+"""tables.py: 汎用DB一覧API — 接続診断・結合の下見（一覧の行は Rust の `tableview.rs`・§9.659、Excel 出力は Rust の `xlsx.rs`・§9.660）。
 
 app.pyから移設(Phase 3)。接続先は全てSQLite(Access接続は廃止)。
 
@@ -8,13 +8,11 @@ SQLiteには無いため、sqlite_io.connect()がユーザー定義関数とし�
 と同じ読み方）で読み、パラメータ側もPythonで数値化してから渡す（SQLiteは値の
 ストレージクラス優先で比較するので、文字列パラメータだと常に不成立になる）。
 """
-import io, time
-from flask import Blueprint, request, jsonify, send_file
+from flask import Blueprint, request, jsonify
 from .body import body, flag, any_
 
 from .. import query_join
 from .. import db_mirror
-from .. import xlsx_io
 from ..db_access import (DBS, connect, tables, cfg, WORK_DB_KEY)
 from ..logging_setup import app_logger
 from ..errors import os_error_hint
@@ -165,18 +163,3 @@ def api_query_join_resolve():
  except Exception as e:
   app_logger().warning('/api/query-join/resolve db=%s で失敗しました: %s',k,e)
   return jsonify(error=str(e)),500
-
-@bp.post('/api/table/export-xlsx')
-def api_table_export_xlsx():
- """一覧を Excel に書き出す（§9.591）。**値は画面が見えている形で渡す**（書式・読み替え・式の列は画面の答え）。
- 書くのは`xlsx_io.write_sheet()`の1箇所。数で来た値は数のセル、字は字のセル（数にしてよいかは画面の`exportCell()`が決める）。"""
- x=body({'name':str,'sheet':str,'header':any_,'rows':any_,'widths':any_})
- header=[str(h) for h in (x.get('header') or [])]
- rows=[list(r) for r in (x.get('rows') or []) if isinstance(r,list)]
- widths=[w if isinstance(w,(int,float)) else None for w in (x.get('widths') or [])] or None
- try:data=xlsx_io.write_sheet(header,rows,widths=widths,sheet_name=x.get('sheet') or '一覧')
- except xlsx_io.XlsxError as e:return jsonify(error=str(e)),400
- stamp=time.strftime('%Y%m%d-%H%M')
- stem=''.join('_' if ch in '\\/:*?"<>|' else ch for ch in (x.get('name') or '一覧')).strip() or '一覧'
- return send_file(io.BytesIO(data),as_attachment=True,download_name=f'{stem}_{stamp}.xlsx',
-                  mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')

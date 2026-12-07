@@ -1,4 +1,4 @@
-# 一覧と列（194件）
+# 一覧と列（195件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -11,6 +11,7 @@
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
 | 一覧の行を返す GET /api/table は Rust（`tableview.rs`・並べ替えが失敗しても一覧は出す・Python の route は無い）。試験表は凍結 | `test_parity.py` | [§9.659](../../docs/decisions/9.659.md) |
+| 一覧の Excel 出力 POST /api/table/export-xlsx は Rust（`xlsx.rs`・全モードで出せる）。試験表は凍結 | `test_xlsxexport.py`・`test_parity.py` | [§9.660](../../docs/decisions/9.660.md) |
 | クエリ結合の読む側は Rust にも在る（`query_join.rs`・外の答えは`Sources`の1つの口・書き手は Python） | `test_parity.py` | [§9.658](../../docs/decisions/9.658.md) |
 | 列ごとの並べ替えの2段引き・表示ルールの読み出しは Rust にも在る（`tabledata.rs`・`display_rules.rs`・書き手は Python）。試験表で見張る | `test_parity.py` | [§9.657](../../docs/decisions/9.657.md) |
 | 測定実績の列は使い方の順（記録の基本→測定画面で入れた項目〈値あり→値なし〉→作った値→仕掛から写した値）。群の使い方は`actuals.group_use()`の1箇所 | `test_acinput.js` | [§9.630](../../docs/decisions/9.630.md) |
@@ -136,7 +137,7 @@
 | 【§9.299で組み直した】操業データ項目の設定窓は「見本の帯＋3列」 | — | [§9.288](../../docs/decisions/9.288.md) |
 | 一覧の道具（`#grid`・`#tabs`・`#genericFilterBar`・`#listToolbar`）を伏せるのは`90-state.css`の`:is()`1本 | `test_actuals.js` | [§9.288](../../docs/decisions/9.288.md) |
 | 実績データの列は「帳票と同じ候補」から作る | — | [§9.288](../../docs/decisions/9.288.md) |
-| Excelの読み書きは`backend/xlsx_io.py`の1箇所。依存を足さない | `test_rollio.py` | [§9.240](../../docs/decisions/9.240.md) |
+| Excelの読み取りとロールの書き出しは`xlsx_io.py`の1箇所（一覧の出力は Rust）。依存を足さない | `test_rollio.py` | [§9.240](../../docs/decisions/9.240.md) |
 | マスタ一覧はカテゴリごとに畳め、移行済みは消せる | — | [§9.250](../../docs/decisions/9.250.md) |
 | マスタの表は並べ替え・列幅調整できる。道具は`WL.columnWidthGrip`を使い回す | — | [§9.250](../../docs/decisions/9.250.md) |
 | 決めることが多い編集窓は段（タブ）に分ける | — | [§9.250](../../docs/decisions/9.250.md) |

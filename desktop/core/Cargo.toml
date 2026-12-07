@@ -11,7 +11,8 @@ publish = false
 serve = ["dep:tiny_http"]
 
 [dependencies]
-serde_json = "1"
+# 小数は厳密に読む（既定は最後の桁がずれることがある＝Excel に出す数が Python と違ってしまう・§9.660）
+serde_json = { version = "1", features = ["float_roundtrip"] }
 # 日時の読み方の型（datetext・§9.634）。Tauri が既に使っている版
 regex = "1"
 # 字の正規化（NFKC）と大文字・小文字の畳み方（casefold）。Python の unicodedata.normalize・str.casefold と同じ答えにする
@@ -27,6 +28,9 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 encoding_rs = "0.8"
 rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
 sha1 = "0.10"
+# Excel 出力の入れ物（zip）。deflate と検査値だけ借りる（xlsx.rs・§9.660）。どちらも Tauri 側の依存に既にある
+flate2 = "1"
+crc32fast = "1"
 
 [[bin]]
 name = "wavelog-serve"
