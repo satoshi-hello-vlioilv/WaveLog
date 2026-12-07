@@ -81,6 +81,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("tableget", _) => tableget_call(&a[0], &a[1]),
         ("xlsxexport", _) => xlsxexport_call(&a[0]),
         ("mirror_targets", "targets") => targets_call(&a[0]),
+        ("mirror_state", "scene") => scene(&arg(0)),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
@@ -456,7 +457,7 @@ fn same_answer(got: &Value, want: &Value) -> bool {
 }
 
 /// 場所（パス）の流儀に答えが左右される試験表の領域。
-const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "mirror_targets", "datasource", "tables", "tabledata"];
+const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "mirror_targets", "mirror_state", "datasource", "tables", "tabledata"];
 
 #[test]
 fn every_case_matches_python() {
@@ -647,6 +648,56 @@ fn scenario(key: &Value, steps: &Value) -> Value {
                     "newer": get("newer"), "how": get("how"), "note": get("note"),
                     "local": std::path::Path::new(local.as_str().unwrap_or("")).file_name().map(|n| n.to_string_lossy().into_owned()),
                     "ledger": ledger, "cache": names,
+                }));
+            }
+        }
+    }
+    let root = d.to_string_lossy().into_owned();
+    std::fs::remove_dir_all(&d).ok();
+    unroot(&Value::Array(out), &root)
+}
+
+// ---- P3 (c2b)（§9.663）: 写す係の結果の扱い -----------------------------------------------------------------------------
+/// 場面（Python の `_c_scene` と同じ）: 元ファイルの操作・モード・間隔・確かめて写す／確かめるだけ、の列。毎回の要約を並べる。
+fn scene(steps: &Value) -> Value {
+    use wavelog_core::mirror_state::{Book, Cfg, Ctx, Level};
+    let d = temp_dir("scene");
+    let (cache, share) = (d.join("cache"), d.join("share"));
+    std::fs::create_dir_all(&share).unwrap();
+    let mut book = Book::default();
+    let (mut clock, mut cfg) = (0.0, Cfg { auto: true, interval_sec: 60 });
+    let mut out = Vec::new();
+    for st in steps.as_array().unwrap() {
+        let s = |i: usize| st[i].as_str().unwrap_or("").to_string();
+        match s(0).as_str() {
+            "put" => write_remote(&share.join(s(1)), &s(2), st[3].as_u64().unwrap()),
+            "rm" | "unmark" => std::fs::remove_file(share.join(s(1))).unwrap(),
+            "mark" => {
+                std::fs::write(share.join(s(1)), b"m").unwrap();
+                set_mtime(&share.join(s(1)), 1_700_000_000_000_000_000);
+            }
+            "advance" => clock += st[1].as_f64().unwrap(),
+            "mode" => cfg.auto = s(1) == "auto",
+            "interval" => cfg.interval_sec = st[1].as_i64().unwrap(),
+            "clear" => book.clear_retry(),
+            op => {
+                let (key, remote, now) = (s(1), share.join(s(2)), T0_CLOCK + clock);
+                let r = if op == "refresh" {
+                    book.refresh_one(&cache, &key, &remote, st[3].as_bool(), Ctx { cfg, now }, &|_| {})
+                } else {
+                    book.check_one(&cache, &key, &remote, Ctx { cfg, now }, &|_| {})
+                };
+                let mut keys: Vec<String> = book.status().get(&key).map(|i| i.keys().cloned().collect()).unwrap_or_default();
+                keys.sort();
+                let get = |k: &str| r.get(k).cloned().unwrap_or(Value::Null);
+                let flag = |k: &str| json!(get(k).as_bool().unwrap_or(false));
+                let logs: Vec<String> =
+                    book.take_logs().into_iter().map(|(l, t)| format!("{}:{t}", if l == Level::Info { "I" } else { "W" })).collect();
+                out.push(json!({
+                    "updated": flag("updated"), "skipped": flag("skipped"), "busy": flag("busy"), "unreachable": flag("unreachable"),
+                    "error": get("error"), "reason": get("reason"), "newer": get("newer"), "fails": get("fails"), "note": get("note"),
+                    "keys": keys, "logs": logs, "wait": book.next_wait_sec(cfg),
+                    "retry": book.retry_at().map(|t| (t - now).round() as i64),
                 }));
             }
         }

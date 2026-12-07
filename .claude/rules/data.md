@@ -1,4 +1,4 @@
-# データの置き場と共有（106件）
+# データの置き場と共有（107件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -63,6 +63,7 @@
 | 錠待ち（409）は錠が切れるまで粘る。編集権(423)は待っても戻らないので即言う | `test_scfail.js`・`test_mastershare.py` | [§9.384](../../docs/decisions/9.384.md) |
 | 元データは「見る」と「取り込む」を分ける。見るのは全端末・書くのは書ける端末だけ | `test_scperm.js` | [§9.378](../../docs/decisions/9.378.md) |
 | 写す対象の数え上げは Rust にも在る（`mirror_targets.rs`・この端末が書くファイルは写さない・書き手は Python）。試験表で見張る | `test_parity.py` | [§9.662](../../docs/decisions/9.662.md) |
+| 写す係の結果の扱い（状態・届かない回数・ログ・次の周回の待ち）は Rust にも在る（`mirror_state.rs`の`Book`・書き手は Python）。試験表で見張る | `test_parity.py` | [§9.663](../../docs/decisions/9.663.md) |
 | 置き場の答えは Rust の`paths.rs`にも在る（環境は引数）。Python の`paths.py`は試験表で見張る | `test_parity.py` | [§9.647](../../docs/decisions/9.647.md) |
 | `config/local.json`のパスは環境変数を展開する。保存は書いたまま | — | [§9.268](../../docs/decisions/9.268.md) |
 | `config/local.json`を読めなかったことを黙らないこと | — | [§9.271](../../docs/decisions/9.271.md) |

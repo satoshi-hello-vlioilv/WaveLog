@@ -1124,12 +1124,107 @@ def cases():
                                                    {'key': 'C', 'label': 'c'}, {'key': 'D', 'label': 'd', 'preferred': '', 'table': '', 'listed': 0, 'purpose': ''})]
     mc = [('scenario', [k, st], _c_scenario) for k, st in _SCENARIOS]
     mt = [('targets', [sp], _c_targets) for sp in _TG_SPECS]
+    ms = [('scene', [sc], _c_scene) for sc in _SC]
     li = [('parse', [r], _li_parse) for r in _LI_RAWS] + \
          [('key_of', [row, cf], _li_key) for row in _LI_ROWS for cf in _LI_CONFS] + \
          [('read', [sp], _li_read) for sp in _LI_READS]
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'mirror_targets': mt, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'mirror_targets': mt, 'mirror_state': ms, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj}
+
+
+# ---- P3 (c2b)（§9.663）: 写す係の結果の扱い（状態・ログ・次の周回の待ち）-------------------------------------------------------------
+# 場面＝c2a の場面に「モード・間隔・確かめるだけ（手動）」を足した列。毎回の結果の要約・状態の鍵・出たログ・次の周回までの秒・早める時刻を答えにする。
+def _c_scene(steps):
+    import tempfile
+    import unittest.mock as mock
+    clock = [0.0]
+    cfg = {'mode': 'auto', 'interval': 60}
+    logs = []
+
+    class _Log:
+        def info(self, f, *a):
+            logs.append('I:' + (f % a if a else f))
+
+        def warning(self, f, *a):
+            logs.append('W:' + (f % a if a else f))
+
+        def debug(self, f, *a):
+            pass
+
+    out = []
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        root = pathlib.Path(d).resolve()
+        cache, share = root / 'cache', root / 'share'
+        share.mkdir()
+        db_mirror._state.clear()
+        db_mirror._marks_seen.clear()
+        db_mirror._retry_at = 0.0
+        with mock.patch.object(db_mirror, 'cache_dir', lambda: cache), mock.patch.object(db_mirror, 'update_mode', lambda: cfg['mode']), \
+                mock.patch.object(db_mirror, 'interval_sec', lambda: cfg['interval']), mock.patch.object(db_mirror, 'app_logger', lambda: _Log()), \
+                mock.patch.object(db_mirror.time, 'sleep', lambda s: None), mock.patch.object(db_mirror.time, 'time', lambda: _CLOCK0 + clock[0]):
+            for st in steps:
+                op = st[0]
+                if op == 'put':
+                    _write_remote(share / st[1], st[2], st[3])
+                elif op == 'rm':
+                    (share / st[1]).unlink()
+                elif op == 'mark':
+                    (share / st[1]).write_bytes(b'm')
+                    os.utime(share / st[1], ns=(_T0, _T0))
+                elif op == 'unmark':
+                    (share / st[1]).unlink()
+                elif op == 'advance':
+                    clock[0] += st[1]
+                elif op == 'mode':
+                    cfg['mode'] = st[1]
+                elif op == 'interval':
+                    cfg['interval'] = st[1]
+                elif op == 'clear':
+                    db_mirror._retry_at = 0.0
+                elif op in ('refresh', 'check'):
+                    key = st[1]
+                    if op == 'refresh':
+                        r = db_mirror.refresh_one(key, share / st[2], retry=st[3])
+                    else:
+                        r = db_mirror.check_one(key, share / st[2])
+                    item = db_mirror.status().get(key) or {}
+                    ra = db_mirror._retry_at
+                    out.append({'updated': bool(r.get('updated')), 'skipped': bool(r.get('skipped')), 'busy': bool(r.get('busy')),
+                                'unreachable': bool(r.get('unreachable')), 'error': r.get('error'), 'reason': r.get('reason'), 'newer': r.get('newer'),
+                                'fails': r.get('fails'), 'note': r.get('note'), 'keys': sorted(item.keys()), 'logs': list(logs),
+                                'wait': db_mirror.next_wait_sec(), 'retry': round(ra - (_CLOCK0 + clock[0])) if ra else None})
+                    logs.clear()
+        return _unroot(out, str(root))
+
+
+_SC = [
+    _S(('put', 'a.db', 'db', _T0), ('refresh', 'K', 'a.db', False), ('refresh', 'K', 'a.db', False), ('put', 'a.db', 'db', _T0 + 4), ('refresh', 'K', 'a.db', None)),
+    _S(('refresh', 'K', 'gone.db', False), ('advance', 5), ('refresh', 'K', 'gone.db', False), ('refresh', 'K', 'gone.db', None), ('put', 'gone.db', 'db', _T0),
+       ('refresh', 'K', 'gone.db', False), ('refresh', 'K', 'gone.db', False)),
+    _S(('put', 'a.db', 'db', _T0), ('refresh', 'K', 'a.db', False), ('rm', 'a.db'), ('refresh', 'K', 'a.db', True), ('refresh', 'K', 'a.db', None),
+       ('refresh', 'K', 'a.db', None), ('put', 'a.db', 'db', _T0), ('refresh', 'K', 'a.db', None)),
+    _S(('mode', 'manual'), ('refresh', 'K', 'gone.db', False), ('refresh', 'K', 'gone.db', False), ('put', 'gone.db', 'db', _T0), ('refresh', 'K', 'gone.db', False)),
+    _S(('put', 'a.db', 'db', _T0), ('refresh', 'K', 'a.db', False), ('mode', 'manual'), ('check', 'K', 'a.db'), ('put', 'a.db', 'db', _T0 + 8), ('check', 'K', 'a.db'),
+       ('check', 'K', 'a.db'), ('mode', 'auto'), ('refresh', 'K', 'a.db', False), ('check', 'K', 'a.db')),
+    _S(('put', 'a.db', 'db', _T0), ('refresh', 'K', 'a.db', False), ('rm', 'a.db'), ('mode', 'manual'), ('check', 'K', 'a.db'), ('check', 'K', 'a.db'),
+       ('put', 'a.db', 'db', _T0), ('check', 'K', 'a.db')),
+    _S(('put', 'a.db', 'db', _T0), ('mark', '.a.db.1.incoming'), ('refresh', 'K', 'a.db', False), ('refresh', 'K', 'a.db', False), ('clear',),
+       ('unmark', '.a.db.1.incoming'), ('refresh', 'K', 'a.db', False), ('refresh', 'K', 'a.db', False)),
+    _S(('mode', 'manual'), ('put', 'a.db', 'db', _T0), ('mark', '.a.db.1.incoming'), ('refresh', 'K', 'a.db', False), ('unmark', '.a.db.1.incoming'),
+       ('refresh', 'K', 'a.db', False)),
+    _S(('interval', 12), ('refresh', 'K', 'gone.db', False), ('refresh', 'K', 'gone.db', False), ('interval', 5), ('refresh', 'K', 'gone.db', False)),
+    _S(('put', 'a.db', 'garbage', _T0), ('refresh', 'K', 'a.db', False), ('refresh', 'K', 'a.db', False), ('put', 'a.db', 'db', _T0 + 1), ('refresh', 'K', 'a.db', False),
+       ('put', 'a.db', 'garbage', _T0 + 2), ('refresh', 'K', 'a.db', False)),
+    _S(('put', 'a.db', 'db', _T0), ('put', 'b.db', 'db', _T0), ('refresh', 'A', 'a.db', False), ('refresh', 'B', 'gone.db', False), ('refresh', 'A', 'a.db', False),
+       ('refresh', 'B', 'b.db', False)),
+    _S(('put', 'a.db', 'db', _T0), ('mark', 'a.db-journal'), ('refresh', 'records:x', 'a.db', False), ('advance', 61), ('refresh', 'records:x', 'a.db', False),
+       ('refresh', 'records:x', 'a.db', False)),
+    _S(('put', 'a.db', 'dir', _T0), ('refresh', 'K', 'a.db', False), ('refresh', 'K', 'a.db', False)),
+    # 同じ元で OS の答えだけ変わる（無い → 途中がファイル）: 続けて届かない回数は増え、ログは答えが変わったときだけ
+    _S(('refresh', 'K', 'sub/a.db', False), ('refresh', 'K', 'sub/a.db', False), ('put', 'sub', 'garbage', _T0), ('refresh', 'K', 'sub/a.db', False),
+       ('refresh', 'K', 'sub/a.db', False)),
+]
 
 
 # ---------------------------------------------------------------- 写す対象の数え上げ（§9.662）

@@ -678,6 +678,7 @@ RULES = [
     ('backend/core_call.py', ['test_corecall', 'test_sidecar']),
     ('program/sidecar.py', ['test_corecall', 'test_sidecar']),
     ('desktop/src/sidecar.rs', ['test_corecall', 'test_sidecar']),
+    ('desktop/core/src/mirror_state.rs', ['test_parity', 'test_rustplan', 'test_dbmirror']),
     ('desktop/core/src/mirror_targets.rs', ['test_parity', 'test_rustplan', 'test_dbmirror']),
     ('desktop/core/src/xlsx.rs', ['test_parity', 'test_rustplan', 'test_xlsxexport']),
     ('desktop/core/src/tables.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_colscache', 'test_colsripple']),
