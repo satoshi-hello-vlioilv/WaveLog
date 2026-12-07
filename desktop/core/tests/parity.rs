@@ -80,6 +80,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("query_join", _) => query_join_call(fun, a),
         ("tableget", _) => tableget_call(&a[0], &a[1]),
         ("xlsxexport", _) => xlsxexport_call(&a[0]),
+        ("mirror_targets", "targets") => targets_call(&a[0]),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
@@ -213,6 +214,45 @@ fn temp_dir(tag: &str) -> PathBuf {
     ));
     std::fs::create_dir_all(&d).unwrap();
     d.canonicalize().unwrap()
+}
+
+/// 写す対象の数え上げ（Python の `_c_targets` と同じ）: 一時の置き場へ物を作り、差し替えた表で `targets()` を呼ぶ。
+fn targets_call(spec: &Value) -> Value {
+    use wavelog_core::mirror_targets as mt;
+    let d = temp_dir("targets");
+    let root = d.to_string_lossy().into_owned();
+    let sub = |v: &Value| v.as_str().map(|s| s.replace("{T}", &root));
+    for rel in spec["make"].as_array().cloned().unwrap_or_default() {
+        let rel = rel.as_str().unwrap();
+        let q = d.join(rel);
+        if rel.ends_with('/') {
+            std::fs::create_dir_all(&q).unwrap();
+        } else {
+            std::fs::create_dir_all(q.parent().unwrap()).unwrap();
+            std::fs::write(&q, b"x").unwrap();
+        }
+    }
+    let sources: Vec<(String, Value)> = spec["sources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|kv| {
+            let mut v = kv[1].clone();
+            let p = sub(&v["path"]).unwrap_or_default();
+            v["path"] = json!(p);
+            (kv[0].as_str().unwrap().to_string(), v)
+        })
+        .collect();
+    let (share, export) = (sub(&spec["share"]).map(PathBuf::from), sub(&spec["export"]).map(PathBuf::from));
+    let written: std::collections::HashSet<String> =
+        spec["written"].as_array().cloned().unwrap_or_default().iter().filter_map(sub).collect();
+    let got = mt::targets(&sources, &mut mt::ShareScan::default(), share.as_deref(), export.as_deref(), &written);
+    let back = |p: &PathBuf| p.to_string_lossy().replace(&root, "{T}");
+    let ordered: Vec<Value> = got.iter().filter(|(k, _)| !k.contains('@')).map(|(k, p)| json!([k, back(p)])).collect();
+    let mut patterns: Vec<(String, String)> = got.iter().filter(|(k, _)| k.contains('@')).map(|(k, p)| (k.clone(), back(p))).collect();
+    patterns.sort();
+    let _ = std::fs::remove_dir_all(&d);
+    json!({"ordered": ordered, "patterns": patterns.into_iter().map(|(k, p)| json!([k, p])).collect::<Vec<_>>()})
 }
 
 fn logs_call(fun: &str, a: &[Value]) -> Result<Value, String> {
@@ -416,7 +456,7 @@ fn same_answer(got: &Value, want: &Value) -> bool {
 }
 
 /// 場所（パス）の流儀に答えが左右される試験表の領域。
-const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "datasource", "tables", "tabledata"];
+const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "mirror_targets", "datasource", "tables", "tabledata"];
 
 #[test]
 fn every_case_matches_python() {

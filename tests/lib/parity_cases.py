@@ -1123,12 +1123,81 @@ def cases():
                                                    {'key': 'B', 'label': 'b', 'output': '', 'share': 's.sqlite3', 'listed': False, 'table': 't', 'filePattern': '実績_{設備}.db'},
                                                    {'key': 'C', 'label': 'c'}, {'key': 'D', 'label': 'd', 'preferred': '', 'table': '', 'listed': 0, 'purpose': ''})]
     mc = [('scenario', [k, st], _c_scenario) for k, st in _SCENARIOS]
+    mt = [('targets', [sp], _c_targets) for sp in _TG_SPECS]
     li = [('parse', [r], _li_parse) for r in _LI_RAWS] + \
          [('key_of', [row, cf], _li_key) for row in _LI_ROWS for cf in _LI_CONFS] + \
          [('read', [sp], _li_read) for sp in _LI_READS]
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'mirror': mi, 'mirror_copy': mc, 'mirror_targets': mt, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj}
+
+
+# ---------------------------------------------------------------- 写す対象の数え上げ（§9.662）
+def _c_targets(spec):
+    """`db_mirror.targets()` を、一時の置き場へ作った物（フォルダ・ファイル）と差し替えたデータソースの表で呼ぶ。
+    パスは `{T}` を一時の置き場へ置き換えて渡し、答えの中の一時の置き場は `{T}` へ戻す。設備ごとのファイルの組は
+    OS の並びに左右されるので、順を決めない（`patterns`＝並べ直した組・それ以外は出てきた順のまま）。"""
+    import tempfile
+    import unittest.mock as mock
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        root = str(pathlib.Path(d).resolve())
+        sub = lambda v: None if v is None else v.replace('{T}', root)  # noqa: E731
+        for rel in spec.get('make', []):
+            q = pathlib.Path(root) / rel
+            if rel.endswith('/'):
+                q.mkdir(parents=True, exist_ok=True)
+            else:
+                q.parent.mkdir(parents=True, exist_ok=True)
+                q.write_bytes(b'x')
+        dbs = {k: dict(v, path=sub(v.get('path'))) for k, v in spec['sources']}
+        share, export = sub(spec.get('share')), sub(spec.get('export'))
+        written = {sub(w) for w in spec.get('written', [])}
+        db_access._records_dirs_cache['paths'] = None
+        db_access._records_dirs_cache['ts'] = 0.0
+        db_access._pattern_list_cache.clear()
+        with mock.patch.object(db_access, 'DBS', dbs), \
+                mock.patch.object(db_access, 'RECORDS_SHARE_DIR', pathlib.Path(share) if share else None), \
+                mock.patch.object(db_access, 'RECORDS_BACKUP_EXPORT_PATH', pathlib.Path(export) if export else None), \
+                mock.patch.object(db_access, '_records_written_here', written):
+            got = db_mirror.targets()
+        back = lambda p: str(p).replace(root, '{T}')  # noqa: E731
+        ordered = [[k, back(p)] for k, p in got if '@' not in k]
+        patterns = sorted([k, back(p)] for k, p in got if '@' in k)
+        return {'ordered': ordered, 'patterns': patterns}
+
+
+_TG_SRC = {
+    'A': {'role': 'readonly', 'path': '{T}/s/a.sqlite3', 'purpose': '仕掛'},
+    'Q': {'role': 'readonly', 'path': '{T}/s/q.sqlite3', 'purpose': '品質'},
+    'S': {'role': 'readonly', 'path': '{T}/s/sched.sqlite3', 'purpose': 'スケジュール'},
+    'M': {'role': 'master', 'path': '{T}/m.sqlite3'},
+    'X': {'role': 'readwrite', 'path': '{T}/x.sqlite3'},
+    'P': {'role': 'readonly', 'path': '{T}/pat', 'purpose': '実績', 'pattern': '実績_{設備}.db'},
+}
+_TG_RECORDS = ['rd/LS4/records.sqlite3', 'rd/ＬＳ５/records.sqlite3', 'rd/presence/x.json', 'rd/_未設定/records.sqlite3', 'rd/emptydir/', 'rd/file.txt']
+_TG_SPECS_RAW = [
+    {'sources': {}},
+    {'sources': {'A': _TG_SRC['A']}},
+    {'sources': dict(_TG_SRC, P={'role': 'readonly', 'path': '{T}/none', 'pattern': ''})},
+    {'sources': {k: _TG_SRC[k] for k in ('A', 'S', 'M', 'X')}},
+    {'sources': {'P': _TG_SRC['P']}, 'make': ['pat/実績_LS4.db', 'pat/実績_ｌｓ５.db', 'pat/other.txt', 'pat/dir/']},
+    {'sources': {'P': _TG_SRC['P']}, 'make': ['pat/実績_.db', 'pat/実績_ A .db']},
+    {'sources': {'P': _TG_SRC['P']}},
+    {'sources': {'A': _TG_SRC['A']}, 'share': '{T}/rd', 'make': _TG_RECORDS},
+    {'sources': {}, 'share': '{T}/rd', 'make': _TG_RECORDS},
+    {'sources': {}, 'share': '{T}/rd', 'make': _TG_RECORDS, 'written': ['{T}/rd/LS4/records.sqlite3']},
+    {'sources': {}, 'share': '{T}/rd', 'make': _TG_RECORDS, 'export': '{T}/exp/records.sqlite3'},
+    {'sources': {}, 'share': '{T}/rd', 'make': _TG_RECORDS, 'export': '{T}/exp/records.sqlite3', 'written': ['{T}/exp/records.sqlite3']},
+    {'sources': {}, 'export': '{T}/exp/records.sqlite3'},
+    {'sources': {}, 'share': '{T}/nope'},
+    {'sources': {}, 'share': '{T}/nope', 'export': '{T}/exp/records.sqlite3'},
+    {'sources': dict(_TG_SRC), 'share': '{T}/rd', 'export': '{T}/exp/r.sqlite3', 'make': _TG_RECORDS + ['pat/実績_A.db', 'pat/実績_B.db'],
+     'written': ['{T}/rd/ＬＳ５/records.sqlite3']},
+]
+
+
+# 鍵の並びを JSON でも失わないよう、`sources` は [鍵, 設定] の組の並びで渡す（JSON の辞書は読む側で並びが変わる）
+_TG_SPECS = [dict(sp, sources=[[k, v] for k, v in sp['sources'].items()]) for sp in _TG_SPECS_RAW]
 
 
 def _plain(v):

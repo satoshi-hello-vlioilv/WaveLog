@@ -22,6 +22,7 @@ pub mod lot_identity;
 pub mod master;
 pub mod mirror;
 pub mod mirror_copy;
+pub mod mirror_targets;
 pub mod paths;
 pub mod query;
 pub mod query_join;
