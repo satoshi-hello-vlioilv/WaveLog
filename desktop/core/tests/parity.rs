@@ -81,6 +81,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("tableget", _) => tableget_call(&a[0], &a[1]),
         ("xlsxexport", _) => xlsxexport_call(&a[0]),
         ("mirror_targets", "targets") => targets_call(&a[0]),
+        ("presence", _) => presence_call(fun, a),
         ("mirror_state", "scene") => scene(&arg(0)),
         ("terminal_write", "scene") => terminal_scene(&arg(0)),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
@@ -656,6 +657,30 @@ fn scenario(key: &Value, steps: &Value) -> Value {
     let root = d.to_string_lossy().into_owned();
     std::fs::remove_dir_all(&d).ok();
     unroot(&Value::Array(out), &root)
+}
+
+// ---- P3（§9.666）: 在席の純粋な計算 -------------------------------------------------------------------------------------
+fn presence_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::presence_calc as pc;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
+    let map = |v: &Value| v.as_object().cloned().unwrap_or_default();
+    match fun {
+        "terminal_key" => json!(pc::terminal_key(&arg(0), &arg(1))),
+        "version_key" => json!(pc::version_key(&wavelog_core::pyish::py_str_or_empty(&arg(0)))),
+        "counts_for_latest" => json!(pc::counts_for_latest(arg(0).as_str())),
+        "latest_version" => json!(pc::latest_version(&list(&arg(0)), &map(&arg(1)))),
+        "behind_release" => pc::behind_release(&arg(0), &list(&arg(1)), &list(&arg(2)), &map(&arg(3))),
+        "fleet_summary" => pc::fleet_summary(
+            &list(&arg(0)),
+            &list(&arg(1)),
+            arg(2).as_str().unwrap_or(""),
+            &map(&arg(3)),
+            arg(4).as_str().unwrap_or(""),
+            arg(5).as_str().unwrap_or(""),
+        ),
+        _ => json!(format!("Rust に presence.{fun} がありません")),
+    }
 }
 
 // ---- P3（§9.665）: 端末の控えの書き込み（4つの POST）-------------------------------------------------------------------
