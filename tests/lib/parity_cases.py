@@ -26,6 +26,7 @@ import datetime  # noqa: E402
 
 from backend import lot_identity  # noqa: E402
 from backend import presence  # noqa: E402
+from backend.repositories import master_repo  # noqa: E402
 from backend import datetext, db_access, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
 
@@ -930,6 +931,48 @@ def _pf_cases():
     return out
 
 
+_RL_ROLES = [None, '', 0, '開発者', ' メンテナンス者 ', '一般ユーザー', '設備作業者', 'x', '開発者 一般']
+_RL_ACTIONS = ['app:release', 'presence:view', 'presence:disconnect', 'presence:forget', 'role:grant', 'choice:inline-add', 'nothing', '']
+
+
+def _rl_row(i, login, pc, role):
+    r = [None] * 14
+    r[0], r[1], r[2], r[11] = i, login, pc, role
+    return r
+
+
+_RL_ROWS = [
+    [_rl_row(1, '', '', 'メンテナンス者'), _rl_row(2, 'ｕ', '', '一般ユーザー'), _rl_row(3, '', 'a', '設備作業者'), _rl_row(4, 'u', 'a', '開発者')],
+    [_rl_row(5, 'U', 'A', '一般ユーザー'), _rl_row(6, ' u ', ' a ', '開発者')],
+    [_rl_row(7, None, None, '開発者')],
+    [_rl_row(8, 'u', '', 'x'), _rl_row(9, 'u', 'a', None)],
+    [],
+]
+_RL_WHO = [('u', 'a'), ('U', 'A'), ('ｕ', 'zz'), ('q', 'a'), ('q', 'zz'), (None, None), ('', ''), (' u ', ' a ')]
+
+
+def _rl_permission_row(rows, login, pc):
+    r = master_repo._permission_row(rows, login, pc)
+    return None if r is None else r[0]
+
+
+def _rl_registered(rows, exists, login, pc):
+    import unittest.mock as mock
+    tabs = {master_repo.ACCESS_PERMISSION_TABLE} if exists else set()
+    with mock.patch.object(master_repo, 'tables', lambda c: tabs), mock.patch.object(master_repo, 'access_permission_master_rows', lambda c: rows):
+        return master_repo.registered_roles(None, [(login, pc)])[(login, pc)]
+
+
+def _rl_cases():
+    out = [('normalize_role', [v], master_repo.normalize_role) for v in _RL_ROLES]
+    out += [('role_rank', [v], master_repo.role_rank) for v in _RL_ROLES]
+    out += [('role_can', [r, a, t], master_repo.role_can) for r in _RL_ROLES for a in _RL_ACTIONS for t in (None, '', '開発者', 'メンテナンス者', '一般ユーザー', '設備作業者')]
+    out += [('role_capabilities', [r], master_repo.role_capabilities) for r in _RL_ROLES]
+    out += [('permission_row', [rows, lg, pc], _rl_permission_row) for rows in _RL_ROWS for lg, pc in _RL_WHO]
+    out += [('registered_role', [rows, ex, lg, pc], _rl_registered) for rows in _RL_ROWS for ex in (True, False) for lg, pc in _RL_WHO[:5]]
+    return out
+
+
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
          [('search_fold', [v], textnorm.search_fold) for v in _TEXTS]
@@ -1009,7 +1052,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases()}
 
 
 

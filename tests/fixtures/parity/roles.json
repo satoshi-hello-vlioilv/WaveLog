@@ -1,0 +1,7657 @@
+[
+{
+"fn": "normalize_role",
+"args": [
+null
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "normalize_role",
+"args": [
+""
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "normalize_role",
+"args": [
+0
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "normalize_role",
+"args": [
+"開発者"
+],
+"want": "開発者"
+},
+{
+"fn": "normalize_role",
+"args": [
+" メンテナンス者 "
+],
+"want": "メンテナンス者"
+},
+{
+"fn": "normalize_role",
+"args": [
+"一般ユーザー"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "normalize_role",
+"args": [
+"設備作業者"
+],
+"want": "設備作業者"
+},
+{
+"fn": "normalize_role",
+"args": [
+"x"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "normalize_role",
+"args": [
+"開発者 一般"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "role_rank",
+"args": [
+null
+],
+"want": 1
+},
+{
+"fn": "role_rank",
+"args": [
+""
+],
+"want": 1
+},
+{
+"fn": "role_rank",
+"args": [
+0
+],
+"want": 1
+},
+{
+"fn": "role_rank",
+"args": [
+"開発者"
+],
+"want": 3
+},
+{
+"fn": "role_rank",
+"args": [
+" メンテナンス者 "
+],
+"want": 2
+},
+{
+"fn": "role_rank",
+"args": [
+"一般ユーザー"
+],
+"want": 1
+},
+{
+"fn": "role_rank",
+"args": [
+"設備作業者"
+],
+"want": 0
+},
+{
+"fn": "role_rank",
+"args": [
+"x"
+],
+"want": 1
+},
+{
+"fn": "role_rank",
+"args": [
+"開発者 一般"
+],
+"want": 1
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"app:release",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"app:release",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"app:release",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"app:release",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"app:release",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"app:release",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:view",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:view",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:view",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:view",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:view",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:view",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:disconnect",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:disconnect",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:disconnect",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:disconnect",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:disconnect",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:disconnect",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:forget",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:forget",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:forget",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:forget",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:forget",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"presence:forget",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"role:grant",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"role:grant",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"role:grant",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"role:grant",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"role:grant",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"role:grant",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"choice:inline-add",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"choice:inline-add",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"choice:inline-add",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"choice:inline-add",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"choice:inline-add",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"choice:inline-add",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"nothing",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"nothing",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"nothing",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"nothing",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"nothing",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"nothing",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+null,
+"",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"app:release",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"app:release",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"app:release",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"app:release",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"app:release",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"app:release",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:view",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:view",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:view",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:view",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:view",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:view",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:disconnect",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:disconnect",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:disconnect",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:disconnect",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:disconnect",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:disconnect",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:forget",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:forget",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:forget",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:forget",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:forget",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"presence:forget",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"role:grant",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"role:grant",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"role:grant",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"role:grant",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"role:grant",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"role:grant",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"choice:inline-add",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"choice:inline-add",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"choice:inline-add",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"choice:inline-add",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"choice:inline-add",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"choice:inline-add",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"nothing",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"nothing",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"nothing",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"nothing",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"nothing",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"nothing",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"",
+"",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"app:release",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"app:release",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"app:release",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"app:release",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"app:release",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"app:release",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:view",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:view",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:view",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:view",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:view",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:view",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:disconnect",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:disconnect",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:disconnect",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:disconnect",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:disconnect",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:disconnect",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:forget",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:forget",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:forget",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:forget",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:forget",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"presence:forget",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"role:grant",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"role:grant",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"role:grant",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"role:grant",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"role:grant",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"role:grant",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"choice:inline-add",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"choice:inline-add",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"choice:inline-add",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"choice:inline-add",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"choice:inline-add",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"choice:inline-add",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"nothing",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"nothing",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"nothing",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"nothing",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"nothing",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"nothing",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+0,
+"",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"app:release",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"app:release",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"app:release",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"app:release",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"app:release",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"app:release",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:view",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:view",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:view",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:view",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:view",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:view",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:disconnect",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:disconnect",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:disconnect",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:disconnect",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:disconnect",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:disconnect",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:forget",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:forget",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:forget",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:forget",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:forget",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"presence:forget",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"role:grant",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"role:grant",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"role:grant",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"role:grant",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"role:grant",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"role:grant",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"choice:inline-add",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"choice:inline-add",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"choice:inline-add",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"choice:inline-add",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"choice:inline-add",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"choice:inline-add",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"nothing",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"nothing",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"nothing",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"nothing",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"nothing",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"nothing",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者",
+"",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"app:release",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"app:release",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"app:release",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"app:release",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"app:release",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"app:release",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:view",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:view",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:view",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:view",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:view",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:view",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:disconnect",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:disconnect",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:disconnect",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:disconnect",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:disconnect",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:disconnect",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:forget",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:forget",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:forget",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:forget",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:forget",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"presence:forget",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"role:grant",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"role:grant",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"role:grant",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"role:grant",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"role:grant",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"role:grant",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"choice:inline-add",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"choice:inline-add",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"choice:inline-add",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"choice:inline-add",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"choice:inline-add",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"choice:inline-add",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"nothing",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"nothing",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"nothing",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"nothing",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"nothing",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"nothing",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+" メンテナンス者 ",
+"",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"app:release",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"app:release",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"app:release",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"app:release",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"app:release",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"app:release",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:view",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:view",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:view",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:view",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:view",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:view",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:disconnect",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:disconnect",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:disconnect",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:disconnect",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:disconnect",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:disconnect",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:forget",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:forget",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:forget",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:forget",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:forget",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"presence:forget",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"role:grant",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"role:grant",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"role:grant",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"role:grant",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"role:grant",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"role:grant",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"choice:inline-add",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"choice:inline-add",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"choice:inline-add",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"choice:inline-add",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"choice:inline-add",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"choice:inline-add",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"nothing",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"nothing",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"nothing",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"nothing",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"nothing",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"nothing",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"一般ユーザー",
+"",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"app:release",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"app:release",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"app:release",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"app:release",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"app:release",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"app:release",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:view",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:view",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:view",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:view",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:view",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:view",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:disconnect",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:disconnect",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:disconnect",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:disconnect",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:disconnect",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:disconnect",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:forget",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:forget",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:forget",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:forget",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:forget",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"presence:forget",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"role:grant",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"role:grant",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"role:grant",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"role:grant",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"role:grant",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"role:grant",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"choice:inline-add",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"choice:inline-add",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"choice:inline-add",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"choice:inline-add",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"choice:inline-add",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"choice:inline-add",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"nothing",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"nothing",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"nothing",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"nothing",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"nothing",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"nothing",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"設備作業者",
+"",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"app:release",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"app:release",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"app:release",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"app:release",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"app:release",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"app:release",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:view",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:view",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:view",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:view",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:view",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:view",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:disconnect",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:disconnect",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:disconnect",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:disconnect",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:disconnect",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:disconnect",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:forget",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:forget",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:forget",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:forget",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:forget",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"presence:forget",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"role:grant",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"role:grant",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"role:grant",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"role:grant",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"role:grant",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"role:grant",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"choice:inline-add",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"choice:inline-add",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"choice:inline-add",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"choice:inline-add",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"choice:inline-add",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"choice:inline-add",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"nothing",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"nothing",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"nothing",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"nothing",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"nothing",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"nothing",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"x",
+"",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"app:release",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"app:release",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"app:release",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"app:release",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"app:release",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"app:release",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:view",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:view",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:view",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:view",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:view",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:view",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:disconnect",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:disconnect",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:disconnect",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:disconnect",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:disconnect",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:disconnect",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:forget",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:forget",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:forget",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:forget",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:forget",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"presence:forget",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"role:grant",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"role:grant",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"role:grant",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"role:grant",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"role:grant",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"role:grant",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"choice:inline-add",
+null
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"choice:inline-add",
+""
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"choice:inline-add",
+"開発者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"choice:inline-add",
+"メンテナンス者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"choice:inline-add",
+"一般ユーザー"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"choice:inline-add",
+"設備作業者"
+],
+"want": true
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"nothing",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"nothing",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"nothing",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"nothing",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"nothing",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"nothing",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"",
+null
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"",
+""
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"",
+"開発者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"",
+"メンテナンス者"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"",
+"一般ユーザー"
+],
+"want": false
+},
+{
+"fn": "role_can",
+"args": [
+"開発者 一般",
+"",
+"設備作業者"
+],
+"want": false
+},
+{
+"fn": "role_capabilities",
+"args": [
+null
+],
+"want": {
+"role": "一般ユーザー",
+"canView": true,
+"canDisconnect": false,
+"canDisconnectDeveloper": false,
+"canForget": false
+}
+},
+{
+"fn": "role_capabilities",
+"args": [
+""
+],
+"want": {
+"role": "一般ユーザー",
+"canView": true,
+"canDisconnect": false,
+"canDisconnectDeveloper": false,
+"canForget": false
+}
+},
+{
+"fn": "role_capabilities",
+"args": [
+0
+],
+"want": {
+"role": "一般ユーザー",
+"canView": true,
+"canDisconnect": false,
+"canDisconnectDeveloper": false,
+"canForget": false
+}
+},
+{
+"fn": "role_capabilities",
+"args": [
+"開発者"
+],
+"want": {
+"role": "開発者",
+"canView": true,
+"canDisconnect": true,
+"canDisconnectDeveloper": true,
+"canForget": true
+}
+},
+{
+"fn": "role_capabilities",
+"args": [
+" メンテナンス者 "
+],
+"want": {
+"role": "メンテナンス者",
+"canView": true,
+"canDisconnect": true,
+"canDisconnectDeveloper": false,
+"canForget": true
+}
+},
+{
+"fn": "role_capabilities",
+"args": [
+"一般ユーザー"
+],
+"want": {
+"role": "一般ユーザー",
+"canView": true,
+"canDisconnect": false,
+"canDisconnectDeveloper": false,
+"canForget": false
+}
+},
+{
+"fn": "role_capabilities",
+"args": [
+"設備作業者"
+],
+"want": {
+"role": "設備作業者",
+"canView": false,
+"canDisconnect": false,
+"canDisconnectDeveloper": false,
+"canForget": false
+}
+},
+{
+"fn": "role_capabilities",
+"args": [
+"x"
+],
+"want": {
+"role": "一般ユーザー",
+"canView": true,
+"canDisconnect": false,
+"canDisconnectDeveloper": false,
+"canForget": false
+}
+},
+{
+"fn": "role_capabilities",
+"args": [
+"開発者 一般"
+],
+"want": {
+"role": "一般ユーザー",
+"canView": true,
+"canDisconnect": false,
+"canDisconnectDeveloper": false,
+"canForget": false
+}
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"u",
+"a"
+],
+"want": 4
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"U",
+"A"
+],
+"want": 4
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"ｕ",
+"zz"
+],
+"want": 2
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"q",
+"a"
+],
+"want": 3
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"q",
+"zz"
+],
+"want": 1
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+null,
+null
+],
+"want": 1
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"",
+""
+],
+"want": 1
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+" u ",
+" a "
+],
+"want": 4
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"u",
+"a"
+],
+"want": 6
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"U",
+"A"
+],
+"want": 6
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"ｕ",
+"zz"
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"q",
+"a"
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"q",
+"zz"
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+null,
+null
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"",
+""
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+" u ",
+" a "
+],
+"want": 6
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"u",
+"a"
+],
+"want": 7
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"U",
+"A"
+],
+"want": 7
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"ｕ",
+"zz"
+],
+"want": 7
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"q",
+"a"
+],
+"want": 7
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"q",
+"zz"
+],
+"want": 7
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+null,
+null
+],
+"want": 7
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+"",
+""
+],
+"want": 7
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+" u ",
+" a "
+],
+"want": 7
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+"u",
+"a"
+],
+"want": 9
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+"U",
+"A"
+],
+"want": 9
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+"ｕ",
+"zz"
+],
+"want": 8
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+"q",
+"a"
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+"q",
+"zz"
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+null,
+null
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+"",
+""
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+" u ",
+" a "
+],
+"want": 9
+},
+{
+"fn": "permission_row",
+"args": [
+[],
+"u",
+"a"
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[],
+"U",
+"A"
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[],
+"ｕ",
+"zz"
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[],
+"q",
+"a"
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[],
+"q",
+"zz"
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[],
+null,
+null
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[],
+"",
+""
+],
+"want": null
+},
+{
+"fn": "permission_row",
+"args": [
+[],
+" u ",
+" a "
+],
+"want": null
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"u",
+"a"
+],
+"want": "開発者"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"U",
+"A"
+],
+"want": "開発者"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"ｕ",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"q",
+"a"
+],
+"want": "設備作業者"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"q",
+"zz"
+],
+"want": "メンテナンス者"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"u",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"U",
+"A"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"ｕ",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"q",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+1,
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"メンテナンス者",
+null,
+null
+],
+[
+2,
+"ｕ",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+3,
+"",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"設備作業者",
+null,
+null
+],
+[
+4,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"q",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"u",
+"a"
+],
+"want": "開発者"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"U",
+"A"
+],
+"want": "開発者"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"ｕ",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"q",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"q",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"u",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"U",
+"A"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"ｕ",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"q",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+5,
+"U",
+"A",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"一般ユーザー",
+null,
+null
+],
+[
+6,
+" u ",
+" a ",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"q",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"u",
+"a"
+],
+"want": "開発者"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"U",
+"A"
+],
+"want": "開発者"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"ｕ",
+"zz"
+],
+"want": "開発者"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"q",
+"a"
+],
+"want": "開発者"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+true,
+"q",
+"zz"
+],
+"want": "開発者"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"u",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"U",
+"A"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"ｕ",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"q",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+7,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"開発者",
+null,
+null
+]
+],
+false,
+"q",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+true,
+"u",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+true,
+"U",
+"A"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+true,
+"ｕ",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+true,
+"q",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+true,
+"q",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+false,
+"u",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+false,
+"U",
+"A"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+false,
+"ｕ",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+false,
+"q",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[
+[
+8,
+"u",
+"",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+"x",
+null,
+null
+],
+[
+9,
+"u",
+"a",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+],
+false,
+"q",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[],
+true,
+"u",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[],
+true,
+"U",
+"A"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[],
+true,
+"ｕ",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[],
+true,
+"q",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[],
+true,
+"q",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[],
+false,
+"u",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[],
+false,
+"U",
+"A"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[],
+false,
+"ｕ",
+"zz"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[],
+false,
+"q",
+"a"
+],
+"want": "一般ユーザー"
+},
+{
+"fn": "registered_role",
+"args": [
+[],
+false,
+"q",
+"zz"
+],
+"want": "一般ユーザー"
+}
+]
