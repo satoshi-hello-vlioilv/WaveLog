@@ -692,6 +692,8 @@ RULES = [
     ('desktop/core/src/mirror.rs', ['test_parity', 'test_rustplan', 'test_listcache']),
     ('templates/boot.json', ['test_boot', 'test_bootui', 'test_rustplan']),
     ('desktop/core/src/index.rs', ['test_rustplan', 'test_terminalstore', 'test_boot']),
+    ('desktop/core/src/presence_calc.rs', ['test_parity', 'test_rustplan']),
+    ('tests/fixtures/parity/presence.json', ['test_parity']),
     ('desktop/core/src/terminal.rs', ['test_rustplan', 'test_terminalstore', 'test_terminal', 'test_parity']),
     ('backend/changelog.json', g('test_docindex', 'test_boot', '更新履歴')),
     ('desktop/core/src/changelog.rs', ['test_rustplan', 'test_changelog']),
