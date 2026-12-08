@@ -1,0 +1,2399 @@
+[
+{
+"fn": "kind_of",
+"args": [
+"/data/db"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+" /data/db/ "
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"/"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"//"
+],
+"want": "network"
+},
+{
+"fn": "kind_of",
+"args": [
+"C:\\"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"C:\\x\\"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"D:/y/"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"\\\\srv\\share\\"
+],
+"want": "network"
+},
+{
+"fn": "kind_of",
+"args": [
+"//srv/s"
+],
+"want": "network"
+},
+{
+"fn": "kind_of",
+"args": [
+"rel"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"./x"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+".."
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"  "
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+""
+],
+"want": ""
+},
+{
+"fn": "kind_of",
+"args": [
+null
+],
+"want": ""
+},
+{
+"fn": "kind_of",
+"args": [
+0
+],
+"want": ""
+},
+{
+"fn": "kind_of",
+"args": [
+"%WLP_A%/x"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"%WLP_A%"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"%WLP_NOPE%/x"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"$WLP_NOPE"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"${WLP_NOPE}/y"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"~/x"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"C:"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"C:x"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"1:\\x"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"x:\\"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"/a/b/../c"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"/a//b"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"D:\\Box\\x"
+],
+"want": "cloud"
+},
+{
+"fn": "kind_of",
+"args": [
+"Google Drive/y"
+],
+"want": "cloud"
+},
+{
+"fn": "kind_of",
+"args": [
+"日本語/db"
+],
+"want": "local"
+},
+{
+"fn": "kind_of",
+"args": [
+"/a\\"
+],
+"want": "local"
+},
+{
+"fn": "is_absolute",
+"args": [
+"/data/db"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+" /data/db/ "
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"/"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"//"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"C:\\"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"C:\\x\\"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"D:/y/"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"\\\\srv\\share\\"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"//srv/s"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"rel"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"./x"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+".."
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"  "
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+""
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+null
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+0
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"%WLP_A%/x"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"%WLP_A%"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"%WLP_NOPE%/x"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"$WLP_NOPE"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"${WLP_NOPE}/y"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"~/x"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"C:"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"C:x"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"1:\\x"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"x:\\"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"/a/b/../c"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"/a//b"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"D:\\Box\\x"
+],
+"want": true
+},
+{
+"fn": "is_absolute",
+"args": [
+"Google Drive/y"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"日本語/db"
+],
+"want": false
+},
+{
+"fn": "is_absolute",
+"args": [
+"/a\\"
+],
+"want": true
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"/data/db"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "/data/db"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+" /data/db/ "
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "/data/db"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"/"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "/"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"//"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "//"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"C:\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "C:\\"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"C:\\x\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "C:\\x"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"D:/y/"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "D:/y"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"\\\\srv\\share\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "\\\\srv\\share"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"//srv/s"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "//srv/s"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"rel"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（いまは「rel」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"./x"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（いまは「./x」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+".."
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（いまは「..」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"  "
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+""
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+null
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+0
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"%WLP_A%/x"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（「%WLP_A%/x」は「値A/x」になります）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"%WLP_A%"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（「%WLP_A%」は「値A」になります）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"%WLP_NOPE%/x"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（「%WLP_NOPE%/x」の環境変数がこの端末では空でした。システム環境変数を確かめるか、実際のパスを書いてください）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"$WLP_NOPE"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（「$WLP_NOPE」の環境変数がこの端末では空でした。システム環境変数を確かめるか、実際のパスを書いてください）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"${WLP_NOPE}/y"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（「${WLP_NOPE}/y」の環境変数がこの端末では空でした。システム環境変数を確かめるか、実際のパスを書いてください）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"~/x"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "~/x"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"C:"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（いまは「C:」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"C:x"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（いまは「C:x」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"1:\\x"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（いまは「1:\\x」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"x:\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "x:\\"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"/a/b/../c"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "/a/b/../c"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"/a//b"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "/a//b"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"D:\\Box\\x"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "D:\\Box\\x"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"Google Drive/y"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（いまは「Google Drive/y」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"日本語/db"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（いまは「日本語/db」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"/a\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"db_dir": "/a\\"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"/data/db"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "/data/db"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+" /data/db/ "
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "/data/db"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"/"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "/"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"//"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "//"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"C:\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "C:\\"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"C:\\x\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "C:\\x"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"D:/y/"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "D:/y"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"\\\\srv\\share\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "\\\\srv\\share"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"//srv/s"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "//srv/s"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"rel"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（いまは「rel」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"./x"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（いまは「./x」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+".."
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（いまは「..」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"  "
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+""
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+null
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+0
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"%WLP_A%/x"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（「%WLP_A%/x」は「値A/x」になります）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"%WLP_A%"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（「%WLP_A%」は「値A」になります）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"%WLP_NOPE%/x"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（「%WLP_NOPE%/x」の環境変数がこの端末では空でした。システム環境変数を確かめるか、実際のパスを書いてください）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"$WLP_NOPE"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（「$WLP_NOPE」の環境変数がこの端末では空でした。システム環境変数を確かめるか、実際のパスを書いてください）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"${WLP_NOPE}/y"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（「${WLP_NOPE}/y」の環境変数がこの端末では空でした。システム環境変数を確かめるか、実際のパスを書いてください）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"~/x"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "~/x"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"C:"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（いまは「C:」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"C:x"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（いまは「C:x」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"1:\\x"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（いまは「1:\\x」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"x:\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "x:\\"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"/a/b/../c"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "/a/b/../c"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"/a//b"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "/a//b"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"D:\\Box\\x"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "D:\\Box\\x"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"Google Drive/y"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（いまは「Google Drive/y」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"日本語/db"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（いまは「日本語/db」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_db_path",
+"/a\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_db_path": "/a\\"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"/data/db"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "/data/db"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+" /data/db/ "
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "/data/db"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"/"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "/"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"//"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "//"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"C:\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "C:\\"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"C:\\x\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "C:\\x"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"D:/y/"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "D:/y"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"\\\\srv\\share\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "\\\\srv\\share"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"//srv/s"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "//srv/s"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"rel"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（いまは「rel」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"./x"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（いまは「./x」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+".."
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（いまは「..」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"  "
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+""
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+null
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+0
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"%WLP_A%/x"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（「%WLP_A%/x」は「値A/x」になります）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"%WLP_A%"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（「%WLP_A%」は「値A」になります）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"%WLP_NOPE%/x"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（「%WLP_NOPE%/x」の環境変数がこの端末では空でした。システム環境変数を確かめるか、実際のパスを書いてください）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"$WLP_NOPE"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（「$WLP_NOPE」の環境変数がこの端末では空でした。システム環境変数を確かめるか、実際のパスを書いてください）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"${WLP_NOPE}/y"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（「${WLP_NOPE}/y」の環境変数がこの端末では空でした。システム環境変数を確かめるか、実際のパスを書いてください）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"~/x"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "~/x"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"C:"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（いまは「C:」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"C:x"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（いまは「C:x」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"1:\\x"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（いまは「1:\\x」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"x:\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "x:\\"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"/a/b/../c"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "/a/b/../c"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"/a//b"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "/a//b"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"D:\\Box\\x"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "D:\\Box\\x"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"Google Drive/y"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（いまは「Google Drive/y」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"日本語/db"
+]
+]
+],
+"want": [
+"err",
+"records_db_path は絶対パスで指定してください（いまは「日本語/db」）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"records_db_path",
+"/a\\"
+]
+]
+],
+"want": [
+"ok",
+{
+"records_db_path": "/a\\"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_share_mode",
+null
+]
+]
+],
+"want": [
+"ok",
+{
+"master_share_mode": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_share_mode",
+""
+]
+]
+],
+"want": [
+"ok",
+{
+"master_share_mode": ""
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_share_mode",
+"auto"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_share_mode": "auto"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_share_mode",
+"on"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_share_mode": "on"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_share_mode",
+"off"
+]
+]
+],
+"want": [
+"ok",
+{
+"master_share_mode": "off"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_share_mode",
+" on "
+]
+]
+],
+"want": [
+"ok",
+{
+"master_share_mode": "on"
+}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_share_mode",
+"ON"
+]
+]
+],
+"want": [
+"err",
+"master_share_mode は「auto」「on」「off」のいずれかです。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_share_mode",
+"x"
+]
+]
+],
+"want": [
+"err",
+"master_share_mode は「auto」「on」「off」のいずれかです。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_share_mode",
+1
+]
+]
+],
+"want": [
+"err",
+"master_share_mode は「auto」「on」「off」のいずれかです。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[]
+],
+"want": [
+"ok",
+{}
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"zz",
+"x"
+]
+]
+],
+"want": [
+"err",
+"zz はここでは設定できません。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"rel"
+],
+[
+"zz",
+"x"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（いまは「rel」）。 / zz はここでは設定できません。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"db_dir",
+"/a"
+],
+[
+"master_db_path",
+"b"
+],
+[
+"records_db_path",
+"/c/"
+],
+[
+"master_share_mode",
+"x"
+]
+]
+],
+"want": [
+"err",
+"master_db_path は絶対パスで指定してください（いまは「b」）。 / master_share_mode は「auto」「on」「off」のいずれかです。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"master_share_mode",
+"on"
+],
+[
+"db_dir",
+"%WLP_A%/x"
+]
+]
+],
+"want": [
+"err",
+"db_dir は絶対パスで指定してください（「%WLP_A%/x」は「値A/x」になります）。"
+]
+},
+{
+"fn": "validate_local_config",
+"args": [
+[
+[
+"a",
+1
+],
+[
+"b",
+2
+]
+]
+],
+"want": [
+"err",
+"a はここでは設定できません。 / b はここでは設定できません。"
+]
+},
+{
+"fn": "same_root",
+"args": [
+[
+{
+"key": "master",
+"path": "/s/m.db"
+},
+{
+"key": "schedule",
+"path": "/s/p.db"
+},
+{
+"key": "recordsShare",
+"path": "/s"
+},
+{
+"key": "x",
+"path": ""
+}
+]
+],
+"want": "/s"
+},
+{
+"fn": "same_root",
+"args": [
+[
+{
+"key": "master",
+"path": "/s/m.db"
+},
+{
+"key": "schedule",
+"path": "/t/p.db"
+},
+{
+"key": "recordsShare",
+"path": "/s"
+}
+]
+],
+"want": ""
+},
+{
+"fn": "same_root",
+"args": [
+[
+{
+"key": "master",
+"path": "/s/m.db"
+},
+{
+"key": "schedule",
+"path": ""
+},
+{
+"key": "recordsShare",
+"path": "/s"
+}
+]
+],
+"want": ""
+},
+{
+"fn": "same_root",
+"args": [
+[
+{
+"key": "master",
+"path": "/s//m.db"
+},
+{
+"key": "schedule",
+"path": "/s/./p.db"
+},
+{
+"key": "recordsShare",
+"path": "/s/"
+}
+]
+],
+"want": "/s"
+},
+{
+"fn": "same_root",
+"args": [
+[
+{
+"key": "master",
+"path": "/s/m.db"
+},
+{
+"key": "schedule",
+"path": "/s/p.db"
+}
+]
+],
+"want": ""
+},
+{
+"fn": "same_root",
+"args": [
+[
+{
+"key": "master",
+"path": "m.db"
+},
+{
+"key": "schedule",
+"path": "p.db"
+},
+{
+"key": "recordsShare",
+"path": "."
+}
+]
+],
+"want": "."
+},
+{
+"fn": "same_root",
+"args": [
+[]
+],
+"want": ""
+},
+{
+"fn": "same_root",
+"args": [
+[
+{
+"key": "a",
+"path": "x"
+}
+]
+],
+"want": ""
+}
+]
