@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 import datetime  # noqa: E402
 
 from backend import lot_identity  # noqa: E402
+from backend import presence  # noqa: E402
 from backend import datetext, db_access, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
 
@@ -815,6 +816,59 @@ def _qj_joins_cases():
 
 
 
+# ---- 在席の純粋な計算（§9.666）-----------------------------------------------------------------------------------------
+_PK = [('u', 'PC1'), ('u', 'a/b'), ('山田', '設備PC'), ('u', 'a.'), ('u', 'a '), ('u', 'a. .'), ('', ''), (None, None), (' u ', ' pc '),
+       ('u', 'x<y>z:"w|?*'), ('u', 'a\x01b'), ('u', 'あ' * 130), ('u', 'a' * 119 + '/'), (12, 3.5), ('u', '.'), ('u', ' '), ('a@b', 'c'),
+       ('u', '\\x'), ('\x1fu', 'p'), ('ＡＢ', 'ｐｃ'), (True, 0)]
+_VK = ['', '2.10.0', '2.9.3', '2.400.0', 'v2.5.1-b3', None, 0, '１２.３', '٢.٣', '1..2', 'abc', '2.5', '2.5.0', '10', '9', '0.0.1',
+       '2.556.0', '2.557.0']
+_PR = [None, '開発者', 'メンテナンス者', '一般ユーザー', '設備作業者', '']
+_PO = [{'key': 'a@u', 'login': 'u', 'pc': 'a', 'at': '2026-10-02T10:00:00', 'since': '2026-10-02T09:00:00', 'version': '2.557.0', 'shell': 'abc1234'},
+       {'key': 'b@v', 'login': 'v', 'pc': 'b', 'at': '2026-10-02T11:00:00', 'since': '', 'version': '2.9.0', 'shell': '?'},
+       {'key': 'c@v', 'login': 'v', 'pc': 'c', 'at': '2026-10-02T08:00:00', 'version': '', 'shell': ''},
+       {'key': 'new@w', 'login': 'w', 'pc': 'new', 'at': '2026-10-02T12:00:00', 'version': '3.0.0'}]
+_PH = [{'key': 'a@u', 'login': 'u', 'pc': 'a', 'version': '2.556.0', 'firstAt': '2026-09-01T09:00:00', 'lastAt': '2026-10-02T09:59:00', 'sessionAt': '2026-10-02T09:00:00',
+        'sessions': 4, 'totalSec': 1200, 'versions': {'2.556.0': 3}, 'shell': 'old0000'},
+       {'key': 'b@v', 'login': 'v', 'pc': 'b', 'version': '2.9.0', 'firstAt': '2026-09-02T09:00:00', 'lastAt': '2026-10-02T10:59:00', 'sessionAt': '', 'sessions': 2,
+        'totalSec': 300, 'versions': {}},
+       {'key': 'd@u', 'login': 'u', 'pc': 'd', 'version': '', 'firstAt': '', 'lastAt': '2026-10-02T09:59:00', 'sessions': 1, 'totalSec': 10, 'versions': {}},
+       {'key': 'e@x', 'login': 'x', 'pc': 'e', 'version': '2.557.0', 'lastAt': '2026-08-01T00:00:00', 'sessions': '3', 'totalSec': 2.9, 'versions': {}, 'extra': [1, 2]}]
+_PRL = [{}, {'a@u': '開発者'}, {'a@u': '開発者', 'new@w': '開発者'}, {'b@v': '一般ユーザー', 'd@u': '設備作業者', 'e@x': None}, {'c@v': '', 'a@u': 'メンテナンス者'}]
+
+
+def _pc_copy(f):
+    import copy
+
+    def run(*a):
+        return f(*copy.deepcopy(a))
+    return run
+
+
+def _pc_fleet(online, history, mine, roles, my_key, placed):
+    return presence.fleet_summary(online, history, mine, roles=roles, my_key=my_key, placed_shell=placed)
+
+
+def _pc_cases():
+    out = [('terminal_key', [lg, pc], presence.terminal_key) for lg, pc in _PK]
+    out += [('version_key', [v], presence.version_key) for v in _VK]
+    out += [('counts_for_latest', [r], presence.counts_for_latest) for r in _PR]
+    terms = [{'key': 'a@u', 'version': '3.0.0'}, {'key': 'b@v', 'version': '2.10.0'}, {'key': 'c', 'version': '2.9'}, {'key': 'd', 'version': ''},
+             {'key': 'e', 'version': None}, {'key': 'f', 'version': '2.10'}, {'key': 'g', 'version': '2.10.0'}]
+    out += [('latest_version', [terms, r], _pc_copy(presence.latest_version)) for r in _PRL + [None]]
+    out += [('latest_version', [[], {}], presence.latest_version), ('latest_version', [None, None], presence.latest_version)]
+    for want in ('', None, '2.557.0', '2.9.0', 3):
+        for rl in _PRL[:3]:
+            out.append(('behind_release', [want, _PO, _PH, rl], _pc_copy(presence.behind_release)))
+    out += [('behind_release', ['2.557.0', None, None, None], presence.behind_release)]
+    for rl in _PRL:
+        for mk, mv in (('a@u', '2.557.0'), ('zz', '1.0.0'), ('', '')):
+            for pl in ('', 'abc1234', 'new9999'):
+                out.append(('fleet_summary', [_PO, _PH, mv, rl, mk, pl], _pc_copy(_pc_fleet)))
+    out += [('fleet_summary', [[], [], '2.557.0', {}, 'me', ''], _pc_copy(_pc_fleet)), ('fleet_summary', [_PO, [], '2.557.0', {}, 'me', 'x'], _pc_copy(_pc_fleet)),
+            ('fleet_summary', [[], _PH, '', {}, '', ''], _pc_copy(_pc_fleet))]
+    return out
+
+
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
          [('search_fold', [v], textnorm.search_fold) for v in _TEXTS]
@@ -893,7 +947,8 @@ def cases():
          [('read', [sp], _li_read) for sp in _LI_READS]
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj}
+            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
+            'presence': _pc_cases()}
 
 
 
