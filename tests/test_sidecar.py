@@ -45,6 +45,19 @@ os.environ['LOCALAPPDATA'] = str(LOCAL)
 sys.path.insert(0, str(ROOT))
 
 import apppath  # noqa: F401,E402 `program/` を探索先へ（§9.404）
+
+
+def _prepare_master():
+    """このプロセスが app を読むより前に、別のプロセスでマスタ（`db/master.sqlite3`）を用意する。
+
+    データソースの役割（仕掛・品質…）は読み込むときに決まり、初期の中身は最初の問い合わせで作られる。まっさらな取得（CI）では
+    この試験の側も子プロセスも役割の無いまま起動し、答えが食い違う。以前は先に回る別の試験が偶然用意していた（§9.665）。"""
+    code = ('import sys; sys.path.insert(0, %r); import apppath, app; c = app.app.test_client(); '
+            'c.get("/api/whoami"); c.post("/api/measurement/backup", json={})' % str(pathlib.Path(__file__).resolve().parent))
+    subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, timeout=120)
+
+
+_prepare_master()
 import app as flask_app  # noqa: E402
 import sidecar  # noqa: E402  program/sidecar.py（枠の読み書き・fd の向け直し）
 from backend import presence  # noqa: E402
