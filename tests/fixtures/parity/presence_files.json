@@ -1,0 +1,368 @@
+[
+{
+"fn": "entries",
+"args": [
+{
+"a.json": "{\"key\":\"a@u\",\"login\":\"u\",\"pc\":\"a\",\"mode\":\"edit\",\"role\":\"開発者\",\"view\":\"list\",\"at\":\"2026-12-08T13:00:00\",\"since\":\"2026-12-08T12:00:00\",\"version\":\"2.5\",\"shell\":\"abc\"}",
+"b.json": "{\"login\":\"v\",\"pc\":\"b\",\"at\":\"2026-12-08T13:00:30\"}",
+"c.json": "{\"key\":\"c@w\",\"login\":\"w\",\"pc\":\"c\",\"at\":\"2026-12-08 13:00:40.5\",\"since\":\"x\"}",
+"edge.json": "{\"key\":\"\",\"login\":null,\"pc\":3,\"at\":\"2026-12-08T12:59:30\",\"since\":5}",
+"late.json": "{\"key\":\"late\",\"at\":\"2026-12-08T12:59:29\"}",
+"future.json": "{\"key\":\"fut\",\"at\":\"2099-01-01T00:00:00\",\"since\":\"2099-01-01T00:00:00\"}",
+"old.json": "{\"key\":\"old\",\"at\":\"2026-12-08T12:00:00\"}",
+"tz.json": "{\"key\":\"tz\",\"at\":\"2026-12-08T13:00:30Z\"}",
+"noat.json": "{\"key\":\"n\"}",
+"numat.json": "{\"key\":\"n2\",\"at\":5}",
+"broken.json": "{broken",
+"list.json": "[1,2]",
+"empty.json": "{}",
+"a@u.revoke.json": "{\"by\":\"m\",\"byPc\":\"p\",\"reason\":\"r\",\"at\":\"2026-12-08T12:59:00\"}",
+"c@w.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:55:00\"}",
+"late.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:50:00\"}",
+"history/x@u.json": "{\"login\":\"u\",\"pc\":\"x\",\"version\":\"2.5\",\"firstAt\":\"f\",\"lastAt\":\"l\",\"sessionAt\":\"s\",\"sessions\":3,\"totalSec\":99,\"versions\":{\"2.5\":\"t\",\"2.4\":\"u\"},\"shell\":\"abc\"}",
+"history/y.json": "{\"key\":\"yy\",\"sessions\":\"7\",\"totalSec\":12.9,\"versions\":null}",
+"history/z.json": "{\"login\":\"z\"}",
+"history/broken.json": "not json",
+"history/empty.json": "{}"
+},
+"entries",
+null
+],
+"want": [
+{
+"key": "fut",
+"login": "",
+"pc": "",
+"mode": "",
+"role": "",
+"view": "",
+"at": "2099-01-01T00:00:00",
+"version": "",
+"shell": "",
+"since": "2099-01-01T00:00:00",
+"durationSec": 0,
+"idleSec": 0,
+"revoked": null
+},
+{
+"key": "b",
+"login": "v",
+"pc": "b",
+"mode": "",
+"role": "",
+"view": "",
+"at": "2026-12-08T13:00:30",
+"version": "",
+"shell": "",
+"since": "",
+"durationSec": null,
+"idleSec": 15,
+"revoked": null
+},
+{
+"key": "a@u",
+"login": "u",
+"pc": "a",
+"mode": "edit",
+"role": "開発者",
+"view": "list",
+"at": "2026-12-08T13:00:00",
+"version": "2.5",
+"shell": "abc",
+"since": "2026-12-08T12:00:00",
+"durationSec": 3645,
+"idleSec": 45,
+"revoked": {
+"by": "m",
+"byPc": "p",
+"reason": "r",
+"at": "2026-12-08T12:59:00",
+"remainingSec": 195
+}
+},
+{
+"key": "edge",
+"login": "",
+"pc": "3",
+"mode": "",
+"role": "",
+"view": "",
+"at": "2026-12-08T12:59:30",
+"version": "",
+"shell": "",
+"since": "5",
+"durationSec": null,
+"idleSec": 75,
+"revoked": null
+},
+{
+"key": "c@w",
+"login": "w",
+"pc": "c",
+"mode": "",
+"role": "",
+"view": "",
+"at": "2026-12-08 13:00:40.5",
+"version": "",
+"shell": "",
+"since": "x",
+"durationSec": null,
+"idleSec": 4,
+"revoked": null
+}
+]
+},
+{
+"fn": "history_entries",
+"args": [
+{
+"a.json": "{\"key\":\"a@u\",\"login\":\"u\",\"pc\":\"a\",\"mode\":\"edit\",\"role\":\"開発者\",\"view\":\"list\",\"at\":\"2026-12-08T13:00:00\",\"since\":\"2026-12-08T12:00:00\",\"version\":\"2.5\",\"shell\":\"abc\"}",
+"b.json": "{\"login\":\"v\",\"pc\":\"b\",\"at\":\"2026-12-08T13:00:30\"}",
+"c.json": "{\"key\":\"c@w\",\"login\":\"w\",\"pc\":\"c\",\"at\":\"2026-12-08 13:00:40.5\",\"since\":\"x\"}",
+"edge.json": "{\"key\":\"\",\"login\":null,\"pc\":3,\"at\":\"2026-12-08T12:59:30\",\"since\":5}",
+"late.json": "{\"key\":\"late\",\"at\":\"2026-12-08T12:59:29\"}",
+"future.json": "{\"key\":\"fut\",\"at\":\"2099-01-01T00:00:00\",\"since\":\"2099-01-01T00:00:00\"}",
+"old.json": "{\"key\":\"old\",\"at\":\"2026-12-08T12:00:00\"}",
+"tz.json": "{\"key\":\"tz\",\"at\":\"2026-12-08T13:00:30Z\"}",
+"noat.json": "{\"key\":\"n\"}",
+"numat.json": "{\"key\":\"n2\",\"at\":5}",
+"broken.json": "{broken",
+"list.json": "[1,2]",
+"empty.json": "{}",
+"a@u.revoke.json": "{\"by\":\"m\",\"byPc\":\"p\",\"reason\":\"r\",\"at\":\"2026-12-08T12:59:00\"}",
+"c@w.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:55:00\"}",
+"late.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:50:00\"}",
+"history/x@u.json": "{\"login\":\"u\",\"pc\":\"x\",\"version\":\"2.5\",\"firstAt\":\"f\",\"lastAt\":\"l\",\"sessionAt\":\"s\",\"sessions\":3,\"totalSec\":99,\"versions\":{\"2.5\":\"t\",\"2.4\":\"u\"},\"shell\":\"abc\"}",
+"history/y.json": "{\"key\":\"yy\",\"sessions\":\"7\",\"totalSec\":12.9,\"versions\":null}",
+"history/z.json": "{\"login\":\"z\"}",
+"history/broken.json": "not json",
+"history/empty.json": "{}"
+},
+"history_entries",
+null
+],
+"want": [
+{
+"key": "x@u",
+"login": "u",
+"pc": "x",
+"version": "2.5",
+"firstAt": "f",
+"lastAt": "l",
+"sessionAt": "s",
+"sessions": 3,
+"totalSec": 99,
+"versions": {
+"2.5": "t",
+"2.4": "u"
+},
+"shell": "abc"
+},
+{
+"key": "yy",
+"login": "",
+"pc": "",
+"version": "",
+"firstAt": "",
+"lastAt": "",
+"sessionAt": "",
+"sessions": 7,
+"totalSec": 12,
+"versions": {},
+"shell": ""
+},
+{
+"key": "z",
+"login": "z",
+"pc": "",
+"version": "",
+"firstAt": "",
+"lastAt": "",
+"sessionAt": "",
+"sessions": 0,
+"totalSec": 0,
+"versions": {},
+"shell": ""
+}
+]
+},
+{
+"fn": "entries",
+"args": [
+{},
+"entries",
+null
+],
+"want": []
+},
+{
+"fn": "history_entries",
+"args": [
+{},
+"history_entries",
+null
+],
+"want": []
+},
+{
+"fn": "revocation",
+"args": [
+{
+"a.json": "{\"key\":\"a@u\",\"login\":\"u\",\"pc\":\"a\",\"mode\":\"edit\",\"role\":\"開発者\",\"view\":\"list\",\"at\":\"2026-12-08T13:00:00\",\"since\":\"2026-12-08T12:00:00\",\"version\":\"2.5\",\"shell\":\"abc\"}",
+"b.json": "{\"login\":\"v\",\"pc\":\"b\",\"at\":\"2026-12-08T13:00:30\"}",
+"c.json": "{\"key\":\"c@w\",\"login\":\"w\",\"pc\":\"c\",\"at\":\"2026-12-08 13:00:40.5\",\"since\":\"x\"}",
+"edge.json": "{\"key\":\"\",\"login\":null,\"pc\":3,\"at\":\"2026-12-08T12:59:30\",\"since\":5}",
+"late.json": "{\"key\":\"late\",\"at\":\"2026-12-08T12:59:29\"}",
+"future.json": "{\"key\":\"fut\",\"at\":\"2099-01-01T00:00:00\",\"since\":\"2099-01-01T00:00:00\"}",
+"old.json": "{\"key\":\"old\",\"at\":\"2026-12-08T12:00:00\"}",
+"tz.json": "{\"key\":\"tz\",\"at\":\"2026-12-08T13:00:30Z\"}",
+"noat.json": "{\"key\":\"n\"}",
+"numat.json": "{\"key\":\"n2\",\"at\":5}",
+"broken.json": "{broken",
+"list.json": "[1,2]",
+"empty.json": "{}",
+"a@u.revoke.json": "{\"by\":\"m\",\"byPc\":\"p\",\"reason\":\"r\",\"at\":\"2026-12-08T12:59:00\"}",
+"c@w.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:55:00\"}",
+"late.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:50:00\"}",
+"history/x@u.json": "{\"login\":\"u\",\"pc\":\"x\",\"version\":\"2.5\",\"firstAt\":\"f\",\"lastAt\":\"l\",\"sessionAt\":\"s\",\"sessions\":3,\"totalSec\":99,\"versions\":{\"2.5\":\"t\",\"2.4\":\"u\"},\"shell\":\"abc\"}",
+"history/y.json": "{\"key\":\"yy\",\"sessions\":\"7\",\"totalSec\":12.9,\"versions\":null}",
+"history/z.json": "{\"login\":\"z\"}",
+"history/broken.json": "not json",
+"history/empty.json": "{}"
+},
+"revocation",
+"a@u"
+],
+"want": {
+"by": "m",
+"byPc": "p",
+"reason": "r",
+"at": "2026-12-08T12:59:00",
+"remainingSec": 195
+}
+},
+{
+"fn": "revocation",
+"args": [
+{
+"a.json": "{\"key\":\"a@u\",\"login\":\"u\",\"pc\":\"a\",\"mode\":\"edit\",\"role\":\"開発者\",\"view\":\"list\",\"at\":\"2026-12-08T13:00:00\",\"since\":\"2026-12-08T12:00:00\",\"version\":\"2.5\",\"shell\":\"abc\"}",
+"b.json": "{\"login\":\"v\",\"pc\":\"b\",\"at\":\"2026-12-08T13:00:30\"}",
+"c.json": "{\"key\":\"c@w\",\"login\":\"w\",\"pc\":\"c\",\"at\":\"2026-12-08 13:00:40.5\",\"since\":\"x\"}",
+"edge.json": "{\"key\":\"\",\"login\":null,\"pc\":3,\"at\":\"2026-12-08T12:59:30\",\"since\":5}",
+"late.json": "{\"key\":\"late\",\"at\":\"2026-12-08T12:59:29\"}",
+"future.json": "{\"key\":\"fut\",\"at\":\"2099-01-01T00:00:00\",\"since\":\"2099-01-01T00:00:00\"}",
+"old.json": "{\"key\":\"old\",\"at\":\"2026-12-08T12:00:00\"}",
+"tz.json": "{\"key\":\"tz\",\"at\":\"2026-12-08T13:00:30Z\"}",
+"noat.json": "{\"key\":\"n\"}",
+"numat.json": "{\"key\":\"n2\",\"at\":5}",
+"broken.json": "{broken",
+"list.json": "[1,2]",
+"empty.json": "{}",
+"a@u.revoke.json": "{\"by\":\"m\",\"byPc\":\"p\",\"reason\":\"r\",\"at\":\"2026-12-08T12:59:00\"}",
+"c@w.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:55:00\"}",
+"late.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:50:00\"}",
+"history/x@u.json": "{\"login\":\"u\",\"pc\":\"x\",\"version\":\"2.5\",\"firstAt\":\"f\",\"lastAt\":\"l\",\"sessionAt\":\"s\",\"sessions\":3,\"totalSec\":99,\"versions\":{\"2.5\":\"t\",\"2.4\":\"u\"},\"shell\":\"abc\"}",
+"history/y.json": "{\"key\":\"yy\",\"sessions\":\"7\",\"totalSec\":12.9,\"versions\":null}",
+"history/z.json": "{\"login\":\"z\"}",
+"history/broken.json": "not json",
+"history/empty.json": "{}"
+},
+"revocation",
+"c@w"
+],
+"want": null
+},
+{
+"fn": "revocation",
+"args": [
+{
+"a.json": "{\"key\":\"a@u\",\"login\":\"u\",\"pc\":\"a\",\"mode\":\"edit\",\"role\":\"開発者\",\"view\":\"list\",\"at\":\"2026-12-08T13:00:00\",\"since\":\"2026-12-08T12:00:00\",\"version\":\"2.5\",\"shell\":\"abc\"}",
+"b.json": "{\"login\":\"v\",\"pc\":\"b\",\"at\":\"2026-12-08T13:00:30\"}",
+"c.json": "{\"key\":\"c@w\",\"login\":\"w\",\"pc\":\"c\",\"at\":\"2026-12-08 13:00:40.5\",\"since\":\"x\"}",
+"edge.json": "{\"key\":\"\",\"login\":null,\"pc\":3,\"at\":\"2026-12-08T12:59:30\",\"since\":5}",
+"late.json": "{\"key\":\"late\",\"at\":\"2026-12-08T12:59:29\"}",
+"future.json": "{\"key\":\"fut\",\"at\":\"2099-01-01T00:00:00\",\"since\":\"2099-01-01T00:00:00\"}",
+"old.json": "{\"key\":\"old\",\"at\":\"2026-12-08T12:00:00\"}",
+"tz.json": "{\"key\":\"tz\",\"at\":\"2026-12-08T13:00:30Z\"}",
+"noat.json": "{\"key\":\"n\"}",
+"numat.json": "{\"key\":\"n2\",\"at\":5}",
+"broken.json": "{broken",
+"list.json": "[1,2]",
+"empty.json": "{}",
+"a@u.revoke.json": "{\"by\":\"m\",\"byPc\":\"p\",\"reason\":\"r\",\"at\":\"2026-12-08T12:59:00\"}",
+"c@w.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:55:00\"}",
+"late.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:50:00\"}",
+"history/x@u.json": "{\"login\":\"u\",\"pc\":\"x\",\"version\":\"2.5\",\"firstAt\":\"f\",\"lastAt\":\"l\",\"sessionAt\":\"s\",\"sessions\":3,\"totalSec\":99,\"versions\":{\"2.5\":\"t\",\"2.4\":\"u\"},\"shell\":\"abc\"}",
+"history/y.json": "{\"key\":\"yy\",\"sessions\":\"7\",\"totalSec\":12.9,\"versions\":null}",
+"history/z.json": "{\"login\":\"z\"}",
+"history/broken.json": "not json",
+"history/empty.json": "{}"
+},
+"revocation",
+"late"
+],
+"want": null
+},
+{
+"fn": "revocation",
+"args": [
+{
+"a.json": "{\"key\":\"a@u\",\"login\":\"u\",\"pc\":\"a\",\"mode\":\"edit\",\"role\":\"開発者\",\"view\":\"list\",\"at\":\"2026-12-08T13:00:00\",\"since\":\"2026-12-08T12:00:00\",\"version\":\"2.5\",\"shell\":\"abc\"}",
+"b.json": "{\"login\":\"v\",\"pc\":\"b\",\"at\":\"2026-12-08T13:00:30\"}",
+"c.json": "{\"key\":\"c@w\",\"login\":\"w\",\"pc\":\"c\",\"at\":\"2026-12-08 13:00:40.5\",\"since\":\"x\"}",
+"edge.json": "{\"key\":\"\",\"login\":null,\"pc\":3,\"at\":\"2026-12-08T12:59:30\",\"since\":5}",
+"late.json": "{\"key\":\"late\",\"at\":\"2026-12-08T12:59:29\"}",
+"future.json": "{\"key\":\"fut\",\"at\":\"2099-01-01T00:00:00\",\"since\":\"2099-01-01T00:00:00\"}",
+"old.json": "{\"key\":\"old\",\"at\":\"2026-12-08T12:00:00\"}",
+"tz.json": "{\"key\":\"tz\",\"at\":\"2026-12-08T13:00:30Z\"}",
+"noat.json": "{\"key\":\"n\"}",
+"numat.json": "{\"key\":\"n2\",\"at\":5}",
+"broken.json": "{broken",
+"list.json": "[1,2]",
+"empty.json": "{}",
+"a@u.revoke.json": "{\"by\":\"m\",\"byPc\":\"p\",\"reason\":\"r\",\"at\":\"2026-12-08T12:59:00\"}",
+"c@w.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:55:00\"}",
+"late.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:50:00\"}",
+"history/x@u.json": "{\"login\":\"u\",\"pc\":\"x\",\"version\":\"2.5\",\"firstAt\":\"f\",\"lastAt\":\"l\",\"sessionAt\":\"s\",\"sessions\":3,\"totalSec\":99,\"versions\":{\"2.5\":\"t\",\"2.4\":\"u\"},\"shell\":\"abc\"}",
+"history/y.json": "{\"key\":\"yy\",\"sessions\":\"7\",\"totalSec\":12.9,\"versions\":null}",
+"history/z.json": "{\"login\":\"z\"}",
+"history/broken.json": "not json",
+"history/empty.json": "{}"
+},
+"revocation",
+"zz"
+],
+"want": null
+},
+{
+"fn": "revocation",
+"args": [
+{
+"a.json": "{\"key\":\"a@u\",\"login\":\"u\",\"pc\":\"a\",\"mode\":\"edit\",\"role\":\"開発者\",\"view\":\"list\",\"at\":\"2026-12-08T13:00:00\",\"since\":\"2026-12-08T12:00:00\",\"version\":\"2.5\",\"shell\":\"abc\"}",
+"b.json": "{\"login\":\"v\",\"pc\":\"b\",\"at\":\"2026-12-08T13:00:30\"}",
+"c.json": "{\"key\":\"c@w\",\"login\":\"w\",\"pc\":\"c\",\"at\":\"2026-12-08 13:00:40.5\",\"since\":\"x\"}",
+"edge.json": "{\"key\":\"\",\"login\":null,\"pc\":3,\"at\":\"2026-12-08T12:59:30\",\"since\":5}",
+"late.json": "{\"key\":\"late\",\"at\":\"2026-12-08T12:59:29\"}",
+"future.json": "{\"key\":\"fut\",\"at\":\"2099-01-01T00:00:00\",\"since\":\"2099-01-01T00:00:00\"}",
+"old.json": "{\"key\":\"old\",\"at\":\"2026-12-08T12:00:00\"}",
+"tz.json": "{\"key\":\"tz\",\"at\":\"2026-12-08T13:00:30Z\"}",
+"noat.json": "{\"key\":\"n\"}",
+"numat.json": "{\"key\":\"n2\",\"at\":5}",
+"broken.json": "{broken",
+"list.json": "[1,2]",
+"empty.json": "{}",
+"a@u.revoke.json": "{\"by\":\"m\",\"byPc\":\"p\",\"reason\":\"r\",\"at\":\"2026-12-08T12:59:00\"}",
+"c@w.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:55:00\"}",
+"late.revoke.json": "{\"by\":\"m\",\"at\":\"2026-12-08T12:50:00\"}",
+"history/x@u.json": "{\"login\":\"u\",\"pc\":\"x\",\"version\":\"2.5\",\"firstAt\":\"f\",\"lastAt\":\"l\",\"sessionAt\":\"s\",\"sessions\":3,\"totalSec\":99,\"versions\":{\"2.5\":\"t\",\"2.4\":\"u\"},\"shell\":\"abc\"}",
+"history/y.json": "{\"key\":\"yy\",\"sessions\":\"7\",\"totalSec\":12.9,\"versions\":null}",
+"history/z.json": "{\"login\":\"z\"}",
+"history/broken.json": "not json",
+"history/empty.json": "{}"
+},
+"revocation",
+""
+],
+"want": null
+}
+]

@@ -1,4 +1,4 @@
-# データの置き場と共有（110件）
+# データの置き場と共有（111件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -79,6 +79,7 @@
 | 最新版の判定に**開発者の端末を数えない**（`counts_for_latest()`の1箇所）。区分はマスタの登録を`registered_roles()`で1回に引く | `test_presence.py`・`test_presenceui.js` | [§9.516](../../docs/decisions/9.516.md) |
 | 在席は端末ごとに1ファイル。切断は「書き込みだけ」を止める | `test_presence.py`・`test_presenceui.js` | [§9.272](../../docs/decisions/9.272.md) |
 | 在席の純粋な計算（端末キー・版の並べ方・最新版・配布の集計）は Rust の`presence_calc.rs`にも在る（書き手・権限は Python）。試験表で見張る | `test_parity.py` | [§9.666](../../docs/decisions/9.666.md) |
+| 在席のファイルを読む側（一覧・記録・切断の指示）は Rust の`presence_files.rs`にも在る（書き手は Python）。試験表で見張る | `test_parity.py` | [§9.667](../../docs/decisions/9.667.md) |
 | 置き場の答えは`backend/storage_layout.py`の1箇所 | `test_storage.py`・`test_storageui.js` | [§9.267](../../docs/decisions/9.267.md) |
 | 測定データは設備ごとに1ファイル。置き場の答えは`db_access`の1箇所 | `test_recsplit.py` | [§9.258](../../docs/decisions/9.258.md) |
 | 測定データの保存は端末内と共有DBの両方へ | `test_share.js` | [§9.91](../../docs/decisions/9.91.md) |
