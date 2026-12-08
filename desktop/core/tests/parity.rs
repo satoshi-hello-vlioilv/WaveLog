@@ -83,6 +83,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("mirror_targets", "targets") => targets_call(&a[0]),
         ("presence", _) => presence_call(fun, a),
         ("presence_files", _) => presence_files_call(a),
+        ("roles", _) => roles_call(fun, a),
         ("mirror_state", "scene") => scene(&arg(0)),
         ("terminal_write", "scene") => terminal_scene(&arg(0)),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
@@ -701,6 +702,24 @@ fn presence_files_call(a: &[Value]) -> Value {
     };
     std::fs::remove_dir_all(&d).ok();
     out
+}
+
+// ---- P3（§9.668）: 権限区分の純粋な判定 ---------------------------------------------------------------------------------
+fn roles_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::roles as r;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows = |v: &Value| -> Vec<Vec<Value>> {
+        v.as_array().cloned().unwrap_or_default().iter().map(|x| x.as_array().cloned().unwrap_or_default()).collect()
+    };
+    match fun {
+        "normalize_role" => json!(r::normalize_role(&arg(0))),
+        "role_rank" => json!(r::role_rank(&arg(0))),
+        "role_can" => json!(r::role_can(&arg(0), arg(1).as_str().unwrap_or(""), &arg(2))),
+        "role_capabilities" => r::role_capabilities(&arg(0)),
+        "permission_row" => r::permission_row(&rows(&arg(0)), &arg(1), &arg(2)).map(|x| x[0].clone()).unwrap_or(Value::Null),
+        "registered_role" => json!(r::registered_role(&rows(&arg(0)), arg(1).as_bool().unwrap_or(false), &arg(2), &arg(3))),
+        _ => json!(format!("Rust に roles.{fun} がありません")),
+    }
 }
 
 // ---- P3（§9.665）: 端末の控えの書き込み（4つの POST）-------------------------------------------------------------------

@@ -30,6 +30,7 @@ pub mod presence_calc;
 pub mod presence_files;
 pub mod query;
 pub mod query_join;
+pub mod roles;
 pub mod routes;
 pub mod shadow;
 pub mod sqlfn;
