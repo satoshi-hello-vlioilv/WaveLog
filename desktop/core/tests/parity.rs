@@ -462,7 +462,8 @@ fn same_answer(got: &Value, want: &Value) -> bool {
 }
 
 /// 場所（パス）の流儀に答えが左右される試験表の領域。
-const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "mirror_targets", "mirror_state", "datasource", "tables", "tabledata"];
+const PATH_AREAS: &[&str] =
+    &["paths", "mirror", "mirror_copy", "mirror_targets", "mirror_state", "datasource", "tables", "tabledata", "storage_calc"];
 
 #[test]
 fn every_case_matches_python() {
