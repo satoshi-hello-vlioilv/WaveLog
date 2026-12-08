@@ -869,6 +869,67 @@ def _pc_cases():
     return out
 
 
+_PF_NOW = '2026-12-08T13:00:45'
+_PF_FILES = {
+    'a.json': '{"key":"a@u","login":"u","pc":"a","mode":"edit","role":"開発者","view":"list","at":"2026-12-08T13:00:00","since":"2026-12-08T12:00:00","version":"2.5","shell":"abc"}',
+    'b.json': '{"login":"v","pc":"b","at":"2026-12-08T13:00:30"}',
+    'c.json': '{"key":"c@w","login":"w","pc":"c","at":"2026-12-08 13:00:40.5","since":"x"}',
+    'edge.json': '{"key":"","login":null,"pc":3,"at":"2026-12-08T12:59:30","since":5}',
+    'late.json': '{"key":"late","at":"2026-12-08T12:59:29"}',
+    'future.json': '{"key":"fut","at":"2099-01-01T00:00:00","since":"2099-01-01T00:00:00"}',
+    'old.json': '{"key":"old","at":"2026-12-08T12:00:00"}',
+    'tz.json': '{"key":"tz","at":"2026-12-08T13:00:30Z"}',
+    'noat.json': '{"key":"n"}',
+    'numat.json': '{"key":"n2","at":5}',
+    'broken.json': '{broken',
+    'list.json': '[1,2]',
+    'empty.json': '{}',
+    'a@u.revoke.json': '{"by":"m","byPc":"p","reason":"r","at":"2026-12-08T12:59:00"}',
+    'c@w.revoke.json': '{"by":"m","at":"2026-12-08T12:55:00"}',
+    'late.revoke.json': '{"by":"m","at":"2026-12-08T12:50:00"}',
+    'history/x@u.json': '{"login":"u","pc":"x","version":"2.5","firstAt":"f","lastAt":"l","sessionAt":"s","sessions":3,"totalSec":99,"versions":{"2.5":"t","2.4":"u"},"shell":"abc"}',
+    'history/y.json': '{"key":"yy","sessions":"7","totalSec":12.9,"versions":null}',
+    'history/z.json': '{"login":"z"}',
+    'history/broken.json': 'not json',
+    'history/empty.json': '{}',
+}
+
+
+def _pf_run(files, op, arg):
+    """在席の読む側（`entries`・`history_entries`・`revocation`）。一時の置き場へ files を作り、「いま」を固定して読ませる。"""
+    import datetime as _dt
+    import tempfile
+
+    class _Fixed(_dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat(_PF_NOW)
+
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        root = pathlib.Path(d)
+        for name, text in files.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text, encoding='utf-8')
+        saved = (presence.presence_dir, presence.datetime)
+        presence.presence_dir = lambda: (root, 'local')
+        presence.datetime = _Fixed
+        try:
+            if op == 'entries':
+                return presence.entries()
+            if op == 'history_entries':
+                return presence.history_entries()
+            return presence.revocation(arg)
+        finally:
+            presence.presence_dir, presence.datetime = saved
+
+
+def _pf_cases():
+    out = [('entries', [_PF_FILES, 'entries', None], _pf_run), ('history_entries', [_PF_FILES, 'history_entries', None], _pf_run),
+           ('entries', [{}, 'entries', None], _pf_run), ('history_entries', [{}, 'history_entries', None], _pf_run)]
+    out += [('revocation', [_PF_FILES, 'revocation', k], _pf_run) for k in ('a@u', 'c@w', 'late', 'zz', '')]
+    return out
+
+
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
          [('search_fold', [v], textnorm.search_fold) for v in _TEXTS]
@@ -948,7 +1009,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases()}
 
 
 

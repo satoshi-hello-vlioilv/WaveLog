@@ -82,6 +82,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("xlsxexport", _) => xlsxexport_call(&a[0]),
         ("mirror_targets", "targets") => targets_call(&a[0]),
         ("presence", _) => presence_call(fun, a),
+        ("presence_files", _) => presence_files_call(a),
         ("mirror_state", "scene") => scene(&arg(0)),
         ("terminal_write", "scene") => terminal_scene(&arg(0)),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
@@ -681,6 +682,25 @@ fn presence_call(fun: &str, a: &[Value]) -> Value {
         ),
         _ => json!(format!("Rust に presence.{fun} がありません")),
     }
+}
+
+// ---- P3（§9.667）: 在席のファイルを読む側（置き場を一時に作り、「いま」を固定して読む）----------------------------------------
+fn presence_files_call(a: &[Value]) -> Value {
+    use wavelog_core::presence_files as pf;
+    let d = temp_dir("pfiles");
+    for (name, text) in obj(&a[0]) {
+        let p = d.join(&name);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text.as_str().unwrap_or("")).unwrap();
+    }
+    let now = pf::parse_naive("2026-12-08T13:00:45").unwrap();
+    let out = match a[1].as_str().unwrap_or("") {
+        "entries" => Value::Array(pf::entries(&d, now)),
+        "history_entries" => Value::Array(pf::history_entries(&d)),
+        _ => pf::revocation(&d, a[2].as_str().unwrap_or(""), now).unwrap_or(Value::Null),
+    };
+    std::fs::remove_dir_all(&d).ok();
+    out
 }
 
 // ---- P3（§9.665）: 端末の控えの書き込み（4つの POST）-------------------------------------------------------------------

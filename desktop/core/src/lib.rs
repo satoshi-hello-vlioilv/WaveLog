@@ -27,6 +27,7 @@ pub mod mirror_state;
 pub mod mirror_targets;
 pub mod paths;
 pub mod presence_calc;
+pub mod presence_files;
 pub mod query;
 pub mod query_join;
 pub mod routes;
