@@ -467,8 +467,8 @@ RULES = [
     # データ一覧の表示列(§9.162)も持つので、列の網も回す。
     # 端末の控え（§9.545）。画面の側（設定を当てる・記録を運ぶ）とサーバーの側。
     ('static/js/core/terminal-sync.js', g('test_terminal', 'test_terminalstore', 'test_share', 'test_flows')),
-    ('backend/terminal_store.py', g('test_terminal', 'test_terminalstore')),
-    ('backend/routes/terminal.py', g('test_terminal', 'test_terminalstore', 'test_modeguard')),
+    ('tests/fixtures/parity/terminal_write.json', ['test_parity', 'test_terminalstore']),
+    ('tests/reset_terminal.py', ['test_terminalstore', 'test_terminal']),
     ('static/js/measure/records-store.js', g('モーダル', 'test_share', 'test_flows', 'test_master', 'test_terminal',
                                      'test_recperm', 'test_reccols', 'test_lcpanel',
                                      # §9.302: 使用設備の候補を「測定」で絞る
@@ -692,7 +692,7 @@ RULES = [
     ('desktop/core/src/mirror.rs', ['test_parity', 'test_rustplan', 'test_listcache']),
     ('templates/boot.json', ['test_boot', 'test_bootui', 'test_rustplan']),
     ('desktop/core/src/index.rs', ['test_rustplan', 'test_terminalstore', 'test_boot']),
-    ('desktop/core/src/terminal.rs', ['test_rustplan', 'test_terminalstore', 'test_terminal']),
+    ('desktop/core/src/terminal.rs', ['test_rustplan', 'test_terminalstore', 'test_terminal', 'test_parity']),
     ('backend/changelog.json', g('test_docindex', 'test_boot', '更新履歴')),
     ('desktop/core/src/changelog.rs', ['test_rustplan', 'test_changelog']),
     ('backend/changelog_data.py', g('test_docindex', 'test_boot', '更新履歴')),

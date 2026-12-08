@@ -1,13 +1,20 @@
-//! 端末の控え（`terminal.sqlite3`）を**読む**側（§9.646）。
+//! 端末の控え（`terminal.sqlite3`・§9.545）。読む3つの GET（§9.646）と、**書く4つの POST（§9.665）**。
 //!
-//! 書くのは Python の `backend/terminal_store.py`（書き手は1言語・`data.md`）。読み手は何言語でもよいので、
-//! 見出し・設定・様子の3つの GET をここが答える。控えのファイルや表がまだ無い（Python が作る前）ときは
-//! 「まだ何も控えていない」答え——Python は読むときに表を作っていたが、読むだけの Rust は作らない（同じ答えになる）。
+//! 書き手は Rust のこの1か所だけ（書き手は1言語・`data.md`）。Python の `backend/terminal_store.py` は消した。
+//! 読む側は、控えのファイルや表がまだ無い（書く前）ときは「まだ何も控えていない」答えを返し、作らない。
+//! 書く側が表を作る（`open_rw()`）。
+//!
+//! 控えは**端末の手元にしか無い**（共有ではない）ので、モード（編集・閲覧・スケジュール）でも切断でも塞がない。
+//! 塞ぐと、共有へ送れないときにこそ要る控えが取れなくなる。
 
+use crate::pyish::{py_dumps, py_str, py_str_or_empty, py_strip, take_chars, truthy};
 use crate::{env, error_reply, Ask, Reply};
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBehavior};
+use serde::de::{IgnoredAny, MapAccess, Visitor};
+use serde::{Deserialize, Deserializer};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 pub const FILE_NAME: &str = "terminal.sqlite3";
 
@@ -147,6 +154,344 @@ pub fn status_get(_ask: &Ask) -> Reply {
     reply("端末の控えの様子を読めませんでした", Some(&env::local_root()), status)
 }
 
+// ------------------------------------------------------------------
+// 書く側（§9.665）
+// ------------------------------------------------------------------
+pub const RECORDS: &str = "端末の測定記録";
+pub const SETTINGS: &str = "端末の設定";
+pub const META: &str = "端末の控えメタ";
+pub const ORIGINS: &str = "控えを使った画面";
+/// 1つの設定の値の上限。大きな物（記録の写し・一覧の取り置き）は画面の側で送らない決まりだが、
+/// 間違えて送られても控えを膨らませない。
+pub const MAX_SETTING_BYTES: usize = 512 * 1024;
+
+/// 書き込みは1度に1つ（プロセスの中）。別のプロセスとは SQLite の錠（`BEGIN IMMEDIATE`・待ち10秒）が受ける。
+static WRITE: Mutex<()> = Mutex::new(());
+
+fn lock() -> std::sync::MutexGuard<'static, ()> {
+    WRITE.lock().unwrap_or_else(|p| p.into_inner())
+}
+
+fn db<T>(r: rusqlite::Result<T>) -> Result<T, String> {
+    r.map_err(|e| e.to_string())
+}
+
+/// 読み書きで開き、表が無ければ作る（Python の `_open()` と同じ形）。
+fn open_rw(local_root: &Path) -> Result<Connection, String> {
+    let path = store_path(local_root);
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let c = db(Connection::open(&path))?;
+    db(c.busy_timeout(std::time::Duration::from_secs(10)))?;
+    db(c.execute_batch(&format!(
+        "CREATE TABLE IF NOT EXISTS [{RECORDS}] ([記録ID] TEXT PRIMARY KEY, [更新時刻ISO] TEXT NOT NULL DEFAULT '', \
+         [削除時刻ISO] TEXT NOT NULL DEFAULT '', [記録JSON] TEXT, [控えた日時] TEXT);\
+         CREATE TABLE IF NOT EXISTS [{SETTINGS}] ([名前] TEXT PRIMARY KEY, [値] TEXT, [通し番号] INTEGER NOT NULL);\
+         CREATE TABLE IF NOT EXISTS [{META}] ([名前] TEXT PRIMARY KEY, [値] TEXT);\
+         CREATE TABLE IF NOT EXISTS [{ORIGINS}] ([画面] TEXT PRIMARY KEY, [初めて] TEXT, [最後] TEXT, \
+         [送った記録] INTEGER NOT NULL DEFAULT 0, [送った設定] INTEGER NOT NULL DEFAULT 0);"
+    )))?;
+    Ok(c)
+}
+
+/// いまの時刻（UTC・ミリ秒・`Z`）。Python の `_now_iso()` と同じ字。
+pub fn now_iso() -> String {
+    chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()
+}
+
+fn put_cell(tx: &rusqlite::Transaction, id: &str, at: &str, deleted: &str, json: Option<&str>, now: &str) -> Result<(), String> {
+    db(tx.execute(
+        &format!("INSERT OR REPLACE INTO [{RECORDS}] ([記録ID],[更新時刻ISO],[削除時刻ISO],[記録JSON],[控えた日時]) VALUES (?,?,?,?,?)"),
+        params![id, at, deleted, json, now],
+    ))?;
+    Ok(())
+}
+
+fn stamps(tx: &rusqlite::Transaction, id: &str) -> Result<Option<(String, String)>, String> {
+    db(tx
+        .query_row(&format!("SELECT [更新時刻ISO],[削除時刻ISO] FROM [{RECORDS}] WHERE [記録ID]=?"), [id], |r| {
+            Ok((r.get::<_, Option<String>>(0)?.unwrap_or_default(), r.get::<_, Option<String>>(1)?.unwrap_or_default()))
+        })
+        .optional())
+}
+
+/// 記録を控える。**控えのほうが新しい（または同じ）ものは書かない**。→ `(書いた数, 控えのほうが新しかった数, 消した後の古い記録の数)`
+pub fn put_records(local_root: &Path, records: &[Value], now: &str) -> Result<(i64, i64, i64), String> {
+    let _g = lock();
+    let mut c = open_rw(local_root)?;
+    let tx = db(c.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    let (mut stored, mut kept, mut refused) = (0, 0, 0);
+    for rec in records {
+        let Some(o) = rec.as_object() else { continue };
+        let rid = py_strip(&py_str_or_empty(o.get("id").unwrap_or(&Value::Null))).to_string();
+        if rid.is_empty() {
+            continue;
+        }
+        let at = take_chars(&py_str_or_empty(o.get("updatedAt").unwrap_or(&Value::Null)), 40);
+        let row = stamps(&tx, &rid)?;
+        if let Some((_, dat)) = &row {
+            if !dat.is_empty() && at <= *dat {
+                refused += 1; // 消したあとに届いた古い記録（消したものを戻さない）
+                continue;
+            }
+        }
+        if let Some((cur, dat)) = &row {
+            if dat.is_empty() && at <= *cur {
+                kept += 1;
+                continue;
+            }
+        }
+        put_cell(&tx, &rid, &at, "", Some(&py_dumps(rec)), now)?;
+        stored += 1;
+    }
+    db(tx.commit())?;
+    Ok((stored, kept, refused))
+}
+
+/// 消した印を残す（記録の中身は捨てる）。消した時刻は呼んだ側の時刻（無ければいま）。→ 印を付けた数
+pub fn delete_records(local_root: &Path, ids: &[Value], deleted_at: &str, now: &str) -> Result<i64, String> {
+    let _g = lock();
+    let given = take_chars(deleted_at, 40);
+    let at = if given.is_empty() { now.to_string() } else { given };
+    let mut c = open_rw(local_root)?;
+    let tx = db(c.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    let mut n = 0;
+    for id in ids {
+        let rid = py_strip(&py_str_or_empty(id)).to_string();
+        if rid.is_empty() {
+            continue;
+        }
+        let row = stamps(&tx, &rid)?;
+        if let Some((_, dat)) = &row {
+            if !dat.is_empty() && *dat >= at {
+                continue;
+            }
+        }
+        let updated = row.map(|(u, _)| u).unwrap_or_default();
+        put_cell(&tx, &rid, &updated, &at, None, now)?;
+        n += 1;
+    }
+    db(tx.commit())?;
+    Ok(n)
+}
+
+/// 指定した記録の中身。→ `[{id, updatedAt, deletedAt, record}]`（消した物・読めない物は record が null）
+pub fn records(local_root: &Path, ids: &[Value]) -> Result<Value, String> {
+    let _g = lock();
+    let want: Vec<String> = ids.iter().filter(|i| truthy(i) && !py_strip(&py_str_or_empty(i)).is_empty()).map(py_str).collect();
+    let c = open_rw(local_root)?;
+    // (記録ID, 更新時刻, 削除時刻, 記録JSON)
+    type Row = (String, Option<String>, Option<String>, Option<String>);
+    let mut rows: Vec<Row> = Vec::new();
+    for part in want.chunks(500) {
+        let sql = format!(
+            "SELECT [記録ID],[更新時刻ISO],[削除時刻ISO],[記録JSON] FROM [{RECORDS}] WHERE [記録ID] IN ({})",
+            vec!["?"; part.len()].join(",")
+        );
+        let mut st = db(c.prepare(&sql))?;
+        let got = db(st.query_map(rusqlite::params_from_iter(part.iter()), |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))))?;
+        for row in got {
+            rows.push(db(row)?);
+        }
+    }
+    Ok(Value::Array(
+        rows.into_iter()
+            .map(|(id, at, dat, raw)| {
+                // 読めない行は「中身なし」として返す（突き合わせで端末側が勝つ）
+                let rec = raw.filter(|s| !s.is_empty()).and_then(|s| serde_json::from_str::<Value>(&s).ok()).unwrap_or(Value::Null);
+                json!({"id": id, "updatedAt": at.unwrap_or_default(), "deletedAt": dat.unwrap_or_default(), "record": rec})
+            })
+            .collect(),
+    ))
+}
+
+/// `{名前: 値（文字列）| null（消した）}` を重ねる。**送った名前だけ**書く（丸ごと置き換えない——2つの窓が同時に開いているとき、
+/// 片方の古い全体がもう片方の新しい変更を消さない）。通し番号は送った順に振る。→ いまの通し番号
+pub fn put_settings(local_root: &Path, values: &[(String, Value)]) -> Result<i64, String> {
+    let _g = lock();
+    let mut c = open_rw(local_root)?;
+    let tx = db(c.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    let mut rev = revision(&tx);
+    for (k, v) in values {
+        if k.is_empty() {
+            continue;
+        }
+        let new: Option<&str> = match v {
+            Value::Null => None,
+            Value::String(s) if s.len() <= MAX_SETTING_BYTES => Some(s),
+            _ => continue, // 文字列でない値・大きすぎる値は捨てる
+        };
+        let cur: Option<Option<String>> =
+            db(tx.query_row(&format!("SELECT [値] FROM [{SETTINGS}] WHERE [名前]=?"), [k], |r| r.get(0)).optional())?;
+        if cur.is_some_and(|c| c.as_deref() == new) {
+            continue; // 同じ値なら番号を進めない（相手の窓に無駄な取り直しをさせない）
+        }
+        rev += 1;
+        db(tx.execute(&format!("INSERT OR REPLACE INTO [{SETTINGS}] ([名前],[値],[通し番号]) VALUES (?,?,?)"), params![k, new, rev]))?;
+    }
+    db(tx.execute(&format!("INSERT OR REPLACE INTO [{META}] ([名前],[値]) VALUES ('settings_rev',?)"), [rev.to_string()]))?;
+    db(tx.commit())?;
+    Ok(rev)
+}
+
+/// どの画面が控えを使ったか（引き継ぎの印）。
+pub fn note_origin(local_root: &Path, origin: &str, records_sent: i64, settings_sent: i64, now: &str) -> Result<(), String> {
+    let origin = take_chars(origin, 200);
+    if origin.is_empty() {
+        return Ok(());
+    }
+    let _g = lock();
+    let mut c = open_rw(local_root)?;
+    let tx = db(c.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    db(tx.execute(&format!("INSERT OR IGNORE INTO [{ORIGINS}] ([画面],[初めて],[最後]) VALUES (?,?,?)"), params![origin, now, now]))?;
+    db(tx.execute(
+        &format!("UPDATE [{ORIGINS}] SET [最後]=?, [送った記録]=[送った記録]+?, [送った設定]=[送った設定]+? WHERE [画面]=?"),
+        params![now, records_sent, settings_sent, origin],
+    ))?;
+    db(tx.commit())
+}
+
+// ---- 4つの POST ----------------------------------------------------------------------------------------------------
+
+/// 本文の `values` の鍵を、送った順に取る（serde_json の辞書は名前順なので、順は別に読む）。
+struct KeyOrder(Vec<String>);
+
+impl<'de> Deserialize<'de> for KeyOrder {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = KeyOrder;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("名前と値の組")
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<KeyOrder, A::Error> {
+                let mut keys: Vec<String> = Vec::new();
+                while let Some(k) = m.next_key::<String>()? {
+                    m.next_value::<IgnoredAny>()?;
+                    if !keys.contains(&k) {
+                        keys.push(k); // 同じ名前が2度来たら最初の位置・あとの値（Python の辞書と同じ）
+                    }
+                }
+                Ok(KeyOrder(keys))
+            }
+        }
+        d.deserialize_map(V)
+    }
+}
+
+#[derive(Deserialize)]
+struct Top {
+    #[serde(default)]
+    values: Option<KeyOrder>,
+}
+
+/// 本文を辞書として読む（Python の `body()`）。`silent` は壊れた JSON を空として続ける。
+/// 空・`null`・`[]`・`0` は空の辞書（Python の `raw or {}`）。辞書でない本文は断る（Python は 500 や HTML の 400 だった）。
+fn read_body(bytes: &[u8], silent: bool) -> Result<Map<String, Value>, ()> {
+    match serde_json::from_slice::<Value>(bytes) {
+        Ok(Value::Object(o)) => Ok(o),
+        Ok(v) if !truthy(&v) => Ok(Map::new()),
+        _ if silent => Ok(Map::new()),
+        _ => Err(()),
+    }
+}
+
+/// `x.text(k)`（送っていなければ空・送ったら `str()` して前後の空白を落とす）。
+fn text_of(x: &Map<String, Value>, k: &str) -> String {
+    x.get(k).filter(|v| !v.is_null()).map(|v| py_strip(&py_str(v)).to_string()).unwrap_or_default()
+}
+
+fn ok_with(v: Value) -> Reply {
+    let mut m = Map::new();
+    m.insert("ok".into(), json!(true));
+    if let Value::Object(o) = v {
+        m.extend(o);
+    }
+    Reply::json(200, &Value::Object(m))
+}
+
+fn bad_request(msg: &str) -> Reply {
+    Reply::json(400, &json!({"error": msg}))
+}
+
+fn broken_body() -> Reply {
+    error_reply(400, "bad_json", "本文が JSON の辞書ではありません。")
+}
+
+/// 4つの POST の本体。置き場と時刻を渡せる（試験表と網が一時の置き場・決めた時刻で呼ぶ）。
+pub fn post_in(local_root: &Path, path: &str, body: &[u8], origin_header: Option<&str>, now: &str) -> Reply {
+    let fail = match path {
+        "/api/terminal/records/get" => "端末の控えを読めませんでした",
+        "/api/terminal/records/put" => "端末の控えへ書けませんでした",
+        "/api/terminal/records/delete" => "端末の控えから消せませんでした",
+        _ => "端末の設定を控えられませんでした",
+    };
+    let silent = path == "/api/terminal/settings";
+    let Ok(x) = read_body(body, silent) else { return broken_body() };
+    let origin = || {
+        let o = text_of(&x, "origin");
+        if o.is_empty() {
+            origin_header.unwrap_or("").to_string()
+        } else {
+            o
+        }
+    };
+    let list = |k: &str| x.get(k).and_then(Value::as_array).cloned();
+    let run = || -> Result<Reply, String> {
+        Ok(match path {
+            "/api/terminal/records/get" => {
+                let Some(ids) = list("ids") else { return Ok(bad_request("idsは配列で送ってください。")) };
+                ok_with(json!({"items": records(local_root, &ids)?}))
+            }
+            "/api/terminal/records/put" => {
+                let Some(recs) = list("records") else { return Ok(bad_request("recordsは配列で送ってください。")) };
+                let (stored, kept, refused) = put_records(local_root, &recs, now)?;
+                note_origin(local_root, &origin(), stored, 0, now)?;
+                ok_with(json!({"stored": stored, "kept": kept, "refused": refused}))
+            }
+            "/api/terminal/records/delete" => {
+                let Some(ids) = list("ids") else { return Ok(bad_request("idsは配列で送ってください。")) };
+                let n = delete_records(local_root, &ids, &text_of(&x, "deletedAt"), now)?;
+                note_origin(local_root, &origin(), 0, 0, now)?;
+                ok_with(json!({"deleted": n}))
+            }
+            _ => {
+                let Some(map) = x.get("values").and_then(Value::as_object) else {
+                    return Ok(bad_request("valuesは名前と値の組で送ってください。"));
+                };
+                let order = serde_json::from_slice::<Top>(body).ok().and_then(|t| t.values).map(|k| k.0).unwrap_or_default();
+                let mut keys: Vec<&String> = order.iter().filter(|k| map.contains_key(*k)).collect();
+                keys.extend(map.keys().filter(|k| !order.contains(k)));
+                let pairs: Vec<(String, Value)> = keys.into_iter().map(|k| (k.clone(), map[k].clone())).collect();
+                let rev = put_settings(local_root, &pairs)?;
+                note_origin(local_root, &origin(), 0, map.len() as i64, now)?;
+                ok_with(json!({"rev": rev}))
+            }
+        })
+    };
+    // Python の `api_guard` と同じ形: `{"error": "<文言>: <理由>"}`
+    run().unwrap_or_else(|e| Reply::json(500, &json!({"error": format!("{fail}: {e}")})))
+}
+
+fn post(ask: &Ask) -> Reply {
+    let origin = ask.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("origin")).map(|(_, v)| v.as_str());
+    post_in(&env::local_root(), ask.path, ask.body, origin, &now_iso())
+}
+
+pub fn records_get(ask: &Ask) -> Reply {
+    post(ask)
+}
+pub fn records_put(ask: &Ask) -> Reply {
+    post(ask)
+}
+pub fn records_delete(ask: &Ask) -> Reply {
+    post(ask)
+}
+pub fn settings_put(ask: &Ask) -> Reply {
+    post(ask)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -233,5 +578,120 @@ mod tests {
         assert!(v["error"].as_str().unwrap().starts_with("端末の控えを読めませんでした: "), "{v}");
         let r = reply("x", Some(&d), |_| Ok(json!([1])));
         assert_eq!(serde_json::from_slice::<Value>(&r.body).unwrap(), json!({"ok": true, "items": [1]}));
+    }
+
+    // ---- 書く側（§9.665）。Python との同じ答えは試験表（terminal_write）が見る。ここは決まりそのもの ----
+    const T: fn(u32) -> String = |m| format!("2026-10-02T01:{m:02}:00.000Z");
+
+    fn rec(id: &str, at: &str, extra: i64) -> Value {
+        json!({"id": id, "updatedAt": at, "v": extra})
+    }
+
+    #[test]
+    fn records_keep_only_the_newer_and_deletes_leave_a_mark() {
+        let d = dir();
+        let now = "NOW";
+        assert_eq!(put_records(&d, &[rec("a", &T(10), 1), rec("b", &T(10), 1)], now).unwrap(), (2, 0, 0), "新しい記録は書く");
+        assert_eq!(put_records(&d, &[rec("a", &T(9), 0), rec("a", &T(10), 0)], now).unwrap(), (0, 2, 0), "古い版・同じ版では上書きしない");
+        assert_eq!(records(&d, &[json!("a")]).unwrap()[0]["record"]["v"], json!(1));
+        assert_eq!(put_records(&d, &[rec("a", &T(11), 2)], now).unwrap(), (1, 0, 0));
+        assert_eq!(
+            put_records(&d, &[json!({"updatedAt": T(1)}), json!("x"), json!({"id": " "})], now).unwrap(),
+            (0, 0, 0),
+            "ID の無い行は飛ばす"
+        );
+        assert_eq!(delete_records(&d, &[json!("b")], &T(20), now).unwrap(), 1);
+        assert_eq!(put_records(&d, &[rec("b", &T(15), 0)], now).unwrap(), (0, 0, 1), "消した後に届いた古い記録は受け付けない");
+        assert_eq!(records(&d, &[json!("b")]).unwrap()[0]["record"], Value::Null, "消した記録は中身を持たない");
+        assert_eq!(delete_records(&d, &[json!("b")], &T(5), now).unwrap(), 0, "前の削除より古い時刻で消し直しても印は動かない");
+        assert_eq!(put_records(&d, &[rec("b", &T(25), 3)], now).unwrap(), (1, 0, 0), "消した後に作り直した新しい記録は受け付ける");
+        assert_eq!(index(&d).unwrap().as_array().unwrap().iter().find(|x| x["id"] == "b").unwrap()["deletedAt"], json!(""));
+        // 見出しは中身を運ばない・SQL の変数の上限（500）を超える数でも全部返す
+        let many: Vec<Value> = (0..1200).map(|i| rec(&format!("m{i:04}"), &T(30), 0)).collect();
+        put_records(&d, &many, now).unwrap();
+        let ids: Vec<Value> = many.iter().map(|r| r["id"].clone()).chain([json!("nope")]).collect();
+        assert_eq!(records(&d, &ids).unwrap().as_array().unwrap().len(), 1200);
+    }
+
+    #[test]
+    fn settings_are_layered_by_name_and_numbered_in_the_order_sent() {
+        let d = dir();
+        let pairs = |v: &[(&str, Value)]| v.iter().map(|(k, x)| (k.to_string(), x.clone())).collect::<Vec<_>>();
+        assert_eq!(put_settings(&d, &pairs(&[("zz", json!("1")), ("aa", json!("2"))])).unwrap(), 2);
+        let s = settings(&d, 0).unwrap();
+        assert_eq!((s["revs"]["zz"].clone(), s["revs"]["aa"].clone()), (json!(1), json!(2)), "送った順に番号を振る（名前順ではない）");
+        assert_eq!(put_settings(&d, &pairs(&[("zz", json!("1"))])).unwrap(), 2, "同じ値では通し番号を進めない");
+        let big = json!("x".repeat(MAX_SETTING_BYTES + 1));
+        assert_eq!(put_settings(&d, &pairs(&[("aa", Value::Null), ("big", big), ("n", json!(5)), ("", json!("x"))])).unwrap(), 3);
+        let s = settings(&d, 2).unwrap();
+        assert_eq!(
+            s["values"],
+            json!({"aa": null}),
+            "送った名前だけ重ね、消した名前は null で残る。大きすぎる値・文字列でない値・名前の無い値は捨てる"
+        );
+    }
+
+    #[test]
+    fn origins_count_what_each_screen_sent() {
+        let d = dir();
+        note_origin(&d, "http://x", 2, 0, "T1").unwrap();
+        note_origin(&d, "http://x", 1, 3, "T2").unwrap();
+        note_origin(&d, "", 9, 9, "T3").unwrap();
+        let s = status(&d).unwrap();
+        assert_eq!(s["origins"], json!([{"origin": "http://x", "first": "T1", "last": "T2", "records": 3, "settings": 3}]));
+    }
+
+    #[test]
+    fn concurrent_writers_never_share_a_revision() {
+        let d = dir();
+        let hs: Vec<_> = (0..8)
+            .map(|t| {
+                let d = d.clone();
+                std::thread::spawn(move || {
+                    for i in 0..5 {
+                        put_settings(&d, &[(format!("k{t}-{i}"), json!("v"))]).unwrap();
+                    }
+                })
+            })
+            .collect();
+        hs.into_iter().for_each(|h| h.join().unwrap());
+        let s = settings(&d, 0).unwrap();
+        assert_eq!(s["rev"], json!(40));
+        let mut revs: Vec<i64> = s["revs"].as_object().unwrap().values().map(|v| v.as_i64().unwrap()).collect();
+        revs.sort();
+        assert_eq!(revs, (1..=40).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn what_rust_writes_is_the_shape_the_readers_and_python_made() {
+        let d = dir();
+        put_records(&d, &[rec("a", &T(1), 1)], "N").unwrap();
+        let c = Connection::open(store_path(&d)).unwrap();
+        let cols: Vec<String> = c
+            .prepare("SELECT name FROM pragma_table_info('端末の測定記録')")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|x| x.unwrap())
+            .collect();
+        assert_eq!(cols, ["記録ID", "更新時刻ISO", "削除時刻ISO", "記録JSON", "控えた日時"]);
+        assert_eq!(status(&d).unwrap()["records"], json!(1));
+    }
+
+    #[test]
+    fn post_reads_the_body_like_python() {
+        let d = dir();
+        let go = |path: &str, body: &str| {
+            let r = post_in(&d, path, body.as_bytes(), Some("http://hdr"), "NOW");
+            (r.status, serde_json::from_slice::<Value>(&r.body).unwrap())
+        };
+        assert_eq!(go("/api/terminal/records/put", r#"{"records":[{"id":"a","updatedAt":"x"}]}"#).1["stored"], json!(1));
+        assert_eq!(go("/api/terminal/records/get", r#"{"ids":["a"]}"#).1["items"][0]["id"], json!("a"));
+        assert_eq!(go("/api/terminal/settings", "not json").0, 400, "設定は壊れた本文も空として読み、値の欄で断る");
+        assert_eq!(go("/api/terminal/records/get", "not json").0, 400);
+        assert_eq!(go("/api/terminal/records/get", "[1]").1["kind"], json!("bad_json"));
+        // 名乗り（origin）は本文が先・無ければ見出しの Origin
+        assert_eq!(go("/api/terminal/settings", r#"{"values":{"k":"v"}}"#).0, 200);
+        assert_eq!(status(&d).unwrap()["origins"][0]["origin"], json!("http://hdr"));
     }
 }

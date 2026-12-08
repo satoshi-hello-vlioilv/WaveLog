@@ -28,8 +28,8 @@
   （写し／この端末が書く／まだ写せていない）と写せない理由・「写し直す」もそこに出る（§9.619。
   「測定データの保存」の画面は消した）。
   **①は端末の控えへも写す**（§9.545）。ブラウザの保存領域はオリジンとブラウザごとに別で、
-  ブラウザ版（Edge）とデスクトップ版（WebView2）は互いの①を見られないため、Python が
-  `paths.local_root()/terminal/terminal.sqlite3`（`backend/terminal_store.py`）に記録と端末の設定を控え、
+  ブラウザ版（Edge）とデスクトップ版（WebView2）は互いの①を見られないため、アプリ本体が
+  `paths.local_root()/terminal/terminal.sqlite3`（書き手は Rust の `desktop/core/src/terminal.rs`・§9.665）に記録と端末の設定を控え、
   画面は開いたときに突き合わせる（記録＝`records-store.js`の`reconcileTerminal()`、設定＝
   `static/js/core/terminal-sync.js`。JS_FILES の先頭で、画面のJSより先に当てる）。
 

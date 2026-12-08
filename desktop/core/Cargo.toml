@@ -13,6 +13,8 @@ serve = ["dep:tiny_http"]
 [dependencies]
 # 小数は厳密に読む（既定は最後の桁がずれることがある＝Excel に出す数が Python と違ってしまう・§9.660）
 serde_json = { version = "1", features = ["float_roundtrip"] }
+# 本文の鍵の並び（端末の設定は送った順に通し番号を振る・terminal.rs・§9.665）。serde_json が既に使っている
+serde = { version = "1", features = ["derive"] }
 # 日時の読み方の型（datetext・§9.634）。Tauri が既に使っている版
 regex = "1"
 # 字の正規化（NFKC）と大文字・小文字の畳み方（casefold）。Python の unicodedata.normalize・str.casefold と同じ答えにする

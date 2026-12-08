@@ -1,0 +1,1345 @@
+[
+{
+"fn": "scene",
+"args": [
+[
+[
+"/api/terminal/records/put",
+{
+"records": [
+{
+"id": "a",
+"updatedAt": "2026-10-02T01:10:00.000Z",
+"v": 1
+},
+{
+"id": "b",
+"updatedAt": "2026-10-02T01:10:00.000Z"
+}
+],
+"origin": "http://x"
+}
+],
+[
+"/api/terminal/records/put",
+{
+"records": [
+{
+"id": "a",
+"updatedAt": "2026-10-02T01:09:00.000Z",
+"v": "old"
+},
+{
+"id": "a",
+"updatedAt": "2026-10-02T01:10:00.000Z",
+"v": "same"
+}
+]
+}
+],
+[
+"/api/terminal/records/put",
+{
+"records": [
+{
+"id": "a",
+"updatedAt": "2026-10-02T01:11:00.000Z",
+"v": 2
+}
+]
+}
+],
+[
+"/api/terminal/records/put",
+{
+"records": [
+{
+"updatedAt": "2026-10-02T01:01:00.000Z"
+},
+"x",
+{
+"id": " "
+},
+5,
+null,
+{
+"id": 0,
+"updatedAt": "2026-10-02T01:01:00.000Z"
+},
+{
+"id": 5,
+"updatedAt": "2026-10-02T01:02:00.000Z"
+},
+{
+"id": " sp ",
+"updatedAt": "2026-10-02T01:03:00.000Z"
+},
+{
+"id": "日本語",
+"updatedAt": "2026-10-02T01:03:00.000Z",
+"記録": {
+"x": [
+1,
+2.5,
+"é",
+null,
+true
+],
+"k": 1e-05
+}
+},
+{
+"id": "f",
+"updatedAt": 20261002
+},
+{
+"id": "long",
+"updatedAt": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+},
+{
+"id": "ts",
+"updatedAt": null
+}
+]
+}
+],
+[
+"/api/terminal/records/delete",
+{
+"ids": [
+"b"
+],
+"deletedAt": "2026-10-02T01:20:00.000Z"
+}
+],
+[
+"/api/terminal/records/put",
+{
+"records": [
+{
+"id": "b",
+"updatedAt": "2026-10-02T01:15:00.000Z"
+}
+]
+}
+],
+[
+"/api/terminal/records/get",
+{
+"ids": [
+"a",
+"b"
+]
+}
+],
+[
+"/api/terminal/records/delete",
+{
+"ids": [
+"b"
+],
+"deletedAt": "2026-10-02T01:05:00.000Z"
+}
+],
+[
+"/api/terminal/records/put",
+{
+"records": [
+{
+"id": "b",
+"updatedAt": "2026-10-02T01:25:00.000Z",
+"again": true
+}
+]
+}
+],
+[
+"/api/terminal/records/get",
+{
+"ids": [
+"b",
+"nope",
+"",
+0,
+null,
+5,
+" sp ",
+"日本語",
+"long",
+"f"
+]
+}
+],
+[
+"/api/terminal/records/delete",
+{
+"ids": [
+"a",
+" ",
+"",
+0,
+"zz-new"
+]
+}
+],
+[
+"/api/terminal/records/delete",
+{
+"ids": [
+"a",
+"zz-new"
+],
+"deletedAt": ""
+}
+],
+[
+"/api/terminal/records/delete",
+{
+"ids": [
+"c1",
+"c2"
+],
+"deletedAt": 12345
+}
+],
+[
+"/api/terminal/records/delete",
+{
+"ids": [
+"c3"
+],
+"deletedAt": {
+"$rep": [
+"9",
+60
+]
+}
+}
+],
+[
+"/api/terminal/records/put",
+{
+"records": [
+{
+"$many": [
+"m",
+520,
+"2026-10-02T01:30:00.000Z"
+]
+}
+]
+},
+{
+"Origin": "http://hdr"
+}
+],
+[
+"/api/terminal/records/get",
+{
+"ids": [
+{
+"$many": [
+"m",
+520,
+null
+]
+},
+"nope"
+]
+}
+],
+[
+"/api/terminal/records/put",
+{
+"records": [],
+"origin": 123
+}
+],
+[
+"/api/terminal/records/put",
+{
+"records": [
+{
+"id": "o",
+"updatedAt": "2026-10-02T01:40:00.000Z"
+}
+],
+"origin": "  "
+},
+{
+"Origin": "http://sp"
+}
+]
+]
+],
+"want": [
+[
+200,
+{
+"kept": 0,
+"ok": true,
+"refused": 0,
+"stored": 2
+}
+],
+[
+200,
+{
+"kept": 2,
+"ok": true,
+"refused": 0,
+"stored": 0
+}
+],
+[
+200,
+{
+"kept": 0,
+"ok": true,
+"refused": 0,
+"stored": 1
+}
+],
+[
+200,
+{
+"kept": 0,
+"ok": true,
+"refused": 0,
+"stored": 6
+}
+],
+[
+200,
+{
+"deleted": 1,
+"ok": true
+}
+],
+[
+200,
+{
+"kept": 0,
+"ok": true,
+"refused": 1,
+"stored": 0
+}
+],
+[
+200,
+{
+"items": [
+{
+"deletedAt": "",
+"id": "a",
+"record": {
+"id": "a",
+"updatedAt": "2026-10-02T01:11:00.000Z",
+"v": 2
+},
+"updatedAt": "2026-10-02T01:11:00.000Z"
+},
+{
+"deletedAt": "2026-10-02T01:20:00.000Z",
+"id": "b",
+"record": null,
+"updatedAt": "2026-10-02T01:10:00.000Z"
+}
+],
+"ok": true
+}
+],
+[
+200,
+{
+"deleted": 0,
+"ok": true
+}
+],
+[
+200,
+{
+"kept": 0,
+"ok": true,
+"refused": 0,
+"stored": 1
+}
+],
+[
+200,
+{
+"items": [
+{
+"deletedAt": "",
+"id": "5",
+"record": {
+"id": 5,
+"updatedAt": "2026-10-02T01:02:00.000Z"
+},
+"updatedAt": "2026-10-02T01:02:00.000Z"
+},
+{
+"deletedAt": "",
+"id": "b",
+"record": {
+"again": true,
+"id": "b",
+"updatedAt": "2026-10-02T01:25:00.000Z"
+},
+"updatedAt": "2026-10-02T01:25:00.000Z"
+},
+{
+"deletedAt": "",
+"id": "f",
+"record": {
+"id": "f",
+"updatedAt": 20261002
+},
+"updatedAt": "20261002"
+},
+{
+"deletedAt": "",
+"id": "long",
+"record": {
+"id": "long",
+"updatedAt": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+},
+"updatedAt": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+},
+{
+"deletedAt": "",
+"id": "日本語",
+"record": {
+"id": "日本語",
+"updatedAt": "2026-10-02T01:03:00.000Z",
+"記録": {
+"k": 1e-05,
+"x": [
+1,
+2.5,
+"é",
+null,
+true
+]
+}
+},
+"updatedAt": "2026-10-02T01:03:00.000Z"
+}
+],
+"ok": true
+}
+],
+[
+200,
+{
+"deleted": 2,
+"ok": true
+}
+],
+[
+200,
+{
+"deleted": 0,
+"ok": true
+}
+],
+[
+200,
+{
+"deleted": 2,
+"ok": true
+}
+],
+[
+200,
+{
+"deleted": 1,
+"ok": true
+}
+],
+[
+200,
+{
+"kept": 0,
+"ok": true,
+"refused": 0,
+"stored": 520
+}
+],
+[
+200,
+{
+"ok": true,
+"count": 520,
+"ascending": true
+}
+],
+[
+200,
+{
+"kept": 0,
+"ok": true,
+"refused": 0,
+"stored": 0
+}
+],
+[
+200,
+{
+"kept": 0,
+"ok": true,
+"refused": 0,
+"stored": 1
+}
+],
+{
+"records": [
+[
+"5",
+"2026-10-02T01:02:00.000Z",
+"",
+{
+"id": 5,
+"updatedAt": "2026-10-02T01:02:00.000Z"
+},
+"NOW"
+],
+[
+"a",
+"2026-10-02T01:11:00.000Z",
+"NOW",
+null,
+"NOW"
+],
+[
+"b",
+"2026-10-02T01:25:00.000Z",
+"",
+{
+"id": "b",
+"updatedAt": "2026-10-02T01:25:00.000Z",
+"again": true
+},
+"NOW"
+],
+[
+"c1",
+"",
+"12345",
+null,
+"NOW"
+],
+[
+"c2",
+"",
+"12345",
+null,
+"NOW"
+],
+[
+"c3",
+"",
+"9999999999999999999999999999999999999999",
+null,
+"NOW"
+],
+[
+"f",
+"20261002",
+"",
+{
+"id": "f",
+"updatedAt": 20261002
+},
+"NOW"
+],
+[
+"long",
+"ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+"",
+{
+"id": "long",
+"updatedAt": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+},
+"NOW"
+],
+[
+"o",
+"2026-10-02T01:40:00.000Z",
+"",
+{
+"id": "o",
+"updatedAt": "2026-10-02T01:40:00.000Z"
+},
+"NOW"
+],
+[
+"sp",
+"2026-10-02T01:03:00.000Z",
+"",
+{
+"id": " sp ",
+"updatedAt": "2026-10-02T01:03:00.000Z"
+},
+"NOW"
+],
+[
+"ts",
+"",
+"",
+{
+"id": "ts",
+"updatedAt": null
+},
+"NOW"
+],
+[
+"zz-new",
+"",
+"NOW",
+null,
+"NOW"
+],
+[
+"日本語",
+"2026-10-02T01:03:00.000Z",
+"",
+{
+"id": "日本語",
+"updatedAt": "2026-10-02T01:03:00.000Z",
+"記録": {
+"x": [
+1,
+2.5,
+"é",
+null,
+true
+],
+"k": 1e-05
+}
+},
+"NOW"
+],
+[
+"m*",
+520,
+"2026-10-02T01:30:00.000Z"
+]
+],
+"settings": [],
+"meta": [],
+"origins": [
+[
+"123",
+"NOW",
+"NOW",
+0,
+0
+],
+[
+"http://hdr",
+"NOW",
+"NOW",
+520,
+0
+],
+[
+"http://sp",
+"NOW",
+"NOW",
+1,
+0
+],
+[
+"http://x",
+"NOW",
+"NOW",
+2,
+0
+]
+]
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"/api/terminal/records/get",
+{}
+],
+[
+"/api/terminal/records/get",
+{
+"ids": "a"
+}
+],
+[
+"/api/terminal/records/get",
+{
+"ids": {
+"a": 1
+}
+}
+],
+[
+"/api/terminal/records/get",
+null
+],
+[
+"/api/terminal/records/get",
+[]
+],
+[
+"/api/terminal/records/put",
+{}
+],
+[
+"/api/terminal/records/put",
+{
+"records": {
+"id": "a"
+}
+}
+],
+[
+"/api/terminal/records/put",
+{
+"records": null
+}
+],
+[
+"/api/terminal/records/delete",
+{
+"ids": null
+}
+],
+[
+"/api/terminal/records/delete",
+{
+"ids": 5
+}
+],
+[
+"/api/terminal/records/delete",
+{
+"deletedAt": "2026-10-02T01:01:00.000Z"
+}
+],
+[
+"/api/terminal/settings",
+{}
+],
+[
+"/api/terminal/settings",
+{
+"values": []
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": null
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": "x"
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": 5
+}
+],
+[
+"/api/terminal/settings",
+{
+"$raw": "not json"
+}
+],
+[
+"/api/terminal/settings",
+{
+"$raw": ""
+}
+],
+[
+"/api/terminal/settings",
+null
+],
+[
+"/api/terminal/records/get",
+{
+"ids": []
+}
+],
+[
+"/api/terminal/records/put",
+{
+"records": []
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": {}
+}
+]
+]
+],
+"want": [
+[
+400,
+{
+"error": "idsは配列で送ってください。"
+}
+],
+[
+400,
+{
+"error": "idsは配列で送ってください。"
+}
+],
+[
+400,
+{
+"error": "idsは配列で送ってください。"
+}
+],
+[
+400,
+{
+"error": "idsは配列で送ってください。"
+}
+],
+[
+400,
+{
+"error": "idsは配列で送ってください。"
+}
+],
+[
+400,
+{
+"error": "recordsは配列で送ってください。"
+}
+],
+[
+400,
+{
+"error": "recordsは配列で送ってください。"
+}
+],
+[
+400,
+{
+"error": "recordsは配列で送ってください。"
+}
+],
+[
+400,
+{
+"error": "idsは配列で送ってください。"
+}
+],
+[
+400,
+{
+"error": "idsは配列で送ってください。"
+}
+],
+[
+400,
+{
+"error": "idsは配列で送ってください。"
+}
+],
+[
+400,
+{
+"error": "valuesは名前と値の組で送ってください。"
+}
+],
+[
+400,
+{
+"error": "valuesは名前と値の組で送ってください。"
+}
+],
+[
+400,
+{
+"error": "valuesは名前と値の組で送ってください。"
+}
+],
+[
+400,
+{
+"error": "valuesは名前と値の組で送ってください。"
+}
+],
+[
+400,
+{
+"error": "valuesは名前と値の組で送ってください。"
+}
+],
+[
+400,
+{
+"error": "valuesは名前と値の組で送ってください。"
+}
+],
+[
+400,
+{
+"error": "valuesは名前と値の組で送ってください。"
+}
+],
+[
+400,
+{
+"error": "valuesは名前と値の組で送ってください。"
+}
+],
+[
+200,
+{
+"items": [],
+"ok": true
+}
+],
+[
+200,
+{
+"kept": 0,
+"ok": true,
+"refused": 0,
+"stored": 0
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 0
+}
+],
+{
+"records": [
+[
+"m*",
+0,
+null
+]
+],
+"settings": [],
+"meta": [
+[
+"settings_rev",
+"0"
+]
+],
+"origins": []
+}
+]
+},
+{
+"fn": "scene",
+"args": [
+[
+[
+"/api/terminal/settings",
+{
+"$raw": "{\"values\": {\"zz\": \"1\", \"aa\": \"2\", \"mm\": \"3\"}, \"origin\": \"http://s\"}"
+}
+],
+[
+"/api/terminal/settings",
+{
+"$raw": "{\"values\": {\"zz\": \"1\", \"aa\": \"2\", \"mm\": \"3\"}}"
+}
+],
+[
+"/api/terminal/settings",
+{
+"$raw": "{\"values\": {\"aa\": null, \"zz\": \"1\", \"new\": \"n\"}}"
+}
+],
+[
+"/api/terminal/settings",
+{
+"$raw": "{\"values\": {\"k5\": 5, \"k6\": true, \"k7\": [1], \"k8\": {}, \"\": \"x\", \"k9\": 1.5}}"
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": {
+"big": {
+"$rep": [
+"x",
+524289
+]
+},
+"ok512": {
+"$rep": [
+"x",
+524288
+]
+}
+}
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": {
+"jbig": {
+"$rep": [
+"あ",
+174763
+]
+},
+"jok": {
+"$rep": [
+"あ",
+174762
+]
+}
+}
+}
+],
+[
+"/api/terminal/settings",
+{
+"$raw": "{\"values\": {\"d1\": \"1\", \"d2\": \"2\", \"d1\": \"3\"}, \"origin\": \"http://dup\"}"
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": {}
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": {
+"x": "1"
+},
+"origin": "  http://o  "
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": {
+"e": ""
+},
+"origin": {
+"$rep": [
+"o",
+250
+]
+}
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": {
+"e": null
+}
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": {
+"e": null
+}
+}
+],
+[
+"/api/terminal/settings",
+{
+"values": {
+"nul": null
+}
+}
+],
+[
+"/api/terminal/settings",
+{
+"$raw": "{\"values\": {\"日本\": \"あ\", \" sp \": \" v \"}}"
+},
+{
+"Origin": "http://hdr"
+}
+],
+[
+"/api/terminal/settings",
+{
+"$raw": "{\"values\": {\"b2\": \"x\", \"a2\": \"y\", \"c2\": \"z\", \"10\": \"n\", \"9\": \"m\"}}"
+}
+]
+]
+],
+"want": [
+[
+200,
+{
+"ok": true,
+"rev": 3
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 3
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 5
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 5
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 6
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 7
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 9
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 9
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 10
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 11
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 12
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 12
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 13
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 15
+}
+],
+[
+200,
+{
+"ok": true,
+"rev": 20
+}
+],
+{
+"records": [
+[
+"m*",
+0,
+null
+]
+],
+"settings": [
+[
+" sp ",
+" v ",
+15
+],
+[
+"10",
+"n",
+19
+],
+[
+"9",
+"m",
+20
+],
+[
+"a2",
+"y",
+17
+],
+[
+"aa",
+null,
+4
+],
+[
+"b2",
+"x",
+16
+],
+[
+"c2",
+"z",
+18
+],
+[
+"d1",
+"3",
+8
+],
+[
+"d2",
+"2",
+9
+],
+[
+"e",
+null,
+12
+],
+[
+"jok",
+"<174762字>",
+7
+],
+[
+"mm",
+"3",
+3
+],
+[
+"new",
+"n",
+5
+],
+[
+"nul",
+null,
+13
+],
+[
+"ok512",
+"<524288字>",
+6
+],
+[
+"x",
+"1",
+10
+],
+[
+"zz",
+"1",
+1
+],
+[
+"日本",
+"あ",
+14
+]
+],
+"meta": [
+[
+"settings_rev",
+"20"
+]
+],
+"origins": [
+[
+"http://dup",
+"NOW",
+"NOW",
+0,
+2
+],
+[
+"http://hdr",
+"NOW",
+"NOW",
+0,
+2
+],
+[
+"http://o",
+"NOW",
+"NOW",
+0,
+1
+],
+[
+"http://s",
+"NOW",
+"NOW",
+0,
+3
+],
+[
+"oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo",
+"NOW",
+"NOW",
+0,
+1
+]
+]
+}
+]
+}
+]

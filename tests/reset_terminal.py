@@ -15,9 +15,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend import terminal_store  # noqa: E402
+from backend import paths  # noqa: E402
 
-p = terminal_store.store_path()
+# 控えの置き場は Rust（`desktop/core/src/terminal.rs` の `store_path()`・§9.665）と同じ: `local_root()/terminal/terminal.sqlite3`
+p = paths.local_root() / 'terminal' / 'terminal.sqlite3'
 for q in (p, p.with_name(p.name + '-journal'), p.with_name(p.name + '-wal'), p.with_name(p.name + '-shm')):
     try:
         q.unlink()
