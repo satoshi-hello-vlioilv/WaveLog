@@ -48,10 +48,14 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/api/logs/files", mode: Mode::Serve, handler: crate::logs::files_get },
     Route { method: "GET", path: "/api/logs/problems", mode: Mode::Serve, handler: crate::logs::problems_get },
     Route { method: "GET", path: "/api/logs/download", mode: Mode::Serve, handler: crate::logs::download_get },
-    // 端末の控えを読む3つ（書くのは Python の terminal_store.py・§9.646）
+    // 端末の控え（読む3つ＝§9.646・書く4つ＝§9.665。書き手は terminal.rs の1か所）
     Route { method: "GET", path: "/api/terminal/records", mode: Mode::Serve, handler: crate::terminal::records_index },
     Route { method: "GET", path: "/api/terminal/settings", mode: Mode::Serve, handler: crate::terminal::settings_get },
     Route { method: "GET", path: "/api/terminal/status", mode: Mode::Serve, handler: crate::terminal::status_get },
+    Route { method: "POST", path: "/api/terminal/records/get", mode: Mode::Serve, handler: crate::terminal::records_get },
+    Route { method: "POST", path: "/api/terminal/records/put", mode: Mode::Serve, handler: crate::terminal::records_put },
+    Route { method: "POST", path: "/api/terminal/records/delete", mode: Mode::Serve, handler: crate::terminal::records_delete },
+    Route { method: "POST", path: "/api/terminal/settings", mode: Mode::Serve, handler: crate::terminal::settings_put },
     // データソースの一覧（`DBS` は起動時に1回だけ作る・§9.653）
     Route { method: "GET", path: "/api/catalog", mode: Mode::Serve, handler: crate::datasource::catalog_get },
     // 一覧の「表の名前」と「列の名前」（読むのは写し・§9.654）

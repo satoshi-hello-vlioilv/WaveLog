@@ -4371,6 +4371,7 @@ dependencies = [
  "minijinja",
  "regex",
  "rusqlite",
+ "serde",
  "serde_json",
  "sha1",
  "tiny_http",

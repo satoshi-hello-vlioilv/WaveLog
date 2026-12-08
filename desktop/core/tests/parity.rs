@@ -82,6 +82,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("xlsxexport", _) => xlsxexport_call(&a[0]),
         ("mirror_targets", "targets") => targets_call(&a[0]),
         ("mirror_state", "scene") => scene(&arg(0)),
+        ("terminal_write", "scene") => terminal_scene(&arg(0)),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
         ("master", "path_config") => master_path_config(&arg(0)),
         ("master", "share_wanted") => {
@@ -655,6 +656,107 @@ fn scenario(key: &Value, steps: &Value) -> Value {
     let root = d.to_string_lossy().into_owned();
     std::fs::remove_dir_all(&d).ok();
     unroot(&Value::Array(out), &root)
+}
+
+// ---- P3（§9.665）: 端末の控えの書き込み（4つの POST）-------------------------------------------------------------------
+/// 試験表の問いの本文の略記を実物へ: `{"$rep": [字, 回数]}` は字の繰り返し、並びの中の `{"$many": [前, 数, 更新時刻]}` は
+/// 記録（時刻が null なら ID だけ）を数だけ並べる（`tests` の表は小さく保つ）。
+fn expand(v: &Value) -> Value {
+    match v {
+        Value::Object(o) if o.len() == 1 && o.contains_key("$rep") => {
+            let a = o["$rep"].as_array().unwrap();
+            json!(a[0].as_str().unwrap().repeat(a[1].as_u64().unwrap() as usize))
+        }
+        Value::Object(o) => Value::Object(o.iter().map(|(k, x)| (k.clone(), expand(x))).collect()),
+        Value::Array(a) => {
+            let mut out = Vec::new();
+            for x in a {
+                match x.as_object().filter(|o| o.len() == 1).and_then(|o| o.get("$many")) {
+                    Some(m) => {
+                        let (pre, n) = (m[0].as_str().unwrap(), m[1].as_u64().unwrap());
+                        for i in 0..n {
+                            let id = format!("{pre}{i:04}");
+                            out.push(if m[2].is_null() { json!(id) } else { json!({"id": id, "updatedAt": m[2]}) });
+                        }
+                    }
+                    None => out.push(expand(x)),
+                }
+            }
+            Value::Array(out)
+        }
+        other => other.clone(),
+    }
+}
+
+/// 場面（Python の生成の場面と同じ）: `[道, 本文, 見出し]` の列を流し、毎回の `[状態, 本文]` と最後の表の中身を並べる。時刻は `NOW` で固定。
+fn terminal_scene(steps: &Value) -> Value {
+    use wavelog_core::terminal;
+    let d = temp_dir("terminal");
+    let mut out = Vec::new();
+    for st in steps.as_array().unwrap() {
+        let body = match st[1].as_object().filter(|o| o.len() == 1).and_then(|o| o.get("$raw")) {
+            Some(raw) => raw.as_str().unwrap().as_bytes().to_vec(),
+            None => serde_json::to_vec(&expand(&st[1])).unwrap(),
+        };
+        let origin = st.get(2).and_then(|h| h["Origin"].as_str());
+        let r = terminal::post_in(&d, st[0].as_str().unwrap(), &body, origin, "NOW");
+        let mut v: Value = serde_json::from_slice(&r.body).unwrap_or_else(|_| json!({"html": true}));
+        if let Some(items) = v["items"].as_array().filter(|a| a.len() > 20) {
+            let ids: Vec<&str> = items.iter().map(|x| x["id"].as_str().unwrap()).collect();
+            v = json!({"ok": v["ok"], "count": ids.len(), "ascending": ids.windows(2).all(|w| w[0] <= w[1])});
+        }
+        out.push(json!([r.status, v]));
+    }
+    let c = rusqlite::Connection::open(terminal::store_path(&d)).unwrap();
+    let rows = |sql: &str, n: usize| -> Vec<Vec<Value>> {
+        let mut st = c.prepare(sql).unwrap();
+        st.query_map([], |r| {
+            Ok((0..n)
+                .map(|i| match r.get_ref(i).unwrap() {
+                    rusqlite::types::ValueRef::Null => Value::Null,
+                    rusqlite::types::ValueRef::Integer(x) => json!(x),
+                    rusqlite::types::ValueRef::Text(t) => json!(String::from_utf8_lossy(t)),
+                    _ => json!("?"),
+                })
+                .collect::<Vec<_>>())
+        })
+        .unwrap()
+        .map(|x| x.unwrap())
+        .collect()
+    };
+    let cut = |v: Value| match v.as_str() {
+        Some(s) if s.chars().count() > 100 => json!(format!("<{}字>", s.chars().count())),
+        _ => v,
+    };
+    let (mut records, mut many): (Vec<Vec<Value>>, Vec<Vec<Value>>) = (Vec::new(), Vec::new());
+    for mut r in rows("SELECT [記録ID],[更新時刻ISO],[削除時刻ISO],[記録JSON],[控えた日時] FROM [端末の測定記録] ORDER BY [記録ID]", 5)
+    {
+        if let Some(j) = r[3].as_str() {
+            r[3] = serde_json::from_str(j).unwrap();
+        }
+        if r[0].as_str().unwrap().starts_with("m0") {
+            many.push(r)
+        } else {
+            records.push(r)
+        }
+    }
+    records.push(vec![json!("m*"), json!(many.len()), many.first().map_or(Value::Null, |m| m[1].clone())]);
+    let settings: Vec<Vec<Value>> = rows("SELECT [名前],[値],[通し番号] FROM [端末の設定] ORDER BY [名前]", 3)
+        .into_iter()
+        .map(|mut r| {
+            r[1] = cut(r[1].clone());
+            r
+        })
+        .collect();
+    out.push(json!({
+        "records": records,
+        "settings": settings,
+        "meta": rows("SELECT [名前],[値] FROM [端末の控えメタ] ORDER BY [名前]", 2),
+        "origins": rows("SELECT [画面],[初めて],[最後],[送った記録],[送った設定] FROM [控えを使った画面] ORDER BY [画面]", 5),
+    }));
+    drop(c);
+    std::fs::remove_dir_all(&d).ok();
+    Value::Array(out)
 }
 
 // ---- P3 (c2b)（§9.663）: 写す係の結果の扱い -----------------------------------------------------------------------------
