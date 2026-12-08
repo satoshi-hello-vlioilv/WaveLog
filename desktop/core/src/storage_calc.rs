@@ -144,14 +144,23 @@ mod tests {
         None
     }
 
+    /// 「/」で書いた絶対パスをこの OS の綴りへ（Windows は `C:` を付けて `\` に・Python の `pathlib` も OS で答えが違う）。
+    fn os(p: &str) -> String {
+        if cfg!(windows) && p.starts_with('/') {
+            format!("C:{}", p.replace('/', "\\"))
+        } else {
+            p.to_string()
+        }
+    }
+
     #[test]
     fn kinds_and_absolute() {
         assert_eq!(kind_of(""), "");
         assert_eq!(kind_of("\\\\srv\\share"), "network");
         assert_eq!(kind_of("D:\\Box\\x"), "cloud");
-        assert_eq!(kind_of("/data/db"), "local");
-        for ok in ["/x", "C:\\x", "c:/x", "\\\\srv\\s", "//srv/s"] {
-            assert!(is_absolute(ok), "{ok}");
+        assert_eq!(kind_of(&os("/data/db")), "local");
+        for ok in [os("/x"), "C:\\x".into(), "c:/x".into(), "\\\\srv\\s".into(), "//srv/s".into()] {
+            assert!(is_absolute(&ok), "{ok}");
         }
         for ng in ["", "  ", "x", "C:", "C:x", "./x", "1:\\x"] {
             assert!(!is_absolute(ng), "{ng}");
@@ -161,7 +170,7 @@ mod tests {
     #[test]
     fn validation() {
         let u = |k: &str, v: Value| vec![(k.to_string(), v)];
-        assert_eq!(validate_local_config(&u("db_dir", json!(" /data/db/ ")), &env).unwrap()["db_dir"], "/data/db");
+        assert_eq!(validate_local_config(&u("db_dir", json!(format!(" {}\\ ", os("/data/db")))), &env).unwrap()["db_dir"], os("/data/db"));
         assert_eq!(validate_local_config(&u("master_share_mode", json!("on")), &env).unwrap()["master_share_mode"], "on");
         assert_eq!(validate_local_config(&u("db_dir", json!("")), &env).unwrap()["db_dir"], "");
         assert!(validate_local_config(&u("master_share_mode", json!("x")), &env).unwrap_err().contains("「auto」「on」「off」"));
@@ -181,9 +190,10 @@ mod tests {
                 json!({"key": "x", "path": ""}),
             ]
         };
-        assert_eq!(same_root(&r("/s/m.db", "/s/p.db", "/s")), "/s");
-        assert_eq!(same_root(&r("/s/m.db", "/t/p.db", "/s")), "");
-        assert_eq!(same_root(&r("/s/m.db", "", "/s")), "");
+        let (m, p, t, s) = (os("/s/m.db"), os("/s/p.db"), os("/t/p.db"), os("/s"));
+        assert_eq!(same_root(&r(&m, &p, &s)), s);
+        assert_eq!(same_root(&r(&m, &t, &s)), "");
+        assert_eq!(same_root(&r(&m, "", &s)), "");
         assert_eq!(same_root(&[]), "");
     }
 }
