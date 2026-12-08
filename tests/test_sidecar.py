@@ -205,6 +205,8 @@ def check_answers(side):
         if path.startswith(('/static/', '/css/')):
             ok = ok and header(h, 'Cache-Control') == want[3]
         same += ok
+        if not ok:
+            print('   [診断] 窓口の答え', b[:300], '/ 直接', want[2][:300])
         rec(f'E3 {name}: 直接呼んだときと同じ答え', ok,
             f'{h["status"]} {len(b)}B {digest(b)} / 直接 {want[0]} {len(want[2])}B {digest(want[2])}')
     rec(f'E3 一致した割合 {same}/{len(CASES)}', same == len(CASES))
