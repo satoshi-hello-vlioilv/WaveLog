@@ -16,6 +16,7 @@ pub mod bundle;
 pub mod changelog;
 pub mod datasource;
 pub mod display_rules;
+pub mod edit_levels;
 pub mod env;
 pub mod index;
 pub mod logs;
