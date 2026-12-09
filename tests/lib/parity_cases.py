@@ -1064,6 +1064,130 @@ def _ml_cases():
     return out
 
 
+_MS_NOW = '2026-12-08T13:00:45'
+_MS_STATES = [None, 'norow', {'v': None}, {'v': ''}, {'v': '0'}, {'v': '5'}, {'v': ' 7 '}, {'v': '-3'}, {'v': '+4'}, {'v': '1_0'}, {'v': '1__0'},
+              {'v': '_1'}, {'v': '1_'}, {'v': '1.5'}, {'v': 'x'}, {'v': '12abc'}, {'v': '99999999999'}]
+
+
+def _ms_patch(**kw):
+    saved = {k: getattr(master_share, k) for k in kw}
+    for k, v in kw.items():
+        setattr(master_share, k, v)
+    return saved
+
+
+def _ms_restore(saved):
+    for k, v in saved.items():
+        setattr(master_share, k, v)
+
+
+def _ms_fixed(now):
+    import datetime as _dt
+
+    class _Fixed(_dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat(now)
+
+    return _Fixed
+
+
+def _ms_db(path, state):
+    import sqlite3
+    c = sqlite3.connect(str(path))
+    if state is not None:
+        c.execute('CREATE TABLE [共有メタ] ([キー] TEXT PRIMARY KEY, [値] TEXT)')
+        if state != 'norow':
+            c.execute('INSERT INTO [共有メタ] VALUES (?,?)', ['master_revision', state['v']])
+    c.commit()
+    c.close()
+
+
+def _ms_run(op, a):
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        root = pathlib.Path(d)
+        if op == 'revision':
+            _ms_db(root / 'm.sqlite3', a[0])
+            try:
+                return master_share._read_revision(root / 'm.sqlite3', strict=a[1])
+            except master_share.MasterShareUnavailable:
+                return 'unavailable'
+        if op == 'pull':
+            force, srev, mrev, found = a
+            src, mirror = root / 's' / 'm.sqlite3', root / 'w' / 'm.local.sqlite3'
+            saved = _ms_patch(is_shared=lambda: True, source_path=lambda: src, local_path=lambda: mirror,
+                              _read_revision=lambda p, strict=False: srev if p == src else mrev,
+                              path_exists_safe=lambda p: found, _copy_db=lambda s, t: None, _verify=lambda p: True)
+            try:
+                return 'copy' if master_share._pull(force=force) else 'skip'
+            except master_share.MasterShareUnavailable:
+                return 'unavailable'
+            finally:
+                _ms_restore(saved)
+        if op == 'settle':
+            pend, found, srev = a
+            calls = []
+
+            def _rev(p, strict=False):
+                if strict and srev == 'err':
+                    raise master_share.MasterShareUnavailable('x')
+                return srev if strict else 0
+            saved = _ms_patch(pending=lambda: pend or None, source_path=lambda: root / 's.sqlite3', local_path=lambda: root / 'm.sqlite3',
+                              path_exists_safe=lambda p: found, _read_revision=_rev, _push=lambda: calls.append('push'),
+                              _clear_pending=lambda: calls.append('clear'), _keep_aside=lambda: 'ASIDE')
+            try:
+                settled, note = master_share._settle_pending()
+            except master_share.MasterShareUnavailable:
+                return ['unavailable']
+            finally:
+                _ms_restore(saved)
+            return [('push' if calls[:1] == ['push'] else ('aside' if calls == ['clear'] else 'nothing')), settled, note]
+        if op == 'mark':
+            old, base, err = a
+            m = root / 'm.sqlite3'
+            if old is not None:
+                (root / 'm.sqlite3.unpushed.json').write_text(json.dumps(old), encoding='utf-8')
+            saved = _ms_patch(local_path=lambda: m, datetime=_ms_fixed(_MS_NOW))
+            try:
+                master_share._mark_pending(base, err)
+            finally:
+                _ms_restore(saved)
+            return json.loads((root / 'm.sqlite3.unpushed.json').read_text(encoding='utf-8'))
+        if op == 'aside':
+            names = []
+            saved = _ms_patch(local_path=lambda: root / 'm.sqlite3', datetime=_ms_fixed(a[0]), _copy_db=lambda s, t: names.append(t.name))
+            try:
+                master_share._keep_aside()
+            finally:
+                _ms_restore(saved)
+            return names[0]
+        prev, uid, now = a
+        _ms_db(root / 'm.sqlite3', {'v': str(prev)})
+        saved = _ms_patch(datetime=_ms_fixed(now))
+        try:
+            nxt = master_share._bump_revision(root / 'm.sqlite3', uid)
+        finally:
+            _ms_restore(saved)
+        import sqlite3
+        c = sqlite3.connect(str(root / 'm.sqlite3'))
+        rows = dict(c.execute('SELECT [キー],[値] FROM [共有メタ]').fetchall())
+        c.close()
+        return [nxt, rows['master_updated_by'], rows['master_updated_at']]
+
+
+def _ms_cases():
+    out = [('revision', [st, strict], lambda s, t: _ms_run('revision', [s, t])) for st in _MS_STATES for strict in (False, True)]
+    out += [('pull', [f, s, m, fd], lambda f, s, m, fd: _ms_run('pull', [f, s, m, fd])) for f in (False, True) for s in (0, 3) for m in (0, 3, 4) for fd in (True, False, None)]
+    pend = [None, {}, {'base': 5, 'at': 'x'}, {'base': 0}, {'at': 'x'}, {'base': '5'}]
+    out += [('settle', [p, fd, r], lambda p, fd, r: _ms_run('settle', [p, fd, r])) for p in pend for fd in (True, False, None) for r in (5, 6, 0, 'err')]
+    errs = ['', 'エラー', 'x' * 299, 'x' * 300, 'x' * 301, '日' * 400]
+    out += [('mark', [o, b, e], lambda o, b, e: _ms_run('mark', [o, b, e])) for o in (None, {}, {'base': 2, 'at': 'a', 'error': 'b'}, {'at': 'a'}) for b in (0, 7) for e in errs]
+    out += [('aside', [n], lambda n: _ms_run('aside', [n])) for n in (_MS_NOW, '2026-01-02T03:04:05.123456', '2026-12-31T23:59:59')]
+    out += [('bump', [p, u, n], lambda p, u, n: _ms_run('bump', [p, u, n])) for p in (0, 5, 99) for u in ('', None, 'admin', '日' * 49, '日' * 50, '日' * 51, 'a' * 80) for n in (_MS_NOW, '2026-01-02T03:04:05.5')]
+    return out
+
+
 def _sc_validate(pairs):
     import os
     import unittest.mock as mock
@@ -1180,7 +1304,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'storage_calc': _sc_cases(), 'master_lock': _ml_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'storage_calc': _sc_cases(), 'master_lock': _ml_cases(), 'master_sync': _ms_cases()}
 
 
 

@@ -86,6 +86,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("roles", _) => roles_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
+        ("master_sync", _) => master_sync_call(fun, a),
         ("mirror_state", "scene") => scene(&arg(0)),
         ("terminal_write", "scene") => terminal_scene(&arg(0)),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
@@ -743,6 +744,53 @@ fn master_lock_call(fun: &str, a: &[Value]) -> Value {
         },
         "writes_master" => json!(ml::writes_master(arg(1).as_bool().unwrap_or(false), &text(2), &text(3), &text(4))),
         _ => json!(format!("Rust に master_lock.{fun} がありません")),
+    }
+}
+
+// ---- P3（§9.671）: 共有マスタの取り込み・押し出しの純粋な判定 -------------------------------------------------------
+fn master_sync_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::master_sync as ms;
+    use wavelog_core::presence_files::parse_naive;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let found = |v: Value| v.as_bool();
+    let now = |v: Value| parse_naive(v.as_str().unwrap_or("")).unwrap();
+    match fun {
+        "revision" => {
+            // 表が無い・行が無い・値が空は0。字が読めないとき、厳密な読みは届かない扱い・緩い読みは0
+            let text = match arg(0) {
+                Value::Object(m) => m.get("v").and_then(Value::as_str).map(str::to_string),
+                _ => return json!(0),
+            };
+            match ms::parse_revision(text.as_deref()) {
+                Some(n) => json!(n),
+                None if arg(1).as_bool().unwrap_or(false) => json!("unavailable"),
+                None => json!(0),
+            }
+        }
+        "pull" => match ms::pull_plan(arg(0).as_bool().unwrap_or(false), arg(1).as_i64().unwrap(), arg(2).as_i64().unwrap(), found(arg(3)))
+        {
+            ms::Pull::Copy => json!("copy"),
+            ms::Pull::Skip => json!("skip"),
+            ms::Pull::Unavailable => json!("unavailable"),
+        },
+        "settle" => {
+            let pend = arg(0).as_object().cloned();
+            match ms::settle_plan(pend.as_ref(), found(arg(1)), arg(2).as_i64()) {
+                Err(_) => json!(["unavailable"]),
+                Ok(ms::Settle::Nothing) => json!(["nothing", false, ""]),
+                Ok(ms::Settle::Push) => json!(["push", true, ms::RESENT_NOTE]),
+                Ok(ms::Settle::Aside) => json!(["aside", false, ms::aside_note("ASIDE")]),
+            }
+        }
+        "mark" => {
+            ms::pending_mark(arg(0).as_object(), arg(1).as_i64().unwrap(), now(json!("2026-12-08T13:00:45")), arg(2).as_str().unwrap_or(""))
+        }
+        "aside" => json!(ms::aside_name(now(arg(0)))),
+        "bump" => {
+            let (n, by, at) = ms::bump(arg(0).as_i64().unwrap(), arg(1).as_str().unwrap_or(""), now(arg(2)));
+            json!([n, by, at])
+        }
+        _ => json!(format!("Rust に master_sync.{fun} がありません")),
     }
 }
 
