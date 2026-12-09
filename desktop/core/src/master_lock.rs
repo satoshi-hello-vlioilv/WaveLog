@@ -11,6 +11,7 @@ use chrono::{Duration, NaiveDateTime};
 use serde_json::{json, Map, Value};
 
 pub const LOCK_TTL_SEC_DEFAULT: i64 = 20;
+pub const LOCK_FILE: &str = "master.lock.json";
 /// この段（Blueprint）の非 GET はマスタを書きうる（`WRITING_BLUEPRINTS`）。
 pub const WRITING_BLUEPRINTS: [&str; 5] = ["masters", "path_config", "master_tables", "schedule", "measurement"];
 /// 上の段に居るがマスタは書かない非 GET（`NON_MASTER_ENDPOINTS`）。
