@@ -756,6 +756,17 @@ fn access_guard_call(fun: &str, a: &[Value]) -> Value {
             json!(m)
         }
         "usable_pc_name" => json!(ac::usable_pc_name(&arg(0))),
+        "pick_pc_name" => {
+            let c: Vec<(String, Value)> = arg(0)
+                .as_array()
+                .map(|a| a.iter().map(|p| (p[0].as_str().unwrap_or("").to_string(), p[1].clone())).collect())
+                .unwrap_or_default();
+            ac::pick_pc_name(&c)
+        }
+        "pc_name_stale" => {
+            json!(ac::pc_name_stale(arg(0).as_str().unwrap_or(""), arg(1).as_str().unwrap_or(""), arg(2).as_str().unwrap_or("")))
+        }
+        "first_login_id" => json!(ac::first_login_id(arg(0).as_array().map(|v| v.as_slice()).unwrap_or(&[]))),
         _ => json!(format!("Rust に access_guard.{fun} がありません")),
     }
 }

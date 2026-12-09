@@ -85,6 +85,7 @@ WaveLog の画面まわりは実装の順に積み上がった。**なぜそう�
 - 仕様｜[§9.663](9.663.md) Python→Rust の移行 P3 の (c)・c2b——写す係の「結果の扱い」（状態・ログの出し方・次の周回の待ち）を Rust へ写す（利用者の指示）
 - 仕様｜[§9.664](9.664.md) Python→Rust の移行 P3 の (c)・c3——写す係の書き手と周回を Rust へ移し、`backend/db_mirror.py` を消す（利用者の指示）
 - 仕様｜[§9.665](9.665.md) Python→Rust の移行 P3 の (d)——端末の控え（`terminal_store`）の書き込みを Rust へ移し、`backend/terminal_store.py` を消す（利用者の指示）
+- 仕様｜[§9.679](9.679.md) Python→Rust 移行 P3(r)——端末の名乗りの決め方（PC名・ログインIDの選び方）を Rust にも作る（利用者の指示）
 - 仕様｜[§9.678](9.678.md) Python→Rust 移行 P3(q)——端末のモードと書込ガードの純粋な判定を Rust にも作る（access_calc.rs・利用者の指示）
 - 仕様｜[§9.677](9.677.md) Python→Rust 移行 P3(p)——窓が終わるとき Rust が在席を閉じる（利用者の指示）
 - 仕様｜[§9.676](9.676.md) Python→Rust 移行 P3(o)——在席の書く側を口（`/__core/presence/*`）へ切り替え、`presence.py` を口の呼び手にする（利用者の指示）
@@ -1272,6 +1273,7 @@ CLAUDE.md や設計書の本文が参照しているのに、節が書かれて
 - [§9.663](9.663.md) Python→Rust の移行 P3 の (c)・c2b——写す係の「結果の扱い」（状態・ログの出し方・次の周回の待ち）を Rust へ写す（利用者の指示）
 - [§9.664](9.664.md) Python→Rust の移行 P3 の (c)・c3——写す係の書き手と周回を Rust へ移し、`backend/db_mirror.py` を消す（利用者の指示）
 - [§9.665](9.665.md) Python→Rust の移行 P3 の (d)——端末の控え（`terminal_store`）の書き込みを Rust へ移し、`backend/terminal_store.py` を消す（利用者の指示）
+- [§9.679](9.679.md) Python→Rust 移行 P3(r)——端末の名乗りの決め方（PC名・ログインIDの選び方）を Rust にも作る（利用者の指示）
 - [§9.678](9.678.md) Python→Rust 移行 P3(q)——端末のモードと書込ガードの純粋な判定を Rust にも作る（access_calc.rs・利用者の指示）
 - [§9.677](9.677.md) Python→Rust 移行 P3(p)——窓が終わるとき Rust が在席を閉じる（利用者の指示）
 - [§9.676](9.676.md) Python→Rust 移行 P3(o)——在席の書く側を口（`/__core/presence/*`）へ切り替え、`presence.py` を口の呼び手にする（利用者の指示）

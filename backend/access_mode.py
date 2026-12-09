@@ -362,15 +362,15 @@ def current_login_id():
  """
  who=_relayed_identity()
  if who and who[0]:return who[0]
- for get in (lambda:os.getlogin(),
-             lambda:getpass.getuser(),
-             lambda:os.environ.get('USERNAME'),
-             lambda:os.environ.get('USER'),
-             lambda:os.environ.get('LOGNAME')):
-  try:v=str(get() or '').strip()
-  except Exception as _e:quiet('ログインIDを引けない（空として続ける）',_e);v=''
-  if v:return v
- return ''
+ def values():
+  for get in (lambda:os.getlogin(),
+              lambda:getpass.getuser(),
+              lambda:os.environ.get('USERNAME'),
+              lambda:os.environ.get('USER'),
+              lambda:os.environ.get('LOGNAME')):
+   try:yield get()
+   except Exception as _e:quiet('ログインIDを引けない（空として続ける）',_e)
+ return first_login_id(values())
 
 # ---------- この端末の呼び名（§9.208 ⑧、利用者の指示） ----------
 # 「PC名が取得できていないようなので工夫してください。起動時に取得して
@@ -431,7 +431,7 @@ def _pc_name_candidates():
    quiet('/etc/hostnameを読めない（次の出どころを試す）',_e)
    return ''
  # 並びは「今までの答え → Windowsの正式な機械名 → 保険」の順。
- return [('設定（共通設定のPC名）',_pc_name_override()),
+ return [(_PC_NAME_OVERRIDE_LABEL,_pc_name_override()),
          ('socket.gethostname()',host()),
          ('COMPUTERNAME',env('COMPUTERNAME')),
          ('platform.node()',node()),
@@ -439,26 +439,42 @@ def _pc_name_candidates():
          ('socket.getfqdn()',fqdn()),
          ('/etc/hostname',etc())]
 
+def pick_pc_name(candidates):
+ """出どころの並び[(札,値)…]から、使えた最初の名前を採る**純粋な判定**（Rust の`pick_pc_name`と同じ答え・§9.679）。"""
+ tried=[]
+ name,source='',''
+ for label,raw in candidates:
+  ok=_usable_pc_name(raw)
+  tried.append({'source':label,'value':str(raw or '')[:80],'usable':bool(ok)})
+  if ok and not name:name,source=ok,label
+ return {'name':name,'source':source,'tried':tried}
+
+_PC_NAME_OVERRIDE_LABEL='設定（共通設定のPC名）'
+
+def pc_name_stale(info,override):
+ """設定の名乗りと覚えている答えが食い違っているか（食い違えば決め直す・Rust の`pc_name_stale`）。"""
+ if override and info['name']!=override:return True
+ return bool(not override and info['source']==_PC_NAME_OVERRIDE_LABEL)
+
+def first_login_id(values):
+ """出どころの並びから、使えた最初のログインID（前後の空白を除く・無ければ空・Rust の`first_login_id`）。"""
+ for v in values:
+  t=str(v or '').strip()
+  if t:return t
+ return ''
+
 def resolve_pc_name(force=False):
  """この端末の呼び名を決めて覚える。戻り値は {'name','source','tried'}。"""
  with _pc_name_lock:
   if not force and _pc_name_cache['name']:return dict(_pc_name_cache)
-  tried=[]
-  name,source='',''
-  for label,raw in _pc_name_candidates():
-   ok=_usable_pc_name(raw)
-   tried.append({'source':label,'value':str(raw or '')[:80],'usable':bool(ok)})
-   if ok and not name:name,source=ok,label
-  _pc_name_cache.update({'name':name,'source':source,'tried':tried})
+  _pc_name_cache.update(pick_pc_name(_pc_name_candidates()))
   return dict(_pc_name_cache)
 
 def pc_name_info():
  """画面へ出すための素性（名前・出どころ・試した順）。"""
  info=resolve_pc_name()
  # 設定で名乗り直したときはその場で効かせる（再起動を待たせない）。
- override=_pc_name_override()
- if override and info['name']!=override:info=resolve_pc_name(force=True)
- elif not override and info['source']=='設定（共通設定のPC名）':info=resolve_pc_name(force=True)
+ if pc_name_stale(info,_pc_name_override()):info=resolve_pc_name(force=True)
  return info
 
 def current_pc_name():
