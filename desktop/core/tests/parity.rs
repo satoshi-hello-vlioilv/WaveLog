@@ -85,6 +85,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("presence_files", _) => presence_files_call(a),
         ("roles", _) => roles_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
+        ("master_lock", _) => master_lock_call(fun, a),
         ("mirror_state", "scene") => scene(&arg(0)),
         ("terminal_write", "scene") => terminal_scene(&arg(0)),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
@@ -721,6 +722,27 @@ fn roles_call(fun: &str, a: &[Value]) -> Value {
         "permission_row" => r::permission_row(&rows(&arg(0)), &arg(1), &arg(2)).map(|x| x[0].clone()).unwrap_or(Value::Null),
         "registered_role" => json!(r::registered_role(&rows(&arg(0)), arg(1).as_bool().unwrap_or(false), &arg(2), &arg(3))),
         _ => json!(format!("Rust に roles.{fun} がありません")),
+    }
+}
+
+// ---- P3（§9.670）: 共有マスタの錠の純粋な判定 ---------------------------------------------------------------------------
+fn master_lock_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::master_lock as ml;
+    use wavelog_core::presence_files::parse_naive;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let now = parse_naive(arg(0).as_str().unwrap_or("")).unwrap();
+    let lock = ml::read_lock(arg(1).as_str());
+    let text = |i: usize| arg(i).as_str().unwrap_or("").to_string();
+    match fun {
+        "expired" => json!(ml::expired(lock.as_ref(), now)),
+        "lock_status" => ml::lock_status(lock.as_ref(), now),
+        "is_mine" => json!(ml::is_mine(lock.as_ref(), &text(2), &text(3))),
+        "acquire" => match ml::can_acquire(lock.as_ref(), &text(2), &text(3), now) {
+            Ok(()) => json!(["ok", ml::new_lock("T", &text(2), &text(3), now, arg(4).as_i64().unwrap_or(ml::LOCK_TTL_SEC_DEFAULT))]),
+            Err((l, p, r)) => json!(["held", l, p, r]),
+        },
+        "writes_master" => json!(ml::writes_master(arg(1).as_bool().unwrap_or(false), &text(2), &text(3), &text(4))),
+        _ => json!(format!("Rust に master_lock.{fun} がありません")),
     }
 }
 

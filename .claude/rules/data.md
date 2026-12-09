@@ -1,4 +1,4 @@
-# データの置き場と共有（113件）
+# データの置き場と共有（114件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -81,6 +81,7 @@
 | 在席の純粋な計算（端末キー・版の並べ方・最新版・配布の集計）は Rust の`presence_calc.rs`にも在る（書き手・権限は Python）。試験表で見張る | `test_parity.py` | [§9.666](../../docs/decisions/9.666.md) |
 | 在席のファイルを読む側（一覧・記録・切断の指示）は Rust の`presence_files.rs`にも在る（書き手は Python）。試験表で見張る | `test_parity.py` | [§9.667](../../docs/decisions/9.667.md) |
 | 権限区分の純粋な判定（`role_can`・登録上の区分）は Rust の`roles.rs`にも在る（書き手は Python）。試験表で見張る | `test_parity.py` | [§9.668](../../docs/decisions/9.668.md) |
+| 共有マスタの錠の純粋な判定（期限・自分の錠か・取れるか・書く要求か）は Rust の`master_lock.rs`にも在る。表で見張る | `test_parity.py` | [§9.670](../../docs/decisions/9.670.md) |
 | 置き場の答えの純粋な判定（種類・絶対パス・検め・同じ根）は Rust の`storage_calc.rs`にも在る。試験表で見張る | `test_parity.py` | [§9.669](../../docs/decisions/9.669.md) |
 | 置き場の答えは`backend/storage_layout.py`の1箇所 | `test_storage.py`・`test_storageui.js` | [§9.267](../../docs/decisions/9.267.md) |
 | 測定データは設備ごとに1ファイル。置き場の答えは`db_access`の1箇所 | `test_recsplit.py` | [§9.258](../../docs/decisions/9.258.md) |

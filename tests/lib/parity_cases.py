@@ -974,6 +974,96 @@ def _rl_cases():
     return out
 
 
+_ML_LOCKS = [
+    None,
+    '',
+    'not json',
+    '[1]',
+    '{}',
+    '{"expires_at":"2026-12-08T13:01:00"}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":"2026-12-08T13:01:00"}',
+    '{"holder_login":" a ","holder_pc":" P ","expires_at":"2026-12-08T13:01:00"}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":"2026-12-08T13:00:45"}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":"2026-12-08T13:00:44"}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":"2026-12-08T13:00:45.000001"}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":"2026-12-08T13:00:45.9"}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":"2026-12-08 13:05:00"}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":"2026-12-08T13:01:00Z"}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":"2026-12-08T13:01:00+09:00"}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":"ゴミ"}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":""}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":null}',
+    '{"holder_login":"a","holder_pc":"P"}',
+    '{"holder_login":"","holder_pc":"","expires_at":"2026-12-08T13:01:00"}',
+    '{"holder_login":"a","holder_pc":"P","expires_at":"2026-12-09T00:00:00"}',
+    '{"holder_login":"日本","holder_pc":"機械","expires_at":"2026-12-08T13:00:46"}',
+    '{"token":"x","holder_login":"a","holder_pc":"P","expires_at":"2026-12-08T13:00:45.5"}',
+]
+_ML_WHO = [('a', 'P'), ('a', 'Q'), ('b', 'P'), ('a', ''), ('', ''), (' a ', ' P '), ('', 'P'), ('日本', '機械')]
+_ML_NOWS = ['2026-12-08T13:00:45', '2026-12-08T13:00:45.250000']
+
+
+def _ml_run(now, lock_text, op, who=('', ''), ttl=None, req=('', '', '', False)):
+    """錠の純粋な判定。錠のファイルの字・「いま」を差し込んで本物の関数を呼ぶ（錠は一時の置き場に書き、待たず、合言葉は固定）。"""
+    import datetime as _dt
+    import tempfile
+    import types
+
+    class _Fixed(_dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat(now)
+
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        lock = pathlib.Path(d) / 'master.lock.json'
+        if lock_text is not None:
+            lock.write_text(lock_text, encoding='utf-8')
+        saved = (master_share.datetime, master_share._lock_path, master_share._verify_delay_sec, master_share.uuid)
+        master_share.datetime = _Fixed
+        master_share._lock_path = lambda: lock
+        master_share._verify_delay_sec = lambda: 0
+        master_share.uuid = types.SimpleNamespace(uuid4=lambda: types.SimpleNamespace(hex='T'))
+        try:
+            if op == 'expired':
+                return master_share._expired(master_share._read_lock())
+            if op == 'lock_status':
+                return master_share.lock_status()
+            if op == 'is_mine':
+                return master_share._is_mine(master_share._read_lock(), *who)
+            try:
+                token = master_share.acquire_lock(who[0], who[1], ttl)
+            except master_share.MasterLockHeld as e:
+                return ['held', e.holder_login, e.holder_pc, e.remaining]
+            assert token == 'T'
+            return ['ok', json.loads(lock.read_text(encoding='utf-8'))]
+        finally:
+            master_share.datetime, master_share._lock_path, master_share._verify_delay_sec, master_share.uuid = saved
+
+
+def _ml_writes(shared, bp, method, ep):
+    saved = master_share.is_shared
+    master_share.is_shared = lambda: shared
+    try:
+        return master_share.writes_master(bp, method, ep)
+    finally:
+        master_share.is_shared = saved
+
+
+def _ml_cases():
+    out = []
+    for now in _ML_NOWS:
+        for lk in _ML_LOCKS:
+            out += [('expired', [now, lk, 'expired'], _ml_run), ('lock_status', [now, lk, 'lock_status'], _ml_run)]
+            out += [('is_mine', [now, lk, a, b], lambda n, l, a, b: _ml_run(n, l, 'is_mine', (a, b))) for a, b in _ML_WHO]
+            out += [('acquire', [now, lk, a, b, ttl], lambda n, l, a, b, t: _ml_run(n, l, 'acquire', (a, b), t)) for a, b in _ML_WHO for ttl in (None, 5)]
+    for sh in (True, False):
+        for bp in ('masters', 'path_config', 'master_tables', 'schedule', 'measurement', 'other', '', None):
+            for m in ('GET', 'get', 'POST', 'Put', 'DELETE', '', None):
+                for ep in ('', 'masters.dashboard_query', 'path_config.storage_layout_prepare', 'masters.other', None):
+                    out.append(('writes_master', ['2026-12-08T13:00:45', sh, bp, m, ep], lambda n, sh, bp, m, ep: _ml_writes(sh, bp, m, ep)))
+    return out
+
+
 def _sc_validate(pairs):
     import os
     import unittest.mock as mock
@@ -1090,7 +1180,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'storage_calc': _sc_cases(), 'master_lock': _ml_cases()}
 
 
 
