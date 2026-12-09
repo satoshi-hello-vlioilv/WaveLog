@@ -935,6 +935,152 @@ def _pf_cases():
     return out
 
 
+# ---- 在席の書く側（§9.675）---------------------------------------------------------------------------------------------
+_PW_T0 = 1796000000.0     # 2026-11-30 00:53:20 UTC（時刻は UTC で数える・表を作る端末の時差に左右されない）
+
+
+def _pw_iso(t, micro=False):
+    import datetime as _dt
+    d = _dt.datetime.fromtimestamp(t, _dt.timezone.utc).replace(tzinfo=None)
+    return d.isoformat() if micro else d.isoformat(timespec='seconds')
+
+
+def _pw_run(scn):
+    """在席の書く側（`touch`・`leave`・`disconnect`・`clear_revocation`・`forget_history`）。一時の置き場へ files を作り、
+    「いま」と版・窓の版を差し込んで本物の関数を呼ぶ。答え＝各操作の返り値と、置き場に残った物（JSON は読んで比べる）。"""
+    import datetime as _dt
+    import tempfile
+    import types
+
+    cur = [_PW_T0]
+
+    class _Fixed(_dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return _dt.datetime.fromtimestamp(cur[0], _dt.timezone.utc).replace(tzinfo=None)
+
+        @classmethod
+        def fromtimestamp(cls, ts, tz=None):
+            return _dt.datetime.fromtimestamp(ts, _dt.timezone.utc).replace(tzinfo=None)
+
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        root = pathlib.Path(d)
+        for name, text in scn['files'].items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text, encoding='utf-8')
+        ver = ['']
+        shell = ['']
+        keep = {k: getattr(presence, k) for k in ('presence_dir', 'datetime', 'time', 'app_version', 'shell_mark', '_state', '_session', '_hist')}
+        presence.presence_dir = lambda: (root, 'local')
+        presence.datetime = _Fixed
+        presence.time = types.SimpleNamespace(time=lambda: cur[0])
+        presence.app_version = lambda: ver[0]
+        presence.shell_mark = lambda: shell[0]
+        presence._state = {'wrote_at': 0.0, 'swept_at': 0.0, 'revoked': None, 'revoked_at': 0.0}
+        presence._session = {'key': '', 'since': '', 'last': 0.0}
+        presence._hist = {'key': '', 'data': None, 'wrote': 0.0}
+        results = []
+        try:
+            for op in scn['ops']:
+                kind = op[0]
+                if kind == 'touch':
+                    cur[0], ver[0], shell[0] = op[1], op[8], op[9]
+                    results.append(presence.touch(op[2], op[3], op[4], op[5], op[6], op[7]))
+                elif kind == 'leave':
+                    cur[0], ver[0], shell[0] = op[1], op[4], op[5]
+                    presence.leave(op[2], op[3])
+                    results.append(None)
+                elif kind == 'disconnect':
+                    cur[0] = op[1]
+                    results.append(presence.disconnect(op[2], op[3], op[4], op[5]))
+                elif kind == 'clear':
+                    presence.clear_revocation(op[1])
+                    results.append(None)
+                else:
+                    results.append(presence.forget_history(op[1]))
+        finally:
+            for k, v in keep.items():
+                setattr(presence, k, v)
+        left = {}
+        for p in sorted(root.rglob('*')):
+            if p.is_file():
+                try:
+                    left[p.relative_to(root).as_posix()] = json.loads(p.read_text(encoding='utf-8'))
+                except ValueError:
+                    left[p.relative_to(root).as_posix()] = 'unreadable'
+        return [results, left]
+
+
+def _pw_entry(t, key='x@y', **kw):
+    return json.dumps(dict({'key': key, 'login': 'y', 'pc': 'x', 'at': _pw_iso(t, True), 'version': '2.0.0'}, **kw), ensure_ascii=False)
+
+
+def _pw_touch(t, login='u', pc='a', mode='edit', role='一般ユーザー', view='list', force=False, ver='2.566.0', shell=''):
+    return ['touch', _PW_T0 + t, login, pc, mode, role, view, force, ver, shell]
+
+
+_PW_OLD_HIST = {'key': 'a@u', 'login': 'u', 'pc': 'a', 'firstAt': '2026-01-01T00:00:00', 'lastAt': '2026-11-01T00:00:00', 'sessionAt': '2026-11-01T00:00:00',
+                'sessions': 3, 'totalSec': 100, 'version': '2.500.0', 'shell': 'abc1234',
+                'versions': {f'2.5{i:02d}.0': f'2026-10-{i + 1:02d}T00:00:00' for i in range(10)}}
+
+
+def _pw_cases():
+    t = _PW_T0
+    scns = [
+        # 1. 初めての在席: 在席と記録（回数1）が書かれる
+        {'files': {}, 'ops': [_pw_touch(0)]},
+        # 2. 20秒未満は書かない・force は書く・以後は間隔どおり（記録は60秒ごと）
+        {'files': {}, 'ops': [_pw_touch(0), _pw_touch(10), _pw_touch(15, force=True), _pw_touch(40), _pw_touch(61), _pw_touch(130)]},
+        # 3. TTL より長く途切れたら新しい接続（回数2・累計は足さない）
+        {'files': {}, 'ops': [_pw_touch(0), _pw_touch(30), _pw_touch(200), _pw_touch(230)]},
+        # 4. 間隔が TTL を超えない経過は累計へ足す（TTL で頭打ちの境）
+        {'files': {}, 'ops': [_pw_touch(0), _pw_touch(75), _pw_touch(150), _pw_touch(226), _pw_touch(300)]},
+        # 5. 終わる: 終わりまでの時間を書き足す・次は新しい接続
+        {'files': {}, 'ops': [_pw_touch(0), _pw_touch(25), ['leave', t + 50, 'u', 'a', '2.566.0', ''], _pw_touch(60)]},
+        # 6. 自分でない端末の leave は在席を消すだけ（記録へ書かない）
+        {'files': {'a@u.json': _pw_entry(t, 'a@u', login='u', pc='a')}, 'ops': [['leave', t + 5, 'u', 'a', '2.566.0', '']]},
+        {'files': {}, 'ops': [_pw_touch(0), ['leave', t + 5, 'v', 'b', '2.566.0', ''], _pw_touch(30)]},
+        # 7. 前の記録を引き継ぐ（回数・累計・版の控え10件・窓の版）。窓の版が空なら前を消さない
+        {'files': {'history/a@u.json': json.dumps(_PW_OLD_HIST)}, 'ops': [_pw_touch(0, ver='2.600.0', shell='')]},
+        {'files': {'history/a@u.json': json.dumps(_PW_OLD_HIST)}, 'ops': [_pw_touch(0, ver='2.505.0', shell='def5678'), _pw_touch(90)]},
+        {'files': {'history/a@u.json': json.dumps(_PW_OLD_HIST)}, 'ops': [_pw_touch(0, ver='')]},
+        # 8. 2人が交互に（記録の入れ替えと書く間隔は端末ごとでなく共通）
+        {'files': {}, 'ops': [_pw_touch(0), _pw_touch(30, login='v', pc='b'), _pw_touch(60, login='v', pc='b'), _pw_touch(90),
+                              _pw_touch(125, login='v', pc='b'), _pw_touch(200)]},
+        # 9. 端末キーに使えない字（落として短い識別子を足す）・日本語
+        {'files': {}, 'ops': [_pw_touch(0, login='a/b', pc='PC:1'), _pw_touch(30, login='山田', pc='機械１'), _pw_touch(60, login='', pc='')]},
+        # 10. 期限切れの片付け（最初の周回で・読めない物と時刻の無い物は消さない・切断の指示は別の限り）
+        {'files': {'old@u.json': _pw_entry(t - 301, 'old@u'), 'fresh@u.json': _pw_entry(t - 299, 'fresh@u'),
+                   'edge@u.json': _pw_entry(t - 300, 'edge@u'),
+                   'bad@u.json': '{broken', 'list@u.json': '[1]', 'empty@u.json': '{}', 'noat@u.json': '{"key": "noat@u"}',
+                   'tz@u.json': json.dumps({'at': '2026-11-01T00:00:00+09:00'}), 'weird@u.json': json.dumps({'at': 12}),
+                   'rv1.revoke.json': _pw_entry(t - 1201, 'rv1'), 'rv2.revoke.json': _pw_entry(t - 1199, 'rv2'),
+                   'note.txt': 'x', 'history/old@u.json': _pw_entry(t - 99999, 'old@u')},
+         'ops': [_pw_touch(0), _pw_touch(100)]},
+        # 10b. 2回目の片付け（300秒たってから・最初の周回で残った物が期限を越える）
+        {'files': {'fresh@u.json': _pw_entry(t - 299, 'fresh@u'), 'edge@u.json': _pw_entry(t - 300, 'edge@u'),
+                   'rv2.revoke.json': _pw_entry(t - 1199, 'rv2'), 'bad@u.json': '{broken'},
+         'ops': [_pw_touch(0), _pw_touch(299), _pw_touch(300), _pw_touch(1000)]},
+        # 11. 片付けは間隔を空ける（300秒たつまで次の片付けをしない）
+        {'files': {}, 'ops': [_pw_touch(0)] + [_pw_touch(20 * i) for i in range(1, 16)]},
+        {'files': {}, 'ops': [_pw_touch(0), ['disconnect', t + 1, 'a@u', 'u', 'a', ''], _pw_touch(400)]},
+        # 12. 切断の指示を書く・解く・記録を消す（無い物を消しても投げない）。理由は200字まで（字数で数える）
+        {'files': {}, 'ops': [['disconnect', t, 'v@b', 'u', 'a', '理由'], ['disconnect', t + 1, 'v@b', 'x', 'y', 'あ' * 250],
+                              ['disconnect', t + 2, 'w@c', '', '', ''], ['clear', 'v@b'], ['clear', 'v@b'], ['clear', 'nobody']]},
+        {'files': {'history/v@b.json': json.dumps(_PW_OLD_HIST)}, 'ops': [['forget', 'v@b'], ['forget', 'v@b'], ['forget', 'zz']]},
+        # 13. 記録を消しても、この端末が覚えている記録で次の書き込みが作り直す（Python の挙動のまま）
+        {'files': {}, 'ops': [_pw_touch(0), ['forget', 'a@u'], _pw_touch(61), _pw_touch(125)]},
+        # 14. 記録が無い・壊れている → 空から作る
+        {'files': {'history/a@u.json': '{broken'}, 'ops': [_pw_touch(0)]},
+        {'files': {'history/a@u.json': '[1,2]'}, 'ops': [_pw_touch(0)]},
+        # 15. 窓の版が付く・版が同じ秒に何度も（控えは1つのまま）
+        {'files': {}, 'ops': [_pw_touch(0, shell='abc1234', ver='2.1.0'), _pw_touch(61, shell='abc1234', ver='2.2.0'),
+                              _pw_touch(122, shell='?', ver='2.2.0')]},
+    ]
+    return [('scenario', [scn], _pw_run) for scn in scns]
+
+
+
 _RL_ROLES = [None, '', 0, '開発者', ' メンテナンス者 ', '一般ユーザー', '設備作業者', 'x', '開発者 一般']
 _RL_ACTIONS = ['app:release', 'presence:view', 'presence:disconnect', 'presence:forget', 'role:grant', 'choice:inline-add', 'nothing', '']
 
@@ -1093,7 +1239,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'presence_write': _pw_cases(), 'roles': _rl_cases(), 'storage_calc': _sc_cases()}
 
 
 
