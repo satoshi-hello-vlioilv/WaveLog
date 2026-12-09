@@ -99,7 +99,7 @@ class Side:
             head, body = f
             if head.get('cid'):
                 # 窓の役: Python が Rust（写す係）を呼ぶ逆向きの呼び出しには答える（答えないと呼んだ糸が時間切れまで待つ・§9.664）
-                self._answer_core(head)
+                self._answer_core(head, body)
                 continue
             with self.cv:
                 if head.get('id'):
@@ -111,9 +111,17 @@ class Side:
             self.notices.append({'event': 'eof'})
             self.cv.notify_all()
 
-    def _answer_core(self, head):
-        """Rust の写す係の代役: 何も写していない・対象も無い、と答える（中身は Rust の試験が見る）。"""
-        body = json.dumps({'ok': True, 'targets': [], 'items': {}, 'results': [], 'n': 0}).encode('utf-8')
+    def _answer_core(self, head, req=b''):
+        """Rust の代役: 写す係は何も写していない・対象も無い、と答える。在席の口は届いた`dir`・端末から在席のファイルだけ置く
+        （中身の書き方は Rust の試験が見る・ここが見るのは「ハートビートが口を呼び、置き場を渡すこと」）。"""
+        wrote = False
+        if head.get('path') == '/__core/presence/touch':
+            q = json.loads(req.decode('utf-8') or '{}')
+            d = pathlib.Path(q['dir'])
+            d.mkdir(parents=True, exist_ok=True)
+            (d / (presence.terminal_key(q.get('login'), q.get('pc')) + '.json')).write_text('{}', encoding='utf-8')
+            wrote = True
+        body = json.dumps({'ok': True, 'wrote': wrote, 'targets': [], 'items': {}, 'results': [], 'n': 0}).encode('utf-8')
         out = {'cid': head['cid'], 'status': 200, 'headers': [['Content-Type', 'application/json']], 'len': len(body)}
         self.raw(json.dumps(out).encode('utf-8') + b'\n' + body)
 
@@ -275,7 +283,8 @@ def check_teardown(side):
     rec(f'入力を閉じたら終わる（片付けの持ち時間 {TEARDOWN_BUDGET_SEC}秒＋0.5秒以内）',
         secs is not None and secs <= TEARDOWN_BUDGET_SEC + 0.5,
         '終わらない' if secs is None else f'{secs:.2f}秒（ブラウザ版はタブを閉じてから約8秒）')
-    rec('終わった後に在席が消えている', not entry.exists(), str(entry))
+    # 窓が終わったあとは Rust の口に届かない（答えを読む糸も終わっている）。在席のファイルは TTL で一覧から消える（§9.676）。
+    # 大事なのは、来ない答えを待って片付けの持ち時間を使い切らないこと（上の「終わる」と「片付けを通った記録」が見る）
     if owner:
         m = schedule_owner.read_marker()
         rec('書込役だったなら、目印を手放している（他の端末が期限を待たずに引き継げる）',

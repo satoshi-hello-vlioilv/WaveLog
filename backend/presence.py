@@ -57,7 +57,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import atomic_io, desktop_shell, paths
+from . import core_call, desktop_shell, paths
 from .changelog_data import APP_VERSION
 from .db_access import DBS, connect
 from .repositories.master_repo import ROLE_DEFAULT, ROLE_DEVELOPER
@@ -75,15 +75,8 @@ TTL_SEC = 75
 WRITE_INTERVAL_SEC = 20
 # 切断されたあと、繋ぎ直せるようになるまで。
 REVOKE_COOLDOWN_SEC = 300
-# 期限切れの在席ファイルを片付ける間隔。
-SWEEP_INTERVAL_SEC = 300
 # 接続の記録（§9.513）。在席の隣のフォルダに端末ごと1ファイル。
 HISTORY_DIR = 'history'
-# 記録を書き直す間隔。在席（20秒）より長くてよい——接続の始まり・終わりは
-# その場で書くので、ここで遅れるのは累計の接続時間だけ（最大この秒数）。
-HISTORY_WRITE_SEC = 60
-# 1つの記録に残す「使った版」の数（新しい順）。
-HISTORY_VERSIONS = 10
 # この版から版と記録を書く。これより前の版の端末は**版が空**で届く（画面は
 # 「VER2.400.0より前」と言い、最新ではないと数える）。
 HISTORY_SINCE = '2.400.0'
@@ -94,11 +87,9 @@ LATEST_EXCLUDED_ROLES = (ROLE_DEVELOPER,)
 _BAD_CHARS = set('<>:"/\\|?*')
 
 _lock = threading.Lock()
-_state = {'wrote_at': 0.0, 'swept_at': 0.0, 'revoked': None, 'revoked_at': 0.0}
-# このプロセスのいまの接続（§9.513）。**TTLより長く途切れたら新しい接続**
-# として数える（タブを閉じて開き直した・PCが眠っていた）。
-_session = {'key': '', 'since': '', 'last': 0.0}
-_hist = {'key': '', 'data': None, 'wrote': 0.0}
+# 書く側の状態（いまの接続・記録の控え・片付けた時刻）は Rust の1か所（`presence_write::Writer`・§9.676）。
+# ここに残すのは同じ端末の中の書く間隔の下見だけ（共有へ書く往復を呼ぶ前に減らす）。
+_state = {'wrote_at': 0.0}
 
 
 # ---- 置き場 --------------------------------------------------------------
@@ -165,20 +156,21 @@ def _read_json(path):
         return None
 
 
-def _write_json(path, payload):
-    """一時ファイル→置き換え。**自分のファイルしか書かない**ので、
-    置き換え先を他の端末が掴んでいることは無い（読むだけの相手は掴まない）。"""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(f'.{int(time.time()*1000)%100000}.tmp')
+def _door(path, body, timeout=10.0):
+    """書く側は Rust の口（`/__core/presence/*`・§9.676）。答えの JSON（書けなかった・道が無いときは None）。
+
+    置き場・版・窓の版は**呼ぶ側のここで決めて毎回渡す**（設定の読み出しは Python が持つ）。
+    Rust を呼べない使い方（単発のスクリプト・純粋な網）では何も書かない——在席は運用のための副産物。"""
+    if not core_call.has_road():
+        return None
     try:
-        tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
-        atomic_io.replace(tmp, path, label='presence')
-        return True
-    except Exception as e:
-        app_logger().warning('在席を書けませんでした: %s (%s)', path, e)
-        atomic_io.unlink(tmp, budget_sec=0.5, label='presence.tmp')
-        return False
+        status, _h, raw = core_call.call(
+            'POST', path, body=json.dumps(dict(body, dir=str(presence_dir()[0])), ensure_ascii=False).encode('utf-8'),
+            headers={'Content-Type': 'application/json'}, timeout=timeout)
+        return json.loads(raw.decode('utf-8')) if status == 200 else None
+    except (core_call.CoreUnavailable, ValueError) as e:
+        app_logger().debug('在席の口を呼べませんでした: %s', e)
+        return None
 
 
 def _age_sec(entry):
@@ -214,49 +206,6 @@ def _history_path(key):
     return presence_dir()[0] / HISTORY_DIR / f'{key}{SUFFIX}'
 
 
-def _record(key, login_id, pc_name, version, now, new_session, final=False, shell=''):
-    """自分の記録を1つ進める。**書くのはこの端末だけ**（在席と同じ理由）。
-
-    `new_session`＝接続の始まり（回数を1つ足してその場で書く）。それ以外は
-    前回からの経過を累計の接続時間へ足す（**TTLで頭打ち**——途切れていた
-    あいだを接続時間に数えない）。"""
-    iso = datetime.fromtimestamp(now).isoformat(timespec='seconds')
-    with _lock:
-        if _hist['key'] != key or _hist['data'] is None:
-            _hist['key'] = key
-            _hist['data'] = _read_json(_history_path(key)) or {}
-            _hist['wrote'] = 0.0
-        h = _hist['data']
-        h.setdefault('firstAt', iso)
-        h['key'] = key
-        h['login'] = str(login_id or '')
-        h['pc'] = str(pc_name or '')
-        if new_session:
-            h['sessions'] = int(h.get('sessions') or 0) + 1
-            h['sessionAt'] = iso
-        else:
-            gap = max(0.0, now - float(_session.get('prev') or now))
-            h['totalSec'] = int(h.get('totalSec') or 0) + int(min(gap, TTL_SEC))
-        h.setdefault('sessions', 1)
-        h.setdefault('totalSec', 0)
-        h['lastAt'] = iso
-        # 窓（exe）の版（§9.552）。窓の外（開発・網）では空のまま——前に記録した窓を消さない
-        if shell:
-            h['shell'] = shell
-        if version:
-            h['version'] = version
-            vers = dict(h.get('versions') or {})
-            vers[version] = iso
-            keep = sorted(vers.items(), key=lambda kv: kv[1], reverse=True)[:HISTORY_VERSIONS]
-            h['versions'] = dict(keep)
-        due = new_session or final or (now - _hist['wrote']) >= HISTORY_WRITE_SEC
-        if due:
-            _hist['wrote'] = now
-        snapshot = dict(h)
-    if due:
-        _write_json(_history_path(key), snapshot)
-
-
 def history_entries():
     """これまでに繋いだ端末の記録（読めなければNone）。"""
     d = presence_dir()[0] / HISTORY_DIR
@@ -282,8 +231,9 @@ def history_entries():
 
 
 def forget_history(key):
-    """使わなくなった端末の記録を消す（§9.513）。権限の判定はルートがする。"""
-    return atomic_io.unlink(_history_path(str(key)), budget_sec=0.5, label='presence.history.forget')
+    """使わなくなった端末の記録を消す（§9.513）。権限の判定はルートがする。消したか→bool。"""
+    r = _door('/__core/presence/forget', {'key': str(key)})
+    return bool(r and r.get('removed'))
 
 
 def counts_for_latest(role):
@@ -424,42 +374,25 @@ def fleet_summary(online, history, my_version, roles=None, my_key='', placed_she
                        'outdatedOnline': sum(1 for t in terms if t['outdated'] and t.get('online'))}}
 
 
-def touch(login_id, pc_name, mode='', role='', view='', force=False):
-    """自分の在席を書く。ハートビートから呼ぶ。
+def touch(login_id, pc_name, mode='', role='', view='', force=False, now=None):
+    """自分の在席を書く。ハートビートから呼ぶ。→ 書いたか。
 
     **間隔を空ける**（既定20秒）——15秒ごとに共有へ書くと、在席を出すこと
     自体が共有への往復になる。`force=True`は画面を切り替えた直後など、
-    すぐ反映したいときだけ。
-    """
-    now = time.time()
+    すぐ反映したいときだけ。接続の判定・記録・片付けは Rust（§9.676）。
+    `now`（秒）は網が時刻を固定するための指定。"""
+    t = time.time()
     with _lock:
-        if not force and (now - _state['wrote_at']) < WRITE_INTERVAL_SEC:
+        if not force and (t - _state['wrote_at']) < WRITE_INTERVAL_SEC:
             return False
-        _state['wrote_at'] = now
-    key = terminal_key(login_id, pc_name)
-    with _lock:
-        # **TTLより長く途切れたら新しい接続**（§9.513）。
-        new_session = _session['key'] != key or (now - _session['last']) > TTL_SEC
-        if new_session:
-            _session['key'] = key
-            _session['since'] = datetime.fromtimestamp(now).isoformat(timespec='seconds')
-        _session['prev'] = _session['last'] if not new_session else now
-        _session['last'] = now
-        since = _session['since']
-    version = app_version()
-    shell = shell_mark()
-    payload = {'key': key, 'login': str(login_id or ''), 'pc': str(pc_name or ''),
-               'mode': str(mode or ''), 'role': str(role or ''), 'view': str(view or ''),
-               'version': version, 'shell': shell, 'since': since,
-               'at': datetime.now().isoformat()}
-    ok = _write_json(_entry_path(key), payload)
-    try:
-        _record(key, login_id, pc_name, version, now, new_session, shell=shell)
-    except Exception as e:
-        # 記録が書けなくても在席は出す（記録は運用のための副産物）
-        app_logger().warning('接続の記録を書けませんでした: %s', e)
-    _sweep()
-    return ok
+        _state['wrote_at'] = t
+    body = {'login': str(login_id or ''), 'pc': str(pc_name or ''), 'mode': str(mode or ''),
+            'role': str(role or ''), 'view': str(view or ''), 'force': bool(force),
+            'version': app_version(), 'shell': shell_mark()}
+    if now is not None:
+        body['now'] = float(now)
+    r = _door('/__core/presence/touch', body)
+    return bool(r and r.get('wrote'))
 
 
 _writer = {'busy': False}
@@ -490,49 +423,16 @@ def touch_async(login_id, pc_name, mode='', role='', view=''):
     return True
 
 
-def leave(login_id, pc_name):
+def leave(login_id, pc_name, now=None):
     """自分の在席を消す（タブを閉じたとき）。消せなくてもTTLで消える。
 
     接続の記録には**終わりまでの接続時間**を書き足し、次に繋いだときは
-    新しい接続として数える（§9.513）。"""
-    key = terminal_key(login_id, pc_name)
-    atomic_io.unlink(_entry_path(key), budget_sec=0.5, label='presence.leave')
-    now = time.time()
-    with _lock:
-        mine = _session['key'] == key and _session['last'] > 0
-        if mine:
-            _session['prev'] = _session['last']
-            _session['last'] = now
-    if mine:
-        try:
-            _record(key, login_id, pc_name, app_version(), now, False, final=True, shell=shell_mark())
-        except Exception as e:
-            app_logger().warning('接続の記録を書けませんでした: %s', e)
-        with _lock:
-            _session['key'] = ''
-
-
-def _sweep():
-    """期限切れの在席・冷却の切れた切断指示を片付ける。**失敗しても続ける**
-    （片付けは目的ではないので、消せないことで在席が出せなくなっては困る）。"""
-    now = time.time()
-    with _lock:
-        if (now - _state['swept_at']) < SWEEP_INTERVAL_SEC:
-            return
-        _state['swept_at'] = now
-    d, _ = presence_dir()
-    try:
-        names = list(d.glob('*' + SUFFIX))
-    except Exception as _e:
-        quiet('在席ファイルの一覧を辿れない（掃除は次の機会に）',_e)
-        return
-    for p in names:
-        entry = _read_json(p)
-        age = _age_sec(entry) if entry else None
-        limit = REVOKE_COOLDOWN_SEC if p.name.endswith(REVOKE_SUFFIX) else TTL_SEC
-        # **読めなかったものは消さない**（書いている最中かもしれない）。
-        if age is not None and age > limit * 4:
-            atomic_io.unlink(p, budget_sec=0.5, label='presence.sweep')
+    新しい接続として数える（§9.513・Rust が持つ）。"""
+    body = {'login': str(login_id or ''), 'pc': str(pc_name or ''),
+            'version': app_version(), 'shell': shell_mark()}
+    if now is not None:
+        body['now'] = float(now)
+    _door('/__core/presence/leave', body)
 
 
 def _since_sec(since):
@@ -600,17 +500,19 @@ def revocation(key):
             'remainingSec': max(0, int(REVOKE_COOLDOWN_SEC - age))}
 
 
-def disconnect(key, by_login='', by_pc='', reason=''):
+def disconnect(key, by_login='', by_pc='', reason='', now=None):
     """対象の端末を切断する。**権限の判定はここではしない**（呼ぶ側＝ルートが
-    `master_repo.role_can()`の1箇所で判定する）。"""
-    payload = {'key': str(key), 'by': str(by_login or ''), 'byPc': str(by_pc or ''),
-               'reason': str(reason or '')[:200], 'at': datetime.now().isoformat()}
-    return _write_json(_revoke_path(str(key)), payload)
+    `master_repo.role_can()`の1箇所で判定する）。書けたか→bool。"""
+    body = {'key': str(key), 'by': str(by_login or ''), 'byPc': str(by_pc or ''), 'reason': str(reason or '')}
+    if now is not None:
+        body['now'] = float(now)
+    r = _door('/__core/presence/disconnect', body)
+    return bool(r and r.get('wrote'))
 
 
 def clear_revocation(key):
     """切断を解く（本人の再接続・管理する側の取り消し、どちらも同じ）。"""
-    atomic_io.unlink(_revoke_path(str(key)), budget_sec=0.5, label='presence.revoke.clear')
+    _door('/__core/presence/clear', {'key': str(key)})
 
 
 def my_revocation(login_id, pc_name):

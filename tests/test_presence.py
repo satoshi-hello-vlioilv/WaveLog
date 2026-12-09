@@ -30,6 +30,7 @@ from datetime import datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # Rust の入口（網が立てる・書く側の口は§9.676）
 
 from backend import presence  # noqa: E402
 from backend import access_mode as am  # noqa: E402
@@ -213,12 +214,12 @@ try:
 
     # ---- 9. 接続の記録と版（§9.513） ---------------------------------------
     # 在席は「いま」しか持たない。版の配布を決めるには**消えない記録**が要る。
-    import time as _t
-    presence._session.update(key='', since='', last=0.0)
-    presence._hist.update(key='', data=None, wrote=0.0)
-    presence._state['wrote_at'] = 0.0
-    presence.touch('h1', 'PC-H', force=True)
-    hk = presence.terminal_key('h1', 'PC-H')
+    # 書く側は Rust の口（§9.676）。時刻は本文の`now`で固定する（実時間を待たない・Rust の状態は網の外と共有なので端末名は実行ごとに一意）
+    uniq = f'{os.getpid()}'
+    hl, hpc = f'h1-{uniq}', f'PC-H-{uniq}'
+    T0 = 1796000000.0
+    presence.touch(hl, hpc, force=True, now=T0)
+    hk = presence.terminal_key(hl, hpc)
     hp = box / presence.HISTORY_DIR / f'{hk}.json'
     h = json.loads(hp.read_text(encoding='utf-8')) if hp.exists() else {}
     ver = presence.app_version()
@@ -226,20 +227,17 @@ try:
         hp.exists() and h.get('sessions') == 1 and h.get('version') == ver, str(h)[:120])
     ent = json.loads((box / f'{hk}.json').read_text(encoding='utf-8'))
     rec('在席にも版と接続した時刻が載る', ent.get('version') == ver and bool(ent.get('since')), str(ent)[:120])
-    # 30秒後の在席 → 接続時間が30秒ぶん進む（同じ接続）
-    presence._session['last'] = _t.time() - 30
-    presence._hist['wrote'] = 0.0
-    presence.touch('h1', 'PC-H', force=True)
+    # 70秒後（TTL内）の在席 → 接続時間が70秒ぶん進む（同じ接続・記録は60秒おきに書く）
+    presence.touch(hl, hpc, force=True, now=T0 + 70)
     h = json.loads(hp.read_text(encoding='utf-8'))
     rec('続けて繋いでいれば、同じ接続のまま接続時間が進む',
-        h.get('sessions') == 1 and 29 <= h.get('totalSec', 0) <= 31, str(h.get('totalSec')))
+        h.get('sessions') == 1 and h.get('totalSec') == 70, str(h.get('totalSec')))
     # TTLより長く途切れた → 新しい接続（途切れていたあいだは時間に数えない）
-    presence._session['last'] = _t.time() - presence.TTL_SEC - 60
-    presence.touch('h1', 'PC-H', force=True)
+    presence.touch(hl, hpc, force=True, now=T0 + 70 + presence.TTL_SEC + 60)
     h = json.loads(hp.read_text(encoding='utf-8'))
     rec('TTLより長く途切れたら新しい接続として数える（途切れた時間は数えない）',
-        h.get('sessions') == 2 and h.get('totalSec', 0) <= 31, str({k: h.get(k) for k in ('sessions', 'totalSec')}))
-    presence.leave('h1', 'PC-H')
+        h.get('sessions') == 2 and h.get('totalSec') == 70, str({k: h.get(k) for k in ('sessions', 'totalSec')}))
+    presence.leave(hl, hpc, now=T0 + 70 + presence.TTL_SEC + 70)
     rec('閉じても記録は残る（在席だけが消える）',
         hp.exists() and not (box / f'{hk}.json').exists())
     rec('期限切れの掃除は記録へ触らない（下の階層を辿らない）',
