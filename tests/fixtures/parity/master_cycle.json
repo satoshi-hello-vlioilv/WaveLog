@@ -1,0 +1,2216 @@
+[
+{
+"fn": "scenario",
+"args": [
+"pull同じ番号",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"pull",
+false
+]
+]
+}
+],
+"want": [
+[
+false
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"pull番号が違う",
+{
+"src": {
+"rows": [
+[
+"a",
+"share6"
+]
+],
+"meta": true,
+"rev": "6"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"pull",
+false
+]
+]
+}
+],
+"want": [
+[
+true
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share6"
+]
+],
+"meta": {
+"master_revision": "6"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"share6"
+]
+],
+"meta": {
+"master_revision": "6"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"pull強制",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"pull",
+true
+]
+]
+}
+],
+"want": [
+[
+true
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"pull共有に無い",
+{
+"src": null,
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"pull",
+false
+]
+]
+}
+],
+"want": [
+[
+false
+],
+{
+"src": null,
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"pull共有に無い強制",
+{
+"src": null,
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"pull",
+true
+]
+]
+}
+],
+"want": [
+[
+false
+],
+{
+"src": null,
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"pull共有が壊れ",
+{
+"src": {
+"rows": [
+[
+"a",
+"1"
+]
+],
+"meta": true,
+"corrupt": true
+},
+"mirror": {
+"rows": [
+[
+"a",
+"1"
+]
+],
+"meta": true,
+"rev": "0"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"pull",
+true
+]
+]
+}
+],
+"want": [
+[
+[
+"error"
+]
+],
+{
+"src": "unreadable",
+"mirror": {
+"rows": [
+[
+"a",
+"1"
+]
+],
+"meta": {
+"master_revision": "0"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"pull写しが無い",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": null,
+"lock": null,
+"pending": null,
+"ops": [
+[
+"pull",
+false
+]
+]
+}
+],
+"want": [
+[
+true
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"push",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"push"
+]
+]
+}
+],
+"want": [
+[
+true
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"push共有に無い",
+{
+"src": null,
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"push"
+]
+]
+}
+],
+"want": [
+[
+true
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"push写しが壊れ",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"1"
+]
+],
+"meta": true,
+"corrupt": true
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"push"
+]
+]
+}
+],
+"want": [
+[
+[
+"error"
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": "unreadable",
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"settle印なし",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"settle"
+]
+]
+}
+],
+"want": [
+[
+[
+false,
+""
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"settle土台が同じ",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": {
+"base": 5,
+"at": "x",
+"error": "e"
+},
+"ops": [
+[
+"settle"
+]
+]
+}
+],
+"want": [
+[
+[
+true,
+"前に書き出せなかったマスタの変更を、共有へ送り直しました。"
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"settle共有が進んだ",
+{
+"src": {
+"rows": [
+[
+"a",
+"share6"
+]
+],
+"meta": true,
+"rev": "6"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": {
+"base": 5,
+"at": "x",
+"error": "e"
+},
+"ops": [
+[
+"settle"
+]
+]
+}
+],
+"want": [
+[
+[
+false,
+"前に書き出せなかったマスタの変更は、そのあいだに他の端末が共有のマスタを書き換えていたため送り直せませんでした。共有の内容を取り込み、この端末の変更は控えのファイルに残しました: <WORK>/master.unpushed.20261208-130045.sqlite3"
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share6"
+]
+],
+"meta": {
+"master_revision": "6"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [
+"master.unpushed.20261208-130045.sqlite3"
+],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"settle共有に無い",
+{
+"src": null,
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": {
+"base": 5,
+"at": "x",
+"error": "e"
+},
+"ops": [
+[
+"settle"
+]
+]
+}
+],
+"want": [
+[
+[
+true,
+"前に書き出せなかったマスタの変更を、共有へ送り直しました。"
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"settle番号が読めない",
+{
+"src": {
+"rows": [
+[
+"a",
+"1"
+]
+],
+"meta": true,
+"rev": "x"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": {
+"base": 5,
+"at": "x",
+"error": "e"
+},
+"ops": [
+[
+"settle"
+]
+]
+}
+],
+"want": [
+[
+[
+"unavailable"
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"1"
+]
+],
+"meta": {
+"master_revision": "x"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": {
+"base": 5,
+"at": "x",
+"error": "e"
+},
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"settle共有が壊れ",
+{
+"src": {
+"rows": [
+[
+"a",
+"1"
+]
+],
+"meta": true,
+"corrupt": true
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": {
+"base": 0,
+"at": "x",
+"error": "e"
+},
+"ops": [
+[
+"settle"
+]
+]
+}
+],
+"want": [
+[
+[
+"unavailable"
+]
+],
+{
+"src": "unreadable",
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": {
+"base": 0,
+"at": "x",
+"error": "e"
+},
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"acquire空",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"acquire",
+"a",
+"P"
+]
+]
+}
+],
+"want": [
+[
+"T"
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": {
+"token": "T",
+"holder_login": "a",
+"holder_pc": "P",
+"acquired_at": "2026-12-08T13:00:45",
+"expires_at": "2026-12-08T13:01:05"
+},
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"acquire他人",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": "{\"token\":\"Z\",\"holder_login\":\"b\",\"holder_pc\":\"Q\",\"expires_at\":\"2026-12-08T13:01:00\"}",
+"pending": null,
+"ops": [
+[
+"acquire",
+"a",
+"P"
+]
+]
+}
+],
+"want": [
+[
+[
+"held",
+"b",
+"Q",
+15
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": {
+"token": "Z",
+"holder_login": "b",
+"holder_pc": "Q",
+"expires_at": "2026-12-08T13:01:00"
+},
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"acquire自分",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": "{\"token\":\"Z\",\"holder_login\":\"a\",\"holder_pc\":\"P\",\"expires_at\":\"2026-12-08T13:01:00\"}",
+"pending": null,
+"ops": [
+[
+"acquire",
+"a",
+"P"
+]
+]
+}
+],
+"want": [
+[
+"T"
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": {
+"token": "T",
+"holder_login": "a",
+"holder_pc": "P",
+"acquired_at": "2026-12-08T13:00:45",
+"expires_at": "2026-12-08T13:01:05"
+},
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"acquire切れ",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": "{\"token\":\"Z\",\"holder_login\":\"b\",\"holder_pc\":\"Q\",\"expires_at\":\"2026-12-08T13:00:00\"}",
+"pending": null,
+"ops": [
+[
+"acquire",
+"a",
+"P"
+]
+]
+}
+],
+"want": [
+[
+"T"
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": {
+"token": "T",
+"holder_login": "a",
+"holder_pc": "P",
+"acquired_at": "2026-12-08T13:00:45",
+"expires_at": "2026-12-08T13:01:05"
+},
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"acquire名乗れない",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": "{\"token\":\"Z\",\"holder_login\":\"a\",\"holder_pc\":\"P\",\"expires_at\":\"2026-12-08T13:01:00\"}",
+"pending": null,
+"ops": [
+[
+"acquire",
+"a",
+""
+]
+]
+}
+],
+"want": [
+[
+[
+"held",
+"a",
+"P",
+15
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": {
+"token": "Z",
+"holder_login": "a",
+"holder_pc": "P",
+"expires_at": "2026-12-08T13:01:00"
+},
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"cycle変更なし",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"cycle",
+"a",
+"P",
+false,
+"u"
+]
+]
+}
+],
+"want": [
+[
+[
+false,
+""
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"cycle変更あり",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"cycle",
+"a",
+"P",
+true,
+"u"
+]
+]
+}
+],
+"want": [
+[
+[
+true,
+""
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "6",
+"master_updated_by": "u",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"share"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "6",
+"master_updated_by": "u",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"cycle共有が進んでいる",
+{
+"src": {
+"rows": [
+[
+"a",
+"share6"
+]
+],
+"meta": true,
+"rev": "6"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"cycle",
+"a",
+"P",
+true,
+"u"
+]
+]
+}
+],
+"want": [
+[
+[
+true,
+""
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share6"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "7",
+"master_updated_by": "u",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"share6"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "7",
+"master_updated_by": "u",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"cycle他人の錠",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": "{\"token\":\"Z\",\"holder_login\":\"b\",\"holder_pc\":\"Q\",\"expires_at\":\"2026-12-08T13:01:00\"}",
+"pending": null,
+"ops": [
+[
+"cycle",
+"a",
+"P",
+true,
+"u"
+]
+]
+}
+],
+"want": [
+[
+[
+"held",
+"b",
+"Q",
+15
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": {
+"master_revision": "5"
+}
+},
+"lock": {
+"token": "Z",
+"holder_login": "b",
+"holder_pc": "Q",
+"expires_at": "2026-12-08T13:01:00"
+},
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"cycle印あり送り直す",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": {
+"base": 5,
+"at": "x",
+"error": "e"
+},
+"ops": [
+[
+"cycle",
+"a",
+"P",
+true,
+"u"
+]
+]
+}
+],
+"want": [
+[
+[
+true,
+"前に書き出せなかったマスタの変更を、共有へ送り直しました。"
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"mine"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "6",
+"master_updated_by": "u",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "6",
+"master_updated_by": "u",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"cycle印あり控え",
+{
+"src": {
+"rows": [
+[
+"a",
+"share6"
+]
+],
+"meta": true,
+"rev": "6"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": {
+"base": 5,
+"at": "x",
+"error": "e"
+},
+"ops": [
+[
+"cycle",
+"a",
+"P",
+true,
+"u"
+]
+]
+}
+],
+"want": [
+[
+[
+true,
+"前に書き出せなかったマスタの変更は、そのあいだに他の端末が共有のマスタを書き換えていたため送り直せませんでした。共有の内容を取り込み、この端末の変更は控えのファイルに残しました: <WORK>/master.unpushed.20261208-130045.sqlite3"
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share6"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "7",
+"master_updated_by": "u",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"share6"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "7",
+"master_updated_by": "u",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [
+"master.unpushed.20261208-130045.sqlite3"
+],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"cycle共有に無い",
+{
+"src": null,
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"cycle",
+"a",
+"P",
+true,
+"日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語"
+]
+]
+}
+],
+"want": [
+[
+[
+true,
+""
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"mine"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "6",
+"master_updated_by": "日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "6",
+"master_updated_by": "日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"cycle2回",
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"mirror": {
+"rows": [
+[
+"a",
+"mine"
+]
+],
+"meta": true,
+"rev": "5"
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"cycle",
+"a",
+"P",
+true,
+"u"
+],
+[
+"cycle",
+"a",
+"P",
+true,
+"v"
+]
+]
+}
+],
+"want": [
+[
+[
+true,
+""
+],
+[
+true,
+""
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"share"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "7",
+"master_updated_by": "v",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"share"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "7",
+"master_updated_by": "v",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+},
+{
+"fn": "scenario",
+"args": [
+"cycle番号なしの写し",
+{
+"src": {
+"rows": [
+[
+"a",
+"1"
+]
+],
+"meta": false
+},
+"mirror": {
+"rows": [
+[
+"a",
+"1"
+]
+],
+"meta": false
+},
+"lock": null,
+"pending": null,
+"ops": [
+[
+"cycle",
+"a",
+"P",
+true,
+"u"
+]
+]
+}
+],
+"want": [
+[
+[
+true,
+""
+]
+],
+{
+"src": {
+"rows": [
+[
+"a",
+"1"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "1",
+"master_updated_by": "u",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"mirror": {
+"rows": [
+[
+"a",
+"1"
+],
+[
+"cyc",
+"x"
+]
+],
+"meta": {
+"master_revision": "1",
+"master_updated_by": "u",
+"master_updated_at": "2026-12-08T13:00:45"
+}
+},
+"lock": null,
+"pending": null,
+"asides": [],
+"tmps": []
+}
+]
+}
+]

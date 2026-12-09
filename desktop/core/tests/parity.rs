@@ -87,6 +87,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
+        ("master_cycle", _) => master_cycle_call(&a[1]),
         ("mirror_state", "scene") => scene(&arg(0)),
         ("terminal_write", "scene") => terminal_scene(&arg(0)),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
@@ -792,6 +793,138 @@ fn master_sync_call(fun: &str, a: &[Value]) -> Value {
         }
         _ => json!(format!("Rust に master_sync.{fun} がありません")),
     }
+}
+
+// ---- P3（§9.672）: 共有マスタの書込サイクル（ファイルの上）---------------------------------------------------------------
+fn mc_make(path: &std::path::Path, spec: &Value) {
+    if spec.is_null() {
+        return;
+    }
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    if spec["corrupt"].as_bool().unwrap_or(false) {
+        std::fs::write(path, b"this is not a sqlite database".repeat(50)).unwrap();
+        return;
+    }
+    let c = rusqlite::Connection::open(path).unwrap();
+    c.execute("CREATE TABLE t (k TEXT PRIMARY KEY, v TEXT)", []).unwrap();
+    for r in spec["rows"].as_array().cloned().unwrap_or_default() {
+        c.execute("INSERT INTO t VALUES (?,?)", [r[0].as_str().unwrap(), r[1].as_str().unwrap()]).unwrap();
+    }
+    if spec["meta"].as_bool().unwrap_or(false) {
+        c.execute("CREATE TABLE [共有メタ] ([キー] TEXT PRIMARY KEY, [値] TEXT)", []).unwrap();
+        if let Some(rev) = spec["rev"].as_str() {
+            c.execute("INSERT INTO [共有メタ] VALUES (?,?)", ["master_revision", rev]).unwrap();
+        }
+    }
+}
+
+fn mc_dump(path: &std::path::Path) -> Value {
+    if !path.exists() {
+        return Value::Null;
+    }
+    let Ok(c) = rusqlite::Connection::open(path) else { return json!("unreadable") };
+    let names: Result<Vec<String>, _> = c
+        .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+        .and_then(|mut s| s.query_map([], |r| r.get::<_, String>(0)).and_then(|it| it.collect()));
+    let Ok(names) = names else { return json!("unreadable") };
+    let rows = if names.iter().any(|n| n == "t") {
+        let mut v: Vec<(String, Option<String>)> = c
+            .prepare("SELECT k,v FROM t")
+            .unwrap()
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)))
+            .unwrap()
+            .map(|x| x.unwrap())
+            .collect();
+        v.sort();
+        json!(v.into_iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>())
+    } else {
+        Value::Null
+    };
+    let meta = if names.iter().any(|n| n == "共有メタ") {
+        let m: serde_json::Map<String, Value> = c
+            .prepare("SELECT [キー],[値] FROM [共有メタ]")
+            .unwrap()
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)))
+            .unwrap()
+            .map(|x| x.unwrap())
+            .map(|(k, v)| (k, json!(v)))
+            .collect();
+        Value::Object(m)
+    } else {
+        Value::Null
+    };
+    json!({"rows": rows, "meta": meta})
+}
+
+fn mc_files(dir: &std::path::Path, pat: impl Fn(&str) -> bool) -> Vec<String> {
+    let mut v: Vec<String> = std::fs::read_dir(dir)
+        .map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| pat(n)).collect())
+        .unwrap_or_default();
+    v.sort();
+    v
+}
+
+fn master_cycle_call(scn: &Value) -> Value {
+    use wavelog_core::master_cycle as mc;
+    let root = temp_dir("mcycle");
+    let (src, mirror) = (root.join("share").join("master.sqlite3"), root.join("work").join("master.local.sqlite3"));
+    mc_make(&src, &scn["src"]);
+    mc_make(&mirror, &scn["mirror"]);
+    std::fs::create_dir_all(mirror.parent().unwrap()).unwrap();
+    if let Some(l) = scn["lock"].as_str() {
+        std::fs::create_dir_all(src.parent().unwrap()).unwrap();
+        std::fs::write(src.parent().unwrap().join("master.lock.json"), l).unwrap();
+    }
+    let pend = mirror.with_file_name("master.local.sqlite3.unpushed.json");
+    if !scn["pending"].is_null() {
+        std::fs::write(&pend, scn["pending"].to_string()).unwrap();
+    }
+    let share = mc::Share { src: src.clone(), mirror: mirror.clone() };
+    let env = mc::Env { now: mc::at("2026-12-08T13:00:45"), token: "T".into(), verify_delay: std::time::Duration::ZERO };
+    let fail = |e: mc::Fail| match e {
+        mc::Fail::Held { login, pc, remaining } => json!(["held", login, pc, remaining]),
+        mc::Fail::Unavailable(_) => json!(["unavailable"]),
+        mc::Fail::Other(_) => json!(["error"]),
+    };
+    let mut results = Vec::new();
+    for op in scn["ops"].as_array().unwrap() {
+        let s = |i: usize| op[i].as_str().unwrap_or("").to_string();
+        results.push(match op[0].as_str().unwrap() {
+            "pull" => share.pull(op[1].as_bool().unwrap(), &env.token).map_or_else(fail, |b| json!(b)),
+            "push" => share.push(&env.token).map_or_else(fail, |()| json!(true)),
+            "settle" => share.settle_pending(&env).map_or_else(fail, |(b, n)| json!([b, n])),
+            "acquire" => share.acquire_lock(&s(1), &s(2), None, &env).map_or_else(fail, |t| json!(t)),
+            _ => match mc::Cycle::begin(&share, &s(1), &s(2), &env) {
+                Err(e) => fail(e),
+                Ok(cyc) => {
+                    if op[3].as_bool().unwrap() {
+                        std::thread::sleep(std::time::Duration::from_millis(30));
+                        let c = rusqlite::Connection::open(&mirror).unwrap();
+                        c.execute("INSERT OR REPLACE INTO t VALUES (?,?)", ["cyc", "x"]).unwrap();
+                    }
+                    let notice = cyc.notice.clone();
+                    match cyc.end(&s(4), &env) {
+                        Ok(b) => json!([b, notice]),
+                        Err(e) => fail(e),
+                    }
+                }
+            },
+        });
+    }
+    let lock = src.parent().unwrap().join("master.lock.json");
+    let read =
+        |p: &std::path::Path| std::fs::read_to_string(p).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null);
+    let tmps: Vec<String> =
+        [src.parent().unwrap(), mirror.parent().unwrap()].iter().flat_map(|d| mc_files(d, |n| n.ends_with(".tmp"))).collect();
+    let out = json!([
+        results,
+        {"src": mc_dump(&src), "mirror": mc_dump(&mirror), "lock": read(&lock), "pending": read(&pend),
+         "asides": mc_files(mirror.parent().unwrap(), |n| n.starts_with("master.unpushed.") && n.ends_with(".sqlite3")),
+         "tmps": tmps}
+    ]);
+    std::fs::remove_dir_all(&root).ok();
+    let work = serde_json::to_string(&mirror.parent().unwrap().to_string_lossy()).unwrap();
+    serde_json::from_str(&out.to_string().replace(&work[1..work.len() - 1], "<WORK>")).unwrap()
 }
 
 // ---- P3（§9.669）: 置き場の答えの純粋な判定 -----------------------------------------------------------------------------

@@ -1188,6 +1188,155 @@ def _ms_cases():
     return out
 
 
+_MC_NOW = '2026-12-08T13:00:45'
+
+
+def _mc_make(path, spec):
+    """場面の DB を作る。spec: None（作らない）／{'rev': None|'5'|…, 'meta': bool, 'rows': [[k, v]…], 'corrupt': bool}。"""
+    import sqlite3
+    if spec is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if spec.get('corrupt'):
+        path.write_bytes(b'this is not a sqlite database' * 50)
+        return
+    c = sqlite3.connect(str(path))
+    c.execute('CREATE TABLE t (k TEXT PRIMARY KEY, v TEXT)')
+    for k, v in spec.get('rows', []):
+        c.execute('INSERT INTO t VALUES (?,?)', [k, v])
+    if spec.get('meta'):
+        c.execute('CREATE TABLE [共有メタ] ([キー] TEXT PRIMARY KEY, [値] TEXT)')
+        if 'rev' in spec:
+            c.execute('INSERT INTO [共有メタ] VALUES (?,?)', ['master_revision', spec['rev']])
+    c.commit()
+    c.close()
+
+
+def _mc_dump(path):
+    import sqlite3
+    if not path.exists():
+        return None
+    try:
+        c = sqlite3.connect(str(path))
+        names = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        rows = sorted([list(r) for r in c.execute('SELECT k,v FROM t')]) if 't' in names else None
+        meta = dict(c.execute('SELECT [キー],[値] FROM [共有メタ]').fetchall()) if '共有メタ' in names else None
+        c.close()
+    except Exception:
+        return 'unreadable'
+    return {'rows': rows, 'meta': meta}
+
+
+def _mc_run(scn):
+    import tempfile
+    import time
+    import types
+    import sqlite3
+    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
+        root = pathlib.Path(d)
+        src, mirror = root / 'share' / 'master.sqlite3', root / 'work' / 'master.local.sqlite3'
+        _mc_make(src, scn.get('src'))
+        _mc_make(mirror, scn.get('mirror'))
+        mirror.parent.mkdir(parents=True, exist_ok=True)
+        if scn.get('lock') is not None:
+            src.parent.mkdir(parents=True, exist_ok=True)
+            (src.parent / 'master.lock.json').write_text(scn['lock'], encoding='utf-8')
+        if scn.get('pending') is not None:
+            pathlib.Path(str(mirror) + '.unpushed.json').write_text(json.dumps(scn['pending']), encoding='utf-8')
+        saved = _ms_patch(datetime=_ms_fixed(_MC_NOW), _verify_delay_sec=lambda: 0,
+                          uuid=types.SimpleNamespace(uuid4=lambda: types.SimpleNamespace(hex='T')))
+        master_share._state.update({'shared': True, 'src': src, 'mirror': mirror, 'revision': 0})
+        results = []
+        try:
+            for op in scn['ops']:
+                try:
+                    if op[0] == 'pull':
+                        results.append(master_share._pull(force=op[1]))
+                    elif op[0] == 'push':
+                        results.append(master_share._push())
+                    elif op[0] == 'settle':
+                        results.append(list(master_share._settle_pending()))
+                    elif op[0] == 'acquire':
+                        results.append(master_share.acquire_lock(op[1], op[2]))
+                    else:
+                        cyc = master_share._Cycle(op[1], op[2]).begin()
+                        if op[3]:
+                            time.sleep(0.03)
+                            c = sqlite3.connect(str(mirror))
+                            c.execute('INSERT OR REPLACE INTO t VALUES (?,?)', ['cyc', 'x'])
+                            c.commit()
+                            c.close()
+                        results.append([cyc.end(op[4]), cyc.notice])
+                except master_share.MasterLockHeld as e:
+                    results.append(['held', e.holder_login, e.holder_pc, e.remaining])
+                except master_share.MasterShareUnavailable:
+                    results.append(['unavailable'])
+                except Exception:
+                    results.append(['error'])
+        finally:
+            _ms_restore(saved)
+        lock = src.parent / 'master.lock.json'
+        pend = pathlib.Path(str(mirror) + '.unpushed.json')
+        state = {'src': _mc_dump(src), 'mirror': _mc_dump(mirror),
+                 'lock': json.loads(lock.read_text(encoding='utf-8')) if lock.exists() else None,
+                 'pending': json.loads(pend.read_text(encoding='utf-8')) if pend.exists() else None,
+                 'asides': sorted(p.name for p in mirror.parent.glob('master.unpushed.*.sqlite3')),
+                 'tmps': sorted(p.name for q in (src.parent, mirror.parent) if q.exists() for p in q.glob('*.tmp'))}
+        return json.loads(json.dumps([results, state], ensure_ascii=False).replace(json.dumps(str(mirror.parent))[1:-1], '<WORK>'))
+
+
+def _mc_db(rev=None, meta=True, rows=(('a', '1'),), **kw):
+    spec = {'rows': [list(r) for r in rows], 'meta': meta}
+    if rev is not None:
+        spec['rev'] = rev
+    spec.update(kw)
+    return spec
+
+
+def _mc_cases():
+    s5, s6, m5 = _mc_db('5', rows=(('a', 'share'),)), _mc_db('6', rows=(('a', 'share6'),)), _mc_db('5', rows=(('a', 'mine'),))
+    live = '{"token":"Z","holder_login":"b","holder_pc":"Q","expires_at":"2026-12-08T13:01:00"}'
+    mine = '{"token":"Z","holder_login":"a","holder_pc":"P","expires_at":"2026-12-08T13:01:00"}'
+    dead = '{"token":"Z","holder_login":"b","holder_pc":"Q","expires_at":"2026-12-08T13:00:00"}'
+    base = lambda **k: dict({'src': s5, 'mirror': m5, 'lock': None, 'pending': None}, **k)  # noqa: E731
+    out = []
+    add = lambda name, **k: out.append(('scenario', [name, k], lambda n, k: _mc_run(k)))  # noqa: E731
+    for name, k in [
+        ('pull同じ番号', dict(ops=[['pull', False]])),
+        ('pull番号が違う', dict(src=s6, ops=[['pull', False]])),
+        ('pull強制', dict(ops=[['pull', True]])),
+        ('pull共有に無い', dict(src=None, ops=[['pull', False]])),
+        ('pull共有に無い強制', dict(src=None, ops=[['pull', True]])),
+        ('pull共有が壊れ', dict(src=_mc_db(corrupt=True), mirror=_mc_db('0'), ops=[['pull', True]])),
+        ('pull写しが無い', dict(mirror=None, ops=[['pull', False]])),
+        ('push', dict(ops=[['push']])),
+        ('push共有に無い', dict(src=None, ops=[['push']])),
+        ('push写しが壊れ', dict(mirror=_mc_db(corrupt=True), ops=[['push']])),
+        ('settle印なし', dict(ops=[['settle']])),
+        ('settle土台が同じ', dict(pending={'base': 5, 'at': 'x', 'error': 'e'}, ops=[['settle']])),
+        ('settle共有が進んだ', dict(src=s6, pending={'base': 5, 'at': 'x', 'error': 'e'}, ops=[['settle']])),
+        ('settle共有に無い', dict(src=None, pending={'base': 5, 'at': 'x', 'error': 'e'}, ops=[['settle']])),
+        ('settle番号が読めない', dict(src=_mc_db('x'), pending={'base': 5, 'at': 'x', 'error': 'e'}, ops=[['settle']])),
+        ('settle共有が壊れ', dict(src=_mc_db(corrupt=True), pending={'base': 0, 'at': 'x', 'error': 'e'}, ops=[['settle']])),
+        ('acquire空', dict(ops=[['acquire', 'a', 'P']])),
+        ('acquire他人', dict(lock=live, ops=[['acquire', 'a', 'P']])),
+        ('acquire自分', dict(lock=mine, ops=[['acquire', 'a', 'P']])),
+        ('acquire切れ', dict(lock=dead, ops=[['acquire', 'a', 'P']])),
+        ('acquire名乗れない', dict(lock=mine, ops=[['acquire', 'a', '']])),
+        ('cycle変更なし', dict(ops=[['cycle', 'a', 'P', False, 'u']])),
+        ('cycle変更あり', dict(ops=[['cycle', 'a', 'P', True, 'u']])),
+        ('cycle共有が進んでいる', dict(src=s6, ops=[['cycle', 'a', 'P', True, 'u']])),
+        ('cycle他人の錠', dict(lock=live, ops=[['cycle', 'a', 'P', True, 'u']])),
+        ('cycle印あり送り直す', dict(pending={'base': 5, 'at': 'x', 'error': 'e'}, ops=[['cycle', 'a', 'P', True, 'u']])),
+        ('cycle印あり控え', dict(src=s6, pending={'base': 5, 'at': 'x', 'error': 'e'}, ops=[['cycle', 'a', 'P', True, 'u']])),
+        ('cycle共有に無い', dict(src=None, ops=[['cycle', 'a', 'P', True, '日本語' * 20]])),
+        ('cycle2回', dict(ops=[['cycle', 'a', 'P', True, 'u'], ['cycle', 'a', 'P', True, 'v']])),
+        ('cycle番号なしの写し', dict(src=_mc_db(None, meta=False), mirror=_mc_db(None, meta=False), ops=[['cycle', 'a', 'P', True, 'u']])),
+    ]:
+        add(name, **base(**k))
+    return out
+
+
 def _sc_validate(pairs):
     import os
     import unittest.mock as mock
@@ -1304,7 +1453,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'storage_calc': _sc_cases(), 'master_lock': _ml_cases(), 'master_sync': _ms_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'storage_calc': _sc_cases(), 'master_lock': _ml_cases(), 'master_sync': _ms_cases(), 'master_cycle': _mc_cases()}
 
 
 
