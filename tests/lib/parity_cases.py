@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 
 import datetime  # noqa: E402
 
-from backend import lot_identity  # noqa: E402
+from backend import access_mode, lot_identity  # noqa: E402
 from backend import presence  # noqa: E402
 from backend import storage_layout  # noqa: E402
 from backend.repositories import master_repo  # noqa: E402
@@ -938,6 +938,57 @@ def _pf_cases():
 
 
 
+# ---- 端末のモードと書込ガード（§9.678）--------------------------------------------------------------------------------
+def _ag_decision(method, endpoint, bp, mode, revoked, relayed, master_reason, field_ok):
+    r = access_mode.write_decision(method, endpoint, bp, lambda: mode, lambda: revoked, lambda: relayed,
+                                   lambda: master_reason, lambda: field_ok)
+    return [r[0], r[1], r[2]]
+
+
+def _ag_initial(can_edit, can_schedule):
+    return access_mode._initial_mode({'canEdit': can_edit, 'canSchedule': can_schedule})
+
+
+def _ag_allowed(can_edit, can_schedule):
+    return sorted(access_mode._allowed_modes({'canEdit': can_edit, 'canSchedule': can_schedule}))
+
+
+_AG_REVOKED = [None, {'by': 'boss', 'byPc': 'PC-B', 'reason': '点検', 'remainingSec': 120},
+               {'by': '', 'byPc': None, 'reason': '', 'remainingSec': 0}, {'remainingSec': 59}, {'by': 'x', 'byPc': 'y', 'remainingSec': 300}]
+_AG_NAMES = [None, '', ' ', 'localhost', ' LocalHost. ', '.', '..a..', 'PC-01', ' pc 01 ', 'None', '(none)', '::1', 'ｐｃ', 'x' * 100, 0, '日本語PC', 'UNKNOWN', 'a\u3000']
+
+
+def _ag_cases():
+    mods = ('edit', 'view', 'schedule', 'bogus')
+    eps = sorted(set(access_mode._ENDPOINT_EXTRA_MODES) | set(access_mode._READ_ONLY_POST_ENDPOINTS)
+                 | set(access_mode._FIELD_REORDER_ENDPOINTS) | set(access_mode._SELF_LIFECYCLE_ENDPOINTS)
+                 | {'masters.unknown_route', 'measurement.save', 'schedule.plan_add', 'presence.disconnect', 'core.x', 'tables.refresh',
+                  'logs.clear', 'cleanup.run', 'master_tables.save', 'rne.save', 'path_config.save', 'nobp.fn', 'schedule_start.start'})
+    out = []
+    for ep in eps:
+        bp = ep.split('.')[0] if '.' in ep else None
+        for m in mods:
+            for mr, fo in ((None, True), ('断り', True), (None, False)):
+                out.append(('write_decision', ['POST', ep, bp, m, None, False, mr, fo], _ag_decision))
+    for ep in ('masters.stop_rule_save', 'presence.disconnect', 'app_quit', 'shutdown', 'schedule.plan_reorder', 'measurement.save', None):
+        bp = ep.split('.')[0] if ep and '.' in ep else None
+        for rev in _AG_REVOKED:
+            for rl in (False, True):
+                out.append(('write_decision', ['POST', ep, bp, 'edit', rev, rl, None, True], _ag_decision))
+    out += [('write_decision', [meth, 'masters.stop_rule_save', 'masters', m, rev, False, None, True], _ag_decision)
+            for meth in ('GET', 'POST', 'PUT', 'DELETE', 'get') for m in ('edit', 'view') for rev in _AG_REVOKED[:2]]
+    out += [('write_decision', ['POST', 'schedule.plan_update', 'schedule', 'edit', None, True, '断り', True], _ag_decision),
+            ('write_decision', ['POST', 'x.y', None, 'view', None, False, None, True], _ag_decision),
+            ('write_decision', ['POST', None, 'schedule', 'edit', None, False, None, True], _ag_decision),
+            ('write_decision', ['POST', None, 'masters', 'edit', None, False, '断り', True], _ag_decision)]
+    for ce in (True, False):
+        for cs in (True, False):
+            out.append(('initial_mode', [ce, cs], _ag_initial))
+            out.append(('allowed_modes', [ce, cs], _ag_allowed))
+    out += [('usable_pc_name', [v], access_mode._usable_pc_name) for v in _AG_NAMES]
+    return out
+
+
 _RL_ROLES = [None, '', 0, '開発者', ' メンテナンス者 ', '一般ユーザー', '設備作業者', 'x', '開発者 一般']
 _RL_ACTIONS = ['app:release', 'presence:view', 'presence:disconnect', 'presence:forget', 'role:grant', 'choice:inline-add', 'nothing', '']
 
@@ -1096,7 +1147,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'storage_calc': _sc_cases()}
 
 
 

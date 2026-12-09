@@ -85,6 +85,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("presence_files", _) => presence_files_call(a),
         ("presence_write", _) => presence_write_call(&a[0]),
         ("roles", _) => roles_call(fun, a),
+        ("access_guard", _) => access_guard_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
@@ -725,6 +726,37 @@ fn roles_call(fun: &str, a: &[Value]) -> Value {
         "permission_row" => r::permission_row(&rows(&arg(0)), &arg(1), &arg(2)).map(|x| x[0].clone()).unwrap_or(Value::Null),
         "registered_role" => json!(r::registered_role(&rows(&arg(0)), arg(1).as_bool().unwrap_or(false), &arg(2), &arg(3))),
         _ => json!(format!("Rust に roles.{fun} がありません")),
+    }
+}
+
+// ---- P3（§9.678）: 端末のモードと書込ガードの純粋な判定 ---------------------------------------------------------------
+fn access_guard_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::access_calc as ac;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let flag = |i: usize| arg(i).as_bool().unwrap_or(false);
+    match fun {
+        "write_decision" => {
+            let (method, ep, bp, mode, mr) = (arg(0), arg(1), arg(2), arg(3), arg(6));
+            let (status, msg, rev) = ac::write_decision(
+                method.as_str().unwrap_or(""),
+                ep.as_str(),
+                bp.as_str(),
+                mode.as_str().unwrap_or(""),
+                &arg(4),
+                flag(5),
+                mr.as_str(),
+                flag(7),
+            );
+            json!([status, msg, rev])
+        }
+        "initial_mode" => json!(ac::initial_mode(flag(0), flag(1))),
+        "allowed_modes" => {
+            let mut m = ac::allowed_modes(flag(0), flag(1));
+            m.sort();
+            json!(m)
+        }
+        "usable_pc_name" => json!(ac::usable_pc_name(&arg(0))),
+        _ => json!(format!("Rust に access_guard.{fun} がありません")),
     }
 }
 

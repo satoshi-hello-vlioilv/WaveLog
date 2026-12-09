@@ -599,6 +599,55 @@ def _install_master_share(app):
   _master_share_close()
 
 
+def _master_edit_error(bp,endpoint):
+ """マスタ編集の段(§9.322)の断りの理由（通すなら None）。判定は`master_repo.master_write_check()`の1箇所（§9.163）。
+
+ **マスタのBlueprint以外では権限を読みに行かない**——`_permission_flags()`は呼ぶたびにマスタDBを開く
+ （再起動不要にするため・§9.163）ので、測定や作業予定の書き込み1本ごとに1回開くことになる。"""
+ if bp not in MASTER_WRITE_BLUEPRINTS:return None
+ flags=_permission_flags()
+ ok,reason=master_write_check(flags.get('role',''),flags.get('masterEditStored',''),bp,endpoint)
+ return None if ok else reason
+
+def write_decision(method,endpoint,blueprint,mode,revoked,relayed_ok,master_reason,field_ok):
+ """非GETの書込を通すか。→ (状態コード, 断りの文, 効いている切断の指示)。**通すなら (0, '', None)**。
+
+ モード（`mode`）・切断（`revoked`）・中継（`relayed_ok`）・マスタ編集の断り（`master_reason`）・現場段取り（`field_ok`）は
+ **呼べる物**で受け、必要になるまで読まない（権限を読むたびにマスタDBを開くので・§9.163）。
+ この関数は請求（Flask）を知らない——Rust の`access_calc::write_decision`が同じ表と同じ順で答え、試験表（`access_guard`）で見張る（§9.678）。"""
+ if method=='GET':return 0,'',None
+ if endpoint in _READ_ONLY_POST_ENDPOINTS:return 0,'',None  # 読み直すだけのPOST(§9.50)
+ # ---- 切断されている端末は書けない(§9.272) ----
+ # **読みは止めない**。開いている画面を消すのではなく、書き込みだけを落として理由を出す
+ # （別のPCのプロセスを外から殺さない、という方針）。冷却時間で自然に解けるので、間違えても直せる。
+ if endpoint in _SELF_LIFECYCLE_ENDPOINTS:return 0,'',None  # 自分を閉じる(§9.301 ②)
+ rev=revoked()
+ if rev is not None and blueprint not in _LOCAL_ONLY_BLUEPRINTS:
+  return 403,('この端末は接続を解除されています'
+              f'（{rev.get("by") or "不明"}／{rev.get("byPc") or "不明"}、'
+              f'あと約{max(1,int(rev.get("remainingSec") or 0)//60+1)}分）。'
+              +(f' 理由: {rev["reason"]}' if rev.get('reason') else '')),rev
+ if relayed_ok():return 0,'',None   # 持ち主への中継(§9.192)。判定は依頼元で済んでいる
+ if blueprint is None:return 0,'',None            # app直付け(モード切替API・shutdown等)は対象外
+ allowed=_WRITE_ALLOWED_MODES.get(blueprint)
+ if allowed is None:return 0,'',None       # 未宣言のBlueprintは従来どおり素通し
+ mode=mode()
+ # ---- マスタ編集の段(§9.322) ----
+ # **モードの門より後に置くこと**——先に置くと、そもそもモードで断られる書き込みに
+ # マスタ編集の理由を返してしまい、打つ手を取り違えさせる。
+ extra=_ENDPOINT_EXTRA_MODES.get(endpoint)
+ if mode in allowed:
+  reason=master_reason()
+  return (403,reason,None) if reason else (0,'',None)
+ if extra and mode in extra:
+  # 現場段取り権限を追加で要求するのは並べ替えAPIだけ(§3.1.1)。以前は「editモードで例外的に許可された
+  # 非GET」すべてにこの判定をかけていたため、設定系マスタの保存まで現場段取り権限が無いと403になっていた。
+  if mode=='edit' and endpoint in _FIELD_REORDER_ENDPOINTS and not field_ok():
+   return 403,'この端末には現場段取り(並べ替え)の権限がありません。',None
+  reason=master_reason()
+  return (403,reason,None) if reason else (0,'',None)
+ return 403,'現在のモードでは、この操作は実行できません。',None
+
 def install(app):
  global _mode
  # **起動時に1回だけ決めて持ち続ける**(§9.208 ⑧、利用者の指示)。ここで
@@ -645,59 +694,14 @@ def install(app):
 
  @app.before_request
  def _guard_write():
-  if request.method=='GET':return None
-  if request.endpoint in _READ_ONLY_POST_ENDPOINTS:return None  # 読み直すだけのPOST(§9.50)
-  # ---- 切断されている端末は書けない(§9.272) ----
-  # **読みは止めない**。開いている画面を消すのではなく、書き込みだけを
-  # 落として理由を出す（別のPCのプロセスを外から殺さない、という方針）。
-  # 冷却時間で自然に解けるので、間違えても直せる。
-  if request.endpoint in _SELF_LIFECYCLE_ENDPOINTS:return None  # 自分を閉じる(§9.301 ②)
-  rev=revocation_now()
-  if rev is not None and request.blueprint not in _LOCAL_ONLY_BLUEPRINTS:
-   return jsonify(error=('この端末は接続を解除されています'
-                         f'（{rev.get("by") or "不明"}／{rev.get("byPc") or "不明"}、'
-                         f'あと約{max(1,int(rev.get("remainingSec") or 0)//60+1)}分）。'
-                         +(f' 理由: {rev["reason"]}' if rev.get('reason') else '')),
-                  revoked=rev),403
-  if _relayed_write_ok():return None   # 持ち主への中継(§9.192)。判定は依頼元で済んでいる
+  # 判定そのものは`write_decision()`の1箇所（Rust にも同じ物が在る・§9.678）。ここは Flask の請求から値を渡して答えを返すだけ。
   bp=request.blueprint
-  if bp is None:return None            # app直付け(モード切替API・shutdown等)は対象外
-  allowed=_WRITE_ALLOWED_MODES.get(bp)
-  if allowed is None:return None       # 未宣言のBlueprintは従来どおり素通し
-  mode=get_mode()
-  # ---- マスタ編集の段(§9.322) ----
-  # モードの門を通ったあとに、**マスタ管理の画面が書くものだけ**へ掛ける。
-  # 判定は`master_repo.master_write_check()`の1箇所（§9.163）。
-  # **モードの門より後に置くこと**——先に置くと、そもそもモードで断られる
-  # 書き込みにマスタ編集の理由を返してしまい、打つ手を取り違えさせる。
-  def _master_edit_error():
-   # **マスタのBlueprint以外では権限を読みに行かない**——`_permission_flags()`は
-   # 呼ぶたびにマスタDBを開く（再起動不要にするため・§9.163）ので、測定や
-   # 作業予定の書き込み1本ごとに1回開くことになる。判定そのものは
-   # `master_write_check`が同じ答えを返す（ここは読みを省くだけ）。
-   if bp not in MASTER_WRITE_BLUEPRINTS:return None
-   flags=_permission_flags()
-   ok,reason=master_write_check(flags.get('role',''),flags.get('masterEditStored',''),
-                                bp,request.endpoint)
-   return None if ok else reason
-  extra=_ENDPOINT_EXTRA_MODES.get(request.endpoint)
-  if mode in allowed:
-   reason=_master_edit_error()
-   if reason:return jsonify(error=reason),403
-   return None
-  if extra and mode in extra:
-   # 現場段取り権限を追加で要求するのは並べ替えAPIだけ(§3.1.1)。
-   # 以前は「editモードで例外的に許可された非GET」すべてにこの判定を
-   # かけていたため、例外を1つ増やすたびに、無関係な設定マスタの保存まで
-   # 現場段取り権限が無いと403になっていた(設定系マスタをeditへ開いた
-   # ときに実際に踏んだ)。判定対象をエンドポイントで明示する。
-   if mode=='edit' and request.endpoint in _FIELD_REORDER_ENDPOINTS and not _field_reorder_permitted():
-    return jsonify(error='この端末には現場段取り(並べ替え)の権限がありません。'),403
-   reason=_master_edit_error()
-   if reason:return jsonify(error=reason),403
-   return None                         # schedule.plan_reorder自身はequipment一致
-                                        # チェックをハンドラ側で行う(§7.5)
-  return jsonify(error='現在のモードでは、この操作は実行できません。'),403
+  endpoint=request.endpoint
+  status,error,rev=write_decision(request.method,endpoint,bp,get_mode,revocation_now,_relayed_write_ok,
+                                  lambda:_master_edit_error(bp,endpoint),_field_reorder_permitted)
+  if not status:return None
+  if rev is not None:return jsonify(error=error,revoked=rev),status
+  return jsonify(error=error),status
 
  # ---- マスタを共有に置いたときの書込サイクル(§9.263)。書込ガードの後 ----
  _install_master_share(app)
