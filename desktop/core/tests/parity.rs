@@ -84,6 +84,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("presence", _) => presence_call(fun, a),
         ("presence_files", _) => presence_files_call(a),
         ("roles", _) => roles_call(fun, a),
+        ("storage_calc", _) => storage_calc_call(fun, a),
         ("mirror_state", "scene") => scene(&arg(0)),
         ("terminal_write", "scene") => terminal_scene(&arg(0)),
         ("tabledata", "scenario") => tabledata_scenario(&a[0]),
@@ -461,7 +462,8 @@ fn same_answer(got: &Value, want: &Value) -> bool {
 }
 
 /// 場所（パス）の流儀に答えが左右される試験表の領域。
-const PATH_AREAS: &[&str] = &["paths", "mirror", "mirror_copy", "mirror_targets", "mirror_state", "datasource", "tables", "tabledata"];
+const PATH_AREAS: &[&str] =
+    &["paths", "mirror", "mirror_copy", "mirror_targets", "mirror_state", "datasource", "tables", "tabledata", "storage_calc"];
 
 #[test]
 fn every_case_matches_python() {
@@ -719,6 +721,31 @@ fn roles_call(fun: &str, a: &[Value]) -> Value {
         "permission_row" => r::permission_row(&rows(&arg(0)), &arg(1), &arg(2)).map(|x| x[0].clone()).unwrap_or(Value::Null),
         "registered_role" => json!(r::registered_role(&rows(&arg(0)), arg(1).as_bool().unwrap_or(false), &arg(2), &arg(3))),
         _ => json!(format!("Rust に roles.{fun} がありません")),
+    }
+}
+
+// ---- P3（§9.669）: 置き場の答えの純粋な判定 -----------------------------------------------------------------------------
+fn storage_calc_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::storage_calc as sc;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    match fun {
+        "kind_of" => json!(sc::kind_of(&wavelog_core::pyish::py_str_or_empty(&arg(0)))),
+        "is_absolute" => json!(sc::is_absolute(&wavelog_core::pyish::py_str_or_empty(&arg(0)))),
+        "validate_local_config" => {
+            let pairs: Vec<(String, Value)> = arg(0)
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .map(|p| (wavelog_core::pyish::py_str_or_empty(&p[0]), p[1].clone()))
+                .collect();
+            match sc::validate_local_config(&pairs, &penv) {
+                Ok(m) => json!(["ok", m]),
+                Err(e) => json!(["err", e]),
+            }
+        }
+        "same_root" => json!(sc::same_root(&arg(0).as_array().cloned().unwrap_or_default())),
+        _ => json!(format!("Rust に storage_calc.{fun} がありません")),
     }
 }
 

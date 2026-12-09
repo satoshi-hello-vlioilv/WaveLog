@@ -35,6 +35,7 @@ pub mod routes;
 pub mod shadow;
 pub mod sqlfn;
 pub mod statics;
+pub mod storage_calc;
 pub mod tabledata;
 pub mod tables;
 pub mod tableview;

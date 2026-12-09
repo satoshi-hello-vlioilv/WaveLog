@@ -238,7 +238,9 @@ try:
             except OSError:
                 continue
             # 一時ファイルは消したあとも「(deleted)」として残るので拾える。
-            if 'master.local' in t or str(share) in t or '.tmp' in t:
+            # **`.tmp`は「終わり」で見る**——途中に含むだけで拾うと、ランナーが作る一時の置き場
+            # （`/tmp/tmp.tmpXXXX/`・この網自身の標準出力の保存先）が偶然`tmp`で始まったときに誤って数える。
+            if 'master.local' in t or str(share) in t or re.search(r'\.tmp( \(deleted\))?$', t):
                 out.append(t)
         return out
 

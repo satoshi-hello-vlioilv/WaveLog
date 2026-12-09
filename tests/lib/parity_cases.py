@@ -26,6 +26,7 @@ import datetime  # noqa: E402
 
 from backend import lot_identity  # noqa: E402
 from backend import presence  # noqa: E402
+from backend import storage_layout  # noqa: E402
 from backend.repositories import master_repo  # noqa: E402
 from backend import datetext, db_access, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
@@ -973,6 +974,43 @@ def _rl_cases():
     return out
 
 
+def _sc_validate(pairs):
+    import os
+    import unittest.mock as mock
+    with mock.patch.dict(os.environ, _PENV):
+        try:
+            return ['ok', storage_layout.validate_local_config(dict(pairs))]
+        except storage_layout.LocalConfigError as e:
+            return ['err', str(e)]
+
+
+_SC_PATHS = ['/data/db', ' /data/db/ ', '/', '//', 'C:\\', 'C:\\x\\', 'D:/y/', '\\\\srv\\share\\', '//srv/s', 'rel', './x', '..', '  ', '', None, 0,
+             '%WLP_A%/x', '%WLP_A%', '%WLP_NOPE%/x', '$WLP_NOPE', '${WLP_NOPE}/y', '~/x', 'C:', 'C:x', '1:\\x', 'x:\\', '/a/b/../c', '/a//b',
+             'D:\\Box\\x', 'Google Drive/y', '日本語/db', '/a\\']
+_SC_ROWS = [
+    [{'key': 'master', 'path': '/s/m.db'}, {'key': 'schedule', 'path': '/s/p.db'}, {'key': 'recordsShare', 'path': '/s'}, {'key': 'x', 'path': ''}],
+    [{'key': 'master', 'path': '/s/m.db'}, {'key': 'schedule', 'path': '/t/p.db'}, {'key': 'recordsShare', 'path': '/s'}],
+    [{'key': 'master', 'path': '/s/m.db'}, {'key': 'schedule', 'path': ''}, {'key': 'recordsShare', 'path': '/s'}],
+    [{'key': 'master', 'path': '/s//m.db'}, {'key': 'schedule', 'path': '/s/./p.db'}, {'key': 'recordsShare', 'path': '/s/'}],
+    [{'key': 'master', 'path': '/s/m.db'}, {'key': 'schedule', 'path': '/s/p.db'}],
+    [{'key': 'master', 'path': 'm.db'}, {'key': 'schedule', 'path': 'p.db'}, {'key': 'recordsShare', 'path': '.'}],
+    [], [{'key': 'a', 'path': 'x'}],
+]
+
+
+def _sc_cases():
+    out = [('kind_of', [v], storage_layout.kind_of) for v in _SC_PATHS]
+    out += [('is_absolute', [v], storage_layout._is_absolute) for v in _SC_PATHS]
+    for k in ('db_dir', 'master_db_path', 'records_db_path'):
+        out += [('validate_local_config', [[[k, v]]], _sc_validate) for v in _SC_PATHS]
+    out += [('validate_local_config', [[['master_share_mode', v]]], _sc_validate) for v in (None, '', 'auto', 'on', 'off', ' on ', 'ON', 'x', 1)]
+    out += [('validate_local_config', [pairs], _sc_validate) for pairs in (
+        [], [['zz', 'x']], [['db_dir', 'rel'], ['zz', 'x']], [['db_dir', '/a'], ['master_db_path', 'b'], ['records_db_path', '/c/'], ['master_share_mode', 'x']],
+        [['master_share_mode', 'on'], ['db_dir', '%WLP_A%/x']], [['a', 1], ['b', 2]])]
+    out += [('same_root', [rows], storage_layout.same_root) for rows in _SC_ROWS]
+    return out
+
+
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
          [('search_fold', [v], textnorm.search_fold) for v in _TEXTS]
@@ -1052,7 +1090,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'storage_calc': _sc_cases()}
 
 
 

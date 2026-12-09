@@ -695,6 +695,7 @@ RULES = [
     ('desktop/core/src/presence_calc.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/presence_files.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/roles.rs', ['test_parity', 'test_rustplan']),
+    ('desktop/core/src/storage_calc.rs', ['test_parity', 'test_rustplan']),
     ('tests/fixtures/parity/presence.json', ['test_parity']),
     ('desktop/core/src/terminal.rs', ['test_rustplan', 'test_terminalstore', 'test_terminal', 'test_parity']),
     ('backend/changelog.json', g('test_docindex', 'test_boot', '更新履歴')),
