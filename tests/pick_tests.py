@@ -693,6 +693,7 @@ RULES = [
     ('templates/boot.json', ['test_boot', 'test_bootui', 'test_rustplan']),
     ('desktop/core/src/index.rs', ['test_rustplan', 'test_terminalstore', 'test_boot']),
     ('desktop/core/src/presence_calc.rs', ['test_parity', 'test_rustplan']),
+    ('desktop/core/src/master_lock.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/presence_files.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/roles.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/storage_calc.rs', ['test_parity', 'test_rustplan']),
