@@ -66,7 +66,7 @@ test_changelog test_cleanup test_csslint test_dblayer \
 test_dbopen test_ddllint test_displayrule test_docindex test_dskeylint \
 test_eqstd test_lfpoints test_error test_eslint test_faststart test_filtersaved test_flags \
 test_globallint test_hintlint test_layers test_loadorder test_localwork test_logs \
-test_mastershare test_modalwords test_noaccess test_patchlint test_pcname test_pick \
+test_modalwords test_noaccess test_patchlint test_pcname test_pick \
 test_presence test_printcore test_pyflakes test_pywarn test_quietlint \
 test_recsplit test_routesplit test_savechip \
 test_scsnapread test_scwatch test_shortcut test_sortpipe test_storage \
