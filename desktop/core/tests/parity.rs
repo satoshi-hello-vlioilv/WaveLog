@@ -83,6 +83,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("mirror_targets", "targets") => targets_call(&a[0]),
         ("presence", _) => presence_call(fun, a),
         ("presence_files", _) => presence_files_call(a),
+        ("presence_write", _) => presence_write_call(&a[0]),
         ("roles", _) => roles_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
@@ -926,6 +927,67 @@ fn master_cycle_call(scn: &Value) -> Value {
     let work = serde_json::to_string(&mirror.parent().unwrap().to_string_lossy()).unwrap();
     // Windows の区切り（JSON では `\\`）は Python の表の書き方（`/`）にそろえる
     serde_json::from_str(&out.to_string().replace(&work[1..work.len() - 1], "<WORK>").replace("<WORK>\\\\", "<WORK>/")).unwrap()
+}
+
+// ---- P3（§9.675）: 在席の書く側 ------------------------------------------------------------------------------------------
+/// 場面を一時の置き場へ作り、操作を順に通す。時刻は UTC で数える（表を作る端末の時差に左右されない）。
+fn presence_write_call(scn: &Value) -> Value {
+    use wavelog_core::presence_write as pw;
+    let root = temp_dir("pwrite");
+    for (name, text) in scn["files"].as_object().unwrap() {
+        let p = root.join(name);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, text.as_str().unwrap()).unwrap();
+    }
+    let clock = |t: f64| pw::Clock {
+        epoch: t,
+        local: chrono::DateTime::from_timestamp(t.floor() as i64, ((t - t.floor()) * 1e9) as u32).unwrap().naive_utc(),
+    };
+    let mut w = pw::Writer::default();
+    let mut results = Vec::new();
+    for op in scn["ops"].as_array().unwrap() {
+        let s = |i: usize| op[i].as_str().unwrap_or("").to_string();
+        match op[0].as_str().unwrap() {
+            "touch" => {
+                let (login, pc, mode, role, view, ver, shell) = (s(2), s(3), s(4), s(5), s(6), s(8), s(9));
+                let me = pw::Me { login: &login, pc: &pc, mode: &mode, role: &role, view: &view, version: &ver, shell: &shell };
+                results.push(json!(w.touch(&root, &me, op[7].as_bool().unwrap(), &clock(op[1].as_f64().unwrap()))));
+            }
+            "leave" => {
+                let (login, pc, ver, shell) = (s(2), s(3), s(4), s(5));
+                let me = pw::Me { login: &login, pc: &pc, mode: "", role: "", view: "", version: &ver, shell: &shell };
+                w.leave(&root, &me, &clock(op[1].as_f64().unwrap()));
+                results.push(Value::Null);
+            }
+            "disconnect" => {
+                results.push(json!(pw::disconnect(&root, &s(2), &s(3), &s(4), &s(5), &clock(op[1].as_f64().unwrap()))));
+            }
+            "clear" => {
+                pw::clear_revocation(&root, &s(1));
+                results.push(Value::Null);
+            }
+            _ => results.push(json!(pw::forget_history(&root, &s(1)))),
+        }
+    }
+    let mut left = serde_json::Map::new();
+    let mut stack = vec![root.clone()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+                continue;
+            }
+            let rel = p.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
+            let v = std::fs::read_to_string(&p)
+                .ok()
+                .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+                .unwrap_or_else(|| json!("unreadable"));
+            left.insert(rel, v);
+        }
+    }
+    std::fs::remove_dir_all(&root).ok();
+    json!([results, left])
 }
 
 // ---- P3（§9.669）: 置き場の答えの純粋な判定 -----------------------------------------------------------------------------
