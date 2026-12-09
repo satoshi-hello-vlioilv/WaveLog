@@ -283,7 +283,7 @@ def check_teardown(side):
     rec(f'入力を閉じたら終わる（片付けの持ち時間 {TEARDOWN_BUDGET_SEC}秒＋0.5秒以内）',
         secs is not None and secs <= TEARDOWN_BUDGET_SEC + 0.5,
         '終わらない' if secs is None else f'{secs:.2f}秒（ブラウザ版はタブを閉じてから約8秒）')
-    # 窓が終わったあとは Rust の口に届かない（答えを読む糸も終わっている）。在席のファイルは TTL で一覧から消える（§9.676）。
+    # 窓が終わったあとは Rust の口に届かない（答えを読む糸も終わっている）。在席のファイルは、本物の窓なら窓の Rust が閉じ（§9.677）、この網の代役では TTL で一覧から消える（§9.676）。
     # 大事なのは、来ない答えを待って片付けの持ち時間を使い切らないこと（上の「終わる」と「片付けを通った記録」が見る）
     if owner:
         m = schedule_owner.read_marker()

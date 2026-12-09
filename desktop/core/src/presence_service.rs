@@ -16,6 +16,30 @@ fn writer() -> std::sync::MutexGuard<'static, Writer> {
     W.get_or_init(|| Mutex::new(Writer::default())).lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// 最後に書いた在席の持ち主（置き場つき）。窓が終わるとき、Python の片付けを待たずに Rust が閉じるために覚える（§9.677）。
+struct Owner {
+    dir: PathBuf,
+    login: String,
+    pc: String,
+    version: String,
+    shell: String,
+}
+
+fn last() -> std::sync::MutexGuard<'static, Option<Owner>> {
+    static L: OnceLock<Mutex<Option<Owner>>> = OnceLock::new();
+    L.get_or_init(|| Mutex::new(None)).lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// 窓が終わるとき: 最後に書いた在席を閉じる（在席を消し、接続の記録に終わりまでの時間を書く）。覚えが無ければ何もしない。
+/// Python の片付けは窓の入力が閉じた後で、もう口に届かない（§9.676）ので、窓の側がここで閉じる。
+pub fn leave_remembered() {
+    let Some(o) = last().take() else { return };
+    let now = chrono::Local::now();
+    let clk = Clock { epoch: now.timestamp_micros() as f64 / 1e6, local: now.naive_local() };
+    let me = Me { login: &o.login, pc: &o.pc, mode: "", role: "", view: "", version: &o.version, shell: &o.shell };
+    writer().leave(&o.dir, &me, &clk);
+}
+
 fn body(ask: &Ask) -> Value {
     serde_json::from_slice(ask.body).unwrap_or(Value::Null)
 }
@@ -60,6 +84,10 @@ pub fn touch_post(ask: &Ask) -> Reply {
     let b = body(ask);
     let force = b.get("force").map(crate::pyish::truthy).unwrap_or(false);
     let wrote = writer().touch(&dir(&b), &me(&b), force, &clock(&b));
+    if wrote && b.get("now").is_none() {
+        let m = me(&b);
+        *last() = Some(Owner { dir: dir(&b), login: m.login.into(), pc: m.pc.into(), version: m.version.into(), shell: m.shell.into() });
+    }
     Reply::json(200, &json!({"ok": true, "wrote": wrote}))
 }
 
@@ -67,6 +95,7 @@ pub fn touch_post(ask: &Ask) -> Reply {
 pub fn leave_post(ask: &Ask) -> Reply {
     let b = body(ask);
     writer().leave(&dir(&b), &me(&b), &clock(&b));
+    *last() = None;
     Reply::json(200, &json!({"ok": true}))
 }
 
@@ -125,6 +154,14 @@ mod tests {
         assert!(!d.join("x@y.revoke.json").exists());
         post(leave_post, me(json!({"now": 1796000020.0})));
         assert!(!d.join("svc-pc@svc-u.json").exists(), "閉じたら在席は消える");
+        // 窓が終わるとき: 覚えた持ち主（本物の時計の touch だけ覚える）を閉じる
+        let mut real = me(json!({"force": true}));
+        real.as_object_mut().unwrap().remove("now");
+        assert_eq!(post(touch_post, real)["wrote"], json!(true));
+        assert!(d.join("svc-pc@svc-u.json").exists());
+        leave_remembered();
+        assert!(!d.join("svc-pc@svc-u.json").exists(), "窓が終わったら在席は消える");
+        leave_remembered(); // 2回目は何もしない
         assert_eq!(post(forget_post, json!({"dir": dir, "key": "svc-pc@svc-u"}))["removed"], json!(true));
         assert!(!d.join("history").join("svc-pc@svc-u.json").exists());
         std::fs::remove_dir_all(&d).ok();
