@@ -39,6 +39,11 @@ def rec(n, ok, d=''):
 
 tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl-storage-'))
 saved_local = None
+# **本物の config/local.json を書き換えない**（並列に走る別の網が import のときに読む——master_share_mode が 'on' の瞬間に当たると、
+# 共有マスタの口（Rust）の無い純粋な網が書込で落ちた・§9.677 の CI）。置き場は一時のフォルダへ向ける
+from backend import paths as _paths  # noqa: E402
+_paths.local_config_path = lambda: tmp / 'config' / 'local.json'
+(tmp / 'config').mkdir(parents=True, exist_ok=True)
 lc_path = sl.local_config_path()
 try:
     saved_local = lc_path.read_text(encoding='utf-8') if lc_path.exists() else None
@@ -356,6 +361,8 @@ try:
                        encoding='utf-8')
     out = subprocess.run(
         [sys.executable, '-c',
+         'import pathlib; from backend import paths; '
+         f'paths.local_config_path = lambda: pathlib.Path({str(lc_path)!r}); '
          'from backend import db_access; print(db_access._MASTER_PATH_CONFIGURED)'],
         cwd=str(ROOT), capture_output=True, text=True, timeout=120)
     got = (out.stdout or '').strip().splitlines()[-1] if out.stdout.strip() else ''

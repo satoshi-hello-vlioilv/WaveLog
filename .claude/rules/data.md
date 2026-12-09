@@ -80,7 +80,7 @@
 | 在席は端末ごとに1ファイル。切断は「書き込みだけ」を止める | `test_presence.py`・`test_presenceui.js` | [§9.272](../../docs/decisions/9.272.md) |
 | 在席の純粋な計算（端末キー・版の並べ方・最新版・配布の集計）は Rust の`presence_calc.rs`にも在る（書き手・権限は Python）。試験表で見張る | `test_parity.py` | [§9.666](../../docs/decisions/9.666.md) |
 | 在席のファイルを読む側（一覧・記録・切断の指示）は Rust の`presence_files.rs`にも在る（書き手は Python）。試験表で見張る | `test_parity.py` | [§9.667](../../docs/decisions/9.667.md) |
-| 在席の書く側は Rust の`/__core/presence/*`が持つ。`presence.py`は口の呼び手（置き場・版を毎回渡す）。試験表は凍結 | `test_presence.py`・`test_parity.py` | [§9.676](../../docs/decisions/9.676.md) |
+| 在席の書く側は Rust の`/__core/presence/*`（`presence.py`は呼び手）。窓の終了は`leave_remembered()`が閉じる | `test_presence.py`・`test_parity.py` | [§9.676](../../docs/decisions/9.676.md)・[§9.677](../../docs/decisions/9.677.md) |
 | 権限区分の純粋な判定（`role_can`・登録上の区分）は Rust の`roles.rs`にも在る（書き手は Python）。試験表で見張る | `test_parity.py` | [§9.668](../../docs/decisions/9.668.md) |
 | 共有マスタの錠の純粋な判定（期限・自分の錠か・取れるか・書く要求か）は Rust の`master_lock.rs`にも在る。表で見張る | `test_parity.py` | [§9.670](../../docs/decisions/9.670.md) |
 | 共有マスタの取り込み・送り直しの判定（取り込むか・送り直すか控えか・改訂番号）は Rust の`master_sync.rs`にも在る | `test_parity.py` | [§9.671](../../docs/decisions/9.671.md) |
