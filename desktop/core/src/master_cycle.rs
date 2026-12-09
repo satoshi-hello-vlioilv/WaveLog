@@ -65,7 +65,15 @@ pub fn copy_db(src: &Path, dst: &Path) -> Result<(), Fail> {
     let s = open_ro(src).map_err(other)?;
     let mut d = Connection::open(dst).map_err(other)?;
     let b = rusqlite::backup::Backup::new(&s, &mut d).map_err(other)?;
-    b.run_to_completion(5, Duration::from_millis(250), None).map_err(other)
+    // 1回で全部写す（Python の`backup()`と同じ。何ページかずつ区切って待つと大きなマスタが遅くなる）。他が掴んでいる間だけ待つ
+    for _ in 0..200 {
+        match b.step(-1).map_err(other)? {
+            rusqlite::backup::StepResult::Done => return Ok(()),
+            rusqlite::backup::StepResult::More => {}
+            _ => std::thread::sleep(Duration::from_millis(50)),
+        }
+    }
+    Err(Fail::Unavailable("マスタを写せませんでした（他が使っています）。".into()))
 }
 
 /// 整合性の検査（読めない・壊れているは false）。

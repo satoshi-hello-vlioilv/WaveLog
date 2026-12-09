@@ -924,7 +924,8 @@ fn master_cycle_call(scn: &Value) -> Value {
     ]);
     std::fs::remove_dir_all(&root).ok();
     let work = serde_json::to_string(&mirror.parent().unwrap().to_string_lossy()).unwrap();
-    serde_json::from_str(&out.to_string().replace(&work[1..work.len() - 1], "<WORK>")).unwrap()
+    // Windows の区切り（JSON では `\\`）は Python の表の書き方（`/`）にそろえる
+    serde_json::from_str(&out.to_string().replace(&work[1..work.len() - 1], "<WORK>").replace("<WORK>\\\\", "<WORK>/")).unwrap()
 }
 
 // ---- P3（§9.669）: 置き場の答えの純粋な判定 -----------------------------------------------------------------------------
