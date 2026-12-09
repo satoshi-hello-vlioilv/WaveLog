@@ -211,6 +211,44 @@ pub fn usable_pc_name(v: &Value) -> String {
     t.chars().take(80).collect()
 }
 
+/// 設定で名乗った PC 名の札（Python の`_PC_NAME_OVERRIDE_LABEL`）。
+pub const PC_NAME_OVERRIDE_LABEL: &str = "設定（共通設定のPC名）";
+
+/// 出どころの並び（札と値）から使えた最初の PC 名を採る（Python の`pick_pc_name`）。戻りは `{name, source, tried}`。
+pub fn pick_pc_name(candidates: &[(String, Value)]) -> Value {
+    let (mut name, mut source) = (String::new(), String::new());
+    let mut tried = vec![];
+    for (label, raw) in candidates {
+        let ok = usable_pc_name(raw);
+        let shown: String = py_str_or_empty(raw).chars().take(80).collect();
+        tried.push(serde_json::json!({"source": label, "value": shown, "usable": !ok.is_empty()}));
+        if !ok.is_empty() && name.is_empty() {
+            name = ok;
+            source = label.clone();
+        }
+    }
+    serde_json::json!({"name": name, "source": source, "tried": tried})
+}
+
+/// 設定の名乗りと覚えている答えが食い違うか（Python の`pc_name_stale`）。食い違えば決め直す。
+pub fn pc_name_stale(name: &str, source: &str, override_name: &str) -> bool {
+    if !override_name.is_empty() && name != override_name {
+        return true;
+    }
+    override_name.is_empty() && source == PC_NAME_OVERRIDE_LABEL
+}
+
+/// 出どころの並びから使えた最初のログイン ID（Python の`first_login_id`）。
+pub fn first_login_id(values: &[Value]) -> String {
+    for v in values {
+        let t = py_strip(&py_str_or_empty(v)).to_string();
+        if !t.is_empty() {
+            return t;
+        }
+    }
+    String::new()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

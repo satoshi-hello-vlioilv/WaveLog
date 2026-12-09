@@ -986,6 +986,16 @@ def _ag_cases():
             out.append(('initial_mode', [ce, cs], _ag_initial))
             out.append(('allowed_modes', [ce, cs], _ag_allowed))
     out += [('usable_pc_name', [v], access_mode._usable_pc_name) for v in _AG_NAMES]
+    L = access_mode._PC_NAME_OVERRIDE_LABEL
+    for cands in ([], [[L, None], ['a', 'PC-01']], [[L, 'X'], ['a', 'PC-01']], [['a', 'localhost'], ['b', ' pc 01 '], ['c', 'Z']],
+                  [['a', ''], ['b', 0], ['c', 'x' * 100]], [['a', None]], [['a', '.'], ['b', '..n..']]):
+        out.append(('pick_pc_name', [cands], lambda c: access_mode.pick_pc_name([tuple(x) for x in c])))
+    for name in ('', 'PC-01', 'X'):
+        for src in ('', L, 'a'):
+            for ov in ('', 'PC-01', 'X'):
+                out.append(('pc_name_stale', [name, src, ov], lambda n, s_, o: access_mode.pc_name_stale({'name': n, 'source': s_}, o)))
+    for vals in ([], [None, '', ' '], [' u ', 'v'], [None, 'ｕ'], [0, 'x'], ['\u3000', 'a'], [' ', '\t', 'q ']):
+        out.append(('first_login_id', [vals], access_mode.first_login_id))
     return out
 
 

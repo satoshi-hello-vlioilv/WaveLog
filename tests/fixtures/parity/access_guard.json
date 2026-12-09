@@ -21126,5 +21126,523 @@ null
 "a　"
 ],
 "want": "a"
+},
+{
+"fn": "pick_pc_name",
+"args": [
+[]
+],
+"want": {
+"name": "",
+"source": "",
+"tried": []
+}
+},
+{
+"fn": "pick_pc_name",
+"args": [
+[
+[
+"設定（共通設定のPC名）",
+null
+],
+[
+"a",
+"PC-01"
+]
+]
+],
+"want": {
+"name": "PC-01",
+"source": "a",
+"tried": [
+{
+"source": "設定（共通設定のPC名）",
+"value": "",
+"usable": false
+},
+{
+"source": "a",
+"value": "PC-01",
+"usable": true
+}
+]
+}
+},
+{
+"fn": "pick_pc_name",
+"args": [
+[
+[
+"設定（共通設定のPC名）",
+"X"
+],
+[
+"a",
+"PC-01"
+]
+]
+],
+"want": {
+"name": "X",
+"source": "設定（共通設定のPC名）",
+"tried": [
+{
+"source": "設定（共通設定のPC名）",
+"value": "X",
+"usable": true
+},
+{
+"source": "a",
+"value": "PC-01",
+"usable": true
+}
+]
+}
+},
+{
+"fn": "pick_pc_name",
+"args": [
+[
+[
+"a",
+"localhost"
+],
+[
+"b",
+" pc 01 "
+],
+[
+"c",
+"Z"
+]
+]
+],
+"want": {
+"name": "pc 01",
+"source": "b",
+"tried": [
+{
+"source": "a",
+"value": "localhost",
+"usable": false
+},
+{
+"source": "b",
+"value": " pc 01 ",
+"usable": true
+},
+{
+"source": "c",
+"value": "Z",
+"usable": true
+}
+]
+}
+},
+{
+"fn": "pick_pc_name",
+"args": [
+[
+[
+"a",
+""
+],
+[
+"b",
+0
+],
+[
+"c",
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+]
+]
+],
+"want": {
+"name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"source": "c",
+"tried": [
+{
+"source": "a",
+"value": "",
+"usable": false
+},
+{
+"source": "b",
+"value": "",
+"usable": false
+},
+{
+"source": "c",
+"value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"usable": true
+}
+]
+}
+},
+{
+"fn": "pick_pc_name",
+"args": [
+[
+[
+"a",
+null
+]
+]
+],
+"want": {
+"name": "",
+"source": "",
+"tried": [
+{
+"source": "a",
+"value": "",
+"usable": false
+}
+]
+}
+},
+{
+"fn": "pick_pc_name",
+"args": [
+[
+[
+"a",
+"."
+],
+[
+"b",
+"..n.."
+]
+]
+],
+"want": {
+"name": "n",
+"source": "b",
+"tried": [
+{
+"source": "a",
+"value": ".",
+"usable": false
+},
+{
+"source": "b",
+"value": "..n..",
+"usable": true
+}
+]
+}
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"",
+"",
+""
+],
+"want": false
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"",
+"",
+"PC-01"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"",
+"",
+"X"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"",
+"設定（共通設定のPC名）",
+""
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"",
+"設定（共通設定のPC名）",
+"PC-01"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"",
+"設定（共通設定のPC名）",
+"X"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"",
+"a",
+""
+],
+"want": false
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"",
+"a",
+"PC-01"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"",
+"a",
+"X"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"PC-01",
+"",
+""
+],
+"want": false
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"PC-01",
+"",
+"PC-01"
+],
+"want": false
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"PC-01",
+"",
+"X"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"PC-01",
+"設定（共通設定のPC名）",
+""
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"PC-01",
+"設定（共通設定のPC名）",
+"PC-01"
+],
+"want": false
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"PC-01",
+"設定（共通設定のPC名）",
+"X"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"PC-01",
+"a",
+""
+],
+"want": false
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"PC-01",
+"a",
+"PC-01"
+],
+"want": false
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"PC-01",
+"a",
+"X"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"X",
+"",
+""
+],
+"want": false
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"X",
+"",
+"PC-01"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"X",
+"",
+"X"
+],
+"want": false
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"X",
+"設定（共通設定のPC名）",
+""
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"X",
+"設定（共通設定のPC名）",
+"PC-01"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"X",
+"設定（共通設定のPC名）",
+"X"
+],
+"want": false
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"X",
+"a",
+""
+],
+"want": false
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"X",
+"a",
+"PC-01"
+],
+"want": true
+},
+{
+"fn": "pc_name_stale",
+"args": [
+"X",
+"a",
+"X"
+],
+"want": false
+},
+{
+"fn": "first_login_id",
+"args": [
+[]
+],
+"want": ""
+},
+{
+"fn": "first_login_id",
+"args": [
+[
+null,
+"",
+" "
+]
+],
+"want": ""
+},
+{
+"fn": "first_login_id",
+"args": [
+[
+" u ",
+"v"
+]
+],
+"want": "u"
+},
+{
+"fn": "first_login_id",
+"args": [
+[
+null,
+"ｕ"
+]
+],
+"want": "ｕ"
+},
+{
+"fn": "first_login_id",
+"args": [
+[
+0,
+"x"
+]
+],
+"want": "x"
+},
+{
+"fn": "first_login_id",
+"args": [
+[
+"　",
+"a"
+]
+],
+"want": "a"
+},
+{
+"fn": "first_login_id",
+"args": [
+[
+" ",
+"\t",
+"q "
+]
+],
+"want": "q"
 }
 ]
