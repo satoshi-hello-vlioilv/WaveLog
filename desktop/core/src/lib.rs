@@ -22,6 +22,7 @@ pub mod lot_identity;
 pub mod master;
 pub mod master_cycle;
 pub mod master_lock;
+pub mod master_service;
 pub mod master_sync;
 pub mod mirror;
 pub mod mirror_copy;

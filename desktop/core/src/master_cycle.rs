@@ -47,6 +47,7 @@ pub struct Env {
 }
 
 /// 共有の元（`src`）と手元の写し（`mirror`）。
+#[derive(Clone)]
 pub struct Share {
     pub src: PathBuf,
     pub mirror: PathBuf,
@@ -282,15 +283,24 @@ impl Share {
 }
 
 /// 1回ぶんの書込サイクル（Python の `_Cycle`）。`begin` で掴み、`end` で返す。
-pub struct Cycle<'a> {
-    share: &'a Share,
+pub struct Cycle {
+    share: Share,
     token: String,
     sig: Option<(u128, u64)>,
     pub notice: String,
 }
 
-impl<'a> Cycle<'a> {
-    pub fn begin(share: &'a Share, login: &str, pc: &str, env: &Env) -> Result<Cycle<'a>, Fail> {
+impl Cycle {
+    pub fn share_ref(&self) -> Share {
+        self.share.clone()
+    }
+
+    /// 取った錠を返すだけで閉じる（押し出さない。途中で投げられた・落ちたときの後片付け）。
+    pub fn abort(self) {
+        self.share.release_lock(&self.token);
+    }
+
+    pub fn begin(share: &Share, login: &str, pc: &str, env: &Env) -> Result<Cycle, Fail> {
         let token = share.acquire_lock(login, pc, None, env)?;
         let r = (|| {
             let (settled, notice) = share.settle_pending(env)?;
@@ -300,7 +310,7 @@ impl<'a> Cycle<'a> {
             Ok((notice, share.signature()))
         })();
         match r {
-            Ok((notice, sig)) => Ok(Cycle { share, token, sig, notice }),
+            Ok((notice, sig)) => Ok(Cycle { share: share.clone(), token, sig, notice }),
             Err(e) => {
                 share.release_lock(&token);
                 Err(e)
@@ -310,7 +320,8 @@ impl<'a> Cycle<'a> {
 
     /// 終わる。何も変わっていなければ押し出さない（false）。押し出せなければ印を残して失敗を返す。錠は必ず返す。
     pub fn end(mut self, uid: &str, env: &Env) -> Result<bool, Fail> {
-        let share = self.share;
+        let share = self.share.clone();
+        let share = &share;
         let r = (|| {
             if self.sig.is_some() && share.signature() == self.sig {
                 return Ok(false);
@@ -319,8 +330,7 @@ impl<'a> Cycle<'a> {
             bump_revision(&share.mirror, uid, env.now)?;
             if let Err(e) = share.push(&env.token) {
                 share.mark_pending(base, env.now, &e.to_string())?;
-                self.notice =
-                    "マスタの変更はこの端末に保存しましたが、共有へ書き出せませんでした。次に保存するとき自動で送り直します。".into();
+                self.notice = push_failed_note(&e);
                 return Err(e);
             }
             Ok(true)
@@ -328,6 +338,11 @@ impl<'a> Cycle<'a> {
         share.release_lock(&self.token);
         r
     }
+}
+
+/// 共有へ押し出せなかったときに画面へ知らせる字（Python の`_Cycle.end`と同じ）。
+pub fn push_failed_note(e: &Fail) -> String {
+    format!("マスタの変更はこの端末に保存しましたが、共有へ書き出せませんでした（{e}）。次に保存するとき自動で送り直します。")
 }
 
 /// `YYYY-MM-DDTHH:MM:SS` → 「いま」（試験・呼び手の組み立て用）。

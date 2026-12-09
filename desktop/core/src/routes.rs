@@ -81,6 +81,14 @@ pub static ROUTES: &[Route] = &[
     },
     Route { method: "POST", path: "/__core/mirror/written", mode: Mode::Serve, handler: crate::mirror_service::written_post },
     Route { method: "POST", path: "/__core/mirror/wake", mode: Mode::Serve, handler: crate::mirror_service::wake_post },
+    // 共有マスタの書込サイクル（錠・取り込み・押し出し。書き手は master_cycle.rs の1か所・§9.673）
+    Route { method: "POST", path: "/__core/master/configure", mode: Mode::Serve, handler: crate::master_service::configure_post },
+    Route { method: "GET", path: "/__core/master/status", mode: Mode::Serve, handler: crate::master_service::status_get },
+    Route { method: "POST", path: "/__core/master/begin", mode: Mode::Serve, handler: crate::master_service::begin_post },
+    Route { method: "POST", path: "/__core/master/end", mode: Mode::Serve, handler: crate::master_service::end_post },
+    Route { method: "POST", path: "/__core/master/abort", mode: Mode::Serve, handler: crate::master_service::abort_post },
+    Route { method: "POST", path: "/__core/master/refresh", mode: Mode::Serve, handler: crate::master_service::refresh_post },
+    Route { method: "POST", path: "/__core/master/startup", mode: Mode::Serve, handler: crate::master_service::startup_post },
 ];
 
 /// 書き手を Rust へ移した事実（SQLite の表・ファイル）。**1つの事実の書き手は1言語**（`data.md`）——
