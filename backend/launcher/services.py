@@ -27,6 +27,14 @@ def start(log):
             paths.work_dir(),paths.work_dir_reason())
  except Exception as e:
   log.warning('作業用ファイルの置き場を確かめられませんでした: %s',e)
+ # 共有に置いたマスタの最初の取り込み（§9.674）。書込サイクルは Rust が持ち、Rust は Python より後に起きるので、
+ # 裏で口へ届くのを待って呼ぶ（起動は待たせない・届かなくても前の写しで動く）。
+ try:
+  from backend import master_share  # 遅延: 読めなくても起動は止めない
+  if master_share.is_shared():
+   threading.Thread(target=master_share.startup,name='master-startup',daemon=True).start()
+ except Exception as e:
+  log.warning('共有マスタの取り込みを始められませんでした: %s',e)
  # 共有スケジュールの見張り(§9.188)。**読むたびに共有から写すのをやめ**、
  # 改訂番号だけを見て変わったときだけ写す。写せなくても画面は前の写しで
  # 動くので、ここでの失敗は起動を止めない。

@@ -1,4 +1,4 @@
-# データの置き場と共有（117件）
+# データの置き場と共有（118件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -84,7 +84,8 @@
 | 共有マスタの錠の純粋な判定（期限・自分の錠か・取れるか・書く要求か）は Rust の`master_lock.rs`にも在る。表で見張る | `test_parity.py` | [§9.670](../../docs/decisions/9.670.md) |
 | 共有マスタの取り込み・送り直しの判定（取り込むか・送り直すか控えか・改訂番号）は Rust の`master_sync.rs`にも在る | `test_parity.py` | [§9.671](../../docs/decisions/9.671.md) |
 | 共有マスタの書込サイクル（錠・取り込み・送り直し・押し出し）のファイルの上は Rust の`master_cycle.rs`にも在る。場面の表で見張る | `test_parity.py` | [§9.672](../../docs/decisions/9.672.md) |
-| 共有マスタの書込サイクルの口は Rust の`/__core/master/*`（`master_service.rs`・状態は1か所）。Python が呼ぶのは切り替えの小段から | `test_rustplan.py` | [§9.673](../../docs/decisions/9.673.md) |
+| 共有マスタの書込サイクルは Rust の`/__core/master/*`が持つ。`master_share.py`は口の呼び手。試験表は凍結 | `test_mastershare.py`・`test_parity.py` | [§9.674](../../docs/decisions/9.674.md) |
+| 最初の取り込みは起動後の裏の糸の`master_share.startup()`（`configure()`は取り込まない） | `test_mastershare.py` | [§9.674](../../docs/decisions/9.674.md) |
 | 置き場の答えの純粋な判定（種類・絶対パス・検め・同じ根）は Rust の`storage_calc.rs`にも在る。試験表で見張る | `test_parity.py` | [§9.669](../../docs/decisions/9.669.md) |
 | 置き場の答えは`backend/storage_layout.py`の1箇所 | `test_storage.py`・`test_storageui.js` | [§9.267](../../docs/decisions/9.267.md) |
 | 測定データは設備ごとに1ファイル。置き場の答えは`db_access`の1箇所 | `test_recsplit.py` | [§9.258](../../docs/decisions/9.258.md) |

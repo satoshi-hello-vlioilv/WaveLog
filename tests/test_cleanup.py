@@ -252,7 +252,8 @@ try:
             'sys.path.insert(0,%r)\n'
             'from backend import paths, master_share\n'
             'pulls=[]\n'
-            'master_share._pull=lambda *a,**k:pulls.append(1)\n'
+            'from backend import core_call\n'
+            'core_call.call=lambda *a,**k:pulls.append(1)\n'
             'master_share._looks_shared=lambda p:%r\n'
             'if hasattr(paths,"master_db_file"):paths.master_db_file=lambda:pathlib.Path(%r)\n'
             'from backend import file_cleanup\n'
@@ -267,7 +268,7 @@ try:
     sh_got, sh_line = probe(True)
     lo_got, lo_line = probe(False)
     print('#MEASURE ' + json.dumps({'shared': sh_got, 'local': lo_got}))
-    rec('更新の片付けは db_access を読み込まず、共有のマスタを取り込みに行かない（§9.497の追補3）',
+    rec('更新の片付けは db_access を読み込まず、共有のマスタの口（Rust）を呼ばない（§9.497の追補3）',
         sh_got.get('db_access') is False and sh_got.get('pulls') == 0 and lo_got.get('db_access') is False, sh_line)
     rec('更新の片付けでも掃除の決まり（残す日数）はパス設定マスタから読む（§9.497の追補3）',
         lo_got.get('keep_days') == 9, lo_line)

@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 51・書く関数 160（表の名前が式で決まる所 20）
+表 50・書く関数 158（表の名前が式で決まる所 20）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -29,7 +29,6 @@
 | 一覧表示設定マスタ | `backend.repositories.master_repo:ensure_list_view_table` CREATE<br>`backend.repositories.master_repo:set_list_view_settings` INSERT・UPDATE |
 | 作業予定 | `backend.repositories.schedule_repo:ensure_plan_table` CREATE<br>`backend.repositories.schedule_repo:plan_add` INSERT・UPDATE<br>`backend.repositories.schedule_repo:plan_add_child` INSERT<br>`backend.repositories.schedule_repo:plan_delete` UPDATE<br>`backend.repositories.schedule_repo:plan_merge_detail` UPDATE<br>`backend.repositories.schedule_repo:plan_reorder` UPDATE<br>`backend.repositories.schedule_repo:plan_set_actual_json` UPDATE<br>`backend.repositories.schedule_repo:plan_set_frame` UPDATE<br>`backend.repositories.schedule_repo:plan_set_manual_times` UPDATE<br>`backend.repositories.schedule_repo:plan_set_start_flag` UPDATE<br>`backend.repositories.schedule_repo:plan_set_stop_skips` UPDATE<br>`backend.repositories.schedule_repo:plan_set_stop_sub` UPDATE<br>`backend.repositories.schedule_repo:plan_update` UPDATE |
 | 保持方式マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
-| 共有メタ | `backend.master_share:_bump_revision` INSERT<br>`backend.master_share:_ensure_meta` CREATE |
 | 刃セットマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 刃マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 刃組基準値マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
