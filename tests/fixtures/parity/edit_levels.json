@@ -1,0 +1,14193 @@
+[
+{
+"fn": "normalize_master_edit",
+"args": [
+null
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+""
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+" "
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+"編集可"
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+" 編集可 "
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+"閲覧のみ"
+],
+"want": "閲覧のみ"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+"部分的編集可"
+],
+"want": "部分的編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+"非表示"
+],
+"want": "非表示"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+"変更不可"
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+"自分の分だけ"
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+"x"
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+0
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+1
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+"編集"
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_master_edit",
+"args": [
+"非表示 "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_rank",
+"args": [
+null
+],
+"want": 3
+},
+{
+"fn": "master_edit_rank",
+"args": [
+""
+],
+"want": 3
+},
+{
+"fn": "master_edit_rank",
+"args": [
+" "
+],
+"want": 3
+},
+{
+"fn": "master_edit_rank",
+"args": [
+"編集可"
+],
+"want": 3
+},
+{
+"fn": "master_edit_rank",
+"args": [
+" 編集可 "
+],
+"want": 3
+},
+{
+"fn": "master_edit_rank",
+"args": [
+"閲覧のみ"
+],
+"want": 1
+},
+{
+"fn": "master_edit_rank",
+"args": [
+"部分的編集可"
+],
+"want": 2
+},
+{
+"fn": "master_edit_rank",
+"args": [
+"非表示"
+],
+"want": 0
+},
+{
+"fn": "master_edit_rank",
+"args": [
+"変更不可"
+],
+"want": 3
+},
+{
+"fn": "master_edit_rank",
+"args": [
+"自分の分だけ"
+],
+"want": 3
+},
+{
+"fn": "master_edit_rank",
+"args": [
+"x"
+],
+"want": 3
+},
+{
+"fn": "master_edit_rank",
+"args": [
+0
+],
+"want": 3
+},
+{
+"fn": "master_edit_rank",
+"args": [
+1
+],
+"want": 3
+},
+{
+"fn": "master_edit_rank",
+"args": [
+"編集"
+],
+"want": 3
+},
+{
+"fn": "master_edit_rank",
+"args": [
+"非表示 "
+],
+"want": 0
+},
+{
+"fn": "master_edit_cap",
+"args": [
+null
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_cap",
+"args": [
+""
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_cap",
+"args": [
+0
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_cap",
+"args": [
+"開発者"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_cap",
+"args": [
+" メンテナンス者 "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_cap",
+"args": [
+"一般ユーザー"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_cap",
+"args": [
+"設備作業者"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_cap",
+"args": [
+"x"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_cap",
+"args": [
+"開発者 一般"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_options",
+"args": [
+null
+],
+"want": [
+"非表示",
+"閲覧のみ",
+"部分的編集可",
+"編集可"
+]
+},
+{
+"fn": "master_edit_options",
+"args": [
+""
+],
+"want": [
+"非表示",
+"閲覧のみ",
+"部分的編集可",
+"編集可"
+]
+},
+{
+"fn": "master_edit_options",
+"args": [
+0
+],
+"want": [
+"非表示",
+"閲覧のみ",
+"部分的編集可",
+"編集可"
+]
+},
+{
+"fn": "master_edit_options",
+"args": [
+"開発者"
+],
+"want": [
+"非表示",
+"閲覧のみ",
+"部分的編集可",
+"編集可"
+]
+},
+{
+"fn": "master_edit_options",
+"args": [
+" メンテナンス者 "
+],
+"want": [
+"非表示",
+"閲覧のみ",
+"部分的編集可",
+"編集可"
+]
+},
+{
+"fn": "master_edit_options",
+"args": [
+"一般ユーザー"
+],
+"want": [
+"非表示",
+"閲覧のみ",
+"部分的編集可",
+"編集可"
+]
+},
+{
+"fn": "master_edit_options",
+"args": [
+"設備作業者"
+],
+"want": [
+"非表示"
+]
+},
+{
+"fn": "master_edit_options",
+"args": [
+"x"
+],
+"want": [
+"非表示",
+"閲覧のみ",
+"部分的編集可",
+"編集可"
+]
+},
+{
+"fn": "master_edit_options",
+"args": [
+"開発者 一般"
+],
+"want": [
+"非表示",
+"閲覧のみ",
+"部分的編集可",
+"編集可"
+]
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+null
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+""
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+" "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+"編集可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+" 編集可 "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+"閲覧のみ"
+],
+"want": "閲覧のみ"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+"部分的編集可"
+],
+"want": "部分的編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+"非表示"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+"変更不可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+"自分の分だけ"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+"x"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+0
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+1
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+"編集"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+null,
+"非表示 "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+null
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+""
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+" "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+"編集可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+" 編集可 "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+"閲覧のみ"
+],
+"want": "閲覧のみ"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+"部分的編集可"
+],
+"want": "部分的編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+"非表示"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+"変更不可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+"自分の分だけ"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+"x"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+0
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+1
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+"編集"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"",
+"非表示 "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+null
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+""
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+" "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+"編集可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+" 編集可 "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+"閲覧のみ"
+],
+"want": "閲覧のみ"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+"部分的編集可"
+],
+"want": "部分的編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+"非表示"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+"変更不可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+"自分の分だけ"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+"x"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+0
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+1
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+"編集"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+0,
+"非表示 "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+null
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+""
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+" "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+"編集可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+" 編集可 "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+"閲覧のみ"
+],
+"want": "閲覧のみ"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+"部分的編集可"
+],
+"want": "部分的編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+"非表示"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+"変更不可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+"自分の分だけ"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+"x"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+0
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+1
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+"編集"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者",
+"非表示 "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+null
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+""
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+" "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+"編集可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+" 編集可 "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+"閲覧のみ"
+],
+"want": "閲覧のみ"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+"部分的編集可"
+],
+"want": "部分的編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+"非表示"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+"変更不可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+"自分の分だけ"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+"x"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+0
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+1
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+"編集"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+" メンテナンス者 ",
+"非表示 "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+null
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+""
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+" "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+"編集可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+" 編集可 "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": "閲覧のみ"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+"部分的編集可"
+],
+"want": "部分的編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+"非表示"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+"変更不可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+"自分の分だけ"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+"x"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+0
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+1
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+"編集"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"一般ユーザー",
+"非表示 "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+null
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+""
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+" "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+"編集可"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+" 編集可 "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+"閲覧のみ"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+"部分的編集可"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+"非表示"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+"変更不可"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+"自分の分だけ"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+"x"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+0
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+1
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+"編集"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"設備作業者",
+"非表示 "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+null
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+""
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+" "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+"編集可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+" 編集可 "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+"閲覧のみ"
+],
+"want": "閲覧のみ"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+"部分的編集可"
+],
+"want": "部分的編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+"非表示"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+"変更不可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+"自分の分だけ"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+"x"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+0
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+1
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+"編集"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"x",
+"非表示 "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+null
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+""
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+" "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+"編集可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+" 編集可 "
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+"閲覧のみ"
+],
+"want": "閲覧のみ"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+"部分的編集可"
+],
+"want": "部分的編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+"非表示"
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+"変更不可"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+"自分の分だけ"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+"x"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+0
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+1
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+"編集"
+],
+"want": "編集可"
+},
+{
+"fn": "master_edit_effective",
+"args": [
+"開発者 一般",
+"非表示 "
+],
+"want": "非表示"
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"write",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+null,
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"write",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"write",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+" ",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"write",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集可",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"write",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+" 編集可 ",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"write",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"write",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"write",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"write",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"閲覧のみ",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"write",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"部分的編集可",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"open",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"open",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"open",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"open",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"write",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"write",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"write",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"write",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"write",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"変更不可",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"write",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"自分の分だけ",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"write",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"x",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"write",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+0,
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"write",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+1,
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"open",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"open",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"open",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"open",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"write",
+"field"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"write",
+"admin"
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"write",
+""
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"write",
+null
+],
+"want": true
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"編集",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"open",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"open",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"open",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"open",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"write",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"write",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"write",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"write",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"x",
+"field"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"x",
+"admin"
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"x",
+""
+],
+"want": false
+},
+{
+"fn": "master_edit_can",
+"args": [
+"非表示 ",
+"x",
+null
+],
+"want": false
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+null
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+""
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+" "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+"編集可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+" 編集可 "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+"閲覧のみ"
+],
+"want": {
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+"部分的編集可"
+],
+"want": {
+"masterEdit": "部分的編集可",
+"masterEditStored": "部分的編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+"非表示"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+"変更不可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+"自分の分だけ"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+"x"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+0
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+1
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+"編集"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+null,
+"非表示 "
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+null
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+""
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+" "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+"編集可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+" 編集可 "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+"閲覧のみ"
+],
+"want": {
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+"部分的編集可"
+],
+"want": {
+"masterEdit": "部分的編集可",
+"masterEditStored": "部分的編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+"非表示"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+"変更不可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+"自分の分だけ"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+"x"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+0
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+1
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+"編集"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"",
+"非表示 "
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+null
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+""
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+" "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+"編集可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+" 編集可 "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+"閲覧のみ"
+],
+"want": {
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+"部分的編集可"
+],
+"want": {
+"masterEdit": "部分的編集可",
+"masterEditStored": "部分的編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+"非表示"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+"変更不可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+"自分の分だけ"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+"x"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+0
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+1
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+"編集"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+0,
+"非表示 "
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+null
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+""
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+" "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+"編集可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+" 編集可 "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+"閲覧のみ"
+],
+"want": {
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+"部分的編集可"
+],
+"want": {
+"masterEdit": "部分的編集可",
+"masterEditStored": "部分的編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+"非表示"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+"変更不可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+"自分の分だけ"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+"x"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+0
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+1
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+"編集"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者",
+"非表示 "
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+null
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+""
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+" "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+"編集可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+" 編集可 "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+"閲覧のみ"
+],
+"want": {
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+"部分的編集可"
+],
+"want": {
+"masterEdit": "部分的編集可",
+"masterEditStored": "部分的編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+"非表示"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+"変更不可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+"自分の分だけ"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+"x"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+0
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+1
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+"編集"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+" メンテナンス者 ",
+"非表示 "
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+null
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+""
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+" "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+"編集可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+" 編集可 "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": {
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+"部分的編集可"
+],
+"want": {
+"masterEdit": "部分的編集可",
+"masterEditStored": "部分的編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+"非表示"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+"変更不可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+"自分の分だけ"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+"x"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+0
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+1
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+"編集"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"一般ユーザー",
+"非表示 "
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+null
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+""
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+" "
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+"編集可"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+" 編集可 "
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+"閲覧のみ"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "閲覧のみ",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+"部分的編集可"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "部分的編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+"非表示"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+"変更不可"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+"自分の分だけ"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+"x"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+0
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+1
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+"編集"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"設備作業者",
+"非表示 "
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "非表示",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+null
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+""
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+" "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+"編集可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+" 編集可 "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+"閲覧のみ"
+],
+"want": {
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+"部分的編集可"
+],
+"want": {
+"masterEdit": "部分的編集可",
+"masterEditStored": "部分的編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+"非表示"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+"変更不可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+"自分の分だけ"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+"x"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+0
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+1
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+"編集"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"x",
+"非表示 "
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+null
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+""
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+" "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+"編集可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+" 編集可 "
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+"閲覧のみ"
+],
+"want": {
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+"部分的編集可"
+],
+"want": {
+"masterEdit": "部分的編集可",
+"masterEditStored": "部分的編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+"非表示"
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+"変更不可"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+"自分の分だけ"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+"x"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+0
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+1
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+"編集"
+],
+"want": {
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"masterEditCap": "編集可",
+"canOpenMaster": true,
+"canEditFieldMaster": true,
+"canEditAdminMaster": true,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_edit_capabilities",
+"args": [
+"開発者 一般",
+"非表示 "
+],
+"want": {
+"masterEdit": "非表示",
+"masterEditStored": "非表示",
+"masterEditCap": "編集可",
+"canOpenMaster": false,
+"canEditFieldMaster": false,
+"canEditAdminMaster": false,
+"adminMasters": [
+"accessPermission",
+"pathConfig",
+"dataSource",
+"queryJoin",
+"cleanup",
+"rawTable"
+]
+}
+},
+{
+"fn": "master_scope_of",
+"args": [
+null
+],
+"want": "field"
+},
+{
+"fn": "master_scope_of",
+"args": [
+""
+],
+"want": "field"
+},
+{
+"fn": "master_scope_of",
+"args": [
+"pathConfig"
+],
+"want": "admin"
+},
+{
+"fn": "master_scope_of",
+"args": [
+" rawTable "
+],
+"want": "admin"
+},
+{
+"fn": "master_scope_of",
+"args": [
+"equipment"
+],
+"want": "field"
+},
+{
+"fn": "master_scope_of",
+"args": [
+"accessPermission"
+],
+"want": "admin"
+},
+{
+"fn": "master_scope_of",
+"args": [
+"cleanup"
+],
+"want": "admin"
+},
+{
+"fn": "master_scope_of",
+"args": [
+"dataSource"
+],
+"want": "admin"
+},
+{
+"fn": "master_scope_of",
+"args": [
+"queryJoin"
+],
+"want": "admin"
+},
+{
+"fn": "master_scope_of",
+"args": [
+"presence"
+],
+"want": "field"
+},
+{
+"fn": "master_scope_of",
+"args": [
+1
+],
+"want": "field"
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+" "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+"編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+" 編集可 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+"閲覧のみ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+"部分的編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+"非表示"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+"変更不可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+"自分の分だけ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+"x"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+1
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+"編集"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+null,
+"非表示 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+" "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+"編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+" 編集可 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+"閲覧のみ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+"部分的編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+"非表示"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+"変更不可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+"自分の分だけ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+"x"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+1
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+"編集"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"",
+"非表示 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+" "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+"編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+" 編集可 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+"閲覧のみ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+"部分的編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+"非表示"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+"変更不可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+"自分の分だけ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+"x"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+1
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+"編集"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+0,
+"非表示 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+" "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+"編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+" 編集可 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+"閲覧のみ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+"部分的編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+"非表示"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+"変更不可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+"自分の分だけ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+"x"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+1
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+"編集"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者",
+"非表示 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+" "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+"編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+" 編集可 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+"閲覧のみ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+"部分的編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+"非表示"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+"変更不可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+"自分の分だけ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+"x"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+1
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+"編集"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+" メンテナンス者 ",
+"非表示 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+" "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+"編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+" 編集可 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+"部分的編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+"非表示"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+"変更不可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+"自分の分だけ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+"x"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+1
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+"編集"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"一般ユーザー",
+"非表示 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+null
+],
+"want": [
+false,
+"権限区分「設備作業者」に「編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+""
+],
+"want": [
+false,
+"権限区分「設備作業者」に「編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+" "
+],
+"want": [
+false,
+"権限区分「設備作業者」に「編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+"編集可"
+],
+"want": [
+false,
+"権限区分「設備作業者」に「編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+" 編集可 "
+],
+"want": [
+false,
+"権限区分「設備作業者」に「編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+"閲覧のみ"
+],
+"want": [
+false,
+"権限区分「設備作業者」に「閲覧のみ」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+"部分的編集可"
+],
+"want": [
+false,
+"権限区分「設備作業者」に「部分的編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+"非表示"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+"変更不可"
+],
+"want": [
+false,
+"権限区分「設備作業者」に「編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+"自分の分だけ"
+],
+"want": [
+false,
+"権限区分「設備作業者」に「編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+"x"
+],
+"want": [
+false,
+"権限区分「設備作業者」に「編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+0
+],
+"want": [
+false,
+"権限区分「設備作業者」に「編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+1
+],
+"want": [
+false,
+"権限区分「設備作業者」に「編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+"編集"
+],
+"want": [
+false,
+"権限区分「設備作業者」に「編集可」は与えられません（上限は「非表示」）。先に権限区分を上げるか、マスタ編集を上限までにしてください。"
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"設備作業者",
+"非表示 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+" "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+"編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+" 編集可 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+"閲覧のみ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+"部分的編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+"非表示"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+"変更不可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+"自分の分だけ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+"x"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+1
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+"編集"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"x",
+"非表示 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+" "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+"編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+" 編集可 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+"閲覧のみ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+"部分的編集可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+"非表示"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+"変更不可"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+"自分の分だけ"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+"x"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+1
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+"編集"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "master_edit_check",
+"args": [
+"開発者 一般",
+"非表示 "
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+null
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+""
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+" "
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+"編集可"
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+" 編集可 "
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+"閲覧のみ"
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+"部分的編集可"
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+"非表示"
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+"変更不可"
+],
+"want": "変更不可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+"自分の分だけ"
+],
+"want": "自分の分だけ"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+"x"
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+0
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+1
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+"編集"
+],
+"want": "編集可"
+},
+{
+"fn": "normalize_column_edit",
+"args": [
+"非表示 "
+],
+"want": "編集可"
+},
+{
+"fn": "column_edit_can",
+"args": [
+null,
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+null,
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+null,
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"",
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"",
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+" ",
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+" ",
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+" ",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"編集可",
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"編集可",
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"編集可",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+" 編集可 ",
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+" 編集可 ",
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+" 編集可 ",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"閲覧のみ",
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"閲覧のみ",
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"閲覧のみ",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"部分的編集可",
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"部分的編集可",
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"部分的編集可",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"非表示",
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"非表示",
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"非表示",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"変更不可",
+"own"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"変更不可",
+"common"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"変更不可",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"自分の分だけ",
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"自分の分だけ",
+"common"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"自分の分だけ",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"x",
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"x",
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"x",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+0,
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+0,
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+0,
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+1,
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+1,
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+1,
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"編集",
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"編集",
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"編集",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_can",
+"args": [
+"非表示 ",
+"own"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"非表示 ",
+"common"
+],
+"want": true
+},
+{
+"fn": "column_edit_can",
+"args": [
+"非表示 ",
+"x"
+],
+"want": false
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+" "
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+"編集可"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+" 編集可 "
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+"閲覧のみ"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+"部分的編集可"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+"非表示"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+"変更不可"
+],
+"want": {
+"columnEdit": "変更不可",
+"canEditOwnColumns": false,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+"自分の分だけ"
+],
+"want": {
+"columnEdit": "自分の分だけ",
+"canEditOwnColumns": true,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+"x"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+1
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+"編集"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_capabilities",
+"args": [
+"非表示 "
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_applies",
+"args": [
+null
+],
+"want": true
+},
+{
+"fn": "column_edit_applies",
+"args": [
+""
+],
+"want": true
+},
+{
+"fn": "column_edit_applies",
+"args": [
+"list:A"
+],
+"want": true
+},
+{
+"fn": "column_edit_applies",
+"args": [
+"report:A"
+],
+"want": false
+},
+{
+"fn": "column_edit_applies",
+"args": [
+"report:"
+],
+"want": false
+},
+{
+"fn": "column_edit_applies",
+"args": [
+"timeline:X"
+],
+"want": true
+},
+{
+"fn": "column_edit_applies",
+"args": [
+"rreport:A"
+],
+"want": true
+},
+{
+"fn": "column_edit_applies",
+"args": [
+0
+],
+"want": true
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+null,
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+null,
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+null,
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+null,
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+null,
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+null,
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+null,
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+null,
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"",
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"",
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"",
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"",
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"",
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"",
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" ",
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" ",
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" ",
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" ",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" ",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" ",
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" ",
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" ",
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集可",
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集可",
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集可",
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集可",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集可",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集可",
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集可",
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集可",
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" 編集可 ",
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" 編集可 ",
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" 編集可 ",
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" 編集可 ",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" 編集可 ",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" 編集可 ",
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" 編集可 ",
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+" 編集可 ",
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"閲覧のみ",
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"閲覧のみ",
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"閲覧のみ",
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"閲覧のみ",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"閲覧のみ",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"閲覧のみ",
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"閲覧のみ",
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"閲覧のみ",
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"部分的編集可",
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"部分的編集可",
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"部分的編集可",
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"部分的編集可",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"部分的編集可",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"部分的編集可",
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"部分的編集可",
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"部分的編集可",
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示",
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示",
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示",
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示",
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示",
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示",
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"変更不可",
+null
+],
+"want": {
+"columnEdit": "変更不可",
+"canEditOwnColumns": false,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"変更不可",
+""
+],
+"want": {
+"columnEdit": "変更不可",
+"canEditOwnColumns": false,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"変更不可",
+"list:A"
+],
+"want": {
+"columnEdit": "変更不可",
+"canEditOwnColumns": false,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"変更不可",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"変更不可",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"変更不可",
+"timeline:X"
+],
+"want": {
+"columnEdit": "変更不可",
+"canEditOwnColumns": false,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"変更不可",
+"rreport:A"
+],
+"want": {
+"columnEdit": "変更不可",
+"canEditOwnColumns": false,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"変更不可",
+0
+],
+"want": {
+"columnEdit": "変更不可",
+"canEditOwnColumns": false,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"自分の分だけ",
+null
+],
+"want": {
+"columnEdit": "自分の分だけ",
+"canEditOwnColumns": true,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"自分の分だけ",
+""
+],
+"want": {
+"columnEdit": "自分の分だけ",
+"canEditOwnColumns": true,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"自分の分だけ",
+"list:A"
+],
+"want": {
+"columnEdit": "自分の分だけ",
+"canEditOwnColumns": true,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"自分の分だけ",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"自分の分だけ",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"自分の分だけ",
+"timeline:X"
+],
+"want": {
+"columnEdit": "自分の分だけ",
+"canEditOwnColumns": true,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"自分の分だけ",
+"rreport:A"
+],
+"want": {
+"columnEdit": "自分の分だけ",
+"canEditOwnColumns": true,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"自分の分だけ",
+0
+],
+"want": {
+"columnEdit": "自分の分だけ",
+"canEditOwnColumns": true,
+"canEditCommonColumns": false
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"x",
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"x",
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"x",
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"x",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"x",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"x",
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"x",
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"x",
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+0,
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+0,
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+0,
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+0,
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+0,
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+0,
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+0,
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+0,
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+1,
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+1,
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+1,
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+1,
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+1,
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+1,
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+1,
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+1,
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集",
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集",
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集",
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集",
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集",
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"編集",
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示 ",
+null
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示 ",
+""
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示 ",
+"list:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示 ",
+"report:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示 ",
+"report:"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示 ",
+"timeline:X"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示 ",
+"rreport:A"
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_for_target",
+"args": [
+"非表示 ",
+0
+],
+"want": {
+"columnEdit": "編集可",
+"canEditOwnColumns": true,
+"canEditCommonColumns": true
+}
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+null,
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"",
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" ",
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集可",
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+" 編集可 ",
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"閲覧のみ",
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"部分的編集可",
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示",
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"",
+null
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"",
+""
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"",
+"list:A"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"",
+"timeline:X"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"",
+"rreport:A"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"",
+0
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"u",
+null
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"u",
+""
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"u",
+"list:A"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"u",
+"timeline:X"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"u",
+"rreport:A"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+"u",
+0
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+null,
+null
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+null,
+""
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+null,
+"list:A"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+null,
+"timeline:X"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+null,
+"rreport:A"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"変更不可",
+null,
+0
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"",
+null
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"",
+""
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"",
+"list:A"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"",
+"timeline:X"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"",
+"rreport:A"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"",
+0
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+null,
+null
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+null,
+""
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+null,
+"list:A"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+null,
+"timeline:X"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+null,
+"rreport:A"
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"自分の分だけ",
+null,
+0
+],
+"want": [
+false,
+"この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。列の設定で「自分だけ」に切り替えてから変えてください。"
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"x",
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+0,
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+1,
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"編集",
+null,
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"u",
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"u",
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"u",
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"u",
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"u",
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"u",
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"u",
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+"u",
+0
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+null,
+null
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+null,
+""
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+null,
+"list:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+null,
+"report:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+null,
+"report:"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+null,
+"timeline:X"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+null,
+"rreport:A"
+],
+"want": [
+true,
+""
+]
+},
+{
+"fn": "column_edit_check",
+"args": [
+"非表示 ",
+null,
+0
+],
+"want": [
+true,
+""
+]
+}
+]

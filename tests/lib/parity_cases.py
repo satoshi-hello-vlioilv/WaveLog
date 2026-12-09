@@ -1041,6 +1041,31 @@ def _rl_cases():
     return out
 
 
+_EL_VALUES = [None, '', ' ', '編集可', ' 編集可 ', '閲覧のみ', '部分的編集可', '非表示', '変更不可', '自分の分だけ', 'x', 0, 1, '編集', '非表示 ']
+_EL_TARGETS = [None, '', 'list:A', 'report:A', 'report:', 'timeline:X', 'rreport:A', 0]
+_EL_KEYS = [None, '', 'pathConfig', ' rawTable ', 'equipment', 'accessPermission', 'cleanup', 'dataSource', 'queryJoin', 'presence', 1]
+
+
+def _el_cases():
+    mr = master_repo
+    out = [('normalize_master_edit', [v], mr.normalize_master_edit) for v in _EL_VALUES]
+    out += [('master_edit_rank', [v], mr.master_edit_rank) for v in _EL_VALUES]
+    out += [('master_edit_cap', [r], mr.master_edit_cap) for r in _RL_ROLES]
+    out += [('master_edit_options', [r], mr.master_edit_options) for r in _RL_ROLES]
+    out += [('master_edit_effective', [r, v], mr.master_edit_effective) for r in _RL_ROLES for v in _EL_VALUES]
+    out += [('master_edit_can', [v, a, sc], mr.master_edit_can) for v in _EL_VALUES for a in ('open', 'write', 'x') for sc in ('field', 'admin', '', None)]
+    out += [('master_edit_capabilities', [r, v], mr.master_edit_capabilities) for r in _RL_ROLES for v in _EL_VALUES]
+    out += [('master_scope_of', [k], mr.master_scope_of) for k in _EL_KEYS]
+    out += [('master_edit_check', [r, v], mr.master_edit_check) for r in _RL_ROLES for v in _EL_VALUES]
+    out += [('normalize_column_edit', [v], mr.normalize_column_edit) for v in _EL_VALUES]
+    out += [('column_edit_can', [v, a], mr.column_edit_can) for v in _EL_VALUES for a in ('own', 'common', 'x')]
+    out += [('column_edit_capabilities', [v], mr.column_edit_capabilities) for v in _EL_VALUES]
+    out += [('column_edit_applies', [t], mr.column_edit_applies) for t in _EL_TARGETS]
+    out += [('column_edit_for_target', [v, t], mr.column_edit_for_target) for v in _EL_VALUES for t in _EL_TARGETS]
+    out += [('column_edit_check', [v, o, t], mr.column_edit_check) for v in _EL_VALUES for o in ('', 'u', None) for t in _EL_TARGETS]
+    return out
+
+
 def _sc_validate(pairs):
     import os
     import unittest.mock as mock
@@ -1157,7 +1182,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'storage_calc': _sc_cases()}
 
 
 

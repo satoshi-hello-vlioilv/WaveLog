@@ -86,6 +86,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("presence_write", _) => presence_write_call(&a[0]),
         ("roles", _) => roles_call(fun, a),
         ("access_guard", _) => access_guard_call(fun, a),
+        ("edit_levels", _) => edit_levels_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
@@ -726,6 +727,32 @@ fn roles_call(fun: &str, a: &[Value]) -> Value {
         "permission_row" => r::permission_row(&rows(&arg(0)), &arg(1), &arg(2)).map(|x| x[0].clone()).unwrap_or(Value::Null),
         "registered_role" => json!(r::registered_role(&rows(&arg(0)), arg(1).as_bool().unwrap_or(false), &arg(2), &arg(3))),
         _ => json!(format!("Rust に roles.{fun} がありません")),
+    }
+}
+
+// ---- P3（§9.680）: マスタ編集・表示列の編集の段の純粋な判定 ---------------------------------------------------------
+fn edit_levels_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::edit_levels as el;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let text = |i: usize| arg(i).as_str().unwrap_or("").to_string();
+    let pair = |(ok, why): (bool, String)| json!([ok, why]);
+    match fun {
+        "normalize_master_edit" => json!(el::normalize_master_edit(&arg(0))),
+        "master_edit_rank" => json!(el::master_edit_rank(&arg(0))),
+        "master_edit_cap" => json!(el::master_edit_cap(&arg(0))),
+        "master_edit_options" => json!(el::master_edit_options(&arg(0))),
+        "master_edit_effective" => json!(el::master_edit_effective(&arg(0), &arg(1))),
+        "master_edit_can" => json!(el::master_edit_can(&arg(0), &text(1), &arg(2))),
+        "master_edit_capabilities" => el::master_edit_capabilities(&arg(0), &arg(1)),
+        "master_scope_of" => json!(el::master_scope_of(&arg(0))),
+        "master_edit_check" => pair(el::master_edit_check(&arg(0), &arg(1))),
+        "normalize_column_edit" => json!(el::normalize_column_edit(&arg(0))),
+        "column_edit_can" => json!(el::column_edit_can(&arg(0), &text(1))),
+        "column_edit_capabilities" => el::column_edit_capabilities(&arg(0)),
+        "column_edit_applies" => json!(el::column_edit_applies(&arg(0))),
+        "column_edit_for_target" => el::column_edit_for_target(&arg(0), &arg(1)),
+        "column_edit_check" => pair(el::column_edit_check(&arg(0), &arg(1), &arg(2))),
+        _ => json!(format!("Rust に edit_levels.{fun} がありません")),
     }
 }
 
