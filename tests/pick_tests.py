@@ -694,6 +694,7 @@ RULES = [
     ('desktop/core/src/index.rs', ['test_rustplan', 'test_terminalstore', 'test_boot']),
     ('desktop/core/src/presence_calc.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/master_service.rs', ['test_parity', 'test_rustplan', 'test_mastershare']),
+    ('backend/master_share.py', ['test_mastershare', 'test_cleanup', 'test_storage', 'test_modeguard', 'test_parity']),
     ('desktop/core/src/master_cycle.rs', ['test_parity', 'test_rustplan', 'test_mastershare']),
     ('desktop/core/src/master_sync.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/master_lock.rs', ['test_parity', 'test_rustplan']),
