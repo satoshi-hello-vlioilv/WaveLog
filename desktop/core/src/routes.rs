@@ -89,6 +89,12 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/__core/master/abort", mode: Mode::Serve, handler: crate::master_service::abort_post },
     Route { method: "POST", path: "/__core/master/refresh", mode: Mode::Serve, handler: crate::master_service::refresh_post },
     Route { method: "POST", path: "/__core/master/startup", mode: Mode::Serve, handler: crate::master_service::startup_post },
+    // 在席のファイルを書く側（自分の在席・接続の記録・切断の指示。書き手は presence_write.rs の1か所・§9.676）
+    Route { method: "POST", path: "/__core/presence/touch", mode: Mode::Serve, handler: crate::presence_service::touch_post },
+    Route { method: "POST", path: "/__core/presence/leave", mode: Mode::Serve, handler: crate::presence_service::leave_post },
+    Route { method: "POST", path: "/__core/presence/disconnect", mode: Mode::Serve, handler: crate::presence_service::disconnect_post },
+    Route { method: "POST", path: "/__core/presence/clear", mode: Mode::Serve, handler: crate::presence_service::clear_post },
+    Route { method: "POST", path: "/__core/presence/forget", mode: Mode::Serve, handler: crate::presence_service::forget_post },
 ];
 
 /// 書き手を Rust へ移した事実（SQLite の表・ファイル）。**1つの事実の書き手は1言語**（`data.md`）——

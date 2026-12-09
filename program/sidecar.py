@@ -83,10 +83,13 @@ class CoreCalls:
         self.lock = threading.Lock()
         self.next = 0
         self.pending = {}
+        self.closed = False
 
     def call(self, method, path, query='', body=b'', headers=None, timeout=30.0):
         from backend.core_call import CoreUnavailable
         with self.lock:
+            if self.closed:
+                raise CoreUnavailable(f'窓が終わったので Rust へ届きません（{method} {path}）')
             self.next += 1
             cid = self.next
             slot = {'event': threading.Event(), 'reply': None}
@@ -100,7 +103,18 @@ class CoreCalls:
         finally:
             with self.lock:
                 self.pending.pop(cid, None)
+        if slot['reply'] is None:
+            raise CoreUnavailable(f'窓が終わったので Rust の答えは来ません（{method} {path}）')
         return slot['reply']
+
+    def close(self):
+        """入力が閉じた（窓が終わった）。答えは二度と来ないので、待っている呼び出しを今すぐ手放し、以降の呼び出しも断る
+        （片付けの持ち時間を、来ない答えの待ちで使い切らない）。"""
+        with self.lock:
+            self.closed = True
+            slots = list(self.pending.values())
+        for slot in slots:
+            slot['event'].set()
 
     def deliver(self, head, body):
         """Rust の答え（cid つきの枠）を呼んだ糸へ渡す。待っていない番号（時間切れの後など）は捨てる。"""
@@ -163,6 +177,8 @@ def serve(app, rin, writer, workers=WORKERS, calls=None):
     finally:
         # 入力が閉じた＝窓が終わった。答える先が無いので、待っている問い合わせは捨てる
         pool.shutdown(wait=False, cancel_futures=True)
+        if calls is not None:
+            calls.close()
 
 
 def protocol_streams():

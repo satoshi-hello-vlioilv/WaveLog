@@ -699,6 +699,7 @@ RULES = [
     ('desktop/core/src/master_sync.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/master_lock.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/presence_files.rs', ['test_parity', 'test_rustplan']),
+    ('desktop/core/src/presence_service.rs', ['test_parity', 'test_rustplan', 'test_presence', 'test_sidecar']),
     ('desktop/core/src/presence_write.rs', ['test_parity', 'test_rustplan', 'test_presence']),
     ('desktop/core/src/roles.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/storage_calc.rs', ['test_parity', 'test_rustplan']),
