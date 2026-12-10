@@ -28,6 +28,7 @@ from backend import access_mode, lot_identity  # noqa: E402
 from backend import presence  # noqa: E402
 from backend import storage_layout  # noqa: E402
 from backend import load_factor  # noqa: E402
+from backend import schedule_calc  # noqa: E402
 from backend.repositories import master_repo  # noqa: E402
 from backend import datetext, db_access, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
@@ -1147,6 +1148,123 @@ def _lf_cases():
     return out
 
 
+# ---- 作業カレンダー（§9.684）-------------------------------------------------------------------------------------------
+def _cal_row(kind, wd=None, day=None, work=1, start='08:00', end='17:00', eq='設備A'):
+    return [1, eq, kind, wd, day, work, start, end, 0, 1]
+
+
+def _cal_sets():
+    """稼働カレンダーの行の組（設備別・全体）。優先順位（特異日 > 設備別の曜日 > 全体の曜日）と休業・夜間またぎ・24時終わりを含む。"""
+    w = _cal_row
+    weekdays = [w('曜日', d) for d in range(1, 6)]
+    return {
+        'empty': ([], []),
+        'spec_weekdays': (weekdays, []),
+        'glob_weekdays': ([], [w('曜日', d, eq='') for d in range(0, 7)]),
+        'spec_over_glob': ([w('曜日', 1, start='09:00', end='12:00')], [w('曜日', d, eq='') for d in range(0, 7)]),
+        'dated': (weekdays + [w('特異日', None, '2026-12-14', start='10:00', end='11:30'), w('特異日', None, '2026-12-15', work=0)], []),
+        'glob_dated': ([w('曜日', 2)], [w('特異日', None, '2026-12-16', start='06:00', end='07:00', eq='')]),
+        'night': ([w('曜日', d, start='22:00', end='06:00') for d in range(0, 7)], []),
+        'twenty_four': ([w('曜日', d, start='00:00', end='24:00') for d in range(0, 7)], []),
+        'two_bands': ([w('曜日', d, start='08:00', end='12:00') for d in range(1, 6)] + [w('曜日', d, start='13:00', end='17:00') for d in range(1, 6)], []),
+        'touching': ([w('曜日', d, start='08:00', end='12:00') for d in range(1, 6)] + [w('曜日', d, start='12:00', end='17:00') for d in range(1, 6)], []),
+        'null_work': ([[1, '設備A', '曜日', 1, None, None, '08:00', '17:00', 0, 1], [2, '設備A', '曜日', 2, None, 0, '08:00', '17:00', 0, 1]], []),
+        'all_off': ([w('曜日', d, work=0) for d in range(0, 7)], []),
+        'over_24': ([w('曜日', 1, start='20:00', end='26:30')], []),
+        'monday_only': ([w('曜日', 1)], []),
+    }
+
+
+_CAL_DATES = ['2026-12-06', '2026-12-07', '2026-12-10', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-31', '2027-01-01', '2028-02-29', '2026-02-28']
+
+
+def _cal_dt(v):
+    return None if v is None else datetime.datetime.fromisoformat(v)
+
+
+def _cal_iso(v):
+    return None if v is None else v.isoformat()
+
+
+def _cal_slots(spec, glob, d):
+    return [list(x) for x in schedule_calc.working_slots_for_date(spec, glob, datetime.date.fromisoformat(d))]
+
+
+def _cal_abs(spec, glob, d):
+    return [[_cal_iso(a), _cal_iso(b)] for a, b in schedule_calc.slots_for_date_abs(spec, glob, datetime.date.fromisoformat(d))]
+
+
+def _cal_build(spec, glob, d, horizon):
+    return [[_cal_iso(a), _cal_iso(b)] for a, b in schedule_calc.build_slot_timeline(spec, glob, datetime.date.fromisoformat(d), horizon)]
+
+
+def _cal_shift(spec, glob, dt):
+    return list(schedule_calc.resolve_shift_info(spec, glob, _cal_dt(dt)))
+
+
+def _cal_frame(detail, spec, glob):
+    t, why = schedule_calc.frame_target(detail, spec, glob)
+    return [_cal_iso(t), why]
+
+
+def _cal_snap(spec, glob, d, horizon, cap, cursor):
+    tl = schedule_calc.SlotTimeline(spec, glob, datetime.date.fromisoformat(d), horizon, cap)
+    cur, waited = schedule_calc.snap_to_working(_cal_dt(cursor), tl)
+    return [_cal_iso(cur), waited, tl.grown, tl.days]
+
+
+def _cal_consume(spec, glob, d, horizon, cap, cursor, minutes):
+    tl = schedule_calc.SlotTimeline(spec, glob, datetime.date.fromisoformat(d), horizon, cap)
+    cur, spans, cut = schedule_calc.consume_minutes(_cal_dt(cursor), minutes, tl)
+    return [_cal_iso(cur), spans, cut, tl.grown, tl.days]
+
+
+def _cal_cases():
+    sets = _cal_sets()
+    out = []
+    for name, (sp, gl) in sets.items():
+        for d in _CAL_DATES:
+            out.append(('working_slots_for_date', [sp, gl, d], _cal_slots))
+            out.append(('slots_for_date_abs', [sp, gl, d], _cal_abs))
+        out.append(('build_slot_timeline', [sp, gl, '2026-12-10', 6], _cal_build))
+        out.append(('build_slot_timeline', [sp, gl, '2026-12-31', 3], _cal_build))
+    # 勤務形態（開始・終了・日付補正）。3直は日またぎで、補正は「またいだ後」にだけ当たる
+    shifts = [[1, '', '1直', '07:00', '15:00', 0, 1, 0], [2, '', '2直', '15:00', '23:00', 1, 1, 0], [3, '', '3直', '23:00', '07:00', 2, 1, -1]]
+    shifts_none = [[1, '', '3直', '23:00', '07:00', 2, 1, None]]
+    shifts_off = [[1, '', '夜', '22:00', '06:00', 0, 1, 1], [2, '', '昼', '06:00', '22:00', 1, 1, '0']]
+    spec_shifts = [[9, '設備A', '特直', '09:00', '10:00', 0, 1, 0]]
+    short = [[1, '', '短', '08:00', '08:00', 0, 1, -2]]
+    for rows_sp, rows_gl in (([], shifts), ([], shifts_none), ([], shifts_off), (spec_shifts, shifts), ([], []), ([], short)):
+        for t in ('2026-12-10T00:00:00', '2026-12-10T06:59:59', '2026-12-10T07:00:00', '2026-12-10T14:59:00', '2026-12-10T15:00:00',
+                  '2026-12-10T22:59:00', '2026-12-10T23:00:00', '2026-12-10T23:59:59', '2026-12-10T09:30:00', '2026-12-10T08:00:00', '2026-12-10T05:00:00'):
+            out.append(('resolve_shift_info', [rows_sp, rows_gl, t], _cal_shift))
+    out.append(('resolve_shift_info', [[], shifts, None], _cal_shift))
+    # 枠（空の日付・直）
+    for detail in ({'frameDate': '2026-12-10'}, {'frameDate': '2026-12-10', 'frameShift': '2直'}, {'frameDate': '2026-12-10', 'frameShift': ' 3直 '},
+                   {'frameDate': '2026-12-10', 'frameShift': 'ない直'}, {}, {'frameDate': ''}, {'frameDate': '  '}, {'frameDate': '2026/12/10'},
+                   {'frameDate': 'abc'}, {'frameDate': '2026-13-01'}, {'frameDate': '2026-02-30'}, {'frameDate': '2028-02-29', 'frameShift': '1直'},
+                   {'frameDate': '2026-1-5'}, {'frameDate': None, 'frameShift': '1直'}, None, {'frameDate': ' 2026-12-10 ', 'frameShift': ''}):
+        for sp, gl in (([], shifts), (spec_shifts, shifts), ([], [])):
+            out.append(('frame_target', [detail or {}, sp, gl], _cal_frame))
+    # 切り上げ（5分刻み・秒つき・ちょうど）
+    for t in ('2026-12-10T08:00:00', '2026-12-10T08:00:01', '2026-12-10T08:03:00', '2026-12-10T08:04:59', '2026-12-10T08:05:00', '2026-12-10T08:59:30',
+              '2026-12-10T23:58:00', '2026-12-31T23:56:00'):
+        for m in (5, 1, 15, 7, 0, -3, 60):
+            out.append(('round_up', [t, m], lambda t, m: _cal_iso(schedule_calc._round_up(_cal_dt(t), m))))
+    # 時刻の繰り上げ・消費（足りなくなったら伸びる・上限で打ち切る）
+    cursors = ['2026-12-10T06:00:00', '2026-12-10T08:00:00', '2026-12-10T12:30:00', '2026-12-10T17:00:00', '2026-12-11T16:59:00', '2026-12-12T10:00:00',
+               '2026-12-13T09:15:30', '2026-12-31T23:00:00']
+    for name in ('spec_weekdays', 'glob_weekdays', 'night', 'two_bands', 'touching', 'dated', 'monday_only', 'all_off', 'twenty_four', 'empty'):
+        sp, gl = sets[name]
+        for horizon, cap in ((3, 40), (60, 1830), (1, 1), (5, 5)):
+            for c in cursors[::2]:
+                out.append(('snap_to_working', [sp, gl, '2026-12-10', horizon, cap, c], _cal_snap))
+            for c in cursors[1::2]:
+                for m in (0, 30, 479.5, 480, 1000.25, 33.333333, 0.1 + 0.2, 5000, 3 / 512, 1 + 3 / 512, 1 / 512):
+                    out.append(('consume_minutes', [sp, gl, '2026-12-10', horizon, cap, c, m], _cal_consume))
+    return out
+
+
 def _el_cases():
     mr = master_repo
     out = [('normalize_master_edit', [v], mr.normalize_master_edit) for v in _EL_VALUES]
@@ -1283,7 +1401,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'storage_calc': _sc_cases()}
 
 
 
