@@ -123,6 +123,11 @@ pub const COLUMN_LEVELS: [&str; 3] = [COLUMN_NONE, COLUMN_SELF, COLUMN_FULL];
 /// この前置きの対象（帳票の紙の配置）には表示列の編集の段が掛からない。
 pub const COLUMN_EXEMPT_PREFIXES: [&str; 1] = ["report:"];
 
+/// 表示列の編集の既定の段（編集可）。
+pub fn column_edit_default() -> &'static str {
+    COLUMN_FULL
+}
+
 /// 保存値 → 3段のどれか。知らない綴り・空欄は既定（編集可）。
 pub fn normalize_column_edit(value: &Value) -> &'static str {
     let found = level_of(&COLUMN_LEVELS, value, COLUMN_FULL);

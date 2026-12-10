@@ -1046,6 +1046,37 @@ _EL_TARGETS = [None, '', 'list:A', 'report:A', 'report:', 'timeline:X', 'rreport
 _EL_KEYS = [None, '', 'pathConfig', ' rawTable ', 'equipment', 'accessPermission', 'cleanup', 'dataSource', 'queryJoin', 'presence', 1]
 
 
+def _pf_row(i, login, pc, can_edit, sched, field, equip, role, medit, cedit):
+    r = [None] * 14
+    r[0], r[1], r[2], r[3], r[8], r[9], r[10], r[11], r[12], r[13] = i, login, pc, can_edit, sched, field, equip, role, medit, cedit
+    return r
+
+
+_PF_ROWS = [
+    [_pf_row(1, 'u', 'a', 1, 0, 0, '', '開発者', '編集可', '編集可'), _pf_row(2, '', '', 0, 1, 1, ' A,B ', '一般ユーザー', '閲覧のみ', '自分の分だけ')],
+    [_pf_row(3, 'u', '', 0, 1, 0, None, '設備作業者', '編集可', 'x'), _pf_row(4, '', 'a', 1, None, 1, '*', 'メンテナンス者', '非表示', '変更不可')],
+    [_pf_row(5, 'ｕ', 'ａ', None, 0, 0, '', 'x', None, None), [6, 'q', 'z', 1]],
+    [_pf_row(7, '', '', 1, 1, 1, '*', None, '部分的編集可', '編集可')],
+    [],
+]
+_PF_ME = [{'role': r, 'matchedId': m} for r in ('開発者', 'メンテナンス者', '一般ユーザー', '設備作業者') for m in (None, 5)]
+
+
+def _el_rows_cases():
+    out = [('default_permission_flags', [], lambda: master_repo._DEFAULT_PERMISSION_FLAGS)]
+    out += [('permission_flags_from_rows', [rows, lg, pc], master_repo.permission_flags_from_rows) for rows in _PF_ROWS + _RL_ROWS for lg, pc in _RL_WHO]
+    out += [('has_admin_in_rows', [rows], master_repo.has_admin_in_rows) for rows in _PF_ROWS + _RL_ROWS]
+    out += [('identity_covers', [a, b, c, d], master_repo.identity_covers) for a in (None, '', 'u', 'ｕ', ' U ') for b in (None, '', 'a', 'ａ') for c in ('u', 'U', 'q', None) for d in ('a', 'A', 'zz', '')]
+    roles = ('開発者', 'メンテナンス者', '一般ユーザー', '設備作業者')
+    for me in _PF_ME:
+        for ha in (True, False):
+            for old, new in [(a, b) for a in roles[:4] for b in roles[:4]] + [('x', '開発者'), (None, '設備作業者')]:
+                for rid, rl, rp in ((None, '', ''), (None, 'u', 'a'), (5, 'u', 'a'), ('5', '', ''), (9, 'q', 'z')):
+                    out.append(('role_change_decide', [me, ha, 'u', 'a', old, new, rid, rl, rp],
+                                lambda m, h, al, ap, o, n, i, l, p: master_repo.role_change_decide(m, lambda: h, al, ap, o, n, i, l, p)))
+    return out
+
+
 def _el_cases():
     mr = master_repo
     out = [('normalize_master_edit', [v], mr.normalize_master_edit) for v in _EL_VALUES]
@@ -1063,7 +1094,7 @@ def _el_cases():
     out += [('column_edit_applies', [t], mr.column_edit_applies) for t in _EL_TARGETS]
     out += [('column_edit_for_target', [v, t], mr.column_edit_for_target) for v in _EL_VALUES for t in _EL_TARGETS]
     out += [('column_edit_check', [v, o, t], mr.column_edit_check) for v in _EL_VALUES for o in ('', 'u', None) for t in _EL_TARGETS]
-    return out
+    return out + _el_rows_cases()
 
 
 def _sc_validate(pairs):

@@ -730,9 +730,14 @@ fn roles_call(fun: &str, a: &[Value]) -> Value {
     }
 }
 
+fn role_rows(v: &Value) -> Vec<Vec<Value>> {
+    v.as_array().cloned().unwrap_or_default().iter().map(|x| x.as_array().cloned().unwrap_or_default()).collect()
+}
+
 // ---- P3（§9.680）: マスタ編集・表示列の編集の段の純粋な判定 ---------------------------------------------------------
 fn edit_levels_call(fun: &str, a: &[Value]) -> Value {
     use wavelog_core::edit_levels as el;
+    use wavelog_core::roles;
     let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
     let text = |i: usize| arg(i).as_str().unwrap_or("").to_string();
     let pair = |(ok, why): (bool, String)| json!([ok, why]);
@@ -752,6 +757,14 @@ fn edit_levels_call(fun: &str, a: &[Value]) -> Value {
         "column_edit_applies" => json!(el::column_edit_applies(&arg(0))),
         "column_edit_for_target" => el::column_edit_for_target(&arg(0), &arg(1)),
         "column_edit_check" => pair(el::column_edit_check(&arg(0), &arg(1), &arg(2))),
+        "default_permission_flags" => roles::default_permission_flags(),
+        "permission_flags_from_rows" => roles::permission_flags_from_rows(&role_rows(&arg(0)), &arg(1), &arg(2)),
+        "has_admin_in_rows" => json!(roles::has_admin_in_rows(&role_rows(&arg(0)))),
+        "identity_covers" => json!(roles::identity_covers(&arg(0), &arg(1), &arg(2), &arg(3))),
+        "role_change_decide" => {
+            let admin = arg(1).as_bool().unwrap_or(false);
+            pair(roles::role_change_decide(&arg(0), || admin, (&arg(2), &arg(3)), &arg(4), &arg(5), (&arg(6), &arg(7), &arg(8))))
+        }
         _ => json!(format!("Rust に edit_levels.{fun} がありません")),
     }
 }
