@@ -159,6 +159,11 @@ pub fn take_chars(s: &str, n: usize) -> String {
 
 /// `'%g' % f`（有効数字 6 桁・指数は 10^-5 未満と 10^6 以上・末尾の 0 を落とす）。
 pub fn py_g(f: f64) -> String {
+    py_g_prec(f, 6)
+}
+
+/// `f'{f:.{prec}g}'`（有効数字 prec 桁・指数は 10^-4 未満と 10^prec 以上・末尾の 0 を落とす）。
+pub fn py_g_prec(f: f64, prec: usize) -> String {
     if f.is_nan() {
         return "nan".into();
     }
@@ -168,7 +173,7 @@ pub fn py_g(f: f64) -> String {
     if f == 0.0 {
         return if f.is_sign_negative() { "-0".into() } else { "0".into() };
     }
-    let sci = format!("{f:.5e}"); // 有効数字 6 桁へ丸めた形（例 1.23457e6）
+    let sci = format!("{f:.*e}", prec - 1); // 有効数字 prec 桁へ丸めた形（例 6 桁なら 1.23457e6）
     let (mant, exp) = sci.split_once('e').unwrap_or((&sci, "0"));
     let exp: i32 = exp.parse().unwrap_or(0);
     let trim = |t: String| -> String {
@@ -178,8 +183,8 @@ pub fn py_g(f: f64) -> String {
             t
         }
     };
-    if (-4..6).contains(&exp) {
-        trim(format!("{f:.*}", (5 - exp) as usize))
+    if (-4..prec as i32).contains(&exp) {
+        trim(format!("{f:.*}", (prec as i32 - 1 - exp) as usize))
     } else {
         format!("{}e{}{:02}", trim(mant.to_string()), if exp < 0 { '-' } else { '+' }, exp.abs())
     }

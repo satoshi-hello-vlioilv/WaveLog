@@ -27,6 +27,7 @@ import datetime  # noqa: E402
 from backend import access_mode, lot_identity  # noqa: E402
 from backend import presence  # noqa: E402
 from backend import storage_layout  # noqa: E402
+from backend import load_factor  # noqa: E402
 from backend.repositories import master_repo  # noqa: E402
 from backend import datetext, db_access, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
@@ -1077,6 +1078,75 @@ def _el_rows_cases():
     return out
 
 
+def _lf_fit(rows):
+    out = load_factor._fit(rows)
+    if out:
+        out.pop('calculatedAt', None)
+        # 鍵の並びは集合（NUMERIC_FACTORS）の巡り方で実行ごとに変わる＝表を毎回同じ字にするため並べ直す
+        out = _round_floats(json.loads(json.dumps(out, sort_keys=True)))
+    return out
+
+
+def _round_floats(v, digits=10):
+    """小数を有効数字 10 桁へ丸める。Python の版（3.11・3.12・3.13）で`sum`・`statistics`の最後の桁が変わる（3.12 から補正つきの足し算）ので、
+    表を版で変えないため。Rust の側は相対 1e-9 で比べる（丸めの誤差は最大 5e-10）。"""
+    if isinstance(v, float):
+        return float(f'{v:.{digits}g}')
+    if isinstance(v, list):
+        return [_round_floats(x, digits) for x in v]
+    if isinstance(v, dict):
+        return {k: _round_floats(x, digits) for k, x in v.items()}
+    return v
+
+
+def _lf_rows(seed, n, numeric_levels=True):
+    import random
+    rnd = random.Random(seed)
+    rows = []
+    for _ in range(n):
+        basic = {'purposeName': rnd.choice(['A', 'B', ' C ', '', None]),
+                 'mfgMaterial': rnd.choice(['M1', 'M2', 'M3']), 'mfgTemper': rnd.choice(['H', 'O', None]),
+                 'mfgThickness': rnd.choice([0.5, 0.8, 1.0, 1.2, 2.0, '3', 'x', None, '']) if numeric_levels else rnd.choice([0.5, 1.0]),
+                 'mfgWidth': rnd.choice([100, 250, 600, 1000, 1219, 1500, '1250', None]) if numeric_levels else 1000,
+                 'mfgLength': rnd.choice([2000, 3000, 5000, 6000, 8000, 10000]),
+                 'boxHorizontalCount': rnd.choice([1, 2, 4, 8, 12, 16, 22]), 'boxVerticalCount': rnd.choice([1, 2, 3, None])}
+        base = {'A': 40, 'B': 60, ' C ': 90}.get(basic['purposeName'], 50) * (1.3 if basic['mfgMaterial'] == 'M3' else 1.0)
+        m = base * rnd.uniform(0.7, 1.4)
+        if rnd.random() < 0.04:
+            m *= rnd.choice([0.05, 12.0])
+        rows.append({'minutes': round(m, 3), 'basic': basic, 'crewSize': rnd.choice([2, 3, '4', None, '', 3])})
+    return rows
+
+
+def _lf_cases():
+    lf = load_factor
+    out = [('numeric', [v], lf._numeric) for v in (None, '', ' ', '3', ' 3.5 ', 'x', '1e3', 'nan', 'inf', 0, 1.5, True, '１２', '1_0', '--1', [])]
+    out += [('fmt_num', [v], lf._fmt_num) for v in (0.0, 1.0, -2.0, 2.5, 1234.5, 0.00012345, 123456789.0, 1e22, 0.1, 99.95, 100.4, 0.5)]
+    for vals in ([1, 2, 3, 4], [1, 2, 3, 4, 5], [5, 1, 4, 2, 3, 3, 3], [1] * 10 + [2], list(range(1, 30)), [0.5, 0.8, 1.0, 1.2, 2.0, 2.0], [7.0] * 6 + [8.0, 9.0, 10.0, 11.0]):
+        out.append(('compute_bin_boundaries', [vals], lf.compute_bin_boundaries))
+    for b in (None, [2.0, 4.0, 6.0], [3.0], [1.5, 1.5], [0.5, 2.25, 100.0]):
+        for v in (-1, 0, 1.5, 2.0, 2.5, 4.0, 6.0, 6.5, 100, 1000.25):
+            out.append(('bin_label', [v, b], lf.bin_label))
+    bm = {'mfgWidth': [100.0, 500.0, 1000.0]}
+    for key in lf.FACTOR_KEYS:
+        for raw in (None, '', ' ', ' A ', 3, 750, '750', 'x', 0, 1250.5, 99):
+            out.append(('level_for', [key, raw, bm], lf.level_for))
+    for ms in ([], [10], [10, 10, 10], [10, 11, 12, 13, 400], [5, 6, 7, 8, 9, 10, 0.1], [1, 1, 1, 100], list(_lf_rows(3, 40)[i]['minutes'] for i in range(40))):
+        out.append(('outlier_flags', [[{'minutes': m} for m in ms]], lf.outlier_flags))
+    import math
+    # 境目すれすれ（3×1.4826×MAD の手前と先）。倍率を 1.48 などへ変えると落ちる
+    for t in (4.4465, 4.4490, -4.4465, -4.4490):
+        ms = [math.exp(x) for x in (-1, -1, 0, 0, 1, 1, t)]
+        out.append(('outlier_flags', [[{'minutes': m} for m in ms]], lf.outlier_flags))
+        out.append(('fit', [[{'minutes': m, 'basic': {'mfgMaterial': 'M1'}, 'crewSize': 2} for m in ms]], _lf_fit))
+    out.append(('fit', [[]], _lf_fit))
+    out.append(('fit', [[{'minutes': 30.0, 'basic': {}, 'crewSize': None}]], _lf_fit))
+    for seed, n in ((1, 6), (2, 25), (3, 60), (4, 120), (5, 300)):
+        out.append(('fit', [_lf_rows(seed, n)], _lf_fit))
+    out.append(('fit', [_lf_rows(9, 80, False)], _lf_fit))
+    return out
+
+
 def _el_cases():
     mr = master_repo
     out = [('normalize_master_edit', [v], mr.normalize_master_edit) for v in _EL_VALUES]
@@ -1213,7 +1283,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'storage_calc': _sc_cases()}
 
 
 
