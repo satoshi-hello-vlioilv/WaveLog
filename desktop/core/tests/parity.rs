@@ -88,6 +88,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("access_guard", _) => access_guard_call(fun, a),
         ("edit_levels", _) => edit_levels_call(fun, a),
         ("load_factor", _) => load_factor_call(fun, a),
+        ("schedule_calendar", _) => schedule_calendar_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
@@ -756,6 +757,57 @@ fn load_factor_call(fun: &str, a: &[Value]) -> Value {
         }
         "fit" => lf::fit(&arg(0).as_array().cloned().unwrap_or_default()).unwrap_or(Value::Null),
         _ => json!(format!("Rust に load_factor.{fun} がありません")),
+    }
+}
+
+// ---- P5（§9.684）: 作業カレンダー（稼働帯・勤務・時刻の繰り上げ）の純粋な計算 ------------------------------------------
+fn schedule_calendar_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::{NaiveDate, NaiveDateTime};
+    use wavelog_core::schedule_calendar as sc;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows = |i: usize| -> Vec<sc::Row> {
+        arg(i).as_array().cloned().unwrap_or_default().iter().map(|r| r.as_array().cloned().unwrap_or_default()).collect()
+    };
+    let date = |i: usize| NaiveDate::parse_from_str(arg(i).as_str().unwrap_or(""), "%Y-%m-%d").expect("試験表の日付");
+    let dt = |i: usize| -> Option<NaiveDateTime> {
+        arg(i).as_str().map(|s| NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S").expect("試験表の時刻"))
+    };
+    let opt_iso = |t: Option<NaiveDateTime>| t.map_or(Value::Null, |t| json!(sc::iso(t)));
+    let pairs = |v: Vec<sc::Slot>| -> Value { json!(v.iter().map(|(s, e)| json!([sc::iso(*s), sc::iso(*e)])).collect::<Vec<_>>()) };
+    let err = |e: String| json!(format!("Err: {e}"));
+    let (sp, gl) = (rows(0), rows(1));
+    match fun {
+        "working_slots_for_date" => {
+            json!(sc::working_slots_for_date(&sp, &gl, date(2)).iter().map(|(s, e)| json!([s, e])).collect::<Vec<_>>())
+        }
+        "slots_for_date_abs" => sc::slots_for_date_abs(&sp, &gl, date(2)).map_or_else(err, pairs),
+        "build_slot_timeline" => sc::build_slot_timeline(&sp, &gl, date(2), arg(3).as_i64().unwrap_or(0)).map_or_else(err, pairs),
+        "resolve_shift_info" => sc::resolve_shift_info(&sp, &gl, dt(2)).map_or_else(err, |(n, off)| json!([n, off])),
+        "frame_target" => {
+            let (spec, glob) = (rows(1), rows(2));
+            sc::frame_target(&arg(0), &spec, &glob).map_or_else(err, |(t, why)| json!([opt_iso(t), why]))
+        }
+        "round_up" => {
+            let (t, m) = (arg(0), arg(1));
+            let t = NaiveDateTime::parse_from_str(t.as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S").expect("試験表の時刻");
+            json!(sc::iso(sc::round_up(t, m.as_i64().unwrap_or(0))))
+        }
+        "snap_to_working" | "consume_minutes" => {
+            let (horizon, cap) = (arg(3).as_i64().unwrap_or(0), arg(4).as_i64().unwrap_or(0));
+            let mut tl = match sc::SlotTimeline::new(&sp, &gl, date(2), horizon, cap) {
+                Ok(t) => t,
+                Err(e) => return err(e),
+            };
+            let cursor = dt(5).expect("試験表の時刻");
+            if fun == "snap_to_working" {
+                sc::snap_to_working(cursor, &mut tl).map_or_else(err, |(c, waited)| json!([opt_iso(c), waited, tl.grown, tl.days]))
+            } else {
+                let minutes = arg(6).as_f64().unwrap_or(0.0);
+                sc::consume_minutes(cursor, minutes, &mut tl)
+                    .map_or_else(err, |(c, spans, cut)| json!([opt_iso(c), spans, cut, tl.grown, tl.days]))
+            }
+        }
+        _ => json!(format!("Rust に schedule_calendar.{fun} がありません")),
     }
 }
 
