@@ -19,6 +19,7 @@ os._exit()を使うのは、別スレッドからsys.exit()を呼んでもその
 from flask import jsonify, request
 import os
 import threading
+import time
 
 from .logging_setup import launcher_logger
 from .quiet import quiet
@@ -101,11 +102,42 @@ def _teardown_within_budget(log):
  return out
 
 
+# 終了の見切り（§9.683）。`os._exit`の前（記録の書き出し・ハンドラの錠）や`os._exit`そのもの
+# （Windows の`ExitProcess`は他の糸が錠を持っていると返らないことがある）で止まっても、
+# プロセスが残らないように、片付けの持ち時間に足した秒数で**外から強制終了**する。
+HARD_EXIT_GRACE_SEC=2.0
+
+
+def _hard_exit(code):
+ """OS に直接頼んでプロセスを終わらせる（`os._exit`が返らないときの最後の手）。"""
+ try:
+  if os.name=='nt':
+   import ctypes  # 遅延: Windows でしか使わない
+   ctypes.windll.kernel32.TerminateProcess(ctypes.windll.kernel32.GetCurrentProcess(),code)
+  else:
+   os.kill(os.getpid(),9)
+ except Exception as _e:
+  quiet('強制終了を呼べない（os._exit に任せる）',_e)
+ os._exit(code)
+
+
+def _arm_hard_exit(code,delay=None):
+ """終わる処理が`delay`秒で終わらなければ強制終了する見張りを立てる（戻り値は糸）。"""
+ wait=(TEARDOWN_BUDGET_SEC+HARD_EXIT_GRACE_SEC) if delay is None else delay
+ def guard():
+  time.sleep(wait)
+  _hard_exit(code)
+ t=threading.Thread(target=guard,name='hard-exit',daemon=True)
+ t.start()
+ return t
+
+
 def _exit(reason,code=0):
  """終了理由を必ず記録してからプロセスを終了する(仕様書2.6)。
 
  **記録の前に片付ける**（§9.301 ②）——共有の目印を残したまま落ちると、
  他の端末が期限（既定90秒）まで待たされる。"""
+ _arm_hard_exit(code)    # 先に立てる（以降のどこで止まっても外から終わらせる）
  log=launcher_logger()
  log.info('終了理由    : %s',reason)
  try:_teardown_within_budget(log)
