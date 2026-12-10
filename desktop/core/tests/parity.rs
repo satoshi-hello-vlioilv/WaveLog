@@ -91,6 +91,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_calendar", _) => schedule_calendar_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
+        ("schedule_unplanned", _) => schedule_unplanned_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
@@ -873,6 +874,40 @@ fn schedule_state_call(fun: &str, a: &[Value]) -> Value {
             ss::manual_payload(&arg(0), &arg(1), &arg(2), &text(3), &text(4), now).unwrap_or_else(|e| json!(format!("Err: {e}")))
         }
         _ => json!(format!("Rust に schedule_state.{fun} がありません")),
+    }
+}
+
+// ---- P5(d)（§9.687）: 計画外の実績の合成と「完了にならない理由」 ------------------------------------------------------------
+fn schedule_unplanned_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use wavelog_core::{schedule_actuals as sa, schedule_unplanned as su};
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows = || -> Vec<Value> { arg(0).as_array().cloned().unwrap_or_default() };
+    match fun {
+        "unplanned_detail" => su::unplanned_detail(&arg(0)),
+        "advance_note" => {
+            let idx = sa::build_actual_index(&rows());
+            su::advance_note(&arg(1), &arg(2), &su::lot_index(&idx)).unwrap_or(Value::Null)
+        }
+        "unplanned_entries" => {
+            let idx = sa::build_actual_index(&rows());
+            let matched: Vec<[String; 3]> = arg(2)
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .map(|k| {
+                    let t = |i: usize| k[i].as_str().unwrap_or("").to_string();
+                    [t(0), t(1), t(2)]
+                })
+                .collect();
+            let now = NaiveDateTime::parse_from_str(arg(3).as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S%.f").expect("試験表の時刻");
+            match su::unplanned_entries(&idx, &arg(1), &matched, now, &arg(4)) {
+                Ok((r, d)) => json!([r, d]),
+                Err(e) => json!(format!("Err: {e}")),
+            }
+        }
+        _ => json!(format!("Rust に schedule_unplanned.{fun} がありません")),
     }
 }
 

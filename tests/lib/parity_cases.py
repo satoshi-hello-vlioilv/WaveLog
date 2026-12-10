@@ -1411,6 +1411,97 @@ def _st_cases():
     return out
 
 
+def _un_rows():
+    """計画外の合成の材料（設備・時刻・状態のばらつき）。"""
+    def r(i, lot, eq, st=None, en=None, status='', upd='2026-12-10 10:00:00', **kw):
+        wt = {'startAt': st, 'endAt': en}
+        return _act_row(i, lot=lot, casting='C', material='M', workTime=wt, status=status, updated_at=upd, equipment=eq,
+                        basic=dict({'inspectionNo': 'I%d' % i, 'purposeName': ' 用途 ', 'customer': '', 'delivery': None, 'orderNo': 0, 'mfgTemper': 'T'}, **kw))
+    return [
+        r(1, 'A1', '設備A', '2026-12-10T08:00:00'),                                        # 作業中
+        r(2, 'A2', ' 設備Ａ ', '2026-12-10T06:00:00', '2026-12-10T07:00:00', '完了'),      # 1時間前に終わった
+        r(3, 'A3', '設備a', '2026-12-09T20:00:00', '2026-12-09T21:00:00', '完了'),         # 15時間前
+        r(4, 'A4', '設備A', '2026-12-10T05:00:00', None, '完了'),                            # 終了なし・状態が完了
+        r(5, 'B1', '設備B', '2026-12-10T08:00:00'),                                        # 別の設備
+        r(6, 'A5', '設備A', None),                                                          # 開始なし
+        r(7, 'A6', '設備A', '2026-12-10T09:30:00'),                                        # 作業中（遅い開始）
+        r(8, 'A7', '設備A', '2026-12-10 04:00:00', '2026-12-10 04:00:00', ''),             # 終了＝開始（完了）
+        r(9, 'A8', '', '2026-12-10T07:00:00'),                                              # 設備なし
+        r(10, 'A9', '設備A', '2026-12-10T11:00:00', '2026-12-10T11:30:00', '測定値NG', upd='2026-12-10 11:30:00'),
+        r(11, 'A10', '設備A', '2026-12-10T04:00:00', '2026-12-10T04:00:00', '完了'),       # ちょうど8時間前
+        r(12, 'A11', '設備A', '2026-12-10T08:00:00', '2026-12-10T04:00:00', '完了'),       # 終わりが始まりより前
+    ]
+
+
+def _un_call(rows, equipment, matched, now, hours):
+    idx = _act_index(rows)
+    try:
+        running, done = schedule_calc.unplanned_entries(idx, equipment, {tuple(k) for k in matched}, datetime.datetime.fromisoformat(now), hours)
+    except ValueError as e:
+        return 'Err: ' + str(e)
+    return [running, done]
+
+
+def _adv_call(rows, entry, detail):
+    idx = _act_index(rows)
+    return schedule_calc.advance_note(entry, detail, schedule_calc._lot_index(idx))
+
+
+def _un_cases():
+    out = []
+    rows = _un_rows()
+    now = '2026-12-10T12:00:00'
+    for eq in ('設備A', ' 設備ａ ', '設備B', '', None, '設備C'):
+        for hours in (None, 0, 1, 2, 8, 24, 0.5, 1 / 3, 1 / 3600, 1.5 / 512, 3 / 4096, '8', 'abc', True, False, -1, -0.5, 1e6, 100.25, 0.1 + 0.2):
+            out.append(('unplanned_entries', [rows, eq, [], now, hours], _un_call))
+    keys = [['A1', 'C', 'M'], ['A2', 'C', 'M'], ['B1', 'C', 'M'], ['X', 'C', 'M']]
+    for matched in ([], [keys[0]], [keys[0], keys[1]], keys[:3], [keys[3]]):
+        for hours in (None, 24):
+            out.append(('unplanned_entries', [rows, '設備A', matched, now, hours], _un_call))
+    for n in ('2026-12-10T12:00:00', '2026-12-10T08:00:00', '2026-12-10T04:00:00', '2026-12-09T00:00:00', '2026-12-10T12:00:00.5'):
+        out.append(('unplanned_entries', [rows, '設備A', [], n, 8], _un_call))
+    out.append(('unplanned_entries', [[], '設備A', [], now, 8], _un_call))
+    out.append(('unplanned_entries', [rows + [_act_row(99, lot='Z', casting='C', material='M', workTime={'startAt': 'zzz'}, equipment='設備A')], '設備A', [], now, 8], _un_call))
+    out.append(('unplanned_entries', [rows + [_act_row(98, lot='Y', casting='C', material='M', workTime={'startAt': '2026-12-10T01:00:00', 'endAt': 'zzz'}, status='完了', equipment='設備A')], '設備A', [], now, 8], _un_call))
+    out += [('unplanned_detail', [b], schedule_calc._unplanned_detail) for b in
+            ({}, {'lotNo': 'a', 'castingNo': ' ', 'inspectionNo': 0, 'mfgMaterial': None, 'orderNo': False, 'customer': '会社', 'equipment': ' X '}, {'delivery': 1.5, 'purposeName': ''})]
+    # 完了にならない理由
+    sets = _act_rows_sets()
+    sets['advance'] = [
+        _act_row(1, lot='L1', casting='C1', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了'),
+        _act_row(2, lot='L2', casting='C9', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了'),
+        _act_row(3, lot='L3', casting='C1', material='M9', workTime={'startAt': '2026-12-10T08:00:00'}, status='完了', updated_at='2026-12-10 11:00:00'),
+        _act_row(4, lot='L3', casting='C1', material='M1', workTime={'startAt': '2026-12-10T08:00:00'}, status='作業中', updated_at='2026-12-10 12:00:00'),
+        _act_row(5, lot='L4', casting='C1', material='M1', workTime={'startAt': '2026-12-10T08:00:00'}, status='作業中'),
+        # 同じロットで鋳造番号が違う完了が2件（更新時刻が同じ＝先のほうを選ぶ・違うなら新しいほう）
+        _act_row(7, lot='L6', casting='C1', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了', updated_at='2026-12-10 11:00:00'),
+        _act_row(8, lot='L6', casting='C2', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了', updated_at='2026-12-10 11:00:00'),
+        _act_row(9, lot='L7', casting='C1', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了', updated_at='2026-12-10 10:00:00'),
+        _act_row(10, lot='L7', casting='C2', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了', updated_at='2026-12-10 12:00:00'),
+        _act_row(6, lot='L5', casting='', material='', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}),
+    ]
+    entries = [
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L1', 'castingNo': 'C1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'ｌ１', 'castingNo': 'ｃ１'},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L2', 'castingNo': 'C1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L3', 'castingNo': 'C1'},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L4', 'castingNo': 'C1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L5', 'castingNo': 'C1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L6', 'castingNo': 'C1'},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L6', 'castingNo': 'C2'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L7', 'castingNo': 'C1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L7', 'castingNo': 'C2'},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L5', 'castingNo': ''}, {'kind': '作業', 'state': '予定', 'lotNo': '', 'castingNo': 'C1'},
+        {'kind': '設備停止', 'state': '予定', 'lotNo': 'L1'}, {'kind': '作業', 'state': '完了', 'lotNo': 'L1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L1', 'parentId': 5},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L1', 'parentId': 0}, {'kind': '作業', 'state': '予定', 'lotNo': 'L1', 'unplanned': True},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'Q', 'missingReason': '突合キーが読めません', 'missingFromWork': None},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'Q', 'missingReason': '完了突合の設定がありません', 'missingFromWork': None},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'Q', 'missingReason': '', 'missingFromWork': None}, {'kind': '作業', 'state': '予定', 'lotNo': 'Q', 'missingReason': 'x', 'missingFromWork': False},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'Q', 'missingReason': 'x'},
+    ]
+    details = [{}, {'lotNo': 'L1', 'castingNo': 'C1', 'mfgMaterial': 'M1'}, {'lotNo': 'L1', 'castingNo': 'C2', 'mfgMaterial': 'M1'}, {'lotNo': 'L1', 'mfgMaterial': 'M1'},
+               {'lotNo': 'L2', 'castingNo': 'C1', 'mfgMaterial': ' ｍ１ '}, {'lotNo': 'L3', 'castingNo': 'c1', 'mfgMaterial': 'M1'}, {'mfgMaterial': 'M1'}]
+    for name in ('advance', 'one', 'wide_chars', 'empty'):
+        for e in entries:
+            for d in details:
+                out.append(('advance_note', [sets[name], e, d], _adv_call))
+    return out
+
+
 def _el_cases():
     mr = master_repo
     out = [('normalize_master_edit', [v], mr.normalize_master_edit) for v in _EL_VALUES]
@@ -1547,7 +1638,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'storage_calc': _sc_cases()}
 
 
 

@@ -44,6 +44,7 @@ pub mod routes;
 pub mod schedule_actuals;
 pub mod schedule_calendar;
 pub mod schedule_state;
+pub mod schedule_unplanned;
 pub mod shadow;
 pub mod sqlfn;
 pub mod statics;
