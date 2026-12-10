@@ -1,0 +1,12320 @@
+[
+{
+"fn": "numeric",
+"args": [
+null
+],
+"want": null
+},
+{
+"fn": "numeric",
+"args": [
+""
+],
+"want": null
+},
+{
+"fn": "numeric",
+"args": [
+" "
+],
+"want": null
+},
+{
+"fn": "numeric",
+"args": [
+"3"
+],
+"want": 3.0
+},
+{
+"fn": "numeric",
+"args": [
+" 3.5 "
+],
+"want": 3.5
+},
+{
+"fn": "numeric",
+"args": [
+"x"
+],
+"want": null
+},
+{
+"fn": "numeric",
+"args": [
+"1e3"
+],
+"want": 1000.0
+},
+{
+"fn": "numeric",
+"args": [
+"nan"
+],
+"want": {
+"$float": "nan"
+}
+},
+{
+"fn": "numeric",
+"args": [
+"inf"
+],
+"want": {
+"$float": "inf"
+}
+},
+{
+"fn": "numeric",
+"args": [
+0
+],
+"want": 0.0
+},
+{
+"fn": "numeric",
+"args": [
+1.5
+],
+"want": 1.5
+},
+{
+"fn": "numeric",
+"args": [
+true
+],
+"want": null
+},
+{
+"fn": "numeric",
+"args": [
+"１２"
+],
+"want": 12.0
+},
+{
+"fn": "numeric",
+"args": [
+"1_0"
+],
+"want": 10.0
+},
+{
+"fn": "numeric",
+"args": [
+"--1"
+],
+"want": null
+},
+{
+"fn": "numeric",
+"args": [
+[]
+],
+"want": null
+},
+{
+"fn": "fmt_num",
+"args": [
+0.0
+],
+"want": "0"
+},
+{
+"fn": "fmt_num",
+"args": [
+1.0
+],
+"want": "1"
+},
+{
+"fn": "fmt_num",
+"args": [
+-2.0
+],
+"want": "-2"
+},
+{
+"fn": "fmt_num",
+"args": [
+2.5
+],
+"want": "2.5"
+},
+{
+"fn": "fmt_num",
+"args": [
+1234.5
+],
+"want": "1.23e+03"
+},
+{
+"fn": "fmt_num",
+"args": [
+0.00012345
+],
+"want": "0.000123"
+},
+{
+"fn": "fmt_num",
+"args": [
+123456789.0
+],
+"want": "123456789"
+},
+{
+"fn": "fmt_num",
+"args": [
+1e+22
+],
+"want": "10000000000000000000000"
+},
+{
+"fn": "fmt_num",
+"args": [
+0.1
+],
+"want": "0.1"
+},
+{
+"fn": "fmt_num",
+"args": [
+99.95
+],
+"want": "100"
+},
+{
+"fn": "fmt_num",
+"args": [
+100.4
+],
+"want": "100"
+},
+{
+"fn": "fmt_num",
+"args": [
+0.5
+],
+"want": "0.5"
+},
+{
+"fn": "compute_bin_boundaries",
+"args": [
+[
+1,
+2,
+3,
+4
+]
+],
+"want": null
+},
+{
+"fn": "compute_bin_boundaries",
+"args": [
+[
+1,
+2,
+3,
+4,
+5
+]
+],
+"want": [
+2,
+3,
+4
+]
+},
+{
+"fn": "compute_bin_boundaries",
+"args": [
+[
+5,
+1,
+4,
+2,
+3,
+3,
+3
+]
+],
+"want": [
+2.5,
+3,
+3.5
+]
+},
+{
+"fn": "compute_bin_boundaries",
+"args": [
+[
+1,
+1,
+1,
+1,
+1,
+1,
+1,
+1,
+1,
+1,
+2
+]
+],
+"want": null
+},
+{
+"fn": "compute_bin_boundaries",
+"args": [
+[
+1,
+2,
+3,
+4,
+5,
+6,
+7,
+8,
+9,
+10,
+11,
+12,
+13,
+14,
+15,
+16,
+17,
+18,
+19,
+20,
+21,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+29
+]
+],
+"want": [
+8,
+15,
+22
+]
+},
+{
+"fn": "compute_bin_boundaries",
+"args": [
+[
+0.5,
+0.8,
+1.0,
+1.2,
+2.0,
+2.0
+]
+],
+"want": [
+0.8500000000000001,
+1.1,
+1.8
+]
+},
+{
+"fn": "compute_bin_boundaries",
+"args": [
+[
+7.0,
+7.0,
+7.0,
+7.0,
+7.0,
+7.0,
+8.0,
+9.0,
+10.0,
+11.0
+]
+],
+"want": [
+7.0,
+8.75
+]
+},
+{
+"fn": "bin_label",
+"args": [
+-1,
+null
+],
+"want": "-1"
+},
+{
+"fn": "bin_label",
+"args": [
+0,
+null
+],
+"want": "0"
+},
+{
+"fn": "bin_label",
+"args": [
+1.5,
+null
+],
+"want": "1.5"
+},
+{
+"fn": "bin_label",
+"args": [
+2.0,
+null
+],
+"want": "2"
+},
+{
+"fn": "bin_label",
+"args": [
+2.5,
+null
+],
+"want": "2.5"
+},
+{
+"fn": "bin_label",
+"args": [
+4.0,
+null
+],
+"want": "4"
+},
+{
+"fn": "bin_label",
+"args": [
+6.0,
+null
+],
+"want": "6"
+},
+{
+"fn": "bin_label",
+"args": [
+6.5,
+null
+],
+"want": "6.5"
+},
+{
+"fn": "bin_label",
+"args": [
+100,
+null
+],
+"want": "100"
+},
+{
+"fn": "bin_label",
+"args": [
+1000.25,
+null
+],
+"want": "1e+03"
+},
+{
+"fn": "bin_label",
+"args": [
+-1,
+[
+2.0,
+4.0,
+6.0
+]
+],
+"want": "〜2"
+},
+{
+"fn": "bin_label",
+"args": [
+0,
+[
+2.0,
+4.0,
+6.0
+]
+],
+"want": "〜2"
+},
+{
+"fn": "bin_label",
+"args": [
+1.5,
+[
+2.0,
+4.0,
+6.0
+]
+],
+"want": "〜2"
+},
+{
+"fn": "bin_label",
+"args": [
+2.0,
+[
+2.0,
+4.0,
+6.0
+]
+],
+"want": "〜2"
+},
+{
+"fn": "bin_label",
+"args": [
+2.5,
+[
+2.0,
+4.0,
+6.0
+]
+],
+"want": "2〜4"
+},
+{
+"fn": "bin_label",
+"args": [
+4.0,
+[
+2.0,
+4.0,
+6.0
+]
+],
+"want": "2〜4"
+},
+{
+"fn": "bin_label",
+"args": [
+6.0,
+[
+2.0,
+4.0,
+6.0
+]
+],
+"want": "4〜6"
+},
+{
+"fn": "bin_label",
+"args": [
+6.5,
+[
+2.0,
+4.0,
+6.0
+]
+],
+"want": "6〜"
+},
+{
+"fn": "bin_label",
+"args": [
+100,
+[
+2.0,
+4.0,
+6.0
+]
+],
+"want": "6〜"
+},
+{
+"fn": "bin_label",
+"args": [
+1000.25,
+[
+2.0,
+4.0,
+6.0
+]
+],
+"want": "6〜"
+},
+{
+"fn": "bin_label",
+"args": [
+-1,
+[
+3.0
+]
+],
+"want": "〜3"
+},
+{
+"fn": "bin_label",
+"args": [
+0,
+[
+3.0
+]
+],
+"want": "〜3"
+},
+{
+"fn": "bin_label",
+"args": [
+1.5,
+[
+3.0
+]
+],
+"want": "〜3"
+},
+{
+"fn": "bin_label",
+"args": [
+2.0,
+[
+3.0
+]
+],
+"want": "〜3"
+},
+{
+"fn": "bin_label",
+"args": [
+2.5,
+[
+3.0
+]
+],
+"want": "〜3"
+},
+{
+"fn": "bin_label",
+"args": [
+4.0,
+[
+3.0
+]
+],
+"want": "3〜"
+},
+{
+"fn": "bin_label",
+"args": [
+6.0,
+[
+3.0
+]
+],
+"want": "3〜"
+},
+{
+"fn": "bin_label",
+"args": [
+6.5,
+[
+3.0
+]
+],
+"want": "3〜"
+},
+{
+"fn": "bin_label",
+"args": [
+100,
+[
+3.0
+]
+],
+"want": "3〜"
+},
+{
+"fn": "bin_label",
+"args": [
+1000.25,
+[
+3.0
+]
+],
+"want": "3〜"
+},
+{
+"fn": "bin_label",
+"args": [
+-1,
+[
+1.5,
+1.5
+]
+],
+"want": "〜1.5"
+},
+{
+"fn": "bin_label",
+"args": [
+0,
+[
+1.5,
+1.5
+]
+],
+"want": "〜1.5"
+},
+{
+"fn": "bin_label",
+"args": [
+1.5,
+[
+1.5,
+1.5
+]
+],
+"want": "〜1.5"
+},
+{
+"fn": "bin_label",
+"args": [
+2.0,
+[
+1.5,
+1.5
+]
+],
+"want": "1.5〜"
+},
+{
+"fn": "bin_label",
+"args": [
+2.5,
+[
+1.5,
+1.5
+]
+],
+"want": "1.5〜"
+},
+{
+"fn": "bin_label",
+"args": [
+4.0,
+[
+1.5,
+1.5
+]
+],
+"want": "1.5〜"
+},
+{
+"fn": "bin_label",
+"args": [
+6.0,
+[
+1.5,
+1.5
+]
+],
+"want": "1.5〜"
+},
+{
+"fn": "bin_label",
+"args": [
+6.5,
+[
+1.5,
+1.5
+]
+],
+"want": "1.5〜"
+},
+{
+"fn": "bin_label",
+"args": [
+100,
+[
+1.5,
+1.5
+]
+],
+"want": "1.5〜"
+},
+{
+"fn": "bin_label",
+"args": [
+1000.25,
+[
+1.5,
+1.5
+]
+],
+"want": "1.5〜"
+},
+{
+"fn": "bin_label",
+"args": [
+-1,
+[
+0.5,
+2.25,
+100.0
+]
+],
+"want": "〜0.5"
+},
+{
+"fn": "bin_label",
+"args": [
+0,
+[
+0.5,
+2.25,
+100.0
+]
+],
+"want": "〜0.5"
+},
+{
+"fn": "bin_label",
+"args": [
+1.5,
+[
+0.5,
+2.25,
+100.0
+]
+],
+"want": "0.5〜2.25"
+},
+{
+"fn": "bin_label",
+"args": [
+2.0,
+[
+0.5,
+2.25,
+100.0
+]
+],
+"want": "0.5〜2.25"
+},
+{
+"fn": "bin_label",
+"args": [
+2.5,
+[
+0.5,
+2.25,
+100.0
+]
+],
+"want": "2.25〜100"
+},
+{
+"fn": "bin_label",
+"args": [
+4.0,
+[
+0.5,
+2.25,
+100.0
+]
+],
+"want": "2.25〜100"
+},
+{
+"fn": "bin_label",
+"args": [
+6.0,
+[
+0.5,
+2.25,
+100.0
+]
+],
+"want": "2.25〜100"
+},
+{
+"fn": "bin_label",
+"args": [
+6.5,
+[
+0.5,
+2.25,
+100.0
+]
+],
+"want": "2.25〜100"
+},
+{
+"fn": "bin_label",
+"args": [
+100,
+[
+0.5,
+2.25,
+100.0
+]
+],
+"want": "2.25〜100"
+},
+{
+"fn": "bin_label",
+"args": [
+1000.25,
+[
+0.5,
+2.25,
+100.0
+]
+],
+"want": "100〜"
+},
+{
+"fn": "level_for",
+"args": [
+"purposeName",
+null,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"purposeName",
+"",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"purposeName",
+" ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"purposeName",
+" A ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "A"
+},
+{
+"fn": "level_for",
+"args": [
+"purposeName",
+3,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "3"
+},
+{
+"fn": "level_for",
+"args": [
+"purposeName",
+750,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"purposeName",
+"750",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"purposeName",
+"x",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "x"
+},
+{
+"fn": "level_for",
+"args": [
+"purposeName",
+0,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"purposeName",
+1250.5,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "1250.5"
+},
+{
+"fn": "level_for",
+"args": [
+"purposeName",
+99,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "99"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgMaterial",
+null,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgMaterial",
+"",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgMaterial",
+" ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgMaterial",
+" A ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "A"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgMaterial",
+3,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "3"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgMaterial",
+750,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgMaterial",
+"750",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgMaterial",
+"x",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "x"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgMaterial",
+0,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgMaterial",
+1250.5,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "1250.5"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgMaterial",
+99,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "99"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgTemper",
+null,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgTemper",
+"",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgTemper",
+" ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgTemper",
+" A ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "A"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgTemper",
+3,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "3"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgTemper",
+750,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgTemper",
+"750",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgTemper",
+"x",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "x"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgTemper",
+0,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgTemper",
+1250.5,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "1250.5"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgTemper",
+99,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "99"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgThickness",
+null,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgThickness",
+"",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgThickness",
+" ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgThickness",
+" A ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgThickness",
+3,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "3"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgThickness",
+750,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgThickness",
+"750",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgThickness",
+"x",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgThickness",
+0,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "0"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgThickness",
+1250.5,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "1.25e+03"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgThickness",
+99,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "99"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgWidth",
+null,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgWidth",
+"",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgWidth",
+" ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgWidth",
+" A ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgWidth",
+3,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "〜100"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgWidth",
+750,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "500〜1000"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgWidth",
+"750",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "500〜1000"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgWidth",
+"x",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgWidth",
+0,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "〜100"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgWidth",
+1250.5,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "1000〜"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgWidth",
+99,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "〜100"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgLength",
+null,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgLength",
+"",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgLength",
+" ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgLength",
+" A ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgLength",
+3,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "3"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgLength",
+750,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgLength",
+"750",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgLength",
+"x",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"mfgLength",
+0,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "0"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgLength",
+1250.5,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "1.25e+03"
+},
+{
+"fn": "level_for",
+"args": [
+"mfgLength",
+99,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "99"
+},
+{
+"fn": "level_for",
+"args": [
+"boxHorizontalCount",
+null,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"boxHorizontalCount",
+"",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"boxHorizontalCount",
+" ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"boxHorizontalCount",
+" A ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"boxHorizontalCount",
+3,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "3"
+},
+{
+"fn": "level_for",
+"args": [
+"boxHorizontalCount",
+750,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"boxHorizontalCount",
+"750",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"boxHorizontalCount",
+"x",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"boxHorizontalCount",
+0,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "0"
+},
+{
+"fn": "level_for",
+"args": [
+"boxHorizontalCount",
+1250.5,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "1.25e+03"
+},
+{
+"fn": "level_for",
+"args": [
+"boxHorizontalCount",
+99,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "99"
+},
+{
+"fn": "level_for",
+"args": [
+"boxVerticalCount",
+null,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"boxVerticalCount",
+"",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"boxVerticalCount",
+" ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"boxVerticalCount",
+" A ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"boxVerticalCount",
+3,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "3"
+},
+{
+"fn": "level_for",
+"args": [
+"boxVerticalCount",
+750,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"boxVerticalCount",
+"750",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"boxVerticalCount",
+"x",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"boxVerticalCount",
+0,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "0"
+},
+{
+"fn": "level_for",
+"args": [
+"boxVerticalCount",
+1250.5,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "1.25e+03"
+},
+{
+"fn": "level_for",
+"args": [
+"boxVerticalCount",
+99,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "99"
+},
+{
+"fn": "level_for",
+"args": [
+"crewSize",
+null,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"crewSize",
+"",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"crewSize",
+" ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"crewSize",
+" A ",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "A"
+},
+{
+"fn": "level_for",
+"args": [
+"crewSize",
+3,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "3"
+},
+{
+"fn": "level_for",
+"args": [
+"crewSize",
+750,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"crewSize",
+"750",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "750"
+},
+{
+"fn": "level_for",
+"args": [
+"crewSize",
+"x",
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "x"
+},
+{
+"fn": "level_for",
+"args": [
+"crewSize",
+0,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": null
+},
+{
+"fn": "level_for",
+"args": [
+"crewSize",
+1250.5,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "1250.5"
+},
+{
+"fn": "level_for",
+"args": [
+"crewSize",
+99,
+{
+"mfgWidth": [
+100.0,
+500.0,
+1000.0
+]
+}
+],
+"want": "99"
+},
+{
+"fn": "outlier_flags",
+"args": [
+[]
+],
+"want": []
+},
+{
+"fn": "outlier_flags",
+"args": [
+[
+{
+"minutes": 10
+}
+]
+],
+"want": [
+false
+]
+},
+{
+"fn": "outlier_flags",
+"args": [
+[
+{
+"minutes": 10
+},
+{
+"minutes": 10
+},
+{
+"minutes": 10
+}
+]
+],
+"want": [
+false,
+false,
+false
+]
+},
+{
+"fn": "outlier_flags",
+"args": [
+[
+{
+"minutes": 10
+},
+{
+"minutes": 11
+},
+{
+"minutes": 12
+},
+{
+"minutes": 13
+},
+{
+"minutes": 400
+}
+]
+],
+"want": [
+false,
+false,
+false,
+false,
+true
+]
+},
+{
+"fn": "outlier_flags",
+"args": [
+[
+{
+"minutes": 5
+},
+{
+"minutes": 6
+},
+{
+"minutes": 7
+},
+{
+"minutes": 8
+},
+{
+"minutes": 9
+},
+{
+"minutes": 10
+},
+{
+"minutes": 0.1
+}
+]
+],
+"want": [
+false,
+false,
+false,
+false,
+false,
+false,
+true
+]
+},
+{
+"fn": "outlier_flags",
+"args": [
+[
+{
+"minutes": 1
+},
+{
+"minutes": 1
+},
+{
+"minutes": 1
+},
+{
+"minutes": 100
+}
+]
+],
+"want": [
+false,
+false,
+false,
+false
+]
+},
+{
+"fn": "outlier_flags",
+"args": [
+[
+{
+"minutes": 87.666
+},
+{
+"minutes": 114.425
+},
+{
+"minutes": 852.591
+},
+{
+"minutes": 89.366
+},
+{
+"minutes": 49.811
+},
+{
+"minutes": 58.869
+},
+{
+"minutes": 77.979
+},
+{
+"minutes": 84.677
+},
+{
+"minutes": 38.579
+},
+{
+"minutes": 6.551
+},
+{
+"minutes": 160.414
+},
+{
+"minutes": 50.092
+},
+{
+"minutes": 112.669
+},
+{
+"minutes": 41.055
+},
+{
+"minutes": 89.33
+},
+{
+"minutes": 143.989
+},
+{
+"minutes": 104.185
+},
+{
+"minutes": 91.451
+},
+{
+"minutes": 28.949
+},
+{
+"minutes": 49.745
+},
+{
+"minutes": 36.244
+},
+{
+"minutes": 28.905
+},
+{
+"minutes": 39.2
+},
+{
+"minutes": 41.014
+},
+{
+"minutes": 40.965
+},
+{
+"minutes": 40.996
+},
+{
+"minutes": 45.306
+},
+{
+"minutes": 37.395
+},
+{
+"minutes": 49.187
+},
+{
+"minutes": 97.998
+},
+{
+"minutes": 59.575
+},
+{
+"minutes": 40.904
+},
+{
+"minutes": 153.945
+},
+{
+"minutes": 58.365
+},
+{
+"minutes": 36.551
+},
+{
+"minutes": 58.574
+},
+{
+"minutes": 67.71
+},
+{
+"minutes": 56.559
+},
+{
+"minutes": 86.645
+},
+{
+"minutes": 79.691
+}
+]
+],
+"want": [
+false,
+false,
+true,
+false,
+false,
+false,
+false,
+false,
+false,
+true,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false,
+false
+]
+},
+{
+"fn": "outlier_flags",
+"args": [
+[
+{
+"minutes": 0.36787944117144233
+},
+{
+"minutes": 0.36787944117144233
+},
+{
+"minutes": 1.0
+},
+{
+"minutes": 1.0
+},
+{
+"minutes": 2.718281828459045
+},
+{
+"minutes": 2.718281828459045
+},
+{
+"minutes": 85.32777355188406
+}
+]
+],
+"want": [
+false,
+false,
+false,
+false,
+false,
+false,
+false
+]
+},
+{
+"fn": "fit",
+"args": [
+[
+{
+"minutes": 0.36787944117144233,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 0.36787944117144233,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 1.0,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 1.0,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 2.718281828459045,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 2.718281828459045,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 85.32777355188406,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+}
+]
+],
+"want": {
+"T0": 0.3021824871238317,
+"boundaries": {
+"boxHorizontalCount": null,
+"boxVerticalCount": null,
+"mfgLength": null,
+"mfgThickness": null,
+"mfgWidth": null
+},
+"counts": {
+"boxHorizontalCount": {},
+"boxVerticalCount": {},
+"crewSize": {
+"2": 7
+},
+"mfgLength": {},
+"mfgMaterial": {
+"M1": 7
+},
+"mfgTemper": {},
+"mfgThickness": {},
+"mfgWidth": {},
+"purposeName": {}
+},
+"crewSizeMode": "2",
+"excluded": 0,
+"factors": {
+"boxHorizontalCount": {},
+"boxVerticalCount": {},
+"crewSize": {
+"2": 1.6546293094579778
+},
+"mfgLength": {},
+"mfgMaterial": {
+"M1": 2.0
+},
+"mfgTemper": {},
+"mfgThickness": {},
+"mfgWidth": {},
+"purposeName": {}
+},
+"n": 7,
+"sigmaLog": 1.7298588682553364
+}
+},
+{
+"fn": "outlier_flags",
+"args": [
+[
+{
+"minutes": 0.36787944117144233
+},
+{
+"minutes": 0.36787944117144233
+},
+{
+"minutes": 1.0
+},
+{
+"minutes": 1.0
+},
+{
+"minutes": 2.718281828459045
+},
+{
+"minutes": 2.718281828459045
+},
+{
+"minutes": 85.54135985740277
+}
+]
+],
+"want": [
+false,
+false,
+false,
+false,
+false,
+false,
+true
+]
+},
+{
+"fn": "fit",
+"args": [
+[
+{
+"minutes": 0.36787944117144233,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 0.36787944117144233,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 1.0,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 1.0,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 2.718281828459045,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 2.718281828459045,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 85.54135985740277,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+}
+]
+],
+"want": {
+"T0": 1.0,
+"boundaries": {
+"boxHorizontalCount": null,
+"boxVerticalCount": null,
+"mfgLength": null,
+"mfgThickness": null,
+"mfgWidth": null
+},
+"counts": {
+"boxHorizontalCount": {},
+"boxVerticalCount": {},
+"crewSize": {
+"2": 6
+},
+"mfgLength": {},
+"mfgMaterial": {
+"M1": 6
+},
+"mfgTemper": {},
+"mfgThickness": {},
+"mfgWidth": {},
+"purposeName": {}
+},
+"crewSizeMode": "2",
+"excluded": 1,
+"factors": {
+"boxHorizontalCount": {},
+"boxVerticalCount": {},
+"crewSize": {
+"2": 1.0
+},
+"mfgLength": {},
+"mfgMaterial": {
+"M1": 1.0
+},
+"mfgTemper": {},
+"mfgThickness": {},
+"mfgWidth": {},
+"purposeName": {}
+},
+"n": 6,
+"sigmaLog": 0.816496580927726
+}
+},
+{
+"fn": "outlier_flags",
+"args": [
+[
+{
+"minutes": 0.36787944117144233
+},
+{
+"minutes": 0.36787944117144233
+},
+{
+"minutes": 1.0
+},
+{
+"minutes": 1.0
+},
+{
+"minutes": 2.718281828459045
+},
+{
+"minutes": 2.718281828459045
+},
+{
+"minutes": 0.011719513569540685
+}
+]
+],
+"want": [
+false,
+false,
+false,
+false,
+false,
+false,
+false
+]
+},
+{
+"fn": "fit",
+"args": [
+[
+{
+"minutes": 0.36787944117144233,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 0.36787944117144233,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 1.0,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 1.0,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 2.718281828459045,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 2.718281828459045,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 0.011719513569540685,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+}
+]
+],
+"want": {
+"T0": 3.309258618915955,
+"boundaries": {
+"boxHorizontalCount": null,
+"boxVerticalCount": null,
+"mfgLength": null,
+"mfgThickness": null,
+"mfgWidth": null
+},
+"counts": {
+"boxHorizontalCount": {},
+"boxVerticalCount": {},
+"crewSize": {
+"2": 7
+},
+"mfgLength": {},
+"mfgMaterial": {
+"M1": 7
+},
+"mfgTemper": {},
+"mfgThickness": {},
+"mfgWidth": {},
+"purposeName": {}
+},
+"crewSizeMode": "2",
+"excluded": 0,
+"factors": {
+"boxHorizontalCount": {},
+"boxVerticalCount": {},
+"crewSize": {
+"2": 0.6043649742476636
+},
+"mfgLength": {},
+"mfgMaterial": {
+"M1": 0.5
+},
+"mfgTemper": {},
+"mfgThickness": {},
+"mfgWidth": {},
+"purposeName": {}
+},
+"n": 7,
+"sigmaLog": 1.7298588682553364
+}
+},
+{
+"fn": "outlier_flags",
+"args": [
+[
+{
+"minutes": 0.36787944117144233
+},
+{
+"minutes": 0.36787944117144233
+},
+{
+"minutes": 1.0
+},
+{
+"minutes": 1.0
+},
+{
+"minutes": 2.718281828459045
+},
+{
+"minutes": 2.718281828459045
+},
+{
+"minutes": 0.011690251378596242
+}
+]
+],
+"want": [
+false,
+false,
+false,
+false,
+false,
+false,
+true
+]
+},
+{
+"fn": "fit",
+"args": [
+[
+{
+"minutes": 0.36787944117144233,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 0.36787944117144233,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 1.0,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 1.0,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 2.718281828459045,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 2.718281828459045,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+},
+{
+"minutes": 0.011690251378596242,
+"basic": {
+"mfgMaterial": "M1"
+},
+"crewSize": 2
+}
+]
+],
+"want": {
+"T0": 1.0,
+"boundaries": {
+"boxHorizontalCount": null,
+"boxVerticalCount": null,
+"mfgLength": null,
+"mfgThickness": null,
+"mfgWidth": null
+},
+"counts": {
+"boxHorizontalCount": {},
+"boxVerticalCount": {},
+"crewSize": {
+"2": 6
+},
+"mfgLength": {},
+"mfgMaterial": {
+"M1": 6
+},
+"mfgTemper": {},
+"mfgThickness": {},
+"mfgWidth": {},
+"purposeName": {}
+},
+"crewSizeMode": "2",
+"excluded": 1,
+"factors": {
+"boxHorizontalCount": {},
+"boxVerticalCount": {},
+"crewSize": {
+"2": 1.0
+},
+"mfgLength": {},
+"mfgMaterial": {
+"M1": 1.0
+},
+"mfgTemper": {},
+"mfgThickness": {},
+"mfgWidth": {},
+"purposeName": {}
+},
+"n": 6,
+"sigmaLog": 0.816496580927726
+}
+},
+{
+"fn": "fit",
+"args": [
+[]
+],
+"want": null
+},
+{
+"fn": "fit",
+"args": [
+[
+{
+"minutes": 30.0,
+"basic": {},
+"crewSize": null
+}
+]
+],
+"want": {
+"T0": 30.000000000000004,
+"boundaries": {
+"boxHorizontalCount": null,
+"boxVerticalCount": null,
+"mfgLength": null,
+"mfgThickness": null,
+"mfgWidth": null
+},
+"counts": {
+"boxHorizontalCount": {},
+"boxVerticalCount": {},
+"crewSize": {},
+"mfgLength": {},
+"mfgMaterial": {},
+"mfgTemper": {},
+"mfgThickness": {},
+"mfgWidth": {},
+"purposeName": {}
+},
+"crewSizeMode": null,
+"excluded": 0,
+"factors": {
+"boxHorizontalCount": {},
+"boxVerticalCount": {},
+"crewSize": {},
+"mfgLength": {},
+"mfgMaterial": {},
+"mfgTemper": {},
+"mfgThickness": {},
+"mfgWidth": {},
+"purposeName": {}
+},
+"n": 1,
+"sigmaLog": 0.0
+}
+},
+{
+"fn": "fit",
+"args": [
+[
+{
+"minutes": 80.385,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 250,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 47.483,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": "1250",
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 67.87,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 100,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 61.229,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 70.616,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": 250,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 64.617,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": 1219,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": ""
+}
+]
+],
+"want": {
+"T0": 66.17035070360042,
+"boundaries": {
+"boxHorizontalCount": null,
+"boxVerticalCount": null,
+"mfgLength": null,
+"mfgThickness": null,
+"mfgWidth": null
+},
+"counts": {
+"boxHorizontalCount": {
+"12": 1,
+"16": 2,
+"22": 1,
+"8": 1
+},
+"boxVerticalCount": {
+"1": 1,
+"2": 1,
+"3": 1
+},
+"crewSize": {
+"3": 3
+},
+"mfgLength": {
+"2000": 1,
+"3000": 1,
+"5000": 1,
+"6000": 2
+},
+"mfgMaterial": {
+"M1": 2,
+"M2": 1,
+"M3": 2
+},
+"mfgTemper": {
+"H": 2,
+"O": 2
+},
+"mfgThickness": {
+"0.5": 1,
+"1.2": 1,
+"2": 1
+},
+"mfgWidth": {
+"100": 1,
+"1000": 1,
+"1219": 1,
+"250": 2
+},
+"purposeName": {
+"B": 1,
+"C": 1
+}
+},
+"crewSizeMode": "3",
+"excluded": 1,
+"factors": {
+"boxHorizontalCount": {
+"12": 0.9970625163990212,
+"16": 1.0022733624893332,
+"22": 1.0173907381219807,
+"8": 0.9878050398211538
+},
+"boxVerticalCount": {
+"1": 0.9998143337151536,
+"2": 0.9876104632945435,
+"3": 1.0022841594687837
+},
+"crewSize": {
+"3": 1.0177601473560083
+},
+"mfgLength": {
+"2000": 1.0000552367512994,
+"3000": 1.0025415805244369,
+"5000": 0.997233648993337,
+"6000": 1.00536356987021
+},
+"mfgMaterial": {
+"M1": 1.0025900057921953,
+"M2": 0.9977909691081699,
+"M3": 1.0059859554583306
+},
+"mfgTemper": {
+"H": 1.0060415383899826,
+"O": 1.0027538657070727
+},
+"mfgThickness": {
+"0.5": 1.000163436613103,
+"1.2": 0.9976340109266393,
+"2": 1.017819281749121
+},
+"mfgWidth": {
+"100": 1.0001168552148652,
+"1000": 0.9883708849898941,
+"1219": 0.9974331479058235,
+"250": 1.0204709614855152
+},
+"purposeName": {
+"B": 1.0174989142447772,
+"C": 1.0023949738121178
+}
+},
+"n": 5,
+"sigmaLog": 0.04713158184858726
+}
+},
+{
+"fn": "fit",
+"args": [
+[
+{
+"minutes": 35.044,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 600,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 70.26,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": "1250",
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 43.694,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 1500,
+"mfgLength": 6000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 83.797,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 60.03,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 56.733,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 1500,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 65.684,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": 1500,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 93.801,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": "1250",
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 55.105,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 106.12,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 600,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 30.321,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": 600,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 63.146,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 1219,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 88.2,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 53.257,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 75.113,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 44.068,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 42.266,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 58.616,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 3.472,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1219,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 35.693,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 250,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 50.923,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 67.222,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 82.421,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 45.844,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 42.671,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+}
+]
+],
+"want": {
+"T0": 60.523305612988125,
+"boundaries": {
+"boxHorizontalCount": [
+1.75,
+10.0,
+16.0
+],
+"boxVerticalCount": null,
+"mfgLength": [
+3000.0,
+5000.0,
+6500.0
+],
+"mfgThickness": [
+0.8,
+1.2,
+2.5
+],
+"mfgWidth": [
+425.0,
+1000.0,
+1500.0
+]
+},
+"counts": {
+"boxHorizontalCount": {
+"1.75〜10": 6,
+"10〜16": 7,
+"16〜": 5,
+"〜1.75": 6
+},
+"boxVerticalCount": {
+"1": 5,
+"2": 8,
+"3": 5
+},
+"crewSize": {
+"2": 6,
+"3": 6,
+"4": 1
+},
+"mfgLength": {
+"3000〜5000": 7,
+"5000〜6500": 4,
+"6500〜": 6,
+"〜3000": 7
+},
+"mfgMaterial": {
+"M1": 9,
+"M2": 9,
+"M3": 6
+},
+"mfgTemper": {
+"H": 9,
+"O": 7
+},
+"mfgThickness": {
+"0.8〜1.2": 5,
+"1.2〜2.5": 1,
+"2.5〜": 4,
+"〜0.8": 5
+},
+"mfgWidth": {
+"1000〜1500": 11,
+"425〜1000": 6,
+"〜425": 6
+},
+"purposeName": {
+"A": 7,
+"B": 6,
+"C": 2
+}
+},
+"crewSizeMode": "2",
+"excluded": 1,
+"factors": {
+"boxHorizontalCount": {
+"1.75〜10": 1.0171155837790133,
+"10〜16": 1.014522198034858,
+"16〜": 0.9510481355037749,
+"〜1.75": 0.9955526484054092
+},
+"boxVerticalCount": {
+"1": 0.9470587519204435,
+"2": 1.0674299842644748,
+"3": 1.009494335058431
+},
+"crewSize": {
+"2": 0.9012258188350064,
+"3": 1.01758323307945,
+"4": 1.006287539709024
+},
+"mfgLength": {
+"3000〜5000": 1.0404411187305898,
+"5000〜6500": 1.0026841201085532,
+"6500〜": 0.9820494055052116,
+"〜3000": 0.9467496341113408
+},
+"mfgMaterial": {
+"M1": 0.8962730929072042,
+"M2": 1.0282973747103705,
+"M3": 1.057933519228082
+},
+"mfgTemper": {
+"H": 1.0785928996556557,
+"O": 0.94085258591846
+},
+"mfgThickness": {
+"0.8〜1.2": 1.0173253111146785,
+"1.2〜2.5": 0.9775282619192448,
+"2.5〜": 0.9475044808154922,
+"〜0.8": 1.054597052995733
+},
+"mfgWidth": {
+"1000〜1500": 1.056319867335824,
+"425〜1000": 1.0219305567210046,
+"〜425": 0.9178397012096424
+},
+"purposeName": {
+"A": 0.8995725083299823,
+"B": 1.0116350974447952,
+"C": 1.070001366418441
+}
+},
+"n": 24,
+"sigmaLog": 0.15848502926075306
+}
+},
+{
+"fn": "fit",
+"args": [
+[
+{
+"minutes": 87.666,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 114.425,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 852.591,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 250,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 89.366,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": "1250",
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 49.811,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 58.869,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": "1250",
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 77.979,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 84.677,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": null,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 38.579,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 6.551,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1219,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 160.414,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 50.092,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 250,
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 112.669,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": 1219,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 41.055,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 100,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 89.33,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 100,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 143.989,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 600,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 104.185,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 600,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 91.451,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 250,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 28.949,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 49.745,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": 250,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 36.244,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 1219,
+"mfgLength": 6000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 28.905,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": "1250",
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 39.2,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 41.014,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 40.965,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 100,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 40.996,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 45.306,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 37.395,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 49.187,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 97.998,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 1500,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 59.575,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1500,
+"mfgLength": 6000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 40.904,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 1500,
+"mfgLength": 6000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 153.945,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 58.365,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": 250,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 36.551,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": null,
+"mfgLength": 3000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 58.574,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 67.71,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 56.559,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 600,
+"mfgLength": 10000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 86.645,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 79.691,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": null,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 51.701,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 72.583,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 1219,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 65.935,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": null,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 62.215,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 34.779,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 250,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 55.164,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1219,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 44.248,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 1219,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 46.04,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 38.939,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 250,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 40.301,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 78.173,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 61.323,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 600,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 121.406,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 1219,
+"mfgLength": 10000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 35.584,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": "1250",
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 52.507,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 58.852,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 250,
+"mfgLength": 3000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 50.841,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": "1250",
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 65.4,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 45.742,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 90.703,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+}
+]
+],
+"want": {
+"T0": 65.48848155987734,
+"boundaries": {
+"boxHorizontalCount": [
+2.0,
+10.0,
+16.0
+],
+"boxVerticalCount": null,
+"mfgLength": [
+5000.0,
+6000.0,
+8000.0
+],
+"mfgThickness": [
+0.8,
+1.2,
+2.0
+],
+"mfgWidth": [
+250.0,
+1000.0,
+1250.0
+]
+},
+"counts": {
+"boxHorizontalCount": {
+"10〜16": 21,
+"16〜": 8,
+"2〜10": 13,
+"〜2": 16
+},
+"boxVerticalCount": {
+"1": 19,
+"2": 9,
+"3": 14
+},
+"crewSize": {
+"2": 5,
+"3": 17,
+"4": 16
+},
+"mfgLength": {
+"5000〜6000": 9,
+"6000〜8000": 16,
+"8000〜": 10,
+"〜5000": 23
+},
+"mfgMaterial": {
+"M1": 14,
+"M2": 25,
+"M3": 19
+},
+"mfgTemper": {
+"H": 13,
+"O": 17
+},
+"mfgThickness": {
+"0.8〜1.2": 15,
+"1.2〜2": 3,
+"2〜": 7,
+"〜0.8": 12
+},
+"mfgWidth": {
+"1000〜1250": 13,
+"1250〜": 9,
+"250〜1000": 13,
+"〜250": 15
+},
+"purposeName": {
+"A": 18,
+"B": 7,
+"C": 11
+}
+},
+"crewSizeMode": "3",
+"excluded": 2,
+"factors": {
+"boxHorizontalCount": {
+"10〜16": 0.9612412233149414,
+"16〜": 0.9934217552489206,
+"2〜10": 1.0720312287668403,
+"〜2": 0.9671041574172848
+},
+"boxVerticalCount": {
+"1": 0.9724211726412665,
+"2": 1.0114583576667648,
+"3": 1.0147084734493117
+},
+"crewSize": {
+"2": 0.9621702547010461,
+"3": 0.878366941697613,
+"4": 1.0223038772437074
+},
+"mfgLength": {
+"5000〜6000": 0.9455069549464726,
+"6000〜8000": 1.0016612418146378,
+"8000〜": 1.0388651112211975,
+"〜5000": 0.9727529779119661
+},
+"mfgMaterial": {
+"M1": 0.8910988144117252,
+"M2": 0.9163168827849865,
+"M3": 1.1643271208843617
+},
+"mfgTemper": {
+"H": 1.048058229181426,
+"O": 1.0629384843758989
+},
+"mfgThickness": {
+"0.8〜1.2": 0.9846453173216536,
+"1.2〜2": 1.015479194780392,
+"2〜": 0.9176423944782771,
+"〜0.8": 1.002191826052659
+},
+"mfgWidth": {
+"1000〜1250": 1.0257709905014414,
+"1250〜": 1.0110194599295972,
+"250〜1000": 1.018308019555433,
+"〜250": 0.968409148389181
+},
+"purposeName": {
+"A": 0.7581652796662458,
+"B": 1.0937725445880495,
+"C": 1.417221992828986
+}
+},
+"n": 58,
+"sigmaLog": 0.18432324909704095
+}
+},
+{
+"fn": "fit",
+"args": [
+[
+{
+"minutes": 42.832,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": null,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 51.152,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 68.463,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1219,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 88.478,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 90.156,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 107.155,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": null,
+"mfgLength": 10000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 60.309,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 61.781,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 100,
+"mfgLength": 10000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 47.524,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": null,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 117.267,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 38.686,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 69.901,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": null,
+"mfgLength": 3000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 67.012,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 100,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 64.566,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 49.743,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 64.078,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 123.654,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 37.425,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 67.686,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": 1219,
+"mfgLength": 5000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 78.543,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1219,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 42.392,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 73.2,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 67.742,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 76.758,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 64.942,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 38.836,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 74.11,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 600,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 70.62,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 47.488,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 58.713,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 137.214,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": 600,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 83.768,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 72.983,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 250,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 56.625,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": null,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 79.428,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 55.585,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 52.6,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 155.001,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 1219,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 42.778,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 100,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 67.609,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 250,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 94.114,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 250,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 40.881,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 37.167,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": "1250",
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 34.497,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 38.751,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 146.137,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 55.648,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 100,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 72.967,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 102.272,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 100,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 50.846,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 54.595,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 46.597,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 36.053,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": 1219,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 105.618,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 40.826,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 53.174,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 250,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 83.424,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 30.919,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1219,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 50.05,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 44.067,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 74.658,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": 250,
+"mfgLength": 3000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 54.619,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 71.315,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 66.313,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 1219,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 48.398,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 78.359,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 6.19,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 69.571,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 97.459,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 50.783,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1219,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 61.269,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1219,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 51.68,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 82.981,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 61.508,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 600,
+"mfgLength": 10000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 66.664,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 10000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 54.084,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 69.495,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 88.432,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 86.214,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 1.446,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 600,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 43.463,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 1500,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 1.847,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 36.421,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 48.735,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": "1250",
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 50.98,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 1219,
+"mfgLength": 2000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 118.51,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": "1250",
+"mfgLength": 10000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 67.352,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 67.331,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": 600,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 33.519,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": 1500,
+"mfgLength": 6000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 110.388,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 600,
+"mfgLength": 6000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 1.982,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 3.503,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 2.466,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": 250,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 66.106,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 152.507,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": 1219,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 38.269,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 53.701,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": "1250",
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 34.916,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": null,
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 40.513,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 1500,
+"mfgLength": 10000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 71.083,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 35.803,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": null,
+"mfgLength": 10000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 30.856,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 1219,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 88.6,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 45.069,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 63.195,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 71.272,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 113.271,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": 1219,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 48.96,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 60.78,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": 1500,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 61.52,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 55.179,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 1500,
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 64.244,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": 600,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 53.326,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 46.586,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 1219,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 491.836,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 1219,
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 89.923,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": 100,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 103.629,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 53.015,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 600,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 106.121,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": null,
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 46.416,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+}
+]
+],
+"want": {
+"T0": 63.681821169524234,
+"boundaries": {
+"boxHorizontalCount": [
+2.0,
+4.0,
+16.0
+],
+"boxVerticalCount": null,
+"mfgLength": [
+5000.0,
+6000.0,
+8000.0
+],
+"mfgThickness": [
+0.8,
+1.0,
+2.0
+],
+"mfgWidth": [
+600.0,
+1219.0,
+1250.0
+]
+},
+"counts": {
+"boxHorizontalCount": {
+"16〜": 22,
+"2〜4": 23,
+"4〜16": 33,
+"〜2": 35
+},
+"boxVerticalCount": {
+"1": 28,
+"2": 31,
+"3": 29
+},
+"crewSize": {
+"2": 12,
+"3": 46,
+"4": 22
+},
+"mfgLength": {
+"5000〜6000": 21,
+"6000〜8000": 26,
+"8000〜": 16,
+"〜5000": 50
+},
+"mfgMaterial": {
+"M1": 45,
+"M2": 40,
+"M3": 28
+},
+"mfgTemper": {
+"H": 40,
+"O": 38
+},
+"mfgThickness": {
+"0.8〜1": 12,
+"1〜2": 24,
+"2〜": 15,
+"〜0.8": 31
+},
+"mfgWidth": {
+"1219〜1250": 12,
+"1250〜": 21,
+"600〜1219": 27,
+"〜600": 33
+},
+"purposeName": {
+"A": 25,
+"B": 24,
+"C": 23
+}
+},
+"crewSizeMode": "3",
+"excluded": 7,
+"factors": {
+"boxHorizontalCount": {
+"16〜": 1.0112689839214233,
+"2〜4": 0.9792911631696254,
+"4〜16": 0.9726989622333694,
+"〜2": 1.018255911308135
+},
+"boxVerticalCount": {
+"1": 0.9411523167030101,
+"2": 1.003092652482868,
+"3": 1.014697726385694
+},
+"crewSize": {
+"2": 1.0188394409086332,
+"3": 0.9929938616640019,
+"4": 0.9328164396832962
+},
+"mfgLength": {
+"5000〜6000": 0.9418535492887197,
+"6000〜8000": 1.0149560888685374,
+"8000〜": 1.0069092316411072,
+"〜5000": 0.9741883684260186
+},
+"mfgMaterial": {
+"M1": 0.9229873802557823,
+"M2": 0.8692374224801606,
+"M3": 1.2125718528425953
+},
+"mfgTemper": {
+"H": 0.981339939640165,
+"O": 1.044737338849874
+},
+"mfgThickness": {
+"0.8〜1": 1.0162252245271026,
+"1〜2": 1.026844923226277,
+"2〜": 1.0153949761689545,
+"〜0.8": 1.0369652792793578
+},
+"mfgWidth": {
+"1219〜1250": 0.9384615830887522,
+"1250〜": 1.0121999474832568,
+"600〜1219": 1.0014804072774064,
+"〜600": 0.9937217231709251
+},
+"purposeName": {
+"A": 0.783694991560263,
+"B": 1.0873952777577678,
+"C": 1.4413861719265826
+}
+},
+"n": 113,
+"sigmaLog": 0.18959739963480415
+}
+},
+{
+"fn": "fit",
+"args": [
+[
+{
+"minutes": 57.714,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 109.065,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": 250,
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 3.452,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": null,
+"mfgLength": 3000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 82.596,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 36.438,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 600,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 67.374,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 250,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 1007.305,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1219,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 50.915,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": 100,
+"mfgLength": 10000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 7.615,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": 1219,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 107.49,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 600,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 39.347,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": null,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 32.078,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1219,
+"mfgLength": 6000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 45.651,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 600,
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 61.033,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 49.133,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 44.531,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 115.62,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1219,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 83.532,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 79.071,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 65.446,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 106.688,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 99.839,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 55.103,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 100,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 44.525,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": "1250",
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 55.002,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 50.919,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 68.502,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 37.112,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 48.436,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 60.021,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 3.923,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 250,
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 34.878,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 1219,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 81.943,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 58.862,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 28.408,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": null,
+"mfgLength": 10000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 86.4,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 120.373,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 1219,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 37.395,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": 600,
+"mfgLength": 6000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 38.18,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 53.83,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1219,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 46.587,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 250,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 67.776,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 53.492,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 63.714,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 104.266,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 600,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 41.453,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": null,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 63.686,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 100,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 67.569,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 53.112,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1219,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 64.774,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 60.208,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 62.905,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 1500,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 80.83,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 46.996,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 80.29,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 73.291,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": 1219,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 61.027,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 1219,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 34.636,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 36.677,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 97.302,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 40.354,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 250,
+"mfgLength": 10000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 66.203,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 36.761,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 250,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 44.654,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": "1250",
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 64.408,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 48.385,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 31.845,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 124.081,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 100,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 5.448,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 50.254,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 600,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 53.641,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 600,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 53.451,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": 100,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 82.103,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 71.998,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": null,
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 50.301,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": 250,
+"mfgLength": 10000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 50.211,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 63.05,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 100,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 47.698,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 100,
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 56.374,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 58.448,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 56.378,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 66.856,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 81.513,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 43.958,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": 600,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 59.256,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 90.331,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 107.981,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": null,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 38.906,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 47.787,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 52.326,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": null,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 48.337,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 600,
+"mfgLength": 10000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 55.974,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": 100,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 99.268,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": null,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 60.65,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 67.54,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 64.342,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 600,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 53.172,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 84.637,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 600,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 82.468,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 49.775,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 600,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 54.033,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 1219,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 603.051,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 35.503,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 95.654,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 45.626,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 250,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 60.601,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1219,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 50.201,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 60.462,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 130.293,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 63.61,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 65.807,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": null,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 41.551,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 107.227,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 79.492,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 64.273,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 100,
+"mfgLength": 8000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 47.435,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 250,
+"mfgLength": 10000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 57.269,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": 1219,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 159.164,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": null,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 60.386,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 81.284,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": 600,
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 59.624,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 121.76,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 1219,
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 67.134,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 65.887,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 1219,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 65.481,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 250,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 35.941,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 40.14,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 59.444,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 53.724,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": "1250",
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 50.511,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 100,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 61.549,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1219,
+"mfgLength": 6000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 40.87,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": null,
+"mfgLength": 3000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 133.311,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": null,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 57.368,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 45.298,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 160.817,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 77.876,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 1500,
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 56.957,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": null,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 60.096,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 95.19,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 62.46,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 61.813,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 64.218,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 42.034,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 49.876,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 48.187,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 82.99,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 250,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 54.24,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 96.816,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 52.072,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 40.974,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 34.149,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": 250,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 116.963,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 44.279,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 130.22,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 125.264,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1500,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 47.611,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 63.56,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 37.216,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 109.238,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 58.446,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 250,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 64.46,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 57.561,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": 250,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 38.005,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 1219,
+"mfgLength": 3000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 52.32,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": 1219,
+"mfgLength": 3000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 34.823,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 56.412,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 1219,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 29.277,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1219,
+"mfgLength": 6000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 110.817,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": 100,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 112.307,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 250,
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 115.815,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": 600,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 646.344,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 68.498,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 59.49,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": "1250",
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 68.615,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 42.765,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 105.605,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 75.32,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 100,
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 79.238,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 600,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 44.701,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": 100,
+"mfgLength": 3000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 58.374,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": 250,
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 58.347,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 46.582,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 71.255,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": "1250",
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 49.427,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": null,
+"mfgLength": 6000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 89.013,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 89.11,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 53.61,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 85.921,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 55.214,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 59.402,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": null,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 54.374,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 65.739,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 29.221,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 35.224,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": "1250",
+"mfgLength": 10000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 69.781,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 34.84,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": null,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 53.246,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": "1250",
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 37.443,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 44.319,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": null,
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 58.253,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 100,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 80.763,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 67.464,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": null,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 46.453,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 64.747,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 143.478,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 105.32,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": "1250",
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 84.961,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 83.67,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 111.169,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 52.977,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 159.106,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 100,
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 56.35,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 552.089,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 62.915,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 36.283,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 52.373,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 91.211,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 72.273,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 100,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 51.852,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "",
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 58.881,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": "1250",
+"mfgLength": 10000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 46.427,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": null,
+"mfgLength": 6000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 67.733,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 100,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 58.93,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 67.149,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": "1250",
+"mfgLength": 5000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 69.343,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": 1219,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 440.129,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 100,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 41.084,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": null,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 51.581,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 47.299,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 100,
+"mfgLength": 10000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 66.718,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 81.123,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "x",
+"mfgWidth": null,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 49.299,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 600,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 108.642,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 55.241,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 1219,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 70.811,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 57.404,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 600,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 38.88,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 1500,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 77.625,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 250,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 71.008,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": null,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 111.826,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": 1219,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 53.748,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 114.005,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 82.106,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 37.781,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 600,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 41.177,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "x",
+"mfgWidth": 250,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 46.517,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": null,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 80.684,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 600,
+"mfgLength": 6000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 96.816,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 1219,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 59.382,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": null,
+"mfgWidth": null,
+"mfgLength": 10000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 88.653,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 53.224,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 1219,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 133.671,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 38.112,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1219,
+"mfgLength": 10000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 37.42,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": null,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 84.722,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 600,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 43.354,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 63.109,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 64.949,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": 1500,
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 97.488,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1219,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 51.847,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 68.124,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 78.024,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.8,
+"mfgWidth": 600,
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 47.672,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 600,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 102.833,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 100,
+"mfgLength": 3000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 79.322,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 100,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 40.813,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": "x",
+"mfgWidth": 100,
+"mfgLength": 5000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 98.377,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 600,
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 39.539,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 97.725,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": 600,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 79.68,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1219,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 37.01,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1219,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 41.909,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 100,
+"mfgLength": 10000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 43.029,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.2,
+"mfgWidth": 1500,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 97.283,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 80.215,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": 1219,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 68.968,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 71.479,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 100,
+"mfgLength": 10000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 39.075,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 52.636,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.8,
+"mfgWidth": 100,
+"mfgLength": 6000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 31.376,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1500,
+"mfgLength": 5000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 107.792,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "",
+"mfgWidth": 100,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 63.364,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 51.778,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.2,
+"mfgWidth": null,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 159.075,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 2.0,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 62.244,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 2.0,
+"mfgWidth": 1500,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 47.185,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": "1250",
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 66.445,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": "3",
+"mfgWidth": 100,
+"mfgLength": 2000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 52.185,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.2,
+"mfgWidth": 250,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 111.748,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": null,
+"mfgWidth": "1250",
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 71.493,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": "",
+"mfgWidth": "1250",
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 38.411,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": "3",
+"mfgWidth": 1500,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 52.713,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 100,
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 31.491,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": null,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 107.451,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 94.089,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": "1250",
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 59.884,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 2.0,
+"mfgWidth": "1250",
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 50.744,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 250,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 40.282,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.8,
+"mfgWidth": "1250",
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 69.816,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": null,
+"mfgWidth": 1219,
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+}
+]
+],
+"want": {
+"T0": 61.53742385640903,
+"boundaries": {
+"boxHorizontalCount": [
+4.0,
+8.0,
+16.0
+],
+"boxVerticalCount": null,
+"mfgLength": [
+3000.0,
+5000.0,
+8000.0
+],
+"mfgThickness": [
+0.8,
+1.0,
+2.0
+],
+"mfgWidth": [
+250.0,
+1000.0,
+1250.0
+]
+},
+"counts": {
+"boxHorizontalCount": {
+"16〜": 43,
+"4〜8": 49,
+"8〜16": 84,
+"〜4": 115
+},
+"boxVerticalCount": {
+"1": 56,
+"2": 78,
+"3": 79
+},
+"crewSize": {
+"2": 48,
+"3": 90,
+"4": 50
+},
+"mfgLength": {
+"3000〜5000": 48,
+"5000〜8000": 90,
+"8000〜": 40,
+"〜3000": 113
+},
+"mfgMaterial": {
+"M1": 96,
+"M2": 98,
+"M3": 97
+},
+"mfgTemper": {
+"H": 108,
+"O": 91
+},
+"mfgThickness": {
+"0.8〜1": 42,
+"1〜2": 64,
+"2〜": 35,
+"〜0.8": 63
+},
+"mfgWidth": {
+"1000〜1250": 69,
+"1250〜": 41,
+"250〜1000": 72,
+"〜250": 71
+},
+"purposeName": {
+"A": 64,
+"B": 44,
+"C": 58
+}
+},
+"crewSizeMode": "3",
+"excluded": 9,
+"factors": {
+"boxHorizontalCount": {
+"16〜": 1.014930414384556,
+"4〜8": 0.9688139079342235,
+"8〜16": 1.020346029287705,
+"〜4": 0.9860400756840676
+},
+"boxVerticalCount": {
+"1": 0.9625886545624228,
+"2": 1.0061352672219561,
+"3": 1.0201631146488046
+},
+"crewSize": {
+"2": 0.9962677705094588,
+"3": 1.0067220352912791,
+"4": 0.9311472874002796
+},
+"mfgLength": {
+"3000〜5000": 0.9526779389616318,
+"5000〜8000": 0.9620055741251204,
+"8000〜": 1.0043508839062727,
+"〜3000": 1.001329246592163
+},
+"mfgMaterial": {
+"M1": 0.8613699542253088,
+"M2": 0.8897980798695353,
+"M3": 1.1226638755073064
+},
+"mfgTemper": {
+"H": 1.0062755454244756,
+"O": 0.9548380222769295
+},
+"mfgThickness": {
+"0.8〜1": 1.038698132565434,
+"1〜2": 1.020301885960874,
+"2〜": 1.017076200794486,
+"〜0.8": 0.9779086184847803
+},
+"mfgWidth": {
+"1000〜1250": 1.0132396618579589,
+"1250〜": 0.9820536724076668,
+"250〜1000": 1.0563104519438213,
+"〜250": 1.02738282753461
+},
+"purposeName": {
+"A": 0.810671460354543,
+"B": 1.158325959436209,
+"C": 1.6665196582909871
+}
+},
+"n": 291,
+"sigmaLog": 0.19043746485615176
+}
+},
+{
+"fn": "fit",
+"args": [
+[
+{
+"minutes": 60.894,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 47.697,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 52.719,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 62.816,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 75.567,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 48.615,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 52.989,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 37.409,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 61.08,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 48.608,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 66.034,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 33.976,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 28.711,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 49.875,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 40.987,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 28.332,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 51.832,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 39.988,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 47.21,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 65.069,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 72.478,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 68.338,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 52.909,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 44.812,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 73.404,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 455.453,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": ""
+},
+{
+"minutes": 35.3,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 60.962,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": 3
+},
+{
+"minutes": 38.428,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": null
+},
+{
+"minutes": 61.717,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 37.023,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 45.505,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 2
+},
+"crewSize": "4"
+},
+{
+"minutes": 43.651,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 45.531,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 46.376,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 37.46,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 48.952,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 2.561,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 48.859,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 47.565,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 59.424,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 52.039,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 73.232,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 91.568,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 35.351,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": null
+},
+"crewSize": 2
+},
+{
+"minutes": 118.861,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 68.807,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 58.464,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 35.939,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 68.761,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 100.737,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 62.236,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 48.083,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 45.902,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 34.314,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 2.718,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 2
+},
+"crewSize": 2
+},
+{
+"minutes": 37.884,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 57.236,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 84.694,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 110.107,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 83.732,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M2",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 717.252,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 43.473,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": 1
+},
+"crewSize": ""
+},
+{
+"minutes": 50.255,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 68.78,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": null
+},
+{
+"minutes": 162.118,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 8000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": null
+},
+{
+"minutes": 63.844,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M3",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 43.0,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 65.102,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 6000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 1
+},
+"crewSize": "4"
+},
+{
+"minutes": 65.941,
+"basic": {
+"purposeName": null,
+"mfgMaterial": "M1",
+"mfgTemper": "O",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": "4"
+},
+{
+"minutes": 83.849,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 16,
+"boxVerticalCount": 3
+},
+"crewSize": "4"
+},
+{
+"minutes": 101.345,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": 1
+},
+"crewSize": 2
+},
+{
+"minutes": 91.48,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 22,
+"boxVerticalCount": null
+},
+"crewSize": 3
+},
+{
+"minutes": 55.085,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 2
+},
+{
+"minutes": 50.987,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M3",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 2000,
+"boxHorizontalCount": 4,
+"boxVerticalCount": 1
+},
+"crewSize": 3
+},
+{
+"minutes": 122.279,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M3",
+"mfgTemper": "O",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 2
+},
+"crewSize": null
+},
+{
+"minutes": 79.806,
+"basic": {
+"purposeName": " C ",
+"mfgMaterial": "M2",
+"mfgTemper": "H",
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 10000,
+"boxHorizontalCount": 1,
+"boxVerticalCount": 3
+},
+"crewSize": 3
+},
+{
+"minutes": 47.144,
+"basic": {
+"purposeName": "B",
+"mfgMaterial": "M1",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 8,
+"boxVerticalCount": null
+},
+"crewSize": ""
+},
+{
+"minutes": 63.261,
+"basic": {
+"purposeName": "",
+"mfgMaterial": "M2",
+"mfgTemper": null,
+"mfgThickness": 1.0,
+"mfgWidth": 1000,
+"mfgLength": 3000,
+"boxHorizontalCount": 2,
+"boxVerticalCount": 3
+},
+"crewSize": ""
+},
+{
+"minutes": 54.499,
+"basic": {
+"purposeName": "A",
+"mfgMaterial": "M1",
+"mfgTemper": "H",
+"mfgThickness": 0.5,
+"mfgWidth": 1000,
+"mfgLength": 5000,
+"boxHorizontalCount": 12,
+"boxVerticalCount": null
+},
+"crewSize": 3
+}
+]
+],
+"want": {
+"T0": 52.31148538311582,
+"boundaries": {
+"boxHorizontalCount": [
+2.0,
+4.0,
+12.0
+],
+"boxVerticalCount": null,
+"mfgLength": [
+3000.0,
+5000.0,
+8000.0
+],
+"mfgThickness": null,
+"mfgWidth": null
+},
+"counts": {
+"boxHorizontalCount": {
+"12〜": 18,
+"2〜4": 14,
+"4〜12": 18,
+"〜2": 25
+},
+"boxVerticalCount": {
+"1": 20,
+"2": 11,
+"3": 20
+},
+"crewSize": {
+"2": 10,
+"3": 18,
+"4": 17
+},
+"mfgLength": {
+"3000〜5000": 13,
+"5000〜8000": 13,
+"8000〜": 13,
+"〜3000": 36
+},
+"mfgMaterial": {
+"M1": 31,
+"M2": 23,
+"M3": 21
+},
+"mfgTemper": {
+"H": 22,
+"O": 20
+},
+"mfgThickness": {
+"0.5": 42,
+"1": 33
+},
+"mfgWidth": {
+"1000": 75
+},
+"purposeName": {
+"A": 22,
+"B": 9,
+"C": 10
+}
+},
+"crewSizeMode": "3",
+"excluded": 5,
+"factors": {
+"boxHorizontalCount": {
+"12〜": 1.1147190010878922,
+"2〜4": 0.9953220123445339,
+"4〜12": 0.9515984998453977,
+"〜2": 0.9686262189972819
+},
+"boxVerticalCount": {
+"1": 0.9893818987522471,
+"2": 1.032772717270542,
+"3": 0.9268967880670075
+},
+"crewSize": {
+"2": 1.005573756217111,
+"3": 1.0383624539713878,
+"4": 0.9993166508173461
+},
+"mfgLength": {
+"3000〜5000": 1.02712039474352,
+"5000〜8000": 1.0122825648720282,
+"8000〜": 1.0264518760229269,
+"〜3000": 0.9628040558602993
+},
+"mfgMaterial": {
+"M1": 0.9743977380073101,
+"M2": 0.9691692670001029,
+"M3": 1.1949117227840897
+},
+"mfgTemper": {
+"H": 0.9960562271441552,
+"O": 1.0951112502823075
+},
+"mfgThickness": {
+"0.5": 0.9761684093902048,
+"1": 1.0224248996591703
+},
+"mfgWidth": {
+"1000": 0.9990656645877684
+},
+"purposeName": {
+"A": 0.8758364683463743,
+"B": 1.1283955805859287,
+"C": 1.3677965049626812
+}
+},
+"n": 75,
+"sigmaLog": 0.19067145662670507
+}
+}
+]

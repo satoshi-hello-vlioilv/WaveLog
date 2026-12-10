@@ -19,6 +19,7 @@ pub mod display_rules;
 pub mod edit_levels;
 pub mod env;
 pub mod index;
+pub mod load_factor;
 pub mod logs;
 pub mod lot_identity;
 pub mod master;

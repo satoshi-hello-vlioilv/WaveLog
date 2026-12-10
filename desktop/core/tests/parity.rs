@@ -87,6 +87,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("roles", _) => roles_call(fun, a),
         ("access_guard", _) => access_guard_call(fun, a),
         ("edit_levels", _) => edit_levels_call(fun, a),
+        ("load_factor", _) => load_factor_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
@@ -492,7 +493,10 @@ fn every_case_matches_python() {
             n += 1;
             let (fun, args, want) = (c["fn"].as_str().unwrap_or(""), c["args"].as_array().cloned().unwrap_or_default(), &c["want"]);
             match call(&area, fun, &args) {
-                Ok(got) if &got == want || (area == "formula" && fun == "answer" && same_answer(&got, want)) => {}
+                Ok(got)
+                    if &got == want
+                        || (area == "formula" && fun == "answer" && same_answer(&got, want))
+                        || (area == "load_factor" && close(&got, want)) => {}
                 Ok(got) => bad.push(format!("{area}.{fun}({}) → Rust {got} / Python {want}", Value::Array(args))),
                 Err(e) => bad.push(e),
             }
@@ -727,6 +731,44 @@ fn roles_call(fun: &str, a: &[Value]) -> Value {
         "permission_row" => r::permission_row(&rows(&arg(0)), &arg(1), &arg(2)).map(|x| x[0].clone()).unwrap_or(Value::Null),
         "registered_role" => json!(r::registered_role(&rows(&arg(0)), arg(1).as_bool().unwrap_or(false), &arg(2), &arg(3))),
         _ => json!(format!("Rust に roles.{fun} がありません")),
+    }
+}
+
+// ---- P3（§9.682）: 換算係数の純粋な計算 -------------------------------------------------------------------------------
+fn load_factor_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::load_factor as lf;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let nums = |v: &Value| -> Vec<f64> { v.as_array().cloned().unwrap_or_default().iter().filter_map(Value::as_f64).collect() };
+    let bounds = |v: &Value| -> Option<Vec<f64>> { v.as_array().map(|_| nums(v)) };
+    match fun {
+        "numeric" => lf::numeric(&arg(0)).map_or(Value::Null, float),
+        "fmt_num" => json!(lf::fmt_num(arg(0).as_f64().unwrap_or(0.0))),
+        "compute_bin_boundaries" => json!(lf::compute_bin_boundaries(&nums(&arg(0)))),
+        "bin_label" => json!(lf::bin_label(arg(0).as_f64().unwrap_or(0.0), bounds(&arg(1)).as_deref())),
+        "level_for" => {
+            let bm: std::collections::BTreeMap<String, Option<Vec<f64>>> =
+                arg(2).as_object().map(|o| o.iter().map(|(k, v)| (k.clone(), bounds(v))).collect()).unwrap_or_default();
+            json!(lf::level_for(arg(0).as_str().unwrap_or(""), &arg(1), &bm))
+        }
+        "outlier_flags" => {
+            let m: Vec<f64> = arg(0).as_array().cloned().unwrap_or_default().iter().map(|r| r["minutes"].as_f64().unwrap_or(0.0)).collect();
+            json!(lf::outlier_flags(&m))
+        }
+        "fit" => lf::fit(&arg(0).as_array().cloned().unwrap_or_default()).unwrap_or(Value::Null),
+        _ => json!(format!("Rust に load_factor.{fun} がありません")),
+    }
+}
+
+/// 小数を相対 1e-9 で比べる（対数・指数・合計の順序で最後の桁が変わり得る領域・`load_factor.rs`の頭を見る）。それ以外は完全に一致。
+fn close(got: &Value, want: &Value) -> bool {
+    match (got, want) {
+        (Value::Number(x), Value::Number(y)) => match (x.as_f64(), y.as_f64()) {
+            (Some(a), Some(b)) => a == b || (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1e-12),
+            _ => x == y,
+        },
+        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(a, b)| close(a, b)),
+        (Value::Object(x), Value::Object(y)) => x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| close(v, w))),
+        _ => got == want,
     }
 }
 
