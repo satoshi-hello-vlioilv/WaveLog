@@ -1265,6 +1265,96 @@ def _cal_cases():
     return out
 
 
+def _act_row(rid, lot='L1', casting='C1', material='M1', **kw):
+    """測定データの行（バックアップ表の1行）。`kw` で `payload` の中身と行の列を足す。"""
+    basic = {'lotNo': lot, 'castingNo': casting, 'mfgMaterial': material}
+    basic.update(kw.pop('basic', {}))
+    payload = {'basic': basic}
+    for k in ('workTime', 'settings', 'status', 'createdBy', 'createdPc', 'createdAt', 'registeredEquipment'):
+        if k in kw:
+            payload[k] = kw.pop(k)
+    row = {'id': rid, 'updated_at': kw.pop('updated_at', '2026-12-10 10:00:00'), 'payload': json.dumps(payload, ensure_ascii=False)}
+    row.update(kw)
+    return row
+
+
+def _act_rows_sets():
+    wt = lambda s, e=None: {'startAt': s, 'endAt': e}  # noqa: E731
+    sets = {
+        'empty': [],
+        'one': [_act_row(1, workTime=wt('2026-12-10T08:00:00', '2026-12-10T09:00:00'))],
+        'bad_json': [{'id': 1, 'payload': '{'}, {'id': 2, 'payload': ''}, {'id': 3}, _act_row(4)],
+        'missing_key': [_act_row(1, lot=''), _act_row(2, casting='  '), _act_row(3, material=None), _act_row(4, lot=0), _act_row(5)],
+        'wide_chars': [_act_row(1, lot='ａｂｃ１２３', casting=' c-1 ', material='ｍ１'), _act_row(2, lot='ABC123', casting='C-1', material='M1', updated_at='2026-12-11 00:00:00')],
+        'numbers': [_act_row(1, lot=123, casting=1.5, material=True), _act_row(2, lot='123', casting='1.5', material='TRUE')],
+        # 同じ鍵の記録が3件（始まりの順と更新の順が食い違う・終わっている／いない）
+        'three': [
+            _act_row(1, workTime=wt('2026-12-10T08:00:00', '2026-12-10T09:00:00'), updated_at='2026-12-10 09:00:00', status='完了'),
+            _act_row(2, workTime=wt('2026-12-10T12:00:00'), updated_at='2026-12-10 12:30:00'),
+            _act_row(3, workTime=wt('2026-12-10T10:00:00', '2026-12-10T11:00:00'), updated_at='2026-12-10 11:00:00', status='測定値NG'),
+        ],
+        'tie_updated': [_act_row(1, updated_at='2026-12-10 10:00:00', workTime=wt('2026-12-10T08:00:00')), _act_row(2, updated_at='2026-12-10 10:00:00', workTime=wt('2026-12-10T08:00:00'))],
+        'no_times': [_act_row(1, updated_at='2026-12-10 10:00:00'), _act_row(2, updated_at='2026-12-09 10:00:00', createdAt='2026-12-09 08:00:00'),
+                     _act_row(3, updated_at='', createdAt=''), _act_row(4, updated_at=None)],
+        'status_only': [_act_row(1, status=' 完了 ', workTime={'startAt': '2026-12-10 08:00:00'}), _act_row(2, status='作業中', workTime={'startAt': '2026-12-10 09:00:00'}, basic={'lotNo': 'L2'}),
+                        _act_row(3, status='x', basic={'lotNo': 'L3'}, workTime={'startAt': '2026-12-10 07:00:00', 'endAt': '2026-12-10 07:30:00'})],
+        'who': [_act_row(1, createdBy='u1', createdPc='pc1', created_by='u2', created_pc='pc2', created_at='2026-12-01', updated_by=' ub ', updated_pc='up', equipment=' 設備A ',
+                         settings={'registeredEquipment': ' 設備B '}, status=' 完了 '),
+                _act_row(2, created_by='u2', created_pc='pc2', created_at=' 2026-12-01 ', equipment='設備A', registeredEquipment='設備C'),
+                _act_row(3, settings={}, registeredEquipment='', equipment=None, status=None)],
+        'mixed_keys': [_act_row(i, lot='L%d' % (i % 3), casting='C', material='M', updated_at='2026-12-10 %02d:00:00' % (i + 1),
+                                workTime=wt('2026-12-10T%02d:00:00' % (i + 1), '2026-12-10T%02d:30:00' % (i + 1) if i % 2 else None)) for i in range(7)],
+        'basic_odd': [_act_row(1, basic={'lotNo': None}), {'id': 2, 'payload': json.dumps({'basic': None})}, {'id': 3, 'payload': json.dumps({})},
+                      {'id': 4, 'payload': json.dumps({'basic': {'lotNo': 'a', 'castingNo': 'b', 'mfgMaterial': 'c'}, 'workTime': None, 'settings': None})}],
+    }
+    return sets
+
+
+def _act_index(rows):
+    return schedule_calc._build_actual_index(rows)
+
+
+def _act_assign(rows, plans):
+    out = schedule_calc.assign_actuals(_act_index(rows), [(pid, tuple(k), c) for pid, k, c in plans])
+    return sorted([[pid, a['id']] for pid, a in out.items()])
+
+
+def _act_match(rows, lot, casting, material):
+    a = schedule_calc.match_actual(_act_index(rows), lot, casting, material)
+    return None if a is None else a['id']
+
+
+def _act_cases():
+    out = []
+    sets = _act_rows_sets()
+    for name, rows in sets.items():
+        out.append(('build_actual_index', [rows], lambda r: list(_act_index(r).values())))
+    for v in _TEXTS + ['  ｆｏｏ ', 'ｌｏｔ-１', 0, '0', False]:
+        out.append(('normalize_match_key', [v], schedule_calc.normalize_match_key))
+    acts = [{}, {'endAt': '2026-12-10T09:00:00'}, {'status': '完了'}, {'status': ' 測定値NG '}, {'status': '作業中'}, {'status': None},
+            {'startAt': '2026-12-10 08:00:00', 'createdAt': 'x', 'updatedAt': 'y'}, {'createdAt': '2026-12-10 07:00:00', 'updatedAt': 'y'},
+            {'updatedAt': '2026-12-10 06:00:00.123456'}, {'startAt': None, 'createdAt': '', 'updatedAt': ''},
+            {'endAt': '2026-12-10 09:00:00', 'updatedAt': '2026-12-11 09:00:00'}, {'status': '完了', 'updatedAt': '2026-12-11 09:00:00'},
+            {'status': '完了', 'endAt': None, 'updatedAt': None}, {'startAt': 5, 'endAt': 6}]
+    for a in acts:
+        out.append(('record_finished', [a], schedule_calc.record_finished))
+        out.append(('record_at', [a], schedule_calc._record_at))
+        out.append(('record_end', [a], schedule_calc._record_end))
+    keys = [['L1', 'C1', 'M1'], ['L2', 'C', 'M'], ['L0', 'C', 'M'], ['L1', 'C', 'M'], ['ABC123', 'C-1', 'M1'], ['NOPE', 'X', 'Y']]
+    creates = ['2026-12-10T07:00:00', '2026-12-10 07:30:00', '2026-12-10T09:30:00', '2026-12-10T10:30:00', '2026-12-10T11:30:00', '2026-12-10T13:00:00', '', None, '2026-12-09T00:00:00',
+               '2026-12-10T08:00:00', '2026-12-10T10:00:00', '2026-12-10 12:00:00', '2026-12-10T09:00:00', '2026-12-10T11:00:00']
+    for name, rows in sets.items():
+        k = ['L1', 'C1', 'M1'] if name not in ('wide_chars', 'mixed_keys') else (['ABC123', 'C-1', 'M1'] if name == 'wide_chars' else ['L1', 'C', 'M'])
+        for combo in ([0], [0, 1], [0, 2, 4], [2, 3, 5], [1, 2, 3, 4], [6, 7], [8, 0], [5, 4, 3, 2, 1, 0], [9], [9, 10, 11], [10, 12], [13, 11], [9, 12, 13, 0]):
+            plans = [[10 + i, k, creates[c]] for i, c in enumerate(combo)]
+            out.append(('assign_actuals', [rows, plans], _act_assign))
+        out.append(('assign_actuals', [rows, [[1, k, creates[0]], [2, keys[5], creates[0]], [3, keys[1], creates[1]], [4, keys[2], creates[2]]]], _act_assign))
+        out.append(('assign_actuals', [rows, [[2, k, '2026-12-10T10:30:00'], [1, k, '2026-12-10T10:30:00']]], _act_assign))
+        for lot, cas, mat in (('L1', 'C1', 'M1'), (' l1 ', 'c1', 'ｍ1'), ('ａｂｃ１２３', 'C-1', 'M1'), ('L1', '', 'M1'), (None, 'C', 'M'), ('L1', 'C1', None), ('L1', 'C', 'M'), (123, 1.5, True)):
+            out.append(('match_actual', [rows, lot, cas, mat], _act_match))
+    return out
+
+
 def _el_cases():
     mr = master_repo
     out = [('normalize_master_edit', [v], mr.normalize_master_edit) for v in _EL_VALUES]
@@ -1401,7 +1491,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'storage_calc': _sc_cases()}
 
 
 

@@ -41,6 +41,7 @@ pub mod query;
 pub mod query_join;
 pub mod roles;
 pub mod routes;
+pub mod schedule_actuals;
 pub mod schedule_calendar;
 pub mod shadow;
 pub mod sqlfn;

@@ -89,6 +89,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("edit_levels", _) => edit_levels_call(fun, a),
         ("load_factor", _) => load_factor_call(fun, a),
         ("schedule_calendar", _) => schedule_calendar_call(fun, a),
+        ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
@@ -808,6 +809,40 @@ fn schedule_calendar_call(fun: &str, a: &[Value]) -> Value {
             }
         }
         _ => json!(format!("Rust に schedule_calendar.{fun} がありません")),
+    }
+}
+
+// ---- P5(b)（§9.685）: 測定の記録の索引と予定の行への配り方 ------------------------------------------------------------
+fn schedule_actuals_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::schedule_actuals as sa;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows = || -> Vec<Value> { arg(0).as_array().cloned().unwrap_or_default() };
+    let id_of = |v: Option<&Value>| v.map_or(Value::Null, |a| a.get("id").cloned().unwrap_or(Value::Null));
+    match fun {
+        "build_actual_index" => sa::index_json(&sa::build_actual_index(&rows())),
+        "normalize_match_key" => json!(sa::normalize_match_key(&arg(0))),
+        "record_finished" => json!(sa::record_finished(&arg(0))),
+        "record_at" => json!(sa::record_at(&arg(0))),
+        "record_end" => json!(sa::record_end(&arg(0))),
+        "match_actual" => id_of(sa::match_actual(&sa::build_actual_index(&rows()), &arg(1), &arg(2), &arg(3))),
+        "assign_actuals" => {
+            let idx = sa::build_actual_index(&rows());
+            let plans: Vec<(i64, sa::Key, String)> = arg(1)
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .map(|p| {
+                    let k = p[1].as_array().cloned().unwrap_or_default();
+                    let t = |i: usize| k.get(i).and_then(Value::as_str).unwrap_or("").to_string();
+                    (p[0].as_i64().unwrap_or(0), [t(0), t(1), t(2)], p[2].as_str().unwrap_or("").to_string())
+                })
+                .collect();
+            let mut out: Vec<(i64, Value)> = sa::assign_actuals(&idx, &plans).into_iter().map(|(p, a)| (p, id_of(Some(a)))).collect();
+            out.sort_by_key(|(p, _)| *p);
+            json!(out.into_iter().map(|(p, id)| json!([p, id])).collect::<Vec<_>>())
+        }
+        _ => json!(format!("Rust に schedule_actuals.{fun} がありません")),
     }
 }
 
