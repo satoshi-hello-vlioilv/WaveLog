@@ -258,6 +258,30 @@ def check_frames(side):
         and b'child-noise' in p.stderr, f'標準出力 {p.stdout[:80]!r}')
 
 
+def _err_tail(side, n=1500):
+    """終わらなかったとき、子の標準エラーの末尾を見せる（原因を次の実行で読めるように）。"""
+    try:
+        side.err.flush()
+        return side.err_path.read_bytes()[-n:].decode('utf-8', 'replace')
+    except OSError as e:
+        return f'読めません: {e}'
+
+
+def check_hard_exit():
+    """§9.683: `os._exit`が返らなくても、見張りが外から終わらせる（終了が止まったままにならない）。"""
+    code = ('import os, time, sys; sys.path.insert(0, %r); import backend.watchdog as w; '
+            'w.TEARDOWN_BUDGET_SEC = 0.2; w.HARD_EXIT_GRACE_SEC = 0.3; '
+            'os._exit = lambda c: time.sleep(60); w._exit("hard-exit-test", 3)') % str(ROOT)
+    t0 = time.monotonic()
+    try:
+        p = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, timeout=30,
+                           env=dict(os.environ, PYTHONIOENCODING='utf-8'))
+        rc, secs = p.returncode, time.monotonic() - t0
+    except subprocess.TimeoutExpired:
+        rc, secs = None, 30.0
+    rec('終わる処理が止まっても、見張りが数秒で外から終わらせる', rc is not None and secs < 15, f'終了コード {rc}・{secs:.1f}秒')
+
+
 def check_teardown(side):
     """E4: 入力を閉じたら、同じ片付けを通って速やかに終わる。"""
     login, pc = current_login_id(), current_pc_name()
@@ -282,7 +306,8 @@ def check_teardown(side):
     secs = side.close()
     rec(f'入力を閉じたら終わる（片付けの持ち時間 {TEARDOWN_BUDGET_SEC}秒＋0.5秒以内）',
         secs is not None and secs <= TEARDOWN_BUDGET_SEC + 0.5,
-        '終わらない' if secs is None else f'{secs:.2f}秒（ブラウザ版はタブを閉じてから約8秒）')
+        ('終わらない。標準エラーの末尾: ' + _err_tail(side)) if secs is None
+        else f'{secs:.2f}秒（ブラウザ版はタブを閉じてから約8秒）')
     # 窓が終わったあとは Rust の口に届かない（答えを読む糸も終わっている）。在席のファイルは、本物の窓なら窓の Rust が閉じ（§9.677）、この網の代役では TTL で一覧から消える（§9.676）。
     # 大事なのは、来ない答えを待って片付けの持ち時間を使い切らないこと（上の「終わる」と「片付けを通った記録」が見る）
     if owner:
@@ -314,6 +339,7 @@ def main():
         check_answers(side)
         check_frames(side)
         check_teardown(side)
+        check_hard_exit()
         err = side.err_path.read_text(encoding='utf-8', errors='replace')
         rec('標準エラーに未処理の例外が出ていない', 'Traceback' not in err, err[-300:] if 'Traceback' in err else '')
     finally:
