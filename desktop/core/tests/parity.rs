@@ -90,6 +90,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("load_factor", _) => load_factor_call(fun, a),
         ("schedule_calendar", _) => schedule_calendar_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
+        ("schedule_state", _) => schedule_state_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
@@ -843,6 +844,35 @@ fn schedule_actuals_call(fun: &str, a: &[Value]) -> Value {
             json!(out.into_iter().map(|(p, id)| json!([p, id])).collect::<Vec<_>>())
         }
         _ => json!(format!("Rust に schedule_actuals.{fun} がありません")),
+    }
+}
+
+// ---- P5(c)（§9.686）: 予定の行の状態と時刻の読み書き ---------------------------------------------------------------------
+fn schedule_state_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use wavelog_core::schedule_state as ss;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let opt = |v: Option<Value>| v.unwrap_or(Value::Null);
+    match fun {
+        "parse_dt" => match arg(0) {
+            Value::String(s) => match ss::parse_dt(&s) {
+                Ok(None) => Value::Null,
+                Ok(Some(t)) => json!(t.format("%Y-%m-%dT%H:%M:%S%.6f").to_string()),
+                Err(_) => json!("err"),
+            },
+            Value::Null => Value::Null,
+            _ => json!("err"),
+        },
+        "derive_state" => ss::derive_state(&arg(0), if arg(1).is_null() { None } else { Some(&a[1]) }),
+        "saved_actual_source" => opt(ss::saved_actual_source(&arg(0))),
+        "join_times" => opt(ss::join_times(&arg(0))),
+        "manual_times" => opt(ss::manual_times(&arg(0))),
+        "manual_payload" => {
+            let now = NaiveDateTime::parse_from_str(arg(5).as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S").expect("試験表の時刻");
+            let text = |i: usize| arg(i).as_str().unwrap_or("").to_string();
+            ss::manual_payload(&arg(0), &arg(1), &arg(2), &text(3), &text(4), now).unwrap_or_else(|e| json!(format!("Err: {e}")))
+        }
+        _ => json!(format!("Rust に schedule_state.{fun} がありません")),
     }
 }
 

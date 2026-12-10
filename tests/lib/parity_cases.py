@@ -1355,6 +1355,62 @@ def _act_cases():
     return out
 
 
+_ST_DTS = ['', None, '2026-12-10', '2026-12-10T08:30', '2026-12-10 08:30', '2026-12-10T08:30:45', '2026-12-10T08:30:45.123', '2026-12-10T08:30:45.123456',
+           '2026-12-10T08:30:45.1234567', '2026-12-10T08', '2026-12-10T08:30:45.5', '2026-02-30', '2026-13-01', '2026-12-10T24:00', '2026-12-10T08:60',
+           '2026-12-10T08:30:61', '2026/12/10', 'abc', '2026-12-10T', '2026-12-10T8:30', '2026-12-10T08:3', '2026-12-10T08:30:4', '0001-01-01', '0000-01-01',
+           '2028-02-29T23:59:59', '2026-12-10x08:30', ' 2026-12-10', '2026-1-1', '2026-12-10T08:30:45.', '2026-12-10T08-30']
+
+
+def _st_parse(v):
+    try:
+        dt = schedule_calc._parse_dt(v)
+    except (ValueError, TypeError):
+        return 'err'
+    return None if dt is None else dt.isoformat(timespec='microseconds')
+
+
+def _st_manual(start, end, est, uid, pc, now):
+    try:
+        r = schedule_calc.manual_payload(start, end, est, uid, pc, datetime.datetime.fromisoformat(now))
+    except ValueError as e:
+        return 'Err: ' + str(e)
+    r.pop('at')
+    return r
+
+
+def _st_cases():
+    out = [('parse_dt', [v], _st_parse) for v in _ST_DTS]
+    for stored in (None, '', '予定', '完了', '取消', '着手', '作業中', 0, '  完了 '):
+        for actual in (None, {}, {'startAt': '2026-12-10T08:00:00'}, {'endAt': '2026-12-10T09:00:00'}, {'status': '完了'}, {'status': '測定値NG', 'startAt': 'x'},
+                       {'status': '作業中', 'startAt': None}, {'startAt': '', 'status': ''}):
+            out.append(('derive_state', [stored, actual], schedule_calc.derive_state))
+    saved = [None, '', '{}', '[]', '5', '{', 'null', '"x"', '{"a": 1}', '{"values": {"a": 1}}', '{"values": {}, "joinName": "J"}', '{"values": [1], "a": 2}',
+             '{"values": {"a": 1}, "finishedAt": "2026-12-10T09:00", "startedAt": "2026-12-10T08:00", "joinName": "突合", "finishWhen": "hit"}',
+             '{"a": 1, "finishedAt": 5, "startedAt": "", "joinName": null, "finishWhen": 0}', '{"values": "x", "finishedAt": " "}', 0, [], {'a': 1}]
+    out += [('saved_actual_source', [v], schedule_calc.saved_actual_source) for v in saved]
+    entries = [{}, {'startedAt': '2026-12-10T08:00:30', 'finishedAt': '2026-12-10T09:30:59'}, {'startedAt': '2026-12-10T09:00', 'finishedAt': '2026-12-10T08:00'},
+               {'startedAt': '2026-12-10T08:00', 'finishedAt': '2026-12-10T08:00', 'finishedBy': ' 突合A '}, {'startedAt': 'x', 'finishedAt': '2026-12-10T08:00'},
+               {'startedAt': '2026-12-10T08:00', 'finishedAt': ''}, {'startedAt': 5, 'finishedAt': 6}, {'startedAt': '2026-12-10', 'finishedAt': '2026-12-11 01:02:03.9', 'finishedBy': 'B'},
+               {'startedAt': None, 'finishedAt': None, 'finishedBy': 'z'}, {'startedAt': '2026-12-10T08:00', 'finishedAt': '2026-12-10T08:00:59'}]
+    out += [('join_times', [e], schedule_calc.join_times) for e in entries]
+    raws = [None, '', '{}', '[]', '{', '{"startAt": "2026-12-10T08:00"}', '{"endAt": "2026-12-10T09:00"}', '{"startAt": "a", "endAt": "b"}', 'null', '5',
+            '{"startAt": "2026-12-10T08:00", "endAt": "2026-12-10T09:00", "minutes": 60}', '{"startAt": "", "endAt": "x"}', 0, {'a': 1}]
+    out += [('manual_times', [r], schedule_calc.manual_times) for r in raws]
+    now = '2026-12-10T12:00:00'
+    starts = ['2026-12-10T08:00', '2026-12-10T08:00:59', ' 2026-12-10 08:30 ', '2026-12-10T12:01', '2026-12-10T12:01:59', '2026-12-10T12:02', '', None, 'x', 0, '2026-12-10', '2026-12-09T23:59']
+    ends = [None, '', '2026-12-10T09:00', '2026-12-10T07:00', '2026-12-10T08:00', '2026-12-10T08:00:30', 'zz', 0, ' 2026-12-10T10:15:59 ', '2026-12-11T00:00']
+    ests = [None, 30, 30.5, 0, 0.1 + 0.2, 479.5, 1000.25, 33.333333, 3 / 512, 1 + 3 / 512, 1 / 512, -1, -30.5, -3 / 512, 1e6, 5, 60]
+    for st in starts:
+        for en in ends:
+            for est in (None, 30, 30.5, -1):
+                out.append(('manual_payload', [st, en, est, 'u1', 'pc1', now], _st_manual))
+    for est in ests:
+        for st in ('2026-12-10T08:00', '2026-12-10T08:00:59', '2026-12-10T11:59'):
+            out.append(('manual_payload', [st, None, est, 'u', 'p', now], _st_manual))
+            out.append(('manual_payload', [st, '', est, None, None, now], _st_manual))
+    return out
+
+
 def _el_cases():
     mr = master_repo
     out = [('normalize_master_edit', [v], mr.normalize_master_edit) for v in _EL_VALUES]
@@ -1491,7 +1547,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'storage_calc': _sc_cases()}
 
 
 

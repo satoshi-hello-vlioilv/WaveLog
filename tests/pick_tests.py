@@ -700,6 +700,7 @@ RULES = [
     ('desktop/core/src/master_lock.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/presence_files.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/load_factor.rs', ['test_parity', 'test_rustplan', 'test_lfpoints']),
+    ('desktop/core/src/schedule_state.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_sctimes']),
     ('desktop/core/src/schedule_actuals.rs', ['test_parity', 'test_rustplan', 'test_lotident']),
     ('desktop/core/src/schedule_calendar.rs', ['test_parity', 'test_rustplan', 'test_scload']),
     ('desktop/core/src/edit_levels.rs', ['test_parity', 'test_rustplan', 'test_roleperm', 'test_roleui']),
