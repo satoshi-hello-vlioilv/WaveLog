@@ -1083,8 +1083,20 @@ def _lf_fit(rows):
     if out:
         out.pop('calculatedAt', None)
         # 鍵の並びは集合（NUMERIC_FACTORS）の巡り方で実行ごとに変わる＝表を毎回同じ字にするため並べ直す
-        out = json.loads(json.dumps(out, sort_keys=True))
+        out = _round_floats(json.loads(json.dumps(out, sort_keys=True)))
     return out
+
+
+def _round_floats(v, digits=10):
+    """小数を有効数字 10 桁へ丸める。Python の版（3.11・3.12・3.13）で`sum`・`statistics`の最後の桁が変わる（3.12 から補正つきの足し算）ので、
+    表を版で変えないため。Rust の側は相対 1e-9 で比べる（丸めの誤差は最大 5e-10）。"""
+    if isinstance(v, float):
+        return float(f'{v:.{digits}g}')
+    if isinstance(v, list):
+        return [_round_floats(x, digits) for x in v]
+    if isinstance(v, dict):
+        return {k: _round_floats(x, digits) for k, x in v.items()}
+    return v
 
 
 def _lf_rows(seed, n, numeric_levels=True):
