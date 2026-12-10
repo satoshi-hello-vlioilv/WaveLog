@@ -1493,18 +1493,24 @@ def permission_flags(c,login_id,pc_name):
  # docs/SCHEDULE_MODE_DESIGN.md §3.2)。
  if ACCESS_PERMISSION_TABLE not in tables(c):
   return dict(_DEFAULT_PERMISSION_FLAGS)
- def flags_of(r):
-  role=normalize_role(r[11] if len(r)>11 else '')
-  stored=normalize_master_edit(r[12] if len(r)>12 else '')
-  return {'canEdit':bool(r[3]),'canSchedule':bool(r[8]),'canFieldReorder':bool(r[9]),'fieldReorderEquipment':str(r[10] or '').strip(),
-          'role':role,
-          # **保存値ではなく効いている段を配る**（§9.322）——区分を下げたのに
-          # 前の段が効き続ける、を作らない。保存値も別に持って画面に出す。
-          'masterEdit':master_edit_effective(role,stored),'masterEditStored':stored,
-          'columnEdit':normalize_column_edit(r[13] if len(r)>13 else ''),
-          'matchedId':r[0]}
- matched=_permission_row(access_permission_master_rows(c),login_id,pc_name)
- return flags_of(matched) if matched else dict(_DEFAULT_PERMISSION_FLAGS)
+ return permission_flags_from_rows(access_permission_master_rows(c),login_id,pc_name)
+
+def _flags_of_row(r):
+ """登録の1行 -> 画面へ渡す権限（Rust の`flags_of_row`と同じ答え・§9.681）。"""
+ role=normalize_role(r[11] if len(r)>11 else '')
+ stored=normalize_master_edit(r[12] if len(r)>12 else '')
+ return {'canEdit':bool(r[3]),'canSchedule':bool(r[8]),'canFieldReorder':bool(r[9]),'fieldReorderEquipment':str(r[10] or '').strip(),
+         'role':role,
+         # **保存値ではなく効いている段を配る**（§9.322）——区分を下げたのに
+         # 前の段が効き続ける、を作らない。保存値も別に持って画面に出す。
+         'masterEdit':master_edit_effective(role,stored),'masterEditStored':stored,
+         'columnEdit':normalize_column_edit(r[13] if len(r)>13 else ''),
+         'matchedId':r[0]}
+
+def permission_flags_from_rows(rows,login_id,pc_name):
+ """登録の行から、その端末の権限（効く行が無ければ既定）。**純粋な判定**（表の有無と行の読み出しは呼ぶ側）。"""
+ matched=_permission_row(rows,login_id,pc_name)
+ return _flags_of_row(matched) if matched else dict(_DEFAULT_PERMISSION_FLAGS)
 
 def _permission_row(rows,login_id,pc_name):
  """その人・その端末に効く1行（無ければNone）。一致の読み方は**ここ1箇所**
@@ -1554,10 +1560,12 @@ def registered_roles(c,pairs):
 def has_admin_role_row(c):
  """一般ユーザーより上位の区分を持つ有効な行が1つでもあるか。"""
  if ACCESS_PERMISSION_TABLE not in tables(c):return False
+ return has_admin_in_rows(access_permission_master_rows(c))
+
+def has_admin_in_rows(rows):
+ """行の中に、一般ユーザーより上位の区分があるか（純粋な判定・Rust にも在る）。"""
  top=role_rank(ROLE_USER)
- for r in access_permission_master_rows(c):
-  if role_rank(r[11] if len(r)>11 else '')>top:return True
- return False
+ return any(role_rank(r[11] if len(r)>11 else '')>top for r in rows)
 
 def identity_covers(row_login,row_pc,login_id,pc_name):
  """この行は、その人・その端末に当たるか（空欄＝問わない）。
@@ -1574,17 +1582,25 @@ def role_change_check(c,actor_login,actor_pc,old_role,new_role,
 
  `row_id`が無い（新規登録）ときは、その行が自分に当たるかで自己判定する。
  **変わらないなら何も要らない**——区分に触っていない更新（名前や編集可否
- だけを直す、既定のまま新しい端末を登録する）を巻き添えにしない。"""
+ だけを直す、既定のまま新しい端末を登録する）を巻き添えにしない。
+ 判定そのものは`role_change_decide()`の1箇所（Rust にも在る・§9.681）。ここは読み出しだけ。"""
  old=normalize_role(old_role);new=normalize_role(new_role)
  if old==new:return True,''
  me=permission_flags(c,actor_login,actor_pc)
+ return role_change_decide(me,lambda:has_admin_role_row(c),actor_login,actor_pc,old,new,row_id,row_login,row_pc)
+
+def role_change_decide(me,has_admin,actor_login,actor_pc,old_role,new_role,row_id=None,row_login='',row_pc=''):
+ """`role_change_check`の純粋な判定。`me`＝操作する端末の権限（`role`・`matchedId`）、
+ `has_admin`＝管理者が1人でも居るかを答える呼べる物（必要になるまで読まない）。"""
+ old=normalize_role(old_role);new=normalize_role(new_role)
+ if old==new:return True,''
  mine=(row_id is not None and me.get('matchedId') is not None
        and str(row_id)==str(me['matchedId'])) \
       or (row_id is None and identity_covers(row_login,row_pc,actor_login,actor_pc))
  if mine:
   return False,('自分の権限区分は自分では変更できません'
                 f'（いまの区分: {me["role"]}）。上位の区分を持つ人に変更してもらってください。')
- if not has_admin_role_row(c):
+ if not has_admin():
   # まだ誰も管理者が居ない＝最初の1人を作る場面。ここを塞ぐと、既定
   # （一般ユーザー）しか居ない現場で開発者を1つも作れない。
   return True,''

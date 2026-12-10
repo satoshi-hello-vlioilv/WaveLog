@@ -1,4 +1,4 @@
-# データの置き場と共有（122件）
+# データの置き場と共有（123件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -82,6 +82,7 @@
 | 在席のファイルを読む側（一覧・記録・切断の指示）は Rust の`presence_files.rs`にも在る（書き手は Python）。試験表で見張る | `test_parity.py` | [§9.667](../../docs/decisions/9.667.md) |
 | 在席の書く側は Rust の`/__core/presence/*`（`presence.py`は呼び手）。窓の終了は`leave_remembered()`が閉じる | `test_presence.py`・`test_parity.py` | [§9.676](../../docs/decisions/9.676.md)・[§9.677](../../docs/decisions/9.677.md) |
 | 書込ガード・初期モード・PC名の純粋な判定は Rust の`access_calc.rs`にも在る（まだ呼ばない）。試験表で見張る | `test_parity.py` | [§9.678](../../docs/decisions/9.678.md) |
+| 端末の権限・区分変更の可否は`role_change_decide()`等の1箇所（Rust にも在る）。試験表で見張る | `test_parity.py`・`test_roleperm.py` | [§9.681](../../docs/decisions/9.681.md) |
 | マスタ編集・表示列の編集の段の純粋な判定は Rust の`edit_levels.rs`にも在る（まだ呼ばない）。試験表で見張る | `test_parity.py` | [§9.680](../../docs/decisions/9.680.md) |
 | PC名・ログインIDの出どころの選び方は`pick_pc_name`・`first_login_id`の1箇所（Rust にも在る）。試験表で見張る | `test_parity.py` | [§9.679](../../docs/decisions/9.679.md) |
 | 権限区分の純粋な判定（`role_can`・登録上の区分）は Rust の`roles.rs`にも在る（書き手は Python）。試験表で見張る | `test_parity.py` | [§9.668](../../docs/decisions/9.668.md) |
