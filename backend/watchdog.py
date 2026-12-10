@@ -111,11 +111,8 @@ HARD_EXIT_GRACE_SEC=2.0
 def _hard_exit(code):
  """OS に直接頼んでプロセスを終わらせる（`os._exit`が返らないときの最後の手）。"""
  try:
-  if os.name=='nt':
-   import ctypes  # 遅延: Windows でしか使わない
-   ctypes.windll.kernel32.TerminateProcess(ctypes.windll.kernel32.GetCurrentProcess(),code)
-  else:
-   os.kill(os.getpid(),9)
+  # Windows の`os.kill`は CTRL_C/CTRL_BREAK 以外の番号なら`TerminateProcess`を呼ぶ（終了コードは番号）。ほかは SIGKILL
+  os.kill(os.getpid(),9)
  except Exception as _e:
   quiet('強制終了を呼べない（os._exit に任せる）',_e)
  os._exit(code)
