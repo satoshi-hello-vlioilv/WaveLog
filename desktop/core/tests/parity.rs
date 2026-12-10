@@ -92,6 +92,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
         ("schedule_unplanned", _) => schedule_unplanned_call(fun, a),
+        ("schedule_settle", _) => schedule_settle_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
@@ -2128,4 +2129,66 @@ fn xlsxexport_call(spec: &Value) -> Value {
         at += 46 + nl + el + cl;
     }
     json!({"status": 200, "type": r.header("Content-Type"), "disposition": r.header("Content-Disposition"), "parts": parts})
+}
+
+fn schedule_settle_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use wavelog_core::schedule_settle as se;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let mut entries: Vec<Value> = arg(0).as_array().cloned().unwrap_or_default();
+    let mins = if fun == "strict_between" { json!({}) } else { arg(if fun == "strict_allocate" { 4 } else { 2 }) };
+    let minutes_of = |e: &Value| -> f64 {
+        let id = match &e["id"] {
+            Value::String(s) => s.clone(),
+            v => v.to_string(),
+        };
+        mins.get(&id).and_then(Value::as_f64).unwrap_or(0.0)
+    };
+    let time = |v: &Value| {
+        NaiveDateTime::parse_from_str(v.as_str().unwrap_or(""), "%Y-%m-%dT%H:%M")
+            .or_else(|_| NaiveDateTime::parse_from_str(v.as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S"))
+            .expect("試験表の時刻")
+    };
+    let planned = |es: &[Value]| -> Vec<usize> {
+        (0..es.len())
+            .filter(|&i| !wavelog_core::pyish::truthy(&es[i]["unplanned"]) && es[i].get("parentId").is_none_or(Value::is_null))
+            .collect()
+    };
+    let iso = |t: Option<NaiveDateTime>| t.map_or(Value::Null, |t| json!(t.format("%Y-%m-%dT%H:%M").to_string()));
+    match fun {
+        "settle_rows" => match se::settle_rows(&mut entries, time(&arg(1)), &minutes_of, None) {
+            Ok(()) => json!(entries),
+            Err(_) => json!("Err"),
+        },
+        "settle_passed_stops" => {
+            se::settle_passed_stops(&mut entries, time(&arg(1)), &minutes_of);
+            json!(entries)
+        }
+        "settle_stop_times" => {
+            se::settle_stop_times(&mut entries, &minutes_of, None);
+            json!(entries)
+        }
+        "settle_started_stops" => {
+            se::settle_started_stops(&mut entries, time(&arg(1)), &minutes_of, arg(3).as_bool().unwrap_or(true), None);
+            json!(entries)
+        }
+        "times_prompts" => match se::times_prompts(&mut entries, &minutes_of) {
+            Ok(()) => json!(entries),
+            Err(_) => json!("Err"),
+        },
+        "strict_between" => {
+            let pl = planned(&entries);
+            let target = pl.iter().position(|&i| i == arg(1).as_u64().unwrap_or(0) as usize).expect("予定の中");
+            let (prev, stops, pe) = se::strict_between(&entries, &pl, target);
+            json!([prev.map(|p| entries[p]["id"].clone()), stops.iter().map(|&i| entries[i]["id"].clone()).collect::<Vec<_>>(), iso(pe)])
+        }
+        "strict_allocate" => {
+            let idxs: Vec<usize> =
+                arg(1).as_array().cloned().unwrap_or_default().iter().map(|v| v.as_u64().unwrap_or(0) as usize).collect();
+            let pe = if arg(2).is_null() { None } else { Some(time(&arg(2))) };
+            let (out, from) = se::strict_allocate(&entries, &idxs, pe, time(&arg(3)), &minutes_of);
+            json!([out, from])
+        }
+        _ => json!(format!("Rust に schedule_settle.{fun} がありません")),
+    }
 }

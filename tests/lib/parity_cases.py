@@ -1559,6 +1559,126 @@ def _sc_cases():
     return out
 
 
+_SE_NOW = '2026-12-10T12:00:00'
+_SE_TIMES = ['2026-12-10T06:00', '2026-12-10T07:30', '2026-12-10T08:00', '2026-12-10T09:15', '2026-12-10T10:00', '2026-12-10T11:00', '2026-12-10T11:45',
+             '2026-12-10T12:00', '2026-12-10T12:30', '2026-12-10T14:00', '2026-12-10T08:00:30', 'zz']
+_SE_MINS = [0, 10, 30, 45.5, 60, 0.25, 120, 90, 15]
+
+
+def _se_scenarios(n, seed):
+    """予定の並びのばらつき（種付きの乱数・表は固定）。時刻は「いま」の前後・食い違い・読めない字を混ぜる。"""
+    import random
+    rnd = random.Random(seed)
+    out = []
+    pick = rnd.choice
+    for _ in range(n):
+        entries, mins = [], {}
+        for i in range(1, rnd.randint(1, 6) + 1):
+            kind = '作業' if rnd.random() < 0.55 else '設備停止'
+            e = {'id': i, 'kind': kind, 'state': pick(['予定', '予定', '着手', '完了', '取消']), 'lotNo': pick(['L%d' % i, '', None]), 'title': 'T%d' % i}
+            r = rnd.random()
+            if r < 0.3:
+                e['actual'] = {'startAt': pick(_SE_TIMES), 'endAt': pick([None, ''] + _SE_TIMES), 'id': pick(['', 'r%d' % i, None]), 'startFrom': pick(['', '開始判定'])}
+            elif r < 0.35:
+                e['actual'] = {}
+            if rnd.random() < 0.2:
+                e['manual'] = {'startAt': pick(_SE_TIMES), 'endAt': pick([None] + _SE_TIMES)}
+            if rnd.random() < 0.15:
+                e['fixedStart'] = pick(_SE_TIMES)
+            if rnd.random() < 0.15:
+                e['finishedAt'] = pick(_SE_TIMES)
+            if rnd.random() < 0.2:
+                e['autoDone'] = True
+            if rnd.random() < 0.07:
+                e['unplanned'] = True
+            if rnd.random() < 0.06:
+                e['parentId'] = 1
+            if rnd.random() < 0.1:
+                e['passedAt'] = pick(_SE_TIMES)
+            entries.append(e)
+            mins[str(i)] = pick(_SE_MINS)
+        out.append((entries, mins))
+    return out
+
+
+def _se_run(fn, entries, now, mins, *extra):
+    """Python の側を呼ぶ。保存の時刻（`at`）は現在時刻なので外す。例外は 'Err'。"""
+    import copy
+    es = copy.deepcopy(entries)
+    mo = lambda e: float(mins.get(str(e['id']), 0.0))  # noqa: E731
+    try:
+        fn(es, datetime.datetime.fromisoformat(now), mo, *extra) if fn.__name__ in ('_settle_passed_stops', '_settle_started_stops', '_settle_rows') else fn(es, mo)
+    except (ValueError, TypeError):
+        return 'Err'
+    for e in es:
+        for k in ('manual', 'stopTimesToSave'):
+            if isinstance(e.get(k), dict):
+                e[k].pop('at', None)
+    return es
+
+
+def _se_call(fun, entries, now, mins):
+    return _se_run(getattr(schedule_calc, '_' + fun), entries, now, mins)
+
+
+def _se_started_call(entries, now, mins, derive):
+    return _se_run(schedule_calc._settle_started_stops, entries, now, mins, derive)
+
+
+def _se_between_call(entries, target):
+    planned = [e for e in entries if not e.get('unplanned') and e.get('parentId') is None]
+    prev, stops, pe = schedule_calc._strict_between(planned, entries[target])
+    return [prev['id'] if prev else None, [e['id'] for e in stops], pe.isoformat(timespec='minutes') if pe else None]
+
+
+def _se_alloc_call(entries, idxs, prev_end, start, mins):
+    mo = lambda e: float(mins.get(str(e['id']), 0.0))  # noqa: E731
+    pe = datetime.datetime.fromisoformat(prev_end) if prev_end else None
+    return list(schedule_calc._strict_allocate([entries[i] for i in idxs], pe, datetime.datetime.fromisoformat(start), mo))
+
+
+def _se_cases():
+    out = []
+    for k, (es, mins) in enumerate(_se_scenarios(700, 20261210)):
+        for fun in ('settle_rows', 'settle_passed_stops', 'settle_stop_times', 'times_prompts'):
+            if fun == 'settle_rows' or k % 2 == 0:
+                out.append((fun, [es, _SE_NOW, mins], lambda e, n, m, f=fun: _se_call(f, e, n, m)))
+        if k % 2 == 1:
+            for derive in (True, False):
+                out.append(('settle_started_stops', [es, _SE_NOW, mins, derive], _se_started_call))
+        planned = [i for i, e in enumerate(es) if not e.get('unplanned') and e.get('parentId') is None]
+        for t in planned[:2]:
+            out.append(('strict_between', [es, t], _se_between_call))
+    # 分け方（見積の比・端数・前の終わりが食い違う・見積0）
+    es = [{'id': i, 'kind': '設備停止', 'state': '予定', 'title': 'S%d' % i} for i in range(1, 5)]
+    for mins in ({}, {'1': 10, '2': 20, '3': 30, '4': 40}, {'1': 0.5, '2': 0.25, '3': 7}, {'1': 1, '2': 1, '3': 1}, {'1': -5, '2': 10}):
+        for n in (1, 2, 3, 4):
+            for pe in (None, '2026-12-10T08:00', '2026-12-10T09:30', '2026-12-10T10:00', '2026-12-10T10:01'):
+                for st in ('2026-12-10T10:00', '2026-12-10T10:00:30', '2026-12-10T08:59'):
+                    out.append(('strict_allocate', [es, list(range(n)), pe, st, mins], _se_alloc_call))
+    # 境目（ちょうど等しい）: 固定した開始＋見積＝いま／前の終わり＝開始（手で入れた終わりだけ・索引に無い）
+    st = lambda i, **kw: dict({'id': i, 'kind': '設備停止', 'state': '予定', 'title': 'S%d' % i, 'lotNo': ''}, **kw)  # noqa: E731
+    wk = lambda i, **kw: dict({'id': i, 'kind': '作業', 'state': '予定', 'title': 'W%d' % i, 'lotNo': 'L%d' % i}, **kw)  # noqa: E731
+    out.append(('settle_passed_stops', [[st(1, fixedStart='2026-12-10T11:30')], _SE_NOW, {'1': 30}], lambda e, n, m: _se_call('settle_passed_stops', e, n, m)))
+    out.append(('settle_passed_stops', [[st(1, fixedStart='2026-12-10T11:30:30')], _SE_NOW, {'1': 30}], lambda e, n, m: _se_call('settle_passed_stops', e, n, m)))
+    for pe in ('2026-12-10T10:00', '2026-12-10T09:59', '2026-12-10T10:01'):
+        es = [wk(1, state='完了', manual={'endAt': pe}), st(2), st(3), wk(4, state='完了', actual={'startAt': '2026-12-10T10:00', 'endAt': '2026-12-10T11:00'})]
+        for mins in ({'2': 30, '3': 30}, {'2': 10, '3': 50}, {}):
+            out.append(('settle_stop_times', [es, _SE_NOW, mins], lambda e, n, m: _se_call('settle_stop_times', e, n, m)))
+    # 手で時刻を入れた停止の終わりが前のロットの終わりと同じ時刻（動かさない側）
+    for t in ('2026-12-10T08:00', '2026-12-10T09:00', '2026-12-10T09:30'):
+        es = [wk(1, state='完了', manual={'endAt': '2026-12-10T09:00'}), st(2, manual={'startAt': '2026-12-10T08:00', 'endAt': t}), st(3),
+              wk(4, state='完了', actual={'startAt': '2026-12-10T10:00', 'endAt': '2026-12-10T11:00'})]
+        out.append(('settle_stop_times', [es, _SE_NOW, {'3': 20}], lambda e, n, m: _se_call('settle_stop_times', e, n, m)))
+        out.append(('strict_between', [es, 3], _se_between_call))
+    # 見積が0の停止が連なる（開始と同じ時刻に重なる側）
+    es = [st(i) for i in (1, 2, 3)]
+    for pe in ('2026-12-10T09:00', '2026-12-10T10:00'):
+        out.append(('strict_allocate', [es, [0, 1, 2], pe, '2026-12-10T10:00', {}], _se_alloc_call))
+        out.append(('strict_allocate', [es, [0, 1, 2], pe, '2026-12-10T10:00', {'1': 0, '2': 5, '3': 0}], _se_alloc_call))
+    return out
+
+
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
          [('search_fold', [v], textnorm.search_fold) for v in _TEXTS]
@@ -1638,7 +1758,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'storage_calc': _sc_cases()}
 
 
 

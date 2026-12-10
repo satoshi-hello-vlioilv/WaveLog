@@ -163,9 +163,21 @@ fn mdhm(dt: NaiveDateTime) -> String {
 }
 
 /// `timedelta(minutes=x)`（負の値は符号を外して丸める）。
-fn minutes_delta(x: f64) -> Duration {
+pub(crate) fn minutes_delta(x: f64) -> Duration {
     let us = if x < 0.0 { -minutes_to_us(-x) } else { minutes_to_us(x) };
     Duration::microseconds(us)
+}
+
+/// `timedelta(seconds=x)`（同じ丸め）。
+pub(crate) fn seconds_delta(x: f64) -> Duration {
+    let us =
+        if x < 0.0 { -crate::schedule_calendar::unit_to_us(-x, 1_000_000) } else { crate::schedule_calendar::unit_to_us(x, 1_000_000) };
+    Duration::microseconds(us)
+}
+
+/// `isoformat(timespec='minutes')`。
+pub(crate) fn iso_minutes(dt: NaiveDateTime) -> String {
+    iso_min(dt)
 }
 
 /// 画面から来た開始・終了を検めて保存する形にする（分単位）。保存する時刻（`at`）は呼び手が足す。
