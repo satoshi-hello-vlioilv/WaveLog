@@ -2402,6 +2402,86 @@ def _sr_lfo_cases():
     return out
 
 
+_SR_BK_FULL = ('CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, '
+               '[登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)')
+_SR_BK_OLD = ('CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT)')
+
+
+def _sr_backup_rows(ddl, rows):
+    import os
+    import sqlite3
+    import tempfile
+    from pathlib import Path
+    from backend import db_access as da
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, 'r.sqlite3')
+        c = sqlite3.connect(p)
+        if ddl:
+            c.execute(ddl)
+            n = 15 if '更新時刻ISO' in ddl else 9
+            for r in rows:
+                c.execute('INSERT INTO [Web測定バックアップ] VALUES (%s)' % ','.join('?' * n), r[:n])
+        c.commit()
+        c.close()
+        try:
+            items, _ = da.read_backup_rows(Path(p))
+        except Exception:
+            return 'Err'
+        return items
+
+
+def _sr_merge(sources):
+    from backend import db_access as da
+    rows_by_name = {str(i): rows for i, (_s, rows) in enumerate(sources)}
+    plan = [(('/share/' if share else '/local/') + str(i), str(i)) for i, (share, _r) in enumerate(sources)]
+    old = (da.records_read_plan, da._backup_file_rows, da.RECORDS_SHARE_DIR)
+    da.records_read_plan = lambda: plan
+    da._backup_file_rows = lambda use: rows_by_name[str(use)]
+    da.RECORDS_SHARE_DIR = '/share/'
+    try:
+        return da._merged_backup_rows_uncached()
+    finally:
+        da.records_read_plan, da._backup_file_rows, da.RECORDS_SHARE_DIR = old
+
+
+def _sr_backup_cases():
+    out = []
+    full = [['R1', '設備A', 'L1', 'I1', 'C1', '完了', '2026-12-10 09:00:00', 'none', '{"a":1}', 'u1', 'pc1', 'u2', 'pc2', '2026-12-10 08:00:00', '2026-12-10T09:00:00'],
+            ['R2', None, None, None, None, None, None, None, None, None, None, None, None, None, None],
+            ['', '設備B', 'L2', '', '', '編集中', '2026-12-11 09:00:00', 'gz', 'xx', 'u', 'p', 'u', 'p', None, ''],
+            ['R3', '設備A', 'L3', 'I3', 'C3', '完了', '2026-12-09 09:00:00', '', '{}', '', '', '', '', '', None],
+            ['R5', '設備A', 'L5', 'I5', 'C5', '完了', '2026-12-10 09:00:00', '', '{}', '', '', '', '', '', None]]
+    out.append(('backup_file_rows', [_SR_BK_FULL, full], _sr_backup_rows))
+    out.append(('backup_file_rows', [_SR_BK_OLD, full], _sr_backup_rows))
+    out.append(('backup_file_rows', [_SR_BK_FULL, []], _sr_backup_rows))
+    base = full[0]
+    for bad in (5, '', 'abc', '2026-13-40', 5.5, '2026-12-10T09:00:00.5', '2026-12-10', '2026-12-10 09:00', '2026-12-10T09:00:00.123456', ' 2026-12-10'):
+        out.append(('backup_file_rows', [_SR_BK_FULL, [base[:6] + [bad] + base[7:]]], _sr_backup_rows))
+        out.append(('backup_file_rows', [_SR_BK_FULL, [base[:13] + [bad] + base[14:]]], _sr_backup_rows))
+    out.append(('backup_file_rows', ['', []], _sr_backup_rows))
+
+    def r(i, u, **kw):
+        d = {'id': i, 'updated_at': u, 'payload': '{}'}
+        d.update(kw)
+        return d
+    cases = [
+        [[False, [r('A', '2026-01-01'), r('B', '2026-01-02')]], [True, [r('A', '2026-01-03'), r('C', None)]]],
+        [[True, [r('A', '2026-01-01'), r('B', '2026-01-02')]], [False, [r('A', '2026-01-01'), r('B', '2025-01-02')]]],
+        [[False, [r('A', '2026-01-01')]], [True, [r('A', '2026-01-01')]]],
+        [[False, [r('A', '2026-01-02')]], [True, [r('A', '2026-01-01')]]],
+        [[False, [r('A', '2026-01-01')]], [False, [r('A', '2026-01-01')]]],
+        [[True, [r('A', None)]], [False, [r('A', '')]]],
+        [[False, [r('A', None)]], [True, [r('A', '')]]],
+        [[True, [r('', '2026-01-01'), r('A', '2026-01-01', extra=1)]], [False, [r('A', '2026-01-02', extra=2)]]],
+        [[False, [r('A', '2026-01-01'), r('A', '2026-01-02')]]],
+        [[True, []], [False, []]],
+        [],
+    ]
+    for srcs in cases:
+        out.append(('merge_backup_rows', [srcs], _sr_merge))
+    return out
+
+
 def _sr_cases():
     out = []
     cal = [[1, '', '曜日', 1, None, 1, '08:00', '17:00', 0, 1], [2, '設備A', '曜日', 1, None, 1, '09:00', '12:00', 0, 1], [3, ' 設備ａ ', '曜日', 2, None, 1, '09:00', '12:00', 1, 1],
@@ -2422,6 +2502,7 @@ def _sr_cases():
     out += _sr_plan_cases()
     out += _sr_eq_cases()
     out += _sr_lfo_cases()
+    out += _sr_backup_cases()
     out.append(('stop_reason_standard_minutes', [None, '設備A', '刃組'], _sr_stop))
     out.append(('stop_reason_standard_minutes', [[], '設備A', '刃組'], _sr_stop))
     for stored in (None, '', ' ', '*', ' * ', '設備A', '設備A,設備B', '設備A、設備B', ' 設備A , 設備B ', '*,設備A', '設備A,*', ',,', '設備ａ'):
