@@ -237,6 +237,85 @@ fn mode_first(values: &[&String]) -> Option<String> {
     best.map(|(v, _)| v.clone())
 }
 
+fn round_to(x: f64, digits: usize) -> f64 {
+    format!("{x:.digits$}").parse().unwrap_or(x)
+}
+
+fn finite(x: f64) -> Result<f64, String> {
+    if x.is_finite() {
+        Ok(x)
+    } else {
+        Err("数が範囲外です".into())
+    }
+}
+
+/// `estimate_work`（予定の作業1本の見積・§9.696）。モデル・設備の標準時間・係数の上書きは呼び手が値で渡す
+/// （DB と実績を読む側は Python のまま）。`overrides` は（因子, 水準）→ 値で、基準の上書きは（`BASE`, 空）。
+/// 戻り値は `{minutes, low, high, sigmaLog, basis, base, factors}`。対数が取れない値（0 以下）は `Err`。
+pub fn estimate_work(
+    model: Option<&Value>,
+    std: Option<f64>,
+    overrides: &BTreeMap<(String, String), f64>,
+    detail: &Value,
+    crew_size: &Value,
+) -> Result<Value, String> {
+    let basis_of = |m: &Value| m.get("basis").and_then(Value::as_str).unwrap_or("").to_string();
+    if model.is_none() || (std.is_some() && model.is_some_and(|m| basis_of(m) != "equipment")) {
+        if let Some(s) = std {
+            return Ok(
+                json!({"minutes": round_to(finite(s)?, 1), "low": null, "high": null, "sigmaLog": null, "basis": "equipment-standard", "base": null, "factors": []}),
+            );
+        }
+        if model.is_none() {
+            return Ok(
+                json!({"minutes": 120.0, "low": null, "high": null, "sigmaLog": null, "basis": "default", "base": null, "factors": []}),
+            );
+        }
+    }
+    let model = model.ok_or("モデルがありません")?;
+    let get = |k: &str| model.get(k).unwrap_or(&Value::Null);
+    let t0 = match overrides.get(&("BASE".to_string(), String::new())) {
+        Some(v) => *v,
+        None => get("T0").as_f64().ok_or("T0 が数ではありません")?,
+    };
+    let boundaries: BTreeMap<String, Option<Vec<f64>>> = get("boundaries")
+        .as_object()
+        .map(|o| {
+            o.iter().map(|(k, v)| (k.clone(), v.as_array().map(|a| a.iter().filter_map(Value::as_f64).collect::<Vec<f64>>()))).collect()
+        })
+        .unwrap_or_default();
+    let mut ln_total = 0.0_f64;
+    let mut out = Vec::new();
+    for key in FACTOR_KEYS {
+        let mut raw = if key == "crewSize" { crew_size.clone() } else { detail.get(key).cloned().unwrap_or(Value::Null) };
+        if key == "crewSize" && (raw.is_null() || matches!(crate::pyish::py_strip(&py_str(&raw)), "" | "-")) {
+            raw = get("crewSizeMode").clone();
+        }
+        let Some(level) = level_for(key, &raw, &boundaries) else { continue };
+        let override_val = overrides.get(&(key.to_string(), level.clone())).copied();
+        let auto_val = get("factors").get(key).and_then(|f| f.get(level.as_str())).filter(|v| !v.is_null());
+        let n = get("counts").get(key).and_then(|c| c.get(level.as_str())).cloned().unwrap_or(json!(0));
+        let (value, source) = match (override_val, auto_val) {
+            (Some(v), _) => (v, "override"),
+            (None, Some(a)) => (a.as_f64().ok_or("係数が数ではありません")?, "auto"),
+            _ => (1.0, "unknown"),
+        };
+        if value <= 0.0 {
+            return Err("math domain error".into());
+        }
+        ln_total += value.ln();
+        out.push(json!({"key": key, "level": level, "value": round_to(value, 3), "n": n, "source": source}));
+    }
+    let minutes = finite(t0 * ln_total.exp())?;
+    let s = get("sigmaLog").as_f64().unwrap_or(0.0);
+    let low = if s != 0.0 { minutes * (-1.96 * s).exp() } else { minutes };
+    let high = if s != 0.0 { minutes * (1.96 * s).exp() } else { minutes };
+    Ok(json!({
+        "minutes": round_to(minutes, 1), "low": round_to(finite(low)?, 1), "high": round_to(finite(high)?, 1),
+        "sigmaLog": round_to(s, 3), "basis": get("basis"), "base": {"T0": round_to(t0, 1), "n": get("n")}, "factors": out,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

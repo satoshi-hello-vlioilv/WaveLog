@@ -1145,6 +1145,44 @@ def _lf_cases():
     for seed, n in ((1, 6), (2, 25), (3, 60), (4, 120), (5, 300)):
         out.append(('fit', [_lf_rows(seed, n)], _lf_fit))
     out.append(('fit', [_lf_rows(9, 80, False)], _lf_fit))
+    out += _lf_estimate_cases()
+    return out
+
+
+def _lf_estimate(model, std, overrides, detail, crew):
+    """作業の見積（§9.696）。モデル・設備の標準時間・係数の上書きは表の値へ差し替える。"""
+    import copy
+    ov = {(k, l): v for k, l, v in overrides}
+    keep = load_factor.get_model, load_factor.read_equipment_standard_minutes, load_factor.resolve_overrides
+    load_factor.get_model = lambda eq: copy.deepcopy(model)
+    load_factor.read_equipment_standard_minutes = lambda c, eq: std
+    load_factor.resolve_overrides = lambda c, eq: dict(ov)
+    try:
+        return load_factor.estimate_work(1, '設備A', copy.deepcopy(detail), crew_size=crew)
+    except (ValueError, TypeError, OverflowError, KeyError):
+        return 'Err'
+    finally:
+        load_factor.get_model, load_factor.read_equipment_standard_minutes, load_factor.resolve_overrides = keep
+
+
+def _lf_estimate_cases():
+    def model(basis='equipment', sigma=0.2, t0=60.0, factors=None, counts=None, mode=None, bounds=None):
+        return {'basis': basis, 'T0': t0, 'n': 12, 'sigmaLog': sigma, 'calculatedAt': '2026-12-01T00:00:00', 'crewSizeMode': mode,
+                'boundaries': bounds if bounds is not None else {'mfgWidth': [100.0, 500.0], 'mfgThickness': None},
+                'factors': factors if factors is not None else {'purposeName': {'A': 1.2, 'B': 0.8, 'Z': 0.0}, 'mfgMaterial': {'M1': 1.5}, 'mfgWidth': {'<100': 0.9}, 'crewSize': {'2': 1.1}},
+                'counts': counts if counts is not None else {'purposeName': {'A': 7, 'B': 5}, 'mfgMaterial': {'M1': 12}}}
+    detail = {'purposeName': 'A', 'mfgMaterial': 'M1', 'mfgWidth': 50}
+    out = []
+    models = {'none': None, 'equipment': model(), 'pooled': model('pooled'), 'nosigma': model(sigma=None), 'zerosigma': model(sigma=0.0), 'mode': model(mode='2'),
+              'precise': model(sigma=0.123456, t0=61.23456, factors={'purposeName': {'A': 1.23456, 'B': 0.87654}, 'mfgMaterial': {'M1': 1.00049}, 'crewSize': {'2': 1.0005}}),
+              'nofactors': model(factors={}, counts={}), 'zero': model(factors={'purposeName': {'A': 0.0}})}
+    for mn, m in models.items():
+        for std in (None, 45.0, 0.04, 99.95):
+            for ov in ([], [['BASE', '', 30.0]], [['purposeName', 'A', 2.0]], [['mfgWidth', '<100', 0.5], ['BASE', '', 10.0]], [['purposeName', 'B', 0.0], ['purposeName', 'A', 1.23456], ['BASE', '', 33.3333]]):
+                for dn, d in (('full', detail), ('empty', {}), ('blank', {'purposeName': ' ', 'mfgMaterial': None, 'mfgWidth': 'x'}), ('wide', {'purposeName': 'B', 'mfgWidth': 750, 'mfgThickness': 3.2, 'boxHorizontalCount': 4})):
+                    for crew in (None, '', '-', 2, '2', ' 3 '):
+                        if not (crew not in (None, 2) and dn != 'full'):
+                            out.append(('estimate_work', [m, std, ov, d, crew], _lf_estimate))
     return out
 
 
