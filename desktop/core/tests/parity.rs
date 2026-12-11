@@ -90,6 +90,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("load_factor", _) => load_factor_call(fun, a),
         ("schedule_calendar", _) => schedule_calendar_call(fun, a),
         ("schedule_lookback", _) => schedule_lookback_call(fun, a),
+        ("schedule_plan", _) => schedule_plan_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
         ("schedule_unplanned", _) => schedule_unplanned_call(fun, a),
@@ -838,6 +839,31 @@ fn schedule_lookback_call(fun: &str, a: &[Value]) -> Value {
             .map_or_else(|_| json!("Err"), |(at, hours, note)| json!([at.map(sc::iso), hours, note])),
         _ => json!(format!("Rust に schedule_lookback.{fun} がありません")),
     }
+}
+
+fn schedule_plan_call(fun: &str, a: &[Value]) -> Value {
+    use std::cell::RefCell;
+    use wavelog_core::lot_identity as li;
+    use wavelog_core::schedule_actuals as sa;
+    use wavelog_core::schedule_plan as sp;
+    if fun != "plan_entries" {
+        return json!(format!("Rust に schedule_plan.{fun} がありません"));
+    }
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows: Vec<Vec<Value>> =
+        arg(0).as_array().cloned().unwrap_or_default().iter().map(|r| r.as_array().cloned().unwrap_or_default()).collect();
+    let index = sa::build_actual_index(&arg(1).as_array().cloned().unwrap_or_default());
+    let lookups = arg(2);
+    let looked = RefCell::new(Vec::<Value>::new());
+    let blank = json!({"missing": null, "complete": false, "actual": null, "startedAt": "", "finishedAt": "", "joinName": "", "finishWhen": "", "code": "read", "reason": ""});
+    let lookup = |_d: &Value, e: &Value| -> Value {
+        let id = e.get("id").cloned().unwrap_or(Value::Null);
+        looked.borrow_mut().push(id.clone());
+        let k = id.as_i64().map_or_else(|| id.to_string(), |n| n.to_string());
+        lookups.get(&k).cloned().unwrap_or_else(|| blank.clone())
+    };
+    let (entries, keys) = sp::plan_entries(&rows, &index, &li::parse(&arg(3)), &lookup);
+    json!([entries, keys, looked.into_inner()])
 }
 
 // ---- P5(b)（§9.685）: 測定の記録の索引と予定の行への配り方 ------------------------------------------------------------
