@@ -92,6 +92,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_lookback", _) => schedule_lookback_call(fun, a),
         ("schedule_plan", _) => schedule_plan_call(fun, a),
         ("schedule_expand", _) => schedule_expand_call(fun, a),
+        ("schedule_estimate", _) => schedule_estimate_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
@@ -866,6 +867,40 @@ fn schedule_plan_call(fun: &str, a: &[Value]) -> Value {
     };
     let (entries, keys) = sp::plan_entries(&rows, &index, &li::parse(&arg(3)), &lookup);
     json!([entries, keys, looked.into_inner()])
+}
+
+fn schedule_estimate_call(fun: &str, a: &[Value]) -> Value {
+    use std::cell::RefCell;
+    use wavelog_core::schedule_estimate as se;
+    if fun != "resolve_estimate" {
+        return json!(format!("Rust に schedule_estimate.{fun} がありません"));
+    }
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let (rows, stops, works) = (arg(0), arg(1), arg(2));
+    let stop_calls = RefCell::new(Vec::<Value>::new());
+    let work_calls = RefCell::new(Vec::<Value>::new());
+    let stop = |t: &str| -> Option<f64> {
+        stop_calls.borrow_mut().push(json!(t));
+        stops.get(t).and_then(Value::as_f64)
+    };
+    let work = |d: &Value| -> Value {
+        work_calls.borrow_mut().push(d.clone());
+        let k = match d.get("w") {
+            None | Some(Value::Null) => "None".to_string(),
+            Some(Value::String(s)) => s.clone(),
+            Some(v) => v.to_string(),
+        };
+        works.get(&k).cloned().unwrap_or_else(|| json!({"minutes": 77.0}))
+    };
+    let r = se::Resolver::new(&stop, &work);
+    let mut out = Vec::new();
+    for row in rows.as_array().cloned().unwrap_or_default() {
+        match r.resolve(&row) {
+            Ok(v) => out.push(v),
+            Err(_) => return json!("Err"),
+        }
+    }
+    json!([out, stop_calls.into_inner(), work_calls.into_inner()])
 }
 
 fn schedule_expand_call(fun: &str, a: &[Value]) -> Value {

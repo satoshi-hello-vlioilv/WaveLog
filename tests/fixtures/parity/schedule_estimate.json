@@ -1,0 +1,2698 @@
+[
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"estimateMinutes": 12,
+"detail": {
+"w": "eq"
+}
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 12.0,
+"source": "override",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"estimateMinutes": 0,
+"detail": {
+"w": "eq"
+}
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 0.0,
+"source": "override",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"estimateMinutes": 2.5
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 2.5,
+"source": "override",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"estimateMinutes": "45"
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 45.0,
+"source": "override",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"estimateMinutes": "abc"
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": "Err"
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"estimateMinutes": true
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 1.0,
+"source": "override",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"estimateMinutes": [
+1
+]
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": "Err"
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "コメント",
+"estimateMinutes": 5
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 5.0,
+"source": "override",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "コメント"
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 0.0,
+"source": "comment",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "枠",
+"estimateMinutes": null
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 0.0,
+"source": "frame",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "枠"
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 0.0,
+"source": "frame",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "設備停止",
+"title": "S1"
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 15.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[
+"S1"
+],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "設備停止",
+"title": "S2"
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 0.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[
+"S2"
+],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "設備停止",
+"title": "S3"
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 42.5,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[
+"S3"
+],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "設備停止",
+"title": "none"
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 120.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[
+"none"
+],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "設備停止",
+"title": ""
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 9.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[
+""
+],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "設備停止",
+"title": null
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 9.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[
+""
+],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "設備停止"
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 9.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[
+""
+],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "設備停止",
+"title": "S1",
+"estimateMinutes": 3
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 3.0,
+"source": "override",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"detail": {
+"w": "eq"
+}
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 31.5,
+"source": "model",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+}
+],
+[],
+[
+{
+"w": "eq"
+}
+]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"detail": {
+"w": "pooled"
+}
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 50.0,
+"source": "model",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[
+{
+"w": "pooled"
+}
+]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"detail": {
+"w": "std"
+}
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 60.0,
+"source": "equipment-standard",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[
+{
+"w": "std"
+}
+]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"detail": {
+"w": "other"
+}
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 120.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[
+{
+"w": "other"
+}
+]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"detail": {
+"w": "nobasis"
+}
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 88.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": [
+1,
+2
+]
+}
+],
+[],
+[
+{
+"w": "nobasis"
+}
+]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"detail": {
+"w": "unknown"
+}
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 77.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[
+{
+"w": "unknown"
+}
+]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"detail": null
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 77.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[
+{}
+]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業",
+"detail": {}
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 77.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[
+{}
+]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "作業"
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 77.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[
+{}
+]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "不明",
+"detail": {
+"w": "eq"
+}
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 31.5,
+"source": "model",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+}
+],
+[],
+[
+{
+"w": "eq"
+}
+]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"title": "S1"
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 77.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[
+{}
+]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "設備停止",
+"title": "S1"
+},
+{
+"kind": "設備停止",
+"title": "S1"
+},
+{
+"kind": "設備停止",
+"title": "none"
+},
+{
+"kind": "設備停止",
+"title": "none"
+},
+{
+"kind": "設備停止",
+"title": "S2"
+},
+{
+"kind": "設備停止",
+"title": "S1"
+},
+{
+"kind": "設備停止",
+"title": ""
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 15.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 15.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 120.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 120.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 0.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 15.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 9.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[
+"S1",
+"none",
+"S2",
+""
+],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[
+{
+"kind": "設備停止",
+"title": "S1"
+},
+{
+"kind": "設備停止",
+"title": "S2"
+},
+{
+"kind": "設備停止",
+"title": "S3"
+},
+{
+"kind": "設備停止",
+"title": "none"
+},
+{
+"kind": "設備停止",
+"title": ""
+},
+{
+"kind": "設備停止",
+"title": null
+},
+{
+"kind": "設備停止"
+},
+{
+"kind": "設備停止",
+"title": "S1",
+"estimateMinutes": 3
+},
+{
+"kind": "設備停止",
+"title": "S1"
+},
+{
+"kind": "設備停止",
+"title": "S2"
+},
+{
+"kind": "設備停止",
+"title": "S3"
+},
+{
+"kind": "設備停止",
+"title": "none"
+},
+{
+"kind": "設備停止",
+"title": ""
+},
+{
+"kind": "設備停止",
+"title": null
+},
+{
+"kind": "設備停止"
+},
+{
+"kind": "設備停止",
+"title": "S1",
+"estimateMinutes": 3
+}
+],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[
+{
+"minutes": 15.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 0.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 42.5,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 120.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 9.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 9.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 9.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 3.0,
+"source": "override",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 15.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 0.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 42.5,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 120.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 9.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 9.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 9.0,
+"source": "stop-reason-master",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+},
+{
+"minutes": 3.0,
+"source": "override",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[
+"S1",
+"S2",
+"S3",
+"none",
+""
+],
+[]
+]
+},
+{
+"fn": "resolve_estimate",
+"args": [
+[],
+{
+"S1": 15,
+"S2": 0,
+"S3": 42.5,
+"": 9
+},
+{
+"eq": {
+"minutes": 31.5,
+"basis": "equipment",
+"low": 20.0,
+"high": 40.0,
+"sigmaLog": 0.2,
+"base": 30.0,
+"factors": [
+{
+"k": 1
+}
+]
+},
+"pooled": {
+"minutes": 50.0,
+"basis": "pooled",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": null
+},
+"std": {
+"minutes": 60.0,
+"basis": "equipment-standard",
+"factors": []
+},
+"other": {
+"minutes": 120.0,
+"basis": "none"
+},
+"nobasis": {
+"minutes": 88.0,
+"factors": [
+1,
+2
+]
+}
+}
+],
+"want": [
+[],
+[],
+[]
+]
+}
+]

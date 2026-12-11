@@ -43,6 +43,7 @@ pub mod roles;
 pub mod routes;
 pub mod schedule_actuals;
 pub mod schedule_calendar;
+pub mod schedule_estimate;
 pub mod schedule_expand;
 pub mod schedule_lookback;
 pub mod schedule_placer;
