@@ -1763,6 +1763,177 @@ def _sx_chains():
     return out
 
 
+def _sv_rows(n, seed):
+    """予定表の1行（23列）のばらつき。明細の字は読めるもの・読めないもの・空を混ぜる。"""
+    import random
+    rnd = random.Random(seed)
+    pick = rnd.choice
+    details = ['', None, '{}', '{"lotNo": "d1", "castingNo": "c1", "mfgMaterial": "m1"}', '{"lotNo": " ａ ", "mfgMaterial": "ｍ"}', '{', '[]', '5', '{"castingNo": 0}', '{"lotNo": 0, "mfgMaterial": " x "}', 'null']
+    out = []
+    for _ in range(n):
+        r = [None] * 23
+        r[0] = pick([1, 2, 'x', None])
+        r[1] = pick(['設備A', '', None, 5])
+        r[2] = pick([0, 1, 2.5, None])
+        r[3] = pick(['作業', '設備停止', 'コメント', None])
+        r[4] = pick(['L1', 'ｌ２', '', None, ' L3 ', 0, 7])
+        r[5] = pick(['I1', None, ''])
+        r[6] = pick(['C1', 'ｃ２', '', None, ' ', 0])
+        r[7] = pick(['題', '', None])
+        r[8] = pick(details)
+        r[9] = pick([None, '2026-12-10T08:00'])
+        r[10] = pick([None, 30, 45.5, 0])
+        r[11] = pick(['予定', '着手', '完了', '取消', None])
+        r[12] = pick([None, '', 'rec1'])
+        r[13] = pick([None, '備考', ''])
+        r[15] = pick([None, '', '2026-12-10T08:00', '2026-12-10 08:00:01', 5])
+        r[16] = pick([None, '', '2026-12-11T09:30:00', 0])
+        r[17] = pick([None, 'u1', 5, ''])
+        r[18] = pick([None, None, 1, 2, 0])
+        r[19] = pick([None, 'u0', 0, 7])
+        r[20] = pick([None, 'pc0', ''])
+        r[21] = pick([None, 'pc1', ''])
+        out.append(r)
+    return out
+
+
+def _sv_entries(n, seed):
+    """画面へ渡す前の予定の並び（実績・手入力・見積・親子・時刻の字）。"""
+    import random
+    rnd = random.Random(seed)
+    pick = rnd.choice
+    out = []
+    ests = [None, {}, {'minutes': 30}, {'minutes': 45.5}, {'minutes': None}, {'minutes': 'x'}, 5, {'minutes': True}, {'minutes': 0}]
+    for _ in range(n):
+        es = []
+        for i in range(1, rnd.randint(1, 5) + 1):
+            e = {'id': i, 'kind': pick(['作業', '設備停止']), 'state': pick(['予定', '着手', '完了', '取消']), 'storedState': pick(['予定', '着手']),
+                 'plannedStart': pick([None, '', '2026-12-10T08:00', '2026-12-10T21:30', '2026-12-11T01:00', 'zz', 5]),
+                 'plannedEnd': pick([None, '2026-12-10T09:00']), 'startsInMinutes': pick([None, 5, 0]), 'shift': pick([None, '日勤']),
+                 'workDate': pick([None, '2026-12-10']), 'actualRecordId': pick([None, '', 'ar']), 'equipment': '設備A', 'estimate': pick(ests)}
+            if rnd.random() < 0.5:
+                e['actual'] = pick([None, {}, {'startAt': pick(_SE_TIMES), 'endAt': pick([None, ''] + _SE_TIMES), 'id': pick(['', 'r%d' % i, None]), 'startFrom': pick(['', '開始判定', None])},
+                                    {'startAt': pick(_SE_TIMES), 'endAt': pick(_SE_TIMES)}, {'startAt': 5, 'endAt': 6}, {'endAt': pick(_SE_TIMES)}])
+            else:
+                e['actual'] = None
+            if rnd.random() < 0.5:
+                e['manual'] = pick([None, {}, {'startAt': pick(_SE_TIMES), 'endAt': pick(_SE_TIMES)},
+                                    {'startAt': pick(_SE_TIMES), 'endAt': pick(_SE_TIMES), 'source': pick(['', '開始で自動', None]), 'endFrom': pick(['', '実績データ', '手入力', None]), 'by': pick(['', 'u', None, 5])},
+                                    {'startAt': '2026-12-10T08:00'}, {'endAt': '2026-12-10T09:00'}])
+            if rnd.random() < 0.2:
+                e['finishedAt'] = pick(_SE_TIMES)
+            if rnd.random() < 0.3:
+                e['parentId'] = pick([None, 1, 2, 3, 9, 'x'])
+            if rnd.random() < 0.15:
+                e['shiftDayOffset'] = pick([0, 1, -1, None])
+            es.append(e)
+        out.append(es)
+    return out
+
+
+def _sv_wrap(fn):
+    def call(*args):
+        import copy
+        a = copy.deepcopy(list(args))
+        try:
+            return fn(*a)
+        except (ValueError, TypeError, AttributeError, KeyError):
+            return 'Err'
+    return call
+
+
+def _sv_record_key(detail, r):
+    k = schedule_calc._record_key(detail, r)
+    return None if k is None else list(k)
+
+
+def _sv_entry(r):
+    e, d = schedule_calc._entry_of_row(r)
+    return [e, d]
+
+
+def _sv_finalize(entries, now):
+    schedule_calc._finalize_actuals(entries, datetime.datetime.fromisoformat(now))
+    return entries
+
+
+def _sv_view(e, actual, now):
+    return schedule_calc._actual_view(e, actual, datetime.datetime.fromisoformat(now))
+
+
+def _sv_dates(entries, spec, glob):
+    schedule_calc._assign_work_dates(entries, spec, glob)
+    return entries
+
+
+def _sv_parents(entries):
+    schedule_calc._copy_parent_times(entries)
+    return entries
+
+
+def _sv_shifts():
+    """勤務形態の行の組（行は [勤務ID, 設備名, 名称, 開始, 終了, 表示順, 有効, 日付補正]）。日跨ぎ・補正の値・設備別と全体を含む。"""
+    day = [1, '設備A', '日勤', '07:00', '19:00', 1, 1, 0]
+    night = [2, '設備A', '夜勤', '19:00', '07:00', 2, 1, -1]
+    return {
+        'empty': ([], []),
+        'two': ([day, night], []),
+        'glob': ([], [day, night]),
+        'night_plus': ([[2, '設備A', '夜勤', '19:00', '07:00', 2, 1, 1]], []),
+        'no_off': ([[2, '設備A', '夜勤', '19:00', '07:00', 2, 1, None]], []),
+        'short_row': ([[2, '設備A', '夜勤', '19:00', '07:00']], []),
+        'spec_over_glob': ([day], [night]),
+        'bad_time': ([[1, '設備A', 'x', 'zz', '07:00', 1, 1, 0]], []),
+        'wide': ([[1, '設備A', '3直', '23:00', '07:00', 1, 1, -2]], []),
+    }
+
+
+def _sv_cases():
+    out = []
+    rows = _sv_rows(400, 11)
+    for r in rows:
+        try:
+            d = json.loads(r[8]) if r[8] else {}
+        except Exception:
+            d = {}
+        out.append(('record_key', [d if isinstance(d, dict) else {}, r], _sv_wrap(_sv_record_key)))
+        out.append(('entry_of_row', [r], _sv_wrap(_sv_entry)))
+    entry_sets = _sv_entries(500, 12)
+    nows = ['2026-12-10T10:00:00', '2026-12-10T08:00:30', '2026-12-09T23:59:59']
+    for i, es in enumerate(entry_sets):
+        out.append(('finalize_actuals', [es, nows[i % 3]], _sv_wrap(_sv_finalize)))
+        out.append(('copy_parent_times', [es], _sv_wrap(_sv_parents)))
+        for name, (sp, gl) in _sv_shifts().items():
+            if i % 5 == sum(map(ord, name)) % 5 or i < 6:
+                out.append(('assign_work_dates', [es, sp, gl], _sv_wrap(_sv_dates)))
+        for e in es[:2]:
+            out.append(('actual_view', [dict(e, actual=None), e.get('actual'), nows[i % 3]], _sv_wrap(_sv_view)))
+    # 同じ ID の親が2行ある並び（後ろの行が親になる）
+    dup = [{'id': 1, 'plannedStart': 'A', 'plannedEnd': 'a', 'startsInMinutes': 1, 'shift': 's1', 'workDate': 'w1', 'shiftDayOffset': 1},
+           {'id': 1, 'plannedStart': 'B', 'plannedEnd': 'b', 'startsInMinutes': 2, 'shift': 's2', 'workDate': 'w2'}, {'id': 2, 'parentId': 1}, {'id': 3, 'parentId': 2}]
+    out.append(('copy_parent_times', [dup], _sv_wrap(_sv_parents)))
+    # 意図して組んだ実績の見せ方（着手・完了・手入力の全道）
+    for state in ('着手', '完了', '予定'):
+        for actual in (None, {}, {'startAt': '2026-12-10T08:00', 'startFrom': '開始判定'}, {'startAt': '2026-12-10T08:00', 'endAt': '2026-12-10T09:30'}, {'startAt': '2026-12-10T08:00:00.5', 'endAt': '2026-12-10T08:00:00.25'},
+                       {'startAt': '2026-12-10T11:00', 'endAt': '2026-12-10T09:00'}, {'startAt': 'zz', 'endAt': '2026-12-10T09:00'}, {'startAt': '2026-12-10T11:00'}):
+            for est in (None, {'minutes': 90}, {'minutes': 90.04}, {'minutes': 'x'}, {'minutes': None}, 3):
+                for manual in (None, {'startAt': '2026-12-10T08:00', 'endAt': '2026-12-10T08:20', 'endFrom': '実績データ', 'by': 'u'}, {'startAt': '2026-12-10T08:00', 'endAt': '2026-12-10T08:20'}):
+                    e = {'id': 1, 'state': state, 'estimate': est, 'manual': manual}
+                    out.append(('actual_view', [e, actual, '2026-12-10T10:00:00'], _sv_wrap(_sv_view)))
+    work = [{'id': 1, 'kind': '作業', 'lotNo': 'L1', 'castingNo': 'C1', 'detail': {'mfgMaterial': 'M1'}}, {'id': 2, 'kind': '作業', 'lotNo': 'L2', 'castingNo': 'C2', 'detail': {'lotNo': 'ｌ２', 'mfgMaterial': 'M2'}},
+            {'id': 3, 'kind': '設備停止', 'lotNo': 'L3'}, {'id': 4, 'kind': '作業', 'lotNo': 'L4', 'unplanned': True}, {'id': 5, 'kind': '作業', 'lotNo': 'L5', 'parentId': 1},
+            {'id': 6, 'kind': '作業', 'lotNo': 'L6', 'castingNo': 'C6', 'detail': {'mfgMaterial': 'M6'}}, {'id': 7, 'kind': '作業', 'lotNo': 'L6', 'castingNo': 'C7', 'detail': None}]
+    work = work + [{'id': 1, 'kind': '作業', 'lotNo': 'L8'}, {'id': '8', 'kind': '作業', 'lotNo': 'L8'}]
+    for pid in (None, '', 1, '2', 3, 4, 5, 99, 0, 8):
+        out.append(('find_plan_target', [work, pid, '', '', ''], _sv_wrap(lambda es, a, b, c, d: schedule_calc.find_plan_target(es, a, b, c, d))))
+    for lot in ('L1', 'ｌ1', ' l2 ', 'L3', 'L4', 'L6', '', None, 'L9', 'L8'):
+        for cast in ('', 'C1', 'C2', 'c６', 'C9'):
+            for mat in ('', 'M1', 'M2', 'ｍ6', 'M9'):
+                out.append(('find_plan_target', [work, '', lot, cast, mat], _sv_wrap(lambda es, a, b, c, d: schedule_calc.find_plan_target(es, a, b, c, d))))
+                out.append(('find_plan_target', [work, None, lot, cast, mat], _sv_wrap(lambda es, a, b, c, d: schedule_calc.find_plan_target(es, a, b, c, d))))
+    return out
+
+
 def _sx_cases():
     out = []
     raws = [None, '', '{}', '[]', '{', 'null', '5', '{"at": "2026-12-10T08:00"}', '{"at": ""}', '{"at": "x", "by": "u", "pc": "p"}', '{"at": "2026-12-10T08:00", "by": 5, "pc": null}',
@@ -1872,7 +2043,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 

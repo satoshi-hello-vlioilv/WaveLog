@@ -94,6 +94,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_unplanned", _) => schedule_unplanned_call(fun, a),
         ("schedule_settle", _) => schedule_settle_call(fun, a),
         ("schedule_strict", _) => schedule_strict_call(fun, a),
+        ("schedule_view", _) => schedule_view_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
@@ -2191,6 +2192,42 @@ fn schedule_settle_call(fun: &str, a: &[Value]) -> Value {
             json!([out, from])
         }
         _ => json!(format!("Rust に schedule_settle.{fun} がありません")),
+    }
+}
+
+fn schedule_view_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use wavelog_core::schedule_view as sv;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let list = |i: usize| -> Vec<Value> { arg(i).as_array().cloned().unwrap_or_default() };
+    let rows = |i: usize| -> Vec<Vec<Value>> { list(i).iter().map(|r| r.as_array().cloned().unwrap_or_default()).collect() };
+    let now = |i: usize| NaiveDateTime::parse_from_str(arg(i).as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S").expect("試験表の時刻");
+    match fun {
+        "record_key" => sv::record_key(&arg(0), &list(1)).map_or(Value::Null, |k| json!(k)),
+        "entry_of_row" => {
+            let (e, d) = sv::entry_of_row(&list(0));
+            json!([e, d])
+        }
+        "actual_view" => sv::actual_view(&arg(0), &arg(1), now(2)),
+        "finalize_actuals" => {
+            let mut es = list(0);
+            sv::finalize_actuals(&mut es, now(1));
+            json!(es)
+        }
+        "copy_parent_times" => {
+            let mut es = list(0);
+            sv::copy_parent_times(&mut es);
+            json!(es)
+        }
+        "assign_work_dates" => {
+            let mut es = list(0);
+            match sv::assign_work_dates(&mut es, &rows(1), &rows(2)) {
+                Ok(()) => json!(es),
+                Err(_) => json!("Err"),
+            }
+        }
+        "find_plan_target" => sv::find_plan_target(&list(0), &arg(1), &arg(2), &arg(3), &arg(4)).unwrap_or(Value::Null),
+        _ => json!(format!("Rust に schedule_view.{fun} がありません")),
     }
 }
 

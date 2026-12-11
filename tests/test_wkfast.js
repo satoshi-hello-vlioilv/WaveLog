@@ -105,6 +105,10 @@ run('test_wkfast: §9.67 作業可否フラグを予定側の保存値で即座�
  // **この実行で仕掛一覧から投入した行**を控える。§9.67が保証するのは
  // 「投入時に残仕掛設備ｺｰｽを保存した行は往復ゼロで確定する」ことなので、
  // 見るべきはその行であって、予定に載っている全部ではない。
+ /* 画面に出た行が**サーバーへ保存されるまで**待つ（書込は画面の描画より遅れる。待たずに読むと
+    保存前の取り直しを見て、投入した行を0件と数える）。画面で増えた数を条件にする。 */
+ const uiAdded=(await planRows())-beforeRows;
+ await W.poll(async()=>(await planIds()).size-idsBefore.size,n=>n>=uiAdded,20000,200);
  const addedIds=[...await planIds()].filter(id=>!idsBefore.has(id));
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForSelector('#openSchedule',{timeout:15000});

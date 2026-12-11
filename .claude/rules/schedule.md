@@ -1,4 +1,4 @@
-# 作業スケジュール（148件）
+# 作業スケジュール（149件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -53,6 +53,7 @@
 | 自動で入れるのは**この端末の操作で新しくできた境目だけ**（`autoInsertStops()`）。前から在る境目は帯で知らせるだけ | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 「今回は入れない」は後ろのロットの`[停止見送りJSON]`に「停止×前のロット」で1つ（前のロットが替われば効かない） | `test_stoprule.py`・`test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 初期画面の「作業予定」の帯は1行・高さ固定。数え方と始め方は`WL.scheduleView.digest()`／`start()`の1箇所 | `test_planstrip.js` | [§9.580](../../docs/decisions/9.580.md) |
+| 予定の行を画面へ渡す形にする段（実績の見せ方・現場歴の日付・親の時刻）は Rust にも在る（`schedule_view.rs`）。試験表で見張る | `test_parity.py` | [§9.690](../../docs/decisions/9.690.md) |
 | 行の「開始」「終了」と厳密モードの開始の計画は Rust にも在る（`schedule_strict.rs`）。試験表で見張る | `test_parity.py` | [§9.689](../../docs/decisions/9.689.md) |
 | 済んだ行の段（設備停止の始まり・終わり・時刻の手がかり）は Rust にも在る（`schedule_settle.rs`）。試験表で見張る | `test_parity.py` | [§9.688](../../docs/decisions/9.688.md) |
 | 計画外の実績の合成（`unplanned_entries`・`advance_note`）は Rust にも在る（`schedule_unplanned.rs`）。試験表で見張る | `test_parity.py` | [§9.687](../../docs/decisions/9.687.md) |
