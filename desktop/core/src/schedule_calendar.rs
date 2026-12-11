@@ -24,12 +24,12 @@ pub const SHIFT_DAYOFF_DEFAULT: i64 = -1;
 pub type Row = Vec<Value>;
 pub type Slot = (NaiveDateTime, NaiveDateTime);
 
-fn cell(r: &[Value], i: usize) -> &Value {
+pub(crate) fn cell(r: &[Value], i: usize) -> &Value {
     r.get(i).unwrap_or(&Value::Null)
 }
 
 /// `"HH:MM"` を（時, 分）へ（`str(s or '00:00').split(':')`・`int()`）。
-fn parse_hm(v: &Value) -> Result<(i64, i64), String> {
+pub(crate) fn parse_hm(v: &Value) -> Result<(i64, i64), String> {
     let s = if truthy(v) { py_str(v) } else { "00:00".to_string() };
     let parts: Vec<&str> = s.split(':').collect();
     if parts.len() != 2 {
@@ -41,7 +41,7 @@ fn parse_hm(v: &Value) -> Result<(i64, i64), String> {
     }
 }
 
-fn hm_time(h: i64, m: i64) -> Result<NaiveTime, String> {
+pub(crate) fn hm_time(h: i64, m: i64) -> Result<NaiveTime, String> {
     if !(0..24).contains(&h) || !(0..60).contains(&m) {
         return Err(format!("時刻 {h}:{m} は範囲外です"));
     }
@@ -129,6 +129,9 @@ pub fn resolve_shift_info(specific: &[Row], global: &[Row], dt: Option<NaiveDate
     let rows = if specific.is_empty() { global } else { specific };
     let t = dt.time();
     for r in rows {
+        if r.len() < 5 {
+            return Err("勤務形態の行の列が足りません".to_string());
+        }
         let (sh, sm) = parse_hm(cell(r, 3))?;
         let (eh, em) = parse_hm(cell(r, 4))?;
         let (start_t, end_t) = (hm_time(sh.rem_euclid(24), sm)?, hm_time(eh.rem_euclid(24), em)?);

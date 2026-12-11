@@ -89,6 +89,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("edit_levels", _) => edit_levels_call(fun, a),
         ("load_factor", _) => load_factor_call(fun, a),
         ("schedule_calendar", _) => schedule_calendar_call(fun, a),
+        ("schedule_lookback", _) => schedule_lookback_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
         ("schedule_unplanned", _) => schedule_unplanned_call(fun, a),
@@ -814,6 +815,28 @@ fn schedule_calendar_call(fun: &str, a: &[Value]) -> Value {
             }
         }
         _ => json!(format!("Rust に schedule_calendar.{fun} がありません")),
+    }
+}
+
+fn schedule_lookback_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use wavelog_core::schedule_calendar as sc;
+    use wavelog_core::schedule_lookback as lb;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows = |i: usize| -> Vec<sc::Row> {
+        arg(i).as_array().cloned().unwrap_or_default().iter().map(|r| r.as_array().cloned().unwrap_or_default()).collect()
+    };
+    let now = |i: usize| NaiveDateTime::parse_from_str(arg(i).as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S").expect("試験表の時刻");
+    match fun {
+        "history_mode" => {
+            let m = lb::history_mode(&arg(0));
+            json!([m.key, m.group, m.label, m.hours, m.note])
+        }
+        "shift_starts" => lb::shift_starts(&rows(0), &rows(1), now(2))
+            .map_or_else(|_| json!("Err"), |v| json!(v.iter().map(|t| sc::iso(*t)).collect::<Vec<_>>())),
+        "history_from" => lb::history_from(&arg(0), now(1), &rows(2), &rows(3))
+            .map_or_else(|_| json!("Err"), |(at, hours, note)| json!([at.map(sc::iso), hours, note])),
+        _ => json!(format!("Rust に schedule_lookback.{fun} がありません")),
     }
 }
 

@@ -1265,6 +1265,56 @@ def _cal_cases():
     return out
 
 
+# ---- さかのぼりの起点（§9.691）-----------------------------------------------------------------------------------------
+def _lb_mode(key):
+    m = schedule_calc.history_mode(key)
+    return [m['key'], m['group'], m['label'], m['hours'], m.get('note')]
+
+
+def _lb_starts(spec, glob, now):
+    try:
+        return [_cal_iso(x) for x in schedule_calc._shift_starts(spec, glob, _cal_dt(now))]
+    except (ValueError, TypeError):
+        return 'Err'
+
+
+def _lb_from(key, now, spec, glob):
+    try:
+        at, hours, note = schedule_calc.history_from(key, _cal_dt(now), spec, glob)
+    except (ValueError, TypeError, IndexError):
+        return 'Err'
+    return [_cal_iso(at), hours, note]
+
+
+def _lb_cases():
+    shifts = [[1, '', '1直', '07:00', '15:00', 0, 1, 0], [2, '', '2直', '15:00', '23:00', 1, 1, 0], [3, '', '3直', '23:00', '07:00', 2, 1, -1]]
+    sets = {
+        'none': ([], []),
+        'three': ([], shifts),
+        'spec': ([[9, '設備A', '特直', '09:00', '10:00', 0, 1, 0]], shifts),
+        'default_off': ([], [[1, '', '夜', '22:00', '06:00', 0, 1, None], [2, '', '昼', '06:00', '22:00', 1, 1, 0]]),
+        'two_off': ([], [[1, '', '夜', '22:00', '06:00', 0, 1, 1], [2, '', '昼', '06:00', '22:00', 1, 1, 0]]),
+        'dup_start': ([], [[1, '', 'A', '08:00', '16:00', 0, 1, 0], [2, '', 'B', '08:00', '20:00', 1, 1, 0]]),
+        'bad_time': ([], [[1, '', 'A', 'xx', '16:00', 0, 1, 0], [2, '', 'B', '07:00', '15:00', 1, 1, 0], [3, '', 'C', '9', '15:00', 2, 1, 0]]),
+        'short_row': ([], [[1, '', 'A'], [2, '', 'B', '06:00', '14:00', 1, 1, 0]]),
+        'over_24': ([], [[1, '', 'A', '25:30', '08:00', 0, 1, 0]]),
+        'bad_minute': ([], [[1, '', 'A', '07:75', '15:00', 0, 1, 0]]),
+        'empty_start': ([], [[1, '', 'A', '', '15:00', 0, 1, 0], [2, '', 'B', None, '15:00', 1, 1, 0]]),
+        'str_off': ([], [[1, '', '夜', '23:00', '07:00', 0, 1, '-1'], [2, '', '昼', '07:00', '23:00', 1, 1, 0]]),
+    }
+    keys = ['none', 'h1', 'h2', 'h4', 'h8', 'h12', 'h24', 'd3', 'd7', 'd30', 'today', 'shift', 'all', None, '', 0, 'zzz', 'H8', ' h8', 8, True, [], 'today ']
+    nows = ['2026-12-10T00:00:00', '2026-12-10T06:59:59', '2026-12-10T07:00:00', '2026-12-10T10:30:00', '2026-12-10T14:59:59', '2026-12-10T15:00:00',
+            '2026-12-10T22:59:59', '2026-12-10T23:00:00', '2026-12-10T23:30:00', '2026-12-11T03:15:00', '2026-12-11T06:00:00', '2026-12-31T23:59:59',
+            '2027-01-01T00:00:00', '2028-03-01T05:00:00', '2026-12-10T09:30:00', '2026-12-10T05:00:00']
+    out = [('history_mode', [k], _lb_mode) for k in keys]
+    for name, (sp, gl) in sets.items():
+        for n in nows:
+            out.append(('shift_starts', [sp, gl, n], _lb_starts))
+            for k in ('today', 'shift', 'all', 'h8', 'd3', 'none', None, 'zzz'):
+                out.append(('history_from', [k, n, sp, gl], _lb_from))
+    return out
+
+
 def _act_row(rid, lot='L1', casting='C1', material='M1', **kw):
     """測定データの行（バックアップ表の1行）。`kw` で `payload` の中身と行の列を足す。"""
     basic = {'lotNo': lot, 'castingNo': casting, 'mfgMaterial': material}
@@ -2043,7 +2093,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
