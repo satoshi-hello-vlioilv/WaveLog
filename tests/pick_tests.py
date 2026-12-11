@@ -707,6 +707,7 @@ RULES = [
     ('desktop/core/src/schedule_state.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_sctimes']),
     ('desktop/core/src/schedule_actuals.rs', ['test_parity', 'test_rustplan', 'test_lotident']),
     ('desktop/core/src/schedule_calendar.rs', ['test_parity', 'test_rustplan', 'test_scload']),
+    ('desktop/core/src/schedule_lookback.rs', ['test_parity', 'test_rustplan', 'test_schistory']),
     ('desktop/core/src/edit_levels.rs', ['test_parity', 'test_rustplan', 'test_roleperm', 'test_roleui']),
     ('desktop/core/src/access_calc.rs', ['test_parity', 'test_rustplan', 'test_modeguard', 'test_roleperm']),
     ('desktop/core/src/presence_service.rs', ['test_parity', 'test_rustplan', 'test_presence', 'test_sidecar']),
