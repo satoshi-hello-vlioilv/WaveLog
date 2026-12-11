@@ -11,6 +11,7 @@
 //! 移し終えたルートは表へ1行足し、Python の側を消す（同じ役目を2つ持たない）。
 
 pub mod access_calc;
+pub mod actual_lookup;
 pub mod atomic_io;
 pub mod bundle;
 pub mod changelog;
