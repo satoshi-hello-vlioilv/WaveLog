@@ -241,6 +241,58 @@ pub fn shift_rows(c: &Connection, equipment: &Value) -> Result<Vec<Vec<Value>>, 
         .collect())
 }
 
+/// 作業予定の表の列（`_PLAN_COLUMNS`・読む並び）。位置で読む側があるので並びを変えない。
+pub const PLAN_COLUMNS: [&str; 26] = [
+    "予定ID",
+    "設備名",
+    "表示順",
+    "種別",
+    "ロット番号",
+    "検査番号",
+    "鋳造番号",
+    "予定名称",
+    "明細JSON",
+    "固定開始日時",
+    "見積分",
+    "状態",
+    "実績測定ID",
+    "備考",
+    "有効",
+    "登録日時",
+    "更新日時",
+    "更新者ID",
+    "親予定ID",
+    "登録者ID",
+    "登録端末名",
+    "更新端末名",
+    "実績JSON",
+    "手入力実績JSON",
+    "開始判定JSON",
+    "停止見送りJSON",
+];
+
+/// 作業予定の読み出しの SELECT（無い列は `NULL AS [列]`・古い写しの読み方）。表が無ければ `None`。
+fn plan_select(c: &Connection) -> Option<String> {
+    let mut st = c.prepare("SELECT name FROM pragma_table_info('作業予定')").ok()?;
+    let have: Vec<String> = st.query_map([], |r| r.get::<_, String>(0)).ok()?.filter_map(Result::ok).collect();
+    if have.is_empty() {
+        return None;
+    }
+    let cols: Vec<String> =
+        PLAN_COLUMNS.iter().map(|n| if have.iter().any(|h| h == n) { format!("[{n}]") } else { format!("NULL AS [{n}]") }).collect();
+    Some(format!("SELECT {} FROM [作業予定]", cols.join(",")))
+}
+
+/// 予定の行（`plan_rows`）。設備を渡せばその設備の行だけ・無効な行は `include_inactive` のときだけ。表が無ければ空。
+pub fn plan_rows(c: &Connection, equipment: &Value, include_inactive: bool) -> Vec<Vec<Value>> {
+    let Some(sql) = plan_select(c) else { return Vec::new() };
+    let target = if crate::pyish::truthy(equipment) { normalize_equipment_name(equipment) } else { String::new() };
+    select(c, &format!("{sql} ORDER BY [設備名],[表示順],[予定ID]"), PLAN_COLUMNS.len())
+        .into_iter()
+        .filter(|r| (include_inactive || is_active(&r[14])) && (target.is_empty() || normalize_equipment_name(&r[1]) == target))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
