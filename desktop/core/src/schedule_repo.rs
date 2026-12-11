@@ -332,6 +332,43 @@ pub fn equipment_run_mode(c: &Connection, equipment: &Value) -> &'static str {
     }
 }
 
+/// 換算係数の上書きの行（`load_factor_override_rows`・有効な行だけ・設備名／因子／水準の順）。表が無ければ空。
+pub fn load_factor_override_rows(c: &Connection) -> Vec<Vec<Value>> {
+    select(
+        c,
+        "SELECT [上書きID],[設備名],[因子],[水準],[係数],[理由],[有効],[更新日時],[更新者ID] FROM [負荷率上書きマスタ] ORDER BY [設備名],[因子],[水準]",
+        9,
+    )
+    .into_iter()
+    .filter(|r| is_active(&r[6]))
+    .collect()
+}
+
+/// （因子, 水準）→ 係数（`resolve_overrides`）。設備専用の行が全設備共通の行（設備名が空）を上書きする。係数が空の行は読まない。
+/// 係数が数でない行（文字）は Python では使うときに落ちる形なので `Err`。
+pub fn resolve_overrides(c: &Connection, equipment: &Value) -> Result<std::collections::BTreeMap<(String, String), f64>, String> {
+    use crate::pyish::{py_str_or_empty, py_strip};
+    let want = normalize_equipment_name(equipment);
+    let (mut specific, mut global) = (std::collections::BTreeMap::new(), std::collections::BTreeMap::new());
+    for r in load_factor_override_rows(c) {
+        let eq = py_strip(&py_str_or_empty(&r[1])).to_string();
+        let key = (py_strip(&py_str_or_empty(&r[2])).to_string(), py_strip(&py_str_or_empty(&r[3])).to_string());
+        if r[4].is_null() {
+            continue;
+        }
+        let coeff = r[4].as_f64().ok_or("係数が数ではありません")?;
+        if !eq.is_empty() {
+            if normalize_equipment_name(&Value::String(eq)) == want {
+                specific.insert(key, coeff);
+            }
+        } else {
+            global.insert(key, coeff);
+        }
+    }
+    global.extend(specific);
+    Ok(global)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

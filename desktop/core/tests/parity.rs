@@ -935,6 +935,35 @@ fn schedule_repo_call(fun: &str, a: &[Value]) -> Value {
             sr::stop_reason_standard_minutes(&c, &arg(1), &arg(2))
         }
         "stop_equipment_matches" => json!(sr::stop_equipment_matches(&arg(0), &arg(1))),
+        "resolve_overrides" => {
+            let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+            if let Some(ddl) = arg(0).as_str().filter(|d| !d.is_empty()) {
+                c.execute_batch(ddl).expect("DDL");
+                for r in arg(1).as_array().cloned().unwrap_or_default() {
+                    let vals: Vec<rusqlite::types::Value> = r
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default()
+                        .iter()
+                        .map(|v| match v {
+                            Value::Null => rusqlite::types::Value::Null,
+                            Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap()),
+                            Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap()),
+                            other => rusqlite::types::Value::Text(other.as_str().unwrap_or_default().to_string()),
+                        })
+                        .collect();
+                    c.execute(
+                        "INSERT INTO [負荷率上書きマスタ] ([設備名],[因子],[水準],[係数],[有効]) VALUES (?,?,?,?,?)",
+                        rusqlite::params_from_iter(vals),
+                    )
+                    .expect("INSERT");
+                }
+            }
+            match sr::resolve_overrides(&c, &arg(2)) {
+                Ok(m) => Value::Array(m.into_iter().map(|((f, l), v)| json!([f, l, v])).collect()),
+                Err(_) => json!("Err"),
+            }
+        }
         "equipment_standard_minutes" | "equipment_run_mode" => {
             let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
             let ddl = arg(0);

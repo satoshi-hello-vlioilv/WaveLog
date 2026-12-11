@@ -2375,6 +2375,33 @@ def _sr_eq_cases():
     return out
 
 
+_SR_LFO = 'CREATE TABLE [負荷率上書きマスタ] ([上書きID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [因子] TEXT, [水準] TEXT, [係数] REAL, [理由] TEXT, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)'
+
+
+def _sr_lfo(ddl, rows, equipment):
+    import sqlite3
+    from backend import load_factor as lf
+    c = sqlite3.connect(':memory:')
+    if ddl:
+        c.execute(ddl)
+        for r in rows:
+            c.execute('INSERT INTO [負荷率上書きマスタ] ([設備名],[因子],[水準],[係数],[有効]) VALUES (?,?,?,?,?)', r)
+        c.commit()
+    return [[k[0], k[1], float(v)] for k, v in sorted(lf.resolve_overrides(c, equipment).items())]
+
+
+def _sr_lfo_cases():
+    out = []
+    rows = [['', 'BASE', '', 100, 1], ['', 'crewSize', '2', 1.2, 1], ['', 'crewSize', '3', 1.5, None], ['', 'thickness', 'thin', 0.9, 0], ['設備A', 'crewSize', '2', 1.3, 1],
+            [' 設備ａ ', 'BASE', '', 80.5, 1], ['設備B', 'BASE', '', 50, 1], ['設備A', 'width', 'wide', None, 1], ['', 'width', 'wide', 1.1, 1], [' ', 'width', 'narrow', 0.8, 1],
+            ['', ' crewSize ', ' 4 ', 0, 1], ['設備A', 'crewSize', '4', 2, ''], ['', 'x', 'y', 3, 'x'], [None, 'nn', 'l', 7, 1], ['設備Ａ', 'dup', 'a', 1, 1], ['設備A ', 'dup', 'a', 2, 1], ['設備A', 'dup', ' a', 3, 1], ['設備A', 'dup2', 'a', 1, 1], ['設備A', 'dup2', ' a', 2, 1]]
+    for eq in ('設備A', '設備Ａ', ' 設備a ', '設備B', '', None, '無い設備', 0):
+        out.append(('resolve_overrides', [_SR_LFO, rows, eq], _sr_lfo))
+    out.append(('resolve_overrides', [_SR_LFO, [], '設備A'], _sr_lfo))
+    out.append(('resolve_overrides', ['', [], '設備A'], _sr_lfo))
+    return out
+
+
 def _sr_cases():
     out = []
     cal = [[1, '', '曜日', 1, None, 1, '08:00', '17:00', 0, 1], [2, '設備A', '曜日', 1, None, 1, '09:00', '12:00', 0, 1], [3, ' 設備ａ ', '曜日', 2, None, 1, '09:00', '12:00', 1, 1],
@@ -2394,6 +2421,7 @@ def _sr_cases():
     out += _sr_shift_cases()
     out += _sr_plan_cases()
     out += _sr_eq_cases()
+    out += _sr_lfo_cases()
     out.append(('stop_reason_standard_minutes', [None, '設備A', '刃組'], _sr_stop))
     out.append(('stop_reason_standard_minutes', [[], '設備A', '刃組'], _sr_stop))
     for stored in (None, '', ' ', '*', ' * ', '設備A', '設備A,設備B', '設備A、設備B', ' 設備A , 設備B ', '*,設備A', '設備A,*', ',,', '設備ａ'):
