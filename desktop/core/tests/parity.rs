@@ -96,6 +96,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_repo", _) => schedule_repo_call(fun, a),
         ("schedule_lookup", "lookup") => lookup_call(a),
         ("schedule_source", _) => source_call(fun, a),
+        ("finish_columns", _) => finish_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
@@ -2862,5 +2863,19 @@ fn source_call(fun: &str, a: &[Value]) -> Value {
             json!({"r": r, "call": cache.calls.borrow().clone(), "wcalls": wcalls})
         }
         _ => json!(format!("Rust に schedule_source.{fun} がありません")),
+    }
+}
+
+fn finish_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::finish_columns as fc;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let row = arg(1).as_object().cloned().unwrap_or_default();
+    match fun {
+        "parse_finish_time" => json!(fc::parse_finish_time(&arg(0))),
+        "take_of" => json!(fc::take_of(&arg(0), &arg(1))),
+        "take_columns" => Value::Object(fc::take_columns(&arg(0), &row)),
+        "start_time_of" => json!(fc::start_time_of(&arg(0), &row)),
+        "finish_time_of" => json!(fc::finish_time_of(&arg(0), &row)),
+        _ => json!(format!("Rust に finish_columns.{fun} がありません")),
     }
 }
