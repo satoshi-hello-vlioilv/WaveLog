@@ -94,3 +94,168 @@ pub fn stop_reason_standard_minutes(c: &Connection, equipment: &Value, name: &Va
     }
     Value::Null
 }
+
+/// 勤務区分の日付補正の幅（`SHIFT_DAYOFF_LIMIT`）。
+pub const SHIFT_DAYOFF_LIMIT: i64 = 7;
+
+/// 「時:分」→ 分（読めなければ `None`）。`crosses_midnight` の `hm`。
+fn hm_minutes(v: &Value) -> Option<i64> {
+    let s = py_str_or_empty(v);
+    let t: Vec<&str> = crate::pyish::py_strip(&s).split(':').collect();
+    let h = crate::pyish::py_int_str(t.first()?)?;
+    let m = crate::pyish::py_int_str(t.get(1)?)?;
+    Some(h * 60 + m)
+}
+
+/// 日を跨ぐ勤務区分か（終了 <= 開始・`crosses_midnight`）。
+pub fn crosses_midnight(start: &Value, end: &Value) -> bool {
+    match (hm_minutes(start), hm_minutes(end)) {
+        (Some(a), Some(b)) => b <= a,
+        _ => false,
+    }
+}
+
+/// 区分の「跨いだ後の時間帯」に当てる日付補正（`segment_day_offset`）。跨がない区分は 0・未設定は既定・範囲外は幅へ丸める。
+pub fn segment_day_offset(start: &Value, end: &Value, raw: &Value) -> i64 {
+    use crate::schedule_calendar::SHIFT_DAYOFF_DEFAULT;
+    if !crosses_midnight(start, end) {
+        return 0;
+    }
+    let empty = raw.is_null() || raw.as_str() == Some("");
+    if empty {
+        return SHIFT_DAYOFF_DEFAULT;
+    }
+    let n = match raw {
+        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f.trunc() as i64)),
+        Value::String(s) => crate::pyish::py_int_str(s),
+        Value::Bool(b) => Some(i64::from(*b)),
+        _ => None,
+    };
+    n.map_or(SHIFT_DAYOFF_DEFAULT, |n| n.clamp(-SHIFT_DAYOFF_LIMIT, SHIFT_DAYOFF_LIMIT))
+}
+
+/// 勤務体系ID → 割り当てた設備名（割当の無い体系はキー自体が無い＝全設備既定）。`shift_pattern_equipment_map`。
+fn shift_pattern_equipment_map(c: &Connection) -> std::collections::BTreeMap<i64, Vec<String>> {
+    let mut out: std::collections::BTreeMap<i64, Vec<String>> = std::collections::BTreeMap::new();
+    for r in select(c, "SELECT [勤務体系ID],[設備名] FROM [勤務体系設備マスタ] ORDER BY [設備名]", 2) {
+        let nm = py_str_or_empty(&r[1]);
+        let nm = crate::pyish::py_strip(&nm);
+        if let (Some(pid), false) = (r[0].as_i64(), nm.is_empty()) {
+            out.entry(pid).or_default().push(nm.to_string());
+        }
+    }
+    out
+}
+
+/// 勤務体系の一覧（有効なものだけ・表示順）。設備を渡せばその設備が割当に含まれる体系、渡さなければ割当 0 件の体系（全設備既定）。
+fn shift_pattern_rows(c: &Connection, equipment: &Value) -> Vec<Vec<Value>> {
+    let rows: Vec<Vec<Value>> =
+        select(c, "SELECT [勤務体系ID],[適用設備],[名称],[表示順],[有効] FROM [勤務体系マスタ] ORDER BY [表示順],[勤務体系ID]", 5)
+            .into_iter()
+            .filter(|r| is_active(&r[4]))
+            .collect();
+    let assigned = shift_pattern_equipment_map(c);
+    if !crate::pyish::truthy(equipment) {
+        return rows.into_iter().filter(|r| r[0].as_i64().is_none_or(|id| assigned.get(&id).is_none_or(Vec::is_empty))).collect();
+    }
+    let target = normalize_equipment_name(equipment);
+    rows.into_iter()
+        .filter(|r| {
+            r[0].as_i64()
+                .and_then(|id| assigned.get(&id))
+                .is_some_and(|ns| ns.iter().any(|n| normalize_equipment_name(&Value::String(n.clone())) == target))
+        })
+        .collect()
+}
+
+/// 勤務体系の区分（有効なものだけ・表示順）。8番目に解決した日付補正を載せる（`shift_segment_rows`）。
+fn shift_segment_rows(c: &Connection, pattern_id: &Value) -> Vec<Vec<Value>> {
+    let Ok(mut st) = c.prepare(
+        "SELECT [勤務区分ID],[勤務体系ID],[名称],[開始時刻],[終了時刻],[表示順],[有効],[日付補正] FROM [勤務区分マスタ] WHERE [勤務体系ID]=?1 ORDER BY [表示順],[勤務区分ID]",
+    ) else {
+        // 旧い写しで日付補正の列が無いときは、列の無い問い合わせで読む（Python は `ensure_*` が列を足す＝全部 NULL と同じ）。
+        return shift_segment_rows_without_offset(c, pattern_id);
+    };
+    let param = match pattern_id {
+        Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap_or(0)),
+        Value::String(s) => rusqlite::types::Value::Text(s.clone()),
+        _ => rusqlite::types::Value::Null,
+    };
+    let Ok(rows) = st.query_map([param], |r| (0..8).map(|i| Ok(cell(r.get_ref(i)?))).collect::<rusqlite::Result<Vec<Value>>>()) else {
+        return Vec::new();
+    };
+    rows.filter_map(Result::ok)
+        .filter(|r| is_active(&r[6]))
+        .map(|r| {
+            let off = segment_day_offset(&r[3], &r[4], &r[7]);
+            let mut v: Vec<Value> = r[..7].to_vec();
+            v.push(json!(off));
+            v
+        })
+        .collect()
+}
+
+fn shift_segment_rows_without_offset(c: &Connection, pattern_id: &Value) -> Vec<Vec<Value>> {
+    let Ok(mut st) = c.prepare(
+        "SELECT [勤務区分ID],[勤務体系ID],[名称],[開始時刻],[終了時刻],[表示順],[有効] FROM [勤務区分マスタ] WHERE [勤務体系ID]=?1 ORDER BY [表示順],[勤務区分ID]",
+    ) else {
+        return Vec::new();
+    };
+    let param = match pattern_id {
+        Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap_or(0)),
+        _ => rusqlite::types::Value::Null,
+    };
+    let Ok(rows) = st.query_map([param], |r| (0..7).map(|i| Ok(cell(r.get_ref(i)?))).collect::<rusqlite::Result<Vec<Value>>>()) else {
+        return Vec::new();
+    };
+    rows.filter_map(Result::ok)
+        .filter(|r| is_active(&r[6]))
+        .map(|r| {
+            let off = segment_day_offset(&r[3], &r[4], &Value::Null);
+            let mut v = r;
+            v.push(json!(off));
+            v
+        })
+        .collect()
+}
+
+/// 勤務区分の一覧（`shift_rows`・形は旧フラット構造のまま＋8番目に日付補正）。該当設備の体系が複数なら表示順で最初の1件。
+/// Python は先に旧い勤務形態マスタから体系へ**移行する**（書く）。ここは書かないので、**移行が済んでいない**
+/// （体系が空で旧表に有効な行がある）ときは `Err` で知らせる。
+pub fn shift_rows(c: &Connection, equipment: &Value) -> Result<Vec<Vec<Value>>, String> {
+    let patterns = shift_pattern_rows(c, equipment);
+    if select(c, "SELECT [勤務体系ID] FROM [勤務体系マスタ] LIMIT 1", 1).is_empty()
+        && select(c, "SELECT [有効] FROM [勤務形態マスタ]", 1).iter().any(|r| is_active(&r[0]))
+    {
+        return Err("勤務形態マスタが体系へ移行されていません".into());
+    }
+    let Some(first) = patterns.first() else { return Ok(Vec::new()) };
+    let eq = if crate::pyish::truthy(equipment) { py_str_or_empty(equipment) } else { String::new() };
+    Ok(shift_segment_rows(c, &first[0])
+        .into_iter()
+        .map(|r| {
+            let mut v = vec![r[0].clone(), json!(eq), r[2].clone(), r[3].clone(), r[4].clone(), r[5].clone(), r[6].clone(), r[7].clone()];
+            v.shrink_to_fit();
+            v
+        })
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 旧い勤務形態マスタが未移行なら知らせる() {
+        let c = Connection::open_in_memory().expect("メモリ");
+        c.execute_batch(
+            "CREATE TABLE [勤務体系マスタ] ([勤務体系ID] INTEGER, [適用設備] TEXT, [名称] TEXT, [表示順] INTEGER, [有効] INTEGER);
+             CREATE TABLE [勤務形態マスタ] ([設備名] TEXT, [名称] TEXT, [開始時刻] TEXT, [終了時刻] TEXT, [表示順] INTEGER, [有効] INTEGER);
+             INSERT INTO [勤務形態マスタ] VALUES ('', '日勤', '08:00', '17:00', 0, 1);",
+        )
+        .expect("DDL");
+        assert!(shift_rows(&c, &Value::Null).is_err());
+        c.execute_batch("UPDATE [勤務形態マスタ] SET [有効]=0").expect("更新");
+        assert_eq!(shift_rows(&c, &Value::Null).expect("空"), Vec::<Vec<Value>>::new());
+    }
+}

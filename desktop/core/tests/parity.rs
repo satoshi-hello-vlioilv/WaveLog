@@ -935,6 +935,49 @@ fn schedule_repo_call(fun: &str, a: &[Value]) -> Value {
             sr::stop_reason_standard_minutes(&c, &arg(1), &arg(2))
         }
         "stop_equipment_matches" => json!(sr::stop_equipment_matches(&arg(0), &arg(1))),
+        "segment_day_offset" => json!(sr::segment_day_offset(&arg(0), &arg(1), &arg(2))),
+        "shift_rows" => {
+            let db = arg(0);
+            let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+            if db.is_object() {
+                c.execute_batch(
+                    "CREATE TABLE [勤務体系マスタ] ([勤務体系ID] INTEGER PRIMARY KEY AUTOINCREMENT, [適用設備] TEXT, [名称] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME);
+                     CREATE TABLE [勤務区分マスタ] ([勤務区分ID] INTEGER PRIMARY KEY AUTOINCREMENT, [勤務体系ID] INTEGER, [名称] TEXT, [開始時刻] TEXT, [終了時刻] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME, [日付補正] INTEGER);
+                     CREATE TABLE [勤務体系設備マスタ] ([ID] INTEGER PRIMARY KEY AUTOINCREMENT, [勤務体系ID] INTEGER, [設備名] TEXT, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME);",
+                )
+                .expect("DDL");
+                let put = |table: &str, cols: &[&str], rows: &Value| {
+                    let sql = format!(
+                        "INSERT INTO [{table}] ({}) VALUES ({})",
+                        cols.iter().map(|x| format!("[{x}]")).collect::<Vec<_>>().join(","),
+                        vec!["?"; cols.len()].join(",")
+                    );
+                    for r in rows.as_array().cloned().unwrap_or_default() {
+                        let vals: Vec<rusqlite::types::Value> = r
+                            .as_array()
+                            .expect("行")
+                            .iter()
+                            .map(|v| match v {
+                                Value::Null => rusqlite::types::Value::Null,
+                                Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap_or(0)),
+                                Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap_or(0.0)),
+                                Value::String(t) => rusqlite::types::Value::Text(t.clone()),
+                                other => panic!("表の値 {other}"),
+                            })
+                            .collect();
+                        c.execute(&sql, rusqlite::params_from_iter(vals)).expect("INSERT");
+                    }
+                };
+                put("勤務体系マスタ", &["勤務体系ID", "適用設備", "名称", "表示順", "有効"], &db["patterns"]);
+                put(
+                    "勤務区分マスタ",
+                    &["勤務区分ID", "勤務体系ID", "名称", "開始時刻", "終了時刻", "表示順", "有効", "日付補正"],
+                    &db["segments"],
+                );
+                put("勤務体系設備マスタ", &["勤務体系ID", "設備名"], &db["assigns"]);
+            }
+            sr::shift_rows(&c, &arg(1)).map_or_else(|e| json!(format!("Err: {e}")), |v| json!(v))
+        }
         _ => json!(format!("Rust に schedule_repo.{fun} がありません")),
     }
 }
