@@ -91,6 +91,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_calendar", _) => schedule_calendar_call(fun, a),
         ("schedule_lookback", _) => schedule_lookback_call(fun, a),
         ("schedule_plan", _) => schedule_plan_call(fun, a),
+        ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
         ("schedule_unplanned", _) => schedule_unplanned_call(fun, a),
@@ -864,6 +865,33 @@ fn schedule_plan_call(fun: &str, a: &[Value]) -> Value {
     };
     let (entries, keys) = sp::plan_entries(&rows, &index, &li::parse(&arg(3)), &lookup);
     json!([entries, keys, looked.into_inner()])
+}
+
+fn schedule_placer_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use wavelog_core::schedule_calendar as sc;
+    use wavelog_core::schedule_placer as pl;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows = |i: usize| -> Vec<sc::Row> {
+        arg(i).as_array().cloned().unwrap_or_default().iter().map(|r| r.as_array().cloned().unwrap_or_default()).collect()
+    };
+    if fun == "finish_join_missing_note" {
+        let entries = arg(0).as_array().cloned().unwrap_or_default();
+        return pl::finish_join_missing_note(&entries).map_or(Value::Null, |s| json!(s));
+    }
+    let mut entries = arg(0).as_array().cloned().unwrap_or_default();
+    let now = NaiveDateTime::parse_from_str(arg(5).as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S").expect("試験表の時刻");
+    let mins = arg(6);
+    let est = |e: &Value| -> Value {
+        let kind = e.get("kind").and_then(Value::as_str).unwrap_or("");
+        let id = e.get("id").map_or(String::new(), |v| v.as_i64().map_or_else(|| v.to_string(), |n| n.to_string()));
+        let m = if matches!(kind, "コメント" | "枠") { 0.0 } else { mins.get(&id).and_then(Value::as_f64).unwrap_or(30.0) };
+        json!({"minutes": m, "source": "stub", "low": null, "high": null, "sigmaLog": null, "base": null, "factors": []})
+    };
+    match pl::place_all(&mut entries, now, &rows(1), &rows(2), &rows(3), &rows(4), &est) {
+        Ok(p) => json!([entries, p.warnings, sc::iso(p.anchor), p.anchor_note, p.ongoing, p.days, p.grown]),
+        Err(_) => json!("Err"),
+    }
 }
 
 // ---- P5(b)（§9.685）: 測定の記録の索引と予定の行への配り方 ------------------------------------------------------------

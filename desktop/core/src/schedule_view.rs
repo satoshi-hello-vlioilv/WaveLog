@@ -39,7 +39,7 @@ fn or_empty_obj(v: &Value) -> Value {
 }
 
 /// `_parse_dt(value)`: 空は `None`・読めなければ `Err`。
-fn parse_value(v: &Value) -> Result<Option<NaiveDateTime>, String> {
+pub(crate) fn parse_value(v: &Value) -> Result<Option<NaiveDateTime>, String> {
     if !truthy(v) {
         return Ok(None);
     }
@@ -90,12 +90,12 @@ pub fn entry_of_row(r: &[Value]) -> (Value, Value) {
     (entry, detail)
 }
 
-fn minutes_between(a: NaiveDateTime, b: NaiveDateTime) -> f64 {
+pub(crate) fn minutes_between(a: NaiveDateTime, b: NaiveDateTime) -> f64 {
     (b - a).num_microseconds().expect("範囲内") as f64 / 1e6 / 60.0
 }
 
 /// `round(x, 1)`。
-fn round1(x: f64) -> f64 {
+pub(crate) fn round1(x: f64) -> f64 {
     format!("{x:.1}").parse().unwrap_or(x)
 }
 
