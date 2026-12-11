@@ -93,6 +93,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_state", _) => schedule_state_call(fun, a),
         ("schedule_unplanned", _) => schedule_unplanned_call(fun, a),
         ("schedule_settle", _) => schedule_settle_call(fun, a),
+        ("schedule_strict", _) => schedule_strict_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
@@ -2190,5 +2191,44 @@ fn schedule_settle_call(fun: &str, a: &[Value]) -> Value {
             json!([out, from])
         }
         _ => json!(format!("Rust に schedule_settle.{fun} がありません")),
+    }
+}
+
+fn schedule_strict_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use wavelog_core::schedule_strict as sx;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let entries: Vec<Value> = arg(0).as_array().cloned().unwrap_or_default();
+    let mins = arg(2);
+    let minutes_of = |e: &Value| -> f64 {
+        let id = match &e["id"] {
+            Value::String(s) => s.clone(),
+            v => v.to_string(),
+        };
+        mins.get(&id).and_then(Value::as_f64).unwrap_or(0.0)
+    };
+    let now = || NaiveDateTime::parse_from_str(arg(1).as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S").expect("試験表の時刻");
+    match fun {
+        "start_flag" => sx::start_flag(&arg(0)).unwrap_or(Value::Null),
+        "stop_skips" => json!(sx::stop_skips(&arg(0))),
+        "stop_skips_merge" => {
+            let cur: Vec<Value> = arg(0).as_array().cloned().unwrap_or_default();
+            match sx::stop_skips_merge(&cur, &arg(1), &arg(2), arg(3).as_bool().unwrap_or(true)) {
+                Ok(v) => json!(v),
+                Err(_) => json!("Err"),
+            }
+        }
+        "apply_start_flag" => {
+            let mut e = arg(0);
+            sx::apply_start_flag(&mut e, &arg(1), &arg(2));
+            e
+        }
+        "strict_top" => sx::strict_top(&entries).unwrap_or(Value::Null),
+        "progress_caps" => json!(entries.iter().map(sx::progress_caps).collect::<Vec<_>>()),
+        "strict_start_plan" => sx::strict_start_plan(&entries, &arg(3), now(), &minutes_of),
+        "progress_plan" => {
+            sx::progress_plan(&entries, &arg(3), arg(4).as_str().unwrap_or(""), now(), &minutes_of, None).unwrap_or_else(|_| json!("Err"))
+        }
+        _ => json!(format!("Rust に schedule_strict.{fun} がありません")),
     }
 }

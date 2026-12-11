@@ -702,6 +702,7 @@ RULES = [
     ('desktop/core/src/load_factor.rs', ['test_parity', 'test_rustplan', 'test_lfpoints']),
     ('desktop/core/src/schedule_unplanned.rs', ['test_parity', 'test_rustplan', 'test_actualmatch']),
     ('desktop/core/src/schedule_settle.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_doneflow', 'test_donestops']),
+    ('desktop/core/src/schedule_strict.rs', ['test_parity', 'test_rustplan', 'test_strictstart', 'test_doneflow']),
     ('desktop/core/src/schedule_state.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_sctimes']),
     ('desktop/core/src/schedule_actuals.rs', ['test_parity', 'test_rustplan', 'test_lotident']),
     ('desktop/core/src/schedule_calendar.rs', ['test_parity', 'test_rustplan', 'test_scload']),
