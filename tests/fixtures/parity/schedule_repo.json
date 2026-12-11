@@ -34236,6 +34236,2300 @@ false
 "want": []
 },
 {
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+30.5,
+30.5
+]
+],
+"設備A"
+],
+"want": 30.5
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+0,
+0
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+-5,
+-5
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+1500,
+1500
+]
+],
+"設備A"
+],
+"want": 1440.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+1440,
+1440
+]
+],
+"設備A"
+],
+"want": 1440.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+0.04,
+0.04
+]
+],
+"設備A"
+],
+"want": 0.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+0.05,
+0.05
+]
+],
+"設備A"
+],
+"want": 0.1
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+0.15,
+0.15
+]
+],
+"設備A"
+],
+"want": 0.1
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+12.25,
+12.25
+]
+],
+"設備A"
+],
+"want": 12.2
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+100,
+100
+]
+],
+"設備A"
+],
+"want": 100.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+null,
+null
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"abc",
+"abc"
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+" 45 ",
+" 45 "
+]
+],
+"設備A"
+],
+"want": 45.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"1_0",
+"1_0"
+]
+],
+"設備A"
+],
+"want": 10.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"１２",
+"１２"
+]
+],
+"設備A"
+],
+"want": 12.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"inf",
+"inf"
+]
+],
+"設備A"
+],
+"want": 1440.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"nan",
+"nan"
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"1e2",
+"1e2"
+]
+],
+"設備A"
+],
+"want": 100.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"",
+""
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"strict",
+"strict"
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"厳密",
+"厳密"
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"normal",
+"normal"
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"通常",
+"通常"
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+" strict ",
+" strict "
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"STRICT",
+"STRICT"
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"x",
+"x"
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+1,
+1
+]
+],
+"設備A"
+],
+"want": 1.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+0.0,
+0.0
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"0",
+"0"
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+"設備A"
+],
+"want": 22.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+"設備Ａ"
+],
+"want": 22.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+" 設備a "
+],
+"want": 22.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+"設備B"
+],
+"want": 44.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+""
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+null
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+"無い設備"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+0
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+"",
+11,
+"strict"
+],
+[
+"設備A",
+1,
+22,
+""
+]
+],
+"設備A"
+],
+"want": 22.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+"x",
+11,
+"strict"
+]
+],
+"設備A"
+],
+"want": 11.0
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+null,
+null
+],
+[
+"設備A",
+1,
+22,
+"strict"
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER, [設備名] TEXT, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+30,
+"strict"
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER, [設備名] TEXT, [有効] INTEGER)",
+[
+"設備名",
+"有効"
+],
+[
+[
+"設備A",
+1
+]
+],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_standard_minutes",
+"args": [
+"",
+[],
+[],
+"設備A"
+],
+"want": null
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+30.5,
+30.5
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+0,
+0
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+-5,
+-5
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+1500,
+1500
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+1440,
+1440
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+0.04,
+0.04
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+0.05,
+0.05
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+0.15,
+0.15
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+12.25,
+12.25
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+100,
+100
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+null,
+null
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"abc",
+"abc"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+" 45 ",
+" 45 "
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"1_0",
+"1_0"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"１２",
+"１２"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"inf",
+"inf"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"nan",
+"nan"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"1e2",
+"1e2"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"",
+""
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"strict",
+"strict"
+]
+],
+"設備A"
+],
+"want": "strict"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"厳密",
+"厳密"
+]
+],
+"設備A"
+],
+"want": "strict"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"normal",
+"normal"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"通常",
+"通常"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+" strict ",
+" strict "
+]
+],
+"設備A"
+],
+"want": "strict"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"STRICT",
+"STRICT"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"x",
+"x"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+1,
+1
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+0.0,
+0.0
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+"0",
+"0"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+"設備A"
+],
+"want": "strict"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+"設備Ａ"
+],
+"want": "strict"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+" 設備a "
+],
+"want": "strict"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+"設備B"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+""
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+null
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+"無い設備"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+0,
+11,
+"strict"
+],
+[
+" 設備ａ ",
+1,
+22,
+"厳密"
+],
+[
+"設備A",
+1,
+33,
+"normal"
+],
+[
+"設備B",
+null,
+44,
+null
+],
+[
+"",
+1,
+55,
+"strict"
+]
+],
+0
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+"",
+11,
+"strict"
+],
+[
+"設備A",
+1,
+22,
+""
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+"x",
+11,
+"strict"
+]
+],
+"設備A"
+],
+"want": "strict"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+1,
+null,
+null
+],
+[
+"設備A",
+1,
+22,
+"strict"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER, [設備名] TEXT, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"標準時間分",
+"運用モード"
+],
+[
+[
+"設備A",
+30,
+"strict"
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER, [設備名] TEXT, [有効] INTEGER)",
+[
+"設備名",
+"有効"
+],
+[
+[
+"設備A",
+1
+]
+],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+[
+"設備名",
+"有効",
+"標準時間分",
+"運用モード"
+],
+[],
+"設備A"
+],
+"want": "normal"
+},
+{
+"fn": "equipment_run_mode",
+"args": [
+"",
+[],
+[],
+"設備A"
+],
+"want": "normal"
+},
+{
 "fn": "stop_reason_standard_minutes",
 "args": [
 null,
