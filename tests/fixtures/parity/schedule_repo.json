@@ -38050,6 +38050,1461 @@ null,
 "want": []
 },
 {
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+],
+[
+"R2",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+],
+[
+"",
+"設備B",
+"L2",
+"",
+"",
+"編集中",
+"2026-12-11 09:00:00",
+"gz",
+"xx",
+"u",
+"p",
+"u",
+"p",
+null,
+""
+],
+[
+"R3",
+"設備A",
+"L3",
+"I3",
+"C3",
+"完了",
+"2026-12-09 09:00:00",
+"",
+"{}",
+"",
+"",
+"",
+"",
+"",
+null
+],
+[
+"R5",
+"設備A",
+"L5",
+"I5",
+"C5",
+"完了",
+"2026-12-10 09:00:00",
+"",
+"{}",
+"",
+"",
+"",
+"",
+"",
+null
+]
+]
+],
+"want": [
+{
+"id": "",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updated_at": "2026-12-11T09:00:00",
+"codec": "gz",
+"payload": "xx",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u",
+"updated_pc": "p",
+"created_at": null,
+"record_updated_at": ""
+},
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00",
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "u1",
+"created_pc": "pc1",
+"updated_by": "u2",
+"updated_pc": "pc2",
+"created_at": "2026-12-10T08:00:00",
+"record_updated_at": "2026-12-10T09:00:00"
+},
+{
+"id": "R5",
+"equipment": "設備A",
+"lotNo": "L5",
+"inspectionNo": "I5",
+"castingNo": "C5",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00",
+"codec": "",
+"payload": "{}",
+"created_by": "",
+"created_pc": "",
+"updated_by": "",
+"updated_pc": "",
+"created_at": null,
+"record_updated_at": ""
+},
+{
+"id": "R3",
+"equipment": "設備A",
+"lotNo": "L3",
+"inspectionNo": "I3",
+"castingNo": "C3",
+"status": "完了",
+"updated_at": "2026-12-09T09:00:00",
+"codec": "",
+"payload": "{}",
+"created_by": "",
+"created_pc": "",
+"updated_by": "",
+"updated_pc": "",
+"created_at": null,
+"record_updated_at": ""
+},
+{
+"id": "R2",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updated_at": null,
+"codec": "",
+"payload": "",
+"created_by": "",
+"created_pc": "",
+"updated_by": "",
+"updated_pc": "",
+"created_at": null,
+"record_updated_at": ""
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+],
+[
+"R2",
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+],
+[
+"",
+"設備B",
+"L2",
+"",
+"",
+"編集中",
+"2026-12-11 09:00:00",
+"gz",
+"xx",
+"u",
+"p",
+"u",
+"p",
+null,
+""
+],
+[
+"R3",
+"設備A",
+"L3",
+"I3",
+"C3",
+"完了",
+"2026-12-09 09:00:00",
+"",
+"{}",
+"",
+"",
+"",
+"",
+"",
+null
+],
+[
+"R5",
+"設備A",
+"L5",
+"I5",
+"C5",
+"完了",
+"2026-12-10 09:00:00",
+"",
+"{}",
+"",
+"",
+"",
+"",
+"",
+null
+]
+]
+],
+"want": [
+{
+"id": "",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updated_at": "2026-12-11T09:00:00",
+"codec": "gz",
+"payload": "xx",
+"created_by": "",
+"created_pc": "",
+"updated_by": "",
+"updated_pc": "",
+"created_at": null,
+"record_updated_at": ""
+},
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00",
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "",
+"created_pc": "",
+"updated_by": "",
+"updated_pc": "",
+"created_at": null,
+"record_updated_at": ""
+},
+{
+"id": "R5",
+"equipment": "設備A",
+"lotNo": "L5",
+"inspectionNo": "I5",
+"castingNo": "C5",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00",
+"codec": "",
+"payload": "{}",
+"created_by": "",
+"created_pc": "",
+"updated_by": "",
+"updated_pc": "",
+"created_at": null,
+"record_updated_at": ""
+},
+{
+"id": "R3",
+"equipment": "設備A",
+"lotNo": "L3",
+"inspectionNo": "I3",
+"castingNo": "C3",
+"status": "完了",
+"updated_at": "2026-12-09T09:00:00",
+"codec": "",
+"payload": "{}",
+"created_by": "",
+"created_pc": "",
+"updated_by": "",
+"updated_pc": "",
+"created_at": null,
+"record_updated_at": ""
+},
+{
+"id": "R2",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updated_at": null,
+"codec": "",
+"payload": "",
+"created_by": "",
+"created_pc": "",
+"updated_by": "",
+"updated_pc": "",
+"created_at": null,
+"record_updated_at": ""
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[]
+],
+"want": []
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+5,
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": "Err"
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+5,
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": "Err"
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": [
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": null,
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "u1",
+"created_pc": "pc1",
+"updated_by": "u2",
+"updated_pc": "pc2",
+"created_at": "2026-12-10T08:00:00",
+"record_updated_at": "2026-12-10T09:00:00"
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": [
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00",
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "u1",
+"created_pc": "pc1",
+"updated_by": "u2",
+"updated_pc": "pc2",
+"created_at": null,
+"record_updated_at": "2026-12-10T09:00:00"
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"abc",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": "Err"
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"abc",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": "Err"
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-13-40",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": "Err"
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-13-40",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": "Err"
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+5.5,
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": "Err"
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+5.5,
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": "Err"
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10T09:00:00.5",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": [
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00.500000",
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "u1",
+"created_pc": "pc1",
+"updated_by": "u2",
+"updated_pc": "pc2",
+"created_at": "2026-12-10T08:00:00",
+"record_updated_at": "2026-12-10T09:00:00"
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10T09:00:00.5",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": [
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00",
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "u1",
+"created_pc": "pc1",
+"updated_by": "u2",
+"updated_pc": "pc2",
+"created_at": "2026-12-10T09:00:00.500000",
+"record_updated_at": "2026-12-10T09:00:00"
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": [
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": "2026-12-10T00:00:00",
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "u1",
+"created_pc": "pc1",
+"updated_by": "u2",
+"updated_pc": "pc2",
+"created_at": "2026-12-10T08:00:00",
+"record_updated_at": "2026-12-10T09:00:00"
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": [
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00",
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "u1",
+"created_pc": "pc1",
+"updated_by": "u2",
+"updated_pc": "pc2",
+"created_at": "2026-12-10T00:00:00",
+"record_updated_at": "2026-12-10T09:00:00"
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": [
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00",
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "u1",
+"created_pc": "pc1",
+"updated_by": "u2",
+"updated_pc": "pc2",
+"created_at": "2026-12-10T08:00:00",
+"record_updated_at": "2026-12-10T09:00:00"
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 09:00",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": [
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00",
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "u1",
+"created_pc": "pc1",
+"updated_by": "u2",
+"updated_pc": "pc2",
+"created_at": "2026-12-10T09:00:00",
+"record_updated_at": "2026-12-10T09:00:00"
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10T09:00:00.123456",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": [
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00.123456",
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "u1",
+"created_pc": "pc1",
+"updated_by": "u2",
+"updated_pc": "pc2",
+"created_at": "2026-12-10T08:00:00",
+"record_updated_at": "2026-12-10T09:00:00"
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10T09:00:00.123456",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": [
+{
+"id": "R1",
+"equipment": "設備A",
+"lotNo": "L1",
+"inspectionNo": "I1",
+"castingNo": "C1",
+"status": "完了",
+"updated_at": "2026-12-10T09:00:00",
+"codec": "none",
+"payload": "{\"a\":1}",
+"created_by": "u1",
+"created_pc": "pc1",
+"updated_by": "u2",
+"updated_pc": "pc2",
+"created_at": "2026-12-10T09:00:00.123456",
+"record_updated_at": "2026-12-10T09:00:00"
+}
+]
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+" 2026-12-10",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+"2026-12-10 08:00:00",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": "Err"
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, [登録日時] DATETIME, [更新時刻ISO] TEXT)",
+[
+[
+"R1",
+"設備A",
+"L1",
+"I1",
+"C1",
+"完了",
+"2026-12-10 09:00:00",
+"none",
+"{\"a\":1}",
+"u1",
+"pc1",
+"u2",
+"pc2",
+" 2026-12-10",
+"2026-12-10T09:00:00"
+]
+]
+],
+"want": "Err"
+},
+{
+"fn": "backup_file_rows",
+"args": [
+"",
+[]
+],
+"want": []
+},
+{
+"fn": "merge_backup_rows",
+"args": [
+[
+[
+false,
+[
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}"
+},
+{
+"id": "B",
+"updated_at": "2026-01-02",
+"payload": "{}"
+}
+]
+],
+[
+true,
+[
+{
+"id": "A",
+"updated_at": "2026-01-03",
+"payload": "{}"
+},
+{
+"id": "C",
+"updated_at": null,
+"payload": "{}"
+}
+]
+]
+]
+],
+"want": [
+{
+"id": "A",
+"updated_at": "2026-01-03",
+"payload": "{}",
+"inShare": true
+},
+{
+"id": "B",
+"updated_at": "2026-01-02",
+"payload": "{}",
+"inShare": false
+},
+{
+"id": "C",
+"updated_at": null,
+"payload": "{}",
+"inShare": true
+}
+]
+},
+{
+"fn": "merge_backup_rows",
+"args": [
+[
+[
+true,
+[
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}"
+},
+{
+"id": "B",
+"updated_at": "2026-01-02",
+"payload": "{}"
+}
+]
+],
+[
+false,
+[
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}"
+},
+{
+"id": "B",
+"updated_at": "2025-01-02",
+"payload": "{}"
+}
+]
+]
+]
+],
+"want": [
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}",
+"inShare": true
+},
+{
+"id": "B",
+"updated_at": "2026-01-02",
+"payload": "{}",
+"inShare": true
+}
+]
+},
+{
+"fn": "merge_backup_rows",
+"args": [
+[
+[
+false,
+[
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}"
+}
+]
+],
+[
+true,
+[
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}"
+}
+]
+]
+]
+],
+"want": [
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}",
+"inShare": true
+}
+]
+},
+{
+"fn": "merge_backup_rows",
+"args": [
+[
+[
+false,
+[
+{
+"id": "A",
+"updated_at": "2026-01-02",
+"payload": "{}"
+}
+]
+],
+[
+true,
+[
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}"
+}
+]
+]
+]
+],
+"want": [
+{
+"id": "A",
+"updated_at": "2026-01-02",
+"payload": "{}",
+"inShare": false
+}
+]
+},
+{
+"fn": "merge_backup_rows",
+"args": [
+[
+[
+false,
+[
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}"
+}
+]
+],
+[
+false,
+[
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}"
+}
+]
+]
+]
+],
+"want": [
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}",
+"inShare": false
+}
+]
+},
+{
+"fn": "merge_backup_rows",
+"args": [
+[
+[
+true,
+[
+{
+"id": "A",
+"updated_at": null,
+"payload": "{}"
+}
+]
+],
+[
+false,
+[
+{
+"id": "A",
+"updated_at": "",
+"payload": "{}"
+}
+]
+]
+]
+],
+"want": [
+{
+"id": "A",
+"updated_at": null,
+"payload": "{}",
+"inShare": true
+}
+]
+},
+{
+"fn": "merge_backup_rows",
+"args": [
+[
+[
+false,
+[
+{
+"id": "A",
+"updated_at": null,
+"payload": "{}"
+}
+]
+],
+[
+true,
+[
+{
+"id": "A",
+"updated_at": "",
+"payload": "{}"
+}
+]
+]
+]
+],
+"want": [
+{
+"id": "A",
+"updated_at": null,
+"payload": "{}",
+"inShare": true
+}
+]
+},
+{
+"fn": "merge_backup_rows",
+"args": [
+[
+[
+true,
+[
+{
+"id": "",
+"updated_at": "2026-01-01",
+"payload": "{}"
+},
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}",
+"extra": 1
+}
+]
+],
+[
+false,
+[
+{
+"id": "A",
+"updated_at": "2026-01-02",
+"payload": "{}",
+"extra": 2
+}
+]
+]
+]
+],
+"want": [
+{
+"id": "A",
+"updated_at": "2026-01-02",
+"payload": "{}",
+"extra": 2,
+"inShare": false
+}
+]
+},
+{
+"fn": "merge_backup_rows",
+"args": [
+[
+[
+false,
+[
+{
+"id": "A",
+"updated_at": "2026-01-01",
+"payload": "{}"
+},
+{
+"id": "A",
+"updated_at": "2026-01-02",
+"payload": "{}"
+}
+]
+]
+]
+],
+"want": [
+{
+"id": "A",
+"updated_at": "2026-01-02",
+"payload": "{}",
+"inShare": false
+}
+]
+},
+{
+"fn": "merge_backup_rows",
+"args": [
+[
+[
+true,
+[]
+],
+[
+false,
+[]
+]
+]
+],
+"want": []
+},
+{
+"fn": "merge_backup_rows",
+"args": [
+[]
+],
+"want": []
+},
+{
 "fn": "stop_reason_standard_minutes",
 "args": [
 null,

@@ -369,6 +369,79 @@ pub fn resolve_overrides(c: &Connection, equipment: &Value) -> Result<std::colle
     Ok(global)
 }
 
+/// 測定バックアップの1ファイルの行（`read_backup_rows`・記録の1件を辞書にして更新日時の新しい順）。表が無ければ空。
+/// 監査の列が無い古い DB でも読む（無い列は NULL）。日時の2列（更新日時・登録日時）は Python の接続が `datetime` へ直す列なので（空の字は直さず `null`）、
+/// 空でない値が日時として読めなければ**ファイルごと読めない**（`Err`・呼び手がそのファイルを飛ばす）。読めたら `isoformat()` の字。
+/// 時差つき・`YYYYMMDD` など WaveLog が書かない形は読めない物として `Err`（Python は読む・試験表には入れない）。
+pub fn backup_file_rows(c: &Connection) -> Result<Vec<Value>, String> {
+    use crate::pyish::py_str_or_empty;
+    let Ok(mut st) = c.prepare("SELECT name FROM pragma_table_info('Web測定バックアップ')") else { return Ok(Vec::new()) };
+    let Ok(names) = st.query_map([], |r| r.get::<_, String>(0)) else { return Ok(Vec::new()) };
+    let have: Vec<String> = names.filter_map(Result::ok).collect();
+    if have.is_empty() {
+        return Ok(Vec::new());
+    }
+    let col = |n: &str| if have.iter().any(|h| h == n) { format!("[{n}]") } else { "NULL".to_string() };
+    let sql = format!(
+        "SELECT [記録ID],[設備],[ロット番号],[検査番号],[鋳造番号],[状態],[更新日時],[圧縮形式],[ペイロード],{},{},{},{},{},{} FROM [Web測定バックアップ] ORDER BY [更新日時] DESC",
+        col("登録者ID"),
+        col("登録端末名"),
+        col("更新者ID"),
+        col("更新端末名"),
+        col("登録日時"),
+        col("更新時刻ISO")
+    );
+    let at = |v: &Value| -> Result<Value, String> {
+        match v {
+            Value::Null => Ok(Value::Null),
+            Value::String(s) if s.is_empty() => Ok(Value::Null),
+            Value::String(s) => crate::presence_files::parse_naive(s)
+                .map(|t| json!(crate::master_lock::isoformat(t)))
+                .ok_or_else(|| format!("日時として読めません: {s}")),
+            other => Err(format!("日時として読めません: {other}")),
+        }
+    };
+    select(c, &sql, 15)
+        .into_iter()
+        .map(|r| {
+            let t = |i: usize| json!(py_str_or_empty(&r[i]));
+            Ok(json!({"id": t(0), "equipment": t(1), "lotNo": t(2), "inspectionNo": t(3), "castingNo": t(4), "status": t(5),
+                   "updated_at": at(&r[6])?, "codec": t(7), "payload": t(8),
+                   "created_by": t(9), "created_pc": t(10), "updated_by": t(11), "updated_pc": t(12),
+                   "created_at": at(&r[13])?, "record_updated_at": t(14)}))
+        })
+        .collect()
+}
+
+/// 測定バックアップを元ごとに集めて記録IDごとに1件へ（`_merged_backup_rows_uncached` の合わせ方）。
+/// `sources` は（共有の置き場にあるか・その元の行）を読む順に。更新日時が新しい版を残し（置き場所は最初の出た位置のまま）、
+/// 同じ日時なら共有にある側の印（`inShare`）を立てる。IDが空の行は捨てる。
+pub fn merge_backup_rows(sources: &[(bool, Vec<Value>)]) -> Vec<Value> {
+    let mut merged: Vec<Value> = Vec::new();
+    let mut at: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let upd = |v: &Value| v.get("updated_at").and_then(Value::as_str).unwrap_or("").to_string();
+    for (in_share, rows) in sources {
+        for row in rows {
+            let rid = row.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+            if rid.is_empty() {
+                continue;
+            }
+            let mut row = row.clone();
+            row["inShare"] = json!(*in_share);
+            match at.get(&rid) {
+                None => {
+                    at.insert(rid, merged.len());
+                    merged.push(row);
+                }
+                Some(&i) if upd(&row) > upd(&merged[i]) => merged[i] = row,
+                Some(&i) if *in_share && upd(&row) == upd(&merged[i]) => merged[i]["inShare"] = json!(true),
+                Some(_) => {}
+            }
+        }
+    }
+    merged
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

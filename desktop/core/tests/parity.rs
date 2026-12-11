@@ -935,6 +935,44 @@ fn schedule_repo_call(fun: &str, a: &[Value]) -> Value {
             sr::stop_reason_standard_minutes(&c, &arg(1), &arg(2))
         }
         "stop_equipment_matches" => json!(sr::stop_equipment_matches(&arg(0), &arg(1))),
+        "backup_file_rows" => {
+            let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+            if let Some(ddl) = arg(0).as_str().filter(|d| !d.is_empty()) {
+                c.execute_batch(ddl).expect("DDL");
+                let n = if ddl.contains("更新時刻ISO") { 15 } else { 9 };
+                for r in arg(1).as_array().cloned().unwrap_or_default() {
+                    let vals: Vec<rusqlite::types::Value> = r
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default()
+                        .iter()
+                        .take(n)
+                        .map(|v| match v {
+                            Value::Null => rusqlite::types::Value::Null,
+                            Value::Number(x) if x.is_i64() => rusqlite::types::Value::Integer(x.as_i64().unwrap()),
+                            Value::Number(x) => rusqlite::types::Value::Real(x.as_f64().unwrap()),
+                            other => rusqlite::types::Value::Text(other.as_str().unwrap_or_default().to_string()),
+                        })
+                        .collect();
+                    c.execute(
+                        &format!("INSERT INTO [Web測定バックアップ] VALUES ({})", vec!["?"; n].join(",")),
+                        rusqlite::params_from_iter(vals),
+                    )
+                    .expect("INSERT");
+                }
+            }
+            sr::backup_file_rows(&c).map_or(json!("Err"), Value::Array)
+        }
+        "merge_backup_rows" => {
+            let sources: Vec<(bool, Vec<Value>)> = arg(0)
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .map(|s| (s[0].as_bool().unwrap_or(false), s[1].as_array().cloned().unwrap_or_default()))
+                .collect();
+            Value::Array(sr::merge_backup_rows(&sources))
+        }
         "resolve_overrides" => {
             let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
             if let Some(ddl) = arg(0).as_str().filter(|d| !d.is_empty()) {
