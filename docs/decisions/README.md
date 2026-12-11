@@ -85,6 +85,10 @@ WaveLog の画面まわりは実装の順に積み上がった。**なぜそう�
 - 仕様｜[§9.663](9.663.md) Python→Rust の移行 P3 の (c)・c2b——写す係の「結果の扱い」（状態・ログの出し方・次の周回の待ち）を Rust へ写す（利用者の指示）
 - 仕様｜[§9.664](9.664.md) Python→Rust の移行 P3 の (c)・c3——写す係の書き手と周回を Rust へ移し、`backend/db_mirror.py` を消す（利用者の指示）
 - 仕様｜[§9.665](9.665.md) Python→Rust の移行 P3 の (d)——端末の控え（`terminal_store`）の書き込みを Rust へ移し、`backend/terminal_store.py` を消す（利用者の指示）
+- 仕様｜[§9.688](9.688.md) Python→Rust 移行 P5(e)——済んだ行の段（始まった・終わった設備停止の時刻と時刻の登録の手がかり）を Rust にも作る（schedule_settle.rs・利用者の指示）
+- 仕様｜[§9.687](9.687.md) Python→Rust 移行 P5(d)——計画外の実績の合成と「完了にならない理由」を Rust にも作る（schedule_unplanned.rs・利用者の指示）
+- 仕様｜[§9.686](9.686.md) Python→Rust 移行 P5(c)——予定の行の状態と時刻の読み書き（derive_state・保存した突合・作業時間・手入力の時刻）を Rust にも作る（schedule_state.rs・利用者の指示）
+- 仕様｜[§9.685](9.685.md) Python→Rust 移行 P5(b)——測定の記録（実績）の索引と予定の行への配り方を Rust にも作る（schedule_actuals.rs・利用者の指示）
 - 仕様｜[§9.684](9.684.md) Python→Rust 移行 P5(a)——作業カレンダー（稼働帯・勤務・時刻の繰り上げ）の純粋な計算を Rust にも作る（schedule_calendar.rs・利用者の指示）
 - 仕様｜[§9.683](9.683.md) Python→Rust 移行の足場——窓口が終わるとき、止まっても外から強制終了する見張りを立てる（利用者の指示）
 - 仕様｜[§9.682](9.682.md) Python→Rust 移行 P3(u)——換算係数（所要時間の見積）の純粋な計算を Rust にも作る（load_factor.rs・利用者の指示）
@@ -1278,6 +1282,10 @@ CLAUDE.md や設計書の本文が参照しているのに、節が書かれて
 - [§9.663](9.663.md) Python→Rust の移行 P3 の (c)・c2b——写す係の「結果の扱い」（状態・ログの出し方・次の周回の待ち）を Rust へ写す（利用者の指示）
 - [§9.664](9.664.md) Python→Rust の移行 P3 の (c)・c3——写す係の書き手と周回を Rust へ移し、`backend/db_mirror.py` を消す（利用者の指示）
 - [§9.665](9.665.md) Python→Rust の移行 P3 の (d)——端末の控え（`terminal_store`）の書き込みを Rust へ移し、`backend/terminal_store.py` を消す（利用者の指示）
+- [§9.688](9.688.md) Python→Rust 移行 P5(e)——済んだ行の段（始まった・終わった設備停止の時刻と時刻の登録の手がかり）を Rust にも作る（schedule_settle.rs・利用者の指示）
+- [§9.687](9.687.md) Python→Rust 移行 P5(d)——計画外の実績の合成と「完了にならない理由」を Rust にも作る（schedule_unplanned.rs・利用者の指示）
+- [§9.686](9.686.md) Python→Rust 移行 P5(c)——予定の行の状態と時刻の読み書き（derive_state・保存した突合・作業時間・手入力の時刻）を Rust にも作る（schedule_state.rs・利用者の指示）
+- [§9.685](9.685.md) Python→Rust 移行 P5(b)——測定の記録（実績）の索引と予定の行への配り方を Rust にも作る（schedule_actuals.rs・利用者の指示）
 - [§9.684](9.684.md) Python→Rust 移行 P5(a)——作業カレンダー（稼働帯・勤務・時刻の繰り上げ）の純粋な計算を Rust にも作る（schedule_calendar.rs・利用者の指示）
 - [§9.683](9.683.md) Python→Rust 移行の足場——窓口が終わるとき、止まっても外から強制終了する見張りを立てる（利用者の指示）
 - [§9.682](9.682.md) Python→Rust 移行 P3(u)——換算係数（所要時間の見積）の純粋な計算を Rust にも作る（load_factor.rs・利用者の指示）

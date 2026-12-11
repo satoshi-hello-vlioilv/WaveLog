@@ -278,12 +278,17 @@ pub fn snap_to_working(cursor: NaiveDateTime, tl: &mut SlotTimeline) -> Result<(
 
 /// Python の `timedelta(minutes=x)` と同じ丸め（マイクロ秒へ。ちょうど半分は**合計が偶数になる側**へ）。x >= 0。
 /// CPython の `delta_new` は、整数部と小数部の切り捨て分（`x`）を足したあと、残りの端数を丸める。半分のときは `x` が奇数なら上へ・偶数なら下へ。
-fn minutes_to_us(x: f64) -> i64 {
+pub(crate) fn minutes_to_us(x: f64) -> i64 {
+    unit_to_us(x, 60_000_000)
+}
+
+/// `timedelta(<単位>=x)` と同じ丸め。`per` は単位1つのマイクロ秒（分＝6千万・時間＝36億）。
+pub(crate) fn unit_to_us(x: f64, per: i64) -> i64 {
     let int = x.trunc();
     let frac = x - int;
-    let mut us = int as i64 * 60_000_000;
+    let mut us = int as i64 * per;
     if frac != 0.0 {
-        let prod = frac * 60_000_000.0;
+        let prod = frac * per as f64;
         let whole = prod.trunc();
         let left = prod - whole;
         us += whole as i64;

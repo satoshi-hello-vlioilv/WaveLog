@@ -89,6 +89,10 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("edit_levels", _) => edit_levels_call(fun, a),
         ("load_factor", _) => load_factor_call(fun, a),
         ("schedule_calendar", _) => schedule_calendar_call(fun, a),
+        ("schedule_actuals", _) => schedule_actuals_call(fun, a),
+        ("schedule_state", _) => schedule_state_call(fun, a),
+        ("schedule_unplanned", _) => schedule_unplanned_call(fun, a),
+        ("schedule_settle", _) => schedule_settle_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
@@ -808,6 +812,103 @@ fn schedule_calendar_call(fun: &str, a: &[Value]) -> Value {
             }
         }
         _ => json!(format!("Rust に schedule_calendar.{fun} がありません")),
+    }
+}
+
+// ---- P5(b)（§9.685）: 測定の記録の索引と予定の行への配り方 ------------------------------------------------------------
+fn schedule_actuals_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::schedule_actuals as sa;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows = || -> Vec<Value> { arg(0).as_array().cloned().unwrap_or_default() };
+    let id_of = |v: Option<&Value>| v.map_or(Value::Null, |a| a.get("id").cloned().unwrap_or(Value::Null));
+    match fun {
+        "build_actual_index" => sa::index_json(&sa::build_actual_index(&rows())),
+        "normalize_match_key" => json!(sa::normalize_match_key(&arg(0))),
+        "record_finished" => json!(sa::record_finished(&arg(0))),
+        "record_at" => json!(sa::record_at(&arg(0))),
+        "record_end" => json!(sa::record_end(&arg(0))),
+        "match_actual" => id_of(sa::match_actual(&sa::build_actual_index(&rows()), &arg(1), &arg(2), &arg(3))),
+        "assign_actuals" => {
+            let idx = sa::build_actual_index(&rows());
+            let plans: Vec<(i64, sa::Key, String)> = arg(1)
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .map(|p| {
+                    let k = p[1].as_array().cloned().unwrap_or_default();
+                    let t = |i: usize| k.get(i).and_then(Value::as_str).unwrap_or("").to_string();
+                    (p[0].as_i64().unwrap_or(0), [t(0), t(1), t(2)], p[2].as_str().unwrap_or("").to_string())
+                })
+                .collect();
+            let mut out: Vec<(i64, Value)> = sa::assign_actuals(&idx, &plans).into_iter().map(|(p, a)| (p, id_of(Some(a)))).collect();
+            out.sort_by_key(|(p, _)| *p);
+            json!(out.into_iter().map(|(p, id)| json!([p, id])).collect::<Vec<_>>())
+        }
+        _ => json!(format!("Rust に schedule_actuals.{fun} がありません")),
+    }
+}
+
+// ---- P5(c)（§9.686）: 予定の行の状態と時刻の読み書き ---------------------------------------------------------------------
+fn schedule_state_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use wavelog_core::schedule_state as ss;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let opt = |v: Option<Value>| v.unwrap_or(Value::Null);
+    match fun {
+        "parse_dt" => match arg(0) {
+            Value::String(s) => match ss::parse_dt(&s) {
+                Ok(None) => Value::Null,
+                Ok(Some(t)) => json!(t.format("%Y-%m-%dT%H:%M:%S%.6f").to_string()),
+                Err(_) => json!("err"),
+            },
+            Value::Null => Value::Null,
+            _ => json!("err"),
+        },
+        "derive_state" => ss::derive_state(&arg(0), if arg(1).is_null() { None } else { Some(&a[1]) }),
+        "saved_actual_source" => opt(ss::saved_actual_source(&arg(0))),
+        "join_times" => opt(ss::join_times(&arg(0))),
+        "manual_times" => opt(ss::manual_times(&arg(0))),
+        "manual_payload" => {
+            let now = NaiveDateTime::parse_from_str(arg(5).as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S").expect("試験表の時刻");
+            let text = |i: usize| arg(i).as_str().unwrap_or("").to_string();
+            ss::manual_payload(&arg(0), &arg(1), &arg(2), &text(3), &text(4), now).unwrap_or_else(|e| json!(format!("Err: {e}")))
+        }
+        _ => json!(format!("Rust に schedule_state.{fun} がありません")),
+    }
+}
+
+// ---- P5(d)（§9.687）: 計画外の実績の合成と「完了にならない理由」 ------------------------------------------------------------
+fn schedule_unplanned_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use wavelog_core::{schedule_actuals as sa, schedule_unplanned as su};
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows = || -> Vec<Value> { arg(0).as_array().cloned().unwrap_or_default() };
+    match fun {
+        "unplanned_detail" => su::unplanned_detail(&arg(0)),
+        "advance_note" => {
+            let idx = sa::build_actual_index(&rows());
+            su::advance_note(&arg(1), &arg(2), &su::lot_index(&idx)).unwrap_or(Value::Null)
+        }
+        "unplanned_entries" => {
+            let idx = sa::build_actual_index(&rows());
+            let matched: Vec<[String; 3]> = arg(2)
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .map(|k| {
+                    let t = |i: usize| k[i].as_str().unwrap_or("").to_string();
+                    [t(0), t(1), t(2)]
+                })
+                .collect();
+            let now = NaiveDateTime::parse_from_str(arg(3).as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S%.f").expect("試験表の時刻");
+            match su::unplanned_entries(&idx, &arg(1), &matched, now, &arg(4)) {
+                Ok((r, d)) => json!([r, d]),
+                Err(e) => json!(format!("Err: {e}")),
+            }
+        }
+        _ => json!(format!("Rust に schedule_unplanned.{fun} がありません")),
     }
 }
 
@@ -2028,4 +2129,66 @@ fn xlsxexport_call(spec: &Value) -> Value {
         at += 46 + nl + el + cl;
     }
     json!({"status": 200, "type": r.header("Content-Type"), "disposition": r.header("Content-Disposition"), "parts": parts})
+}
+
+fn schedule_settle_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use wavelog_core::schedule_settle as se;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let mut entries: Vec<Value> = arg(0).as_array().cloned().unwrap_or_default();
+    let mins = if fun == "strict_between" { json!({}) } else { arg(if fun == "strict_allocate" { 4 } else { 2 }) };
+    let minutes_of = |e: &Value| -> f64 {
+        let id = match &e["id"] {
+            Value::String(s) => s.clone(),
+            v => v.to_string(),
+        };
+        mins.get(&id).and_then(Value::as_f64).unwrap_or(0.0)
+    };
+    let time = |v: &Value| {
+        NaiveDateTime::parse_from_str(v.as_str().unwrap_or(""), "%Y-%m-%dT%H:%M")
+            .or_else(|_| NaiveDateTime::parse_from_str(v.as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S"))
+            .expect("試験表の時刻")
+    };
+    let planned = |es: &[Value]| -> Vec<usize> {
+        (0..es.len())
+            .filter(|&i| !wavelog_core::pyish::truthy(&es[i]["unplanned"]) && es[i].get("parentId").is_none_or(Value::is_null))
+            .collect()
+    };
+    let iso = |t: Option<NaiveDateTime>| t.map_or(Value::Null, |t| json!(t.format("%Y-%m-%dT%H:%M").to_string()));
+    match fun {
+        "settle_rows" => match se::settle_rows(&mut entries, time(&arg(1)), &minutes_of, None) {
+            Ok(()) => json!(entries),
+            Err(_) => json!("Err"),
+        },
+        "settle_passed_stops" => {
+            se::settle_passed_stops(&mut entries, time(&arg(1)), &minutes_of);
+            json!(entries)
+        }
+        "settle_stop_times" => {
+            se::settle_stop_times(&mut entries, &minutes_of, None);
+            json!(entries)
+        }
+        "settle_started_stops" => {
+            se::settle_started_stops(&mut entries, time(&arg(1)), &minutes_of, arg(3).as_bool().unwrap_or(true), None);
+            json!(entries)
+        }
+        "times_prompts" => match se::times_prompts(&mut entries, &minutes_of) {
+            Ok(()) => json!(entries),
+            Err(_) => json!("Err"),
+        },
+        "strict_between" => {
+            let pl = planned(&entries);
+            let target = pl.iter().position(|&i| i == arg(1).as_u64().unwrap_or(0) as usize).expect("予定の中");
+            let (prev, stops, pe) = se::strict_between(&entries, &pl, target);
+            json!([prev.map(|p| entries[p]["id"].clone()), stops.iter().map(|&i| entries[i]["id"].clone()).collect::<Vec<_>>(), iso(pe)])
+        }
+        "strict_allocate" => {
+            let idxs: Vec<usize> =
+                arg(1).as_array().cloned().unwrap_or_default().iter().map(|v| v.as_u64().unwrap_or(0) as usize).collect();
+            let pe = if arg(2).is_null() { None } else { Some(time(&arg(2))) };
+            let (out, from) = se::strict_allocate(&entries, &idxs, pe, time(&arg(3)), &minutes_of);
+            json!([out, from])
+        }
+        _ => json!(format!("Rust に schedule_settle.{fun} がありません")),
+    }
 }

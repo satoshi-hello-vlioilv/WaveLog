@@ -1265,6 +1265,243 @@ def _cal_cases():
     return out
 
 
+def _act_row(rid, lot='L1', casting='C1', material='M1', **kw):
+    """測定データの行（バックアップ表の1行）。`kw` で `payload` の中身と行の列を足す。"""
+    basic = {'lotNo': lot, 'castingNo': casting, 'mfgMaterial': material}
+    basic.update(kw.pop('basic', {}))
+    payload = {'basic': basic}
+    for k in ('workTime', 'settings', 'status', 'createdBy', 'createdPc', 'createdAt', 'registeredEquipment'):
+        if k in kw:
+            payload[k] = kw.pop(k)
+    row = {'id': rid, 'updated_at': kw.pop('updated_at', '2026-12-10 10:00:00'), 'payload': json.dumps(payload, ensure_ascii=False)}
+    row.update(kw)
+    return row
+
+
+def _act_rows_sets():
+    wt = lambda s, e=None: {'startAt': s, 'endAt': e}  # noqa: E731
+    sets = {
+        'empty': [],
+        'one': [_act_row(1, workTime=wt('2026-12-10T08:00:00', '2026-12-10T09:00:00'))],
+        'bad_json': [{'id': 1, 'payload': '{'}, {'id': 2, 'payload': ''}, {'id': 3}, _act_row(4)],
+        'missing_key': [_act_row(1, lot=''), _act_row(2, casting='  '), _act_row(3, material=None), _act_row(4, lot=0), _act_row(5)],
+        'wide_chars': [_act_row(1, lot='ａｂｃ１２３', casting=' c-1 ', material='ｍ１'), _act_row(2, lot='ABC123', casting='C-1', material='M1', updated_at='2026-12-11 00:00:00')],
+        'numbers': [_act_row(1, lot=123, casting=1.5, material=True), _act_row(2, lot='123', casting='1.5', material='TRUE')],
+        # 同じ鍵の記録が3件（始まりの順と更新の順が食い違う・終わっている／いない）
+        'three': [
+            _act_row(1, workTime=wt('2026-12-10T08:00:00', '2026-12-10T09:00:00'), updated_at='2026-12-10 09:00:00', status='完了'),
+            _act_row(2, workTime=wt('2026-12-10T12:00:00'), updated_at='2026-12-10 12:30:00'),
+            _act_row(3, workTime=wt('2026-12-10T10:00:00', '2026-12-10T11:00:00'), updated_at='2026-12-10 11:00:00', status='測定値NG'),
+        ],
+        'tie_updated': [_act_row(1, updated_at='2026-12-10 10:00:00', workTime=wt('2026-12-10T08:00:00')), _act_row(2, updated_at='2026-12-10 10:00:00', workTime=wt('2026-12-10T08:00:00'))],
+        'no_times': [_act_row(1, updated_at='2026-12-10 10:00:00'), _act_row(2, updated_at='2026-12-09 10:00:00', createdAt='2026-12-09 08:00:00'),
+                     _act_row(3, updated_at='', createdAt=''), _act_row(4, updated_at=None)],
+        'status_only': [_act_row(1, status=' 完了 ', workTime={'startAt': '2026-12-10 08:00:00'}), _act_row(2, status='作業中', workTime={'startAt': '2026-12-10 09:00:00'}, basic={'lotNo': 'L2'}),
+                        _act_row(3, status='x', basic={'lotNo': 'L3'}, workTime={'startAt': '2026-12-10 07:00:00', 'endAt': '2026-12-10 07:30:00'})],
+        'who': [_act_row(1, createdBy='u1', createdPc='pc1', created_by='u2', created_pc='pc2', created_at='2026-12-01', updated_by=' ub ', updated_pc='up', equipment=' 設備A ',
+                         settings={'registeredEquipment': ' 設備B '}, status=' 完了 '),
+                _act_row(2, created_by='u2', created_pc='pc2', created_at=' 2026-12-01 ', equipment='設備A', registeredEquipment='設備C'),
+                _act_row(3, settings={}, registeredEquipment='', equipment=None, status=None)],
+        'mixed_keys': [_act_row(i, lot='L%d' % (i % 3), casting='C', material='M', updated_at='2026-12-10 %02d:00:00' % (i + 1),
+                                workTime=wt('2026-12-10T%02d:00:00' % (i + 1), '2026-12-10T%02d:30:00' % (i + 1) if i % 2 else None)) for i in range(7)],
+        'basic_odd': [_act_row(1, basic={'lotNo': None}), {'id': 2, 'payload': json.dumps({'basic': None})}, {'id': 3, 'payload': json.dumps({})},
+                      {'id': 4, 'payload': json.dumps({'basic': {'lotNo': 'a', 'castingNo': 'b', 'mfgMaterial': 'c'}, 'workTime': None, 'settings': None})}],
+    }
+    return sets
+
+
+def _act_index(rows):
+    return schedule_calc._build_actual_index(rows)
+
+
+def _act_assign(rows, plans):
+    out = schedule_calc.assign_actuals(_act_index(rows), [(pid, tuple(k), c) for pid, k, c in plans])
+    return sorted([[pid, a['id']] for pid, a in out.items()])
+
+
+def _act_match(rows, lot, casting, material):
+    a = schedule_calc.match_actual(_act_index(rows), lot, casting, material)
+    return None if a is None else a['id']
+
+
+def _act_cases():
+    out = []
+    sets = _act_rows_sets()
+    for name, rows in sets.items():
+        out.append(('build_actual_index', [rows], lambda r: list(_act_index(r).values())))
+    for v in _TEXTS + ['  ｆｏｏ ', 'ｌｏｔ-１', 0, '0', False]:
+        out.append(('normalize_match_key', [v], schedule_calc.normalize_match_key))
+    acts = [{}, {'endAt': '2026-12-10T09:00:00'}, {'status': '完了'}, {'status': ' 測定値NG '}, {'status': '作業中'}, {'status': None},
+            {'startAt': '2026-12-10 08:00:00', 'createdAt': 'x', 'updatedAt': 'y'}, {'createdAt': '2026-12-10 07:00:00', 'updatedAt': 'y'},
+            {'updatedAt': '2026-12-10 06:00:00.123456'}, {'startAt': None, 'createdAt': '', 'updatedAt': ''},
+            {'endAt': '2026-12-10 09:00:00', 'updatedAt': '2026-12-11 09:00:00'}, {'status': '完了', 'updatedAt': '2026-12-11 09:00:00'},
+            {'status': '完了', 'endAt': None, 'updatedAt': None}, {'startAt': 5, 'endAt': 6}]
+    for a in acts:
+        out.append(('record_finished', [a], schedule_calc.record_finished))
+        out.append(('record_at', [a], schedule_calc._record_at))
+        out.append(('record_end', [a], schedule_calc._record_end))
+    keys = [['L1', 'C1', 'M1'], ['L2', 'C', 'M'], ['L0', 'C', 'M'], ['L1', 'C', 'M'], ['ABC123', 'C-1', 'M1'], ['NOPE', 'X', 'Y']]
+    creates = ['2026-12-10T07:00:00', '2026-12-10 07:30:00', '2026-12-10T09:30:00', '2026-12-10T10:30:00', '2026-12-10T11:30:00', '2026-12-10T13:00:00', '', None, '2026-12-09T00:00:00',
+               '2026-12-10T08:00:00', '2026-12-10T10:00:00', '2026-12-10 12:00:00', '2026-12-10T09:00:00', '2026-12-10T11:00:00']
+    for name, rows in sets.items():
+        k = ['L1', 'C1', 'M1'] if name not in ('wide_chars', 'mixed_keys') else (['ABC123', 'C-1', 'M1'] if name == 'wide_chars' else ['L1', 'C', 'M'])
+        for combo in ([0], [0, 1], [0, 2, 4], [2, 3, 5], [1, 2, 3, 4], [6, 7], [8, 0], [5, 4, 3, 2, 1, 0], [9], [9, 10, 11], [10, 12], [13, 11], [9, 12, 13, 0]):
+            plans = [[10 + i, k, creates[c]] for i, c in enumerate(combo)]
+            out.append(('assign_actuals', [rows, plans], _act_assign))
+        out.append(('assign_actuals', [rows, [[1, k, creates[0]], [2, keys[5], creates[0]], [3, keys[1], creates[1]], [4, keys[2], creates[2]]]], _act_assign))
+        out.append(('assign_actuals', [rows, [[2, k, '2026-12-10T10:30:00'], [1, k, '2026-12-10T10:30:00']]], _act_assign))
+        for lot, cas, mat in (('L1', 'C1', 'M1'), (' l1 ', 'c1', 'ｍ1'), ('ａｂｃ１２３', 'C-1', 'M1'), ('L1', '', 'M1'), (None, 'C', 'M'), ('L1', 'C1', None), ('L1', 'C', 'M'), (123, 1.5, True)):
+            out.append(('match_actual', [rows, lot, cas, mat], _act_match))
+    return out
+
+
+_ST_DTS = ['', None, '2026-12-10', '2026-12-10T08:30', '2026-12-10 08:30', '2026-12-10T08:30:45', '2026-12-10T08:30:45.123', '2026-12-10T08:30:45.123456',
+           '2026-12-10T08:30:45.1234567', '2026-12-10T08', '2026-12-10T08:30:45.5', '2026-02-30', '2026-13-01', '2026-12-10T24:00', '2026-12-10T08:60',
+           '2026-12-10T08:30:61', '2026/12/10', 'abc', '2026-12-10T', '2026-12-10T8:30', '2026-12-10T08:3', '2026-12-10T08:30:4', '0001-01-01', '0000-01-01',
+           '2028-02-29T23:59:59', '2026-12-10x08:30', ' 2026-12-10', '2026-1-1', '2026-12-10T08:30:45.', '2026-12-10T08-30']
+
+
+def _st_parse(v):
+    try:
+        dt = schedule_calc._parse_dt(v)
+    except (ValueError, TypeError):
+        return 'err'
+    return None if dt is None else dt.isoformat(timespec='microseconds')
+
+
+def _st_manual(start, end, est, uid, pc, now):
+    try:
+        r = schedule_calc.manual_payload(start, end, est, uid, pc, datetime.datetime.fromisoformat(now))
+    except ValueError as e:
+        return 'Err: ' + str(e)
+    r.pop('at')
+    return r
+
+
+def _st_cases():
+    out = [('parse_dt', [v], _st_parse) for v in _ST_DTS]
+    for stored in (None, '', '予定', '完了', '取消', '着手', '作業中', 0, '  完了 '):
+        for actual in (None, {}, {'startAt': '2026-12-10T08:00:00'}, {'endAt': '2026-12-10T09:00:00'}, {'status': '完了'}, {'status': '測定値NG', 'startAt': 'x'},
+                       {'status': '作業中', 'startAt': None}, {'startAt': '', 'status': ''}):
+            out.append(('derive_state', [stored, actual], schedule_calc.derive_state))
+    saved = [None, '', '{}', '[]', '5', '{', 'null', '"x"', '{"a": 1}', '{"values": {"a": 1}}', '{"values": {}, "joinName": "J"}', '{"values": [1], "a": 2}',
+             '{"values": {"a": 1}, "finishedAt": "2026-12-10T09:00", "startedAt": "2026-12-10T08:00", "joinName": "突合", "finishWhen": "hit"}',
+             '{"a": 1, "finishedAt": 5, "startedAt": "", "joinName": null, "finishWhen": 0}', '{"values": "x", "finishedAt": " "}', 0, [], {'a': 1}]
+    out += [('saved_actual_source', [v], schedule_calc.saved_actual_source) for v in saved]
+    entries = [{}, {'startedAt': '2026-12-10T08:00:30', 'finishedAt': '2026-12-10T09:30:59'}, {'startedAt': '2026-12-10T09:00', 'finishedAt': '2026-12-10T08:00'},
+               {'startedAt': '2026-12-10T08:00', 'finishedAt': '2026-12-10T08:00', 'finishedBy': ' 突合A '}, {'startedAt': 'x', 'finishedAt': '2026-12-10T08:00'},
+               {'startedAt': '2026-12-10T08:00', 'finishedAt': ''}, {'startedAt': 5, 'finishedAt': 6}, {'startedAt': '2026-12-10', 'finishedAt': '2026-12-11 01:02:03.9', 'finishedBy': 'B'},
+               {'startedAt': None, 'finishedAt': None, 'finishedBy': 'z'}, {'startedAt': '2026-12-10T08:00', 'finishedAt': '2026-12-10T08:00:59'}]
+    out += [('join_times', [e], schedule_calc.join_times) for e in entries]
+    raws = [None, '', '{}', '[]', '{', '{"startAt": "2026-12-10T08:00"}', '{"endAt": "2026-12-10T09:00"}', '{"startAt": "a", "endAt": "b"}', 'null', '5',
+            '{"startAt": "2026-12-10T08:00", "endAt": "2026-12-10T09:00", "minutes": 60}', '{"startAt": "", "endAt": "x"}', 0, {'a': 1}]
+    out += [('manual_times', [r], schedule_calc.manual_times) for r in raws]
+    now = '2026-12-10T12:00:00'
+    starts = ['2026-12-10T08:00', '2026-12-10T08:00:59', ' 2026-12-10 08:30 ', '2026-12-10T12:01', '2026-12-10T12:01:59', '2026-12-10T12:02', '', None, 'x', 0, '2026-12-10', '2026-12-09T23:59']
+    ends = [None, '', '2026-12-10T09:00', '2026-12-10T07:00', '2026-12-10T08:00', '2026-12-10T08:00:30', 'zz', 0, ' 2026-12-10T10:15:59 ', '2026-12-11T00:00']
+    ests = [None, 30, 30.5, 0, 0.1 + 0.2, 479.5, 1000.25, 33.333333, 3 / 512, 1 + 3 / 512, 1 / 512, -1, -30.5, -3 / 512, 1e6, 5, 60]
+    for st in starts:
+        for en in ends:
+            for est in (None, 30, 30.5, -1):
+                out.append(('manual_payload', [st, en, est, 'u1', 'pc1', now], _st_manual))
+    for est in ests:
+        for st in ('2026-12-10T08:00', '2026-12-10T08:00:59', '2026-12-10T11:59'):
+            out.append(('manual_payload', [st, None, est, 'u', 'p', now], _st_manual))
+            out.append(('manual_payload', [st, '', est, None, None, now], _st_manual))
+    return out
+
+
+def _un_rows():
+    """計画外の合成の材料（設備・時刻・状態のばらつき）。"""
+    def r(i, lot, eq, st=None, en=None, status='', upd='2026-12-10 10:00:00', **kw):
+        wt = {'startAt': st, 'endAt': en}
+        return _act_row(i, lot=lot, casting='C', material='M', workTime=wt, status=status, updated_at=upd, equipment=eq,
+                        basic=dict({'inspectionNo': 'I%d' % i, 'purposeName': ' 用途 ', 'customer': '', 'delivery': None, 'orderNo': 0, 'mfgTemper': 'T'}, **kw))
+    return [
+        r(1, 'A1', '設備A', '2026-12-10T08:00:00'),                                        # 作業中
+        r(2, 'A2', ' 設備Ａ ', '2026-12-10T06:00:00', '2026-12-10T07:00:00', '完了'),      # 1時間前に終わった
+        r(3, 'A3', '設備a', '2026-12-09T20:00:00', '2026-12-09T21:00:00', '完了'),         # 15時間前
+        r(4, 'A4', '設備A', '2026-12-10T05:00:00', None, '完了'),                            # 終了なし・状態が完了
+        r(5, 'B1', '設備B', '2026-12-10T08:00:00'),                                        # 別の設備
+        r(6, 'A5', '設備A', None),                                                          # 開始なし
+        r(7, 'A6', '設備A', '2026-12-10T09:30:00'),                                        # 作業中（遅い開始）
+        r(8, 'A7', '設備A', '2026-12-10 04:00:00', '2026-12-10 04:00:00', ''),             # 終了＝開始（完了）
+        r(9, 'A8', '', '2026-12-10T07:00:00'),                                              # 設備なし
+        r(10, 'A9', '設備A', '2026-12-10T11:00:00', '2026-12-10T11:30:00', '測定値NG', upd='2026-12-10 11:30:00'),
+        r(11, 'A10', '設備A', '2026-12-10T04:00:00', '2026-12-10T04:00:00', '完了'),       # ちょうど8時間前
+        r(12, 'A11', '設備A', '2026-12-10T08:00:00', '2026-12-10T04:00:00', '完了'),       # 終わりが始まりより前
+    ]
+
+
+def _un_call(rows, equipment, matched, now, hours):
+    idx = _act_index(rows)
+    try:
+        running, done = schedule_calc.unplanned_entries(idx, equipment, {tuple(k) for k in matched}, datetime.datetime.fromisoformat(now), hours)
+    except ValueError as e:
+        return 'Err: ' + str(e)
+    return [running, done]
+
+
+def _adv_call(rows, entry, detail):
+    idx = _act_index(rows)
+    return schedule_calc.advance_note(entry, detail, schedule_calc._lot_index(idx))
+
+
+def _un_cases():
+    out = []
+    rows = _un_rows()
+    now = '2026-12-10T12:00:00'
+    for eq in ('設備A', ' 設備ａ ', '設備B', '', None, '設備C'):
+        for hours in (None, 0, 1, 2, 8, 24, 0.5, 1 / 3, 1 / 3600, 1.5 / 512, 3 / 4096, '8', 'abc', True, False, -1, -0.5, 1e6, 100.25, 0.1 + 0.2):
+            out.append(('unplanned_entries', [rows, eq, [], now, hours], _un_call))
+    keys = [['A1', 'C', 'M'], ['A2', 'C', 'M'], ['B1', 'C', 'M'], ['X', 'C', 'M']]
+    for matched in ([], [keys[0]], [keys[0], keys[1]], keys[:3], [keys[3]]):
+        for hours in (None, 24):
+            out.append(('unplanned_entries', [rows, '設備A', matched, now, hours], _un_call))
+    for n in ('2026-12-10T12:00:00', '2026-12-10T08:00:00', '2026-12-10T04:00:00', '2026-12-09T00:00:00', '2026-12-10T12:00:00.5'):
+        out.append(('unplanned_entries', [rows, '設備A', [], n, 8], _un_call))
+    out.append(('unplanned_entries', [[], '設備A', [], now, 8], _un_call))
+    out.append(('unplanned_entries', [rows + [_act_row(99, lot='Z', casting='C', material='M', workTime={'startAt': 'zzz'}, equipment='設備A')], '設備A', [], now, 8], _un_call))
+    out.append(('unplanned_entries', [rows + [_act_row(98, lot='Y', casting='C', material='M', workTime={'startAt': '2026-12-10T01:00:00', 'endAt': 'zzz'}, status='完了', equipment='設備A')], '設備A', [], now, 8], _un_call))
+    out += [('unplanned_detail', [b], schedule_calc._unplanned_detail) for b in
+            ({}, {'lotNo': 'a', 'castingNo': ' ', 'inspectionNo': 0, 'mfgMaterial': None, 'orderNo': False, 'customer': '会社', 'equipment': ' X '}, {'delivery': 1.5, 'purposeName': ''})]
+    # 完了にならない理由
+    sets = _act_rows_sets()
+    sets['advance'] = [
+        _act_row(1, lot='L1', casting='C1', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了'),
+        _act_row(2, lot='L2', casting='C9', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了'),
+        _act_row(3, lot='L3', casting='C1', material='M9', workTime={'startAt': '2026-12-10T08:00:00'}, status='完了', updated_at='2026-12-10 11:00:00'),
+        _act_row(4, lot='L3', casting='C1', material='M1', workTime={'startAt': '2026-12-10T08:00:00'}, status='作業中', updated_at='2026-12-10 12:00:00'),
+        _act_row(5, lot='L4', casting='C1', material='M1', workTime={'startAt': '2026-12-10T08:00:00'}, status='作業中'),
+        # 同じロットで鋳造番号が違う完了が2件（更新時刻が同じ＝先のほうを選ぶ・違うなら新しいほう）
+        _act_row(7, lot='L6', casting='C1', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了', updated_at='2026-12-10 11:00:00'),
+        _act_row(8, lot='L6', casting='C2', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了', updated_at='2026-12-10 11:00:00'),
+        _act_row(9, lot='L7', casting='C1', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了', updated_at='2026-12-10 10:00:00'),
+        _act_row(10, lot='L7', casting='C2', material='M1', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}, status='完了', updated_at='2026-12-10 12:00:00'),
+        _act_row(6, lot='L5', casting='', material='', workTime={'startAt': '2026-12-10T08:00:00', 'endAt': '2026-12-10T09:00:00'}),
+    ]
+    entries = [
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L1', 'castingNo': 'C1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'ｌ１', 'castingNo': 'ｃ１'},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L2', 'castingNo': 'C1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L3', 'castingNo': 'C1'},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L4', 'castingNo': 'C1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L5', 'castingNo': 'C1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L6', 'castingNo': 'C1'},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L6', 'castingNo': 'C2'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L7', 'castingNo': 'C1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L7', 'castingNo': 'C2'},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L5', 'castingNo': ''}, {'kind': '作業', 'state': '予定', 'lotNo': '', 'castingNo': 'C1'},
+        {'kind': '設備停止', 'state': '予定', 'lotNo': 'L1'}, {'kind': '作業', 'state': '完了', 'lotNo': 'L1'}, {'kind': '作業', 'state': '予定', 'lotNo': 'L1', 'parentId': 5},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'L1', 'parentId': 0}, {'kind': '作業', 'state': '予定', 'lotNo': 'L1', 'unplanned': True},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'Q', 'missingReason': '突合キーが読めません', 'missingFromWork': None},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'Q', 'missingReason': '完了突合の設定がありません', 'missingFromWork': None},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'Q', 'missingReason': '', 'missingFromWork': None}, {'kind': '作業', 'state': '予定', 'lotNo': 'Q', 'missingReason': 'x', 'missingFromWork': False},
+        {'kind': '作業', 'state': '予定', 'lotNo': 'Q', 'missingReason': 'x'},
+    ]
+    details = [{}, {'lotNo': 'L1', 'castingNo': 'C1', 'mfgMaterial': 'M1'}, {'lotNo': 'L1', 'castingNo': 'C2', 'mfgMaterial': 'M1'}, {'lotNo': 'L1', 'mfgMaterial': 'M1'},
+               {'lotNo': 'L2', 'castingNo': 'C1', 'mfgMaterial': ' ｍ１ '}, {'lotNo': 'L3', 'castingNo': 'c1', 'mfgMaterial': 'M1'}, {'mfgMaterial': 'M1'}]
+    for name in ('advance', 'one', 'wide_chars', 'empty'):
+        for e in entries:
+            for d in details:
+                out.append(('advance_note', [sets[name], e, d], _adv_call))
+    return out
+
+
 def _el_cases():
     mr = master_repo
     out = [('normalize_master_edit', [v], mr.normalize_master_edit) for v in _EL_VALUES]
@@ -1319,6 +1556,126 @@ def _sc_cases():
         [], [['zz', 'x']], [['db_dir', 'rel'], ['zz', 'x']], [['db_dir', '/a'], ['master_db_path', 'b'], ['records_db_path', '/c/'], ['master_share_mode', 'x']],
         [['master_share_mode', 'on'], ['db_dir', '%WLP_A%/x']], [['a', 1], ['b', 2]])]
     out += [('same_root', [rows], storage_layout.same_root) for rows in _SC_ROWS]
+    return out
+
+
+_SE_NOW = '2026-12-10T12:00:00'
+_SE_TIMES = ['2026-12-10T06:00', '2026-12-10T07:30', '2026-12-10T08:00', '2026-12-10T09:15', '2026-12-10T10:00', '2026-12-10T11:00', '2026-12-10T11:45',
+             '2026-12-10T12:00', '2026-12-10T12:30', '2026-12-10T14:00', '2026-12-10T08:00:30', 'zz']
+_SE_MINS = [0, 10, 30, 45.5, 60, 0.25, 120, 90, 15]
+
+
+def _se_scenarios(n, seed):
+    """予定の並びのばらつき（種付きの乱数・表は固定）。時刻は「いま」の前後・食い違い・読めない字を混ぜる。"""
+    import random
+    rnd = random.Random(seed)
+    out = []
+    pick = rnd.choice
+    for _ in range(n):
+        entries, mins = [], {}
+        for i in range(1, rnd.randint(1, 6) + 1):
+            kind = '作業' if rnd.random() < 0.55 else '設備停止'
+            e = {'id': i, 'kind': kind, 'state': pick(['予定', '予定', '着手', '完了', '取消']), 'lotNo': pick(['L%d' % i, '', None]), 'title': 'T%d' % i}
+            r = rnd.random()
+            if r < 0.3:
+                e['actual'] = {'startAt': pick(_SE_TIMES), 'endAt': pick([None, ''] + _SE_TIMES), 'id': pick(['', 'r%d' % i, None]), 'startFrom': pick(['', '開始判定'])}
+            elif r < 0.35:
+                e['actual'] = {}
+            if rnd.random() < 0.2:
+                e['manual'] = {'startAt': pick(_SE_TIMES), 'endAt': pick([None] + _SE_TIMES)}
+            if rnd.random() < 0.15:
+                e['fixedStart'] = pick(_SE_TIMES)
+            if rnd.random() < 0.15:
+                e['finishedAt'] = pick(_SE_TIMES)
+            if rnd.random() < 0.2:
+                e['autoDone'] = True
+            if rnd.random() < 0.07:
+                e['unplanned'] = True
+            if rnd.random() < 0.06:
+                e['parentId'] = 1
+            if rnd.random() < 0.1:
+                e['passedAt'] = pick(_SE_TIMES)
+            entries.append(e)
+            mins[str(i)] = pick(_SE_MINS)
+        out.append((entries, mins))
+    return out
+
+
+def _se_run(fn, entries, now, mins, *extra):
+    """Python の側を呼ぶ。保存の時刻（`at`）は現在時刻なので外す。例外は 'Err'。"""
+    import copy
+    es = copy.deepcopy(entries)
+    mo = lambda e: float(mins.get(str(e['id']), 0.0))  # noqa: E731
+    try:
+        fn(es, datetime.datetime.fromisoformat(now), mo, *extra) if fn.__name__ in ('_settle_passed_stops', '_settle_started_stops', '_settle_rows') else fn(es, mo)
+    except (ValueError, TypeError):
+        return 'Err'
+    for e in es:
+        for k in ('manual', 'stopTimesToSave'):
+            if isinstance(e.get(k), dict):
+                e[k].pop('at', None)
+    return es
+
+
+def _se_call(fun, entries, now, mins):
+    return _se_run(getattr(schedule_calc, '_' + fun), entries, now, mins)
+
+
+def _se_started_call(entries, now, mins, derive):
+    return _se_run(schedule_calc._settle_started_stops, entries, now, mins, derive)
+
+
+def _se_between_call(entries, target):
+    planned = [e for e in entries if not e.get('unplanned') and e.get('parentId') is None]
+    prev, stops, pe = schedule_calc._strict_between(planned, entries[target])
+    return [prev['id'] if prev else None, [e['id'] for e in stops], pe.isoformat(timespec='minutes') if pe else None]
+
+
+def _se_alloc_call(entries, idxs, prev_end, start, mins):
+    mo = lambda e: float(mins.get(str(e['id']), 0.0))  # noqa: E731
+    pe = datetime.datetime.fromisoformat(prev_end) if prev_end else None
+    return list(schedule_calc._strict_allocate([entries[i] for i in idxs], pe, datetime.datetime.fromisoformat(start), mo))
+
+
+def _se_cases():
+    out = []
+    for k, (es, mins) in enumerate(_se_scenarios(700, 20261210)):
+        for fun in ('settle_rows', 'settle_passed_stops', 'settle_stop_times', 'times_prompts'):
+            if fun == 'settle_rows' or k % 2 == 0:
+                out.append((fun, [es, _SE_NOW, mins], lambda e, n, m, f=fun: _se_call(f, e, n, m)))
+        if k % 2 == 1:
+            for derive in (True, False):
+                out.append(('settle_started_stops', [es, _SE_NOW, mins, derive], _se_started_call))
+        planned = [i for i, e in enumerate(es) if not e.get('unplanned') and e.get('parentId') is None]
+        for t in planned[:2]:
+            out.append(('strict_between', [es, t], _se_between_call))
+    # 分け方（見積の比・端数・前の終わりが食い違う・見積0）
+    es = [{'id': i, 'kind': '設備停止', 'state': '予定', 'title': 'S%d' % i} for i in range(1, 5)]
+    for mins in ({}, {'1': 10, '2': 20, '3': 30, '4': 40}, {'1': 0.5, '2': 0.25, '3': 7}, {'1': 1, '2': 1, '3': 1}, {'1': -5, '2': 10}):
+        for n in (1, 2, 3, 4):
+            for pe in (None, '2026-12-10T08:00', '2026-12-10T09:30', '2026-12-10T10:00', '2026-12-10T10:01'):
+                for st in ('2026-12-10T10:00', '2026-12-10T10:00:30', '2026-12-10T08:59'):
+                    out.append(('strict_allocate', [es, list(range(n)), pe, st, mins], _se_alloc_call))
+    # 境目（ちょうど等しい）: 固定した開始＋見積＝いま／前の終わり＝開始（手で入れた終わりだけ・索引に無い）
+    st = lambda i, **kw: dict({'id': i, 'kind': '設備停止', 'state': '予定', 'title': 'S%d' % i, 'lotNo': ''}, **kw)  # noqa: E731
+    wk = lambda i, **kw: dict({'id': i, 'kind': '作業', 'state': '予定', 'title': 'W%d' % i, 'lotNo': 'L%d' % i}, **kw)  # noqa: E731
+    out.append(('settle_passed_stops', [[st(1, fixedStart='2026-12-10T11:30')], _SE_NOW, {'1': 30}], lambda e, n, m: _se_call('settle_passed_stops', e, n, m)))
+    out.append(('settle_passed_stops', [[st(1, fixedStart='2026-12-10T11:30:30')], _SE_NOW, {'1': 30}], lambda e, n, m: _se_call('settle_passed_stops', e, n, m)))
+    for pe in ('2026-12-10T10:00', '2026-12-10T09:59', '2026-12-10T10:01'):
+        es = [wk(1, state='完了', manual={'endAt': pe}), st(2), st(3), wk(4, state='完了', actual={'startAt': '2026-12-10T10:00', 'endAt': '2026-12-10T11:00'})]
+        for mins in ({'2': 30, '3': 30}, {'2': 10, '3': 50}, {}):
+            out.append(('settle_stop_times', [es, _SE_NOW, mins], lambda e, n, m: _se_call('settle_stop_times', e, n, m)))
+    # 手で時刻を入れた停止の終わりが前のロットの終わりと同じ時刻（動かさない側）
+    for t in ('2026-12-10T08:00', '2026-12-10T09:00', '2026-12-10T09:30'):
+        es = [wk(1, state='完了', manual={'endAt': '2026-12-10T09:00'}), st(2, manual={'startAt': '2026-12-10T08:00', 'endAt': t}), st(3),
+              wk(4, state='完了', actual={'startAt': '2026-12-10T10:00', 'endAt': '2026-12-10T11:00'})]
+        out.append(('settle_stop_times', [es, _SE_NOW, {'3': 20}], lambda e, n, m: _se_call('settle_stop_times', e, n, m)))
+        out.append(('strict_between', [es, 3], _se_between_call))
+    # 見積が0の停止が連なる（開始と同じ時刻に重なる側）
+    es = [st(i) for i in (1, 2, 3)]
+    for pe in ('2026-12-10T09:00', '2026-12-10T10:00'):
+        out.append(('strict_allocate', [es, [0, 1, 2], pe, '2026-12-10T10:00', {}], _se_alloc_call))
+        out.append(('strict_allocate', [es, [0, 1, 2], pe, '2026-12-10T10:00', {'1': 0, '2': 5, '3': 0}], _se_alloc_call))
     return out
 
 
@@ -1401,7 +1758,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'storage_calc': _sc_cases()}
 
 
 
