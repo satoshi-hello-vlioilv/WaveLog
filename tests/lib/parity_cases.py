@@ -2249,6 +2249,53 @@ def _sr_stop_matches(stored, equipment):
     return sr.stop_equipment_matches(stored, equipment)
 
 
+def _sr_shift_db(db):
+    import sqlite3
+    from backend.repositories import schedule_repo as sr
+    c = sqlite3.connect(':memory:')
+    if db is not None:
+        sr.ensure_shift_pattern_tables(c)
+        for t, cols, rows in (('勤務体系マスタ', ['勤務体系ID', '適用設備', '名称', '表示順', '有効'], db['patterns']),
+                              ('勤務区分マスタ', ['勤務区分ID', '勤務体系ID', '名称', '開始時刻', '終了時刻', '表示順', '有効', '日付補正'], db['segments']),
+                              ('勤務体系設備マスタ', ['勤務体系ID', '設備名'], db['assigns'])):
+            for r in rows:
+                c.execute('INSERT INTO [%s] (%s) VALUES (%s)' % (t, ','.join('[%s]' % x for x in cols), ','.join('?' * len(cols))), r)
+        c.commit()
+    return c
+
+
+def _sr_shift(db, equipment):
+    from backend.repositories import schedule_repo as sr
+    return sr.shift_rows(_sr_shift_db(db), equipment)
+
+
+def _sr_offset(start, end, raw):
+    from backend.repositories import schedule_repo as sr
+    return sr.segment_day_offset(start, end, raw)
+
+
+def _sr_shift_cases():
+    out = []
+    db = {
+        'patterns': [[1, '', '日勤', 0, 1], [2, '', '交替', 1, 1], [3, '', '無効', 2, 0], [4, '', '設備専用', 3, 1], [5, '', '空の体系', 4, 1], [6, '', '二つ目', 0, None], [7, '', '', 5, 1], [8, '', '無効先頭', -1, 0]],
+        'segments': [[1, 1, '日勤', '08:15', '17:05', 0, 1, None], [2, 2, '1直', '07:00', '15:00', 0, 1, None], [3, 2, '2直', '15:00', '23:00', 1, 1, 0],
+                     [4, 2, '3直', '23:00', '07:00', 2, 1, None], [5, 2, '外した直', '07:00', '08:00', 3, 0, None], [6, 4, '専用1', '09:00', '18:00', 0, 1, None],
+                     [7, 4, '専用夜', '22:20', '06:45', 1, 1, 3], [8, 6, '二つ目の直', '06:00', '14:00', 0, 1, None], [9, 4, '夜2', '21:00', '05:00', 2, 1, 99],
+                     [10, 4, '夜3', '20:00', '04:00', 3, 1, -99], [11, 4, '夜4', '19:00', '03:00', 4, 1, 'x'], [12, 4, '夜5', '18:00', '02:00', 5, 1, '2'], [13, 4, '夜6', '17:00', '01:00', 6, 1, ''], [14, 8, '幻', '01:00', '02:00', 0, 1, None]],
+        'assigns': [[4, '設備A'], [4, '設備B'], [2, '設備C'], [6, ' 設備ａ '], [4, ''], [4, None], [5, '設備D'], [1, '設備Z'], [8, '設備A']],
+    }
+    for eq in ('', None, '設備A', '設備Ａ', ' 設備a ', '設備B', '設備C', '設備D', '設備Z', '無い設備', 0):
+        out.append(('shift_rows', [db, eq], _sr_shift))
+        out.append(('shift_rows', [dict(db, assigns=[]), eq], _sr_shift))
+        out.append(('shift_rows', [dict(db, patterns=[]), eq], _sr_shift))
+    out.append(('shift_rows', [None, '設備A'], _sr_shift))
+    out.append(('shift_rows', [None, ''], _sr_shift))
+    for start, end in (('22:00', '06:00'), ('08:00', '17:00'), ('08:00', '08:00'), ('00:00', '00:00'), ('7:5', '7:4'), ('x', '06:00'), ('22:00', None), (None, None), ('23:59', '00:00'), (' 22:00 ', ' 06:00 '), ('22', '06')):
+        for raw in (None, '', 0, 1, -1, 7, 8, -8, 99, '3', ' 3 ', '-2', 'x', 2.9, -2.9, True, '1.5', []):
+            out.append(('segment_day_offset', [start, end, raw], _sr_offset))
+    return out
+
+
 def _sr_cases():
     out = []
     cal = [[1, '', '曜日', 1, None, 1, '08:00', '17:00', 0, 1], [2, '設備A', '曜日', 1, None, 1, '09:00', '12:00', 0, 1], [3, ' 設備ａ ', '曜日', 2, None, 1, '09:00', '12:00', 1, 1],
@@ -2265,6 +2312,7 @@ def _sr_cases():
     for eq in ('設備A', '設備Ａ', '設備B', '設備C', '設備D', '設備E', '設備F', '設備G', '', None, '無い設備'):
         for nm in ('刃組', '清掃', '点検', '給油', '休止', '無値', '空対象', '全角', '空白名', ' 刃組 ', '零', '共通', '共通2', '無い', '', None):
             out.append(('stop_reason_standard_minutes', [stops, eq, nm], _sr_stop))
+    out += _sr_shift_cases()
     out.append(('stop_reason_standard_minutes', [None, '設備A', '刃組'], _sr_stop))
     out.append(('stop_reason_standard_minutes', [[], '設備A', '刃組'], _sr_stop))
     for stored in (None, '', ' ', '*', ' * ', '設備A', '設備A,設備B', '設備A、設備B', ' 設備A , 設備B ', '*,設備A', '設備A,*', ',,', '設備ａ'):
