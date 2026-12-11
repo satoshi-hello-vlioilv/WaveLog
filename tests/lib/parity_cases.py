@@ -2104,6 +2104,80 @@ def _ex_cases():
     return out
 
 
+def _es_call(rows, stops, works):
+    """予定1本の見積の解決（§9.695）。設備停止マスタと換算係数モデルは表の値へ差し替える。1回の展開と同じく控え（memo）を共有する。"""
+    import copy
+    stop_calls, work_calls = [], []
+
+    def stop(c, eq, title):
+        stop_calls.append(title)
+        return stops.get(title)
+
+    def work(c, eq, detail, memo=None):
+        work_calls.append(copy.deepcopy(detail))
+        return copy.deepcopy(works.get(str(detail.get('w')), {'minutes': 77.0}))
+
+    keep = schedule_calc.sr.stop_reason_standard_minutes, schedule_calc.load_factor.estimate_work
+    schedule_calc.sr.stop_reason_standard_minutes, schedule_calc.load_factor.estimate_work = stop, work
+    memo = {}
+    try:
+        out = [schedule_calc.resolve_estimate(None, '設備A', copy.deepcopy(r), memo=memo) for r in rows]
+    except (ValueError, TypeError, AttributeError, KeyError):
+        return 'Err'
+    finally:
+        schedule_calc.sr.stop_reason_standard_minutes, schedule_calc.load_factor.estimate_work = keep
+    return [out, stop_calls, work_calls]
+
+
+def _es_cases():
+    stops = {'S1': 15, 'S2': 0, 'S3': 42.5, '': 9}
+    works = {
+        'eq': {'minutes': 31.5, 'basis': 'equipment', 'low': 20.0, 'high': 40.0, 'sigmaLog': 0.2, 'base': 30.0, 'factors': [{'k': 1}]},
+        'pooled': {'minutes': 50.0, 'basis': 'pooled', 'low': None, 'high': None, 'sigmaLog': None, 'base': None, 'factors': None},
+        'std': {'minutes': 60.0, 'basis': 'equipment-standard', 'factors': []},
+        'other': {'minutes': 120.0, 'basis': 'none'},
+        'nobasis': {'minutes': 88.0, 'factors': [1, 2]},
+    }
+    base = [
+        {'kind': '作業', 'estimateMinutes': 12, 'detail': {'w': 'eq'}},
+        {'kind': '作業', 'estimateMinutes': 0, 'detail': {'w': 'eq'}},
+        {'kind': '作業', 'estimateMinutes': 2.5},
+        {'kind': '作業', 'estimateMinutes': '45'},
+        {'kind': '作業', 'estimateMinutes': 'abc'},
+        {'kind': '作業', 'estimateMinutes': True},
+        {'kind': '作業', 'estimateMinutes': [1]},
+        {'kind': 'コメント', 'estimateMinutes': 5},
+        {'kind': 'コメント'},
+        {'kind': '枠', 'estimateMinutes': None},
+        {'kind': '枠'},
+        {'kind': '設備停止', 'title': 'S1'},
+        {'kind': '設備停止', 'title': 'S2'},
+        {'kind': '設備停止', 'title': 'S3'},
+        {'kind': '設備停止', 'title': 'none'},
+        {'kind': '設備停止', 'title': ''},
+        {'kind': '設備停止', 'title': None},
+        {'kind': '設備停止'},
+        {'kind': '設備停止', 'title': 'S1', 'estimateMinutes': 3},
+        {'kind': '作業', 'detail': {'w': 'eq'}},
+        {'kind': '作業', 'detail': {'w': 'pooled'}},
+        {'kind': '作業', 'detail': {'w': 'std'}},
+        {'kind': '作業', 'detail': {'w': 'other'}},
+        {'kind': '作業', 'detail': {'w': 'nobasis'}},
+        {'kind': '作業', 'detail': {'w': 'unknown'}},
+        {'kind': '作業', 'detail': None},
+        {'kind': '作業', 'detail': {}},
+        {'kind': '作業'},
+        {'kind': '不明', 'detail': {'w': 'eq'}},
+        {'title': 'S1'},
+    ]
+    out = [('resolve_estimate', [[r], stops, works], _es_call) for r in base]
+    # 控え: 同じ停止内容は1回しか引かない・無い答え（None）も控える
+    out.append(('resolve_estimate', [[{'kind': '設備停止', 'title': t} for t in ('S1', 'S1', 'none', 'none', 'S2', 'S1', '')], stops, works], _es_call))
+    out.append(('resolve_estimate', [base[11:19] + base[11:19], stops, works], _es_call))
+    out.append(('resolve_estimate', [[], stops, works], _es_call))
+    return out
+
+
 def _sv_rows(n, seed):
     """予定表の1行（23列）のばらつき。明細の字は読めるもの・読めないもの・空を混ぜる。"""
     import random
@@ -2384,7 +2458,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
