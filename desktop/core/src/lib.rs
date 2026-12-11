@@ -45,6 +45,7 @@ pub mod schedule_actuals;
 pub mod schedule_calendar;
 pub mod schedule_settle;
 pub mod schedule_state;
+pub mod schedule_strict;
 pub mod schedule_unplanned;
 pub mod shadow;
 pub mod sqlfn;

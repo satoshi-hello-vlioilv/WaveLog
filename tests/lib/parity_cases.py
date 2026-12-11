@@ -1679,6 +1679,120 @@ def _se_cases():
     return out
 
 
+def _sx_scenarios(n, seed):
+    """開始・終了の計画の材料（`_se_scenarios` に開始判定・実績の身元を足す）。"""
+    import random
+    rnd = random.Random(seed)
+    out = []
+    for es, mins in _se_scenarios(n, seed):
+        for e in es:
+            if rnd.random() < 0.15:
+                e['startFlag'] = rnd.choice([None, {'at': '2026-12-10T08:00'}])
+            if rnd.random() < 0.15:
+                e.setdefault('actual', {})
+                if isinstance(e['actual'], dict):
+                    e['actual']['startFrom'] = rnd.choice(['開始判定', '', '前の終わり'])
+        out.append((es, mins))
+    return out
+
+
+def _sx_wrap(fn):
+    def call(entries, now, mins, *rest):
+        import copy
+        es = copy.deepcopy(entries)
+        mo = lambda e: float(mins.get(str(e['id']), 0.0))  # noqa: E731
+        try:
+            r = fn(es, datetime.datetime.fromisoformat(now), mo, *rest)
+        except (ValueError, TypeError):
+            return 'Err'
+        if isinstance(r, dict) and isinstance(r.get('manual'), dict):
+            r['manual'].pop('at', None)
+        return r
+    return call
+
+
+_sx_top = lambda entries, now, mins: schedule_calc.strict_top(entries)  # noqa: E731
+_sx_plan = _sx_wrap(lambda es, now, mo, tid: schedule_calc.strict_start_plan(es, tid, now, mo))
+_sx_prog = _sx_wrap(lambda es, now, mo, tid, act: schedule_calc.progress_plan(es, tid, act, now, mo))
+
+
+def _sx_caps(entries, now, mins):
+    return [schedule_calc.progress_caps(e) for e in entries]
+
+
+def _sx_apply(entry, actual, raw):
+    import copy
+    e = copy.deepcopy(entry)
+    schedule_calc._apply_start_flag(e, copy.deepcopy(actual), raw)
+    return e
+
+
+def _sx_merge(current, sid, pid, on):
+    try:
+        return schedule_calc.stop_skips_merge(current, sid, pid, on)
+    except ValueError:
+        return 'Err'
+
+
+def _sx_chains():
+    """意図して組んだ並び（前のロット・あいだの停止・一番上のロット）。乱数だけでは開始・終了の道に入る並びが少ない。"""
+    out = []
+    mins = {'1': 30, '2': 20, '3': 40, '4': 10, '5': 60, '6': 15}
+    done = {'id': 1, 'kind': '作業', 'state': '完了', 'lotNo': 'L1', 'actual': {'startAt': '2026-12-10T07:00', 'endAt': '2026-12-10T09:00', 'id': 'r1'}}
+    for prev in (None, done, dict(done, actual={'startAt': '2026-12-10T07:00', 'endAt': '2026-12-10T13:00', 'id': 'r1'}), dict(done, state='着手'), dict(done, manual={'startAt': '2026-12-10T07:00'}, actual=None)):
+        for nstop in (0, 1, 2):
+            for top_state in ('予定', '着手', '完了'):
+                for busy in (False, True):
+                    es = [] if prev is None else [dict(prev)]
+                    for i in range(nstop):
+                        es.append({'id': 2 + i, 'kind': '設備停止', 'state': '予定', 'title': 'S%d' % i, 'lotNo': ''})
+                    es.append({'id': 4, 'kind': '作業', 'state': top_state, 'lotNo': 'L4'})
+                    if busy:
+                        es.append({'id': 5, 'kind': '作業', 'state': '着手', 'lotNo': 'L5', 'unplanned': True})
+                    out.append((es, mins))
+    for kind in ('作業', '設備停止'):
+        for state in ('予定', '着手'):
+            for actual in (None, {'startAt': '2026-12-10T10:00', 'startFrom': '開始判定'}, {'startAt': '2026-12-10T10:00', 'startFrom': '開始判定', 'id': 'r'}, {'startAt': '2026-12-10T13:00', 'startFrom': '開始判定'},
+                           {'startAt': 'zz', 'startFrom': '開始判定'}, {'startAt': '2026-12-10T10:00', 'startFrom': ''},
+                           {'startAt': '2026-12-10T12:00:30', 'startFrom': '開始判定'}, {'startAt': '2026-12-10T12:01', 'startFrom': '開始判定'}, {'startAt': '2026-12-10T12:02', 'startFrom': '開始判定'}):
+                for nxt in (None, {'kind': '設備停止', 'state': '予定'}, {'kind': '設備停止', 'state': '予定', 'startFlag': {'at': 'x'}}, {'kind': '作業', 'state': '予定'}, {'kind': '設備停止', 'state': '着手'}):
+                    es = [{'id': 1, 'kind': kind, 'state': state, 'lotNo': 'L1', 'actual': actual}]
+                    if nxt:
+                        es.append(dict(nxt, id=2, lotNo='L2'))
+                    out.append((es, mins))
+    return out
+
+
+def _sx_cases():
+    out = []
+    raws = [None, '', '{}', '[]', '{', 'null', '5', '{"at": "2026-12-10T08:00"}', '{"at": ""}', '{"at": "x", "by": "u", "pc": "p"}', '{"at": "2026-12-10T08:00", "by": 5, "pc": null}',
+            '{"at": 0}', '[{"at": 1}]', ' {"at": "a"} ', 0, {'at': 'a'}, ['x'], 'NaN']
+    out += [('start_flag', [r], schedule_calc.start_flag) for r in raws]
+    skips = [None, '', '[]', '{}', '[', '[{"stopId": 1, "prevId": 2}]', '[{"stopId": "3", "prevId": 4.9}, {"stopId": 5}]', '[{"stopId": " 7 ", "prevId": true}, 5, "x", null, {"stopId": null, "prevId": 1}]',
+             '[{"stopId": "1_0", "prevId": "２"}, {"stopId": "a", "prevId": 1}, {"stopId": [], "prevId": 1}]', '[{"stopId": -1, "prevId": 0}]', 0, ['a']]
+    out += [('stop_skips', [r], schedule_calc.stop_skips) for r in skips]
+    cur = [{'stopId': 1, 'prevId': 2}, {'stopId': 3, 'prevId': 4}]
+    for sid, pid in ((1, 2), ('1', 2.0), (9, 9), (None, 1), ('x', 1), (1, None), (True, 2), ('３', '４'), (1.5, 2.9), ('', 1), ([], 1), (' 1 ', ' 2 ')):
+        for on in (True, False):
+            for c in (cur, [], None):
+                out.append(('stop_skips_merge', [c, sid, pid, on], _sx_merge))
+    ents = [{'kind': '作業', 'state': '予定'}, {'kind': '設備停止', 'state': '予定', 'parentId': 1}, {'kind': 'コメント', 'state': '予定'}, {'kind': '設備停止', 'state': '着手'},
+            {'kind': '作業', 'state': '完了'}, {'kind': '設備停止', 'state': '予定', 'unplanned': True}]
+    for e in ents:
+        for actual in (None, {}, {'id': 'r1', 'endAt': None, 'status': '作業中', 'key': 'k', 'startAt': None}):
+            for raw in ('{"at": "2026-12-10T08:00", "by": "u", "pc": 3}', '', '{"at": ""}', '{"at": "2026-12-10T09:00"}'):
+                out.append(('apply_start_flag', [e, actual, raw], _sx_apply))
+    for k, (es, mins) in enumerate(_sx_scenarios(250, 20261211) + _sx_chains()):
+        out.append(('strict_top', [es, _SE_NOW, mins], _sx_top))
+        out.append(('progress_caps', [es, _SE_NOW, mins], _sx_caps))
+        ids = [e['id'] for e in es] + [99]
+        for tid in (ids if k % 3 == 0 or k >= 250 else ids[:2] + [99]):
+            out.append(('strict_start_plan', [es, _SE_NOW, mins, tid], _sx_plan))
+            for act in ('start', 'end') if k % 2 == 0 or k >= 250 else ('end', 'zzz'):
+                out.append(('progress_plan', [es, _SE_NOW, mins, tid, act], _sx_prog))
+    return out
+
+
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
          [('search_fold', [v], textnorm.search_fold) for v in _TEXTS]
@@ -1758,7 +1872,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'storage_calc': _sc_cases()}
 
 
 
