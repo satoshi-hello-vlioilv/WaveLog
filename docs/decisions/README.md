@@ -85,6 +85,7 @@ WaveLog の画面まわりは実装の順に積み上がった。**なぜそう�
 - 仕様｜[§9.663](9.663.md) Python→Rust の移行 P3 の (c)・c2b——写す係の「結果の扱い」（状態・ログの出し方・次の周回の待ち）を Rust へ写す（利用者の指示）
 - 仕様｜[§9.664](9.664.md) Python→Rust の移行 P3 の (c)・c3——写す係の書き手と周回を Rust へ移し、`backend/db_mirror.py` を消す（利用者の指示）
 - 仕様｜[§9.665](9.665.md) Python→Rust の移行 P3 の (d)——端末の控え（`terminal_store`）の書き込みを Rust へ移し、`backend/terminal_store.py` を消す（利用者の指示）
+- 仕様｜[§9.690](9.690.md) Python→Rust 移行 P5(g)——予定の行を画面へ渡す形にする段を Rust にも作る（schedule_view.rs・利用者の指示）
 - 仕様｜[§9.689](9.689.md) Python→Rust 移行 P5(f)——予定の行の「開始」「終了」と厳密モードの開始の計画を Rust にも作る（schedule_strict.rs・利用者の指示）
 - 仕様｜[§9.688](9.688.md) Python→Rust 移行 P5(e)——済んだ行の段（始まった・終わった設備停止の時刻と時刻の登録の手がかり）を Rust にも作る（schedule_settle.rs・利用者の指示）
 - 仕様｜[§9.687](9.687.md) Python→Rust 移行 P5(d)——計画外の実績の合成と「完了にならない理由」を Rust にも作る（schedule_unplanned.rs・利用者の指示）
@@ -1283,6 +1284,7 @@ CLAUDE.md や設計書の本文が参照しているのに、節が書かれて
 - [§9.663](9.663.md) Python→Rust の移行 P3 の (c)・c2b——写す係の「結果の扱い」（状態・ログの出し方・次の周回の待ち）を Rust へ写す（利用者の指示）
 - [§9.664](9.664.md) Python→Rust の移行 P3 の (c)・c3——写す係の書き手と周回を Rust へ移し、`backend/db_mirror.py` を消す（利用者の指示）
 - [§9.665](9.665.md) Python→Rust の移行 P3 の (d)——端末の控え（`terminal_store`）の書き込みを Rust へ移し、`backend/terminal_store.py` を消す（利用者の指示）
+- [§9.690](9.690.md) Python→Rust 移行 P5(g)——予定の行を画面へ渡す形にする段を Rust にも作る（schedule_view.rs・利用者の指示）
 - [§9.689](9.689.md) Python→Rust 移行 P5(f)——予定の行の「開始」「終了」と厳密モードの開始の計画を Rust にも作る（schedule_strict.rs・利用者の指示）
 - [§9.688](9.688.md) Python→Rust 移行 P5(e)——済んだ行の段（始まった・終わった設備停止の時刻と時刻の登録の手がかり）を Rust にも作る（schedule_settle.rs・利用者の指示）
 - [§9.687](9.687.md) Python→Rust 移行 P5(d)——計画外の実績の合成と「完了にならない理由」を Rust にも作る（schedule_unplanned.rs・利用者の指示）
