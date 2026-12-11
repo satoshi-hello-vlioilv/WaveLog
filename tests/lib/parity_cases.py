@@ -1951,6 +1951,44 @@ def _pl_call(entries, spec_cal, glob_cal, spec_shift, glob_shift, now, mins):
     return [entries, warnings, _cal_iso(anchor), note, [i for i, e in enumerate(entries) if id(e) in ongoing], timeline.days, timeline.grown]
 
 
+def _ex_call(plan_rows, act_rows, lookups, conf, cals, shifts, now, mins, history, hours, unplanned, run_mode, lf):
+    """予定の展開の全体（§9.694）。DB・共有を読む物（カレンダー・勤務・見積・突合・運用モード・換算係数）は表の値へ差し替える。"""
+    import copy
+    now_dt = datetime.datetime.fromisoformat(now)
+    looked = []
+
+    def stub_lookup(detail, entry):
+        looked.append(entry['id'])
+        return copy.deepcopy(lookups.get(str(entry['id']), _PE_BLANK))
+
+    def est(mc, equipment, e, memo=None):
+        m = 0.0 if e['kind'] in ('コメント', '枠') else float(mins.get(str(e['id']), 30.0))
+        return dict(_PL_EST, minutes=m)
+
+    keep = (schedule_calc.actual_match.lookup, lot_identity.identity, schedule_calc.resolve_estimate, schedule_calc.read_equipment_run_mode,
+            schedule_calc.load_factor.get_model, schedule_calc.sr.calendar_rows, schedule_calc.sr.shift_rows)
+    schedule_calc.actual_match.lookup = stub_lookup
+    lot_identity.identity = lambda: lot_identity.parse(conf)
+    schedule_calc.resolve_estimate = est
+    schedule_calc.read_equipment_run_mode = lambda mc, eq: run_mode
+    schedule_calc.load_factor.get_model = lambda eq: copy.deepcopy(lf)
+    schedule_calc.sr.calendar_rows = lambda mc, eq: cals[0] if eq else cals[1]
+    schedule_calc.sr.shift_rows = lambda mc, eq: shifts[0] if eq else shifts[1]
+    try:
+        res = schedule_calc._expand_plan_with(None, None, '設備A', now_dt, copy.deepcopy(plan_rows), history_hours=hours, include_unplanned=unplanned,
+                                              actual_index=schedule_calc._build_actual_index(act_rows), history=history)
+    except (ValueError, TypeError, AttributeError, KeyError, IndexError):
+        return 'Err'
+    finally:
+        (schedule_calc.actual_match.lookup, lot_identity.identity, schedule_calc.resolve_estimate, schedule_calc.read_equipment_run_mode,
+         schedule_calc.load_factor.get_model, schedule_calc.sr.calendar_rows, schedule_calc.sr.shift_rows) = keep
+    for e in res['entries']:   # 保存の時刻（`at`）は現在時刻なので外す（`_se_run` と同じ）
+        for k in ('manual', 'stopTimesToSave'):
+            if isinstance(e.get(k), dict):
+                e[k].pop('at', None)
+    return [res, looked]
+
+
 def _pl_note(entries):
     return schedule_calc._finish_join_missing_note(entries)
 
@@ -2003,6 +2041,66 @@ def _pl_cases():
     for miss in (None, '', '完了突合の設定がありません（マスタ管理…）', '別の理由', 5):
         for kind, state, parent in (('作業', '予定', None), ('設備停止', '予定', None), ('作業', '完了', None), ('作業', '予定', 1), ('作業', '着手', None)):
             out.append(('finish_join_missing_note', [[_pl_e(1), _pl_e(2, kind=kind, state=state, parent=parent, missing=miss)]], _pl_note))
+    return out
+
+
+def _ex_cases():
+    """予定の展開の全体（§9.694）。段ごとの表で見ていない「段のつなぎ方」（順序・警告の並び・履歴・運用モード・換算係数）を見る。"""
+    sets = _cal_sets()
+    shifts = [[1, '', '1直', '07:00', '15:00', 0, 1, 0], [2, '', '2直', '15:00', '23:00', 1, 1, 0], [3, '', '3直', '23:00', '07:00', 2, 1, -1]]
+    wt = lambda s, e=None: {'startAt': s, 'endAt': e}  # noqa: E731
+    acts = {
+        'none': [],
+        'run': [_act_row(1, workTime=wt('2026-12-10T08:00:00'), updated_at='2026-12-10 08:30:00')],
+        'mixed': _un_rows() + [_act_row(30, lot='L1', workTime=wt('2026-12-10T06:00:00', '2026-12-10T07:30:00'), status='完了', updated_at='2026-12-10 07:30:00')],
+        'plain': _act_rows_sets()['three'],
+    }
+    hit = {'missing': False, 'complete': True, 'actual': {'v': 1}, 'startedAt': '2026-12-10T06:00:00', 'finishedAt': '2026-12-10T07:30:00',
+           'joinName': '突合A', 'finishWhen': 'hit', 'code': 'hit', 'reason': '当たった'}
+    gone = dict(hit, missing=True, finishWhen='gone')
+    missing = dict(_PE_BLANK, missing=None, reason='完了突合の設定がありません（マスタ管理…）')
+    lookups = {'none': {}, 'hit': {'1': hit, '2': hit, '3': hit}, 'gone': {'1': gone, '2': gone, '3': gone}, 'missing': {'1': missing, '2': missing, '3': missing}}
+    saved = json.dumps({'values': {'a': 1}, 'finishedAt': '2026-12-10T10:00:00', 'startedAt': '2026-12-10T09:00:00', 'joinName': 'J', 'finishWhen': 'hit'})
+    plans = {
+        'plain': [_pe_row(1), _pe_row(2, lot='L2', casting='C2', material='M2'), _pe_row(3, lot='L3', casting='C3', material='M3')],
+        'stops': [_pe_row(1, kind='設備停止', detail={}), _pe_row(2), _pe_row(3, kind='設備停止', detail={}), _pe_row(4, lot='L4', casting='C4', material='M4')],
+        'children': [_pe_row(1), _pe_row(2, parent=1), _pe_row(3, parent=1, lot='L2', casting='C2', material='M2'), _pe_row(4, lot='L9')],
+        'frames': [_pe_row(1, kind='枠', detail={'frameDate': '2026-12-11'}), _pe_row(2, kind='コメント', detail={}), _pe_row(3), _pe_row(4, state='完了', saved=saved)],
+        'started': [_pe_row(1, state='着手', flag=json.dumps({'at': '2026-12-10T08:05:00'})), _pe_row(2), _pe_row(3, kind='設備停止', detail={}, flag=json.dumps({'at': '2026-12-10T09:00:00'}))],
+        'empty': [],
+    }
+    lf_models = {'none': None, 'one': {'basis': 'ratio', 'n': 12, 'sigmaLog': 0.123456, 'calculatedAt': '2026-12-01T00:00:00'}, 'nosigma': {'basis': 'x', 'n': 3, 'sigmaLog': None, 'calculatedAt': None}}
+    mins = {'1': 30, '2': 90, '3': 45, '4': 600}
+    nows = ['2026-12-10T10:23:17', '2026-12-10T08:00:00', '2026-12-10T23:30:00', '2026-12-12T11:02:00']
+    cal_names = ('spec_weekdays', 'glob_weekdays', 'night', 'two_bands', 'all_off')
+    hist = [None, 'all', 'shift', 'today', 'h4', 'bad', 'd3']
+    out = []
+    k = 0
+    for pn, pr in plans.items():
+        for an, ar in acts.items():
+            for ln, lk in lookups.items():
+                for ci, cname in enumerate(cal_names):
+                    for ni, now in enumerate(nows):
+                        k += 1
+                        if (k + ci + ni) % 9:
+                            continue
+                        spc, glc = sets[cname]
+                        shf = [(shifts, []), ([], shifts), ([], [])][k % 3]
+                        out.append(('expand_plan', [pr, ar, lk, {'keys': ['lotNo'], 'pass': []}, [spc, glc], [shf[0], shf[1]], now, mins, hist[k % len(hist)], 8.0,
+                                                    k % 4 != 0, ['normal', 'strict', ''][k % 3], list(lf_models.values())[k % 3]], _ex_call))
+    # 運用モードと換算係数と履歴の全部の組（材料は固定）
+    spc, glc = sets['spec_weekdays']
+    for rm in ('normal', 'strict', '', None):
+        for lfn, lf in lf_models.items():
+            for h in hist:
+                for unp in (True, False):
+                    out.append(('expand_plan', [plans['stops'], acts['mixed'], lookups['none'], {'keys': ['lotNo'], 'pass': []}, [spc, glc], [shifts, []], '2026-12-10T10:23:17', mins, h, 8.0, unp, rm, lf], _ex_call))
+    # 「完了突合が無い」注意と、置き方の警告（稼働帯が尽きる・読めない固定開始）が同時に出る並び（警告の順）
+    for cname in ('spec_weekdays', 'all_off', 'two_bands'):
+        spc, glc = sets[cname]
+        for pn in ('plain', 'stops', 'children'):
+            for mn in ({'1': 100000, '2': 100000, '3': 30}, mins):
+                out.append(('expand_plan', [plans[pn], acts['none'], lookups['missing'], {'keys': ['lotNo'], 'pass': []}, [spc, glc], [shifts, []], '2026-12-10T10:23:17', mn, 'd3', 8.0, True, 'strict', lf_models['one']], _ex_call))
     return out
 
 
@@ -2286,7 +2384,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 

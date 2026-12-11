@@ -91,6 +91,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_calendar", _) => schedule_calendar_call(fun, a),
         ("schedule_lookback", _) => schedule_lookback_call(fun, a),
         ("schedule_plan", _) => schedule_plan_call(fun, a),
+        ("schedule_expand", _) => schedule_expand_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
@@ -865,6 +866,74 @@ fn schedule_plan_call(fun: &str, a: &[Value]) -> Value {
     };
     let (entries, keys) = sp::plan_entries(&rows, &index, &li::parse(&arg(3)), &lookup);
     json!([entries, keys, looked.into_inner()])
+}
+
+fn schedule_expand_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use std::cell::RefCell;
+    use wavelog_core::lot_identity as li;
+    use wavelog_core::schedule_actuals as sa;
+    use wavelog_core::schedule_expand as ex;
+    if fun != "expand_plan" {
+        return json!(format!("Rust に schedule_expand.{fun} がありません"));
+    }
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows_of = |v: Value| -> Vec<Vec<Value>> {
+        v.as_array().cloned().unwrap_or_default().iter().map(|r| r.as_array().cloned().unwrap_or_default()).collect()
+    };
+    let plan_rows = rows_of(arg(0));
+    let index = sa::build_actual_index(&arg(1).as_array().cloned().unwrap_or_default());
+    let lookups = arg(2);
+    let conf = li::parse(&arg(3));
+    let cals = arg(4);
+    let shifts = arg(5);
+    let spec_cal = rows_of(cals[0].clone());
+    let glob_cal = rows_of(cals[1].clone());
+    let spec_shift = rows_of(shifts[0].clone());
+    let glob_shift = rows_of(shifts[1].clone());
+    let now = NaiveDateTime::parse_from_str(arg(6).as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S").expect("試験表の時刻");
+    let mins = arg(7);
+    let history = arg(8);
+    let blank = json!({"missing": null, "complete": false, "actual": null, "startedAt": "", "finishedAt": "", "joinName": "", "finishWhen": "", "code": "read", "reason": ""});
+    let looked = RefCell::new(Vec::<Value>::new());
+    let lookup = |_d: &Value, e: &Value| -> Value {
+        let id = e.get("id").cloned().unwrap_or(Value::Null);
+        looked.borrow_mut().push(id.clone());
+        let k = id.as_i64().map_or_else(|| id.to_string(), |n| n.to_string());
+        lookups.get(&k).cloned().unwrap_or_else(|| blank.clone())
+    };
+    let est = |e: &Value| -> Value {
+        let kind = e.get("kind").and_then(Value::as_str).unwrap_or("");
+        let id = e.get("id").map_or(String::new(), |v| v.as_i64().map_or_else(|| v.to_string(), |n| n.to_string()));
+        let m = if matches!(kind, "コメント" | "枠") { 0.0 } else { mins.get(&id).and_then(Value::as_f64).unwrap_or(30.0) };
+        json!({"minutes": m, "source": "stub", "low": null, "high": null, "sigmaLog": null, "base": null, "factors": []})
+    };
+    let equipment = json!("設備A");
+    let run_mode = arg(11);
+    let lf = arg(12);
+    let inp = ex::Inputs {
+        rows: &plan_rows,
+        index: &index,
+        conf: &conf,
+        lookup: &lookup,
+        estimate: &est,
+        equipment: &equipment,
+        now,
+        specific_cal: &spec_cal,
+        global_cal: &glob_cal,
+        specific_shift: &spec_shift,
+        global_shift: &glob_shift,
+        history: if history.is_null() { None } else { Some(&history) },
+        history_hours: arg(9),
+        include_unplanned: arg(10).as_bool().unwrap_or(true),
+        run_mode: &run_mode,
+        load_factor_model: if lf.is_null() { None } else { Some(&lf) },
+        at: None,
+    };
+    match ex::expand_plan(&inp) {
+        Ok(v) => json!([v, looked.into_inner()]),
+        Err(_) => json!("Err"),
+    }
 }
 
 fn schedule_placer_call(fun: &str, a: &[Value]) -> Value {
