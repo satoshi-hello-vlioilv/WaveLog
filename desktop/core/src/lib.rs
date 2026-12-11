@@ -20,6 +20,7 @@ pub mod datasource;
 pub mod display_rules;
 pub mod edit_levels;
 pub mod env;
+pub mod finish_columns;
 pub mod index;
 pub mod load_factor;
 pub mod logs;

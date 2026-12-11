@@ -2683,6 +2683,60 @@ def _ss_cases():
     return out
 
 
+def _fc_cases():
+    from backend import query_join as qj
+    out = []
+    times = [None, '', ' ', '2026-12-10', '2026-12-10 09:00', '2026-12-10 09:00:00', '2026-12-10T09:00:00', '2026-12-10T09:00:00.5', '2026-12-10 09:00:00.123456', '2026-12-10 09',
+             '20261210', '20261210T090000', '20261210 0900', '2026/12/10', '2026/12/10 09:00', '2026/12/10 09:00:00', '2026/1/5', '2026/1/5 9:5', '2026/1/5 9:5:3',
+             '2026-1-5', '2026-1-5 9:5', '2026-1-5 9:5:3', '20261210090000', '2026121009', '２０２６／１２／１０', '２０２６-１２-１０　０９：００', '  2026-12-10 09:00  ',
+             '2026-02-30', '2026/02/30', '2026-13-01', '2026-12-10 24:00', '2026-12-10 09:60', '2026/12/10 09:00:60', '2026/12/10 09:00:61', '0000-01-01', '0000/01/01',
+             'abc', '2026', '2026-12', 'T09:00', '2026-12-10T', '2026-12-10x09:00', '2026-12-10é09:00', '2026-12-10 09.5', '2026-12-10 0900.5', '2026-12-10 090000.5', '2026-12-10 09,5', '2026-12-10 09:00:00,5', '2026-12-10T09:00:00.', '2026-12-10 9:00', '2026-12-10 09:0', '2026-12-10 09:00:', '2026-12-10T09:00:00.123456789', 20261210, 20261210090000, 1.5, 20261210.0, True, False, 0,
+             '2026-12-10 09:00:00.5', '2026-12-10 09:00.5', '2026-12-10 0900', '2026/12/10  09:00', '2026/12/10\t09:00', '2026/12/10 9', '2026/12/32', '2026/12/ 5', '2026/ 1/5',
+             '2026-12-10 09:00:00 ', '2026-12-10  09:00:00', '9999-12-31 23:59:59', '1900-01-01', '2026/1/1 24:00', '2026/12/10 09:00:00.5', '2026-12-10T09:00:00.1234567']
+    for v in times:
+        out.append(('parse_finish_time', [v], qj.parse_finish_time))
+    for raw in (None, '', 'times', 'some', 'all', ' some ', 'ALL', 'x', 0, 1, []):
+        for cols in (None, [], ['A'], ['', ''], 'x'):
+            out.append(('take_of', [raw, cols], lambda r, c: __import__('backend.repositories.master_repo', fromlist=['x']).take_of(r, c)))
+    row = {'ロット': 'L1', '開始': '2026/12/10 09:00', '終了': '2026-12-10 10:30:00', 'ｂｏｘ': 'b', 'BOX': 'B', '備考': 'x', '\0設備': 'E', 'ＡＢＣ': 1, 'a': None}
+    ds = []
+    for take in (None, 'times', 'some', 'all', ' ALL ', 'zz'):
+        for cols in (None, [], ['備考'], ['ＢＯＸ', 'abc'], ['なし']):
+            for sc, fc in (('開始', '終了'), ('', ''), (None, '終了'), ('ｋａｉｓｈｉ', '終了 '), ('開始', '終了不明'), (' ', None)):
+                for pref in (None, '', 'P_'):
+                    d = {}
+                    if take is not None:
+                        d['take'] = take
+                    if cols is not None:
+                        d['columns'] = cols
+                    if sc is not None:
+                        d['startColumn'] = sc
+                    if fc is not None:
+                        d['finishColumn'] = fc
+                    if pref is not None:
+                        d['prefix'] = pref
+                    ds.append(d)
+    for i, d in enumerate(ds):
+        out.append(('take_columns', [d, row], qj.take_columns))
+        out.append(('start_time_of', [d, row], qj.start_time_of))
+        out.append(('finish_time_of', [d, row], qj.finish_time_of))
+    row2 = dict(row, **{'': 'z'})
+    for d in ({'take': 'times'}, {'take': 'times', 'startColumn': None, 'finishColumn': ''}, {'take': 'some', 'columns': ['備考'], 'startColumn': ' '}, {'startColumn': None}):
+        out.append(('take_columns', [d, row2], qj.take_columns))
+    out.append(('start_time_of', [{'startColumn': 'k'}, {'k': '', 'ｋ': '2026-12-10'}], qj.start_time_of))
+    out.append(('start_time_of', [{'startColumn': 'k'}, {'k': None, 'ｋ': '2026-12-10'}], qj.start_time_of))
+    out.append(('start_time_of', [{'startColumn': ' 開始 '}, row], qj.start_time_of))
+    out.append(('finish_time_of', [{'finishColumn': '\t終了\n'}, row], qj.finish_time_of))
+    out.append(('start_time_of', [{'startColumn': ' ｋ '}, {'K': '2026-12-10'}], qj.start_time_of))
+    out.append(('take_columns', [{}, {}], qj.take_columns))
+    out.append(('start_time_of', [{'startColumn': 'k'}, {'K': '2026-12-10'}], qj.start_time_of))
+    out.append(('start_time_of', [{'startColumn': 'k'}, {'k': '', 'K': '2026-12-10'}], qj.start_time_of))
+    out.append(('start_time_of', [{'startColumn': 'ｋ'}, {'k': '2026-12-10'}], qj.start_time_of))
+    out.append(('start_time_of', [{'startColumn': 'k'}, None], qj.start_time_of))
+    out.append(('start_time_of', [None, {'k': '2026-12-10'}], qj.start_time_of))
+    return out
+
+
 def _sr_cases():
     out = []
     cal = [[1, '', '曜日', 1, None, 1, '08:00', '17:00', 0, 1], [2, '設備A', '曜日', 1, None, 1, '09:00', '12:00', 0, 1], [3, ' 設備ａ ', '曜日', 2, None, 1, '09:00', '12:00', 1, 1],
@@ -2992,7 +3046,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 

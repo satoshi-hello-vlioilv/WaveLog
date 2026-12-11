@@ -709,6 +709,7 @@ RULES = [
     ('desktop/core/src/schedule_calendar.rs', ['test_parity', 'test_rustplan', 'test_scload']),
     ('desktop/core/src/schedule_lookback.rs', ['test_parity', 'test_rustplan', 'test_schistory']),
     ('desktop/core/src/schedule_plan.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_lotident']),
+    ('desktop/core/src/finish_columns.rs', ['test_parity', 'test_rustplan', 'test_finishjoin', 'test_boxactual']),
     ('desktop/core/src/actual_source.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_boxactual']),
     ('desktop/core/src/actual_lookup.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_boxactual']),
     ('desktop/core/src/schedule_repo.rs', ['test_parity', 'test_rustplan', 'test_scload', 'test_scframe']),
