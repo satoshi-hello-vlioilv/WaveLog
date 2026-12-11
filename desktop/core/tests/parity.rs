@@ -93,6 +93,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_plan", _) => schedule_plan_call(fun, a),
         ("schedule_expand", _) => schedule_expand_call(fun, a),
         ("schedule_estimate", _) => schedule_estimate_call(fun, a),
+        ("schedule_repo", _) => schedule_repo_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
@@ -880,6 +881,62 @@ fn schedule_plan_call(fun: &str, a: &[Value]) -> Value {
     };
     let (entries, keys) = sp::plan_entries(&rows, &index, &li::parse(&arg(3)), &lookup);
     json!([entries, keys, looked.into_inner()])
+}
+
+/// 試験表の「表の中身」から作業用の SQLite（メモリ）を作る（`None` は表なし）。DDL は製品（`schedule_repo.py` の `ensure_*`）と同じ。
+fn repo_db(rows: &Value, ddl: &str, table: &str, cols: &[&str]) -> rusqlite::Connection {
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    if let Some(rows) = rows.as_array() {
+        c.execute_batch(ddl).expect("DDL");
+        let sql = format!(
+            "INSERT INTO [{table}] ({}) VALUES ({})",
+            cols.iter().map(|x| format!("[{x}]")).collect::<Vec<_>>().join(","),
+            vec!["?"; cols.len()].join(",")
+        );
+        for r in rows {
+            let vals: Vec<rusqlite::types::Value> = r
+                .as_array()
+                .expect("行")
+                .iter()
+                .map(|v| match v {
+                    Value::Null => rusqlite::types::Value::Null,
+                    Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap_or(0)),
+                    Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap_or(0.0)),
+                    Value::String(t) => rusqlite::types::Value::Text(t.clone()),
+                    other => panic!("表の値 {other}"),
+                })
+                .collect();
+            c.execute(&sql, rusqlite::params_from_iter(vals)).expect("INSERT");
+        }
+    }
+    c
+}
+
+fn schedule_repo_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::schedule_repo as sr;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    match fun {
+        "calendar_rows" => {
+            let c = repo_db(
+                &arg(0),
+                "CREATE TABLE [稼働カレンダーマスタ] ([カレンダーID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [区分] TEXT, [曜日] INTEGER, [日付] TEXT, [稼働] INTEGER, [開始時刻] TEXT, [終了時刻] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)",
+                "稼働カレンダーマスタ",
+                &["カレンダーID", "設備名", "区分", "曜日", "日付", "稼働", "開始時刻", "終了時刻", "表示順", "有効"],
+            );
+            json!(sr::calendar_rows(&c, &arg(1)))
+        }
+        "stop_reason_standard_minutes" => {
+            let c = repo_db(
+                &arg(0),
+                "CREATE TABLE [設備停止マスタ] ([停止理由ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [分類] TEXT, [名称] TEXT, [標準所要分] REAL, [色キー] TEXT, [連携機能] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)",
+                "設備停止マスタ",
+                &["設備名", "名称", "標準所要分", "有効"],
+            );
+            sr::stop_reason_standard_minutes(&c, &arg(1), &arg(2))
+        }
+        "stop_equipment_matches" => json!(sr::stop_equipment_matches(&arg(0), &arg(1))),
+        _ => json!(format!("Rust に schedule_repo.{fun} がありません")),
+    }
 }
 
 fn schedule_estimate_call(fun: &str, a: &[Value]) -> Value {

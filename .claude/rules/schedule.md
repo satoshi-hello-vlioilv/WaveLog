@@ -1,4 +1,4 @@
-# 作業スケジュール（155件）
+# 作業スケジュール（156件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -53,6 +53,7 @@
 | 自動で入れるのは**この端末の操作で新しくできた境目だけ**（`autoInsertStops()`）。前から在る境目は帯で知らせるだけ | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 「今回は入れない」は後ろのロットの`[停止見送りJSON]`に「停止×前のロット」で1つ（前のロットが替われば効かない） | `test_stoprule.py`・`test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 初期画面の「作業予定」の帯は1行・高さ固定。数え方と始め方は`WL.scheduleView.digest()`／`start()`の1箇所 | `test_planstrip.js` | [§9.580](../../docs/decisions/9.580.md) |
+| 予定まわりのマスタを読む側（稼働カレンダー・設備停止の標準時間）は Rust にも在る（`schedule_repo.rs`・読むだけ・表が無いは空）。試験表で見張る | `test_parity.py` | [§9.697](../../docs/decisions/9.697.md) |
 | 作業の見積（換算係数モデルから因子ごとの内訳つき）は Rust にも在る（`load_factor.rs`・モデルと上書きは呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.696](../../docs/decisions/9.696.md) |
 | 予定1本の見積の解決は Rust にも在る（`schedule_estimate.rs`・設備停止の標準時間と作業の見積は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.695](../../docs/decisions/9.695.md) |
 | 予定の展開の全体（段をつなぐ本体）は Rust にも在る（`schedule_expand.rs`・DB を読む物は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.694](../../docs/decisions/9.694.md) |

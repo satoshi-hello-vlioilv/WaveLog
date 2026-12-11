@@ -2216,6 +2216,63 @@ def _es_cases():
     return out
 
 
+def _sr_db(rows, ddl_fn, cols, table):
+    """表の中身（`rows`＝列の並びの値の組・`None` なら表なし）を持つ作業用の SQLite（メモリ）を作る。DDL は製品の `ensure_*` が作る。"""
+    import sqlite3
+    c = sqlite3.connect(':memory:')
+    if rows is not None:
+        ddl_fn(c)
+        for r in rows:
+            c.execute('INSERT INTO [%s] (%s) VALUES (%s)' % (table, ','.join('[%s]' % x for x in cols), ','.join('?' * len(cols))), r)
+        c.commit()
+    return c
+
+
+_SR_CAL_COLS = ['カレンダーID', '設備名', '区分', '曜日', '日付', '稼働', '開始時刻', '終了時刻', '表示順', '有効']
+_SR_STOP_COLS = ['設備名', '名称', '標準所要分', '有効']
+
+
+def _sr_calendar(rows, equipment):
+    from backend.repositories import schedule_repo as sr
+    c = _sr_db(rows, sr.ensure_calendar_table, _SR_CAL_COLS, '稼働カレンダーマスタ')
+    return sr.calendar_rows(c, equipment)
+
+
+def _sr_stop(rows, equipment, name):
+    from backend.repositories import schedule_repo as sr
+    c = _sr_db(rows, sr.ensure_stop_reason_table, _SR_STOP_COLS, '設備停止マスタ')
+    return sr.stop_reason_standard_minutes(c, equipment, name)
+
+
+def _sr_stop_matches(stored, equipment):
+    from backend.repositories import schedule_repo as sr
+    return sr.stop_equipment_matches(stored, equipment)
+
+
+def _sr_cases():
+    out = []
+    cal = [[1, '', '曜日', 1, None, 1, '08:00', '17:00', 0, 1], [2, '設備A', '曜日', 1, None, 1, '09:00', '12:00', 0, 1], [3, ' 設備ａ ', '曜日', 2, None, 1, '09:00', '12:00', 1, 1],
+           [4, '設備A', '特異日', None, '2026-12-14', 0, None, None, 0, 1], [5, '設備A', '曜日', 3, None, 1, '08:00', '17:00', 0, 0], [6, '設備A', '曜日', 4, None, 1, '08:00', '17:00', 0, None],
+           [7, '設備B', '曜日', 1, None, 1, '08:00', '17:00', 0, 1], [8, None, '曜日', 5, None, 1, '08:00', '17:00', 0, 1], [9, '', '特異日', None, '2026-12-15', 0, None, None, 2, '0'],
+           [12, '0', '曜日', 0, None, 1, '08:00', '17:00', 0, 1], [13, '設備A', '曜日', 6, None, 1, '08:00', '17:00', 0, ''], [14, '設備A', '曜日', 6, None, 1, '08:00', '17:00', 1, 'x'],
+           [10, '設備A', '曜日', 2, None, 1, '13:00', '17:00', 1, 1], [11, '設備A', '曜日', 2, None, 1, '07:00', '08:00', 0, 1.0]]
+    for eq in ('設備A', '設備Ａ', ' 設備a ', '', None, '設備B', '無い設備', 0):
+        out.append(('calendar_rows', [cal, eq], _sr_calendar))
+    out.append(('calendar_rows', [None, '設備A'], _sr_calendar))
+    out.append(('calendar_rows', [[], ''], _sr_calendar))
+    stops = [['設備A', '刃組', 30, 1], ['*', '清掃', 15.5, 1], ['設備A,設備B', '点検', 45, 1], ['設備B、設備C', '給油', 10, 1], ['設備A', '休止', 5, 0], ['設備A', '無値', None, 1],
+             ['', '空対象', 9, 1], [' 設備ａ ', '全角', 20, 1], ['設備C', '刃組', 99, 1], ['設備D', ' 空白名 ', 7, None], ['設備E', '零', 0, 1], ['設備F', '共通', 11, 1], ['*', '共通', 22, 1], ['*', '共通2', 33, 1], ['設備G', '共通2', 44, 1]]
+    for eq in ('設備A', '設備Ａ', '設備B', '設備C', '設備D', '設備E', '設備F', '設備G', '', None, '無い設備'):
+        for nm in ('刃組', '清掃', '点検', '給油', '休止', '無値', '空対象', '全角', '空白名', ' 刃組 ', '零', '共通', '共通2', '無い', '', None):
+            out.append(('stop_reason_standard_minutes', [stops, eq, nm], _sr_stop))
+    out.append(('stop_reason_standard_minutes', [None, '設備A', '刃組'], _sr_stop))
+    out.append(('stop_reason_standard_minutes', [[], '設備A', '刃組'], _sr_stop))
+    for stored in (None, '', ' ', '*', ' * ', '設備A', '設備A,設備B', '設備A、設備B', ' 設備A , 設備B ', '*,設備A', '設備A,*', ',,', '設備ａ'):
+        for eq in ('設備A', '設備Ａ', 'x', '', None):
+            out.append(('stop_equipment_matches', [stored, eq], _sr_stop_matches))
+    return out
+
+
 def _sv_rows(n, seed):
     """予定表の1行（23列）のばらつき。明細の字は読めるもの・読めないもの・空を混ぜる。"""
     import random
@@ -2496,7 +2553,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'schedule_repo': _sr_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
