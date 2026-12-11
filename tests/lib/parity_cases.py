@@ -2539,6 +2539,150 @@ def _lk_cases():
     return out
 
 
+def _ss_err(e):
+    if not e:
+        return None
+    return [str(e), getattr(e, 'code', None), list(getattr(e, 'names', ()) or ())]
+
+
+def _ss_index(index):
+    return sorted([[list(k), v] for k, v in index.items()], key=lambda x: x[0])
+
+
+def _ss_load(tables, preferred, table, key_names, want_rows):
+    import os
+    import sqlite3
+    import tempfile
+    from backend import actual_match as am
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, 'src.sqlite3')
+        c = sqlite3.connect(p)
+        for name, cols_, rows in tables:
+            c.execute('CREATE TABLE [%s] (%s)' % (name, ','.join('[%s]' % x for x in cols_)))
+            for r in rows:
+                c.execute('INSERT INTO [%s] VALUES (%s)' % (name, ','.join('?' * len(cols_))), r)
+        c.commit()
+        c.close()
+        saved = am._source
+        am._source = lambda key, equipment: {'path': __import__('pathlib').Path(p), 'role': 'readonly', 'preferred': preferred}
+        try:
+            index, used, err = am._load('K', table, key_names, want_rows)
+        finally:
+            am._source = saved
+        return [_ss_index(index), used, _ss_err(err)]
+
+
+def _ss_plan_values(detail, plan_row, key_names, work):
+    from backend import actual_match as am
+    calls = []
+    saved = am.work_row
+    am.work_row = lambda d, p: (calls.append(1), work)[1]
+    try:
+        r = am.plan_values(detail, plan_row, key_names)
+    finally:
+        am.work_row = saved
+    return [None if r is None else list(r), len(calls)]
+
+
+def _ss_run(fun, d, detail, plan_row, spec, work):
+    from backend import actual_match as am
+    calls, wcalls = [], []
+
+    def cached(key, table, names, want_rows, equipment=''):
+        calls.append([key, table, list(names), want_rows, equipment])
+        index = {tuple(k): v for k, v in spec['index']}
+        e = spec.get('err')
+        err = '' if not e else (e[0] if e[1] is None else am.Why(e[0], e[1], e[2] if len(e) > 2 else ()))
+        return index, list(spec['used']), err
+    saved = (am._cached, am.work_row, am.WORK_DB_KEY)
+    am._cached = cached
+    am.work_row = lambda dd, pp: (wcalls.append(1), work)[1]
+    am.WORK_DB_KEY = 'W'
+    try:
+        if fun == 'in_work':
+            present, why = am._in_work(d, detail, plan_row)
+            r = [present, _ss_why(why)]
+        else:
+            hit, used, why = am._find_right(d, detail, plan_row)
+            r = [hit, used, _ss_why(why)]
+    finally:
+        am._cached, am.work_row, am.WORK_DB_KEY = saved
+    return {'r': r, 'call': calls, 'wcalls': len(wcalls)}
+
+
+def _ss_why(w):
+    return [str(w), getattr(w, 'code', ''), list(getattr(w, 'names', ()) or ())]
+
+
+def _ss_cases():
+    out = []
+    t1 = ['T1', ['設備', 'ロット', '鋳造', '備考'], [['A', 'L1', 'C1', 'x'], ['A', ' ｌ2 ', 'c2', 'y'], ['B', 'L1', 'C1', 'dup1'], ['B', 'L1', 'C1', 'dup2'], ['B', 'L1', 'C1', 'dup3'],
+                                                   ['A', None, 'C3', 'blank'], ['A', 'L4', '', 'blank2'], ['A', 1, 2.5, 'num'], ['A', '１', '2.5', 'num2'], [None, 'L9', 'C9', 'n']]]
+    bb = ['b', ['k'], [['x']]]
+    cc = ['C', ['k'], [['x']]]
+    aa = ['A', ['k'], [['x']]]
+    for wr in (None, True, 'unique'):
+        for names in (['ロット'], ['ロット', '鋳造'], ['ｌｏｔ'], ['ロット', 'なし'], ['なし'], ['設備', '設備'], ['ＬＯＴ', 'ロット'], []):
+            out.append(('load_index', [[t1], '', '', names, wr], lambda t, pf, tb, n, w: _ss_load(t, pf, tb, n, w)))
+    names = ['ロット']
+    for tabs in ([t1], [bb, t1, cc], [cc, aa, bb], [], [bb]):
+        for pref in ('', 'T1', 'C', 'nothing', None):
+            for tb in ('', 'T1', ' T1 ', 'zz', None, ' ', 'b'):
+                out.append(('load_index', [tabs, pref, tb, ['k'] if tabs and tabs[0][0] in ('b', 'C', 'A') else names, True], lambda t, pf, tb_, n, w: _ss_load(t, pf, tb_, n, w)))
+    # 正規化すると同じ名前の列が2つ（完全一致が先・なければ後の列）
+    out.append(('load_index', [[['T', ['LOT', 'ｌｏｔ', 'v'], [['a', 'b', 1], ['c', 'd', 2]]]], '', '', ['LOT'], True], _ss_load))
+    out.append(('load_index', [[['T', ['LOT', 'ｌｏｔ', 'v'], [['a', 'b', 1], ['c', 'd', 2]]]], '', '', ['ＬＯＴ'], True], _ss_load))
+    out.append(('load_index', [[['T', ['ｌｏｔ', 'LOT', 'v'], [['a', 'b', 1], ['c', 'd', 2]]]], '', '', ['ｌｏｔ'], None], _ss_load))
+    # 表の大小を無視した並び（先頭の表を読む）
+    out.append(('load_index', [[['b', ['k'], [['x']]], ['C', ['k'], [['y']]]], '', '', ['k'], True], _ss_load))
+    out.append(('load_index', [[['C', ['k'], [['y']]], ['b', ['k'], [['x']]]], '', '', ['k'], True], _ss_load))
+    # 探す名前が全部無い（区切りの字）
+    out.append(('load_index', [[t1], '', '', ['なし', 'ない'], True], _ss_load))
+    # 重なりの印は1回だけ・ユニークは None
+    out.append(('load_index', [[['T', ['k', 'v'], [['1', 'a'], ['1', 'b'], ['1', 'c'], ['2', 'd']]]], '', '', ['k'], True], _ss_load))
+    out.append(('load_index', [[['T', ['k', 'v'], [['1', 'a'], ['1', 'b'], ['1', 'c'], ['2', 'd']]]], '', '', ['k'], 'unique'], _ss_load))
+    out.append(('load_index', [[['T', ['k', 'v'], [['1', 'a'], ['1', 'b'], ['2', 'd']]]], '', '', ['k'], None], _ss_load))
+    # plan_values
+    dets = [{'ロット番号': 'L1', '鋳造番号': 'C1'}, {'ロット番号': '', '鋳造番号': None}, {'ｌｏｔ': 'x', 'ロット番号': 'L2'}, None, [], 'x', {'ＢＯＸ番号': ' b1 '}, {'ロット番号': 0}, {'ロット番号': 1.0, 'X': '  '}]
+    prows = [None, {}, {'lotNo': 'PL', 'castingNo': 'PC', 'inspectionNo': 'PI'}, {'lotNo': '', 'castingNo': None}]
+    works = [None, {}, {'ロット番号': 'WL', 'BOX番号': 'wb', 'ｂｏｘ番号': 'wz'}, {'ＢＯＸ番号': 'wbx'}]
+    keys = [['ロット番号'], ['ロット番号', '鋳造番号'], ['検査番号'], ['BOX番号'], ['ボックス'], ['ロット番号', 'BOX番号', '検査番号'], ['box番号'], []]
+    n = 0
+    for dt in dets:
+        for pr in prows:
+            for wk in works:
+                for ks in keys:
+                    n += 1
+                    if n % 3:
+                        continue
+                    out.append(('plan_values', [dt, pr, ks, wk], _ss_plan_values))
+    # in_work / find_right
+    def dfn(**kw):
+        d = {'keys': [{'left': 'ロット番号', 'right': 'LOT'}, {'left': '鋳造番号', 'right': 'CAST'}], 'leftTable': 'TL', 'rightTable': 'TR', 'right': 'R1'}
+        d.update(kw)
+        return d
+    idx_w = {'index': [[['L1', 'C1'], True], [['L2', 'C2'], True]], 'used': ['ロット番号', '鋳造番号'], 'err': None}
+    idx_r = {'index': [[['L1', 'C1'], {'LOT': 'L1', 'CAST': 'C1', 'v': 1}], [['L2', 'C2'], {'LOT': 'L2', 'CAST': 'C2', '\0重なり': True, 'v': 2}], [['L3', 'C3'], None], [['L4', 'C4'], {}]],
+             'used': ['LOT', 'CAST'], 'err': None}
+    errs = [None, ['', None], ['読めない字', None], ['ファイルなし', 'nofile'], ['鍵', 'keys', ['ロット']], ['', 'keys']]
+    details = [{'ロット番号': 'L1', '鋳造番号': 'C1'}, {'ロット番号': 'L2', '鋳造番号': 'C2'}, {'ロット番号': 'L3', '鋳造番号': 'C3'}, {'ロット番号': 'L4', '鋳造番号': 'C4'}, {'ロット番号': 'L9', '鋳造番号': 'C9'}, {'ロット番号': 'L1'}, {}]
+    prs = [None, {'equipment': ' 設備A '}, {'lotNo': 'L1', 'castingNo': 'C1', 'equipment': ''}, {'equipment': None}]
+    for fun, spec in (('in_work', idx_w), ('find_right', idx_r)):
+        for dd in (dfn(), dfn(keys=[]), dfn(keys=[{'left': '', 'right': 'LOT'}]), dfn(right=''), dfn(right=None), dfn(multi='blank'), dfn(multi='first'), dfn(multi=''),
+                   dfn(keys=[{'left': 'ロット番号', 'right': 'LOT'}, {'left': '鋳造番号', 'right': 'CAST'}, {'left': 'ロット番号', 'right': 'LOT2'}]),
+                   dfn(keys=[{'left': 'ロット番号', 'right': 'LOT'}, {'left': 'ロット番号', 'right': 'LOT'}]), dfn(leftTable=None, rightTable=' x ')):
+            for det in details:
+                for pr in prs:
+                    for e in errs[:1]:
+                        for wk in (None, {'鋳造番号': 'C1'}):
+                            out.append(('run_' + fun, [fun, dd, det, pr, dict(spec, err=e), wk], _ss_run))
+    for fun, spec in (('in_work', idx_w), ('find_right', idx_r)):
+        for e in errs:
+            for used in (spec['used'], [], ['ロット番号'] if fun == 'in_work' else ['LOT']):
+                out.append(('run_' + fun, [fun, dfn(), details[0], prs[1], dict(spec, err=e, used=used), None], _ss_run))
+    return out
+
+
 def _sr_cases():
     out = []
     cal = [[1, '', '曜日', 1, None, 1, '08:00', '17:00', 0, 1], [2, '設備A', '曜日', 1, None, 1, '09:00', '12:00', 0, 1], [3, ' 設備ａ ', '曜日', 2, None, 1, '09:00', '12:00', 1, 1],
@@ -2848,7 +2992,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 

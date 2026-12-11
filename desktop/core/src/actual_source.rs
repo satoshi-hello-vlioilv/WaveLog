@@ -1,0 +1,337 @@
+//! 完了突合の「仕掛にまだあるか／相手に当たるか」を引く側（`backend/actual_match.py` の `_load`・`plan_values`・`_in_work`・
+//! `_find_right`・P5(u)・§9.704）。**開いた1ファイルから突合キー→行の索引を作る**所と、**索引を引く所**を Rust にも作る。
+//!
+//! 読む先の決め方（設備ごとのファイル・版の控え）は呼び手が渡す（[`Cached`]）。**まだ誰も呼ばない**。答えの正は Python で、
+//! 試験表（`schedule_source`）で突き合わせる。DATETIME の列を `datetime` へ直す接続（Python）と違い、ここは字のまま読む
+//! （試験表には日時の列を入れない・突合キーに日時の列が来たときの字の違いは見ていない）。
+
+use crate::actual_lookup::{Why, CODE_AMBIGUOUS, CODE_KEYS, CODE_READ};
+use crate::pyish::{py_str, py_str_or_none_empty, py_strip, truthy};
+use rusqlite::Connection;
+use serde_json::{json, Map, Value};
+use std::collections::BTreeMap;
+use unicode_normalization::UnicodeNormalization;
+
+/// 同じ鍵が2行以上あった印（相手の行の索引の中・`first` の側で外して返す）。
+pub const DUP: &str = "\0重なり";
+/// 同じ鍵が2行以上あるとき「どれとも決めない」（仕掛の行を引くとき）。
+pub const UNIQUE_ROWS: &str = "unique";
+
+/// 索引の1件。`Present`＝あるだけ（仕掛の見張り）・`Row`＝中身つき・`Ambiguous`＝1行に決まらない（Python の `None`）。
+#[derive(Clone, Debug, PartialEq)]
+pub enum Slot {
+    Present,
+    Row(Map<String, Value>),
+    Ambiguous,
+}
+pub type Index = BTreeMap<Vec<String>, Slot>;
+
+/// 読めない・当てられない理由。`why` は Python の `Why`（種類つき）、`plain` は字だけ（種類は呼ぶ側が「読めない」にする）。
+#[derive(Clone, Debug, PartialEq)]
+pub enum Err {
+    Why(Why),
+    Plain(String),
+}
+
+impl Err {
+    fn truthy(&self) -> bool {
+        match self {
+            Err::Why(w) => !w.text.is_empty(),
+            Err::Plain(s) => !s.is_empty(),
+        }
+    }
+}
+
+/// 読んだ結果（索引・使えた列名の並び・理由）。
+pub type Loaded = (Index, Vec<String>, Option<Err>);
+
+/// 版が同じなら読み直さない控え（呼び手の仕事）。引数は（データソースの鍵・表・突合キーの列名・中身も残すか・設備）。
+pub trait Cached {
+    fn cached(&self, key: &str, table: &Value, key_names: &[String], want_rows: bool, equipment: &str) -> Loaded;
+}
+
+/// 突合のための正規化（`norm_value`・全角半角・大小・前後の空白）。
+pub fn norm_value(v: &Value) -> String {
+    let s = py_str_or_none_empty(v);
+    py_strip(&s.nfkc().collect::<String>()).to_uppercase()
+}
+
+/// 列名の正規化（`norm_name`）。
+pub fn norm_name(s: &str) -> String {
+    py_strip(&s.nfkc().collect::<String>()).to_lowercase()
+}
+
+/// 列名を1つ引く（`_pick_column`・完全一致 → 正規化一致。部分一致はしない）。
+fn pick_column(columns: &[String], name: &str) -> Option<String> {
+    if columns.iter().any(|c| c == name) {
+        return Some(name.to_string());
+    }
+    let mut m: BTreeMap<String, &String> = BTreeMap::new();
+    for c in columns {
+        m.insert(norm_name(c), c); // 同じ名前は後が前を置き換える（辞書の作り方と同じ）
+    }
+    m.get(&norm_name(name)).map(|c| (*c).clone())
+}
+
+/// 読む表を決める（`_table_of`）。書いてあればそれ（無ければ空）・無ければ既定の表→先頭（表の名前は大小を無視した並び）。
+fn table_of(preferred: &Value, want: &Value, c: &Connection) -> String {
+    let Ok(mut st) = c.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'") else {
+        return String::new();
+    };
+    let Ok(rows) = st.query_map([], |r| r.get::<_, String>(0)) else { return String::new() };
+    let mut names: Vec<String> = rows.filter_map(Result::ok).filter(|n| !n.is_empty()).collect();
+    names.sort_by_key(|n| caseless::default_case_fold_str(n));
+    names.dedup();
+    if names.is_empty() {
+        return String::new();
+    }
+    let want = py_strip(&if truthy(want) { py_str(want) } else { String::new() }).to_string();
+    if !want.is_empty() {
+        return if names.contains(&want) { want } else { String::new() };
+    }
+    let pref = if truthy(preferred) { py_str(preferred) } else { String::new() };
+    if names.contains(&pref) {
+        pref
+    } else {
+        names[0].clone()
+    }
+}
+
+/// 開いた1ファイルから突合キー→行の索引を作る（`_load` の本体）。`preferred` は既定の表・`table` は定義に書いた表。
+/// 読めない（開けない・失敗）理由の字は Python の例外の言葉なので呼び手が決める（ここは表と列の理由だけ）。
+pub fn load_index(c: &Connection, preferred: &Value, table: &Value, key_names: &[String], want_rows: Option<&str>) -> Loaded {
+    let t = table_of(preferred, table, c);
+    if t.is_empty() {
+        let text = if truthy(table) {
+            format!("表「{}」がありません。", py_str(table))
+        } else {
+            "ファイルは開けましたが、表が1つもありません。".to_string()
+        };
+        return (Index::new(), Vec::new(), Some(Err::Plain(text)));
+    }
+    let columns = crate::master::columns(c, &t).unwrap_or_default();
+    let used: Vec<(String, String)> = key_names.iter().filter_map(|n| pick_column(&columns, n).map(|col| (n.clone(), col))).collect();
+    if used.is_empty() {
+        let text = format!("突合キーの列が1つも見つかりません（探した名前: {}）。", key_names.join("／"));
+        return (Index::new(), Vec::new(), Some(Err::Plain(text)));
+    }
+    let mut index = Index::new();
+    let q = |n: &str| format!("[{}]", n.replace(']', "]]"));
+    match want_rows {
+        Some(mode) => {
+            let sel = columns.iter().map(|n| q(n)).collect::<Vec<_>>().join(",");
+            let Ok(mut st) = c.prepare(&format!("SELECT {sel} FROM {}", q(&t))) else {
+                return (Index::new(), Vec::new(), Some(Err::Plain("読み込みに失敗しました".into())));
+            };
+            let pos: Vec<usize> = used.iter().map(|(_n, col)| columns.iter().position(|x| x == col).unwrap_or(0)).collect();
+            let n = columns.len();
+            let rows = st
+                .query_map([], |r| (0..n).map(|i| Ok(crate::master::cell_value(r.get_ref(i)?))).collect::<rusqlite::Result<Vec<Value>>>());
+            for r in rows.into_iter().flatten().flatten() {
+                let k: Vec<String> = pos.iter().map(|&p| norm_value(&r[p])).collect();
+                if k.iter().any(String::is_empty) {
+                    continue;
+                }
+                if let Some(slot) = index.get_mut(&k) {
+                    if mode == UNIQUE_ROWS {
+                        *slot = Slot::Ambiguous;
+                    } else if let Slot::Row(m) = slot {
+                        m.entry(DUP.to_string()).or_insert(json!(true));
+                    }
+                    continue;
+                }
+                let mut m = Map::new();
+                for (i, name) in columns.iter().enumerate() {
+                    m.insert(name.clone(), r[i].clone());
+                }
+                index.insert(k, Slot::Row(m));
+            }
+        }
+        None => {
+            let quoted = used.iter().map(|(_n, col)| q(col)).collect::<Vec<_>>().join(",");
+            let Ok(mut st) = c.prepare(&format!("SELECT {quoted} FROM {}", q(&t))) else {
+                return (Index::new(), Vec::new(), Some(Err::Plain("読み込みに失敗しました".into())));
+            };
+            let n = used.len();
+            let rows = st
+                .query_map([], |r| (0..n).map(|i| Ok(crate::master::cell_value(r.get_ref(i)?))).collect::<rusqlite::Result<Vec<Value>>>());
+            for r in rows.into_iter().flatten().flatten() {
+                let k: Vec<String> = r.iter().map(norm_value).collect();
+                if k.iter().any(String::is_empty) {
+                    continue;
+                }
+                index.insert(k, Slot::Present);
+            }
+        }
+    }
+    (index, used.into_iter().map(|(n, _c)| n).collect(), None)
+}
+
+fn is_blank(v: Option<&Value>) -> bool {
+    matches!(v, None | Some(Value::Null)) || v == Some(&json!(""))
+}
+
+/// 予定の側の値（`plan_values`）。明細 → 予定の行の列 → いまの仕掛の行（`work_row`・必要になったときに1回だけ呼ぶ）の順。
+/// 1つでも空なら None——足りない鍵で突き合わせない。
+pub fn plan_values(
+    detail: &Value,
+    plan_row: &Value,
+    key_names: &[String],
+    work_row: &mut dyn FnMut() -> Option<Map<String, Value>>,
+) -> Option<Vec<String>> {
+    let empty = Map::new();
+    let detail = detail.as_object().unwrap_or(&empty);
+    let prow = if truthy(plan_row) { plan_row.as_object().unwrap_or(&empty) } else { &empty };
+    let fallback = |name: &str| match name {
+        "ロット番号" => prow.get("lotNo"),
+        "検査番号" => prow.get("inspectionNo"),
+        "鋳造番号" => prow.get("castingNo"),
+        _ => None,
+    };
+    let norm_detail: BTreeMap<String, &Value> = detail.iter().map(|(k, v)| (norm_name(k), v)).collect();
+    let mut work: Option<Map<String, Value>> = None;
+    let mut out = Vec::new();
+    for name in key_names {
+        let mut v: Option<Value> = detail.get(name).cloned();
+        if is_blank(v.as_ref()) {
+            v = norm_detail.get(&norm_name(name)).map(|x| (*x).clone());
+        }
+        if is_blank(v.as_ref()) {
+            v = fallback(name).cloned();
+        }
+        if is_blank(v.as_ref()) {
+            let w = work.get_or_insert_with(|| work_row().unwrap_or_default());
+            v = w.get(name).cloned();
+            if is_blank(v.as_ref()) {
+                let nw: BTreeMap<String, &Value> = w.iter().map(|(k, x)| (norm_name(k), x)).collect();
+                v = nw.get(&norm_name(name)).map(|x| (*x).clone());
+            }
+        }
+        let s = norm_value(&v.unwrap_or(Value::Null));
+        if s.is_empty() {
+            return None;
+        }
+        out.push(s);
+    }
+    Some(out)
+}
+
+/// 予定の側で値の無い鍵を名指しする理由（`_keys_why`）。
+fn keys_why(detail: &Value, plan_row: &Value, names: &[String], work_row: &mut dyn FnMut() -> Option<Map<String, Value>>) -> Why {
+    let lack: Vec<String> =
+        names.iter().filter(|n| plan_values(detail, plan_row, std::slice::from_ref(*n), work_row).is_none()).cloned().collect();
+    let shown = if lack.is_empty() { names.to_vec() } else { lack.clone() };
+    Why {
+        text: format!("予定のロットに「{}」の値がありません（予定へ入れたときの写しにも、いまの仕掛の行にも）。", shown.join("」「")),
+        code: CODE_KEYS.to_string(),
+        names: shown,
+    }
+}
+
+fn side_keys(d: &Value, side: &str) -> Vec<String> {
+    d.get("keys")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter(|k| truthy(k.get(side).unwrap_or(&Value::Null))).map(|k| py_str(&k[side])).collect())
+        .unwrap_or_default()
+}
+
+/// 理由の決め方（`err if isinstance(err, Why) else Why(err or 既定, READ)`）。`Why` は字が空でもそのまま返す（Python と同じ）。
+fn to_why(e: Option<Err>, default: &str) -> Why {
+    match e {
+        Some(Err::Why(w)) => w,
+        Some(Err::Plain(s)) if !s.is_empty() => Why { text: s, code: CODE_READ.to_string(), names: vec![] },
+        _ => Why { text: default.to_string(), code: CODE_READ.to_string(), names: vec![] },
+    }
+}
+
+/// 仕掛にまだあるか（`_in_work`）: （ある／無い／分からない・理由）。分からないときは呼ぶ側が状態を動かさない。
+pub fn in_work(
+    work_key: &str,
+    d: &Value,
+    detail: &Value,
+    plan_row: &Value,
+    cached: &dyn Cached,
+    work_row: &mut dyn FnMut() -> Option<Map<String, Value>>,
+) -> (Option<bool>, Why) {
+    let names = side_keys(d, "left");
+    if names.is_empty() {
+        return (None, Why { text: "突合キーが登録されていません。".into(), code: CODE_KEYS.into(), names: vec![] });
+    }
+    let (index, used, err) = cached.cached(work_key, d.get("leftTable").unwrap_or(&Value::Null), &names, false, "");
+    if err.as_ref().is_some_and(Err::truthy) || used.is_empty() {
+        return (None, to_why(err, "仕掛に突合キーの列がありません。"));
+    }
+    match plan_values(detail, plan_row, &used, work_row) {
+        None => (None, keys_why(detail, plan_row, &used, work_row)),
+        Some(k) => (Some(index.contains_key(&k)), Why::default()),
+    }
+}
+
+/// 相手のデータで探す（`_find_right`）: （当たった行・使った列・理由）。同じ鍵が2件以上なら `multi`（`first`＝最初の1行・`blank`＝決めない）に従う。
+pub fn find_right(
+    d: &Value,
+    detail: &Value,
+    plan_row: &Value,
+    cached: &dyn Cached,
+    work_row: &mut dyn FnMut() -> Option<Map<String, Value>>,
+) -> (Value, Vec<String>, Why) {
+    let right_key = if truthy(d.get("right").unwrap_or(&Value::Null)) { py_str(&d["right"]) } else { String::new() };
+    let why = |text: &str, code: &str| Why { text: text.into(), code: code.into(), names: vec![] };
+    if right_key.is_empty() {
+        return (Value::Null, vec![], why("相手のデータソースが登録されていません。", CODE_READ));
+    }
+    let names = side_keys(d, "right");
+    if names.is_empty() {
+        return (Value::Null, vec![], why("突合キーが登録されていません。", CODE_KEYS));
+    }
+    let equipment = plan_row
+        .as_object()
+        .filter(|_| truthy(plan_row))
+        .and_then(|m| m.get("equipment"))
+        .filter(|v| truthy(v))
+        .map(py_str)
+        .unwrap_or_default();
+    let (index, used, err) = cached.cached(&right_key, d.get("rightTable").unwrap_or(&Value::Null), &names, true, py_strip(&equipment));
+    if err.as_ref().is_some_and(Err::truthy) || used.is_empty() {
+        return (Value::Null, vec![], to_why(err, "相手に突合キーの列がありません。"));
+    }
+    // 予定の側の値は左の列名で取り、右の並びへ直す（左右で名前が違ってよい）。
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    for k in d.get("keys").and_then(Value::as_array).cloned().unwrap_or_default() {
+        let side = |s: &str| if truthy(k.get(s).unwrap_or(&Value::Null)) { py_str(&k[s]) } else { String::new() };
+        let (l, r) = (side("left"), side("right"));
+        match pairs.iter_mut().find(|(pl, _)| *pl == l) {
+            Some(p) => p.1 = r,
+            None => pairs.push((l, r)),
+        }
+    }
+    let mut back: Vec<(String, String)> = Vec::new(); // 右 → 左（最初の左を残す）
+    for (l, r) in &pairs {
+        if !back.iter().any(|(br, _)| br == r) {
+            back.push((r.clone(), l.clone()));
+        }
+    }
+    let want_left: Vec<String> = used.iter().map(|n| back.iter().find(|(br, _)| br == n).map_or(n.clone(), |(_, l)| l.clone())).collect();
+    let Some(k) = plan_values(detail, plan_row, &want_left, work_row) else {
+        let w = keys_why(detail, plan_row, &want_left, work_row);
+        return (Value::Null, used, w);
+    };
+    let hit = match index.get(&k) {
+        Some(Slot::Row(m)) => Some(m.clone()),
+        _ => None,
+    };
+    let Some(mut hit) = hit else { return (Value::Null, used, Why::default()) };
+    if !hit.is_empty() && hit.contains_key(DUP) {
+        let multi = d.get("multi").filter(|v| truthy(v)).map_or("first".to_string(), py_str);
+        if multi == "blank" {
+            let w = Why {
+                text: "相手に同じキーの行が2件以上あるため、どれか決められません（「相手が2件以上あったら」＝空にする）。".into(),
+                code: CODE_AMBIGUOUS.into(),
+                names: vec![],
+            };
+            return (Value::Null, used, w);
+        }
+        hit.remove(DUP);
+    }
+    (Value::Object(hit), used, Why::default())
+}

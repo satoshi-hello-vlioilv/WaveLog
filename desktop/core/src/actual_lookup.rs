@@ -17,7 +17,7 @@ pub const CODE_AMBIGUOUS: &str = "ambiguous";
 pub const CODE_READ: &str = "read";
 
 /// 読めない・当てられない理由（字・種類・足りない鍵の名前）。字が空なら「理由なし」。
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Why {
     pub text: String,
     pub code: String,

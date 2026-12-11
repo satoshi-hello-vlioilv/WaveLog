@@ -95,6 +95,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_estimate", _) => schedule_estimate_call(fun, a),
         ("schedule_repo", _) => schedule_repo_call(fun, a),
         ("schedule_lookup", "lookup") => lookup_call(a),
+        ("schedule_source", _) => source_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
@@ -2725,4 +2726,141 @@ impl wavelog_core::actual_lookup::Io for ScriptedIo {
 fn lookup_call(a: &[Value]) -> Value {
     let defs: Vec<Value> = a.get(1).and_then(Value::as_array).cloned().unwrap_or_default();
     wavelog_core::actual_lookup::lookup(a.first().and_then(Value::as_bool).unwrap_or(false), &defs, &ScriptedIo)
+}
+
+fn why_json(w: &wavelog_core::actual_lookup::Why) -> Value {
+    json!([w.text, w.code, w.names])
+}
+
+fn err_json(e: &Option<wavelog_core::actual_source::Err>) -> Value {
+    use wavelog_core::actual_source::Err;
+    match e {
+        Some(Err::Plain(s)) if !s.is_empty() => json!([s, null, []]),
+        Some(Err::Why(w)) if !w.text.is_empty() => json!([w.text, w.code, w.names]),
+        _ => Value::Null,
+    }
+}
+
+fn slot_json(s: &wavelog_core::actual_source::Slot) -> Value {
+    use wavelog_core::actual_source::Slot;
+    match s {
+        Slot::Present => json!(true),
+        Slot::Ambiguous => Value::Null,
+        Slot::Row(m) => Value::Object(m.clone()),
+    }
+}
+
+/// 試験表の「表の中身」（表名・列・行）から作業用の SQLite（メモリ）を作る。型は付けない（値は入れたまま）。
+fn source_db(tables: &Value) -> rusqlite::Connection {
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    for t in tables.as_array().cloned().unwrap_or_default() {
+        let (name, cols) = (t[0].as_str().unwrap_or(""), strs(&t[1]));
+        c.execute_batch(&format!("CREATE TABLE [{name}] ({})", cols.iter().map(|x| format!("[{x}]")).collect::<Vec<_>>().join(",")))
+            .expect("DDL");
+        for r in t[2].as_array().cloned().unwrap_or_default() {
+            let vals: Vec<rusqlite::types::Value> = r
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .map(|v| match v {
+                    Value::Null => rusqlite::types::Value::Null,
+                    Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap()),
+                    Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap()),
+                    other => rusqlite::types::Value::Text(other.as_str().unwrap_or_default().to_string()),
+                })
+                .collect();
+            c.execute(&format!("INSERT INTO [{name}] VALUES ({})", vec!["?"; cols.len()].join(",")), rusqlite::params_from_iter(vals))
+                .expect("INSERT");
+        }
+    }
+    c
+}
+
+/// 筋書きどおりの索引を返す控え（呼ばれた引数を控える）。
+struct ScriptedCache {
+    spec: Value,
+    calls: std::cell::RefCell<Vec<Value>>,
+}
+
+impl wavelog_core::actual_source::Cached for ScriptedCache {
+    fn cached(
+        &self,
+        key: &str,
+        table: &Value,
+        key_names: &[String],
+        want_rows: bool,
+        equipment: &str,
+    ) -> wavelog_core::actual_source::Loaded {
+        use wavelog_core::actual_lookup::Why;
+        use wavelog_core::actual_source::{Err, Slot};
+        self.calls.borrow_mut().push(json!([key, table, key_names, want_rows, equipment]));
+        let mut index = wavelog_core::actual_source::Index::new();
+        for e in self.spec["index"].as_array().cloned().unwrap_or_default() {
+            let slot = match &e[1] {
+                Value::Bool(true) => Slot::Present,
+                Value::Object(m) => Slot::Row(m.clone()),
+                _ => Slot::Ambiguous,
+            };
+            index.insert(strs(&e[0]), slot);
+        }
+        let err = match &self.spec["err"] {
+            Value::Array(e) => {
+                let text = e[0].as_str().unwrap_or("").to_string();
+                match e[1].as_str() {
+                    None => Some(Err::Plain(text)),
+                    Some(code) => Some(Err::Why(Why { text, code: code.to_string(), names: e.get(2).map(strs).unwrap_or_default() })),
+                }
+            }
+            _ => None,
+        };
+        (index, strs(&self.spec["used"]), err)
+    }
+}
+
+fn source_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::actual_source as src;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    match fun {
+        "load_index" => {
+            let c = source_db(&arg(0));
+            let want = match arg(4) {
+                Value::Null => None,
+                Value::String(s) => Some(s),
+                _ => Some(String::new()),
+            };
+            let (index, used, err) = src::load_index(&c, &arg(1), &arg(2), &strs(&arg(3)), want.as_deref());
+            json!([index.iter().map(|(k, v)| json!([k, slot_json(v)])).collect::<Vec<_>>(), used, err_json(&err)])
+        }
+        "plan_values" => {
+            let work = arg(3);
+            let mut calls = 0;
+            let r = src::plan_values(&arg(0), &arg(1), &strs(&arg(2)), &mut || {
+                calls += 1;
+                work.as_object().cloned()
+            });
+            json!([r, calls])
+        }
+        "run_in_work" | "run_find_right" => {
+            let cache = ScriptedCache { spec: arg(4), calls: Default::default() };
+            let work = arg(5);
+            let mut wcalls = 0;
+            let (d, detail, prow) = (arg(1), arg(2), arg(3));
+            let r = if fun == "run_in_work" {
+                let (present, why) = src::in_work("W", &d, &detail, &prow, &cache, &mut || {
+                    wcalls += 1;
+                    work.as_object().cloned()
+                });
+                json!([present, why_json(&why)])
+            } else {
+                let (hit, used, why) = src::find_right(&d, &detail, &prow, &cache, &mut || {
+                    wcalls += 1;
+                    work.as_object().cloned()
+                });
+                json!([hit, used, why_json(&why)])
+            };
+            json!({"r": r, "call": cache.calls.borrow().clone(), "wcalls": wcalls})
+        }
+        _ => json!(format!("Rust に schedule_source.{fun} がありません")),
+    }
 }
