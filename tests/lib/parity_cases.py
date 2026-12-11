@@ -2482,6 +2482,63 @@ def _sr_backup_cases():
     return out
 
 
+def _lk_run(work_db, defs, via_default):
+    from backend import actual_match as am
+    from backend import query_join as qj
+
+    def why(w):
+        return None if w is None else am.Why(w[0], w[1], w[2])
+    saved = (am.WORK_DB_KEY, am._find_right, am._in_work, am._hit_result, qj.finish_definitions)
+    am.WORK_DB_KEY = 'W' if work_db else ''
+    am._find_right = lambda d, ed, pr: (d['fr'][0], list(d['fr'][1]), why(d['fr'][2]))
+    am._in_work = lambda d, ed, pr: (d['iw'][0], why(d['iw'][1]))
+    am._hit_result = lambda d, hit, used, missing, reason: {'hit': hit, 'used': list(used), 'missing': missing, 'reason': reason, 'd': d.get('name')}
+    qj.finish_definitions = lambda: defs
+    try:
+        return am.lookup({}, {}, None if via_default else defs)
+    finally:
+        am.WORK_DB_KEY, am._find_right, am._in_work, am._hit_result, qj.finish_definitions = saved
+
+
+def _lk_cases():
+    out = []
+    frs = [[None, [], None], [{'a': 1}, ['K1', 'K2'], None], [{}, [], None], [None, [], ['鍵なし', 'keys', ['ロット', '鋳造']]], [None, [], ['ファイルなし', 'nofile', []]],
+           [None, [], ['重なり', 'ambiguous', []]], [None, [], ['読めない', 'read', []]], [None, [], ['', 'keys', ['x']]], [None, [], ['別', '', ['鋳造', 'x']]], [{'b': 2}, ['K'], ['理由つき当たり', 'read', []]]]
+    iws = [[True, None], [False, None], [None, ['仕掛を読めない', 'read', []]], [None, None], [None, ['鍵', 'keys', ['ロット']]], [True, ['無視', 'keys', ['z']]], [False, ['無視', 'read', []]]]
+    whens = ['gone', 'hit', None, '', 'x']
+    names = ['A', 'B', 'C', None, '']
+    n = 0
+    for w in whens:
+        for fr in frs:
+            for iw in iws:
+                d = {'name': names[n % 5], 'finishWhen': w, 'fr': fr, 'iw': iw}
+                if w is None:
+                    del d['finishWhen']
+                n += 1
+                out.append(('lookup', [True, [d], n % 2 == 0], _lk_run))
+    # 2・3定義の組（決め打ちの刻みで抜く）
+    singles = [(w, fr, iw) for w in whens for fr in frs for iw in iws]
+    k = 0
+    for i in range(0, len(singles), 7):
+        for j in range(3, len(singles), 11):
+            a, b = singles[i], singles[j]
+            k += 1
+            if k % 4:
+                continue
+            ds = []
+            for t, (w, fr, iw) in enumerate((a, b)):
+                d = {'name': 'DEF' + str(t), 'finishWhen': w, 'fr': fr, 'iw': iw}
+                ds.append(d)
+            out.append(('lookup', [True, ds, k % 3 == 0], _lk_run))
+    for i in range(0, len(singles), 13):
+        ds = [dict(zip(('finishWhen', 'fr', 'iw'), singles[(i + 17 * t) % len(singles)]), name='T' + str(t)) for t in range(3)]
+        out.append(('lookup', [True, ds, False], _lk_run))
+    out.append(('lookup', [False, [{'name': 'A', 'finishWhen': 'hit', 'fr': frs[1], 'iw': iws[0]}], False], _lk_run))
+    out.append(('lookup', [True, [], False], _lk_run))
+    out.append(('lookup', [True, [], True], _lk_run))
+    return out
+
+
 def _sr_cases():
     out = []
     cal = [[1, '', '曜日', 1, None, 1, '08:00', '17:00', 0, 1], [2, '設備A', '曜日', 1, None, 1, '09:00', '12:00', 0, 1], [3, ' 設備ａ ', '曜日', 2, None, 1, '09:00', '12:00', 1, 1],
@@ -2791,7 +2848,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'schedule_repo': _sr_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 

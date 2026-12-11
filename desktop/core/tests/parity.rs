@@ -94,6 +94,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_expand", _) => schedule_expand_call(fun, a),
         ("schedule_estimate", _) => schedule_estimate_call(fun, a),
         ("schedule_repo", _) => schedule_repo_call(fun, a),
+        ("schedule_lookup", "lookup") => lookup_call(a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
@@ -2693,4 +2694,35 @@ fn schedule_strict_call(fun: &str, a: &[Value]) -> Value {
         }
         _ => json!(format!("Rust に schedule_strict.{fun} がありません")),
     }
+}
+
+/// 試験表の定義が持つ「探す／仕掛にあるか」の筋書きで答える道（`actual_lookup::Io`）。
+struct ScriptedIo;
+
+fn script_why(v: &Value) -> Option<wavelog_core::actual_lookup::Why> {
+    let a = v.as_array()?;
+    Some(wavelog_core::actual_lookup::Why {
+        text: a[0].as_str().unwrap_or("").to_string(),
+        code: a[1].as_str().unwrap_or("").to_string(),
+        names: a[2].as_array().map(|x| x.iter().filter_map(|n| n.as_str().map(String::from)).collect()).unwrap_or_default(),
+    })
+}
+
+impl wavelog_core::actual_lookup::Io for ScriptedIo {
+    fn find_right(&self, d: &Value) -> (Value, Vec<String>, Option<wavelog_core::actual_lookup::Why>) {
+        let fr = &d["fr"];
+        let used = fr[1].as_array().map(|x| x.iter().filter_map(|n| n.as_str().map(String::from)).collect()).unwrap_or_default();
+        (fr[0].clone(), used, script_why(&fr[2]))
+    }
+    fn in_work(&self, d: &Value) -> (Option<bool>, Option<wavelog_core::actual_lookup::Why>) {
+        (d["iw"][0].as_bool(), script_why(&d["iw"][1]))
+    }
+    fn hit_result(&self, d: &Value, hit: &Value, used: &[String], missing: Option<bool>, reason: &str) -> Value {
+        json!({"hit": hit, "used": used, "missing": missing, "reason": reason, "d": d.get("name").cloned().unwrap_or(Value::Null)})
+    }
+}
+
+fn lookup_call(a: &[Value]) -> Value {
+    let defs: Vec<Value> = a.get(1).and_then(Value::as_array).cloned().unwrap_or_default();
+    wavelog_core::actual_lookup::lookup(a.first().and_then(Value::as_bool).unwrap_or(false), &defs, &ScriptedIo)
 }
