@@ -935,6 +935,36 @@ fn schedule_repo_call(fun: &str, a: &[Value]) -> Value {
             sr::stop_reason_standard_minutes(&c, &arg(1), &arg(2))
         }
         "stop_equipment_matches" => json!(sr::stop_equipment_matches(&arg(0), &arg(1))),
+        "plan_rows" => {
+            let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+            let ddl = arg(0);
+            if let Some(ddl) = ddl.as_str().filter(|d| !d.is_empty()) {
+                c.execute_batch(ddl).expect("DDL");
+                let cols: Vec<String> =
+                    arg(1).as_array().cloned().unwrap_or_default().iter().filter_map(|v| v.as_str().map(String::from)).collect();
+                let sql = format!(
+                    "INSERT INTO [作業予定] ({}) VALUES ({})",
+                    cols.iter().map(|x| format!("[{x}]")).collect::<Vec<_>>().join(","),
+                    vec!["?"; cols.len()].join(",")
+                );
+                for r in arg(2).as_array().cloned().unwrap_or_default() {
+                    let vals: Vec<rusqlite::types::Value> = r
+                        .as_array()
+                        .expect("行")
+                        .iter()
+                        .map(|v| match v {
+                            Value::Null => rusqlite::types::Value::Null,
+                            Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap_or(0)),
+                            Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap_or(0.0)),
+                            Value::String(t) => rusqlite::types::Value::Text(t.clone()),
+                            other => panic!("表の値 {other}"),
+                        })
+                        .collect();
+                    c.execute(&sql, rusqlite::params_from_iter(vals)).expect("INSERT");
+                }
+            }
+            json!(sr::plan_rows(&c, &arg(3), arg(4).as_bool().unwrap_or(false)))
+        }
         "segment_day_offset" => json!(sr::segment_day_offset(&arg(0), &arg(1), &arg(2))),
         "shift_rows" => {
             let db = arg(0);

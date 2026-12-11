@@ -2296,6 +2296,45 @@ def _sr_shift_cases():
     return out
 
 
+_SR_PLAN_FULL = ('CREATE TABLE [作業予定] ([予定ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [表示順] INTEGER, [種別] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [予定名称] TEXT, [明細JSON] TEXT, '
+                 '[固定開始日時] TEXT, [見積分] REAL, [状態] TEXT, [実績測定ID] TEXT, [備考] TEXT, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME, [親予定ID] INTEGER, '
+                 '[登録端末名] TEXT, [更新端末名] TEXT, [操作ID] TEXT, [実績JSON] TEXT, [手入力実績JSON] TEXT, [開始判定JSON] TEXT, [停止見送りJSON] TEXT)')
+_SR_PLAN_OLD = ('CREATE TABLE [作業予定] ([予定ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [表示順] INTEGER, [種別] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [予定名称] TEXT, [明細JSON] TEXT, '
+                '[固定開始日時] TEXT, [見積分] REAL, [状態] TEXT, [実績測定ID] TEXT, [備考] TEXT, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
+
+
+def _sr_plan(ddl, cols, rows, equipment, inactive):
+    import sqlite3
+    from backend.repositories import schedule_repo as sr
+    c = sqlite3.connect(':memory:')
+    if ddl:
+        c.execute(ddl)
+        for r in rows:
+            c.execute('INSERT INTO [作業予定] (%s) VALUES (%s)' % (','.join('[%s]' % x for x in cols), ','.join('?' * len(cols))), r)
+        c.commit()
+    return sr.plan_rows(c, equipment, inactive)
+
+
+def _sr_plan_cases():
+    full_cols = ['設備名', '表示順', '種別', 'ロット番号', '有効', '親予定ID', '明細JSON', '見積分', '状態', '登録日時', '手入力実績JSON', '停止見送りJSON']
+    rows = [['設備A', 1, '作業', 'L1', 1, None, '{"mfgMaterial": "M1"}', 30.5, '予定', '2026-12-10 08:00:00', None, None], ['設備A', 1, '作業', 'L1-1', 1, 1, '{}', None, '予定', '2026-12-10 08:00:00', None, None],
+            ['設備A', 0, '設備停止', None, 1, None, '{}', 15, '予定', None, '{"startAt": "x"}', '[]'], [' 設備ａ ', 2, '作業', 'L2', None, None, None, None, None, None, None, None],
+            ['設備A', 3, '作業', 'L3', 0, None, '{}', None, '完了', None, None, None], ['設備B', 1, 'コメント', None, 1, None, '{}', None, '予定', None, None, None], ['', 1, '枠', None, 1, None, '{}', None, '予定', None, None, None],
+            [None, 5, '作業', 'L9', 1, None, '{}', None, '予定', None, None, None], ['設備A', 1, '作業', 'L0', 1, None, '{}', None, '予定', None, None, None]]
+    out = []
+    for eq in ('設備A', '設備Ａ', ' 設備a ', '設備B', '', None, '無い設備', 0):
+        for inactive in (False, True):
+            out.append(('plan_rows', [_SR_PLAN_FULL, full_cols, rows, eq, inactive], _sr_plan))
+    old_cols = ['設備名', '表示順', '種別', 'ロット番号', '有効', '明細JSON', '状態']
+    old_rows = [[r[0], r[1], r[2], r[3], r[4], r[6], r[8]] for r in rows]
+    for eq in ('設備A', '', None):
+        out.append(('plan_rows', [_SR_PLAN_OLD, old_cols, old_rows, eq, False]))
+        out[-1] = ('plan_rows', out[-1][1], _sr_plan)
+    out.append(('plan_rows', ['', [], [], '設備A', False], _sr_plan))
+    out.append(('plan_rows', [_SR_PLAN_FULL, full_cols, [], '設備A', False], _sr_plan))
+    return out
+
+
 def _sr_cases():
     out = []
     cal = [[1, '', '曜日', 1, None, 1, '08:00', '17:00', 0, 1], [2, '設備A', '曜日', 1, None, 1, '09:00', '12:00', 0, 1], [3, ' 設備ａ ', '曜日', 2, None, 1, '09:00', '12:00', 1, 1],
@@ -2313,6 +2352,7 @@ def _sr_cases():
         for nm in ('刃組', '清掃', '点検', '給油', '休止', '無値', '空対象', '全角', '空白名', ' 刃組 ', '零', '共通', '共通2', '無い', '', None):
             out.append(('stop_reason_standard_minutes', [stops, eq, nm], _sr_stop))
     out += _sr_shift_cases()
+    out += _sr_plan_cases()
     out.append(('stop_reason_standard_minutes', [None, '設備A', '刃組'], _sr_stop))
     out.append(('stop_reason_standard_minutes', [[], '設備A', '刃組'], _sr_stop))
     for stored in (None, '', ' ', '*', ' * ', '設備A', '設備A,設備B', '設備A、設備B', ' 設備A , 設備B ', '*,設備A', '設備A,*', ',,', '設備ａ'):
