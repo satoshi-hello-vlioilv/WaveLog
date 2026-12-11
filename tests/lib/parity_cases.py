@@ -1914,6 +1914,98 @@ def _pe_cases():
     return out
 
 
+# ---- 予定を1本ずつ時刻へ置く段（§9.693）-------------------------------------------------------------------------------------
+_PL_EST = {'source': 'stub', 'low': None, 'high': None, 'sigmaLog': None, 'base': None, 'factors': []}
+
+
+def _pl_e(eid, kind='作業', state='予定', parent=None, fixed=None, actual=None, detail=None, unplanned=False, missing=None):
+    e = {'id': eid, 'kind': kind, 'state': state, 'parentId': parent, 'fixedStart': fixed, 'actual': actual, 'detail': detail, 'unplanned': unplanned}
+    if missing is not None:
+        e['missingReason'] = missing
+    return e
+
+
+def _pl_call(entries, spec_cal, glob_cal, spec_shift, glob_shift, now, mins):
+    import copy
+    entries = copy.deepcopy(entries)
+    now_dt = datetime.datetime.fromisoformat(now)
+
+    def est(mc, equipment, e, memo=None):
+        m = 0.0 if e['kind'] in ('コメント', '枠') else float(mins.get(str(e['id']), 30.0))
+        return dict(_PL_EST, minutes=m)
+
+    keep = schedule_calc.resolve_estimate
+    schedule_calc.resolve_estimate = est
+    try:
+        active = [e for e in entries if e['state'] not in schedule_calc.PLAN_TERMINAL_STATES]
+        timeline = schedule_calc.SlotTimeline(spec_cal, glob_cal, now_dt.date())
+        warnings = []
+        anchor, note, ongoing = schedule_calc._plan_anchor(active, now_dt, timeline, warnings)
+        placer = schedule_calc._Placer(None, '設備A', now_dt, timeline, spec_shift, glob_shift, {}, warnings, anchor, ongoing)
+        for e in entries:
+            placer.place(e)
+    except (ValueError, TypeError, AttributeError, KeyError):
+        return 'Err'
+    finally:
+        schedule_calc.resolve_estimate = keep
+    return [entries, warnings, _cal_iso(anchor), note, [i for i, e in enumerate(entries) if id(e) in ongoing], timeline.days, timeline.grown]
+
+
+def _pl_note(entries):
+    return schedule_calc._finish_join_missing_note(entries)
+
+
+def _pl_cases():
+    sets = _cal_sets()
+    shifts = [[1, '', '1直', '07:00', '15:00', 0, 1, 0], [2, '', '2直', '15:00', '23:00', 1, 1, 0], [3, '', '3直', '23:00', '07:00', 2, 1, -1]]
+    nows = ['2026-12-10T10:23:17', '2026-12-10T08:00:00', '2026-12-10T16:59:30', '2026-12-10T23:30:00', '2026-12-12T11:02:00', '2026-12-13T09:00:00', '2026-12-10T12:00:00', '2026-12-10T07:58:00']
+    on = {'startAt': '2026-12-10T09:00:00'}
+    scen = {
+        'simple': ([_pl_e(1), _pl_e(2), _pl_e(3)], {'1': 30, '2': 120.5, '3': 500}),
+        'comment_frame': ([_pl_e(1), _pl_e(2, kind='コメント'), _pl_e(3, kind='枠', detail={'frameDate': '2026-12-11'}), _pl_e(4),
+                           _pl_e(5, kind='枠', detail={'frameDate': '2026-12-10', 'frameShift': '2直'}), _pl_e(6, kind='枠', detail={'frameDate': 'bad'}), _pl_e(7, kind='枠', detail=None), _pl_e(8, kind='コメント')], {'1': 45, '4': 60}),
+        'ongoing': ([_pl_e(1, state='着手', actual=on), _pl_e(2), _pl_e(3, kind='設備停止', state='着手', actual={'startAt': '2026-12-10T09:30:00'}), _pl_e(4)], {'1': 20, '3': 90, '2': 15.25}),
+        'ongoing_over': ([_pl_e(1, state='着手', actual={'startAt': '2026-12-10T05:00:00'}), _pl_e(2, state='着手', actual={'startAt': '2026-12-10T06:00:00'}), _pl_e(3)], {'1': 20, '2': 400}),
+        'started_no_time': ([_pl_e(1, state='着手', actual={'startAt': None}), _pl_e(2, state='着手', actual={}), _pl_e(3, state='着手'), _pl_e(4)], {}),
+        'bad_start': ([_pl_e(1, state='着手', actual={'startAt': 'zz'}), _pl_e(2)], {}),
+        'fixed': ([_pl_e(1, fixed='2026-12-10T15:00:00'), _pl_e(2), _pl_e(3, fixed='2026-12-10T09:00:00'), _pl_e(4, fixed='bad'), _pl_e(5, fixed='2026-12-11T08:00:00'), _pl_e(6)], {'1': 60, '2': 90, '3': 30}),
+        'children': ([_pl_e(1), _pl_e(2, parent=1), _pl_e(3, parent=1), _pl_e(4, state='完了'), _pl_e(5, state='取消'), _pl_e(6), _pl_e(7, state='着手', parent=1, actual=on)], {'1': 40, '6': 50}),
+        'long': ([_pl_e(1), _pl_e(2), _pl_e(3)], {'1': 2000, '2': 100000, '3': 30}),
+        'huge': ([_pl_e(1), _pl_e(2), _pl_e(3, kind='枠', detail={'frameDate': '2026-12-12'}), _pl_e(4, kind='コメント')], {'1': 5000000, '2': 10}),
+        'unplanned': ([_pl_e(1, unplanned=True), _pl_e(2, state='着手', unplanned=True, actual=on), _pl_e(3)], {'1': 25, '2': 25}),
+        'zero_neg': ([_pl_e(1), _pl_e(2), _pl_e(3)], {'1': 0, '2': 0.04, '3': 479.999}),
+        'frame_far': ([_pl_e(1, kind='枠', detail={'frameDate': '2031-12-10', 'frameShift': '1直'}), _pl_e(2), _pl_e(3, kind='枠', detail={'frameDate': '2026-12-10'}), _pl_e(4)], {}),
+        'empty': ([], {}),
+    }
+    out = []
+    cal_names = ('spec_weekdays', 'glob_weekdays', 'night', 'two_bands', 'dated', 'all_off', 'twenty_four', 'empty', 'monday_only', 'touching')
+    for si, (sname, (ents, mins)) in enumerate(scen.items()):
+        for ci, cname in enumerate(cal_names):
+            sp, gl = sets[cname]
+            for ni, now in enumerate(nows):
+                if (si + ci + ni) % 3 and ni > 1:
+                    continue
+                shf = [([], shifts), (shifts[:1], shifts), ([], [])][(si + ci + ni) % 3]
+                out.append(('place_all', [ents, sp, gl, shf[0], shf[1], now, mins], _pl_call))
+    # 境目の問い（枠の時刻が起点とちょうど同じ・打ち切りの後の着手中・着手中の後の申し送り）
+    w = _cal_row
+    short_day = ([w('曜日', d, start='08:00', end='15:00') for d in range(1, 6)], [])
+    out.append(('place_all', [[_pl_e(1), _pl_e(2, kind='枠', detail={'frameDate': '2026-12-10', 'frameShift': '2直'}), _pl_e(3)], short_day[0], [], [], shifts,
+                              '2026-12-10T08:00:00', {'1': 420, '3': 10}], _pl_call))
+    weekdays = sets['spec_weekdays']
+    out.append(('place_all', [[_pl_e(1, fixed='2035-01-01T09:00:00'), _pl_e(2, state='着手', actual=on), _pl_e(3), _pl_e(4, kind='コメント')], weekdays[0], weekdays[1], [], shifts,
+                              '2026-12-10T10:00:00', {}], _pl_call))
+    for now in ('2026-12-10T23:30:00', '2026-12-10T10:00:00', '2026-12-12T11:00:00'):
+        out.append(('place_all', [[_pl_e(1, state='着手', actual=on), _pl_e(2, kind='コメント'), _pl_e(3), _pl_e(4, kind='枠', detail={'frameDate': '2026-12-11'})],
+                                  weekdays[0], weekdays[1], [], shifts, now, {}], _pl_call))
+    # 完了突合が無いことの注意（1回だけ言う）
+    out.append(('finish_join_missing_note', [[]], _pl_note))
+    for miss in (None, '', '完了突合の設定がありません（マスタ管理…）', '別の理由', 5):
+        for kind, state, parent in (('作業', '予定', None), ('設備停止', '予定', None), ('作業', '完了', None), ('作業', '予定', 1), ('作業', '着手', None)):
+            out.append(('finish_join_missing_note', [[_pl_e(1), _pl_e(2, kind=kind, state=state, parent=parent, missing=miss)]], _pl_note))
+    return out
+
+
 def _sv_rows(n, seed):
     """予定表の1行（23列）のばらつき。明細の字は読めるもの・読めないもの・空を混ぜる。"""
     import random
@@ -2194,7 +2286,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
