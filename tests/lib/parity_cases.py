@@ -1813,6 +1813,107 @@ def _sx_chains():
     return out
 
 
+# ---- 予定の行へ実績と完了突合を当てる段（§9.692）---------------------------------------------------------------------------
+_PE_BLANK = {'missing': None, 'complete': False, 'actual': None, 'startedAt': '', 'finishedAt': '', 'joinName': '', 'finishWhen': '', 'code': 'read', 'reason': ''}
+
+
+def _pe_row(rid, lot='L1', casting='C1', material='M1', kind='作業', state='予定', parent=None, created='2026-12-10 08:00:00', saved=None, manual=None,
+            flag=None, skips=None, detail=None, equipment='設備A', order=0, est=None):
+    d = {'mfgMaterial': material} if detail is None else detail
+    r = [None] * 26
+    r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7] = rid, equipment, order, kind, lot, 'I1', casting, '題'
+    r[8] = json.dumps(d, ensure_ascii=False) if isinstance(d, dict) else d
+    r[10], r[11], r[18], r[15], r[16] = est, state, parent, created, created
+    r[22], r[23], r[24], r[25] = saved, manual, flag, skips
+    return r
+
+
+def _pe_call(plan_rows, act_rows, lookups, conf):
+    import copy
+    looked = []
+
+    def stub(detail, entry):
+        looked.append(entry['id'])
+        return copy.deepcopy(lookups.get(str(entry['id']), _PE_BLANK))
+
+    keep = schedule_calc.actual_match.lookup, lot_identity.identity
+    schedule_calc.actual_match.lookup = stub
+    lot_identity.identity = lambda: lot_identity.parse(conf)
+    try:
+        entries, keys = schedule_calc._plan_entries(copy.deepcopy(plan_rows), schedule_calc._build_actual_index(act_rows))
+    except (ValueError, TypeError, AttributeError, KeyError, IndexError):
+        return 'Err'
+    finally:
+        schedule_calc.actual_match.lookup, lot_identity.identity = keep
+    return [entries, sorted([list(k) for k in keys]), looked]
+
+
+def _pe_cases():
+    wt = lambda s, e=None: {'startAt': s, 'endAt': e}  # noqa: E731
+    acts = {
+        'none': [],
+        'three': _act_rows_sets()['three'],
+        'l1_done': [_act_row(1, workTime=wt('2026-12-10T08:00:00', '2026-12-10T09:00:00'), status='完了', updated_at='2026-12-10 09:00:00')],
+        'l1_running': [_act_row(1, workTime=wt('2026-12-10T08:00:00'), updated_at='2026-12-10 08:30:00'),
+                       _act_row(2, lot='L2', casting='C2', material='M2', workTime=wt('2026-12-10T07:00:00', '2026-12-10T07:30:00'), status='完了')],
+        'wide': [_act_row(1, lot='ｌ１', casting=' ｃ１ ', material='ｍ１', workTime=wt('2026-12-10T08:00:00'))],
+        'second_time': [_act_row(1, workTime=wt('2026-12-10T08:00:00', '2026-12-10T09:00:00'), status='完了', updated_at='2026-12-10 09:00:00'),
+                        _act_row(2, workTime=wt('2026-12-10T13:00:00'), updated_at='2026-12-10 13:10:00')],
+    }
+    hit = {'missing': False, 'complete': True, 'actual': {'v': 1}, 'startedAt': '2026-12-10T08:00:00', 'finishedAt': '2026-12-10T09:30:00',
+           'joinName': '突合A', 'finishWhen': 'hit', 'code': 'hit', 'reason': '当たった'}
+    gone = dict(hit, missing=True, finishWhen='gone', reason='')
+    gone_nodate = dict(gone, startedAt='', finishedAt=None, joinName=None)
+    missing = dict(_PE_BLANK, missing=True, reason='仕掛から消えています')
+    present = dict(_PE_BLANK, missing=False, reason='仕掛にあります')
+    nohit_reason = {'missing': True, 'complete': False, 'actual': None}
+    lookups = {
+        'default': {},
+        'hit': {'1': hit, '2': hit, '3': hit, '4': hit, '5': hit, '6': hit},
+        'gone': {'1': gone, '2': gone_nodate, '3': gone, '4': gone_nodate, '5': gone, '6': gone},
+        'missing': {'1': missing, '2': present, '3': missing, '4': nohit_reason, '5': missing, '6': present},
+    }
+    saved_new = json.dumps({'values': {'a': 1}, 'finishedAt': '2026-12-10T10:00:00', 'startedAt': '2026-12-10T09:00:00', 'joinName': 'J', 'finishWhen': 'hit'})
+    saved_old = json.dumps({'x': 1})
+    plans = {
+        'plain': [_pe_row(1), _pe_row(2, lot='L2', casting='C2', material='M2')],
+        'reverse': [_pe_row(1, lot='L2', casting='C2', material='M2', created='2026-12-10 06:00:00'), _pe_row(2, created='2026-12-10 06:00:00')],
+        'states': [_pe_row(1, state='完了'), _pe_row(2, state='取消', lot='L2', casting='C2', material='M2'), _pe_row(3, state='着手', lot='L3', casting='C3', material='M3'), _pe_row(4, state=None, lot='L4')],
+        'kinds': [_pe_row(1, kind='設備停止', detail={}), _pe_row(2, kind='コメント', detail={}), _pe_row(3, kind='枠', detail={'frameDate': '2026-12-10'}), _pe_row(4)],
+        'children': [_pe_row(1), _pe_row(2, parent=1), _pe_row(3, parent=1, lot='L2', casting='C2', material='M2')],
+        'saved': [_pe_row(1, saved=saved_new), _pe_row(2, saved=saved_old, lot='L2', casting='C2', material='M2'), _pe_row(3, saved='{', lot='L3'), _pe_row(4, saved='{}')],
+        'manual': [_pe_row(1, manual=json.dumps({'startAt': '2026-12-10T08:00', 'endAt': '2026-12-10T09:00'})), _pe_row(2, manual='{', lot='L9'),
+                   _pe_row(3, lot='L3', manual=json.dumps({'startAt': '2026-12-10T08:00'}))],
+        'flag': [_pe_row(1, flag=json.dumps({'at': '2026-12-10T08:05:00', 'by': 'u', 'pc': 'p'})), _pe_row(2, lot='L2', casting='C2', material='M2', flag=json.dumps({'at': '2026-12-10T08:05:00'})),
+                 _pe_row(3, kind='設備停止', detail={}, flag=json.dumps({'at': '2026-12-10T08:05:00'})), _pe_row(4, flag='x')],
+        'skips': [_pe_row(1, skips=json.dumps([{'stopId': 3, 'prevId': 1}])), _pe_row(2, skips='[]'), _pe_row(3, skips='bad', lot='L3')],
+        'missing_key': [_pe_row(1, lot=''), _pe_row(2, casting=None), _pe_row(3, material=''), _pe_row(4, detail={}), _pe_row(5, detail={'lotNo': 'L1', 'castingNo': 'C1', 'mfgMaterial': 'M1'})],
+        'dup_key': [_pe_row(1, created='2026-12-10 07:00:00'), _pe_row(2, created='2026-12-10 12:00:00'), _pe_row(3, created='2026-12-10 08:30:00')],
+        'wide': [_pe_row(1, lot='ｌ１', casting='ｃ１', material='ｍ１'), _pe_row(2, lot=' L1 ', casting='C1', material='M1')],
+        'detail_keys': [_pe_row(1, detail={'mfgMaterial': 'M1', 'lotNo': 'L1', 'extra': 5}), _pe_row(2, detail={'mfgMaterial': 'M1', 'castingNo': 'C1', 'lotNo': 'L7'}), _pe_row(3, detail={})],
+    }
+    out = []
+    for pn, pr in plans.items():
+        for an, ar in acts.items():
+            for ln, lk in lookups.items():
+                out.append(('plan_entries', [pr, ar, lk, {'keys': ['lotNo'], 'pass': []}], _pe_call))
+    for conf in ({'keys': ['lotNo', 'castingNo'], 'pass': ['mfgMaterial']}, {}, {'keys': ['equipment'], 'pass': []}):
+        for pn in ('plain', 'detail_keys', 'dup_key'):
+            out.append(('plan_entries', [plans[pn], acts['three'], lookups['hit'], conf], _pe_call))
+    import random
+    rnd = random.Random(21)
+    for i in range(160):
+        rows = []
+        for j in range(rnd.randint(1, 6)):
+            rows.append(_pe_row(j + 1, lot=rnd.choice(['L1', 'L2', 'ｌ１', '', 'L3']), casting=rnd.choice(['C1', 'C2', None]), material=rnd.choice(['M1', 'M2', '']),
+                                kind=rnd.choice(['作業', '作業', '作業', '設備停止']), state=rnd.choice(['予定', '着手', '完了', None]),
+                                parent=rnd.choice([None, None, None, 1]), created=rnd.choice(['2026-12-10 07:00:00', '2026-12-10 12:00:00', '', None]),
+                                saved=rnd.choice([None, None, saved_new, saved_old]), manual=rnd.choice([None, None, json.dumps({'startAt': '2026-12-10T08:00', 'endAt': '2026-12-10T09:00'})]),
+                                flag=rnd.choice([None, None, json.dumps({'at': '2026-12-10T08:05:00'})])))
+        out.append(('plan_entries', [rows, acts[rnd.choice(list(acts))], lookups[rnd.choice(list(lookups))], {'keys': ['lotNo'], 'pass': []}], _pe_call))
+    return out
+
+
 def _sv_rows(n, seed):
     """予定表の1行（23列）のばらつき。明細の字は読めるもの・読めないもの・空を混ぜる。"""
     import random
@@ -2093,7 +2194,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
