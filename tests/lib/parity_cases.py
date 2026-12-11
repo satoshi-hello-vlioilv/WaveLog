@@ -2335,6 +2335,46 @@ def _sr_plan_cases():
     return out
 
 
+_SR_EQ_FULL = 'CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)'
+_SR_EQ_NOACT = 'CREATE TABLE [設備マスタ] ([設備ID] INTEGER, [設備名] TEXT, [標準時間分] REAL, [運用モード] TEXT)'
+_SR_EQ_NOCOL = 'CREATE TABLE [設備マスタ] ([設備ID] INTEGER, [設備名] TEXT, [有効] INTEGER)'
+
+
+def _sr_eq(fun, ddl, cols, rows, equipment):
+    import sqlite3
+    from backend.repositories import master_repo as mr
+    c = sqlite3.connect(':memory:')
+    if ddl:
+        c.execute(ddl)
+        for r in rows:
+            c.execute('INSERT INTO [設備マスタ] (%s) VALUES (%s)' % (','.join('[%s]' % x for x in cols), ','.join('?' * len(cols))), r)
+        c.commit()
+    f = mr.read_equipment_standard_minutes if fun == 'equipment_standard_minutes' else mr.read_equipment_run_mode
+    return f(c, equipment)
+
+
+def _sr_eq_cases():
+    cols = ['設備名', '有効', '標準時間分', '運用モード']
+    out = []
+    for fun in ('equipment_standard_minutes', 'equipment_run_mode'):
+        def add(ddl, cc, rows, eq):
+            out.append((fun, [ddl, cc, rows, eq], lambda d, c_, r, e, _f=fun: _sr_eq(_f, d, c_, r, e)))
+        vals = [30.5, 0, -5, 1500, 1440, 0.04, 0.05, 0.15, 12.25, 100, None, 'abc', ' 45 ', '1_0', '１２', 'inf', 'nan', '1e2', '', 'strict', '厳密', 'normal', '通常', ' strict ', 'STRICT', 'x', 1, 0.0, '0']
+        for v in vals:
+            add(_SR_EQ_FULL, cols, [['設備A', 1, v, v]], '設備A')
+        base = [['設備A', 0, 11, 'strict'], [' 設備ａ ', 1, 22, '厳密'], ['設備A', 1, 33, 'normal'], ['設備B', None, 44, None], ['', 1, 55, 'strict']]
+        for eq in ('設備A', '設備Ａ', ' 設備a ', '設備B', '', None, '無い設備', 0):
+            add(_SR_EQ_FULL, cols, base, eq)
+        add(_SR_EQ_FULL, cols, [['設備A', '', 11, 'strict'], ['設備A', 1, 22, '']], '設備A')
+        add(_SR_EQ_FULL, cols, [['設備A', 'x', 11, 'strict']], '設備A')
+        add(_SR_EQ_FULL, cols, [['設備A', 1, None, None], ['設備A', 1, 22, 'strict']], '設備A')
+        add(_SR_EQ_NOACT, ['設備名', '標準時間分', '運用モード'], [['設備A', 30, 'strict']], '設備A')
+        add(_SR_EQ_NOCOL, ['設備名', '有効'], [['設備A', 1]], '設備A')
+        add(_SR_EQ_FULL, cols, [], '設備A')
+        add('', [], [], '設備A')
+    return out
+
+
 def _sr_cases():
     out = []
     cal = [[1, '', '曜日', 1, None, 1, '08:00', '17:00', 0, 1], [2, '設備A', '曜日', 1, None, 1, '09:00', '12:00', 0, 1], [3, ' 設備ａ ', '曜日', 2, None, 1, '09:00', '12:00', 1, 1],
@@ -2353,6 +2393,7 @@ def _sr_cases():
             out.append(('stop_reason_standard_minutes', [stops, eq, nm], _sr_stop))
     out += _sr_shift_cases()
     out += _sr_plan_cases()
+    out += _sr_eq_cases()
     out.append(('stop_reason_standard_minutes', [None, '設備A', '刃組'], _sr_stop))
     out.append(('stop_reason_standard_minutes', [[], '設備A', '刃組'], _sr_stop))
     for stored in (None, '', ' ', '*', ' * ', '設備A', '設備A,設備B', '設備A、設備B', ' 設備A , 設備B ', '*,設備A', '設備A,*', ',,', '設備ａ'):

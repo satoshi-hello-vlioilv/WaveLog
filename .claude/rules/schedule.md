@@ -1,4 +1,4 @@
-# 作業スケジュール（158件）
+# 作業スケジュール（159件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -53,6 +53,7 @@
 | 自動で入れるのは**この端末の操作で新しくできた境目だけ**（`autoInsertStops()`）。前から在る境目は帯で知らせるだけ | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 「今回は入れない」は後ろのロットの`[停止見送りJSON]`に「停止×前のロット」で1つ（前のロットが替われば効かない） | `test_stoprule.py`・`test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 初期画面の「作業予定」の帯は1行・高さ固定。数え方と始め方は`WL.scheduleView.digest()`／`start()`の1箇所 | `test_planstrip.js` | [§9.580](../../docs/decisions/9.580.md) |
+| 設備の標準時間と運用モードを読む側は Rust にも在る（`schedule_repo.rs`・読むだけ・表や列が無ければ既定）。試験表で見張る | `test_parity.py` | [§9.700](../../docs/decisions/9.700.md) |
 | 作業予定の行を読む側は Rust にも在る（`schedule_repo.rs`・無い列は`NULL`として読む・書かない）。試験表で見張る | `test_parity.py` | [§9.699](../../docs/decisions/9.699.md) |
 | 勤務区分（体系と区分・日付補正）を読む側は Rust にも在る（`schedule_repo.rs`・旧い勤務形態マスタが未移行なら`Err`で知らせる）。試験表で見張る | `test_parity.py` | [§9.698](../../docs/decisions/9.698.md) |
 | 予定まわりのマスタを読む側（稼働カレンダー・設備停止の標準時間）は Rust にも在る（`schedule_repo.rs`・読むだけ・表が無いは空）。試験表で見張る | `test_parity.py` | [§9.697](../../docs/decisions/9.697.md) |

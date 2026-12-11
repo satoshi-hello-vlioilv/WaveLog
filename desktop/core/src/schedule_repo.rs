@@ -293,6 +293,45 @@ pub fn plan_rows(c: &Connection, equipment: &Value, include_inactive: bool) -> V
         .collect()
 }
 
+/// 設備マスタの1列の値（`_read_equipment_value`・読み方はここ1箇所）。有効な行のうち正規化した設備名が最初に合う行の値。
+/// 表・列が無い・設備名が空・合う行が無い・読めないは `None`（呼び手が既定を当てる）。
+fn equipment_value(c: &Connection, equipment: &Value, column: &str) -> Option<Value> {
+    let name = normalize_equipment_name(equipment);
+    if name.is_empty() {
+        return None;
+    }
+    let mut st = c.prepare("SELECT name FROM pragma_table_info('設備マスタ')").ok()?;
+    let have: Vec<String> = st.query_map([], |r| r.get::<_, String>(0)).ok()?.filter_map(Result::ok).collect();
+    if !have.iter().any(|h| h == column) {
+        return None;
+    }
+    select(c, &format!("SELECT [設備名],[{column}],[有効] FROM [設備マスタ]"), 3)
+        .into_iter()
+        .find(|r| is_active(&r[2]) && normalize_equipment_name(&r[0]) == name)
+        .map(|r| r[1].clone())
+}
+
+/// 設備の標準時間（分・`read_equipment_standard_minutes`）。未設定・不正・0以下は None・上限1440・小数1桁。
+pub fn equipment_standard_minutes(c: &Connection, equipment: &Value) -> Option<f64> {
+    let v = equipment_value(c, equipment, "標準時間分")?;
+    let n = crate::pyish::py_float(&crate::pyish::py_str_or_none_empty(&v))?;
+    if n.is_nan() || n <= 0.0 {
+        return None;
+    }
+    Some(crate::load_factor::round_to(n.min(1440.0), 1))
+}
+
+/// 設備の運用モード（`read_equipment_run_mode`）。`"strict"`（鍵か「厳密」）のほかは `"normal"`。
+pub fn equipment_run_mode(c: &Connection, equipment: &Value) -> &'static str {
+    let Some(v) = equipment_value(c, equipment, "運用モード") else { return "normal" };
+    let s = if crate::pyish::truthy(&v) { crate::pyish::py_str(&v) } else { String::new() };
+    if matches!(crate::pyish::py_strip(&s), "strict" | "厳密") {
+        "strict"
+    } else {
+        "normal"
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

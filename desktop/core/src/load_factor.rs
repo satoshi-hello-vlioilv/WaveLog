@@ -237,7 +237,7 @@ fn mode_first(values: &[&String]) -> Option<String> {
     best.map(|(v, _)| v.clone())
 }
 
-fn round_to(x: f64, digits: usize) -> f64 {
+pub(crate) fn round_to(x: f64, digits: usize) -> f64 {
     format!("{x:.digits$}").parse().unwrap_or(x)
 }
 
