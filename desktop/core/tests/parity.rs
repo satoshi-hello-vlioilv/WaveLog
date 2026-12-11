@@ -767,6 +767,19 @@ fn load_factor_call(fun: &str, a: &[Value]) -> Value {
             json!(lf::outlier_flags(&m))
         }
         "fit" => lf::fit(&arg(0).as_array().cloned().unwrap_or_default()).unwrap_or(Value::Null),
+        "estimate_work" => {
+            let ov: std::collections::BTreeMap<(String, String), f64> = arg(2)
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .map(|t| (t[0].as_str().unwrap_or("").to_string(), t[1].as_str().unwrap_or("").to_string(), t[2].as_f64().unwrap_or(0.0)))
+                .map(|(k, l, v)| ((k, l), v))
+                .collect();
+            let model = arg(0);
+            lf::estimate_work(if model.is_null() { None } else { Some(&model) }, arg(1).as_f64(), &ov, &arg(3), &arg(4))
+                .unwrap_or_else(|_| json!("Err"))
+        }
         _ => json!(format!("Rust に load_factor.{fun} がありません")),
     }
 }
