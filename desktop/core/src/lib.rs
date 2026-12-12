@@ -23,6 +23,7 @@ pub mod env;
 pub mod finish_columns;
 pub mod index;
 pub mod lf_model;
+pub mod line_ops;
 pub mod load_factor;
 pub mod logs;
 pub mod lot_equipment;

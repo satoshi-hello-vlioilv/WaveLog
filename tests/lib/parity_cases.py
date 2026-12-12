@@ -3263,6 +3263,26 @@ def _prs_cases():
     return out
 
 
+def _lo_cases():
+    from backend.repositories import master_repo as mr
+    out = []
+    stored = (None, '', ' ', '*', ' * ', 'LS4', 'ls4', ' ＬＳ４ ', 'LS4,LS5', 'LS4、LS5', 'LS4, ,LS5', ',,', 'LS5,*', '*,LS5', 'Ａ、ｂ,C', 12, 0, [], '、', 'LS4\u3000')
+    equips = ('LS4', 'ls4', 'ＬＳ５', ' LS5 ', '', None, 'X', 12, '*')
+    for st in stored:
+        out.append(('field_reorder_equipment_list', [st], mr.field_reorder_equipment_list))
+        for eq in equips:
+            out.append(('field_reorder_equipment_allows', [st, eq], mr.field_reorder_equipment_allows))
+    for mode in ('edit', 'view', 'schedule', '', None, 'x'):
+        for cs in (True, False, None, 0, 1):
+            for cf in (True, False, None):
+                for st in ('', '*', 'LS4', 'LS5、LS4', None):
+                    for eq in ('LS4', 'LS5', '', None):
+                        out.append(('line_ops_decide', [mode, {'canSchedule': cs, 'canFieldReorder': cf, 'fieldReorderEquipment': st}, eq], mr.line_ops_decide))
+    out.append(('line_ops_decide', ['edit', {}, 'LS4'], mr.line_ops_decide))
+    out.append(('line_ops_decide', ['edit', {'canFieldReorder': True}, 'LS4'], mr.line_ops_decide))
+    return out
+
+
 def _fc_cases():
     from backend import query_join as qj
     out = []
@@ -3626,7 +3646,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
