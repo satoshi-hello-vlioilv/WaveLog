@@ -1,0 +1,238 @@
+//! 予定の応答 `GET /api/schedule/plan` を、材料をつなぐだけで答える（P5(al)・§9.721）。
+//!
+//! `backend/routes/schedule.py` の `plan_list` と同じ手順: 設備を読む → 共有の写しを開く（開くだけ・取り直さない）→ 改訂番号 →
+//! 展開（`plan_read::read_expand`）→ 設計設備の注意（`lot_equipment::plan_warning`）→ 応答（`plan_response::payload`）。
+//! **読むだけ**。実績を予定へ残す書込（`_persist_actual_sources`）はしない（その注意文は空）。
+//! 外の物（写し・マスタ・測定の記録・完了突合の読み先・この端末の権限・いま）は [`Env`] が渡す。**まだ誰も呼ばない**。
+
+use crate::lot_equipment::{self, Rows};
+use crate::lot_identity::Conf;
+use crate::plan_read::{read_expand, Source};
+use crate::plan_response::{self, conf_json, history_hours_arg, Input};
+use crate::{finish_columns, lf_model, line_ops, query, schedule_repo as sr, Ask, Reply};
+use chrono::NaiveDateTime;
+use rusqlite::Connection;
+use serde_json::{json, Map, Value};
+use std::time::Instant;
+
+/// 外の答え。
+pub trait Env {
+    /// 共有の予定の写し（読み取り専用）。写しがまだ無ければ `None`（機能が設定されていない扱い）。
+    fn shared(&self) -> Option<Connection>;
+    /// マスタ DB（読み取り専用）。
+    fn master(&self) -> Option<Connection>;
+    /// 測定バックアップの行（`records_plan::merged` の答え）。
+    fn backup_rows(&self) -> Vec<Value>;
+    fn conf(&self) -> Conf;
+    /// 完了突合の定義（役割が「完了突合」で左が仕掛のもの）。
+    fn finish_defs(&self) -> Vec<Value>;
+    /// 完了突合の問い合わせ（明細・予定の行 → 判定）。
+    fn lookup(&self, detail: &Value, plan_row: &Value, defs: &[Value]) -> Value;
+    /// 設計設備の確かめに使う仕掛の行の引き方。
+    fn lot_rows(&self) -> &dyn Rows;
+    fn now(&self) -> NaiveDateTime;
+    /// 換算係数のモデルの作成時刻の字（`isoformat`）。
+    fn stamp(&self) -> String;
+    /// この端末のアクセスモードと権限。
+    fn mode(&self) -> String;
+    fn flags(&self) -> Value;
+    /// 元データが変わったときの扱いの設定値（無ければ空の字）。
+    fn sync_raw(&self) -> Value;
+}
+
+/// 機能が設定されていないときの答え。
+fn unconfigured(equipment: &str) -> Value {
+    json!({"ok": true, "configured": false, "equipment": equipment, "entries": [], "anchor": null, "warnings": []})
+}
+
+pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
+    let t_all = Instant::now();
+    let equipment = crate::pyish::py_strip(&query::get(ask.query, "equipment").unwrap_or_default()).to_string();
+    if equipment.is_empty() {
+        return Reply::json(400, &json!({"error": "どの設備の予定か指定してください(equipment)。"}));
+    }
+    let history_hours = history_hours_arg(query::get(ask.query, "history_hours").as_deref());
+    let history = query::get(ask.query, "history");
+    let history_val = history.as_deref().map(|h| json!(h));
+    let t = Instant::now();
+    let (Some(shared), Some(master)) = (env.shared(), env.master()) else {
+        return Reply::json(200, &unconfigured(&equipment));
+    };
+    let mut timings = Map::new();
+    timings.insert("snapshot".into(), json!(ms(t)));
+    let revision = json!(sr::revision_of(&shared));
+    let eq_val = json!(equipment);
+    let rows = env.backup_rows();
+    let conf = env.conf();
+    let model = lf_model::compute_model(&rows, &eq_val, &env.stamp()).unwrap_or(None);
+    let defs = env.finish_defs();
+    let lookup = |d: &Value, p: &Value| env.lookup(d, p, &defs);
+    let mut result = match read_expand(&Source {
+        shared: &shared,
+        master: &master,
+        equipment: &eq_val,
+        now: env.now(),
+        backup_rows: &rows,
+        conf: &conf,
+        lookup: &lookup,
+        model: model.as_ref(),
+        history: history_val.as_ref(),
+        history_hours: json!(history_hours),
+        include_unplanned: true,
+    }) {
+        Ok(v) => v,
+        Err(e) => return crate::error_reply(500, "plan_expand", &e),
+    };
+    let lot_warning = match result.get_mut("entries").and_then(Value::as_array_mut) {
+        Some(entries) => lot_equipment::plan_warning(env.lot_rows(), &eq_val, entries),
+        None => String::new(),
+    };
+    let finish_columns = finish_columns::finish_column_names(&defs);
+    let times_ok = line_ops::line_ops_decide(&env.mode(), &env.flags(), &eq_val);
+    let payload = plan_response::payload(&Input {
+        equipment: &equipment,
+        result: &result,
+        history: history.as_deref(),
+        history_hours,
+        revision: &revision,
+        stale: false,
+        persist_note: &Value::Null,
+        lot_warning: &json!(lot_warning),
+        finish_columns: &finish_columns,
+        lot_conf: &conf_json(&conf),
+        sync_raw: &env.sync_raw(),
+        times_ok,
+        timings: &timings,
+        total_ms: t_all.elapsed().as_secs_f64() * 1000.0,
+    });
+    match payload {
+        Ok(v) => Reply::json(200, &v),
+        Err(e) => crate::error_reply(500, "plan_payload", &e),
+    }
+}
+
+fn ms(t: Instant) -> f64 {
+    (t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Nothing;
+    /// 空のマスタと空の写しを持つ端末。
+    struct Empty;
+    struct NoRows;
+    impl Rows for NoRows {
+        fn work_row(&self, _: &Value, _: &Value) -> Option<Map<String, Value>> {
+            None
+        }
+        fn lot_row(&self, _: &Value) -> Option<Map<String, Value>> {
+            None
+        }
+    }
+    impl Env for Nothing {
+        fn shared(&self) -> Option<Connection> {
+            None
+        }
+        fn master(&self) -> Option<Connection> {
+            None
+        }
+        fn backup_rows(&self) -> Vec<Value> {
+            vec![]
+        }
+        fn conf(&self) -> Conf {
+            crate::lot_identity::parse(&json!(""))
+        }
+        fn finish_defs(&self) -> Vec<Value> {
+            vec![]
+        }
+        fn lookup(&self, _: &Value, _: &Value, _: &[Value]) -> Value {
+            Value::Null
+        }
+        fn lot_rows(&self) -> &dyn Rows {
+            &NoRows
+        }
+        fn now(&self) -> NaiveDateTime {
+            chrono::NaiveDate::from_ymd_opt(2026, 1, 1).unwrap().and_hms_opt(0, 0, 0).unwrap()
+        }
+        fn stamp(&self) -> String {
+            String::new()
+        }
+        fn mode(&self) -> String {
+            "edit".into()
+        }
+        fn flags(&self) -> Value {
+            json!({})
+        }
+        fn sync_raw(&self) -> Value {
+            json!("")
+        }
+    }
+
+    impl Env for Empty {
+        fn shared(&self) -> Option<Connection> {
+            Connection::open_in_memory().ok()
+        }
+        fn master(&self) -> Option<Connection> {
+            Connection::open_in_memory().ok()
+        }
+        fn backup_rows(&self) -> Vec<Value> {
+            Nothing.backup_rows()
+        }
+        fn conf(&self) -> Conf {
+            Nothing.conf()
+        }
+        fn finish_defs(&self) -> Vec<Value> {
+            vec![]
+        }
+        fn lookup(&self, _: &Value, _: &Value, _: &[Value]) -> Value {
+            Value::Null
+        }
+        fn lot_rows(&self) -> &dyn Rows {
+            &NoRows
+        }
+        fn now(&self) -> NaiveDateTime {
+            Nothing.now()
+        }
+        fn stamp(&self) -> String {
+            String::new()
+        }
+        fn mode(&self) -> String {
+            "schedule".into()
+        }
+        fn flags(&self) -> Value {
+            json!({})
+        }
+        fn sync_raw(&self) -> Value {
+            json!("confirm")
+        }
+    }
+
+    fn ask(q: &str) -> Ask<'_> {
+        Ask { method: "GET", path: "/api/schedule/plan", query: q, headers: vec![], body: b"" }
+    }
+
+    #[test]
+    fn answers_before_reading_anything() {
+        let r = answer(&Nothing, &ask(""));
+        assert_eq!(r.status, 400, "設備が無ければ断る");
+        let r = answer(&Nothing, &ask("equipment=+"));
+        assert_eq!(r.status, 400, "空白だけも無いのと同じ");
+        let r = answer(&Nothing, &ask("equipment=%E8%A8%AD%E5%82%99A"));
+        let v: Value = serde_json::from_slice(&r.body).unwrap();
+        assert_eq!((r.status, v["configured"].clone(), v["equipment"].clone()), (200, json!(false), json!("設備A")));
+    }
+
+    #[test]
+    fn answers_from_empty_files() {
+        let r = answer(&Empty, &ask("equipment=A&history=today"));
+        let v: Value = serde_json::from_slice(&r.body).unwrap();
+        assert_eq!(r.status, 200, "{v}");
+        assert_eq!(
+            (v["configured"].clone(), v["revision"].clone(), v["canEnterTimes"].clone(), v["sourceSyncMode"].clone()),
+            (json!(true), json!(0), json!(true), json!("confirm"))
+        );
+        assert_eq!(v["entries"], json!([]));
+    }
+}
