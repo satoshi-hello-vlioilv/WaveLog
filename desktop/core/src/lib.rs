@@ -37,6 +37,7 @@ pub mod mirror_state;
 pub mod mirror_targets;
 pub mod paths;
 pub mod plan_estimate;
+pub mod plan_read;
 pub mod presence_calc;
 pub mod presence_files;
 pub mod presence_service;

@@ -1,4 +1,4 @@
-# 作業スケジュール（165件）
+# 作業スケジュール（166件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -53,6 +53,7 @@
 | 自動で入れるのは**この端末の操作で新しくできた境目だけ**（`autoInsertStops()`）。前から在る境目は帯で知らせるだけ | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 「今回は入れない」は後ろのロットの`[停止見送りJSON]`に「停止×前のロット」で1つ（前のロットが替われば効かない） | `test_stoprule.py`・`test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 初期画面の「作業予定」の帯は1行・高さ固定。数え方と始め方は`WL.scheduleView.digest()`／`start()`の1箇所 | `test_planstrip.js` | [§9.580](../../docs/decisions/9.580.md) |
+| 予定の展開を DB から読んだ材料で行う呼び口は Rust にも在る（読むだけ・書込は呼び手）。試験表で見張る | `test_parity.py` | [§9.707](../../docs/decisions/9.707.md) |
 | 予定1本の見積をマスタ DB から引く側は Rust にも在る（読むだけ・上書きを引かない道を守る）。試験表で見張る | `test_parity.py` | [§9.706](../../docs/decisions/9.706.md) |
 | 当たった行から持ち帰る値と開始・完了の日時は Rust にも在る（読むだけ・時差つきは地方時へ）。試験表で見張る | `test_parity.py` | [§9.705](../../docs/decisions/9.705.md) |
 | 仕掛・実績を突合キーで引く側は Rust にも在る（読むだけ・読む先は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.704](../../docs/decisions/9.704.md) |
