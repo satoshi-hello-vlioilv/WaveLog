@@ -32,11 +32,20 @@ pub struct Source<'a> {
     pub history: Option<&'a Value>,
     pub history_hours: Value,
     pub include_unplanned: bool,
+    /// Python の接続は `DATETIME` 列を `datetime` へ読む（`isoformat()` は「T」区切り）。実際の DB を読む呼び手だけ真にする（試験表は字のまま）。
+    pub datetime_cols: bool,
 }
 
 /// 予定を展開して答える（`_expand_plan_with` と同じ形）。見積が読めなければ Err（Python は例外）。
 pub fn read_expand(s: &Source) -> Result<Value, String> {
-    let rows = sr::plan_rows(s.shared, s.equipment, false);
+    let mut rows = sr::plan_rows(s.shared, s.equipment, false);
+    if s.datetime_cols {
+        for r in rows.iter_mut() {
+            for i in [15, 16] {
+                r[i] = sr::datetime_text(&r[i]);
+            }
+        }
+    }
     let index = build_actual_index(s.backup_rows);
     let blank = json!("");
     let specific_cal = sr::calendar_rows(s.master, s.equipment);

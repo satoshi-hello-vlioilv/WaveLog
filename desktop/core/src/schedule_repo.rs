@@ -283,6 +283,16 @@ fn plan_select(c: &Connection) -> Option<String> {
     Some(format!("SELECT {} FROM [作業予定]", cols.join(",")))
 }
 
+/// `DATETIME` 列の値を Python の接続と同じ字へ（読める字は `isoformat()`・空や読めない値はそのまま）。
+pub fn datetime_text(v: &Value) -> Value {
+    match v {
+        Value::String(s) if !s.is_empty() => {
+            crate::presence_files::parse_naive(s).map(|t| json!(crate::master_lock::isoformat(t))).unwrap_or_else(|| v.clone())
+        }
+        _ => v.clone(),
+    }
+}
+
 /// 予定の行（`plan_rows`）。設備を渡せばその設備の行だけ・無効な行は `include_inactive` のときだけ。表が無ければ空。
 pub fn plan_rows(c: &Connection, equipment: &Value, include_inactive: bool) -> Vec<Vec<Value>> {
     let Some(sql) = plan_select(c) else { return Vec::new() };

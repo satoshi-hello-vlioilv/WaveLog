@@ -56,6 +56,8 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/terminal/records/put", mode: Mode::Serve, handler: crate::terminal::records_put },
     Route { method: "POST", path: "/api/terminal/records/delete", mode: Mode::Serve, handler: crate::terminal::records_delete },
     Route { method: "POST", path: "/api/terminal/settings", mode: Mode::Serve, handler: crate::terminal::settings_put },
+    // 予定の応答（Python が答え、Rust も答えて違いだけ記録する・§9.722）
+    Route { method: "GET", path: "/api/schedule/plan", mode: Mode::Shadow, handler: crate::plan_live::plan_get },
     // データソースの一覧（`DBS` は起動時に1回だけ作る・§9.653）
     Route { method: "GET", path: "/api/catalog", mode: Mode::Serve, handler: crate::datasource::catalog_get },
     // 一覧の「表の名前」と「列の名前」（読むのは写し・§9.654）
