@@ -68,7 +68,7 @@ type Stamp = (String, u128, u64);
 pub struct Matcher<'a> {
     resolve: &'a dyn Resolve,
     work_key: &'a str,
-    cache: Mutex<HashMap<Slot, (Stamp, Loaded)>>,
+    cache: Mutex<HashMap<Slot, (Stamp, std::sync::Arc<Loaded>)>>,
 }
 
 fn open_failed(path: &Path, e: &rusqlite::Error) -> String {
@@ -118,13 +118,26 @@ impl<'a> Matcher<'a> {
 
     /// 版が同じなら読み直さない（`_cached`）。`mode` は `Some(UNIQUE_ROWS)`／`Some("")`（中身も）／`None`（あるだけ）。
     fn cached_mode(&self, key: &str, table: &Value, key_names: &[String], mode: Option<&'static str>, equipment: &str) -> Loaded {
+        (*self.cached_arc(key, table, key_names, mode, equipment)).clone()
+    }
+
+    /// `cached_mode` の、写さずに共有で返す版（1件ずつ引く道は全行の索引を毎回写さない）。
+    fn cached_arc(
+        &self,
+        key: &str,
+        table: &Value,
+        key_names: &[String],
+        mode: Option<&'static str>,
+        equipment: &str,
+    ) -> std::sync::Arc<Loaded> {
+        use std::sync::Arc;
         if key.is_empty() {
-            return Default::default();
+            return Arc::default();
         }
         let equipment = if self.resolve.is_pattern(key) { equipment } else { "" };
         let entry = match self.resolve.source(key, equipment) {
             Ok(e) => e,
-            Err(u) => return (Default::default(), Vec::new(), Some(Err::Why(why_of(u)))),
+            Err(u) => return Arc::new((Default::default(), Vec::new(), Some(Err::Why(why_of(u))))),
         };
         let label = match mode {
             None => "false",
@@ -139,7 +152,7 @@ impl<'a> Matcher<'a> {
                 return loaded.clone();
             }
         }
-        let loaded = self.load(key, table, key_names, mode, equipment);
+        let loaded = Arc::new(self.load(key, table, key_names, mode, equipment));
         self.cache.lock().unwrap_or_else(|e| e.into_inner()).insert(slot, (token, loaded.clone()));
         loaded
     }
@@ -150,7 +163,8 @@ impl<'a> Matcher<'a> {
             return None;
         }
         let names = vec!["ロット番号".to_string(), "鋳造番号".to_string()];
-        let (index, used, err) = self.cached_mode(self.work_key, &Value::Null, &names, Some(src::UNIQUE_ROWS), "");
+        let loaded = self.cached_arc(self.work_key, &Value::Null, &names, Some(src::UNIQUE_ROWS), "");
+        let (index, used, err) = (&loaded.0, &loaded.1, &loaded.2);
         if err.as_ref().is_some_and(Err::truthy) || used.is_empty() || !used.iter().any(|n| n == "ロット番号") {
             return None;
         }
@@ -158,7 +172,7 @@ impl<'a> Matcher<'a> {
         let detail = detail.as_object().unwrap_or(&empty);
         let prow = if truthy(plan_row) { plan_row.as_object().unwrap_or(&empty) } else { &empty };
         let mut vals = Vec::new();
-        for name in &used {
+        for name in used {
             let mut v = detail.get(name).cloned();
             if matches!(v, None | Some(Value::Null)) || v == Some(json!("")) {
                 v = match name.as_str() {
@@ -263,8 +277,9 @@ impl Matcher<'_> {
             return None;
         }
         let names = vec!["ロット番号".to_string()];
-        let (index, used, err) = self.cached_mode(self.work_key, &Value::Null, &names, Some(src::UNIQUE_ROWS), "");
-        if err.as_ref().is_some_and(Err::truthy) || used != names {
+        let loaded = self.cached_arc(self.work_key, &Value::Null, &names, Some(src::UNIQUE_ROWS), "");
+        let (index, used, err) = (&loaded.0, &loaded.1, &loaded.2);
+        if err.as_ref().is_some_and(Err::truthy) || *used != names {
             return None;
         }
         match index.get(&vec![lot]) {
