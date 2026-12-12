@@ -251,3 +251,34 @@ impl Resolve for DbsResolve {
 pub fn work_key() -> String {
     crate::datasource::dbs().and_then(|d| d.purpose_key(crate::datasource::PURPOSE_WORK)).map(str::to_string).unwrap_or_default()
 }
+
+impl Matcher<'_> {
+    /// ロット番号だけで引いた、いまの仕掛の行（全列）。1行に決まらなければ None（`lot_row`）。
+    pub fn lot_row(&self, lot_no: &Value) -> Option<Map<String, Value>> {
+        if self.work_key.is_empty() {
+            return None;
+        }
+        let lot = src::norm_value(lot_no);
+        if lot.is_empty() {
+            return None;
+        }
+        let names = vec!["ロット番号".to_string()];
+        let (index, used, err) = self.cached_mode(self.work_key, &Value::Null, &names, Some(src::UNIQUE_ROWS), "");
+        if err.as_ref().is_some_and(Err::truthy) || used != names {
+            return None;
+        }
+        match index.get(&vec![lot]) {
+            Some(src::Slot::Row(m)) => Some(m.clone()),
+            _ => None,
+        }
+    }
+}
+
+impl crate::lot_equipment::Rows for Matcher<'_> {
+    fn work_row(&self, detail: &Value, plan_row: &Value) -> Option<Map<String, Value>> {
+        Matcher::work_row(self, detail, plan_row)
+    }
+    fn lot_row(&self, lot_no: &Value) -> Option<Map<String, Value>> {
+        Matcher::lot_row(self, lot_no)
+    }
+}

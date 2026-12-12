@@ -25,6 +25,7 @@ pub mod index;
 pub mod lf_model;
 pub mod load_factor;
 pub mod logs;
+pub mod lot_equipment;
 pub mod lot_identity;
 pub mod master;
 pub mod master_cycle;
