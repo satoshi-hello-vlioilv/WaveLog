@@ -109,6 +109,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("identity", _) => identity_call(fun, a),
         ("records_plan", _) => records_plan_call(fun, a),
         ("finish_columns", _) => finish_call(fun, a),
+        ("schedule_snapshot", _) => snapshot_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
         ("schedule_state", _) => schedule_state_call(fun, a),
@@ -3311,6 +3312,29 @@ fn source_call(fun: &str, a: &[Value]) -> Value {
             json!({"r": r, "call": cache.calls.borrow().clone(), "wcalls": wcalls})
         }
         _ => json!(format!("Rust に schedule_source.{fun} がありません")),
+    }
+}
+
+fn snapshot_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::schedule_snapshot as sn;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let flag = |i: usize| arg(i).as_bool().unwrap_or(false);
+    let sig = |i: usize| arg(i).as_array().map(|p| (p[0].as_i64().unwrap_or(0), p[1].as_i64().unwrap_or(0)));
+    match fun {
+        "snapshot_fresh" => {
+            json!(sn::snapshot_fresh(
+                flag(0),
+                arg(1).as_f64().unwrap_or(0.0),
+                flag(2),
+                sig(3),
+                sig(4),
+                arg(5).as_f64().unwrap_or(0.0),
+                arg(6).as_f64().unwrap_or(0.0),
+                flag(7)
+            ))
+        }
+        "check_plan" => json!(sn::check_plan(flag(0), flag(1), flag(2), flag(3), arg(4).as_i64(), sig(5), sig(6), arg(7).as_i64()).word()),
+        _ => json!(format!("Rust に schedule_snapshot.{fun} がありません")),
     }
 }
 
