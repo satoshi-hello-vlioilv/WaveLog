@@ -93,6 +93,7 @@ tests/run_all.sh --pure               # サーバー不要の層だけ
 - 領域ごとの規則: `.claude/rules/README.md`
 - デスクトップ版の設計: `docs/DESKTOP_MIGRATION_DESIGN.md`
 - Rust への移行計画: `docs/RUST_MIGRATION_PLAN.md`
+- 設計の考え方（Arke から）: `docs/ARKE_DESIGN_PRINCIPLES.md`
 - テストの書き方: `tests/README.md`
 
 バージョンは `backend/changelog_data.py` の `APP_VERSION` が持ち、画面右上のバージョンバッジを押すと更新内容を一覧できます。
