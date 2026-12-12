@@ -3317,6 +3317,66 @@ def _as_cases():
     return out
 
 
+_AR_FULL = ('CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, '
+            '[更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)')
+_AR_NOROLE = ('CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, '
+              '[更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)')
+_AR_OLD = ('CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, '
+           '[更新日時] DATETIME, [更新者ID] TEXT)')
+_AR_COLS = ['ログインID', 'PC名', '編集可否', '表示順', '有効', '更新日時', '更新者ID', 'スケジュール可否', '現場段取り可否', '現場段取り対象設備', '権限区分', 'マスタ編集', '表示列編集']
+
+
+def _ar_run(fun, ddl, cols, rows, login, pc):
+    """権限の行を読む（`master_repo`）。本番と同じ読み取り専用の接続（列を足せない）で読む。"""
+    import sqlite3
+    from backend.repositories import master_repo as mr
+    c = sqlite3.connect(':memory:')
+    if ddl:
+        c.execute(ddl)
+        for r in rows:
+            c.execute('INSERT INTO [アクセス権限マスタ] (%s) VALUES (%s)' % (','.join('[%s]' % x for x in cols), ','.join('?' * len(cols))), r)
+        c.commit()
+    c.execute('PRAGMA query_only=ON')
+    if fun == 'permission_rows':
+        return [list(r) for r in mr.access_permission_master_rows(c)]
+    return mr.permission_flags(c, login, pc)
+
+
+def _ar_cases():
+    out = []
+    ids = [('', ''), ('A', ''), ('', 'P1'), ('A', 'P1'), ('a', 'p1'), (' Ａ ', 'Ｐ１'), ('B', 'P1'), ('A', 'P2'), (None, None), ('Z', 'Z')]
+    rows = [['A', 'P1', 1, 1, 1, '2026-12-01', 'u', 1, 1, 'LS4、LS5', '開発者', '編集可', '変更不可'],
+            ['A', '', 0, 2, 1, '2026-12-02', 'u', 0, 1, '*', 'メンテナンス者', '閲覧のみ', '自分の分だけ'],
+            ['', 'P1', 1, 3, 1, None, None, 1, 0, '', '設備作業者', '', ''],
+            ['', '', 1, 4, 1, None, None, 0, 0, None, None, None, None],
+            ['B', 'P1', 1, 5, 0, None, None, 1, 1, 'x', '開発者', '編集可', '編集可'],
+            ['C', 'P9', 1, 5, '0', None, None, 1, 1, 'x', '開発者', '編集可', '編集可'],
+            ['D', 'P9', 1, 6, '', None, None, 1, 1, 'x', '開発者', '編集可', '編集可'],
+            [' ａ ', 'p2', 0, 0, None, None, None, 1, 0, ' 設備A ', '一般ユーザー', 'x', 'x'],
+            ['E', '', 1.0, 7, 1.0, None, None, 1, 1, 'LS4', '一般ユーザー', '部分的編集可', '自分の分だけ']]
+    for ddl, cc in ((_AR_FULL, _AR_COLS), (_AR_NOROLE, _AR_COLS[:10]), (_AR_OLD, _AR_COLS[:7])):
+        rr = [r[:len(cc)] for r in rows]
+        out.append(('permission_rows', [ddl, cc, rr, None, None], _ar_run_rows))
+        for lg, pc in ids:
+            out.append(('permission_flags', [ddl, cc, rr, lg, pc], _ar_run_flags))
+        for k in range(len(rr)):
+            for lg, pc in ids[:5]:
+                out.append(('permission_flags', [ddl, cc, rr[k:k + 1], lg, pc], _ar_run_flags))
+    out.append(('permission_rows', [_AR_FULL, _AR_COLS, [], None, None], _ar_run_rows))
+    out.append(('permission_flags', [_AR_FULL, _AR_COLS, [], 'A', 'P1'], _ar_run_flags))
+    out.append(('permission_rows', ['', [], [], None, None], _ar_run_rows))
+    out.append(('permission_flags', ['', [], [], 'A', 'P1'], _ar_run_flags))
+    return out
+
+
+def _ar_run_rows(ddl, cols, rows, login, pc):
+    return _ar_run('permission_rows', ddl, cols, rows, login, pc)
+
+
+def _ar_run_flags(ddl, cols, rows, login, pc):
+    return _ar_run('permission_flags', ddl, cols, rows, login, pc)
+
+
 def _fc_cases():
     from backend import query_join as qj
     out = []
@@ -3680,7 +3740,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
