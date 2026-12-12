@@ -3033,7 +3033,9 @@ fn match_io_call(a: &[Value]) -> Value {
             out.push(m.lookup(&st["lookup"][0], &st["lookup"][1], &defs));
         }
     }
-    let text = serde_json::to_string(&out).expect("JSON").replace(&dir.display().to_string(), "<D>");
+    // Windows の区切り（JSON では `\\`）は Python の側の表（`/`）へそろえる。
+    let esc = serde_json::to_string(&dir.display().to_string()).expect("JSON");
+    let text = serde_json::to_string(&out).expect("JSON").replace(&esc[1..esc.len() - 1], "<D>").replace("<D>\\\\", "<D>/");
     let _ = std::fs::remove_dir_all(&dir);
     serde_json::from_str(&text).expect("JSON")
 }
