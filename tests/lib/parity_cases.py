@@ -3533,6 +3533,21 @@ def _fc_cases():
     return out
 
 
+def _sr_revision(rows):
+    """共有の予定の写しの改訂番号（`schedule_sync._read_revision_only`）。表が無い・列が無いは 0。"""
+    import sqlite3
+    from backend import schedule_sync
+    c = sqlite3.connect(':memory:')
+    if rows == 'nocol':
+        c.execute('CREATE TABLE [スケジュールメタ] ([別] INTEGER)')
+        c.execute('INSERT INTO [スケジュールメタ] VALUES (5)')
+    elif rows is not None:
+        c.execute('CREATE TABLE [スケジュールメタ] ([改訂番号] INTEGER, [最終更新者ID] TEXT, [最終更新日時] DATETIME)')
+        for r in rows:
+            c.execute('INSERT INTO [スケジュールメタ] ([改訂番号]) VALUES (?)', r)
+    return schedule_sync._read_revision_only(c)
+
+
 def _sr_cases():
     out = []
     cal = [[1, '', '曜日', 1, None, 1, '08:00', '17:00', 0, 1], [2, '設備A', '曜日', 1, None, 1, '09:00', '12:00', 0, 1], [3, ' 設備ａ ', '曜日', 2, None, 1, '09:00', '12:00', 1, 1],
@@ -3556,6 +3571,8 @@ def _sr_cases():
     out += _sr_backup_cases()
     out.append(('stop_reason_standard_minutes', [None, '設備A', '刃組'], _sr_stop))
     out.append(('stop_reason_standard_minutes', [[], '設備A', '刃組'], _sr_stop))
+    for rows in (None, 'nocol', [], [[0]], [[7]], [[None]], [[12], [99]], [[None], [5]], [[3.5]], [['9']], [[-2]], [[2000000000000]]):
+        out.append(('revision_of', [rows], _sr_revision))
     for stored in (None, '', ' ', '*', ' * ', '設備A', '設備A,設備B', '設備A、設備B', ' 設備A , 設備B ', '*,設備A', '設備A,*', ',,', '設備ａ'):
         for eq in ('設備A', '設備Ａ', 'x', '', None):
             out.append(('stop_equipment_matches', [stored, eq], _sr_stop_matches))

@@ -949,6 +949,22 @@ fn schedule_repo_call(fun: &str, a: &[Value]) -> Value {
             );
             sr::stop_reason_standard_minutes(&c, &arg(1), &arg(2))
         }
+        "revision_of" => {
+            let ddl = if arg(0).as_str() == Some("nocol") {
+                "CREATE TABLE [スケジュールメタ] ([別] INTEGER); INSERT INTO [スケジュールメタ] VALUES (5)"
+            } else {
+                "CREATE TABLE [スケジュールメタ] ([改訂番号] INTEGER, [最終更新者ID] TEXT, [最終更新日時] DATETIME)"
+            };
+            let c = if arg(0).is_array() {
+                repo_db(&arg(0), ddl, "スケジュールメタ", &["改訂番号"])
+            } else {
+                rusqlite::Connection::open_in_memory().expect("メモリの DB")
+            };
+            if arg(0).as_str() == Some("nocol") {
+                c.execute_batch(ddl).expect("DDL");
+            }
+            json!(sr::revision_of(&c))
+        }
         "stop_equipment_matches" => json!(sr::stop_equipment_matches(&arg(0), &arg(1))),
         "backup_file_rows" => {
             let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
