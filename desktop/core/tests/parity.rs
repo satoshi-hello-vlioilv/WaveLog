@@ -102,6 +102,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("match_io", _) => match_io_call(a),
         ("pattern_pick", _) => pattern_pick_call(a),
         ("lot_equipment", _) => lot_equipment_call(fun, a),
+        ("plan_response", _) => plan_response_call(fun, a),
         ("finish_columns", _) => finish_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
@@ -3112,6 +3113,41 @@ fn lot_equipment_call(fun: &str, a: &[Value]) -> Value {
             json!([w, entries])
         }
         _ => json!(format!("Rust に lot_equipment.{fun} がありません")),
+    }
+}
+
+fn plan_response_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::plan_response as pr;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    match fun {
+        "history_hours_arg" => json!(pr::history_hours_arg(arg(0).as_str())),
+        "sync_mode_of" => json!(pr::sync_mode_of(&arg(0))),
+        "conf_json" => pr::conf_json(&wavelog_core::lot_identity::parse(&arg(0))),
+        "payload" => {
+            let cols: Vec<String> =
+                arg(8).as_array().map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+            let timings = arg(12).as_object().cloned().unwrap_or_default();
+            let eq = arg(0);
+            let history = arg(2);
+            let input = pr::Input {
+                equipment: eq.as_str().unwrap_or(""),
+                result: &arg(1),
+                history: history.as_str(),
+                history_hours: arg(3).as_f64().unwrap_or(0.0),
+                revision: &arg(4),
+                stale: arg(5).as_bool().unwrap_or(false),
+                persist_note: &arg(6),
+                lot_warning: &arg(7),
+                finish_columns: &cols,
+                lot_conf: &arg(9),
+                sync_raw: &arg(10),
+                times_ok: arg(11).as_bool().unwrap_or(false),
+                timings: &timings,
+                total_ms: arg(13).as_f64().unwrap_or(0.0),
+            };
+            pr::payload(&input).unwrap_or_else(|_| json!("Err"))
+        }
+        _ => json!(format!("Rust に plan_response.{fun} がありません")),
     }
 }
 
