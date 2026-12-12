@@ -26,11 +26,12 @@ from .. import schedule_sync
 from .. import schedule_calc
 from .. import lot_identity
 from .. import lot_equipment
+from .. import plan_response
 from .. import query_join
 from .. import load_factor
 from ..repositories import schedule_repo as sr
 from ..repositories import stop_rule_repo
-from ..repositories.master_repo import normalize_equipment_name, equipment_master_rows, field_reorder_equipment_allows, RUN_MODES
+from ..repositories.master_repo import normalize_equipment_name, equipment_master_rows, field_reorder_equipment_allows
 from ..db_access import connect, path_config_value, DBS
 from ..access_mode import request_user_id, request_pc_name
 from .body import body, flag, any_
@@ -224,8 +225,7 @@ SOURCE_SYNC_MODES=[
 ]
 def source_sync_mode():
  """いまの扱い。**知らない値は既定へ倒す**（設定が壊れても画面は動く）。"""
- v=str(path_config_value(SOURCE_SYNC_KEY,'') or '').strip().lower()
- return v if v in (SOURCE_SYNC_AUTO,SOURCE_SYNC_CONFIRM) else SOURCE_SYNC_AUTO
+ return plan_response.sync_mode_of(path_config_value(SOURCE_SYNC_KEY,''))
 
 def _read(fn,timings=None):
  """GET系共通。ロックを取らず、共有ファイルをローカルへ取得して読むだけ
@@ -413,11 +413,7 @@ def plan_list():
  # history_hours(§9.33): 計画外実績の完了分をどこまでさかのぼるか。画面の
  # 「表示範囲」と同じ値をフロントが送る。青天井にすると端末の全測定履歴が
  # 毎回合成されるため、上限を切っておく。
- history_hours=schedule_calc.DEFAULT_HISTORY_HOURS
- raw=request.args.get('history_hours')
- if raw is not None:
-  try:history_hours=max(0.0,min(float(raw),24.0*90))
-  except (TypeError,ValueError):pass
+ history_hours=plan_response.history_hours_arg(request.args.get('history_hours'))
  # さかのぼりの種類(§9.366)。**`history`があればそちらが正**——「今日ぶん」
  # 「今の直から」は時間数では言えないので、起点はサーバーが決める
  # （`history_hours`は、種類を送ってこない古い画面のための道）。
@@ -436,55 +432,14 @@ def plan_list():
  result,stale,err=_read(_plan,timings)
  if err=='not_configured':return jsonify(ok=True,configured=False,equipment=equipment,entries=[],anchor=None,warnings=[])
  if err:return jsonify(error=err),503
- warnings=[w for w in list(result.get('warnings') or [])+[lot_equipment.plan_warning(equipment,result.get('entries'))] if w]  # 末尾にほかの設備のロット（§9.637）
- if stale:warnings.append('スケジュールデータの取得に失敗したため、直前のローカルキャッシュを表示しています。')
+ lot_warning=lot_equipment.plan_warning(equipment,result.get('entries'))  # 末尾にほかの設備のロット（§9.637）
  # HITした実績を共有スケジュールへ残す(§9.364)。**書込役の端末だけ**が書く。
  note=_persist_actual_sources(result)
- if note:warnings.append(note)
- # 完了突合が持ち帰った値を、内容欄の候補として名乗る(§9.365、利用者の指示
- # 「作業スケジュールに使用可能とするデータも選べるように」)。**設定に
- # 書いてある名前 ＋ 実際に当たっている行が持つ名前**——前者だけだと
- # 「相手の全列」の定義で1つも出ず、後者だけだと当たった行が無い設備で
- # 候補に出てこない。
- actual_columns=list(query_join.finish_column_names())
- for e in (result.get('entries') or []):
-  for k in (e.get('actualSource') or {}):
-   if k not in actual_columns:actual_columns.append(k)
- timings.update(result.get('timings') or {})
- timings['total']=round((time.perf_counter()-t_all)*1000,1)
- timings['rowCount']=len(result['entries'])
- times_ok=line_ops_allowed(equipment)
- return jsonify(ok=True,configured=True,equipment=equipment,entries=result['entries'],anchor=result.get('anchor'),
-                anchorRounded=result.get('anchorRounded'),
-                # 読んだ写しの改訂番号（§9.613）。自分が書いた番号より古ければ、画面は当てずに読み直す。
-                revision=read_rev.get('n'),
-                loadFactor=result.get('loadFactor'),
-                historyHours=(result.get('historyHours') if history is not None else history_hours),
-                # さかのぼりの起点(§9.366)。**画面はこの日時で絞る**（None＝制限しない）。
-                historyKey=result.get('historyKey'),historyFrom=result.get('historyFrom'),
-                actualColumns=actual_columns,
-                # ロットの見分け方(§9.612)。仕掛一覧で伏せる決まりを画面が名乗る（鍵は行の`lotKey`・一覧の`__lotKey`）。
-                lotIdentity=lot_identity.identity(),
-                # さかのぼりの語彙(§9.366)。**画面に書かない**——増やしたときに
-                # 片方だけ古い並びを見る（§9.163と同じ理由）。**専用のルートは
-                # 作らない**——この段はもう20ルートの目安を超えている(§9.333)し、
-                # 語彙と起点を同じ応答で返せば食い違いようがない。さかのぼりの
-                # 欄はこの応答が届く画面にしか出ない（一覧の板では畳んである）。
-                historyModes=schedule_calc.HISTORY_MODES,
-                historyGroups=schedule_calc.HISTORY_GROUPS,
-                historyDefault=schedule_calc.HISTORY_DEFAULT,
-                # 元データが変わったときの扱い(§9.375)。**専用のルートを作らない**
-                # ——`schedule.py`は41ルートで上限（§9.333）だし、語彙と設定は
-                # 予定の応答と一緒に運べば食い違いようがない（§9.366と同じ作法）。
-                sourceSyncMode=source_sync_mode(),
-                # 実際の時刻を入れてよいか（§9.518）。**画面は読むだけ**（答えは`line_ops_allowed()`）。
-                canEnterTimes=times_ok,
-                timesDenied='' if times_ok else PLAN_TIMES_DENIED,
-                # 運用モードと一番上のロット（§9.588）。**画面は読むだけ**（答えは`strict_top()`・開始の口と同じ）。
-                runMode=result.get('runMode'),strictTop=result.get('strictTop'),
-                # 運用モードをこの端末から切り替えられるか（§9.592・並べ替えできる端末＝`line_ops_allowed()`）と語彙。
-                canSetRunMode=times_ok,runModes=[{'key':k,'label':l,'note':n} for k,l,n in RUN_MODES],
-                warnings=warnings,timings=timings)
+ # 完了突合が持ち帰った値を内容欄の候補として名乗る(§9.365)。応答の組み立ては`plan_response.payload()`の1箇所（§9.712）。
+ total_ms=(time.perf_counter()-t_all)*1000
+ return jsonify(plan_response.payload(equipment,result,history,history_hours,read_rev.get('n'),stale,note,lot_warning,
+                query_join.finish_column_names(),lot_identity.identity(),path_config_value(SOURCE_SYNC_KEY,''),
+                line_ops_allowed(equipment),timings,total_ms))
 
 @bp.post('/api/schedule/plan/add')
 def plan_add():
@@ -539,8 +494,7 @@ def _row_estimate(row):
 #   ・編集モードで「スケジュール可否」が可、または「現場段取り」でその設備を持つ端末
 #     （＝スケジュールモードへ切り替えられる／その設備を並べ替えられる端末。権限は広がらない）
 # **答えはここ1箇所**——予定の応答の`canEnterTimes`（画面のボタン）と`plan_update`の門が同じ答えを使う。
-PLAN_TIMES_DENIED=('この端末では実際の時刻を入れられません。アクセス権限マスタで「スケジュール可否」を可にするか、'
-                   '「現場段取り」でこの設備を持たせると入れられます（スケジュールモードの端末なら入れられます）。')
+PLAN_TIMES_DENIED=plan_response.TIMES_DENIED
 # 編集モードから直せる鍵（これ以外が来たら断る——予定そのものを書き換える道にしない）。
 PLAN_TIMES_KEYS=('id','actualStart','actualEnd','equipment')
 

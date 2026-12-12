@@ -3219,6 +3219,50 @@ def _le_run_matches(e, d):
 
 
 
+def _prs_run_payload(*args):
+    """予定の応答の組み立て（`plan_response.payload`）。Python の例外は`'Err'`へ（呼び手が写す）。"""
+    import copy
+    from backend import plan_response as pr
+    try:
+        return pr.payload(*copy.deepcopy(list(args)))
+    except (KeyError, TypeError, AttributeError):
+        return 'Err'
+
+
+def _prs_cases():
+    from backend import plan_response as pr
+    out = []
+    for raw in (None, '', '0', '8', '12.5', ' 3 ', '-5', '-0', '2160', '2161', '99999', 'inf', '-inf', 'nan', 'NaN', 'abc', '1e3', '1_0', '1__0', '＋７', '１２', '0x10', '.5', '5.', '+4', '--1', '1e400', '2159.5', '2160.0', '2159.999', '0.0001'):
+        out.append(('history_hours_arg', [raw], pr.history_hours_arg))
+    for raw in (None, '', 'auto', 'confirm', ' CONFIRM ', 'Auto', 'x', 0, 1, 'ｃｏｎｆｉｒｍ', [], {}, False):
+        out.append(('sync_mode_of', [raw], pr.sync_mode_of))
+    from backend import lot_identity as li
+    for raw in ('', '{}', '{"keys":["A","B"],"pass":["C","A"]}', '{"keys":[],"pass":["X"]}', {'keys': ['ロット番号', '回'], 'pass': ['Z']}, None, 5):
+        out.append(('conf_json', [raw], li.parse))
+    ent = lambda **k: dict({'kind': '作業', 'lotNo': 'L1'}, **k)
+    results = [
+        {'entries': [], 'anchor': None},
+        {'entries': [ent()], 'anchor': '2026-12-10 09:00', 'anchorRounded': '2026-12-10 09:05', 'loadFactor': {'a': 1}, 'historyHours': 24.0, 'historyKey': 'h24', 'historyFrom': '2026-12-09 09:00', 'runMode': 'strict', 'strictTop': {'lotNo': 'L1'}, 'warnings': ['W1', '', None], 'timings': {'expand': 3.5, 'total': 99}},
+        {'entries': [ent(actualSource={'完了': 'x', '開始': 'y'}), ent(actualSource={'新列': 1, '完了': 2}), ent(actualSource=None), ent(actualSource={}), ent()]},
+        {'entries': [ent()], 'warnings': None, 'timings': None},
+        {'entries': [ent(), ent()], 'warnings': ['A', 'B'], 'historyHours': None},
+        {'entries': None},
+        {'warnings': ['x']},
+        [],
+    ]
+    confs = [{'keys': ['ロット番号'], 'pass': [], 'note': '', 'isDefault': True}, {'keys': ['A', 'B'], 'pass': ['C'], 'note': 'メモ', 'isDefault': False}]
+    for ri, res in enumerate(results):
+        for history in (None, 'h8', ''):
+            for stale, note, lotw in ((False, None, ''), (True, '残した', 'LS5の設備違い'), (False, '', 'W'), (True, '', None), (False, 0, '')):
+                for times_ok, sync in ((True, 'confirm'), (False, 'zzz'), (False, None)):
+                    args = ['LS4', res, history, 8.0 if history is None else 72.0, (7 if ri % 2 else None), stale, note, lotw,
+                            ['完了時刻', '開始'] if ri % 3 else [], confs[ri % 2], sync, times_ok, {'snapshot': 1.5, 'x': 2}, 12.34 + ri]
+                    out.append(('payload', args, _prs_run_payload))
+    for total in (0.0, 0.05, 0.15, 0.25, 0.35, 1234.5678, 2.675, 1e-9, 0.04999):
+        out.append(('payload', ['LS4', {'entries': [ent()]}, None, 8.0, None, False, None, '', [], confs[0], 'auto', True, {}, total], _prs_run_payload))
+    return out
+
+
 def _fc_cases():
     from backend import query_join as qj
     out = []
@@ -3582,7 +3626,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
