@@ -369,6 +369,17 @@ pub fn resolve_overrides(c: &Connection, equipment: &Value) -> Result<std::colle
     Ok(global)
 }
 
+/// 共有の予定の写しの改訂番号（`schedule_sync._read_revision_only`）。表が無い・行が無い・空・列が無いは 0。実数は切り捨て。
+pub fn revision_of(c: &Connection) -> i64 {
+    use rusqlite::types::Value as Sql;
+    match c.query_row("SELECT [改訂番号] FROM [スケジュールメタ] LIMIT 1", [], |r| r.get::<_, Sql>(0)) {
+        Ok(Sql::Integer(n)) => n,
+        Ok(Sql::Real(f)) => f as i64,
+        Ok(Sql::Text(t)) => crate::master_sync::parse_revision(Some(&t)).unwrap_or(0),
+        _ => 0,
+    }
+}
+
 /// 測定バックアップの1ファイルの行（`read_backup_rows`・記録の1件を辞書にして更新日時の新しい順）。表が無ければ空。
 /// 監査の列が無い古い DB でも読む（無い列は NULL）。日時の2列（更新日時・登録日時）は Python の接続が `datetime` へ直す列なので（空の字は直さず `null`）、
 /// 空でない値が日時として読めなければ**ファイルごと読めない**（`Err`・呼び手がそのファイルを飛ばす）。読めたら `isoformat()` の字。

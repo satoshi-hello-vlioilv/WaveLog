@@ -39523,6 +39523,132 @@ null,
 "want": null
 },
 {
+"fn": "revision_of",
+"args": [
+null
+],
+"want": 0
+},
+{
+"fn": "revision_of",
+"args": [
+"nocol"
+],
+"want": 0
+},
+{
+"fn": "revision_of",
+"args": [
+[]
+],
+"want": 0
+},
+{
+"fn": "revision_of",
+"args": [
+[
+[
+0
+]
+]
+],
+"want": 0
+},
+{
+"fn": "revision_of",
+"args": [
+[
+[
+7
+]
+]
+],
+"want": 7
+},
+{
+"fn": "revision_of",
+"args": [
+[
+[
+null
+]
+]
+],
+"want": 0
+},
+{
+"fn": "revision_of",
+"args": [
+[
+[
+12
+],
+[
+99
+]
+]
+],
+"want": 12
+},
+{
+"fn": "revision_of",
+"args": [
+[
+[
+null
+],
+[
+5
+]
+]
+],
+"want": 0
+},
+{
+"fn": "revision_of",
+"args": [
+[
+[
+3.5
+]
+]
+],
+"want": 3
+},
+{
+"fn": "revision_of",
+"args": [
+[
+[
+"9"
+]
+]
+],
+"want": 9
+},
+{
+"fn": "revision_of",
+"args": [
+[
+[
+-2
+]
+]
+],
+"want": -2
+},
+{
+"fn": "revision_of",
+"args": [
+[
+[
+2000000000000
+]
+]
+],
+"want": 2000000000000
+},
+{
 "fn": "stop_equipment_matches",
 "args": [
 null,
