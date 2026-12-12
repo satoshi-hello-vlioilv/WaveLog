@@ -3283,6 +3283,40 @@ def _lo_cases():
     return out
 
 
+def _as_run(fun):
+    """アクセスモードの答え方（`access_state`）。Python の KeyError は`'Err'`へ。"""
+    def run(*args):
+        import copy
+        from backend import access_state as st
+        try:
+            r = getattr(st, fun)(*copy.deepcopy(list(args)))
+        except (KeyError, TypeError):
+            return 'Err'
+        return list(r) if isinstance(r, tuple) else r
+    return run
+
+
+def _as_cases():
+    out = []
+    fl = lambda e, s, **k: dict({'canEdit': e, 'canSchedule': s, 'canFieldReorder': False, 'fieldReorderEquipment': ''}, **k)
+    flag_sets = [fl(True, True), fl(True, False), fl(False, True), fl(False, False), fl(1, 0), fl(None, ''), fl([], {'a': 1}), {}, {'canEdit': True}, {'canEdit': False}]
+    for raw in ('edit', 'view', 'schedule', ' edit ', 'EDIT', 'x', '', None, 0, 1, False, [], 'ｅｄｉｔ', 'edit\n', 5):
+        for f in flag_sets:
+            out.append(('set_decide', [raw, f], _as_run('set_decide')))
+    for f in flag_sets:
+        out.append(('initial_mode', [f], _as_run('initial_mode')))
+    revs = (None, {'by': 'A', 'byPc': 'P', 'reason': 'r', 'remainingSec': 60})
+    for role in ('', '開発者', 'メンテナンス者', '一般ユーザー', '設備作業者', 'x', None):
+        for stored in ('', '非表示', '閲覧のみ', '部分的編集可', '編集可', 'x', None):
+            for col in ('', '変更不可', '自分の分だけ', '編集可', 'x', None):
+                f = fl(True, False, role=role, masterEditStored=stored, columnEdit=col)
+                out.append(('payload', ['edit', f, 'u1', 'PC1', 'env', revs[0]], _as_run('payload')))
+    for f in flag_sets + [fl(True, True, error='ValueError: x'), fl(False, True, role='開発者', masterEditStored='閲覧のみ', columnEdit='自分の分だけ')]:
+        for mode in ('edit', 'view', 'schedule', 'x'):
+            out.append(('payload', [mode, f, 'ログイン', None, '', revs[1]], _as_run('payload')))
+    return out
+
+
 def _fc_cases():
     from backend import query_join as qj
     out = []
@@ -3646,7 +3680,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 

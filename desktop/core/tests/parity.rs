@@ -104,6 +104,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("lot_equipment", _) => lot_equipment_call(fun, a),
         ("plan_response", _) => plan_response_call(fun, a),
         ("line_ops", _) => line_ops_call(fun, a),
+        ("access_state", _) => access_state_call(fun, a),
         ("finish_columns", _) => finish_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
@@ -3160,6 +3161,19 @@ fn line_ops_call(fun: &str, a: &[Value]) -> Value {
         "field_reorder_equipment_allows" => json!(lo::field_reorder_equipment_allows(&arg(0), &arg(1))),
         "line_ops_decide" => json!(lo::line_ops_decide(arg(0).as_str().unwrap_or("\u{0}"), &arg(1), &arg(2))),
         _ => json!(format!("Rust に line_ops.{fun} がありません")),
+    }
+}
+
+fn access_state_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::access_state as st;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    match fun {
+        "initial_mode" => st::initial_mode(&arg(0)).map_or(json!("Err"), |m| json!(m)),
+        "set_decide" => st::set_decide(&arg(0), &arg(1)).map_or(json!("Err"), |(s, e, m)| json!([s, e, m])),
+        "payload" => {
+            st::payload(arg(0).as_str().unwrap_or(""), &arg(1), &arg(2), &arg(3), &arg(4), &arg(5)).unwrap_or_else(|_| json!("Err"))
+        }
+        _ => json!(format!("Rust に access_state.{fun} がありません")),
     }
 }
 
