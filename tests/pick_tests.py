@@ -711,6 +711,8 @@ RULES = [
     ('desktop/core/src/schedule_plan.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_lotident']),
     ('desktop/core/src/finish_columns.rs', ['test_parity', 'test_rustplan', 'test_finishjoin', 'test_boxactual']),
     ('desktop/core/src/match_io.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_boxactual']),
+    ('desktop/core/src/access_state.rs', ['test_parity', 'test_rustplan']),
+    ('backend/access_state.py', ['test_parity', 'test_rustplan', 'test_roleperm']),
     ('desktop/core/src/line_ops.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_response.rs', ['test_parity', 'test_rustplan']),
     ('backend/plan_response.py', ['test_parity', 'test_rustplan']),

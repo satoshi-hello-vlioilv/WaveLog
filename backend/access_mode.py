@@ -41,10 +41,9 @@ from .db_access import DBS, connect
 from .repositories.master_repo import (permission_flags, master_write_check,
                                        MASTER_EDIT_DEFAULT, ROLE_DEFAULT,
                                        MASTER_WRITE_BLUEPRINTS,
-                                       master_edit_capabilities,
-                                       COLUMN_EDIT_DEFAULT,
-                                       column_edit_capabilities)
+                                       COLUMN_EDIT_DEFAULT)
 from .quiet import quiet
+from . import access_state
 
 _lock=threading.Lock()
 _mode='edit'  # 'edit' | 'view' | 'schedule'
@@ -519,16 +518,10 @@ def _field_reorder_permitted():
  return _permission_flags()['canFieldReorder']
 
 def _initial_mode(flags):
- # docs/SCHEDULE_MODE_DESIGN.md §3.2の表のとおり。
- if flags['canEdit']:return 'edit'
- if flags['canSchedule']:return 'schedule'
- return 'view'
+ return access_state.initial_mode(flags)
 
 def _allowed_modes(flags):
- modes={'view'}
- if flags['canEdit']:modes.add('edit')
- if flags['canSchedule']:modes.add('schedule')
- return modes
+ return access_state.allowed_modes(flags)
 
 # 切断の指示は共有の置き場にあるので、**リクエストのたびに読みに行かない**
 # （書込の1本ごとに共有を往復すると、切断の仕組みが遅さの原因になる）。
@@ -682,28 +675,16 @@ def install(app):
 
  @app.get('/api/access-mode')
  def access_mode_get():
-  flags=_permission_flags()
-  return jsonify(ok=True,mode=get_mode(),canEdit=flags['canEdit'],canSchedule=flags['canSchedule'],
-                 canFieldReorder=flags['canFieldReorder'],fieldReorderEquipment=flags['fieldReorderEquipment'],
-                 loginId=current_login_id(),pcName=current_pc_name(),
-                 pcNameSource=pc_name_info()['source'],
-                 # 権限区分と切断の状態(§9.272)。画面はこれを見て帯を出す。permissionError＝権限を読めず既定へ倒れた理由（読めていれば空）。
-                 role=flags.get('role',''),revoked=revocation_now(),permissionError=flags.get('error',''),
-                 # マスタ編集(§9.322)。**判定は画面へ写さない**——できることを
-                 # 名前で受け取り、入口を出すかどうかだけを見る。
-                 **master_edit_capabilities(flags.get('role',''),flags.get('masterEditStored','')),
-                 # 表示列の編集(§9.512)。列の設定パネルが押せるかをこれで決める。
-                 **column_edit_capabilities(flags.get('columnEdit','')))
+  # 応答の組み立ては`access_state.payload()`の1箇所（§9.714）。ここは権限と名乗りを読んで渡すだけ。
+  return jsonify(access_state.payload(get_mode(),_permission_flags(),current_login_id(),current_pc_name(),
+                                      pc_name_info()['source'],revocation_now()))
 
  @app.post('/api/access-mode')
  def access_mode_set():
   global _mode
   x=request.get_json(force=True) or {}
-  mode=str(x.get('mode') or '').strip()
-  if mode not in ('edit','view','schedule'):return jsonify(error='modeはedit・view・scheduleのいずれかを指定してください。'),400
-  flags=_permission_flags()
-  if mode not in _allowed_modes(flags):
-   return jsonify(error='この端末はそのモードへ切り替える権限がありません。'),403
+  status,error,mode=access_state.set_decide(x.get('mode'),_permission_flags())
+  if status!=200:return jsonify(error=error),status
   with _lock:
    _mode=mode
   return jsonify(ok=True,mode=get_mode())

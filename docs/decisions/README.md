@@ -85,6 +85,7 @@ WaveLog の画面まわりは実装の順に積み上がった。**なぜそう�
 - 仕様｜[§9.663](9.663.md) Python→Rust の移行 P3 の (c)・c2b——写す係の「結果の扱い」（状態・ログの出し方・次の周回の待ち）を Rust へ写す（利用者の指示）
 - 仕様｜[§9.664](9.664.md) Python→Rust の移行 P3 の (c)・c3——写す係の書き手と周回を Rust へ移し、`backend/db_mirror.py` を消す（利用者の指示）
 - 仕様｜[§9.665](9.665.md) Python→Rust の移行 P3 の (d)——端末の控え（`terminal_store`）の書き込みを Rust へ移し、`backend/terminal_store.py` を消す（利用者の指示）
+- 仕様｜[§9.714](9.714.md) Python→Rust 移行 P5(ae)——アクセスモードの答え方（起動時のモード・切り替えの可否・GET /api/access-mode の応答・持ち続ける入れ物）を Rust にも作る（access_state.rs・利用者の指示）
 - 仕様｜[§9.713](9.713.md) Python→Rust 移行 P5(ad)——予定を現場で動かせる端末かの判定（現場段取りの設備の読み方・line_ops_decide）を Rust にも作る（line_ops.rs・利用者の指示）
 - 仕様｜[§9.712](9.712.md) Python→Rust 移行 P5(ac)——予定の応答（GET /api/schedule/plan）を組み立てる純粋な部分（plan_response）を Rust にも作る（plan_response.rs・利用者の指示）
 - 仕様｜[§9.711](9.711.md) Python→Rust 移行 P5(ab)——ロットの設計設備が予定の設備と合っているかの判定（lot_equipment）を Rust にも作る（lot_equipment.rs・利用者の指示）
@@ -1313,6 +1314,7 @@ CLAUDE.md や設計書の本文が参照しているのに、節が書かれて
 - [§9.711](9.711.md) Python→Rust 移行 P5(ab)——ロットの設計設備が予定の設備と合っているかの判定（lot_equipment）を Rust にも作る（lot_equipment.rs・利用者の指示）
 - [§9.712](9.712.md) Python→Rust 移行 P5(ac)——予定の応答（GET /api/schedule/plan）を組み立てる純粋な部分（plan_response）を Rust にも作る（plan_response.rs・利用者の指示）
 - [§9.713](9.713.md) Python→Rust 移行 P5(ad)——予定を現場で動かせる端末かの判定（現場段取りの設備の読み方・line_ops_decide）を Rust にも作る（line_ops.rs・利用者の指示）
+- [§9.714](9.714.md) Python→Rust 移行 P5(ae)——アクセスモードの答え方（起動時のモード・切り替えの可否・GET /api/access-mode の応答・持ち続ける入れ物）を Rust にも作る（access_state.rs・利用者の指示）
 - [§9.707](9.707.md) Python→Rust 移行 P5(x)——予定の展開を DB から読んだ材料で行う呼び口を Rust にも作る（plan_read.rs・利用者の指示）
 - [§9.706](9.706.md) Python→Rust 移行 P5(w)——予定1本の見積をマスタ DB から引いて解く部品を Rust にも作る（plan_estimate.rs・利用者の指示）
 - [§9.705](9.705.md) Python→Rust 移行 P5(v)——当たった行から持ち帰る値と開始・完了の日時を Rust にも作る（finish_columns.rs・利用者の指示）
