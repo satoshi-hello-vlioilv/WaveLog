@@ -2979,6 +2979,137 @@ def _ss_cases():
     return out
 
 
+def _mi_run(scn):
+    """実ファイルの上での完了突合（`actual_match.lookup`）。ファイルは一時の置き場に作り、読む先は`_source`の差し替えで渡す。
+    手順（`steps`）: `write`＝ファイルを作り直す（None＝消す・字＝SQLite でない中身）／`lookup`／`forget`。"""
+    import os
+    import pathlib
+    import sqlite3
+    import tempfile
+    from backend import actual_match as am
+    from backend.db_access import NoEquipmentFile
+    out = []
+    with tempfile.TemporaryDirectory() as d:
+        clock = [0]
+        srcs = scn['sources']
+
+        def path_of(key, equip):
+            return pathlib.Path(d) / ('%s__%s.sqlite3' % (key, equip))
+
+        def write(key, equip, tables):
+            p = path_of(key, equip if srcs[key].get('pattern') else '')
+            if p.exists():
+                p.unlink()
+            if tables is None:
+                return
+            if isinstance(tables, str):
+                p.write_text(tables)
+            else:
+                c = sqlite3.connect(str(p))
+                for name, cols_, rows in tables:
+                    c.execute('CREATE TABLE [%s] (%s)' % (name, ','.join('[%s]' % x for x in cols_)))
+                    for r in rows:
+                        c.execute('INSERT INTO [%s] VALUES (%s)' % (name, ','.join('?' * len(cols_))), r)
+                c.commit()
+                c.close()
+            clock[0] += 1
+            t = 10 ** 18 + clock[0] * 10 ** 9
+            os.utime(p, ns=(t, t))
+
+        def source(key, equipment):
+            s = srcs.get(key)
+            if s is None:
+                raise Exception('no source ' + key)
+            if s.get('error'):
+                kind, msg = s['error']
+                raise (NoEquipmentFile(msg) if kind == 'nofile' else Exception(msg))
+            if s.get('pattern') and equipment not in s['equips']:
+                raise NoEquipmentFile('NF ' + equipment)
+            return {'path': path_of(key, equipment if s.get('pattern') else ''), 'role': 'readonly', 'preferred': s.get('preferred', '')}
+
+        saved = (am._source, am.source_pattern, am.WORK_DB_KEY)
+        am._source = source
+        am.source_pattern = lambda key: bool((srcs.get(key) or {}).get('pattern'))
+        am.WORK_DB_KEY = scn['work']
+        am.forget()
+        try:
+            for st in scn['steps']:
+                if 'write' in st:
+                    write(*st['write'])
+                elif 'forget' in st:
+                    am.forget()
+                else:
+                    out.append(am.lookup(st['lookup'][0], st['lookup'][1], scn['defs']))
+        finally:
+            am._source, am.source_pattern, am.WORK_DB_KEY = saved
+            am.forget()
+        import json
+        return json.loads(json.dumps(out).replace(d, '<D>'))
+
+
+def _mi_cases():
+    out = []
+    work = ['TW', ['ロット番号', '鋳造番号', 'BOX番号', '備考'], [['L1', 'C1', 'B1', 'w1'], ['L2', 'C2', 'B2', 'w2'], ['L2', 'C2', 'B2x', 'dup'], ['L3', '', 'B3', 'w3'], ['L4', 'C4', None, 'w4']]]
+    act = ['実績', ['LOT', 'CAST', 'BOX', '開始', '終了', 'メモ'],
+           [['L1', 'C1', 'B1', '2026/12/10 09:00', '2026-12-10 10:30:00', 'm1'], ['L9', 'C9', 'B9', '2026/12/10 11:00', '2026/12/10 12:00', 'm9'],
+            ['L8', 'C8', 'B8', '2026-12-10 13:00', '', 'm8a'], ['L8', 'C8', 'B8', '2026-12-10 14:00', '2026-12-10 15:00', 'm8b']]]
+    act2 = ['実績', ['LOT', 'CAST', 'BOX', '開始', '終了', 'メモ'], [['L1', 'C1', 'B1', '2026/12/11 09:00', '2026-12-11 10:30:00', 'new1']]]
+
+    def srcs(**kw):
+        s = {'W': {'preferred': 'TW'}, 'R': {'preferred': ''}, 'P': {'pattern': True, 'equips': ['設備A', '設備B'], 'preferred': ''}}
+        s.update(kw)
+        return s
+
+    def dfn(**kw):
+        d = {'name': '実績1', 'id': 1, 'left': 'W', 'right': 'R', 'leftTable': 'TW', 'rightTable': '実績',
+             'keys': [{'left': 'ロット番号', 'right': 'LOT'}, {'left': '鋳造番号', 'right': 'CAST'}],
+             'columns': ['メモ', 'BOX'], 'prefix': 'A_', 'startColumn': '開始', 'finishColumn': '終了', 'finishWhen': 'gone', 'take': 'some'}
+        d.update(kw)
+        return d
+
+    base = [{'write': ['W', '', [work]]}, {'write': ['R', '', [act]]}, {'write': ['P', '設備A', [act]]}, {'write': ['P', '設備B', [act2]]}]
+    dets = [{'ロット番号': 'L1', '鋳造番号': 'C1'}, {'ロット番号': 'L9', '鋳造番号': 'C9'}, {'ロット番号': 'L2', '鋳造番号': 'C2'}, {'ロット番号': 'L8', '鋳造番号': 'C8'},
+            {'ロット番号': 'L5', '鋳造番号': 'C5'}, {'ロット番号': 'L3'}, {'ロット番号': 'L4', '鋳造番号': 'C4'}, {}, {'ロット番号': 'L1', '鋳造番号': 'C1', 'BOX番号': 'B1'}]
+    prs = [{'lotNo': 'L1', 'castingNo': 'C1', 'equipment': '設備A'}, {'lotNo': 'L9', 'castingNo': 'C9', 'equipment': '設備B'}, {'lotNo': 'L2', 'equipment': '設備C'}, {}, None]
+    defs_all = [
+        [dfn()], [dfn(finishWhen='hit')], [dfn(finishWhen='hit'), dfn(name='実績2', id=2)], [dfn(multi='blank')], [dfn(keys=[{'left': 'ロット番号', 'right': 'LOT'}])],
+        [dfn(keys=[{'left': 'ロット番号', 'right': 'LOT'}, {'left': 'BOX番号', 'right': 'BOX'}])], [dfn(right='P')], [dfn(right='P', finishWhen='hit')],
+        [dfn(rightTable='なし')], [dfn(leftTable='なし')], [dfn(right='X')], [dfn(left='W', right='')], [], [dfn(keys=[])], [dfn(name=None, finishWhen='')],
+        [dfn(take='all', prefix='')], [dfn(rightTable='')],
+    ]
+    for defs in defs_all:
+        steps = list(base)
+        for det in dets:
+            for pr in prs:
+                steps.append({'lookup': [det, pr]})
+        out.append(([{'work': 'W', 'sources': srcs(), 'defs': defs, 'steps': steps}], _mi_run))
+    # 仕掛の鍵が無い・読めない先
+    for work_key, sources in (('', srcs()), ('X', srcs()), ('W', srcs(W={'error': ['nofile', '仕掛が無い']})), ('W', srcs(W={'error': ['other', '壊れ']})),
+                              ('W', srcs(R={'error': ['nofile', '設備ファイルなし']})), ('W', srcs(R={'error': ['other', 'x']})), ('W', srcs(P={'pattern': True, 'equips': ['設備A']}))):
+        steps = base + [{'lookup': [dets[0], prs[0]]}, {'lookup': [dets[1], prs[1]]}, {'lookup': [dets[4], prs[2]]}]
+        for defs in ([dfn()], [dfn(finishWhen='hit')], [dfn(right='P'), dfn(right='R', name='b', id=2)]):
+            out.append(([{'work': work_key, 'sources': sources, 'defs': defs, 'steps': steps}], _mi_run))
+    # ファイルが無い・SQLite でない・表が無い・空
+    for wr in (None, 'これはSQLiteではありません', [], [['別', ['x'], [['1']]]], [['TW', ['ロット番号'], []]]):
+        for tgt in ('W', 'R'):
+            steps = [{'write': ['W', '', [work]]}, {'write': ['R', '', [act]]}, {'write': [tgt, '', wr]}] + [{'lookup': [dets[i], prs[0]]} for i in (0, 1, 4)]
+            for defs in ([dfn()], [dfn(finishWhen='hit')]):
+                out.append(([{'work': 'W', 'sources': srcs(), 'defs': defs, 'steps': steps}], _mi_run))
+    # 控え: 版が変われば読み直す・変わらなければ読み直さない・忘れる
+    steps = base + [{'lookup': [dets[0], prs[0]]}, {'write': ['R', '', [act2]]}, {'lookup': [dets[0], prs[0]]}, {'write': ['R', '', [act]]}, {'lookup': [dets[0], prs[0]]},
+                    {'write': ['W', '', [['TW', ['ロット番号', '鋳造番号'], [['L5', 'C5']]]]]}, {'lookup': [dets[0], prs[0]]}, {'lookup': [dets[4], prs[0]]}, {'forget': 1}, {'lookup': [dets[4], prs[0]]},
+                    {'write': ['R', '', None]}, {'lookup': [dets[0], prs[0]]}, {'write': ['R', '', [act2]]}, {'lookup': [dets[0], prs[0]]}]
+    for defs in ([dfn()], [dfn(finishWhen='hit')]):
+        out.append(([{'work': 'W', 'sources': srcs(), 'defs': defs, 'steps': steps}], _mi_run))
+    # 仕掛の表に鋳造番号が無い・ロット番号が無い（予定の値は仕掛の行から補う）
+    for tw in (['TW', ['ロット番号', 'BOX番号'], [['L1', 'B1'], ['L2', 'B2']]], ['TW', ['鋳造番号', 'BOX番号'], [['C1', 'B1']]], ['TW', ['ｌｏｔ番号', 'BOX番号'], [['L1', 'B1']]]):
+        steps = [{'write': ['W', '', [tw]]}, {'write': ['R', '', [act]]}] + [{'lookup': [dd, pr]} for dd in dets[:5] for pr in prs[:2]]
+        for defs in ([dfn()], [dfn(keys=[{'left': 'ロット番号', 'right': 'LOT'}, {'left': 'BOX番号', 'right': 'BOX'}], finishWhen='hit')]):
+            out.append(([{'work': 'W', 'sources': srcs(), 'defs': defs, 'steps': steps}], _mi_run))
+    return [('lookup', a, f) for a, f in out]
+
+
+
 def _fc_cases():
     from backend import query_join as qj
     out = []
@@ -3342,7 +3473,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 

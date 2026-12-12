@@ -34,7 +34,7 @@ pub enum Err {
 }
 
 impl Err {
-    fn truthy(&self) -> bool {
+    pub fn truthy(&self) -> bool {
         match self {
             Err::Why(w) => !w.text.is_empty(),
             Err::Plain(s) => !s.is_empty(),
