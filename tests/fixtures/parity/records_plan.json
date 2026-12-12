@@ -1,0 +1,1292 @@
+[
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/s",
+"files": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3"
+],
+"meas": "/m/r.sqlite3",
+"export": "/e/r.sqlite3",
+"targets": [
+[
+"records:a",
+"/s/a/r.sqlite3"
+],
+[
+"records:b",
+"/s/b/r.sqlite3"
+],
+[
+"records:_export",
+"/e/r.sqlite3"
+]
+],
+"copies": {
+"records:a": "/w/a.sqlite3",
+"records:b": null,
+"records:_export": "/w/e.sqlite3"
+},
+"tables": {
+"/w/a.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00"
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "",
+"updated_at": "x"
+},
+{
+"updated_at": "y"
+}
+],
+"/w/e.sqlite3": [
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+},
+{
+"id": "4",
+"updated_at": null
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3",
+"/m/r.sqlite3",
+"/e/r.sqlite3"
+],
+"plan": [
+[
+"/s/a/r.sqlite3",
+"/w/a.sqlite3"
+],
+[
+"/s/b/r.sqlite3",
+null
+],
+[
+"/m/r.sqlite3",
+"/m/r.sqlite3"
+],
+[
+"/e/r.sqlite3",
+"/w/e.sqlite3"
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00",
+"inShare": false
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00",
+"inShare": true
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00",
+"inShare": false
+},
+{
+"id": "4",
+"updated_at": null,
+"inShare": false
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": null,
+"files": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3"
+],
+"meas": "/m/r.sqlite3",
+"export": "/e/r.sqlite3",
+"targets": [
+[
+"records:a",
+"/s/a/r.sqlite3"
+],
+[
+"records:b",
+"/s/b/r.sqlite3"
+],
+[
+"records:_export",
+"/e/r.sqlite3"
+]
+],
+"copies": {
+"records:a": "/w/a.sqlite3",
+"records:b": null,
+"records:_export": "/w/e.sqlite3"
+},
+"tables": {
+"/w/a.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00"
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "",
+"updated_at": "x"
+},
+{
+"updated_at": "y"
+}
+],
+"/w/e.sqlite3": [
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+},
+{
+"id": "4",
+"updated_at": null
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3",
+"/m/r.sqlite3",
+"/e/r.sqlite3"
+],
+"plan": [
+[
+"/s/a/r.sqlite3",
+"/w/a.sqlite3"
+],
+[
+"/s/b/r.sqlite3",
+null
+],
+[
+"/m/r.sqlite3",
+"/m/r.sqlite3"
+],
+[
+"/e/r.sqlite3",
+"/w/e.sqlite3"
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00",
+"inShare": true
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00",
+"inShare": true
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00",
+"inShare": true
+},
+{
+"id": "4",
+"updated_at": null,
+"inShare": true
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/s",
+"files": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3"
+],
+"meas": "/m/r.sqlite3",
+"export": "/e/r.sqlite3",
+"targets": [
+[
+"records:a",
+"/s/a/r.sqlite3"
+],
+[
+"records:b",
+"/s/b/r.sqlite3"
+],
+[
+"records:_export",
+"/e/r.sqlite3"
+]
+],
+"copies": {
+"records:a": "/w/a.sqlite3",
+"records:b": null,
+"records:_export": "/w/e.sqlite3"
+},
+"tables": {
+"/w/a.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00"
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "",
+"updated_at": "x"
+},
+{
+"updated_at": "y"
+}
+],
+"/w/e.sqlite3": [
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+},
+{
+"id": "4",
+"updated_at": null
+}
+],
+"/s/a/r.sqlite3": [
+{
+"id": "9",
+"updated_at": "2024-02-01T00:00:00"
+}
+]
+},
+"mine": [
+"/s/a/r.sqlite3"
+]
+}
+],
+"want": {
+"paths": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3",
+"/m/r.sqlite3",
+"/e/r.sqlite3"
+],
+"plan": [
+[
+"/s/a/r.sqlite3",
+"/s/a/r.sqlite3"
+],
+[
+"/s/b/r.sqlite3",
+null
+],
+[
+"/m/r.sqlite3",
+"/m/r.sqlite3"
+],
+[
+"/e/r.sqlite3",
+"/w/e.sqlite3"
+]
+],
+"rows": [
+{
+"id": "9",
+"updated_at": "2024-02-01T00:00:00",
+"inShare": true
+},
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00",
+"inShare": false
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00",
+"inShare": false
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00",
+"inShare": false
+},
+{
+"id": "4",
+"updated_at": null,
+"inShare": false
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/s",
+"files": [
+"/s/a/r.sqlite3",
+"/s/a/r.sqlite3"
+],
+"meas": null,
+"export": null,
+"targets": [
+[
+"records:a",
+"/s/a/r.sqlite3"
+],
+[
+"records:b",
+"/s/b/r.sqlite3"
+],
+[
+"records:_export",
+"/e/r.sqlite3"
+]
+],
+"copies": {
+"records:a": "/w/a.sqlite3",
+"records:b": null,
+"records:_export": "/w/e.sqlite3"
+},
+"tables": {
+"/w/a.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00"
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "",
+"updated_at": "x"
+},
+{
+"updated_at": "y"
+}
+],
+"/w/e.sqlite3": [
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+},
+{
+"id": "4",
+"updated_at": null
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/s/a/r.sqlite3"
+],
+"plan": [
+[
+"/s/a/r.sqlite3",
+"/w/a.sqlite3"
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "2024-01-01T00:00:00",
+"inShare": true
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00",
+"inShare": true
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/s",
+"files": [],
+"meas": "/m/r.sqlite3",
+"export": "/e/r.sqlite3",
+"targets": [],
+"copies": {},
+"tables": {
+"/w/a.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00"
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "",
+"updated_at": "x"
+},
+{
+"updated_at": "y"
+}
+],
+"/w/e.sqlite3": [
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+},
+{
+"id": "4",
+"updated_at": null
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/m/r.sqlite3",
+"/e/r.sqlite3"
+],
+"plan": [
+[
+"/m/r.sqlite3",
+"/m/r.sqlite3"
+],
+[
+"/e/r.sqlite3",
+"/e/r.sqlite3"
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00",
+"inShare": false
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00",
+"inShare": false
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/s",
+"files": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3"
+],
+"meas": "/s/a/r.sqlite3",
+"export": "/e/r.sqlite3",
+"targets": [
+[
+"records:a",
+"/s/a/r.sqlite3"
+],
+[
+"records:b",
+"/s/b/r.sqlite3"
+],
+[
+"records:_export",
+"/e/r.sqlite3"
+]
+],
+"copies": {
+"records:a": "/w/a.sqlite3",
+"records:b": null,
+"records:_export": "/w/e.sqlite3"
+},
+"tables": {
+"/w/a.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00"
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "",
+"updated_at": "x"
+},
+{
+"updated_at": "y"
+}
+],
+"/w/e.sqlite3": [
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+},
+{
+"id": "4",
+"updated_at": null
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3",
+"/e/r.sqlite3"
+],
+"plan": [
+[
+"/s/a/r.sqlite3",
+"/w/a.sqlite3"
+],
+[
+"/s/b/r.sqlite3",
+null
+],
+[
+"/e/r.sqlite3",
+"/w/e.sqlite3"
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "2024-01-01T00:00:00",
+"inShare": true
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00",
+"inShare": true
+},
+{
+"id": "4",
+"updated_at": null,
+"inShare": false
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/s",
+"files": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3"
+],
+"meas": "/m/r.sqlite3",
+"export": "/e/r.sqlite3",
+"targets": [
+[
+"records:a",
+"/s/a/r.sqlite3"
+],
+[
+"records:b",
+"/s/b/r.sqlite3"
+],
+[
+"records:_export",
+"/e/r.sqlite3"
+]
+],
+"copies": {
+"records:a": "/m/r.sqlite3",
+"records:b": "/m/r.sqlite3",
+"records:_export": null
+},
+"tables": {
+"/w/a.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00"
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "",
+"updated_at": "x"
+},
+{
+"updated_at": "y"
+}
+],
+"/w/e.sqlite3": [
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+},
+{
+"id": "4",
+"updated_at": null
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3",
+"/m/r.sqlite3",
+"/e/r.sqlite3"
+],
+"plan": [
+[
+"/s/a/r.sqlite3",
+"/m/r.sqlite3"
+],
+[
+"/s/b/r.sqlite3",
+"/m/r.sqlite3"
+],
+[
+"/m/r.sqlite3",
+"/m/r.sqlite3"
+],
+[
+"/e/r.sqlite3",
+null
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00",
+"inShare": true
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00",
+"inShare": true
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/s",
+"files": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3"
+],
+"meas": "/m/r.sqlite3",
+"export": "/e/r.sqlite3",
+"targets": [
+[
+"",
+"/s/a/r.sqlite3"
+],
+[
+"k",
+"/s/b/r.sqlite3"
+],
+[
+"k2",
+"/s/b/r.sqlite3"
+]
+],
+"copies": {
+"k": "/w/a.sqlite3",
+"k2": "/w/a.sqlite3"
+},
+"tables": {
+"/w/a.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00"
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00"
+},
+{
+"id": "",
+"updated_at": "x"
+},
+{
+"updated_at": "y"
+}
+],
+"/w/e.sqlite3": [
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00"
+},
+{
+"id": "4",
+"updated_at": null
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/s/a/r.sqlite3",
+"/s/b/r.sqlite3",
+"/m/r.sqlite3",
+"/e/r.sqlite3"
+],
+"plan": [
+[
+"/s/a/r.sqlite3",
+"/s/a/r.sqlite3"
+],
+[
+"/s/b/r.sqlite3",
+"/w/a.sqlite3"
+],
+[
+"/m/r.sqlite3",
+"/m/r.sqlite3"
+],
+[
+"/e/r.sqlite3",
+"/e/r.sqlite3"
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "2024-01-03T00:00:00",
+"inShare": false
+},
+{
+"id": "2",
+"updated_at": "2024-01-02T00:00:00",
+"inShare": true
+},
+{
+"id": "3",
+"updated_at": "2024-01-01T00:00:00",
+"inShare": false
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/s",
+"files": [
+"/x/a/r.sqlite3",
+"/s/b/r.sqlite3"
+],
+"meas": null,
+"export": null,
+"targets": [
+[
+"k1",
+"/x/a/r.sqlite3"
+],
+[
+"k2",
+"/s/b/r.sqlite3"
+]
+],
+"copies": {
+"k1": "/w/c",
+"k2": "/w/c"
+},
+"tables": {
+"/w/c": [
+{
+"id": "1",
+"updated_at": "t1"
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/x/a/r.sqlite3",
+"/s/b/r.sqlite3"
+],
+"plan": [
+[
+"/x/a/r.sqlite3",
+"/w/c"
+],
+[
+"/s/b/r.sqlite3",
+"/w/c"
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "t1",
+"inShare": false
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/s",
+"files": [
+"/s/a/r.sqlite3"
+],
+"meas": "/m/r.sqlite3",
+"export": null,
+"targets": [],
+"copies": {},
+"tables": {
+"/s/a/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "t1"
+},
+{
+"id": "2",
+"updated_at": "t2"
+},
+{
+"id": "5",
+"updated_at": null
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "t1"
+},
+{
+"id": "2",
+"updated_at": "t9"
+},
+{
+"id": "5",
+"updated_at": null
+},
+{
+"id": "6",
+"updated_at": ""
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/s/a/r.sqlite3",
+"/m/r.sqlite3"
+],
+"plan": [
+[
+"/s/a/r.sqlite3",
+"/s/a/r.sqlite3"
+],
+[
+"/m/r.sqlite3",
+"/m/r.sqlite3"
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "t1",
+"inShare": true
+},
+{
+"id": "2",
+"updated_at": "t9",
+"inShare": false
+},
+{
+"id": "5",
+"updated_at": null,
+"inShare": true
+},
+{
+"id": "6",
+"updated_at": "",
+"inShare": false
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/s",
+"files": [
+"/m/r.sqlite3"
+],
+"meas": "/s/a/r.sqlite3",
+"export": null,
+"targets": [],
+"copies": {},
+"tables": {
+"/s/a/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "t1"
+},
+{
+"id": "2",
+"updated_at": "t2"
+},
+{
+"id": "5",
+"updated_at": null
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "t1"
+},
+{
+"id": "2",
+"updated_at": "t9"
+},
+{
+"id": "5",
+"updated_at": null
+},
+{
+"id": "6",
+"updated_at": ""
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/m/r.sqlite3",
+"/s/a/r.sqlite3"
+],
+"plan": [
+[
+"/m/r.sqlite3",
+"/m/r.sqlite3"
+],
+[
+"/s/a/r.sqlite3",
+"/s/a/r.sqlite3"
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "t1",
+"inShare": true
+},
+{
+"id": "2",
+"updated_at": "t9",
+"inShare": false
+},
+{
+"id": "5",
+"updated_at": null,
+"inShare": true
+},
+{
+"id": "6",
+"updated_at": "",
+"inShare": false
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/",
+"files": [
+"/s/a/r.sqlite3"
+],
+"meas": "/m/r.sqlite3",
+"export": null,
+"targets": [],
+"copies": {},
+"tables": {
+"/s/a/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "t1"
+},
+{
+"id": "2",
+"updated_at": "t2"
+},
+{
+"id": "5",
+"updated_at": null
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "t1"
+},
+{
+"id": "2",
+"updated_at": "t9"
+},
+{
+"id": "5",
+"updated_at": null
+},
+{
+"id": "6",
+"updated_at": ""
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/s/a/r.sqlite3",
+"/m/r.sqlite3"
+],
+"plan": [
+[
+"/s/a/r.sqlite3",
+"/s/a/r.sqlite3"
+],
+[
+"/m/r.sqlite3",
+"/m/r.sqlite3"
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "t1",
+"inShare": true
+},
+{
+"id": "2",
+"updated_at": "t9",
+"inShare": true
+},
+{
+"id": "5",
+"updated_at": null,
+"inShare": true
+},
+{
+"id": "6",
+"updated_at": "",
+"inShare": true
+}
+]
+}
+},
+{
+"fn": "scenario",
+"args": [
+{
+"share": "/s/a",
+"files": [
+"/s/a/r.sqlite3"
+],
+"meas": "/m/r.sqlite3",
+"export": null,
+"targets": [],
+"copies": {},
+"tables": {
+"/s/a/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "t1"
+},
+{
+"id": "2",
+"updated_at": "t2"
+},
+{
+"id": "5",
+"updated_at": null
+}
+],
+"/m/r.sqlite3": [
+{
+"id": "1",
+"updated_at": "t1"
+},
+{
+"id": "2",
+"updated_at": "t9"
+},
+{
+"id": "5",
+"updated_at": null
+},
+{
+"id": "6",
+"updated_at": ""
+}
+]
+}
+}
+],
+"want": {
+"paths": [
+"/s/a/r.sqlite3",
+"/m/r.sqlite3"
+],
+"plan": [
+[
+"/s/a/r.sqlite3",
+"/s/a/r.sqlite3"
+],
+[
+"/m/r.sqlite3",
+"/m/r.sqlite3"
+]
+],
+"rows": [
+{
+"id": "1",
+"updated_at": "t1",
+"inShare": true
+},
+{
+"id": "2",
+"updated_at": "t9",
+"inShare": false
+},
+{
+"id": "5",
+"updated_at": null,
+"inShare": true
+},
+{
+"id": "6",
+"updated_at": "",
+"inShare": false
+}
+]
+}
+}
+]
