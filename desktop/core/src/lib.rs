@@ -22,6 +22,7 @@ pub mod edit_levels;
 pub mod env;
 pub mod finish_columns;
 pub mod index;
+pub mod lf_model;
 pub mod load_factor;
 pub mod logs;
 pub mod lot_identity;

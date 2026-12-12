@@ -1388,6 +1388,100 @@ def _pr_cases():
     return out
 
 
+# ---- 換算係数のモデルを作る側（§9.708）--------------------------------------------------------------------------------
+def _lm_row(minutes, eq='設備A', status='完了', basic=None, crew=2, where='settings', start='2026-12-01T08:00:00', raw=None, **extra):
+    """測定バックアップの1行（`payload` は JSON の字）。`raw` を渡すとその字をそのまま使う。"""
+    if raw is not None:
+        return {'id': 1, 'payload': raw}
+    st = datetime.datetime.fromisoformat(start)
+    payload = {'status': status, 'workTime': {'startAt': start, 'endAt': (st + datetime.timedelta(minutes=minutes)).isoformat()},
+               'basic': dict(basic or {}), 'settings': {'crewSize': crew}}
+    if where == 'settings':
+        payload['settings']['registeredEquipment'] = eq
+    elif where == 'payload':
+        payload['registeredEquipment'] = eq
+    elif where == 'basic':
+        payload['basic']['equipment'] = eq
+    payload.update(extra)
+    return {'id': 1, 'payload': json.dumps(payload, ensure_ascii=False)}
+
+
+def _lm_rows(seed, n, eqs):
+    import random
+    rnd = random.Random(seed ^ 0x5A5A)
+    rows = []
+    for r in _lf_rows(seed, n):
+        day = rnd.randint(1, 28)
+        rows.append(_lm_row(r['minutes'], eq=rnd.choice(eqs), basic=r['basic'], crew=r['crewSize'], start='2026-11-%02dT%02d:%02d:00' % (day, rnd.randint(0, 20), rnd.choice([0, 15, 30]))))
+    return rows
+
+
+def _lm_call(fun, rows, equipment):
+    import copy
+    keep = load_factor.merged_backup_rows
+    load_factor.merged_backup_rows = lambda: copy.deepcopy(rows)
+    try:
+        if fun == 'completed_training_rows':
+            out = load_factor.completed_training_rows(equipment)
+        else:
+            out = load_factor._compute_model(equipment)
+            if out:
+                out['calculatedAt'] = 'X'
+    except (ValueError, TypeError, AttributeError, KeyError, OverflowError):
+        return 'Err'
+    finally:
+        load_factor.merged_backup_rows = keep
+    return _round_floats(json.loads(json.dumps(out, sort_keys=True))) if out is not None else None
+
+
+def _lm_cases():
+    out = []
+    A, B, C = '設備A', '設備B', ' 設備ｃ '
+    own_many = _lm_rows(1, 30, [A])
+    mixed = _lm_rows(2, 120, [A, B, C, '設備Ａ', ' 設備a '])
+    few_own = _lm_rows(3, 12, [A]) + _lm_rows(4, 60, [B, C])
+    others = _lm_rows(5, 50, [B, C])
+    boundary = _lm_rows(6, 19, [A]) + _lm_rows(7, 40, [B])
+    boundary20 = _lm_rows(8, 20, [A]) + _lm_rows(9, 40, [B])
+    one_own = _lm_rows(11, 1, [A]) + _lm_rows(12, 50, [B, C])
+    sets = {'one_own': one_own, 'own_many': own_many, 'mixed': mixed, 'few_own': few_own, 'others': others, 'boundary19': boundary, 'boundary20': boundary20, 'empty': [], 'one': _lm_rows(10, 1, [A])}
+    for sn, rows in sets.items():
+        for eq in (A, '設備Ａ', ' 設備a ', B, '設備Z', '', None):
+            out.append(('compute_model', [rows, eq], lambda r, e: _lm_call('compute_model', r, e)))
+    edge = [
+        _lm_row(30), _lm_row(30, status='測定中'), _lm_row(30, status=None), _lm_row(0), _lm_row(-5), _lm_row(0.001), _lm_row(90, where='payload'), _lm_row(45, where='basic'), _lm_row(45, eq='', where='settings'),
+        _lm_row(45, eq=' 設備ａ ', where='settings'), _lm_row(60, eq=5), _lm_row(60, eq=0), _lm_row(60, eq=None), _lm_row(60, basic={'lotNo': 'L1'}), _lm_row(60, lotNo='PL'), _lm_row(60, basic={'lotNo': 0}, lotNo='PL'),
+        {'id': 1, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T08:00:00', 'endAt': '2026-12-01T09:00:00'}, 'settings': {'registeredEquipment': '設備A'}, 'registeredEquipment': '設備B'})},
+        {'id': 1, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T08:00:00', 'endAt': '2026-12-01T09:00:00'}, 'settings': {'registeredEquipment': '設備A'}, 'basic': {'lotNo': 'BL'}, 'lotNo': 'PL'})},
+        {'id': 1, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T08:00:00', 'endAt': '2026-12-01T09:00:00'}, 'settings': {'registeredEquipment': '設備A'}, 'basic': [1]})},
+        {'id': 1, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T08:00:00', 'endAt': '2026-12-01T09:00:00'}, 'settings': {'registeredEquipment': '設備A'}, 'basic': 'x'})},
+        _lm_row(60, start='2026-12-01T08:00:00.5'), _lm_row(60, start='2026-12-01 08:00:00'), _lm_row(60, start='2026-12-01T08:00:00+09:00'),
+        {'id': 1, 'payload': '{'}, {'id': 2, 'payload': ''}, {'id': 3}, {'id': 4, 'payload': None}, {'id': 5, 'payload': 'null'}, {'id': 6, 'payload': '0'}, {'id': 7, 'payload': '{}'}, {'id': 8, 'payload': json.dumps({'status': '完了'})},
+        {'id': 9, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': 'x', 'endAt': 'y'}, 'registeredEquipment': '設備A'})},
+        {'id': 10, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': 5, 'endAt': 9}, 'registeredEquipment': '設備A'})},
+        {'id': 11, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T08:00:00', 'endAt': '2026-12-01T08:00:00'}, 'registeredEquipment': '設備A'})},
+        {'id': 12, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T09:00:00', 'endAt': '2026-12-01T08:00:00'}, 'registeredEquipment': '設備A'})},
+        {'id': 13, 'payload': json.dumps({'status': '完了', 'workTime': [], 'registeredEquipment': '設備A'})},
+        {'id': 14, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T08:00:00', 'endAt': ''}, 'registeredEquipment': '設備A'})},
+        {'id': 15, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T08:00:00Z', 'endAt': '2026-12-01T10:30:00+09:00'}, 'registeredEquipment': '設備A'})},
+        {'id': 16, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T08:00:00+09:00', 'endAt': '2026-12-01T09:30:00+09:00'}, 'settings': {'registeredEquipment': '設備A', 'crewSize': '3'}, 'basic': {'mfgMaterial': 'M1'}})},
+        {'id': 17, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T08:00:00', 'endAt': '2026-12-01T09:00:00'}, 'basic': [], 'registeredEquipment': '設備A'})},
+    ]
+    for i, r in enumerate(edge):
+        for eq in (A, None):
+            out.append(('completed_training_rows', [[r], eq], lambda rr, e: _lm_call('completed_training_rows', rr, e)))
+    out.append(('completed_training_rows', [edge, A], lambda rr, e: _lm_call('completed_training_rows', rr, e)))
+    out.append(('completed_training_rows', [edge, None], lambda rr, e: _lm_call('completed_training_rows', rr, e)))
+    # 型の悪い物（辞書でない設定・基本）や、時差が混ざる記録は例外（Err）
+    bad = [{'id': 1, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T08:00:00', 'endAt': '2026-12-01T09:00:00+09:00'}, 'registeredEquipment': '設備A'})},
+           {'id': 2, 'payload': json.dumps({'status': '完了', 'workTime': {'startAt': '2026-12-01T08:00:00', 'endAt': '2026-12-01T09:00:00'}, 'settings': [1], 'registeredEquipment': '設備A'})},
+           {'id': 3, 'payload': json.dumps({'status': '完了', 'workTime': 'x'})}, {'id': 4, 'payload': '[1]'}, {'id': 5, 'payload': '"s"'}, {'id': 6, 'payload': '5'}, {'id': 7, 'payload': 'true'}]
+    for r in bad:
+        out.append(('completed_training_rows', [[r], A], lambda rr, e: _lm_call('completed_training_rows', rr, e)))
+    out.append(('compute_model', [edge + own_many, A], lambda r, e: _lm_call('compute_model', r, e)))
+    return out
+
+
 # ---- 作業カレンダー（§9.684）-------------------------------------------------------------------------------------------
 def _cal_row(kind, wd=None, day=None, work=1, start='08:00', end='17:00', eq='設備A'):
     return [1, eq, kind, wd, day, work, start, end, 0, 1]
@@ -3248,7 +3342,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 

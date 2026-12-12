@@ -108,6 +108,18 @@ fn digits(s: &str, n: usize) -> Option<u32> {
 
 /// `datetime.fromisoformat`（読む形は冒頭のとおり）。時差つきはこの PC の地方時の素の日時へ。
 fn from_iso(t: &str) -> Option<NaiveDateTime> {
+    let (naive, offset) = iso_raw(t)?;
+    match offset {
+        None => Some(naive),
+        Some(off) => {
+            let aware: DateTime<FixedOffset> = naive.and_local_timezone(FixedOffset::east_opt(off)?).single()?;
+            Some(aware.with_timezone(&Local).naive_local())
+        }
+    }
+}
+
+/// `datetime.fromisoformat` の読み取り（素の日時と、時差があればその秒数）。時差の扱いは呼び手が決める。
+pub fn iso_raw(t: &str) -> Option<(NaiveDateTime, Option<i32>)> {
     let b = t.as_bytes();
     let (date, rest) = if b.len() >= 10 && b[4] == b'-' && b[7] == b'-' && t.is_char_boundary(10) {
         (NaiveDate::from_ymd_opt(digits(&t[0..4], 4)? as i32, digits(&t[5..7], 2)?, digits(&t[8..10], 2)?)?, &t[10..])
@@ -120,7 +132,7 @@ fn from_iso(t: &str) -> Option<NaiveDateTime> {
         return None;
     }
     if rest.is_empty() {
-        return date.and_hms_opt(0, 0, 0);
+        return Some((date.and_hms_opt(0, 0, 0)?, None));
     }
     // 日付と時刻の区切りは**どんな1字でもよい**（Python の `fromisoformat` と同じ）。
     let body = &rest[rest.chars().next()?.len_utf8()..];
@@ -174,13 +186,10 @@ fn from_iso(t: &str) -> Option<NaiveDateTime> {
         Some(_) => return None,
     };
     let naive = date.and_hms_micro_opt(h, m, sec, micro)?;
-    match offset {
-        None => Some(naive),
-        Some(off) => {
-            let aware: DateTime<FixedOffset> = naive.and_local_timezone(FixedOffset::east_opt(off)?).single()?;
-            Some(aware.with_timezone(&Local).naive_local())
-        }
+    if let Some(off) = offset {
+        FixedOffset::east_opt(off)?;
     }
+    Some((naive, offset))
 }
 
 /// `datetime.strptime(字, 書式)`（`%Y %m %d %H %M %S` と空白・区切りの字だけ。Python の正規表現と同じ優先順で、全部読み切れなければ読めない）。

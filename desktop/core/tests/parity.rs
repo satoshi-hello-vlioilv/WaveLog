@@ -95,6 +95,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_estimate", _) => schedule_estimate_call(fun, a),
         ("plan_estimate", _) => plan_estimate_call(fun, a),
         ("plan_read", _) => plan_read_call(fun, a),
+        ("lf_model", _) => lf_model_call(fun, a),
         ("schedule_repo", _) => schedule_repo_call(fun, a),
         ("schedule_lookup", "lookup") => lookup_call(a),
         ("schedule_source", _) => source_call(fun, a),
@@ -514,7 +515,7 @@ fn every_case_matches_python() {
                 Ok(got)
                     if &got == want
                         || (area == "formula" && fun == "answer" && same_answer(&got, want))
-                        || (area == "load_factor" && close(&got, want)) => {}
+                        || (matches!(area.as_str(), "load_factor" | "lf_model") && close(&got, want)) => {}
                 Ok(got) => bad.push(format!("{area}.{fun}({}) → Rust {got} / Python {want}", Value::Array(args))),
                 Err(e) => bad.push(e),
             }
@@ -1277,6 +1278,18 @@ fn plan_read_call(fun: &str, a: &[Value]) -> Value {
     match pr::read_expand(&src) {
         Ok(v) => json!([v, looked.into_inner()]),
         Err(_) => json!("Err"),
+    }
+}
+
+/// 換算係数のモデルを作る側（§9.708）。`compute_model` の `calculatedAt` は呼び手が渡す字（試験表は `X`）。
+fn lf_model_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::lf_model as lm;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows = arg(0).as_array().cloned().unwrap_or_default();
+    match fun {
+        "completed_training_rows" => lm::completed_training_rows(&rows, &arg(1)).map_or(json!("Err"), Value::Array),
+        "compute_model" => lm::compute_model(&rows, &arg(1), "X").map_or(json!("Err"), |m| m.unwrap_or(Value::Null)),
+        _ => json!(format!("Rust に lf_model.{fun} がありません")),
     }
 }
 
