@@ -4,8 +4,8 @@
 //! `manual_times`／`manual_payload`（手で入れた実際の時刻を読む・検めて保存する形にする）を、同じ手順で答える。
 //! ファイル・共有・「いま」を読まない（`manual_payload` の「いま」は引数）。**まだ誰も呼ばない**。
 //!
-//! 日時の字（`_parse_dt`）は **タイムゾーンの無い形だけ**読む（`YYYY-MM-DD`・`YYYY-MM-DDTHH[:MM[:SS[.f]]]`・区切りは `T` か空白）。
-//! ブラウザが送る `Z` 終わり・`+09:00` つきの字は Python では端末の時刻へ直して読むが、ここでは読まない（`Err`）。呼び手を移すとき別に決める。
+//! 日時の字（`_parse_dt`）は `YYYY-MM-DD`・`YYYY-MM-DDTHH[:MM[:SS[.f]]]`（区切りは `T` か空白）。ブラウザが送る `Z` 終わり・`±HH[:MM]` つきの字は
+//! Python と同じく端末の時刻（`chrono::Local`）へ直して読む（§9.723）。
 
 use crate::pyish::{py_str_or_empty, py_strip, truthy};
 use crate::schedule_calendar::minutes_to_us;
@@ -45,7 +45,12 @@ pub fn parse_dt(s: &str) -> Result<Option<NaiveDateTime>, String> {
         return Ok(date.and_hms_opt(0, 0, 0)); // 日付だけ
     }
     // 区切りは1字ならなんでもよい（Python 3.11 以降）。続きは `HH[:MM[:SS[.f]]]`
-    let time = rest.as_str();
+    let full = rest.as_str();
+    // 時差（`Z`・`±HH`・`±HHMM`・`±HH:MM`）は時刻の後ろ。あれば UTC を挟んで端末の時刻へ直す
+    let (time, offset) = match full.find(['Z', '+', '-']) {
+        Some(i) if i >= 2 => (&full[..i], Some(parse_offset(&full[i..]).ok_or_else(bad)?)),
+        _ => (full, None),
+    };
     let b = time.as_bytes();
     if !matches!(b.len(), 2 | 5) && !(b.len() >= 8 && b[5] == b':') {
         return Err(bad());
@@ -64,7 +69,34 @@ pub fn parse_dt(s: &str) -> Result<Option<NaiveDateTime>, String> {
         }
         us = frac.chars().chain(std::iter::repeat('0')).take(6).collect::<String>().parse::<u32>().map_err(|_| bad())?;
     }
-    date.and_hms_micro_opt(h, mi, sec, us).map(Some).ok_or_else(bad)
+    let naive = date.and_hms_micro_opt(h, mi, sec, us).ok_or_else(bad)?;
+    match offset {
+        None => Ok(Some(naive)),
+        Some(secs) => {
+            use chrono::TimeZone;
+            let utc = naive.checked_sub_signed(Duration::seconds(secs)).ok_or_else(bad)?;
+            Ok(Some(chrono::Local.from_utc_datetime(&utc).naive_local()))
+        }
+    }
+}
+
+/// 時差の字（`Z`・`+09`・`+0900`・`+09:00`・`+09:00:30`）を秒へ。
+fn parse_offset(t: &str) -> Option<i64> {
+    if t == "Z" {
+        return Some(0);
+    }
+    let sign = match t.as_bytes().first()? {
+        b'+' => 1,
+        b'-' => -1,
+        _ => return None,
+    };
+    let digits: String = t[1..].chars().filter(|c| *c != ':').collect();
+    if !digits.bytes().all(|c| c.is_ascii_digit()) || ![2, 4, 6].contains(&digits.len()) {
+        return None;
+    }
+    let part = |i: usize| digits.get(i..i + 2).map_or(Some(0), |x| x.parse::<i64>().ok());
+    let (h, m, sec) = (part(0)?, part(2)?, part(4)?);
+    (h < 24 && m < 60 && sec < 60).then_some(sign * (h * 3600 + m * 60 + sec))
 }
 
 /// 分までの字（`isoformat(timespec='minutes')`）。
@@ -207,4 +239,23 @@ pub fn manual_payload(start: &Value, end: &Value, estimate: &Value, uid: &str, p
     m.insert("by".into(), json!(uid));
     m.insert("pc".into(), json!(pc));
     Ok(Value::Object(m))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    #[test]
+    fn a_zone_is_turned_into_local_time() {
+        let local = |utc: NaiveDateTime| chrono::Local.from_utc_datetime(&utc).naive_local();
+        let utc = NaiveDate::from_ymd_opt(2026, 12, 12).unwrap().and_hms_milli_opt(16, 53, 46, 824).unwrap();
+        assert_eq!(parse_dt("2026-12-12T16:53:46.824Z").unwrap(), Some(local(utc)), "Z は UTC");
+        let nine = utc - Duration::hours(9);
+        assert_eq!(parse_dt("2026-12-12T16:53:46.824+09:00").unwrap(), Some(local(nine)));
+        assert_eq!(parse_dt("2026-12-12T16:53:46.824+0900").unwrap(), Some(local(nine)));
+        assert_eq!(parse_dt("2026-12-12T16:53:46.824+09").unwrap(), Some(local(nine)));
+        assert!(parse_dt("2026-12-12T16:53:46Zx").is_err() && parse_dt("2026-12-12T16:53:46+9").is_err());
+        assert_eq!(parse_dt("2026-12-12T16:53").unwrap().unwrap().to_string(), "2026-12-12 16:53:00", "時差が無ければそのまま");
+    }
 }
