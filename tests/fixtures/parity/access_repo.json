@@ -1,0 +1,11083 @@
+[
+{
+"fn": "permission_rows",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+null,
+null
+],
+"want": [
+[
+8,
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+1,
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+2,
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+3,
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+4,
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+9,
+"E",
+"",
+1,
+7,
+1,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+]
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 4
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": true,
+"fieldReorderEquipment": "*",
+"role": "メンテナンス者",
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"columnEdit": "自分の分だけ",
+"matchedId": 2
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "設備作業者",
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 3
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": true,
+"fieldReorderEquipment": "LS4、LS5",
+"role": "開発者",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "変更不可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": true,
+"fieldReorderEquipment": "LS4、LS5",
+"role": "開発者",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "変更不可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+" Ａ ",
+"Ｐ１"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": true,
+"fieldReorderEquipment": "LS4、LS5",
+"role": "開発者",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "変更不可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"B",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "設備作業者",
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 3
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"A",
+"P2"
+],
+"want": {
+"canEdit": false,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "設備A",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 8
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+null,
+null
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 4
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"Z",
+"Z"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 4
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": true,
+"fieldReorderEquipment": "LS4、LS5",
+"role": "開発者",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "変更不可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+"開発者",
+"編集可",
+"変更不可"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": true,
+"fieldReorderEquipment": "LS4、LS5",
+"role": "開発者",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "変更不可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": true,
+"fieldReorderEquipment": "*",
+"role": "メンテナンス者",
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"columnEdit": "自分の分だけ",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": true,
+"fieldReorderEquipment": "*",
+"role": "メンテナンス者",
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"columnEdit": "自分の分だけ",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+"メンテナンス者",
+"閲覧のみ",
+"自分の分だけ"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": true,
+"fieldReorderEquipment": "*",
+"role": "メンテナンス者",
+"masterEdit": "閲覧のみ",
+"masterEditStored": "閲覧のみ",
+"columnEdit": "自分の分だけ",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "設備作業者",
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "設備作業者",
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+"設備作業者",
+"",
+""
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "設備作業者",
+"masterEdit": "非表示",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x",
+"開発者",
+"編集可",
+"編集可"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+"一般ユーザー",
+"x",
+"x"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4",
+"一般ユーザー",
+"部分的編集可",
+"自分の分だけ"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_rows",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+null,
+null
+],
+"want": [
+[
+8,
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A ",
+null,
+null,
+null
+],
+[
+1,
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5",
+null,
+null,
+null
+],
+[
+2,
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*",
+null,
+null,
+null
+],
+[
+3,
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+"",
+null,
+null,
+null
+],
+[
+4,
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null,
+null,
+null,
+null
+],
+[
+9,
+"E",
+"",
+1,
+7,
+1,
+null,
+null,
+1,
+1,
+"LS4",
+null,
+null,
+null
+]
+]
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 4
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": true,
+"fieldReorderEquipment": "*",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 2
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 3
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": true,
+"fieldReorderEquipment": "LS4、LS5",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": true,
+"fieldReorderEquipment": "LS4、LS5",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+" Ａ ",
+"Ｐ１"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": true,
+"fieldReorderEquipment": "LS4、LS5",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"B",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 3
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"A",
+"P2"
+],
+"want": {
+"canEdit": false,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "設備A",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 8
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+null,
+null
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 4
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"Z",
+"Z"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 4
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": true,
+"fieldReorderEquipment": "LS4、LS5",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+1,
+1,
+"LS4、LS5"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": true,
+"fieldReorderEquipment": "LS4、LS5",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": true,
+"fieldReorderEquipment": "*",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": true,
+"fieldReorderEquipment": "*",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+0,
+1,
+"*"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": true,
+"fieldReorderEquipment": "*",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+1,
+0,
+""
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": true,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+0,
+0,
+null
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null,
+1,
+1,
+"x"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+1,
+0,
+" 設備A "
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null,
+1,
+1,
+"LS4"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_rows",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+null,
+null
+],
+"want": [
+[
+8,
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+],
+[
+1,
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u",
+null,
+null,
+null,
+null,
+null,
+null
+],
+[
+2,
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u",
+null,
+null,
+null,
+null,
+null,
+null
+],
+[
+3,
+"",
+"P1",
+1,
+3,
+1,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+],
+[
+4,
+"",
+"",
+1,
+4,
+1,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+],
+[
+9,
+"E",
+"",
+1,
+7,
+1,
+null,
+null,
+null,
+null,
+null,
+null,
+null,
+null
+]
+]
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 4
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 2
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 3
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+" Ａ ",
+"Ｐ１"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"B",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 3
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"A",
+"P2"
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 8
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+null,
+null
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 4
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+],
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+],
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+],
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+],
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+],
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+],
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+],
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+],
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"Z",
+"Z"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 4
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"P1",
+1,
+1,
+1,
+"2026-12-01",
+"u"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"A",
+"",
+0,
+2,
+1,
+"2026-12-02",
+"u"
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": false,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"",
+"P1",
+1,
+3,
+1,
+null,
+null
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"",
+"",
+1,
+4,
+1,
+null,
+null
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": 1
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"B",
+"P1",
+1,
+5,
+0,
+null,
+null
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"C",
+"P9",
+1,
+5,
+"0",
+null,
+null
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"D",
+"P9",
+1,
+6,
+"",
+null,
+null
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+" ａ ",
+"p2",
+0,
+0,
+null,
+null,
+null
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"A",
+""
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID"
+],
+[
+[
+"E",
+"",
+1.0,
+7,
+1.0,
+null,
+null
+]
+],
+"a",
+"p1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_rows",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[],
+null,
+null
+],
+"want": []
+},
+{
+"fn": "permission_flags",
+"args": [
+"CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [更新日時] DATETIME, [更新者ID] TEXT, [スケジュール可否] INTEGER, [現場段取り可否] INTEGER, [現場段取り対象設備] TEXT, [権限区分] TEXT, [マスタ編集] TEXT, [表示列編集] TEXT)",
+[
+"ログインID",
+"PC名",
+"編集可否",
+"表示順",
+"有効",
+"更新日時",
+"更新者ID",
+"スケジュール可否",
+"現場段取り可否",
+"現場段取り対象設備",
+"権限区分",
+"マスタ編集",
+"表示列編集"
+],
+[],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+},
+{
+"fn": "permission_rows",
+"args": [
+"",
+[],
+[],
+null,
+null
+],
+"want": []
+},
+{
+"fn": "permission_flags",
+"args": [
+"",
+[],
+[],
+"A",
+"P1"
+],
+"want": {
+"canEdit": true,
+"canSchedule": false,
+"canFieldReorder": false,
+"fieldReorderEquipment": "",
+"role": "一般ユーザー",
+"masterEdit": "編集可",
+"masterEditStored": "編集可",
+"columnEdit": "編集可",
+"matchedId": null
+}
+}
+]

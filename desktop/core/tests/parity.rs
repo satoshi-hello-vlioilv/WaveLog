@@ -105,6 +105,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("plan_response", _) => plan_response_call(fun, a),
         ("line_ops", _) => line_ops_call(fun, a),
         ("access_state", _) => access_state_call(fun, a),
+        ("access_repo", _) => access_repo_call(fun, a),
         ("finish_columns", _) => finish_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
@@ -3174,6 +3175,43 @@ fn access_state_call(fun: &str, a: &[Value]) -> Value {
             st::payload(arg(0).as_str().unwrap_or(""), &arg(1), &arg(2), &arg(3), &arg(4), &arg(5)).unwrap_or_else(|_| json!("Err"))
         }
         _ => json!(format!("Rust に access_state.{fun} がありません")),
+    }
+}
+
+fn access_repo_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::access_repo as ar;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    if let Some(ddl) = arg(0).as_str().filter(|d| !d.is_empty()) {
+        c.execute_batch(ddl).expect("DDL");
+        let cols: Vec<String> =
+            arg(1).as_array().cloned().unwrap_or_default().iter().filter_map(|v| v.as_str().map(String::from)).collect();
+        let sql = format!(
+            "INSERT INTO [アクセス権限マスタ] ({}) VALUES ({})",
+            cols.iter().map(|x| format!("[{x}]")).collect::<Vec<_>>().join(","),
+            vec!["?"; cols.len()].join(",")
+        );
+        for r in arg(2).as_array().cloned().unwrap_or_default() {
+            let vals: Vec<rusqlite::types::Value> = r
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .map(|v| match v {
+                    Value::Null => rusqlite::types::Value::Null,
+                    Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap_or(0)),
+                    Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap_or(0.0)),
+                    Value::String(s) => rusqlite::types::Value::Text(s.clone()),
+                    other => rusqlite::types::Value::Text(other.to_string()),
+                })
+                .collect();
+            c.execute(&sql, rusqlite::params_from_iter(vals)).expect("INSERT");
+        }
+    }
+    match fun {
+        "permission_rows" => json!(ar::permission_rows(&c)),
+        "permission_flags" => ar::permission_flags(&c, &arg(3), &arg(4)),
+        _ => json!(format!("Rust に access_repo.{fun} がありません")),
     }
 }
 

@@ -23,7 +23,7 @@ fn cell(v: ValueRef<'_>) -> Value {
 }
 
 /// `active = True if r is None else bool(r)`（`有効` 列の読み方）。
-fn is_active(v: &Value) -> bool {
+pub(crate) fn is_active(v: &Value) -> bool {
     match v {
         Value::Null => true,
         Value::Number(n) => n.as_f64().is_some_and(|x| x != 0.0),
@@ -32,7 +32,7 @@ fn is_active(v: &Value) -> bool {
     }
 }
 
-fn select(c: &Connection, sql: &str, n: usize) -> Vec<Vec<Value>> {
+pub(crate) fn select(c: &Connection, sql: &str, n: usize) -> Vec<Vec<Value>> {
     let Ok(mut st) = c.prepare(sql) else { return Vec::new() };
     let Ok(rows) = st.query_map([], |r| (0..n).map(|i| Ok(cell(r.get_ref(i)?))).collect::<rusqlite::Result<Vec<Value>>>()) else {
         return Vec::new();
