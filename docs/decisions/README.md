@@ -85,6 +85,7 @@ WaveLog の画面まわりは実装の順に積み上がった。**なぜそう�
 - 仕様｜[§9.663](9.663.md) Python→Rust の移行 P3 の (c)・c2b——写す係の「結果の扱い」（状態・ログの出し方・次の周回の待ち）を Rust へ写す（利用者の指示）
 - 仕様｜[§9.664](9.664.md) Python→Rust の移行 P3 の (c)・c3——写す係の書き手と周回を Rust へ移し、`backend/db_mirror.py` を消す（利用者の指示）
 - 仕様｜[§9.665](9.665.md) Python→Rust の移行 P3 の (d)——端末の控え（`terminal_store`）の書き込みを Rust へ移し、`backend/terminal_store.py` を消す（利用者の指示）
+- 仕様｜[§9.719](9.719.md) Python→Rust 移行 P5(aj)——完了突合が持ち帰る列の名前を Rust にも作る（finish_columns.rs・利用者の指示）
 - 仕様｜[§9.718](9.718.md) Python→Rust 移行 P5(ai)——測定データを読む順序と合わせ方を Rust にも作る（records_plan.rs・利用者の指示）
 - 仕様｜[§9.717](9.717.md) Python→Rust 移行 P5(ah)——現在のアクセスモードを持つ書き手を Rust 1つにする（/__core/access/*・Python の get_mode は口を呼ぶ・利用者の指示）
 - 仕様｜[§9.716](9.716.md) Python→Rust 移行 P5(ag)——この端末の名乗り（PC 名を決めて覚える・ログイン ID・中継された依頼の名乗り）を Rust にも作る（identity.rs・利用者の指示）
@@ -1322,6 +1323,7 @@ CLAUDE.md や設計書の本文が参照しているのに、節が書かれて
 - [§9.715](9.715.md) Python→Rust 移行 P5(af)——アクセス権限マスタを読む側（有効な登録の行・この端末の権限）を Rust にも作る（access_repo.rs・利用者の指示）
 - [§9.716](9.716.md) Python→Rust 移行 P5(ag)——この端末の名乗り（PC 名を決めて覚える・ログイン ID・中継された依頼の名乗り）を Rust にも作る（identity.rs・利用者の指示）
 - [§9.718](9.718.md) Python→Rust 移行 P5(ai)——測定データを読む順序と合わせ方を Rust にも作る（records_plan.rs・利用者の指示）
+- [§9.719](9.719.md) Python→Rust 移行 P5(aj)——完了突合が持ち帰る列の名前を Rust にも作る（finish_columns.rs・利用者の指示）
 - [§9.717](9.717.md) Python→Rust 移行 P5(ah)——現在のアクセスモードを持つ書き手を Rust 1つにする（/__core/access/*・Python の get_mode は口を呼ぶ・利用者の指示）
 - [§9.707](9.707.md) Python→Rust 移行 P5(x)——予定の展開を DB から読んだ材料で行う呼び口を Rust にも作る（plan_read.rs・利用者の指示）
 - [§9.706](9.706.md) Python→Rust 移行 P5(w)——予定1本の見積をマスタ DB から引いて解く部品を Rust にも作る（plan_estimate.rs・利用者の指示）

@@ -43234,6 +43234,161 @@ null
 }
 },
 {
+"fn": "finish_column_names",
+"args": [
+[]
+],
+"want": []
+},
+{
+"fn": "finish_column_names",
+"args": [
+[
+{}
+]
+],
+"want": []
+},
+{
+"fn": "finish_column_names",
+"args": [
+[
+{
+"take": "all"
+}
+]
+],
+"want": []
+},
+{
+"fn": "finish_column_names",
+"args": [
+[
+{
+"take": "times",
+"startColumn": "開始",
+"finishColumn": "終了"
+}
+]
+],
+"want": [
+"開始",
+"終了"
+]
+},
+{
+"fn": "finish_column_names",
+"args": [
+[
+{
+"take": "some",
+"columns": [
+"備考",
+"開始"
+],
+"startColumn": "開始",
+"finishColumn": "終了",
+"prefix": "P_"
+}
+]
+],
+"want": [
+"P_開始",
+"P_終了",
+"P_備考"
+]
+},
+{
+"fn": "finish_column_names",
+"args": [
+[
+{
+"take": "some",
+"columns": [
+"備考"
+],
+"startColumn": " ",
+"finishColumn": null
+},
+{
+"columns": [
+"備考",
+"x"
+],
+"startColumn": "開始"
+}
+]
+],
+"want": [
+"備考",
+"開始",
+"x"
+]
+},
+{
+"fn": "finish_column_names",
+"args": [
+[
+{
+"take": "some",
+"columns": [
+"a",
+"a"
+],
+"prefix": "q"
+},
+{
+"take": "some",
+"columns": [
+"qa"
+],
+"prefix": ""
+}
+]
+],
+"want": [
+"qa"
+]
+},
+{
+"fn": "finish_column_names",
+"args": [
+[
+{
+"take": "all",
+"columns": []
+},
+{
+"columns": [
+"z"
+],
+"startColumn": "z",
+"finishColumn": "z"
+}
+]
+],
+"want": [
+"z"
+]
+},
+{
+"fn": "finish_column_names",
+"args": [
+[
+{
+"startColumn": "開始",
+"finishColumn": "終了"
+},
+{
+"startColumn": "開始",
+"finishColumn": "終了",
+"prefix": "B_"
+}
+]
+],
+"want": []
+},
+{
 "fn": "start_time_of",
 "args": [
 {

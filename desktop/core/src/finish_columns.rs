@@ -60,6 +60,33 @@ fn take_names(d: &Value) -> Option<BTreeSet<String>> {
     Some(names.iter().map(|n| norm_name(&py_str_or_empty(n))).collect())
 }
 
+/// 完了突合が持ち帰る列の名前（`finish_column_names`・予定の応答の内容欄の候補）。「相手の全列」の定義は相手を読まないと分からないので入れない。
+/// 開始・終了の列はいつも持ち帰る（接頭辞つき）。
+pub fn finish_column_names(defs: &[Value]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for d in defs {
+        let pref = d.get("prefix").map(py_str_or_empty).unwrap_or_default();
+        if take_of(d.get("take").unwrap_or(&Value::Null), d.get("columns").unwrap_or(&Value::Null)) == "all" {
+            continue;
+        }
+        let times = time_columns(d);
+        let mut cols = times.clone();
+        for c in d.get("columns").and_then(Value::as_array).into_iter().flatten() {
+            if !times.contains(c) {
+                cols.push(c.clone());
+            }
+        }
+        for c in cols {
+            let c = py_str_or_empty(&c);
+            let name = if pref.is_empty() { c } else { format!("{pref}{c}") };
+            if !out.contains(&name) {
+                out.push(name);
+            }
+        }
+    }
+    out
+}
+
 /// 当たった行から持ち帰る値（`take_columns`）。接頭辞があれば必ず付ける。
 pub fn take_columns(d: &Value, row: &Map<String, Value>) -> Map<String, Value> {
     let want = take_names(d);
