@@ -106,6 +106,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("line_ops", _) => line_ops_call(fun, a),
         ("access_state", _) => access_state_call(fun, a),
         ("access_repo", _) => access_repo_call(fun, a),
+        ("identity", _) => identity_call(fun, a),
         ("finish_columns", _) => finish_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
@@ -3213,6 +3214,39 @@ fn access_repo_call(fun: &str, a: &[Value]) -> Value {
         "permission_flags" => ar::permission_flags(&c, &arg(3), &arg(4)),
         _ => json!(format!("Rust に access_repo.{fun} がありません")),
     }
+}
+
+fn identity_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::access_calc::usable_pc_name;
+    use wavelog_core::identity as id;
+    if fun != "scenario" {
+        return json!(format!("Rust に identity.{fun} がありません"));
+    }
+    let names = id::PcNames::new();
+    let mut out = Vec::new();
+    for st in a.first().and_then(Value::as_array).cloned().unwrap_or_default() {
+        let s = |k: &str| st.get(k).cloned().unwrap_or(Value::Null);
+        let cands = || -> id::Candidates {
+            s("cands")
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .map(|x| (x[0].as_str().unwrap_or("").to_string(), x[1].clone()))
+                .collect()
+        };
+        let over = || usable_pc_name(&s("override"));
+        let relayed_v = s("relayed");
+        let rel = relayed_v.as_array().map(|r| (&r[0], &r[1]));
+        let r = match s("op").as_str().unwrap_or("") {
+            "resolve" => names.resolve(s("force").as_bool().unwrap_or(false), &cands),
+            "info" => names.info(&over, &cands),
+            "pc" => id::current_pc_name(rel, &|| names.info(&over, &cands)),
+            _ => id::current_login_id(rel, &|| s("logins").as_array().cloned().unwrap_or_default()),
+        };
+        out.push(r);
+    }
+    json!(out)
 }
 
 fn source_call(fun: &str, a: &[Value]) -> Value {

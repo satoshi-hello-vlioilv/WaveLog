@@ -1,4 +1,4 @@
-# 作業スケジュール（174件）
+# 作業スケジュール（175件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -53,6 +53,7 @@
 | 自動で入れるのは**この端末の操作で新しくできた境目だけ**（`autoInsertStops()`）。前から在る境目は帯で知らせるだけ | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 「今回は入れない」は後ろのロットの`[停止見送りJSON]`に「停止×前のロット」で1つ（前のロットが替われば効かない） | `test_stoprule.py`・`test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 初期画面の「作業予定」の帯は1行・高さ固定。数え方と始め方は`WL.scheduleView.digest()`／`start()`の1箇所 | `test_planstrip.js` | [§9.580](../../docs/decisions/9.580.md) |
+| 端末の名乗り（PC 名を決めて覚える・ログイン ID・中継の名乗り）は Rust にも在る（出どころは呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.716](../../docs/decisions/9.716.md) |
 | アクセス権限マスタを読む側（有効な行・この端末の権限）は Rust にも在る（読むだけ・無い列は空）。試験表で見張る | `test_parity.py` | [§9.715](../../docs/decisions/9.715.md) |
 | アクセスモードの答え方（起動時・切り替えの可否・応答）は`access_state`の1箇所（Rust にも在る）。試験表で見張る | `test_parity.py` | [§9.714](../../docs/decisions/9.714.md) |
 | 予定を現場で動かせる端末かの判定（現場段取りの設備の読み方を含む）は`line_ops_decide()`の1箇所（Rust にも在る）。試験表で見張る | `test_parity.py` | [§9.713](../../docs/decisions/9.713.md) |
