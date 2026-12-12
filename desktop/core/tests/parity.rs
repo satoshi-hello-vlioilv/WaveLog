@@ -93,6 +93,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_plan", _) => schedule_plan_call(fun, a),
         ("schedule_expand", _) => schedule_expand_call(fun, a),
         ("schedule_estimate", _) => schedule_estimate_call(fun, a),
+        ("plan_estimate", _) => plan_estimate_call(fun, a),
         ("schedule_repo", _) => schedule_repo_call(fun, a),
         ("schedule_lookup", "lookup") => lookup_call(a),
         ("schedule_source", _) => source_call(fun, a),
@@ -1148,6 +1149,57 @@ fn schedule_estimate_call(fun: &str, a: &[Value]) -> Value {
         }
     }
     json!([out, stop_calls.into_inner(), work_calls.into_inner()])
+}
+
+/// 予定1本の見積をマスタ DB から引く（§9.706）。表の値（停止・設備・係数の上書き）から作業用 DB を作る。DDL は製品と同じ。
+fn plan_estimate_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::plan_estimate::Kit;
+    if fun != "resolve" {
+        return json!(format!("Rust に plan_estimate.{fun} がありません"));
+    }
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    let sql_val = |v: &Value| match v {
+        Value::Null => rusqlite::types::Value::Null,
+        Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap_or(0)),
+        Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap_or(0.0)),
+        Value::String(t) => rusqlite::types::Value::Text(t.clone()),
+        other => panic!("表の値 {other}"),
+    };
+    let fill = |rows: &Value, ddl: &str, sql: &str| {
+        if let Some(rows) = rows.as_array() {
+            c.execute_batch(ddl).expect("DDL");
+            for r in rows {
+                let vals: Vec<rusqlite::types::Value> = r.as_array().expect("行").iter().map(sql_val).collect();
+                c.execute(sql, rusqlite::params_from_iter(vals)).expect("INSERT");
+            }
+        }
+    };
+    fill(
+        &arg(0),
+        "CREATE TABLE [設備停止マスタ] ([停止理由ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [分類] TEXT, [名称] TEXT, [標準所要分] REAL, [色キー] TEXT, [連携機能] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)",
+        "INSERT INTO [設備停止マスタ] ([設備名],[名称],[標準所要分],[有効]) VALUES (?,?,?,?)",
+    );
+    fill(
+        &arg(1),
+        "CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [有効] INTEGER, [標準時間分] REAL, [運用モード] TEXT)",
+        "INSERT INTO [設備マスタ] ([設備名],[有効],[標準時間分]) VALUES (?,?,?)",
+    );
+    fill(
+        &arg(2),
+        "CREATE TABLE [負荷率上書きマスタ] ([上書きID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [因子] TEXT, [水準] TEXT, [係数] REAL, [理由] TEXT, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)",
+        "INSERT INTO [負荷率上書きマスタ] ([設備名],[因子],[水準],[係数],[有効]) VALUES (?,?,?,?,?)",
+    );
+    let model = arg(4);
+    let kit = Kit::new(&c, &arg(3), if model.is_null() { None } else { Some(&model) });
+    let mut out = Vec::new();
+    for row in arg(5).as_array().cloned().unwrap_or_default() {
+        match kit.resolve(&row) {
+            Ok(v) => out.push(v),
+            Err(_) => return json!("Err"),
+        }
+    }
+    Value::Array(out)
 }
 
 fn schedule_expand_call(fun: &str, a: &[Value]) -> Value {
