@@ -3511,6 +3511,14 @@ def _fc_cases():
     row2 = dict(row, **{'': 'z'})
     for d in ({'take': 'times'}, {'take': 'times', 'startColumn': None, 'finishColumn': ''}, {'take': 'some', 'columns': ['備考'], 'startColumn': ' '}, {'startColumn': None}):
         out.append(('take_columns', [d, row2], qj.take_columns))
+    fdefs = [[], [{}], [{'take': 'all'}], [{'take': 'times', 'startColumn': '開始', 'finishColumn': '終了'}],
+             [{'take': 'some', 'columns': ['備考', '開始'], 'startColumn': '開始', 'finishColumn': '終了', 'prefix': 'P_'}],
+             [{'take': 'some', 'columns': ['備考'], 'startColumn': ' ', 'finishColumn': None}, {'columns': ['備考', 'x'], 'startColumn': '開始'}],
+             [{'take': 'some', 'columns': ['a', 'a'], 'prefix': 'q'}, {'take': 'some', 'columns': ['qa'], 'prefix': ''}],
+             [{'take': 'all', 'columns': []}, {'columns': ['z'], 'startColumn': 'z', 'finishColumn': 'z'}],
+             [{'startColumn': '開始', 'finishColumn': '終了'}, {'startColumn': '開始', 'finishColumn': '終了', 'prefix': 'B_'}]]
+    for dd in fdefs:
+        out.append(('finish_column_names', [dd], lambda ds: qj.finish_column_names(ds)))
     out.append(('start_time_of', [{'startColumn': 'k'}, {'k': '', 'ｋ': '2026-12-10'}], qj.start_time_of))
     out.append(('start_time_of', [{'startColumn': 'k'}, {'k': None, 'ｋ': '2026-12-10'}], qj.start_time_of))
     out.append(('start_time_of', [{'startColumn': ' 開始 '}, row], qj.start_time_of))

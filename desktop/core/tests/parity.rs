@@ -3305,6 +3305,7 @@ fn finish_call(fun: &str, a: &[Value]) -> Value {
         "parse_finish_time" => json!(fc::parse_finish_time(&arg(0))),
         "take_of" => json!(fc::take_of(&arg(0), &arg(1))),
         "take_columns" => Value::Object(fc::take_columns(&arg(0), &row)),
+        "finish_column_names" => json!(fc::finish_column_names(&arg(0).as_array().cloned().unwrap_or_default())),
         "start_time_of" => json!(fc::start_time_of(&arg(0), &row)),
         "finish_time_of" => json!(fc::finish_time_of(&arg(0), &row)),
         _ => json!(format!("Rust に finish_columns.{fun} がありません")),
