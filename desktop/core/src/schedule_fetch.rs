@@ -209,7 +209,15 @@ mod tests {
         make_shared(&shared, 9);
         make_shared(&cache, 1);
         copy_db(&shared, &tmp).unwrap();
-        let busy = |_: &Path, _: &Path| Err(std::io::Error::from(std::io::ErrorKind::ResourceBusy));
+        // 待てば直る失敗（Windows は使用中の番号・POSIX は ResourceBusy）。OS ごとの見分け方は atomic_io::is_transient
+        let transient = || {
+            if cfg!(windows) {
+                std::io::Error::from_raw_os_error(32)
+            } else {
+                std::io::Error::from(std::io::ErrorKind::ResourceBusy)
+            }
+        };
+        let busy = |_: &Path, _: &Path| Err(transient());
         assert_eq!(settle_with(&tmp, &cache, &busy), Ok(()));
         assert_eq!(local_revision(&cache), Some(9));
         let denied = |_: &Path, _: &Path| Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
