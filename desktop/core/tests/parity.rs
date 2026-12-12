@@ -107,6 +107,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("access_state", _) => access_state_call(fun, a),
         ("access_repo", _) => access_repo_call(fun, a),
         ("identity", _) => identity_call(fun, a),
+        ("records_plan", _) => records_plan_call(fun, a),
         ("finish_columns", _) => finish_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
@@ -3308,4 +3309,30 @@ fn finish_call(fun: &str, a: &[Value]) -> Value {
         "finish_time_of" => json!(fc::finish_time_of(&arg(0), &row)),
         _ => json!(format!("Rust に finish_columns.{fun} がありません")),
     }
+}
+
+fn records_plan_call(fun: &str, a: &[Value]) -> Value {
+    use std::collections::{HashMap, HashSet};
+    use wavelog_core::records_plan as rp;
+    if fun != "scenario" {
+        return json!(format!("Rust に records_plan.{fun} がありません"));
+    }
+    let spec = a.first().cloned().unwrap_or(Value::Null);
+    let strs = |k: &str| -> Vec<String> {
+        spec[k].as_array().cloned().unwrap_or_default().iter().filter_map(|v| v.as_str().map(String::from)).collect()
+    };
+    let targets: Vec<(String, String)> = spec["targets"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .iter()
+        .map(|t| (t[0].as_str().unwrap_or("").to_string(), t[1].as_str().unwrap_or("").to_string()))
+        .collect();
+    let copies: HashMap<String, Option<String>> =
+        spec["copies"].as_object().cloned().unwrap_or_default().iter().map(|(k, v)| (k.clone(), v.as_str().map(String::from))).collect();
+    let mine: HashSet<String> = strs("mine").into_iter().collect();
+    let paths = rp::paths_all(&strs("files"), spec["meas"].as_str(), spec["export"].as_str());
+    let plan = rp::read_plan(&paths, &targets, &mine, &|k, _| copies.get(k).cloned().flatten());
+    let rows = rp::merged(&plan, spec["share"].as_str(), &|u| spec["tables"][u].as_array().cloned().unwrap_or_default());
+    json!({"paths": paths, "plan": plan.iter().map(|(r, u)| json!([r, u])).collect::<Vec<_>>(), "rows": rows})
 }

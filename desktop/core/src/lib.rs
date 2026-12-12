@@ -53,6 +53,7 @@ pub mod presence_service;
 pub mod presence_write;
 pub mod query;
 pub mod query_join;
+pub mod records_plan;
 pub mod roles;
 pub mod routes;
 pub mod schedule_actuals;

@@ -22,7 +22,7 @@ import threading
 import time
 from urllib.parse import urlencode
 
-from . import core_call, paths
+from . import core_call, paths, records_plan
 from .textnorm import normalize_equipment_name
 from .paths import configured_path, load_local_config, local_config_error
 from .logging_setup import app_logger
@@ -1120,22 +1120,18 @@ def records_written_here():
  with _records_written_lock:
   return set(_records_written_here)
 
+def mirror_read_path(key,real):
+ """写しの場所（無ければNone）。`records_plan.read_plan()`へ渡す読み手。"""
+ local,_why=mirror_read(key,real)
+ return Path(local) if local is not None else None
+
 def records_read_plan():
  """測定データの置き場ごとに (実物, 実際に開くファイル or None)（§9.268・§9.582）。
 
  ほかの端末が書くファイルは**手元の写し**を指す。写しがまだ無ければ None——**共有は直接読まない**
  （docs/SHARED_READ.md の R8。以前は実物を読んでいた）。写し終えた周回から読む。
  **自分が書いたぶんと、この端末のMEAS_DBは常に実物**（写す対象ではない）。"""
- mine=records_written_here()
- by_path={str(remote):key for key,remote in mirror_records_targets()}
- out=[]
- for real in records_paths_all():
-  key=by_path.get(str(real))
-  if key and str(real) not in mine:
-   local,_why=mirror_read(key,real)
-   out.append((real,Path(local) if local is not None else None))
-  else:out.append((real,real))
- return out
+ return records_plan.read_plan(records_paths_all(),mirror_records_targets(),records_written_here(),mirror_read_path)
 
 def records_copy_report():
  """共有の測定データの1ファイルごとの読み方と、写せない理由（§9.619・共通設定の「置き場」の行が出す）。
@@ -1176,13 +1172,7 @@ def records_paths_all():
  記録も消えないようにするため(片方だけを見る形にすると、移行した瞬間に
  それまでの記録が画面から消える)。同じファイルは1回だけ。
  """
- out=[];seen=set()
- for p in list(_records_share_files())+[MEAS_DB,RECORDS_BACKUP_EXPORT_PATH]:
-  if p is None:continue
-  k=str(p)
-  if k in seen:continue
-  seen.add(k);out.append(p)
- return out
+ return records_plan.paths_all(_records_share_files(),MEAS_DB,RECORDS_BACKUP_EXPORT_PATH)
 
 # スケジュール機能(docs/SCHEDULE_MODE_DESIGN.md §4)のデータ本体。共有環境
 # (Box等)上のパスをパス設定マスタの"schedule_share_path"で指定する。
@@ -1348,21 +1338,8 @@ def _merged_backup_rows_uncached():
  # 見える。
  # `inShare`＝その版が共有の置き場（設備ごとのフォルダ）にあるか（§9.621）。この端末の db/records.sqlite3 にしか
  # 無い版は False——画面は「共有に届いていない」として送り直す（他の PC からは見えないため）。置き場が未設定なら全部 True。
- merged={};seen=set();share=str(RECORDS_SHARE_DIR) if RECORDS_SHARE_DIR is not None else None
- for real,use in records_read_plan():
-  if use is None or str(use) in seen:continue
-  seen.add(str(use))
-  in_share=share is None or str(real).startswith(share)
-  for row in _backup_file_rows(use):
-   rid=row.get('id')
-   if not rid:continue
-   row=dict(row,inShare=in_share)
-   existing=merged.get(rid)
-   if existing is None or (row.get('updated_at') or '')>(existing.get('updated_at') or ''):
-    merged[rid]=row
-   elif in_share and (row.get('updated_at') or '')==(existing.get('updated_at') or ''):
-    existing['inShare']=True
- return list(merged.values())
+ share=str(RECORDS_SHARE_DIR) if RECORDS_SHARE_DIR is not None else None
+ return records_plan.merged(records_read_plan(),share,_backup_file_rows)
 
 def fresh_backup_rows():
  """**一覧を開いたとき**の読み（§9.618）。答える前に、ほかの端末が書く測定データの元が変わったかを確かめ、

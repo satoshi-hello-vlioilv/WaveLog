@@ -30,6 +30,7 @@ from backend import storage_layout  # noqa: E402
 from backend import load_factor  # noqa: E402
 from backend import schedule_calc  # noqa: E402
 from backend.repositories import master_repo  # noqa: E402
+from backend import records_plan  # noqa: E402
 from backend import datetext, db_access, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
 
@@ -3404,6 +3405,49 @@ def _id_run(steps):
     return out
 
 
+def _rp_run(spec):
+    """`records_plan` の3段（置き場の全部→読み方の計画→合わせた行）を1つの場面で通す。"""
+    copies = spec.get('copies') or {}
+    tables = spec.get('tables') or {}
+    paths = records_plan.paths_all(spec.get('files') or [], spec.get('meas'), spec.get('export'))
+    plan = records_plan.read_plan(paths, [tuple(t) for t in spec.get('targets') or []], set(spec.get('mine') or []), lambda k, r: copies.get(k))
+    rows = records_plan.merged(plan, spec.get('share'), lambda u: tables.get(u) or [])
+    return {'paths': paths, 'plan': [list(x) for x in plan], 'rows': rows}
+
+
+def _rp_cases():
+    def r(i, at, **kw):
+        return dict({'id': i, 'updated_at': at}, **kw)
+    out = []
+    base = {'share': '/s', 'files': ['/s/a/r.sqlite3', '/s/b/r.sqlite3'], 'meas': '/m/r.sqlite3', 'export': '/e/r.sqlite3',
+            'targets': [['records:a', '/s/a/r.sqlite3'], ['records:b', '/s/b/r.sqlite3'], ['records:_export', '/e/r.sqlite3']],
+            'copies': {'records:a': '/w/a.sqlite3', 'records:b': None, 'records:_export': '/w/e.sqlite3'},
+            'tables': {'/w/a.sqlite3': [r('1', '2024-01-01T00:00:00'), r('2', '2024-01-02T00:00:00')],
+                       '/m/r.sqlite3': [r('1', '2024-01-03T00:00:00'), r('3', '2024-01-01T00:00:00'), r('', 'x'), {'updated_at': 'y'}],
+                       '/w/e.sqlite3': [r('2', '2024-01-02T00:00:00'), r('4', None)]}}
+    out.append(('scenario', [base], _rp_run))
+    out.append(('scenario', [dict(base, share=None)], _rp_run))
+    out.append(('scenario', [dict(base, mine=['/s/a/r.sqlite3'], tables=dict(base['tables'], **{'/s/a/r.sqlite3': [r('9', '2024-02-01T00:00:00')]}))], _rp_run))
+    out.append(('scenario', [dict(base, files=['/s/a/r.sqlite3', '/s/a/r.sqlite3'], meas=None, export=None)], _rp_run))
+    out.append(('scenario', [dict(base, files=[], targets=[], copies={})], _rp_run))
+    out.append(('scenario', [dict(base, meas='/s/a/r.sqlite3')], _rp_run))
+    out.append(('scenario', [dict(base, copies={'records:a': '/m/r.sqlite3', 'records:b': '/m/r.sqlite3', 'records:_export': None})], _rp_run))
+    out.append(('scenario', [dict(base, targets=[['', '/s/a/r.sqlite3'], ['k', '/s/b/r.sqlite3'], ['k2', '/s/b/r.sqlite3']], copies={'k': '/w/a.sqlite3', 'k2': '/w/a.sqlite3'})], _rp_run))
+    # 同じ写しを2つの実物が指す: 先に読んだ置き場（共有の外）の印のまま
+    dup = {'share': '/s', 'files': ['/x/a/r.sqlite3', '/s/b/r.sqlite3'], 'meas': None, 'export': None,
+           'targets': [['k1', '/x/a/r.sqlite3'], ['k2', '/s/b/r.sqlite3']], 'copies': {'k1': '/w/c', 'k2': '/w/c'},
+           'tables': {'/w/c': [r('1', 't1')]}}
+    out.append(('scenario', [dup], _rp_run))
+    # 同じ日時: 共有側の印を立てる／古い版は残さない／日時が空の行
+    same = {'share': '/s', 'files': ['/s/a/r.sqlite3'], 'meas': '/m/r.sqlite3', 'export': None, 'targets': [], 'copies': {},
+            'tables': {'/s/a/r.sqlite3': [r('1', 't1'), r('2', 't2'), r('5', None)], '/m/r.sqlite3': [r('1', 't1'), r('2', 't9'), r('5', None), r('6', '')]}}
+    out.append(('scenario', [same], _rp_run))
+    out.append(('scenario', [dict(same, files=['/m/r.sqlite3'], meas='/s/a/r.sqlite3')], _rp_run))
+    out.append(('scenario', [dict(same, share='/')], _rp_run))
+    out.append(('scenario', [dict(same, share='/s/a')], _rp_run))
+    return out
+
+
 def _id_cases():
     c_ok = [['設定（共通設定のPC名）', ''], ['socket.gethostname()', 'PC-A'], ['COMPUTERNAME', 'PCA']]
     c_none = [['socket.gethostname()', 'localhost'], ['COMPUTERNAME', ''], ['HOSTNAME', None]]
@@ -3790,7 +3834,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'records_plan': _rp_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
