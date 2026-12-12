@@ -31,7 +31,7 @@ from .. import query_join
 from .. import load_factor
 from ..repositories import schedule_repo as sr
 from ..repositories import stop_rule_repo
-from ..repositories.master_repo import normalize_equipment_name, equipment_master_rows, field_reorder_equipment_allows
+from ..repositories.master_repo import normalize_equipment_name, equipment_master_rows, field_reorder_equipment_allows, line_ops_decide
 from ..db_access import connect, path_config_value, DBS
 from ..access_mode import request_user_id, request_pc_name
 from .body import body, flag, any_
@@ -500,12 +500,7 @@ PLAN_TIMES_KEYS=('id','actualStart','actualEnd','equipment')
 
 def line_ops_allowed(equipment):
  """この設備の予定を**現場で動かせる端末か**（§9.518 実際の時刻・§9.592 運用モード）。答えはここ1箇所。"""
- mode=get_mode()
- if mode=='schedule':return True
- if mode!='edit':return False
- flags=current_permission_flags()
- return bool(flags.get('canSchedule')) or (bool(flags.get('canFieldReorder'))
-        and field_reorder_equipment_allows(flags.get('fieldReorderEquipment'),equipment))
+ return line_ops_decide(get_mode(),current_permission_flags(),equipment)
 
 def _apply_stop_skip(c,plan_id,row,sk,uid,pc):
  """設備停止の提案の「今回は入れない」（§9.588）を1件足す・外す。後ろのロットの行へ、前のロットとの組で持つ。

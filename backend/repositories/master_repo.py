@@ -1414,6 +1414,14 @@ def field_reorder_equipment_allows(stored,equipment):
  if not target:return False
  return any(normalize_equipment_name(x)==target for x in items)
 
+def line_ops_decide(mode,flags,equipment):
+ """この設備の予定を**現場で動かせる端末か**の純粋な判定（§9.518・§9.592・§9.713）。スケジュールモードは可・
+ 編集モードでなければ不可・編集モードはスケジュール可否か、現場段取りでその設備を持つこと。Rust にも在る。"""
+ if mode=='schedule':return True
+ if mode!='edit':return False
+ return bool(flags.get('canSchedule')) or (bool(flags.get('canFieldReorder'))
+        and field_reorder_equipment_allows(flags.get('fieldReorderEquipment'),equipment))
+
 # ------------------------------------------------------------------------
 # この端末ができること（§9.538、利用者の選択 D-6＋D-10「権限の表」）
 #
