@@ -1,0 +1,4386 @@
+[
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_LS4.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」にLS4.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_ls4.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」にls4.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_ LS4 .sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に LS4 .dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_ＬＳ４.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」にＬＳ４.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_LS5.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」にLS5.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_ls５.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」にls５.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_MIX.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」にMIX.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_mix.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」にmix.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_なし.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」になし.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_（設備なし）.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に（設備なし）.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_LS4.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にLS4.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_ls4.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にls4.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_ LS4 .sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に LS4 .dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_ＬＳ４.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にＬＳ４.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_LS5.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にLS5.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_ls５.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にls５.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_MIX.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にMIX.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_mix.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にmix.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_なし.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」になし.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_（設備なし）.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に（設備なし）.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_LS4.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にLS4.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_ls4.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にls4.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_ LS4 .sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に LS4 .dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_ＬＳ４.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にＬＳ４.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_LS5.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にLS5.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_ls５.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にls５.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_MIX.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にMIX.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_mix.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にmix.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_なし.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」になし.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"実績_{設備}.sqlite3",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_（設備なし）.sqlite3がありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"{設備}.db",
+[],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に（設備なし）.dbがありません（見つかった設備: なし）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_LS5.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」にLS5.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_ls５.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」にls５.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_MIX.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」にMIX.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_mix.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」にmix.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_なし.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」になし.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_（設備なし）.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に（設備なし）.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_LS5.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にLS5.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_ls５.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にls５.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_MIX.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にMIX.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_mix.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にmix.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_なし.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」になし.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_（設備なし）.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に（設備なし）.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_LS5.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にLS5.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_ls５.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にls５.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_MIX.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にMIX.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_mix.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」にmix.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_なし.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」になし.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_（設備なし）.sqlite3がありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に（設備なし）.dbがありません（見つかった設備: LS4）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS4"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS5"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS5"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS5"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@LS5"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@MIX"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@MIX"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@MIX"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"copying",
+"写し待ち K@MIX"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_なし.sqlite3がありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」になし.dbがありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に実績_（設備なし）.sqlite3がありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{}
+],
+"want": [
+"nofile",
+"「/f」に（設備なし）.dbがありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"copying",
+"写し待ち K@LS5"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"copying",
+"写し待ち K@LS5"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"copying",
+"写し待ち K@LS5"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"copying",
+"写し待ち K@LS5"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"copying",
+"写し待ち K@MIX"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"copying",
+"写し待ち K@MIX"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"copying",
+"写し待ち K@MIX"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"copying",
+"写し待ち K@MIX"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_なし.sqlite3がありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」になし.dbがありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_（設備なし）.sqlite3がありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に（設備なし）.dbがありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls4",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+" LS4 ",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ＬＳ４",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls5.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS5",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls5.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls5.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"ls５",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls5.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/mix.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"MIX",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/mix.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/mix.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"mix",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/mix.sqlite3",
+"実績"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_なし.sqlite3がありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"なし",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」になし.dbがありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に実績_（設備なし）.sqlite3がありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"",
+"/f",
+"{設備}.db",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+],
+[
+"ＬＳ５",
+"/f/実績_ＬＳ５.sqlite3"
+],
+[
+"ｍｉｘ",
+"/f/実績_mix.sqlite3"
+]
+],
+"実績",
+{
+"K@LS4": "/w/ls4.sqlite3",
+"K@LS5": "/w/ls5.sqlite3",
+"K@MIX": "/w/mix.sqlite3"
+}
+],
+"want": [
+"nofile",
+"「/f」に（設備なし）.dbがありません（見つかった設備: LS4、ＬＳ５、ｍｉｘ）。"
+]
+},
+{
+"fn": "pick",
+"args": [
+"K",
+"LS4",
+"/f",
+"実績_{設備}.sqlite3",
+[
+[
+"LS4",
+"/f/実績_LS4.sqlite3"
+]
+],
+"",
+{
+"K@LS4": "/w/ls4.sqlite3"
+}
+],
+"want": [
+"ok",
+"/w/ls4.sqlite3",
+""
+]
+}
+]

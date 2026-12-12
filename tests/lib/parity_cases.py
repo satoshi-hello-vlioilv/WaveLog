@@ -3110,6 +3110,50 @@ def _mi_cases():
 
 
 
+def _pp_run(k, equipment, folder, pattern, files, preferred, mirrors):
+    """設備ごとのファイルの選び方（`db_access.cfg_for`）。フォルダの一覧と写しの場所は差し替えで渡す。
+    戻り値: ['ok', 写しのパス, 既定の表] / ['nofile', 文] / ['copying', 文]。"""
+    import pathlib
+    from backend import db_access as da
+    saved = (da.DBS.get(k), da.pattern_files, da.mirror_local)
+    da.DBS[k] = {'path': folder, 'pattern': pattern, 'role': 'readonly', 'preferred': preferred, 'label': 'L'}
+    da.pattern_files = lambda key: {da.normalize_equipment_name(e): (e, pathlib.Path(p)) for e, p in files}
+
+    def mirror_local(key, remote):
+        if key not in mirrors:
+            raise da.NotCopiedYet('写し待ち ' + key)
+        return pathlib.Path(mirrors[key])
+    da.mirror_local = mirror_local
+    try:
+        try:
+            out = da.cfg_for(k, equipment)
+            return ['ok', str(out['path']), out['preferred']]
+        except da.NoEquipmentFile as e:
+            return ['nofile', str(e)]
+        except da.NotCopiedYet as e:
+            return ['copying', str(e)]
+    finally:
+        if saved[0] is None:
+            da.DBS.pop(k, None)
+        else:
+            da.DBS[k] = saved[0]
+        da.pattern_files, da.mirror_local = saved[1], saved[2]
+
+
+def _pp_cases():
+    out = []
+    files_sets = [[], [['LS4', '/f/実績_LS4.sqlite3']], [['LS4', '/f/実績_LS4.sqlite3'], ['ＬＳ５', '/f/実績_ＬＳ５.sqlite3'], ['ｍｉｘ', '/f/実績_mix.sqlite3']]]
+    mirrors = [{}, {'K@LS4': '/w/ls4.sqlite3'}, {'K@LS4': '/w/ls4.sqlite3', 'K@LS5': '/w/ls5.sqlite3', 'K@MIX': '/w/mix.sqlite3'}]
+    for files in files_sets:
+        for mr in mirrors:
+            for eq in ('LS4', 'ls4', ' LS4 ', 'ＬＳ４', 'LS5', 'ls５', 'MIX', 'mix', 'なし', ''):
+                for pat in ('実績_{設備}.sqlite3', '{設備}.db'):
+                    out.append(('pick', ['K', eq, '/f', pat, files, '実績', mr], _pp_run))
+    out.append(('pick', ['K', 'LS4', '/f', '実績_{設備}.sqlite3', files_sets[1], '', mirrors[1]], _pp_run))
+    return out
+
+
+
 def _fc_cases():
     from backend import query_join as qj
     out = []
@@ -3473,7 +3517,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 

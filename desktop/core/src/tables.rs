@@ -182,20 +182,61 @@ pub fn pattern_files(key: &str, folder: &str, pattern: &str) -> PatternList {
     out
 }
 
-/// `cfg_for(k, equipment)`: この設備の設定。写しを指す。無ければ理由つきの失敗。
-fn cfg_for(k: &str, equipment: &str, folder: &str, pattern: &str, files: &PatternList, preferred: &str) -> Result<Cf, Fail> {
+/// 設備ごとのファイルの選び方で、その設備のファイルが無かったとき（`NoEquipmentFile`）と、それ以外の失敗の見分け。
+#[derive(Debug)]
+pub enum ForKey {
+    NoFile(String),
+    Fail(Fail),
+}
+
+/// `cfg_for(k, equipment)` の本体: 設備のファイルを選び、その写しを指す。写しの場所の引き方（`read`）は呼び手が渡す。
+pub fn pattern_pick(
+    k: &str,
+    equipment: &str,
+    folder: &str,
+    pattern: &str,
+    files: &PatternList,
+    preferred: &str,
+    read: &dyn Fn(&str, &Path) -> Result<PathBuf, Fail>,
+) -> Result<Cf, ForKey> {
     let want = textnorm::normalize_equipment_name(&Value::String(equipment.to_string()));
     let Some((_, equip, remote)) = files.iter().find(|(n, _, _)| *n == want) else {
         let shown = if equipment.is_empty() { "（設備なし）" } else { equipment };
         let found: Vec<&str> = files.iter().map(|(_, e, _)| e.as_str()).collect();
-        return Err(Fail::other(format!(
+        return Err(ForKey::NoFile(format!(
             "「{folder}」に{}がありません（見つかった設備: {}）。",
             pattern.replace(EQUIPMENT_TOKEN, shown),
             if found.is_empty() { "なし".to_string() } else { found.join("、") }
         )));
     };
     let mkey = format!("{k}@{}", textnorm::normalize_equipment_name(&Value::String(equip.clone())));
-    Ok(Cf { path: read_path(&mkey, remote)?, preferred: preferred.to_string() })
+    Ok(Cf { path: read(&mkey, remote).map_err(ForKey::Fail)?, preferred: preferred.to_string() })
+}
+
+fn cfg_for(k: &str, equipment: &str, folder: &str, pattern: &str, files: &PatternList, preferred: &str) -> Result<Cf, Fail> {
+    pattern_pick(k, equipment, folder, pattern, files, preferred, &read_path).map_err(|e| match e {
+        ForKey::NoFile(msg) => Fail::other(msg),
+        ForKey::Fail(f) => f,
+    })
+}
+
+/// `cfg_for(k, equipment)`（Python の `cfg_for`）: 型が無ければ `cfg(k)`、あればこの設備のファイルの写し。
+pub fn cfg_for_key(k: &str, equipment: &str) -> Result<Cf, ForKey> {
+    let Some(e) = datasource::dbs().and_then(|d| d.entry(k)) else {
+        return cfg(k).map_err(ForKey::Fail);
+    };
+    let pattern = entry_text(e, "pattern");
+    if pattern.is_empty() {
+        return cfg(k).map_err(ForKey::Fail);
+    }
+    let (folder, preferred) = (entry_text(e, "path"), entry_text(e, "preferred"));
+    let files = pattern_files(k, &folder, &pattern);
+    pattern_pick(k, equipment, &folder, &pattern, &files, &preferred, &read_path)
+}
+
+/// 型を持つデータソースか（Python の `source_pattern(key)` が真か）。
+pub fn is_pattern(k: &str) -> bool {
+    datasource::dbs().and_then(|d| d.entry(k)).is_some_and(|e| !entry_text(e, "pattern").is_empty())
 }
 
 // ---------------------------------------------------------------- 開く・読む

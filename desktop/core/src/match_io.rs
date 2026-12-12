@@ -224,3 +224,30 @@ impl Io for EntryIo<'_> {
         })
     }
 }
+
+/// 実際のデータソース（`DBS`）から読む先を決める道（`_source`）。設備ごとのファイルの相手はその設備の1ファイル、
+/// それ以外は `cfg()`。読む場所は共有の写し（まだ無ければ「写し待ち」の字つきで読めない）。
+pub struct DbsResolve;
+
+impl Resolve for DbsResolve {
+    fn is_pattern(&self, key: &str) -> bool {
+        crate::tables::is_pattern(key)
+    }
+    fn source(&self, key: &str, equipment: &str) -> Result<Entry, Unresolved> {
+        use crate::tables::{cfg, cfg_for_key, ForKey};
+        let cf = if crate::tables::is_pattern(key) {
+            cfg_for_key(key, equipment).map_err(|e| match e {
+                ForKey::NoFile(t) => Unresolved::NoFile(t),
+                ForKey::Fail(f) => Unresolved::Other(f.msg),
+            })?
+        } else {
+            cfg(key).map_err(|f| Unresolved::Other(f.msg))?
+        };
+        Ok(Entry { path: cf.path, preferred: Value::String(cf.preferred) })
+    }
+}
+
+/// 役割「仕掛」のデータソースの鍵（`WORK_DB_KEY`・無ければ空）。
+pub fn work_key() -> String {
+    crate::datasource::dbs().and_then(|d| d.purpose_key(crate::datasource::PURPOSE_WORK)).map(str::to_string).unwrap_or_default()
+}
