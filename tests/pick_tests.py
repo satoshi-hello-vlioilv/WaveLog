@@ -711,6 +711,7 @@ RULES = [
     ('desktop/core/src/schedule_plan.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_lotident']),
     ('desktop/core/src/finish_columns.rs', ['test_parity', 'test_rustplan', 'test_finishjoin', 'test_boxactual']),
     ('desktop/core/src/match_io.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_boxactual']),
+    ('desktop/core/src/access_service.rs', ['test_parity', 'test_rustplan', 'test_modeguard', 'test_roleperm']),
     ('desktop/core/src/identity.rs', ['test_parity', 'test_rustplan', 'test_pcname']),
     ('desktop/core/src/access_repo.rs', ['test_parity', 'test_rustplan', 'test_roleperm']),
     ('desktop/core/src/access_state.rs', ['test_parity', 'test_rustplan']),

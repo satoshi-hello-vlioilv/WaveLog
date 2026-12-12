@@ -12,6 +12,7 @@
 
 pub mod access_calc;
 pub mod access_repo;
+pub mod access_service;
 pub mod access_state;
 pub mod actual_lookup;
 pub mod actual_source;
