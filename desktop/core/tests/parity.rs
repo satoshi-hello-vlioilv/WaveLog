@@ -1299,6 +1299,7 @@ fn plan_read_call(fun: &str, a: &[Value]) -> Value {
         history: if history.is_null() { None } else { Some(&history) },
         history_hours: arg(9),
         include_unplanned: arg(10).as_bool().unwrap_or(true),
+        datetime_cols: false,
     };
     match pr::read_expand(&src) {
         Ok(v) => json!([v, looked.into_inner()]),

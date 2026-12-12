@@ -43,6 +43,16 @@ pub struct Service {
 
 static SERVICE: OnceLock<Service> = OnceLock::new();
 
+/// 写しの置き場と、写して読む設定か（読む側の `mirror_read` の材料）。
+pub fn read_view() -> Option<(PathBuf, bool)> {
+    live().map(|l| (l.cache, l.cfg.enabled))
+}
+
+/// 設定のパス（測定データの共有の置き場・閲覧用複製）。
+pub fn records_paths() -> (Option<PathBuf>, Option<PathBuf>) {
+    (cfg_path("records_share_dir"), cfg_path("records_backup_export_path"))
+}
+
 pub fn service() -> &'static Service {
     SERVICE.get_or_init(|| Service {
         inner: Mutex::new(Inner { book: Book::default(), scan: ShareScan::default() }),
@@ -221,6 +231,15 @@ impl Service {
     pub fn records_targets(&self) -> Vec<Target> {
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         self.record_targets(&mut g)
+    }
+
+    /// 測定データを読む計画の材料（設備ごとのファイル全部・写す対象・この端末が書いたファイル）。
+    pub fn records_inputs(&self) -> (Vec<PathBuf>, Vec<Target>, HashSet<String>) {
+        let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let files = g.scan.files(cfg_path("records_share_dir").as_deref());
+        let targets = self.record_targets(&mut g);
+        let written = self.written.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        (files, targets, written)
     }
 
     pub fn note_written(&self, path: &str) {

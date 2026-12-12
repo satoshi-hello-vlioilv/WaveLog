@@ -719,6 +719,7 @@ RULES = [
     ('desktop/core/src/line_ops.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_response.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_service.rs', ['test_parity', 'test_rustplan']),
+    ('desktop/core/src/plan_live.rs', ['test_rustplan']),
     ('desktop/core/src/records_plan.rs', ['test_parity', 'test_rustplan']),
     ('backend/records_plan.py', ['test_parity', 'test_rustplan', 'test_recshare']),
     ('backend/plan_response.py', ['test_parity', 'test_rustplan']),

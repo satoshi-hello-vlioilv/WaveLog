@@ -1,4 +1,4 @@
-# 作業スケジュール（179件）
+# 作業スケジュール（180件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -53,6 +53,7 @@
 | 自動で入れるのは**この端末の操作で新しくできた境目だけ**（`autoInsertStops()`）。前から在る境目は帯で知らせるだけ | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 「今回は入れない」は後ろのロットの`[停止見送りJSON]`に「停止×前のロット」で1つ（前のロットが替われば効かない） | `test_stoprule.py`・`test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 初期画面の「作業予定」の帯は1行・高さ固定。数え方と始め方は`WL.scheduleView.digest()`／`start()`の1箇所 | `test_planstrip.js` | [§9.580](../../docs/decisions/9.580.md) |
+| 予定の応答の本番の材料は`plan_live`の1箇所。影は答えのあとの裏の糸で走らせ、「いま」から出る値は比べない（`ignored()`） | `test_rustplan.py` | [§9.722](../../docs/decisions/9.722.md) |
 | 予定の応答の材料をつなぐのは`plan_service`の1箇所（Rust・読むだけ・写しは取り直さず、外の物は呼び手が渡す）。単体の試験で見張る | `test_rustplan.py` | [§9.721](../../docs/decisions/9.721.md) |
 | 共有の予定の写しの改訂番号を読む側は Rust にも在る（`schedule_repo.rs`・開くのは呼び手・表や列が無ければ 0）。試験表で見張る | `test_parity.py` | [§9.720](../../docs/decisions/9.720.md) |
 | 完了突合が持ち帰る列の名前（予定の応答の内容欄の候補）は Rust にも在る（`finish_columns.rs`・定義は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.719](../../docs/decisions/9.719.md) |

@@ -45,6 +45,7 @@ pub mod mirror_state;
 pub mod mirror_targets;
 pub mod paths;
 pub mod plan_estimate;
+pub mod plan_live;
 pub mod plan_read;
 pub mod plan_response;
 pub mod plan_service;
@@ -170,12 +171,14 @@ pub const STATUS_PATH: &str = "/__rust/status";
 pub struct Core {
     pub table: &'static [routes::Route],
     pub shadow: shadow::ShadowLog,
+    /// 影の Rust 側を答えのあとの裏の糸で走らせる（重い読みで利用者を待たせない）。試験は同期（数をすぐ見るため）。
+    pub shadow_later: bool,
 }
 
 impl Core {
     /// 本番の表で作る。影の違いは `log_dir/shadow.jsonl` へ（`None` なら数えるだけ）。
     pub fn new(log_dir: Option<PathBuf>) -> Core {
-        Core { table: routes::ROUTES, shadow: shadow::ShadowLog::new(log_dir.map(|d| d.join("shadow.jsonl"))) }
+        Core { table: routes::ROUTES, shadow: shadow::ShadowLog::new(log_dir.map(|d| d.join("shadow.jsonl"))), shadow_later: true }
     }
 
     /// 1つの問い合わせに答える（答えを決めるのはここの1箇所）。
@@ -187,8 +190,18 @@ impl Core {
             Some(r) if r.mode == routes::Mode::Serve => (routes::run(r, ask), By::Rust),
             Some(r) => {
                 let py = fallback.ask(ask);
-                let rs = routes::run(r, ask);
-                self.shadow.record(r, ask, &py, &rs);
+                if self.shadow_later {
+                    let (log, py2) = (self.shadow.share(), py.clone());
+                    let own = (ask.method.to_string(), ask.path.to_string(), ask.query.to_string(), ask.headers.clone(), ask.body.to_vec());
+                    std::thread::spawn(move || {
+                        let a = Ask { method: &own.0, path: &own.1, query: &own.2, headers: own.3.clone(), body: &own.4 };
+                        let rs = routes::run(r, &a);
+                        log.record(r, &a, &py2, &rs);
+                    });
+                } else {
+                    let rs = routes::run(r, ask);
+                    self.shadow.record(r, ask, &py, &rs);
+                }
                 (py, By::Python)
             }
             None => (fallback.ask(ask), By::Python),
@@ -238,7 +251,7 @@ mod tests {
     ];
 
     fn core() -> Core {
-        Core { table: TABLE, shadow: shadow::ShadowLog::new(None) }
+        Core { table: TABLE, shadow: shadow::ShadowLog::new(None), shadow_later: false }
     }
 
     #[test]

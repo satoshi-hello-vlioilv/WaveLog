@@ -17,6 +17,43 @@ const LOG_MAX: u64 = 5 << 20;
 /// 1件の違いの説明の長さの上限。
 const DIFF_MAX: usize = 2000;
 
+/// 比べない値（実行のたびに変わる物）。ルートごとに、本文の JSON の中の場所（鍵の並び）で名指す。
+fn ignored(route_path: &str) -> &'static [&'static [&'static str]] {
+    match route_path {
+        // 内訳の秒数・総時間・換算係数のモデルを作った時刻・丸める前の「いま」（どれも実行のたびに変わる）
+        "/api/schedule/plan" => &[&["timings"], &["loadFactor", "calculatedAt"], &["anchorRounded", "from"], &["historyFrom"]],
+        _ => &[],
+    }
+}
+
+fn remove_at(v: &mut Value, path: &[&str]) {
+    match path {
+        [] => {}
+        [last] => {
+            if let Some(o) = v.as_object_mut() {
+                o.remove(*last);
+            }
+        }
+        [first, rest @ ..] => {
+            if let Some(next) = v.get_mut(*first) {
+                remove_at(next, rest);
+            }
+        }
+    }
+}
+
+/// 比べない値を取り除いた答え（JSON でなければそのまま）。
+fn masked(r: &Reply, cut: &[&[&str]]) -> Reply {
+    if cut.is_empty() {
+        return r.clone();
+    }
+    let Ok(mut v) = serde_json::from_slice::<Value>(&r.body) else { return r.clone() };
+    for path in cut {
+        remove_at(&mut v, path);
+    }
+    Reply { body: serde_json::to_vec(&v).unwrap_or_default(), ..r.clone() }
+}
+
 /// 2つの答えを比べる。同じなら `None`、違えば最初の違いの場所と中身。
 pub fn compare(py: &Reply, rs: &Reply) -> Option<String> {
     if py.status != rs.status {
@@ -70,17 +107,23 @@ fn short(v: &Value) -> String {
 /// 影の数と違いの記録。
 pub struct ShadowLog {
     path: Option<PathBuf>,
-    counts: Mutex<BTreeMap<String, (u64, u64)>>,
+    counts: std::sync::Arc<Mutex<BTreeMap<String, (u64, u64)>>>,
 }
 
 impl ShadowLog {
+    /// 同じ記録へ書く控え（答えを返したあとの裏の糸へ渡す）。
+    pub fn share(&self) -> ShadowLog {
+        ShadowLog { path: self.path.clone(), counts: self.counts.clone() }
+    }
+
     pub fn new(path: Option<PathBuf>) -> ShadowLog {
-        ShadowLog { path, counts: Mutex::default() }
+        ShadowLog { path, counts: Default::default() }
     }
 
     pub fn record(&self, route: &Route, ask: &Ask, py: &Reply, rs: &Reply) {
         let key = format!("{} {}", route.method, route.path);
-        let diff = compare(py, rs);
+        let cut = ignored(route.path);
+        let diff = compare(&masked(py, cut), &masked(rs, cut));
         {
             let mut c = self.counts.lock().unwrap_or_else(|e| e.into_inner());
             let e = c.entry(key.clone()).or_default();
@@ -138,6 +181,15 @@ mod tests {
         assert_eq!(compare(&text("<p>"), &text("<p>")), None);
         assert!(compare(&text("<p>"), &text("<b>")).is_some());
         assert!(compare(&text("{}"), &j(json!({}))).unwrap().contains("Content-Type"));
+        let cut = ignored("/api/schedule/plan");
+        let (a, b) = (
+            j(json!({"timings": {"total": 1}, "loadFactor": {"calculatedAt": "x", "n": 1}, "z": 2})),
+            j(json!({"timings": {"total": 9}, "loadFactor": {"calculatedAt": "y", "n": 1}, "z": 2})),
+        );
+        assert!(compare(&a, &b).is_some());
+        assert_eq!(compare(&masked(&a, cut), &masked(&b, cut)), None, "比べない値だけが違うなら同じ");
+        let c = j(json!({"timings": {}, "loadFactor": null, "z": 3}));
+        assert!(compare(&masked(&a, cut), &masked(&c, cut)).is_some(), "ほかの値が違えば違い");
     }
 
     #[test]

@@ -79,6 +79,7 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
         history: history_val.as_ref(),
         history_hours: json!(history_hours),
         include_unplanned: true,
+        datetime_cols: true,
     }) {
         Ok(v) => v,
         Err(e) => return crate::error_reply(500, "plan_expand", &e),

@@ -18,6 +18,11 @@ fn body(ask: &Ask) -> Value {
     serde_json::from_slice(ask.body).unwrap_or(Value::Null)
 }
 
+/// いまのモードと、決めてあるか（Rust の他の口が読む）。
+pub fn current() -> (String, bool) {
+    holder().get()
+}
+
 /// いまのモード。→ `{ok, mode, started}`
 pub fn mode_get(_ask: &Ask) -> Reply {
     let (mode, started) = holder().get();
