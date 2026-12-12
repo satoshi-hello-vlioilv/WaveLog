@@ -1256,6 +1256,138 @@ def _pk_cases():
     return out
 
 
+# ---- 予定の展開を DB から読んだ材料で行う（§9.707）---------------------------------------------------------------------
+_PR_CAL = ('CREATE TABLE [稼働カレンダーマスタ] ([カレンダーID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [区分] TEXT, [曜日] INTEGER, [日付] TEXT, [稼働] INTEGER, [開始時刻] TEXT, [終了時刻] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
+_PR_SHIFT = ['CREATE TABLE [勤務体系マスタ] ([勤務体系ID] INTEGER PRIMARY KEY AUTOINCREMENT, [適用設備] TEXT, [名称] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)',
+             'CREATE TABLE [勤務区分マスタ] ([勤務区分ID] INTEGER PRIMARY KEY AUTOINCREMENT, [勤務体系ID] INTEGER, [名称] TEXT, [開始時刻] TEXT, [終了時刻] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME, [日付補正] INTEGER)',
+             'CREATE TABLE [勤務体系設備マスタ] ([ID] INTEGER PRIMARY KEY AUTOINCREMENT, [勤務体系ID] INTEGER, [設備名] TEXT, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)']
+_PR_PLAN_COLS = ['設備名', '表示順', '種別', 'ロット番号', '検査番号', '鋳造番号', '予定名称', '明細JSON', '見積分', '状態', '親予定ID', '有効', '登録日時', '更新日時', '開始判定JSON']
+_PR_CAL_COLS = ['設備名', '区分', '曜日', '日付', '稼働', '開始時刻', '終了時刻', '表示順', '有効']
+
+
+def _pr_db(spec):
+    """`{'ddl': [DDL…], 'tables': [[表, 列…, 行…]…]}` から作業用の SQLite（メモリ）を作る。DDL は呼ぶ両側へ同じ字で渡す。"""
+    import sqlite3
+    c = sqlite3.connect(':memory:')
+    for d in spec['ddl']:
+        c.execute(d)
+    for table, cols, rows in spec['tables']:
+        for r in rows:
+            c.execute('INSERT INTO [%s] (%s) VALUES (%s)' % (table, ','.join('[%s]' % x for x in cols), ','.join('?' * len(cols))), r)
+    c.commit()
+    return c
+
+
+def _pr_call(shared, master, equipment, now, act_rows, lookups, conf, lf, history, hours, unplanned):
+    import copy
+    now_dt = datetime.datetime.fromisoformat(now)
+    looked = []
+
+    def stub_lookup(detail, entry):
+        looked.append(entry['id'])
+        return copy.deepcopy(lookups.get(str(entry['id']), _PE_BLANK))
+
+    from backend.repositories import schedule_repo as sr
+    c, mc = _pr_db(shared), _pr_db(master)
+    keep = (schedule_calc.actual_match.lookup, lot_identity.identity, schedule_calc.load_factor.get_model)
+    schedule_calc.actual_match.lookup = stub_lookup
+    lot_identity.identity = lambda: lot_identity.parse(conf)
+    schedule_calc.load_factor.get_model = lambda eq: copy.deepcopy(lf)
+    try:
+        res = schedule_calc._expand_plan_with(c, mc, equipment, now_dt, sr.plan_rows(c, equipment), history_hours=hours, include_unplanned=unplanned,
+                                              actual_index=schedule_calc._build_actual_index(act_rows), history=history)
+    except (ValueError, TypeError, AttributeError, KeyError, IndexError, OverflowError):
+        return 'Err'
+    finally:
+        schedule_calc.actual_match.lookup, lot_identity.identity, schedule_calc.load_factor.get_model = keep
+    for e in res['entries']:
+        for k in ('manual', 'stopTimesToSave'):
+            if isinstance(e.get(k), dict):
+                e[k].pop('at', None)
+    return [res, looked]
+
+
+def _pr_cases():
+    wt = lambda s, e=None: {'startAt': s, 'endAt': e}  # noqa: E731
+    d = json.dumps
+    def prow(eq, order, kind, lot, material, state='予定', parent=None, est=None, detail=None, title='題', active=1, flag=None):
+        det = {'mfgMaterial': material} if detail is None else detail
+        return [eq, order, kind, lot, 'I' + str(lot), 'C' + str(lot), title, d(det, ensure_ascii=False), est, state, parent, active, '2026-12-10 08:00:00', '2026-12-10 08:00:00', flag]
+    # 鋳造番号は行ごとに C<ロット>・材質は M<ロット>（実績の `_act_row` はこの鍵で当てる）
+    pl = lambda n: prow('設備A', n, '作業', 'L%d' % n, 'M%d' % n)  # noqa: E731
+    shared_sets = {
+        'plain': [pl(1), pl(2), pl(3)],
+        'mixed': [pl(1), prow('設備A', 2, '設備停止', None, 'x', title='刃組', detail={}), prow('設備A', 3, 'コメント', None, 'x', detail={}), prow('設備A', 4, '枠', None, 'x', detail={'frameDate': '2026-12-11'}),
+                  prow('設備A', 5, '作業', 'L5', 'M5', est=33), prow('設備A', 6, '作業', 'L6', 'M6', state='完了'), prow('設備A', 7, '設備停止', None, 'x', title='無い停止', detail={}), pl(8)],
+        'children': [pl(1), prow('設備A', 1, '作業', 'L1-1', 'M1', parent=1), prow('設備A', 1, '作業', 'L1-2', 'M1', parent=1), pl(4), prow('設備B', 1, '作業', 'LB', 'MB')],
+        'started': [prow('設備A', 1, '作業', 'L1', 'M1', state='着手', flag=d({'at': '2026-12-10T08:05:00'})), pl(2), prow('設備A', 3, '設備停止', None, 'x', title='刃組', detail={}, state='着手', flag=d({'at': '2026-12-10T09:00:00'}))],
+        'inactive': [pl(1), prow('設備A', 2, '作業', 'L2', 'M2', active=0), pl(3)],
+        'empty': [],
+    }
+    def shared(rows, ddl=True):
+        return {'ddl': [_SR_PLAN_FULL] if ddl else [], 'tables': [['作業予定', _PR_PLAN_COLS, rows]] if ddl else []}
+    cal_rows = {
+        'weekdays': [['設備A', '曜日', k, None, 1, '08:00', '17:00', 0, 1] for k in range(1, 6)],
+        'global_night': [['', '曜日', k, None, 1, '22:00', '06:00', 0, 1] for k in range(0, 7)],
+        'two_bands': [['設備A', '曜日', k, None, 1, '08:00', '12:00', 0, 1] for k in range(1, 6)] + [['設備A', '曜日', k, None, 1, '13:00', '17:00', 1, 1] for k in range(1, 6)],
+        'empty': [],
+    }
+    shift_tables = [['勤務体系マスタ', ['勤務体系ID', '適用設備', '名称', '表示順', '有効'], [[1, '', '交替', 0, 1]]],
+                    ['勤務区分マスタ', ['勤務区分ID', '勤務体系ID', '名称', '開始時刻', '終了時刻', '表示順', '有効', '日付補正'],
+                     [[1, 1, '1直', '07:00', '15:00', 0, 1, None], [2, 1, '2直', '15:00', '23:00', 1, 1, 0], [3, 1, '3直', '23:00', '07:00', 2, 1, -1]]],
+                    ['勤務体系設備マスタ', ['勤務体系ID', '設備名'], [[1, '設備A']]]]
+    stops = [['設備A', '刃組', 30, 1], ['*', '清掃', 15.5, 1]]
+    glob_shift_tables = [shift_tables[0], shift_tables[1], ['勤務体系設備マスタ', ['勤務体系ID', '設備名'], []]]
+
+    def master(cal, shifts=True, eq=None, ov=None, stop=True, glob_only=False):
+        ddl, tables = [_PR_CAL], [['稼働カレンダーマスタ', _PR_CAL_COLS, cal_rows[cal]]]
+        if shifts:
+            ddl += _PR_SHIFT
+            tables += glob_shift_tables if glob_only else shift_tables
+        ddl.append(_PK_STOP)
+        tables.append(['設備停止マスタ', ['設備名', '名称', '標準所要分', '有効'], stops if stop else []])
+        ddl.append(_SR_EQ_FULL)
+        tables.append(['設備マスタ', ['設備名', '有効', '標準時間分', '運用モード'], eq if eq is not None else [['設備A', 1, None, 'strict']]])
+        ddl.append(_SR_LFO)
+        tables.append(['負荷率上書きマスタ', ['設備名', '因子', '水準', '係数', '有効'], ov or []])
+        return {'ddl': ddl, 'tables': tables}
+    model = {'basis': 'equipment', 'T0': 60.0, 'n': 12, 'sigmaLog': 0.2, 'calculatedAt': '2026-12-01T00:00:00', 'crewSizeMode': None, 'boundaries': {'mfgWidth': [100.0, 500.0]},
+             'factors': {'purposeName': {'A': 1.2}, 'mfgMaterial': {'M1': 1.5, 'M2': 0.8}}, 'counts': {'mfgMaterial': {'M1': 12}}}
+    hit = {'missing': False, 'complete': True, 'actual': {'v': 1}, 'startedAt': '2026-12-10T06:00:00', 'finishedAt': '2026-12-10T07:30:00', 'joinName': '突合A', 'finishWhen': 'hit', 'code': 'hit', 'reason': '当たった'}
+    lookups = {'none': {}, 'hit': {'1': hit, '2': hit, '3': hit}}
+    acts = {'none': [], 'run': [_act_row(1, lot='L1', casting='CL1', material='M1', workTime=wt('2026-12-10T08:00:00'), updated_at='2026-12-10 08:30:00')],
+            'mixed': _un_rows() + [_act_row(30, lot='L2', casting='CL2', material='M2', workTime=wt('2026-12-10T06:00:00', '2026-12-10T07:30:00'), status='完了', updated_at='2026-12-10 07:30:00')]}
+    conf = {'keys': ['lotNo'], 'pass': []}
+    nows = ['2026-12-10T10:23:17', '2026-12-10T08:00:00', '2026-12-10T23:30:00']
+    out = []
+    k = 0
+    for sn, rows in shared_sets.items():
+        for cn in cal_rows:
+            for variant in range(3):
+                k += 1
+                now = nows[k % len(nows)]
+                hist = [None, 'today', 'h4'][(k + variant) % 3]
+                mst = master(cn, shifts=bool(variant != 2), eq=[['設備A', 1, 45.0 if variant == 1 else None, 'strict' if variant != 1 else 'normal']],
+                             ov=[['', 'BASE', '', 30.0, 1]] if variant == 1 else None)
+                lf = [None, model, dict(model, basis='pooled')][variant]
+                out.append(('expand', [shared(rows), mst, '設備A', now, list(acts.values())[k % 3], lookups['hit' if k % 4 == 0 else 'none'], conf, lf, hist, 8.0, k % 5 != 0], _pr_call))
+    # 勤務区分が全体の物だけ（設備専用が無い）
+    for sn in ('plain', 'mixed', 'started'):
+        for hist in (None, 'today'):
+            out.append(('expand', [shared(shared_sets[sn]), master('weekdays', glob_only=True), '設備A', nows[0], [], {}, conf, None, hist, 8.0, True], _pr_call))
+    # さかのぼりの時間（種類が無いときの道）
+    for hours in (0.0, 1.5, 24.0, None):
+        out.append(('expand', [shared(shared_sets['plain']), master('weekdays'), '設備A', nows[0], acts['mixed'], {}, conf, None, None, hours, True], _pr_call))
+    # 表が無い共有・マスタ・読めない勤務区分
+    out.append(('expand', [shared([], False), master('weekdays'), '設備A', nows[0], [], {}, conf, None, None, 8.0, True], _pr_call))
+    out.append(('expand', [shared(shared_sets['plain']), {'ddl': [], 'tables': []}, '設備A', nows[0], [], {}, conf, None, None, 8.0, True], _pr_call))
+    out.append(('expand', [shared(shared_sets['mixed']), master('weekdays', stop=False), '設備B', nows[1], acts['mixed'], {}, conf, model, 'bad', 8.0, True], _pr_call))
+    # 見積が読めない（停止の標準所要分が数でない）
+    out.append(('expand', [shared(shared_sets['mixed']), dict(master('weekdays'), tables=[t if t[0] != '設備停止マスタ' else [t[0], t[1], [['設備A', '刃組', 'abc', 1]]] for t in master('weekdays')['tables']]),
+                           '設備A', nows[0], [], {}, conf, None, None, 8.0, True], _pr_call))
+    return out
+
+
 # ---- 作業カレンダー（§9.684）-------------------------------------------------------------------------------------------
 def _cal_row(kind, wd=None, day=None, work=1, start='08:00', end='17:00', eq='設備A'):
     return [1, eq, kind, wd, day, work, start, end, 0, 1]
@@ -3116,7 +3248,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 

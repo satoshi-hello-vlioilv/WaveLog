@@ -94,6 +94,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_expand", _) => schedule_expand_call(fun, a),
         ("schedule_estimate", _) => schedule_estimate_call(fun, a),
         ("plan_estimate", _) => plan_estimate_call(fun, a),
+        ("plan_read", _) => plan_read_call(fun, a),
         ("schedule_repo", _) => schedule_repo_call(fun, a),
         ("schedule_lookup", "lookup") => lookup_call(a),
         ("schedule_source", _) => source_call(fun, a),
@@ -1200,6 +1201,83 @@ fn plan_estimate_call(fun: &str, a: &[Value]) -> Value {
         }
     }
     Value::Array(out)
+}
+
+/// 試験表の「DB の仕様」（`ddl` の並びと `tables`＝[表, 列, 行]）から作業用の SQLite（メモリ）を作る。
+fn spec_db(spec: &Value) -> rusqlite::Connection {
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    for d in spec["ddl"].as_array().cloned().unwrap_or_default() {
+        c.execute_batch(d.as_str().expect("DDL")).expect("DDL");
+    }
+    for t in spec["tables"].as_array().cloned().unwrap_or_default() {
+        let cols: Vec<String> = t[1].as_array().expect("列").iter().filter_map(|v| v.as_str().map(String::from)).collect();
+        let sql = format!(
+            "INSERT INTO [{}] ({}) VALUES ({})",
+            t[0].as_str().expect("表"),
+            cols.iter().map(|x| format!("[{x}]")).collect::<Vec<_>>().join(","),
+            vec!["?"; cols.len()].join(",")
+        );
+        for r in t[2].as_array().cloned().unwrap_or_default() {
+            let vals: Vec<rusqlite::types::Value> = r
+                .as_array()
+                .expect("行")
+                .iter()
+                .map(|v| match v {
+                    Value::Null => rusqlite::types::Value::Null,
+                    Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap_or(0)),
+                    Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap_or(0.0)),
+                    Value::String(t) => rusqlite::types::Value::Text(t.clone()),
+                    other => panic!("表の値 {other}"),
+                })
+                .collect();
+            c.execute(&sql, rusqlite::params_from_iter(vals)).expect("INSERT");
+        }
+    }
+    c
+}
+
+/// 予定の展開を DB から読んだ材料で行う（§9.707）。
+fn plan_read_call(fun: &str, a: &[Value]) -> Value {
+    use chrono::NaiveDateTime;
+    use std::cell::RefCell;
+    use wavelog_core::lot_identity as li;
+    use wavelog_core::plan_read as pr;
+    if fun != "expand" {
+        return json!(format!("Rust に plan_read.{fun} がありません"));
+    }
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let (shared, master) = (spec_db(&arg(0)), spec_db(&arg(1)));
+    let equipment = arg(2);
+    let now = NaiveDateTime::parse_from_str(arg(3).as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S").expect("試験表の時刻");
+    let backup = arg(4).as_array().cloned().unwrap_or_default();
+    let lookups = arg(5);
+    let conf = li::parse(&arg(6));
+    let (model, history) = (arg(7), arg(8));
+    let blank = json!({"missing": null, "complete": false, "actual": null, "startedAt": "", "finishedAt": "", "joinName": "", "finishWhen": "", "code": "read", "reason": ""});
+    let looked = RefCell::new(Vec::<Value>::new());
+    let lookup = |_d: &Value, e: &Value| -> Value {
+        let id = e.get("id").cloned().unwrap_or(Value::Null);
+        looked.borrow_mut().push(id.clone());
+        let k = id.as_i64().map_or_else(|| id.to_string(), |n| n.to_string());
+        lookups.get(&k).cloned().unwrap_or_else(|| blank.clone())
+    };
+    let src = pr::Source {
+        shared: &shared,
+        master: &master,
+        equipment: &equipment,
+        now,
+        backup_rows: &backup,
+        conf: &conf,
+        lookup: &lookup,
+        model: if model.is_null() { None } else { Some(&model) },
+        history: if history.is_null() { None } else { Some(&history) },
+        history_hours: arg(9),
+        include_unplanned: arg(10).as_bool().unwrap_or(true),
+    };
+    match pr::read_expand(&src) {
+        Ok(v) => json!([v, looked.into_inner()]),
+        Err(_) => json!("Err"),
+    }
 }
 
 fn schedule_expand_call(fun: &str, a: &[Value]) -> Value {
