@@ -85,6 +85,7 @@ WaveLog の画面まわりは実装の順に積み上がった。**なぜそう�
 - 仕様｜[§9.663](9.663.md) Python→Rust の移行 P3 の (c)・c2b——写す係の「結果の扱い」（状態・ログの出し方・次の周回の待ち）を Rust へ写す（利用者の指示）
 - 仕様｜[§9.664](9.664.md) Python→Rust の移行 P3 の (c)・c3——写す係の書き手と周回を Rust へ移し、`backend/db_mirror.py` を消す（利用者の指示）
 - 仕様｜[§9.665](9.665.md) Python→Rust の移行 P3 の (d)——端末の控え（`terminal_store`）の書き込みを Rust へ移し、`backend/terminal_store.py` を消す（利用者の指示）
+- 仕様｜[§9.725](9.725.md) Python→Rust 移行 P5(ap)——共有の予定の写しを取り直すかの決め（schedule_snapshot）を Rust にも作る（利用者の指示）
 - 仕様｜[§9.724](9.724.md) Python→Rust 移行 P5(ao)——予定の応答の遅さを測って直す（仕掛の行を1件ずつ引くたびに全行の索引を写していた）
 - 仕様｜[§9.723](9.723.md) Python→Rust 移行 P5(an)——影の違いを測って直す（時差つきの日時・鍵の並び・状態コードの違いの本文）
 - 仕様｜[§9.722](9.722.md) Python→Rust 移行 P5(am)——予定の応答の本番の材料と影の登録（GET /api/schedule/plan・利用者の指示）
@@ -1334,6 +1335,7 @@ CLAUDE.md や設計書の本文が参照しているのに、節が書かれて
 - [§9.722](9.722.md) Python→Rust 移行 P5(am)——予定の応答の本番の材料と影の登録（GET /api/schedule/plan・利用者の指示）
 - [§9.723](9.723.md) Python→Rust 移行 P5(an)——影の違いを測って直す（時差つきの日時・鍵の並び・状態コードの違いの本文）
 - [§9.724](9.724.md) Python→Rust 移行 P5(ao)——予定の応答の遅さを測って直す（仕掛の行を1件ずつ引くたびに全行の索引を写していた）
+- [§9.725](9.725.md) Python→Rust 移行 P5(ap)——共有の予定の写しを取り直すかの決め（schedule_snapshot）を Rust にも作る（利用者の指示）
 - [§9.717](9.717.md) Python→Rust 移行 P5(ah)——現在のアクセスモードを持つ書き手を Rust 1つにする（/__core/access/*・Python の get_mode は口を呼ぶ・利用者の指示）
 - [§9.707](9.707.md) Python→Rust 移行 P5(x)——予定の展開を DB から読んだ材料で行う呼び口を Rust にも作る（plan_read.rs・利用者の指示）
 - [§9.706](9.706.md) Python→Rust 移行 P5(w)——予定1本の見積をマスタ DB から引いて解く部品を Rust にも作る（plan_estimate.rs・利用者の指示）

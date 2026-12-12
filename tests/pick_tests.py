@@ -720,6 +720,8 @@ RULES = [
     ('desktop/core/src/plan_response.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_service.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_live.rs', ['test_rustplan']),
+    ('desktop/core/src/schedule_snapshot.rs', ['test_parity']),
+    ('backend/schedule_snapshot.py', ['test_parity', 'test_scwriteback']),
     ('desktop/core/src/records_plan.rs', ['test_parity', 'test_rustplan']),
     ('backend/records_plan.py', ['test_parity', 'test_rustplan', 'test_recshare']),
     ('backend/plan_response.py', ['test_parity', 'test_rustplan']),

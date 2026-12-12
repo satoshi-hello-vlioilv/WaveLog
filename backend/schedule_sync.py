@@ -41,6 +41,7 @@ from pathlib import Path
 import json
 
 from . import atomic_io
+from . import schedule_snapshot
 from . import paths
 from .config import (SCHEDULE_LOCK_TTL_SEC_DEFAULT, SCHEDULE_LOCK_VERIFY_DELAY_MS_DEFAULT,
                      SCHEDULE_LOCK_VERIFY_DELAY_NETWORK_MS,
@@ -610,20 +611,15 @@ def _shared_signature():
 
 
 def _snapshot_is_fresh():
- """手元の写しをそのまま使ってよいか。
+ """手元の写しをそのまま使ってよいか。決めるのは`schedule_snapshot.snapshot_fresh()`（Rust にも在る・§9.725）。
 
- **見かけが変わっていたら、間隔の内側でも写し直す**——アプリの外から
- 共有ファイルを差し替えることがある(検証用の種入れ・別のツール)。
- 見かけが確かめられないときだけ、時間の窓で判断する。"""
+ **見かけが変わっていたら、間隔の内側でも写し直す**——アプリの外から共有ファイルを差し替えることがある
+ (検証用の種入れ・別のツール)。見かけが確かめられないときだけ、時間の窓で判断する。"""
  if not watch_enabled():return False
  with _watch_lock:
   verified=_watch['verified_at'];sig=_watch['signature']
  if not verified:return False
- if _behind():return False
- now_sig=_shared_signature()
- if now_sig is not None and sig is not None and now_sig!=sig:return False
- if (time.time()-verified)>watch_interval_sec():return False
- return SCHEDULE_CACHE_PATH.exists()
+ return schedule_snapshot.snapshot_fresh(True,verified,_behind(),_shared_signature(),sig,time.time(),watch_interval_sec(),SCHEDULE_CACHE_PATH.exists())
 
 
 def mark_verified(revision=None,fetched=False,signature=None):
@@ -658,12 +654,10 @@ def watch_check():
   # 共有が読めない。**写しがあるなら黙って使い続ける**(fail-open)。
   return 'unknown'
  with _watch_lock:known=_watch['signature']
- # **見かけが変わっていたら改訂番号を信じない**。改訂番号を上げずに中身が
- # 差し替わることがある(検証用の種入れ・別のツール)。ここで「同じ」と
- # 記録してしまうと、以後の読みが古い写しを最新だと思い込む。
- changed=(sig is not None and known is not None and sig!=known)
+ # **見かけが変わっていたら改訂番号を信じない**（決めるのは`schedule_snapshot.check_plan()`）。改訂番号を上げずに中身が
+ # 差し替わることがある(検証用の種入れ・別のツール)。ここで「同じ」と記録してしまうと、以後の読みが古い写しを最新だと思い込む。
  mine=local_revision()
- if not changed and mine is not None and mine==rev and not _behind():
+ if schedule_snapshot.check_plan(True,True,False,_behind(),rev,sig,known,mine)=='same':
   mark_verified(revision=rev,signature=sig)
   return 'same'
  try:
