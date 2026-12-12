@@ -34,6 +34,7 @@ from datetime import datetime, timedelta
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
 from backend import actual_keep  # noqa: E402 パスを通してから読む
 from backend import schedule_calc as sc  # noqa: E402 パスを通してから読む
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む

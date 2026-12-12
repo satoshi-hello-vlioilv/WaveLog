@@ -19,6 +19,7 @@
 import sys,tempfile,time
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
 from backend import schedule_sync as ss
 from backend.db_access import connect
 
@@ -45,22 +46,24 @@ def main():
   if Path(path)==share:calls['n']+=1
   return real_connect(path,ro,kind)
  ss.connect=counting
+ # 共有から写す回数は見張りの数える写した回数で見る（写す本体は Rust の口・§9.726。Python が共有を開く回数では数えられない）
+ fetched=lambda:ss._watch['fetches']
  try:
   ss._watch.update({'verified_at':0.0,'signature':None,'snapshot_at':0.0,'revision':None,
                     'paused_until':0.0,'last_error':''})
   p,stale=ss.fetch_snapshot()
-  rec('1回目は共有から写す',p==cache and not stale and calls['n']>0,f'共有を開いた回数={calls["n"]}')
+  rec('1回目は共有から写す',p==cache and not stale and fetched()>0,f'写した回数={fetched()}')
 
-  before=calls['n']
+  before=fetched();opens=calls['n']
   for _ in range(5):ss.fetch_snapshot()
-  rec('間隔の内側では共有へ触らない',calls['n']==before,f'{before}→{calls["n"]}')
+  rec('間隔の内側では共有へ触らない',fetched()==before and calls['n']==opens,f'{before}→{fetched()}')
 
   # 2) 外から共有を差し替えたら写し直す
   time.sleep(0.01)
   c=real_connect(share,False,'sqlite');ss.bump_revision(c,'other');c.close()
-  before=calls['n']
+  before=fetched()
   ss.fetch_snapshot()
-  rec('共有が差し替わったら間隔の内側でも写し直す',calls['n']>before,f'{before}→{calls["n"]}')
+  rec('共有が差し替わったら間隔の内側でも写し直す',fetched()>before,f'{before}→{fetched()}')
   rec('写し直した内容が新しい',ss.local_revision()==1,ss.local_revision())
 
   # 3) 写した直後は休む
@@ -70,16 +73,16 @@ def main():
 
   # 4) 見張らない設定では毎回写す
   conf['schedule_watch_enabled']='off'
-  before=calls['n']
+  before=fetched()
   ss.fetch_snapshot();ss.fetch_snapshot()
-  rec('見張らない設定では毎回写す',calls['n']>=before+2,f'{before}→{calls["n"]}')
+  rec('見張らない設定では毎回写す',fetched()>=before+2,f'{before}→{fetched()}')
   conf['schedule_watch_enabled']='auto'
 
   # 5) 変化がなければ「same」で、写さない
   ss._watch['paused_until']=0
-  before=calls['n']
+  before=fetched()
   r=ss.watch_check()
-  rec('変化がなければ写さない',r=='same' and calls['n']==before+1,f'{r} / {before}→{calls["n"]}')
+  rec('変化がなければ写さない',r=='same' and fetched()==before,f'{r} / {before}→{fetched()}')
 
   # 5b) **改訂番号を上げずに中身が差し替わっても気づく**
   #     (検証用の種入れ・別のツールがこの形。ここを見落とすと、以後の読みは
@@ -89,9 +92,9 @@ def main():
   c=real_connect(share,False,'sqlite')
   c.execute(f'UPDATE [{ss.META_TABLE}] SET [最終更新者ID]=?',['外から'])
   c.commit();c.close()
-  before=calls['n']
+  before=fetched()
   r=ss.watch_check()
-  rec('改訂番号が同じでも見かけが変われば取り込む',r=='fetched',f'{r} / {before}→{calls["n"]}')
+  rec('改訂番号が同じでも見かけが変われば取り込む',r=='fetched',f'{r} / {before}→{fetched()}')
 
   # 6) 共有が読めなくても写しは使える
   ss.SCHEDULE_SHARE_PATH=tmp/'nope'/'schedule.sqlite3'
