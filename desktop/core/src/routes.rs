@@ -90,6 +90,10 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/__core/master/refresh", mode: Mode::Serve, handler: crate::master_service::refresh_post },
     Route { method: "POST", path: "/__core/master/startup", mode: Mode::Serve, handler: crate::master_service::startup_post },
     // 在席のファイルを書く側（自分の在席・接続の記録・切断の指示。書き手は presence_write.rs の1か所・§9.676）
+    // 現在のアクセスモード（持つのはここの1か所・§9.717）
+    Route { method: "GET", path: "/__core/access/mode", mode: Mode::Serve, handler: crate::access_service::mode_get },
+    Route { method: "POST", path: "/__core/access/start", mode: Mode::Serve, handler: crate::access_service::start_post },
+    Route { method: "POST", path: "/__core/access/set", mode: Mode::Serve, handler: crate::access_service::set_post },
     Route { method: "POST", path: "/__core/presence/touch", mode: Mode::Serve, handler: crate::presence_service::touch_post },
     Route { method: "POST", path: "/__core/presence/leave", mode: Mode::Serve, handler: crate::presence_service::leave_post },
     Route { method: "POST", path: "/__core/presence/disconnect", mode: Mode::Serve, handler: crate::presence_service::disconnect_post },

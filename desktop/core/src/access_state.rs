@@ -77,22 +77,34 @@ pub fn payload(mode: &str, flags: &Value, login_id: &Value, pc_name: &Value, pc_
     Ok(out)
 }
 
-/// 持ち続けるモード（起動時に1回決める・切り替えは可否を通ったときだけ）。
-pub struct ModeHolder(Mutex<String>);
+/// 持ち続けるモード。起動時に1回決める（決めるまでは既定の `edit`・`started` が偽）。切り替えは可否を通ったときだけ。
+pub struct ModeHolder(Mutex<(String, bool)>);
+
+impl Default for ModeHolder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl ModeHolder {
-    /// 起動時: 権限から決める。
-    pub fn start(flags: &Value) -> Result<Self, String> {
-        Ok(Self(Mutex::new(initial_mode(flags)?.to_string())))
+    pub fn new() -> Self {
+        Self(Mutex::new(("edit".to_string(), false)))
     }
-    pub fn get(&self) -> String {
+    /// 起動時: 権限から決める（決め直してもよい）。
+    pub fn start(&self, flags: &Value) -> Result<String, String> {
+        let m = initial_mode(flags)?.to_string();
+        *self.0.lock().expect("mode lock") = (m.clone(), true);
+        Ok(m)
+    }
+    /// いまのモードと、起動時に決めたか。
+    pub fn get(&self) -> (String, bool) {
         self.0.lock().expect("mode lock").clone()
     }
     /// 切り替える。通ったら新しいモード、断られたら `(状態コード, 断りの文)`。
     pub fn set(&self, raw: &Value, flags: &Value) -> Result<String, (u16, String)> {
         match set_decide(raw, flags) {
             Ok((200, _, Some(m))) => {
-                *self.0.lock().expect("mode lock") = m.to_string();
+                *self.0.lock().expect("mode lock") = (m.to_string(), true);
                 Ok(m.to_string())
             }
             Ok((status, err, _)) => Err((status, err)),
@@ -108,13 +120,15 @@ mod tests {
     #[test]
     fn holder_keeps_mode_and_switches_only_when_allowed() {
         let flags = json!({"canEdit": false, "canSchedule": true});
-        let h = ModeHolder::start(&flags).unwrap();
-        assert_eq!(h.get(), "schedule");
+        let h = ModeHolder::new();
+        assert_eq!(h.get(), ("edit".to_string(), false));
+        assert_eq!(h.start(&flags), Ok("schedule".to_string()));
+        assert_eq!(h.get(), ("schedule".to_string(), true));
         assert_eq!(h.set(&json!("edit"), &flags), Err((403, NOT_ALLOWED.into())));
-        assert_eq!(h.get(), "schedule");
+        assert_eq!(h.get().0, "schedule");
         assert_eq!(h.set(&json!(" view "), &flags), Ok("view".into()));
-        assert_eq!(h.get(), "view");
+        assert_eq!(h.get().0, "view");
         assert_eq!(h.set(&json!("x"), &flags), Err((400, BAD_MODE.into())));
-        assert_eq!(h.get(), "view");
+        assert_eq!(h.get().0, "view");
     }
 }

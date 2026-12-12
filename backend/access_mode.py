@@ -31,6 +31,7 @@
 """
 from flask import request, jsonify
 import getpass
+import json
 import os
 import socket
 import threading
@@ -44,6 +45,7 @@ from .repositories.master_repo import (permission_flags, master_write_check,
                                        COLUMN_EDIT_DEFAULT)
 from .quiet import quiet
 from . import access_state
+from . import core_call
 
 _lock=threading.Lock()
 _mode='edit'  # 'edit' | 'view' | 'schedule'
@@ -551,9 +553,42 @@ def forget_revocation():
  with _revocation_lock:
   _revocation['at']=0.0;_revocation['value']=None
 
-def get_mode():
+# 現在のモードを持つのは Rust の口（`/__core/access/*`・§9.717）。ここの`_mode`は**道が無いとき**（単発のスクリプト・
+# Rust 抜きの開発・純粋な網）と、口を呼べなかったときの最後に知った値。道があるときは書き手は口の1つだけ。
+_MODE_CACHE_SEC=1.0
+_mode_cache={'at':0.0,'value':None}
+
+def _door(method,path,body=None):
+ """Rust のモードの口を呼ぶ。答えの JSON（道が無い・届かない・200 でないときは None）。"""
+ if not core_call.has_road():return None
+ try:
+  status,_h,raw=core_call.call(method,path,body=json.dumps(body,ensure_ascii=False).encode('utf-8') if body is not None else b'',
+                               headers={'Content-Type':'application/json'},timeout=5.0)
+  return json.loads(raw.decode('utf-8')) if status==200 else None
+ except (core_call.CoreUnavailable,ValueError) as e:
+  quiet('モードの口を呼べない（最後に知った値で続ける）',e)
+  return None
+
+def _learn_mode(mode):
+ global _mode
  with _lock:
-  return _mode
+  _mode=mode
+  _mode_cache['at']=time.monotonic();_mode_cache['value']=mode
+
+def get_mode():
+ if not core_call.has_road():
+  with _lock:return _mode
+ with _lock:
+  if _mode_cache['value'] is not None and (time.monotonic()-_mode_cache['at'])<_MODE_CACHE_SEC:return _mode_cache['value']
+ r=_door('GET','/__core/access/mode')
+ if r is None:
+  with _lock:return _mode
+ if not r.get('started'):
+  # まだ決めていない（Rust が起きたあと・Python の起動前に呼ばれた）。**権限から決めてから**答える（編集可を先に答えない）。
+  r=_door('POST','/__core/access/start',{'flags':_permission_flags()}) or r
+ mode=str(r.get('mode') or 'edit')
+ _learn_mode(mode)
+ return mode
 
 def _install_master_share(app):
  """マスタを共有に置いたときの書込サイクル(§9.263)の入口と出口。`install()`が呼ぶ。"""
@@ -673,7 +708,12 @@ def install(app):
  except Exception as _e:
   quiet('この端末の名前を記録できない（判定そのものは動く）',_e)
  with _lock:
-  _mode=_initial_mode(_permission_flags())
+  flags=_permission_flags()
+  _mode=_initial_mode(flags)
+  _mode_cache['value']=None
+ # 起動時に1回決める（書き手は口の1つ。口を呼べなくても上の`_mode`が最後に知った値になる）。
+ r=_door('POST','/__core/access/start',{'flags':flags})
+ if r is not None:_learn_mode(str(r.get('mode') or _mode))
 
  @app.get('/api/access-mode')
  def access_mode_get():
@@ -683,12 +723,15 @@ def install(app):
 
  @app.post('/api/access-mode')
  def access_mode_set():
-  global _mode
   x=request.get_json(force=True) or {}
-  status,error,mode=access_state.set_decide(x.get('mode'),_permission_flags())
-  if status!=200:return jsonify(error=error),status
-  with _lock:
-   _mode=mode
+  flags=_permission_flags()
+  r=_door('POST','/__core/access/set',{'mode':x.get('mode'),'flags':flags})
+  if r is None:
+   status,error,mode=access_state.set_decide(x.get('mode'),flags)
+   if status!=200:return jsonify(error=error),status
+  elif not r.get('ok'):return jsonify(error=r.get('error')),int(r.get('status') or 400)
+  else:mode=str(r['mode'])
+  _learn_mode(mode)
   return jsonify(ok=True,mode=get_mode())
 
  @app.before_request
