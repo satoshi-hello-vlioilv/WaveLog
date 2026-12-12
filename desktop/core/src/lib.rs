@@ -23,6 +23,7 @@ pub mod display_rules;
 pub mod edit_levels;
 pub mod env;
 pub mod finish_columns;
+pub mod identity;
 pub mod index;
 pub mod lf_model;
 pub mod line_ops;

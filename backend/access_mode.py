@@ -361,15 +361,17 @@ def current_login_id():
  """
  who=_relayed_identity()
  if who and who[0]:return who[0]
- def values():
-  for get in (lambda:os.getlogin(),
-              lambda:getpass.getuser(),
-              lambda:os.environ.get('USERNAME'),
-              lambda:os.environ.get('USER'),
-              lambda:os.environ.get('LOGNAME')):
-   try:yield get()
-   except Exception as _e:quiet('ログインIDを引けない（空として続ける）',_e)
- return first_login_id(values())
+ return first_login_id(_login_candidates())
+
+def _login_candidates():
+ """ログインIDの出どころ（OSが答えられる順）。引けなかった出どころは黙って飛ばす。"""
+ for get in (lambda:os.getlogin(),
+             lambda:getpass.getuser(),
+             lambda:os.environ.get('USERNAME'),
+             lambda:os.environ.get('USER'),
+             lambda:os.environ.get('LOGNAME')):
+  try:yield get()
+  except Exception as _e:quiet('ログインIDを引けない（空として続ける）',_e)
 
 # ---------- この端末の呼び名（§9.208 ⑧、利用者の指示） ----------
 # 「PC名が取得できていないようなので工夫してください。起動時に取得して

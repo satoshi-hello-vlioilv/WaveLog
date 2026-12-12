@@ -3377,6 +3377,56 @@ def _ar_run_flags(ddl, cols, rows, login, pc):
     return _ar_run('permission_flags', ddl, cols, rows, login, pc)
 
 
+def _id_run(steps):
+    """端末の名乗り（`access_mode`）の筋書き。出どころは筋書きの値で差し替え、覚えている名前は最初に空へ戻す。"""
+    from backend import access_mode as am
+    saved = (am._pc_name_override, am._pc_name_candidates, am._relayed_identity, am._login_candidates)
+    am._pc_name_cache.update({'name': '', 'source': '', 'tried': []})
+    out = []
+    try:
+        for st in steps:
+            op = st['op']
+            am._pc_name_override = lambda st=st: am._usable_pc_name(st.get('override'))
+            am._pc_name_candidates = lambda st=st: [tuple(x) for x in st.get('cands', [])]
+            rel = st.get('relayed')
+            am._relayed_identity = lambda rel=rel: tuple(rel) if rel is not None else None
+            am._login_candidates = lambda st=st: iter(st.get('logins', []))
+            if op == 'resolve':
+                out.append(am.resolve_pc_name(bool(st.get('force'))))
+            elif op == 'info':
+                out.append(am.pc_name_info())
+            elif op == 'pc':
+                out.append(am.current_pc_name())
+            else:
+                out.append(am.current_login_id())
+    finally:
+        am._pc_name_override, am._pc_name_candidates, am._relayed_identity, am._login_candidates = saved
+    return out
+
+
+def _id_cases():
+    c_ok = [['設定（共通設定のPC名）', ''], ['socket.gethostname()', 'PC-A'], ['COMPUTERNAME', 'PCA']]
+    c_none = [['socket.gethostname()', 'localhost'], ['COMPUTERNAME', ''], ['HOSTNAME', None]]
+    c_second = [['socket.gethostname()', 'localhost'], ['COMPUTERNAME', 'Win-1.'], ['HOSTNAME', 'h']]
+    c_long = [['socket.gethostname()', 'x' * 90]]
+    out = []
+    for cands in (c_ok, c_none, c_second, c_long, []):
+        for ov in ('', 'MINE', ' mine ', 'localhost', None):
+            for relayed in (None, ['rl', 'rp'], ['rl', ''], ['', 'rp'], ['', '']):
+                steps = [{'op': 'info', 'cands': cands, 'override': ov, 'relayed': relayed},
+                         {'op': 'pc', 'cands': cands, 'override': ov, 'relayed': relayed},
+                         {'op': 'info', 'cands': c_second, 'override': ov, 'relayed': relayed},
+                         {'op': 'resolve', 'cands': c_ok, 'override': '', 'force': True},
+                         {'op': 'resolve', 'cands': c_second, 'override': '', 'force': False},
+                         {'op': 'info', 'cands': c_second, 'override': 'NEW', 'relayed': None},
+                         {'op': 'info', 'cands': c_second, 'override': '', 'relayed': None}]
+                out.append(('scenario', [steps], _id_run))
+    for logins in ([], [None, ''], [' a '], [None, ' b ', 'c'], ['', ' '], [12, 'x'], ['\u3000z\u3000']):
+        for relayed in (None, ['rl', 'rp'], ['', 'rp'], ['rl', ''], ['', '']):
+            out.append(('scenario', [[{'op': 'login', 'logins': logins, 'relayed': relayed}]], _id_run))
+    return out
+
+
 def _fc_cases():
     from backend import query_join as qj
     out = []
@@ -3740,7 +3790,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
