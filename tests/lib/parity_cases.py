@@ -1186,6 +1186,76 @@ def _lf_estimate_cases():
     return out
 
 
+# ---- 予定1本の見積をマスタ DB から引く（§9.706）------------------------------------------------------------------------
+_PK_STOP = ('CREATE TABLE [設備停止マスタ] ([停止理由ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [分類] TEXT, [名称] TEXT, [標準所要分] REAL, [色キー] TEXT, [連携機能] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
+
+
+def _pk_call(stops, eqs, ovs, equipment, model, rows):
+    """表の値から3つのマスタ（停止・設備・係数の上書き）を持つ作業用 DB を作り、1回の展開と同じく控え（memo）を共有して見積を解く。"""
+    import copy
+    import sqlite3
+    c = sqlite3.connect(':memory:')
+    if stops is not None:
+        c.execute(_PK_STOP)
+        for r in stops:
+            c.execute('INSERT INTO [設備停止マスタ] ([設備名],[名称],[標準所要分],[有効]) VALUES (?,?,?,?)', r)
+    if eqs is not None:
+        c.execute(_SR_EQ_FULL)
+        for r in eqs:
+            c.execute('INSERT INTO [設備マスタ] ([設備名],[有効],[標準時間分]) VALUES (?,?,?)', r)
+    if ovs is not None:
+        c.execute(_SR_LFO)
+        for r in ovs:
+            c.execute('INSERT INTO [負荷率上書きマスタ] ([設備名],[因子],[水準],[係数],[有効]) VALUES (?,?,?,?,?)', r)
+    c.commit()
+    keep = load_factor.get_model
+    load_factor.get_model = lambda eq: copy.deepcopy(model)
+    memo = {}
+    try:
+        return [schedule_calc.resolve_estimate(c, equipment, copy.deepcopy(r), memo=memo) for r in rows]
+    except (ValueError, TypeError, OverflowError, KeyError, AttributeError):
+        return 'Err'
+    finally:
+        load_factor.get_model = keep
+
+
+def _pk_cases():
+    def model(basis='equipment', sigma=0.2, t0=60.0):
+        return {'basis': basis, 'T0': t0, 'n': 12, 'sigmaLog': sigma, 'calculatedAt': '2026-12-01T00:00:00', 'crewSizeMode': None,
+                'boundaries': {'mfgWidth': [100.0, 500.0]},
+                'factors': {'purposeName': {'A': 1.2, 'B': 0.8}, 'mfgMaterial': {'M1': 1.5}, 'mfgWidth': {'<100': 0.9}},
+                'counts': {'purposeName': {'A': 7, 'B': 5}, 'mfgMaterial': {'M1': 12}}}
+    stops = [['設備A', '刃組', 30, 1], ['*', '清掃', 15.5, 1], ['設備B', '点検', 45, 1], ['設備A', '休止', 5, 0], ['設備A', '無値', None, 1], ['設備A', '零', 0, 1], ['設備A', '文字', '12', 1]]
+    eqs = {'none': None, 'empty': [], 'std': [['設備A', 1, 45.0]], 'bad': [['設備A', 1, 0]], 'off': [['設備A', 0, 45.0]], 'big': [['設備A', 1, 2000]]}
+    ovs = {'none': None, 'empty': [], 'base': [['', 'BASE', '', 30.0, 1]], 'factor': [['設備A', 'purposeName', 'A', 2.0, 1], ['', 'mfgWidth', '<100', 0.5, 1]], 'zero': [['設備A', 'purposeName', 'A', 0, 1]]}
+    models = {'none': None, 'equipment': model(), 'pooled': model('pooled'), 'nosigma': model(sigma=None)}
+    rows = [{'kind': '作業', 'detail': {'purposeName': 'A', 'mfgMaterial': 'M1', 'mfgWidth': 50}}, {'kind': '作業', 'detail': {}}, {'kind': '作業'},
+            {'kind': '設備停止', 'title': '刃組'}, {'kind': '設備停止', 'title': '清掃'}, {'kind': '設備停止', 'title': '休止'}, {'kind': '設備停止', 'title': '無値'},
+            {'kind': '設備停止', 'title': '零'}, {'kind': '設備停止', 'title': '無い'}, {'kind': '設備停止', 'title': '刃組'}, {'kind': '設備停止', 'title': ' 刃組 '},
+            {'kind': '設備停止', 'title': ''}, {'kind': '設備停止'}, {'kind': 'コメント'}, {'kind': '枠'}, {'kind': '作業', 'estimateMinutes': 15}, {'kind': '作業', 'estimateMinutes': '20'},
+            {'kind': '作業', 'detail': {'purposeName': 'B', 'mfgWidth': 750}}]
+    out = []
+    for mn, m in models.items():
+        for en, e in eqs.items():
+            for on, o in ovs.items():
+                out.append(('resolve', [stops, e, o, '設備A', m, rows], _pk_call))
+    out.append(('resolve', [None, None, None, '設備A', model(), rows], _pk_call))
+    out.append(('resolve', [stops, eqs['std'], ovs['factor'], '設備B', model(), rows], _pk_call))
+    out.append(('resolve', [[['設備A', '文字', 'abc', 1]], None, None, '設備A', None, [{'kind': '設備停止', 'title': '文字'}]], _pk_call))
+    for i in range(0, len(rows), 3):
+        out.append(('resolve', [stops, eqs['std'], ovs['base'], '設備A', model(), rows[i:i + 3]], _pk_call))
+    # 読めない値は Err（作業の見積の上書き・0 の係数＝対数が取れない）
+    out.append(('resolve', [stops, None, None, '設備A', model(), [{'kind': '作業', 'estimateMinutes': 'x'}]], _pk_call))
+    out.append(('resolve', [stops, None, ovs['zero'], '設備A', model(), [{'kind': '作業', 'detail': {'purposeName': 'A'}}]], _pk_call))
+    out.append(('resolve', [stops, None, None, '設備A', None, [{'kind': '作業', 'estimateMinutes': 10}, {'kind': '作業', 'estimateMinutes': 'x'}]], _pk_call))
+    # 上書きを引かない道（モデル無し・標準時間あり）では、読めない係数の行があっても Err にしない
+    bad = [['設備A', 'purposeName', 'A', 'abc', 1]]
+    out.append(('resolve', [stops, None, bad, '設備A', None, [{'kind': '作業', 'detail': {'purposeName': 'A'}}]], _pk_call))
+    out.append(('resolve', [stops, eqs['std'], bad, '設備A', model('pooled'), [{'kind': '作業', 'detail': {'purposeName': 'A'}}]], _pk_call))
+    out.append(('resolve', [stops, eqs['std'], bad, '設備A', model(), [{'kind': '作業', 'detail': {'purposeName': 'A'}}]], _pk_call))
+    return out
+
+
 # ---- 作業カレンダー（§9.684）-------------------------------------------------------------------------------------------
 def _cal_row(kind, wd=None, day=None, work=1, start='08:00', end='17:00', eq='設備A'):
     return [1, eq, kind, wd, day, work, start, end, 0, 1]
@@ -3046,7 +3116,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
