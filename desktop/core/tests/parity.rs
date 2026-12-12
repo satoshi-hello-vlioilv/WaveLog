@@ -101,6 +101,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_source", _) => source_call(fun, a),
         ("match_io", _) => match_io_call(a),
         ("pattern_pick", _) => pattern_pick_call(a),
+        ("lot_equipment", _) => lot_equipment_call(fun, a),
         ("finish_columns", _) => finish_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
@@ -3066,6 +3067,51 @@ fn pattern_pick_call(a: &[Value]) -> Value {
         Ok(cf) => json!(["ok", cf.path.to_string_lossy(), cf.preferred]),
         Err(ForKey::NoFile(m)) => json!(["nofile", m]),
         Err(ForKey::Fail(f)) => json!(["copying", f.msg]),
+    }
+}
+
+/// 試験表の筋書きと同じ表を持つ仕掛の行（`lot_equipment::Rows`）。
+struct ScriptedRows {
+    work: Value,
+    lot: Value,
+}
+
+impl wavelog_core::lot_equipment::Rows for ScriptedRows {
+    fn work_row(&self, _detail: &Value, plan_row: &Value) -> Option<Map<String, Value>> {
+        let key = wavelog_core::pyish::py_str(plan_row.get("lotNo").unwrap_or(&Value::Null));
+        self.work[key.as_str()].as_object().cloned()
+    }
+    fn lot_row(&self, lot_no: &Value) -> Option<Map<String, Value>> {
+        self.lot[wavelog_core::pyish::py_str(lot_no).as_str()].as_object().cloned()
+    }
+}
+
+fn lot_equipment_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::lot_equipment as le;
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let rows = ScriptedRows {
+        work: json!({"L1": {"BOX設計_設備名": "LS4"}, "L2": {"設備": " ＬＳ５ "}, "L3": {}, "L4": null, "L6": {"BOX設計_設備名": "  ", "設備": "ＬＳ4・LS5"}, "L7": {"設備": 12}}),
+        lot: json!({"L3": {"設備": "LS4"}, "L4": {"BOX設計_設備名": "", "設備": "X"}, "L5": {"設備": "LS5"}, "L8": {"設備": "ls4"}, "0": {"設備": "ZERO"}}),
+    };
+    match fun {
+        "norm" => json!(le::norm(&arg(0))),
+        "matches" => json!(le::matches(&arg(0), &arg(1))),
+        "design_of" => {
+            let (n, s) = le::design_of(&rows, &arg(0), &arg(1), &arg(2));
+            json!([n, s])
+        }
+        "mismatch" => json!(le::mismatch(&rows, &arg(0), &arg(1), &arg(2), &arg(3))),
+        "issue" => json!(le::issue(&rows, &arg(0), &arg(1), &arg(2), &arg(3))),
+        "add_issue" => {
+            let children: Vec<Value> = arg(5).as_array().cloned().unwrap_or_default();
+            json!(le::add_issue(&rows, &arg(0), &arg(1), &arg(2), &arg(3), &arg(4), &children))
+        }
+        "plan_warning" => {
+            let mut entries = arg(1).as_array().cloned().unwrap_or_default();
+            let w = le::plan_warning(&rows, &arg(0), &mut entries);
+            json!([w, entries])
+        }
+        _ => json!(format!("Rust に lot_equipment.{fun} がありません")),
     }
 }
 

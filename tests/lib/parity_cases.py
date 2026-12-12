@@ -3154,6 +3154,71 @@ def _pp_cases():
 
 
 
+def _le_run(fun, args, rows):
+    """ロットの設計設備の判定（`lot_equipment`）。仕掛の行は筋書き（`rows`）で差し替える。
+    `work`＝予定の行の`lotNo`で引く／`lot`＝ロット番号だけで引く（どちらも字にしたロット番号が鍵）。"""
+    import copy
+    from backend import actual_match as am
+    from backend import lot_equipment as le
+    saved = (am.work_row, am.lot_row)
+    am.work_row = lambda detail, plan: copy.deepcopy(rows['work'].get(str((plan or {}).get('lotNo'))))
+    am.lot_row = lambda lot: copy.deepcopy(rows['lot'].get(str(lot)))
+    try:
+        a = copy.deepcopy(args)
+        if fun == 'plan_warning':
+            w = le.plan_warning(a[0], a[1])
+            return [w, a[1]]
+        r = getattr(le, fun)(*a)
+        return list(r) if isinstance(r, tuple) else r
+    finally:
+        am.work_row, am.lot_row = saved
+
+
+def _le_cases():
+    rows = {'work': {'L1': {'BOX設計_設備名': 'LS4'}, 'L2': {'設備': ' ＬＳ５ '}, 'L3': {}, 'L4': None, 'L6': {'BOX設計_設備名': '  ', '設備': 'ＬＳ4・LS5'}, 'L7': {'設備': 12}},
+            'lot': {'L3': {'設備': 'LS4'}, 'L4': {'BOX設計_設備名': '', '設備': 'X'}, 'L5': {'設備': 'LS5'}, 'L8': {'設備': 'ls4'}, '0': {'設備': 'ZERO'}}}
+    out = []
+    for v in ('LS4', ' ｌｓ ４ ', 'Ｌ　Ｓ', '', None, 12, 'a\tb c', 'ﾗｲﾝ'):
+        out.append(('norm', [v], _le_run_norm))
+    for e in ('LS4', 'ls4', ' ＬＳ ４ ', 'LS', '', None, 'X'):
+        for d in ('LS4', 'ＬＳ４/LS5', 'LS', '', None, 'LS44'):
+            out.append(('matches', [e, d], _le_run_matches))
+    lots = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L9', None, '', 0, ' L1 ']
+    dets = [None, {}, {'equipment': 'LS4'}, {'設備': ' ＬＳ５ '}, {'BOX設計_設備名': 'LS4', 'equipment': 'LS5'}, {'ロット番号': 'L8'}, {'ロット番号': 'L5', 'lotNo': 'LD'}, {'equipment': '  '}]
+    for lot in lots:
+        for det in dets:
+            for cast in ('', 'C1', None):
+                out.append(('design_of', [lot, det, cast], _le_run_plain('design_of', rows)))
+                for eq in ('LS4', 'LS5', '', None):
+                    out.append(('mismatch', [eq, lot, det, cast], _le_run_plain('mismatch', rows)))
+                    out.append(('issue', [eq, lot, det, cast], _le_run_plain('issue', rows)))
+    for kind in ('作業', ' 作業 ', '設備停止', '', None):
+        for children in (None, [], [{'lotNo': 'L1', 'detail': {}}, {'lotNo': 'L9', 'castingNo': 'C'}], [{'lotNo': 'L2'}]):
+            for lot in ('L1', 'L5', 'L9'):
+                out.append(('add_issue', ['LS5', kind, lot, {}, '', children], _le_run_plain('add_issue', rows)))
+    ents = [{'kind': '作業', 'state': '予定', 'lotNo': 'L%d' % i, 'detail': {}, 'castingNo': ''} for i in (1, 2, 3, 4, 5, 6, 7, 9)]
+    for eq in ('LS4', 'LS5', ''):
+        for sub in (ents[:1], ents[:2], ents, ents * 2, [], [dict(e, state='完了') for e in ents], [dict(e, state='取消') for e in ents[:3]],
+                    [dict(ents[0], kind='設備停止')], [dict(ents[0], lotNo=None), dict(ents[1], lotNo='')], [{'kind': '作業', 'state': '作業中', 'lotNo': 'L1'}]):
+            out.append(('plan_warning', [eq, sub], _le_run_plain('plan_warning', rows)))
+    return out
+
+
+def _le_run_plain(fun, rows):
+    return lambda *args: _le_run(fun, list(args), rows)
+
+
+def _le_run_norm(v):
+    from backend import lot_equipment as le
+    return le.norm(v)
+
+
+def _le_run_matches(e, d):
+    from backend import lot_equipment as le
+    return le.matches(e, d)
+
+
+
 def _fc_cases():
     from backend import query_join as qj
     out = []
@@ -3517,7 +3582,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases()}
 
 
 
