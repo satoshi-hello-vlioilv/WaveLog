@@ -57,7 +57,8 @@ fn masked(r: &Reply, cut: &[&[&str]]) -> Reply {
 /// 2つの答えを比べる。同じなら `None`、違えば最初の違いの場所と中身。
 pub fn compare(py: &Reply, rs: &Reply) -> Option<String> {
     if py.status != rs.status {
-        return Some(format!("状態コード: Python {} / Rust {}", py.status, rs.status));
+        let body = |r: &Reply| String::from_utf8_lossy(&r.body).chars().take(160).collect::<String>();
+        return Some(format!("状態コード: Python {} / Rust {}（Python: {} / Rust: {}）", py.status, rs.status, body(py), body(rs)));
     }
     let ct = |r: &Reply| r.header("Content-Type").unwrap_or("").split(';').next().unwrap_or("").trim().to_ascii_lowercase();
     if ct(py) != ct(rs) {

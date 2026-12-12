@@ -237,8 +237,10 @@ pub fn py_dumps(v: &Value) -> String {
         Value::String(s) => serde_json::to_string(s).unwrap_or_default(),
         Value::Array(a) => format!("[{}]", a.iter().map(py_dumps).collect::<Vec<_>>().join(", ")),
         Value::Object(o) => {
+            let mut items: Vec<(&String, &Value)> = o.iter().collect();
+            items.sort_by(|a, b| a.0.cmp(b.0)); // 辞書は入れた順で持つので、`sort_keys=True` の並びはここで作る
             let parts: Vec<String> =
-                o.iter().map(|(k, x)| format!("{}: {}", serde_json::to_string(k).unwrap_or_default(), py_dumps(x))).collect();
+                items.into_iter().map(|(k, x)| format!("{}: {}", serde_json::to_string(k).unwrap_or_default(), py_dumps(x))).collect();
             format!("{{{}}}", parts.join(", "))
         }
     }

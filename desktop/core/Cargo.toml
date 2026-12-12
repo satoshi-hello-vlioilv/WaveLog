@@ -11,8 +11,9 @@ publish = false
 serve = ["dep:tiny_http"]
 
 [dependencies]
+# 鍵は入れた順のまま持つ（予定の応答の actualColumns は元の列の並びで出す・§9.723）。値の比べ方は並びを見ない
 # 小数は厳密に読む（既定は最後の桁がずれることがある＝Excel に出す数が Python と違ってしまう・§9.660）
-serde_json = { version = "1", features = ["float_roundtrip"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 # 本文の鍵の並び（端末の設定は送った順に通し番号を振る・terminal.rs・§9.665）。serde_json が既に使っている
 serde = { version = "1", features = ["derive"] }
 # 日時の読み方の型（datetext・§9.634）。Tauri が既に使っている版
