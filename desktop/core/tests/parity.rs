@@ -100,6 +100,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_lookup", "lookup") => lookup_call(a),
         ("schedule_source", _) => source_call(fun, a),
         ("match_io", _) => match_io_call(a),
+        ("pattern_pick", _) => pattern_pick_call(a),
         ("finish_columns", _) => finish_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
@@ -3038,6 +3039,34 @@ fn match_io_call(a: &[Value]) -> Value {
     let text = serde_json::to_string(&out).expect("JSON").replace(&esc[1..esc.len() - 1], "<D>").replace("<D>\\\\", "<D>/");
     let _ = std::fs::remove_dir_all(&dir);
     serde_json::from_str(&text).expect("JSON")
+}
+
+fn pattern_pick_call(a: &[Value]) -> Value {
+    use wavelog_core::tables::{pattern_pick, Fail, ForKey};
+    let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
+    let text = |i: usize| arg(i).as_str().unwrap_or("").to_string();
+    let files: Vec<(String, String, PathBuf)> = arg(4)
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .iter()
+        .map(|f| {
+            let e = f[0].as_str().unwrap_or("").to_string();
+            (wavelog_core::textnorm::normalize_equipment_name(&Value::String(e.clone())), e, PathBuf::from(f[1].as_str().unwrap_or("")))
+        })
+        .collect();
+    let mirrors = arg(6);
+    let read = |key: &str, _p: &std::path::Path| -> Result<PathBuf, Fail> {
+        match mirrors[key].as_str() {
+            Some(p) => Ok(PathBuf::from(p)),
+            None => Err(Fail { status: 503, copying: true, msg: format!("写し待ち {key}"), hint: String::new() }),
+        }
+    };
+    match pattern_pick(&text(0), &text(1), &text(2), &text(3), &files, &text(5), &read) {
+        Ok(cf) => json!(["ok", cf.path.to_string_lossy(), cf.preferred]),
+        Err(ForKey::NoFile(m)) => json!(["nofile", m]),
+        Err(ForKey::Fail(f)) => json!(["copying", f.msg]),
+    }
 }
 
 fn source_call(fun: &str, a: &[Value]) -> Value {

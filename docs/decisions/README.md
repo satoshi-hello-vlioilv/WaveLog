@@ -85,6 +85,7 @@ WaveLog の画面まわりは実装の順に積み上がった。**なぜそう�
 - 仕様｜[§9.663](9.663.md) Python→Rust の移行 P3 の (c)・c2b——写す係の「結果の扱い」（状態・ログの出し方・次の周回の待ち）を Rust へ写す（利用者の指示）
 - 仕様｜[§9.664](9.664.md) Python→Rust の移行 P3 の (c)・c3——写す係の書き手と周回を Rust へ移し、`backend/db_mirror.py` を消す（利用者の指示）
 - 仕様｜[§9.665](9.665.md) Python→Rust の移行 P3 の (d)——端末の控え（`terminal_store`）の書き込みを Rust へ移し、`backend/terminal_store.py` を消す（利用者の指示）
+- 仕様｜[§9.710](9.710.md) Python→Rust 移行 P5(aa)——データソースの鍵から読むファイルを決める側（設備ごとのファイルの選び方・実際のデータソースへの道）を Rust にもつなぐ（match_io.rs・tables.rs・利用者の指示）
 - 仕様｜[§9.709](9.709.md) Python→Rust 移行 P5(z)——完了突合を実際のファイルの上で答える側（開く・版の控え・仕掛の行・当たった行の返し方）を Rust にも作る（match_io.rs・利用者の指示）
 - 仕様｜[§9.708](9.708.md) Python→Rust 移行 P5(y)——換算係数のモデルを作る側（学習に使う実績の収集とモデルの組み立て）を Rust にも作る（lf_model.rs・利用者の指示）
 - 仕様｜[§9.707](9.707.md) Python→Rust 移行 P5(x)——予定の展開を DB から読んだ材料で行う呼び口を Rust にも作る（plan_read.rs・利用者の指示）
@@ -1305,6 +1306,7 @@ CLAUDE.md や設計書の本文が参照しているのに、節が書かれて
 - [§9.665](9.665.md) Python→Rust の移行 P3 の (d)——端末の控え（`terminal_store`）の書き込みを Rust へ移し、`backend/terminal_store.py` を消す（利用者の指示）
 - [§9.708](9.708.md) Python→Rust 移行 P5(y)——換算係数のモデルを作る側（学習に使う実績の収集とモデルの組み立て）を Rust にも作る（lf_model.rs・利用者の指示）
 - [§9.709](9.709.md) Python→Rust 移行 P5(z)——完了突合を実際のファイルの上で答える側（開く・版の控え・仕掛の行・当たった行の返し方）を Rust にも作る（match_io.rs・利用者の指示）
+- [§9.710](9.710.md) Python→Rust 移行 P5(aa)——データソースの鍵から読むファイルを決める側（設備ごとのファイルの選び方・実際のデータソースへの道）を Rust にもつなぐ（match_io.rs・tables.rs・利用者の指示）
 - [§9.707](9.707.md) Python→Rust 移行 P5(x)——予定の展開を DB から読んだ材料で行う呼び口を Rust にも作る（plan_read.rs・利用者の指示）
 - [§9.706](9.706.md) Python→Rust 移行 P5(w)——予定1本の見積をマスタ DB から引いて解く部品を Rust にも作る（plan_estimate.rs・利用者の指示）
 - [§9.705](9.705.md) Python→Rust 移行 P5(v)——当たった行から持ち帰る値と開始・完了の日時を Rust にも作る（finish_columns.rs・利用者の指示）
