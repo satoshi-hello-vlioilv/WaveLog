@@ -710,6 +710,7 @@ RULES = [
     ('desktop/core/src/schedule_lookback.rs', ['test_parity', 'test_rustplan', 'test_schistory']),
     ('desktop/core/src/schedule_plan.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_lotident']),
     ('desktop/core/src/finish_columns.rs', ['test_parity', 'test_rustplan', 'test_finishjoin', 'test_boxactual']),
+    ('desktop/core/src/match_io.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_boxactual']),
     ('desktop/core/src/lf_model.rs', ['test_parity', 'test_rustplan', 'test_lfpoints', 'test_scload']),
     ('desktop/core/src/plan_read.rs', ['test_parity', 'test_rustplan', 'test_scload', 'test_scwriteback']),
     ('desktop/core/src/plan_estimate.rs', ['test_parity', 'test_rustplan', 'test_scload', 'test_eqstd']),

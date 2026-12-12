@@ -99,6 +99,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_repo", _) => schedule_repo_call(fun, a),
         ("schedule_lookup", "lookup") => lookup_call(a),
         ("schedule_source", _) => source_call(fun, a),
+        ("match_io", _) => match_io_call(a),
         ("finish_columns", _) => finish_call(fun, a),
         ("schedule_placer", _) => schedule_placer_call(fun, a),
         ("schedule_actuals", _) => schedule_actuals_call(fun, a),
@@ -2897,6 +2898,11 @@ fn slot_json(s: &wavelog_core::actual_source::Slot) -> Value {
 /// 試験表の「表の中身」（表名・列・行）から作業用の SQLite（メモリ）を作る。型は付けない（値は入れたまま）。
 fn source_db(tables: &Value) -> rusqlite::Connection {
     let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    fill_source_db(&c, tables);
+    c
+}
+
+fn fill_source_db(c: &rusqlite::Connection, tables: &Value) {
     for t in tables.as_array().cloned().unwrap_or_default() {
         let (name, cols) = (t[0].as_str().unwrap_or(""), strs(&t[1]));
         c.execute_batch(&format!("CREATE TABLE [{name}] ({})", cols.iter().map(|x| format!("[{x}]")).collect::<Vec<_>>().join(",")))
@@ -2918,7 +2924,6 @@ fn source_db(tables: &Value) -> rusqlite::Connection {
                 .expect("INSERT");
         }
     }
-    c
 }
 
 /// 筋書きどおりの索引を返す控え（呼ばれた引数を控える）。
@@ -2960,6 +2965,77 @@ impl wavelog_core::actual_source::Cached for ScriptedCache {
         };
         (index, strs(&self.spec["used"]), err)
     }
+}
+
+/// 試験表の筋書き（`match_io`）が持つデータソースの表から、一時の置き場へ作ったファイルを指す道。
+struct ScriptedResolve {
+    dir: PathBuf,
+    sources: Value,
+}
+
+impl ScriptedResolve {
+    fn path_of(&self, key: &str, equip: &str) -> PathBuf {
+        self.dir.join(format!("{key}__{equip}.sqlite3"))
+    }
+}
+
+impl wavelog_core::match_io::Resolve for ScriptedResolve {
+    fn is_pattern(&self, key: &str) -> bool {
+        self.sources[key]["pattern"].as_bool().unwrap_or(false)
+    }
+    fn source(&self, key: &str, equipment: &str) -> Result<wavelog_core::match_io::Entry, wavelog_core::match_io::Unresolved> {
+        use wavelog_core::match_io::{Entry, Unresolved};
+        let Some(s) = self.sources.get(key) else { return Err(Unresolved::Other(format!("no source {key}"))) };
+        if let Some(e) = s["error"].as_array() {
+            let msg = e[1].as_str().unwrap_or("").to_string();
+            return Err(if e[0].as_str() == Some("nofile") { Unresolved::NoFile(msg) } else { Unresolved::Other(msg) });
+        }
+        let pattern = s["pattern"].as_bool().unwrap_or(false);
+        if pattern && !strs(&s["equips"]).iter().any(|e| e == equipment) {
+            return Err(Unresolved::NoFile(format!("NF {equipment}")));
+        }
+        Ok(Entry { path: self.path_of(key, if pattern { equipment } else { "" }), preferred: s["preferred"].clone() })
+    }
+}
+
+fn match_io_call(a: &[Value]) -> Value {
+    let scn = a.first().cloned().unwrap_or(Value::Null);
+    let dir =
+        std::env::temp_dir().join(format!("wl-matchio-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("一時の置き場");
+    let resolve = ScriptedResolve { dir: dir.clone(), sources: scn["sources"].clone() };
+    let work = scn["work"].as_str().unwrap_or("").to_string();
+    let m = wavelog_core::match_io::Matcher::new(&resolve, &work);
+    let defs: Vec<Value> = scn["defs"].as_array().cloned().unwrap_or_default();
+    let mut clock = 0u64;
+    let mut out = Vec::new();
+    for st in scn["steps"].as_array().cloned().unwrap_or_default() {
+        if let Some(w) = st.get("write") {
+            let (key, equip) = (w[0].as_str().unwrap_or(""), w[1].as_str().unwrap_or(""));
+            let pattern = resolve.sources[key]["pattern"].as_bool().unwrap_or(false);
+            let p = resolve.path_of(key, if pattern { equip } else { "" });
+            let _ = std::fs::remove_file(&p);
+            match &w[2] {
+                Value::Null => continue,
+                Value::String(t) => std::fs::write(&p, t).expect("字のファイル"),
+                tables => {
+                    let c = rusqlite::Connection::open(&p).expect("ファイル DB");
+                    fill_source_db(&c, tables);
+                }
+            }
+            clock += 1;
+            let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs(10u64.pow(9) + clock);
+            std::fs::File::options().write(true).open(&p).and_then(|f| f.set_modified(t)).expect("更新時刻");
+        } else if st.get("forget").is_some() {
+            m.forget();
+        } else {
+            out.push(m.lookup(&st["lookup"][0], &st["lookup"][1], &defs));
+        }
+    }
+    let text = serde_json::to_string(&out).expect("JSON").replace(&dir.display().to_string(), "<D>");
+    let _ = std::fs::remove_dir_all(&dir);
+    serde_json::from_str(&text).expect("JSON")
 }
 
 fn source_call(fun: &str, a: &[Value]) -> Value {
