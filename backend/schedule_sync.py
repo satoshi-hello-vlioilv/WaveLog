@@ -33,13 +33,12 @@ with_write()サイクルとは独立しているため、1端末が何十件も�
 import sqlite3
 import threading
 import time
-import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 import json
 
-from . import atomic_io, core_call
+from . import core_call
 from . import schedule_snapshot
 from . import paths
 from .config import (SCHEDULE_LOCK_TTL_SEC_DEFAULT, SCHEDULE_LOCK_VERIFY_DELAY_MS_DEFAULT,
@@ -171,7 +170,6 @@ def lock_status():
 # UX上の安全策(以下require_session参照)。
 SESSION_FILENAME='schedule.sessions.json'
 SESSION_TTL_SEC_DEFAULT=90
-_SESSION_VERIFY_DELAY_SEC=0.3
 
 
 def _sessions_path():
@@ -200,30 +198,6 @@ def _prune_expired(sessions):
    quiet('日時として読めない（無いものとして続ける）',_e)
    continue
  return kept
-
-
-def _write_sessions(sessions):
- """セッション表を共有上のJSONへ書く。
-
- **置き換えは再試行する**(§9.108)。このJSONは全PCが数十秒ごとに読み書き
- するため、置き換えようとした瞬間に別のPCが読んでいる確率が普通に高い。
- Windowsは開かれているファイルを置き換えられない(WinError 5)ので、
- 1回で諦めると解放が落ちて設備が最大TTLぶん掴まれたままになる
- (実機で「アクセスが拒否されました」として観測された)。"""
- path=_sessions_path()
- path.parent.mkdir(parents=True,exist_ok=True)
- tmp=path.with_suffix(f'.{uuid.uuid4().hex}.tmp')
- tmp.write_text(json.dumps(sessions,ensure_ascii=False),encoding='utf-8')
- try:
-  atomic_io.replace(tmp,path,label='schedule.sessions')
- except OSError:
-  atomic_io.unlink(tmp,budget_sec=0.5,label='schedule.sessions.tmp')
-  raise
-
-
-def _own_or_free(entry,login_id,pc_name):
- if not entry:return True
- return entry.get('login')==login_id and entry.get('pc')==pc_name
 
 
 def session_status(equipment,login_id='',pc_name=''):
@@ -268,6 +242,17 @@ def sessions_all(login_id='',pc_name=''):
          'me':{'loginId':login_id,'pcName':pc_name}}
 
 
+def _session_door(op,equipment,login_id,pc_name,ttl_sec=None):
+ """編集セッションの書く側は Rust の口（`/__core/schedule/session/*`・§9.728）。置き場と名乗りを渡して答えを返す。
+ 他端末が持っているときは`SessionHeldError`、それ以外の失敗は`ScheduleUnavailableError`。"""
+ shared=_require_configured()
+ out=_door(f'/__core/schedule/session/{op}',{'shared':str(shared),'equipment':equipment,'login':login_id,'pc':pc_name,
+                                              'ttlSec':ttl_sec if ttl_sec is not None else SESSION_TTL_SEC_DEFAULT})
+ if out.get('ok'):return out
+ if out.get('kind')=='held':raise SessionHeldError(out.get('equipment') or equipment,out.get('login',''),out.get('pc',''))
+ raise ScheduleUnavailableError(str(out.get('text') or '編集セッションの口が失敗しました。'))
+
+
 def take_over_session(equipment,login_id,pc_name,ttl_sec=None):
  """**持ち主を強制的に入れ替える**(§9.211 ②、利用者の指示)。
 
@@ -278,116 +263,43 @@ def take_over_session(equipment,login_id,pc_name,ttl_sec=None):
    - ブラウザが残ったままハートビートだけ打ち続けている
  のいずれでも、待つしか手立てが無いと**その設備の予定を誰も直せない**。
 
- 奪われた側は**次のハートビート(25秒以内)で423**になり、その場で
- READONLYへ落ちる。気づかないまま書き続けることは無い
- (書込APIも`require_session()`で二重に弾く)。
-
+ 奪われた側は**次のハートビート(25秒以内)で423**になり、その場でREADONLYへ落ちる。
+ 気づかないまま書き続けることは無い(書込APIも`require_session()`で二重に弾く)。
  誰から奪ったかは`taken_from`として残す——**黙って入れ替えない**。
- """
+ 書く側（奪って待って確かめる）は Rust（`schedule_sessions`・§9.728）。"""
  equipment=str(equipment or '').strip()
  if not equipment:raise ValueError('設備名を指定してください。')
- _require_configured()
- ttl=ttl_sec if ttl_sec is not None else SESSION_TTL_SEC_DEFAULT
- sessions=_prune_expired(_read_sessions_raw())
- current=sessions.get(equipment)
- taken_from=None
- if current and not _own_or_free(current,login_id,pc_name):
-  taken_from={'login':current.get('login',''),'pc':current.get('pc','')}
- token=uuid.uuid4().hex
- now=datetime.now()
- sessions[equipment]={'login':login_id,'pc':pc_name,'token':token,
-                      'acquired_at':now.isoformat(),
-                      'expires_at':(now+timedelta(seconds=ttl)).isoformat(),
-                      'taken_from':taken_from,
-                      'taken_at':now.isoformat() if taken_from else None}
- _write_sessions(sessions)
- # **奪うときは必ず待って確かめる**(acquire_sessionの新規取得と同じ)。
- # 2台が同時に奪おうとしたときに双方が「取れた」と誤認すると、
- # どちらも書けてしまう(助言的ロックの前提が崩れる)。
- if _SESSION_VERIFY_DELAY_SEC>0:
-  time.sleep(_SESSION_VERIFY_DELAY_SEC)
- verify=_prune_expired(_read_sessions_raw()).get(equipment)
- if not verify or verify.get('token')!=token:
-  raise SessionHeldError(equipment,(verify or {}).get('login',''),(verify or {}).get('pc',''))
- app_logger().info('スケジュール編集権を引き継ぎました: %s <- %s (%s@%s)',
-                   equipment,taken_from,login_id,pc_name)
- return {'expiresAt':verify['expires_at'],'takenFrom':taken_from}
+ out=_session_door('take-over',equipment,login_id,pc_name,ttl_sec)
+ taken_from=out.get('takenFrom') or None
+ app_logger().info('スケジュール編集権を引き継ぎました: %s <- %s (%s@%s)',equipment,taken_from,login_id,pc_name)
+ return {'expiresAt':out['expiresAt'],'takenFrom':taken_from}
 
 
 def acquire_session(equipment,login_id,pc_name,ttl_sec=None):
- """取得(自分がまだ保持していなければ新規、既に保持していれば延長=
- ハートビートも兼ねる)。他端末が保持中ならSessionHeldError。"""
+ """取得(自分がまだ保持していなければ新規、既に保持していれば延長=ハートビートも兼ねる)。
+ 他端末が保持中ならSessionHeldError。延長で監査の跡（誰から奪ったか）を消さない・新規は書いて待って確かめる
+ （書く側は Rust・§9.728）。"""
  equipment=str(equipment or '').strip()
  if not equipment:raise ValueError('設備名を指定してください。')
- _require_configured()
- ttl=ttl_sec if ttl_sec is not None else SESSION_TTL_SEC_DEFAULT
- sessions=_prune_expired(_read_sessions_raw())
- current=sessions.get(equipment)
- if current and not _own_or_free(current,login_id,pc_name):
-  raise SessionHeldError(equipment,current.get('login',''),current.get('pc',''))
- # 自分が今まさに保持しているセッションの「延長」か(=ハートビート)。
- # 取得競争ではないので、下の簡易検証で待つ意味が無い(§9.45)。
- renewing=bool(current)
- token=uuid.uuid4().hex
- now=datetime.now()
- # **延長で監査の跡を消さない**(§9.211 ②)。奪って取ったセッションは
- # `taken_from`/`taken_at`を持つが、25秒後の延長でそれを書かずに入れ直すと
- # **誰から奪ったのかが黙って消える**(§9.180の「登録側は上書きしない」と
- # 同じ理由)。延長は同じセッションの続きなので、登録時の情報は運ぶ。
- sessions[equipment]={'login':login_id,'pc':pc_name,'token':token,
-                      'acquired_at':(current or {}).get('acquired_at') or now.isoformat(),
-                      'expires_at':(now+timedelta(seconds=ttl)).isoformat(),
-                      'taken_from':(current or {}).get('taken_from'),
-                      'taken_at':(current or {}).get('taken_at')}
- _write_sessions(sessions)
- # schedule.lock.jsonのacquire_lock()と同じ考え方の簡易検証(§4.3参照)。
- # ほぼ同時に2端末が取得を試みた場合に双方が「取れた」と誤認する余地を
- # 減らす(完全排除はできないため、あくまで助言的ロックとして扱うこと)。
- # ただし**延長(ハートビート)では待たない**(§9.45)。既に自分が保持して
- # いる=他端末はSessionHeldErrorで弾かれている状態なので、取得競争が
- # 起きようがない。ハートビートは数十秒ごとに走るため、ここで毎回0.3秒
- # 待つと操作していない間もサーバーを占有し続けることになる。
- if _SESSION_VERIFY_DELAY_SEC>0 and not renewing:
-  time.sleep(_SESSION_VERIFY_DELAY_SEC)
- verify=_prune_expired(_read_sessions_raw()).get(equipment)
- if not verify or verify.get('token')!=token:
-  raise SessionHeldError(equipment,(verify or {}).get('login',''),(verify or {}).get('pc',''))
- return verify['expires_at']
+ return _session_door('acquire',equipment,login_id,pc_name,ttl_sec)['expiresAt']
 
 
 def release_session(equipment,login_id,pc_name):
- """自分が保持している分だけ解放する(他端末が既に上書きしていたら何もしない、
- release_lock()と同じ方針)。ベストエフォート。"""
+ """自分が保持している分だけ解放する(他端末が既に上書きしていたら何もしない)。ベストエフォート。"""
  if SCHEDULE_SHARE_PATH is None:return
  equipment=str(equipment or '').strip()
  if not equipment:return
- try:
-  sessions=_prune_expired(_read_sessions_raw())
-  current=sessions.get(equipment)
-  if current and current.get('login')==login_id and current.get('pc')==pc_name:
-   del sessions[equipment]
-   _write_sessions(sessions)
+ try:_session_door('release',equipment,login_id,pc_name)
  except Exception as e:
   app_logger().warning('スケジュール編集セッションの解放に失敗しました: %s',e)
 
 
 def release_my_sessions(login_id,pc_name):
- """自分が持っている編集セッションを**全部**手放す（§9.301 ②）。
-
- 終わるときの片付け用。**1回の書き込みでまとめて消す**——設備ごとに
- `release_session()`を呼ぶと、共有への書き込みが設備の数だけ増える
- （終了は待たせたくない場面なので、往復は1回に抑える）。
- 戻り値は手放した設備名。**ベストエフォート**——消せなくても期限で消える。
- """
+ """自分が持っている編集セッションを**全部**手放す（§9.301 ②）。終わるときの片付け用で、
+ **1回の書き込みでまとめて消す**（終了は待たせたくない場面）。戻り値は手放した設備名。
+ **ベストエフォート**——消せなくても期限で消える。"""
  if SCHEDULE_SHARE_PATH is None:return []
- try:
-  sessions=_prune_expired(_read_sessions_raw())
-  mine=[eq for eq,v in sessions.items()
-        if v.get('login')==login_id and v.get('pc')==pc_name]
-  if not mine:return []
-  for eq in mine:del sessions[eq]
-  _write_sessions(sessions)
-  return sorted(mine)
+ try:return _session_door('release-mine','',login_id,pc_name).get('released') or []
  except Exception as e:
   app_logger().warning('編集セッションの一括解放に失敗しました: %s',e)
   return []

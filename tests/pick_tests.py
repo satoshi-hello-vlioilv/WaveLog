@@ -720,6 +720,7 @@ RULES = [
     ('desktop/core/src/plan_response.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_service.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_live.rs', ['test_rustplan']),
+    ('desktop/core/src/schedule_sessions.rs', ['test_scsession', 'test_scowner', 'test_scwho']),
     ('desktop/core/src/schedule_cycle.rs', ['test_scwriteback', 'test_scowner', 'test_scwatch']),
     ('desktop/core/src/schedule_fetch.rs', ['test_scwatch', 'test_scwriteback', 'test_scowner']),
     ('desktop/core/src/schedule_snapshot.rs', ['test_parity']),
