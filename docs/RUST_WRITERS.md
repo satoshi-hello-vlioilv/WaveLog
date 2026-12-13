@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 50・書く関数 158（表の名前が式で決まる所 20）
+表 50・書く関数 157（表の名前が式で決まる所 20）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -14,7 +14,7 @@
 | オペレータ設備マスタ | `backend.repositories.master_repo:set_operator_equipment` DELETE・INSERT<br>`backend.routes.masters.equipment:equipment_master_delete` DELETE |
 | クエリ結合マスタ | `backend.repositories.master_repo:ensure_query_join_table` CREATE<br>`backend.repositories.master_repo:query_join_delete` DELETE<br>`backend.repositories.master_repo:query_join_save` INSERT・UPDATE |
 | ゴムリングマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
-| スケジュールメタ | `backend.schedule_sync:bump_revision` UPDATE<br>`backend.schedule_sync:ensure_meta_table` CREATE・INSERT |
+| スケジュールメタ | `backend.schedule_sync:ensure_meta_table` CREATE・INSERT |
 | スケジュール内容表示マスタ | `backend.repositories.master_repo:ensure_schedule_content_table` CREATE<br>`backend.repositories.master_repo:set_schedule_content_items` DELETE・INSERT |
 | スケジュール列表示マスタ | `backend.repositories.master_repo:ensure_schedule_column_table` CREATE<br>`backend.repositories.master_repo:set_schedule_columns` DELETE・INSERT |
 | スペーサーマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |

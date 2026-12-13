@@ -73,23 +73,16 @@ try:
     stale = cache.read_bytes()            # 3行のときの手元の写し
     ss.with_write('t', 'PC-B', 'test', lambda c: add(c, 'D'))   # 別の PC が足した（共有は4行）
     cache.write_bytes(stale)
-    real_connect = ss.connect
-    calls = {'n': 0}
-
-    def flaky(path, ro=False, *a, **k):
-        # 共有ファイルを読む口だけ一時的に失敗させる（Box の同期中に開けない形）
-        if pathlib.Path(path) == shared and ro:
-            calls['n'] += 1
-            raise OSError('共有ファイルを開けない（同期中）')
-        return real_connect(path, ro, *a, **k)
-    ss.connect = flaky
+    # 共有のファイルが読めない形（Box の同期中に中身が壊れて見える）を、本物のファイルで作る（取り直しは Rust の口・§9.726）
+    good = shared.read_bytes()
+    shared.write_bytes(b'not a database: this file is being synced ...................................')
     err = ''
     try:
         ss.with_write('t', 'PC-A', 'test', lambda c: add(c, 'E'))
     except Exception as e:
         err = type(e).__name__ + ': ' + str(e)
     finally:
-        ss.connect = real_connect
+        shared.write_bytes(good)
     c = connect(shared, True)
     try:
         names = [r[7] for r in sr.plan_rows(c, EQ)]
@@ -99,23 +92,18 @@ try:
         'D' in names and 'E' not in names and bool(err), {'names': names, 'err': err[:120]})
 
     # ---- W2: 取り直しはできたが、反映の直前に共有の版の番号が読めない ----
-    # 取り直し（共有→手元の写しは Rust の口・§9.726）は通し、反映の直前の確かめ（Python が共有を開く1回目）だけ失敗させる。
-    opened = {'n': 0}
-
-    def flaky2(path, ro=False, *a, **k):
-        if pathlib.Path(path) == shared and ro:
-            opened['n'] += 1
-            if opened['n'] >= 1:
-                raise OSError('版の番号を読めない（同期中）')
-        return real_connect(path, ro, *a, **k)
-    ss.connect = flaky2
+    # 取り直しは通し、反映の直前の確かめ（共有の版を読む）だけ失敗させる: 書き換えの最中に共有が読めなくなる
     err2 = ''
+
+    def add_then_break(c):
+        add(c, 'F')
+        shared.write_bytes(b'not a database: this file is being synced ...................................')
     try:
-        ss.with_write('t', 'PC-A', 'test', lambda c: add(c, 'F'))
+        ss.with_write('t', 'PC-A', 'test', add_then_break)
     except Exception as e:
         err2 = type(e).__name__ + ': ' + str(e)
     finally:
-        ss.connect = real_connect
+        shared.write_bytes(good)
     c = connect(shared, True)
     try:
         names2 = [r[7] for r in sr.plan_rows(c, EQ)]
