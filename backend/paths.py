@@ -64,6 +64,61 @@ PROGRAM_DIR=APP_ROOT/'program'
 def local_config_path():
  return APP_ROOT/'config'/'local.json'
 
+# ========================================================================
+# デモモード（§9.736・利用者の指示「実運用と切り離して…共有に書き込まず、ローカルの仮データベースやマスタで」）
+# 起動の設定（マスタの置き場を決める3つ）をデモ用の置き場へ差し替えるだけで、共有へ向かう道が全部閉じる——
+# 共有の置き場・データソース・スケジュールの共有はどれもマスタの中の設定（パス設定マスタ）が決めるので、
+# デモ用のマスタが持つ値（デモ用の置き場）しか見えなくなる。**切り替えは端末ごと・開き直したときに効く**。
+# 印は`runtime_dir()/demo.json`（書くのは`set_demo()`の1か所＝Python・読むのは Rust も）。
+# ========================================================================
+DEMO_FLAG='demo.json'
+DEMO_DIR_NAME='demo'
+
+def demo_root():
+ return local_root()/DEMO_DIR_NAME
+
+def demo_flag_path():
+ return local_root()/'runtime'/DEMO_FLAG
+
+def demo_active():
+ """この端末がデモモードか。**起動した時点の印で決まる**（切り替えは開き直してから効く）。"""
+ global _demo_on
+ if _demo_on is None:
+  try:_demo_on=json.loads(demo_flag_path().read_text(encoding='utf-8')).get('on') is True
+  except FileNotFoundError:_demo_on=False
+  except Exception as e:
+   quiet('デモモードの印を読めない（通常の運用として続ける）',e)
+   _demo_on=False
+ return _demo_on
+
+_demo_on=None
+
+def reset_demo_cache():
+ """試験用: 印を読み直す。"""
+ global _demo_on
+ _demo_on=None
+
+def demo_config():
+ """デモ中の起動の設定。**この PC の`config/local.json`も共有から渡された設定も見ない**（共有を指す値が1つも入らない）。"""
+ root=demo_root()/'db'
+ return {'db_dir':str(root),'master_db_path':str(root/'master.sqlite3'),'records_db_path':str(root)}
+
+def set_demo(on):
+ """印を書く（デモの入切）。**書き手はここだけ**。効くのは開き直したとき（動いている間は変えない）。"""
+ path=demo_flag_path()
+ path.parent.mkdir(parents=True,exist_ok=True)
+ tmp=path.with_suffix('.tmp')
+ tmp.write_text(json.dumps({'on':bool(on)}),encoding='utf-8')
+ os.replace(tmp,path)
+
+def demo_pending():
+ """印と今の動作がずれているか（開き直すと入る／抜ける）。"""
+ try:disk=json.loads(demo_flag_path().read_text(encoding='utf-8')).get('on') is True
+ except Exception as _e:
+  quiet('デモモードの印を読めない（通常の運用として数える）',_e)
+  disk=False
+ return disk!=demo_active()
+
 # 直近の読み込みで何が起きたか。None=問題なし。
 _local_config_error=None
 
@@ -79,6 +134,7 @@ def load_local_config():
  """`config/local.json` を読む。**現場が手で書くファイル**なので、
  Windowsのエディタが付けるものは受ける（BOM・CP932）。"""
  global _local_config_error
+ if demo_active():return dict(demo_config())
  path=local_config_path()
  _local_config_error=None
  if not path.exists():
@@ -159,6 +215,7 @@ SETTING_SOURCES={'local':'この PC の設定（config/local.json）','seed':'�
 
 def seed_config():
  """窓が写した「共有の置き場から渡す設定」。写しが無ければ None（共有の置き場から入れた PC ではない）。"""
+ if demo_active():return None
  path=APP_ROOT/'config'/SEED_FILE
  try:
   data=json.loads(path.read_text(encoding='utf-8-sig')) if path.is_file() else None

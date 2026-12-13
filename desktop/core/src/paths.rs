@@ -122,7 +122,47 @@ pub fn decode_config(raw: &[u8]) -> Option<String> {
     (!bad).then(|| s.into_owned())
 }
 
+/// デモモードの印（`<ローカル領域>/runtime/demo.json`・書き手は Python の`set_demo()`だけ・§9.736）。
+pub fn demo_flag_path() -> PathBuf {
+    env::local_root().join("runtime").join("demo.json")
+}
+
+/// この端末がデモモードか。印が読めない・壊れているときは通常の運用（共有を指さない側へは倒さない＝通常のまま）。
+pub fn demo_active() -> bool {
+    // 起動した時点の印で決まる（Python と同じ・動いている間に切り替えると両者がずれる）。試験は毎回読む。
+    #[cfg(not(test))]
+    {
+        static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ON.get_or_init(read_demo_flag)
+    }
+    #[cfg(test)]
+    read_demo_flag()
+}
+
+fn read_demo_flag() -> bool {
+    std::fs::read(demo_flag_path()).map(|b| parse_demo_flag(&b)).unwrap_or(false)
+}
+
+/// 印の中身（`{"on":true}`）。読めない・形が違うは通常の運用。
+pub fn parse_demo_flag(raw: &[u8]) -> bool {
+    serde_json::from_slice::<Value>(raw).ok().and_then(|v| v.get("on").and_then(Value::as_bool)).unwrap_or(false)
+}
+
+/// デモ中の起動の設定（Python の`demo_config()`と同じ3つ）。この PC の`local.json`も共有から渡された設定も見ない。
+pub fn demo_config() -> Map<String, Value> {
+    let root = env::local_root().join("demo").join("db");
+    let s = |p: PathBuf| Value::String(p.to_string_lossy().into_owned());
+    let mut m = Map::new();
+    m.insert("db_dir".into(), s(root.clone()));
+    m.insert("master_db_path".into(), s(root.join("master.sqlite3")));
+    m.insert("records_db_path".into(), s(root));
+    m
+}
+
 pub fn load_local_config(root: &Path) -> Config {
+    if demo_active() {
+        return Config { values: demo_config(), error: None };
+    }
     let path = root.join("config").join("local.json");
     if !path.exists() {
         return Config::default();
@@ -147,6 +187,9 @@ pub fn load_local_config(root: &Path) -> Config {
 
 /// 窓が写した「共有の置き場から渡す設定」。写しが無い（共有の置き場から入れた PC ではない）・読めなければ `None`。
 pub fn seed_config(root: &Path) -> Option<Map<String, Value>> {
+    if demo_active() {
+        return None;
+    }
     let path = root.join("config").join(SEED_FILE);
     if !path.is_file() {
         return None;
@@ -446,6 +489,25 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("config")).unwrap();
         d
+    }
+
+    #[test]
+    fn demo_flag_reads_only_a_true_on() {
+        assert!(parse_demo_flag(br#"{"on":true}"#));
+        for bad in [&br#"{"on":false}"#[..], br#"{"on":1}"#, b"{", b"", br#"[true]"#] {
+            assert!(!parse_demo_flag(bad), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn demo_config_points_only_under_the_demo_dir() {
+        let c = demo_config();
+        assert_eq!(c.len(), 3, "マスタの置き場を決める3つだけ");
+        let base = env::local_root().join("demo").join("db");
+        for k in ["db_dir", "records_db_path"] {
+            assert_eq!(c[k].as_str().unwrap(), base.to_string_lossy());
+        }
+        assert_eq!(c["master_db_path"].as_str().unwrap(), base.join("master.sqlite3").to_string_lossy());
     }
 
     #[test]
