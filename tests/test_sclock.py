@@ -2,6 +2,7 @@
 時間の経過を扱うのでブラウザではなくexpand_plan()を直接呼ぶ。"""
 import os,sys
 sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
 from datetime import datetime,timedelta
 from backend import schedule_calc, schedule_sync
 from backend.db_access import connect as _c

@@ -91,6 +91,8 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/__core/master/abort", mode: Mode::Serve, handler: crate::master_service::abort_post },
     Route { method: "POST", path: "/__core/master/refresh", mode: Mode::Serve, handler: crate::master_service::refresh_post },
     Route { method: "POST", path: "/__core/master/startup", mode: Mode::Serve, handler: crate::master_service::startup_post },
+    // 共有の予定を手元の写しへ取り直す（共有は読むだけ・見張りの状態は呼び手・§9.726）
+    Route { method: "POST", path: "/__core/schedule/fetch", mode: Mode::Serve, handler: crate::schedule_fetch::fetch_post },
     // 在席のファイルを書く側（自分の在席・接続の記録・切断の指示。書き手は presence_write.rs の1か所・§9.676）
     // 現在のアクセスモード（持つのはここの1か所・§9.717）
     Route { method: "GET", path: "/__core/access/mode", mode: Mode::Serve, handler: crate::access_service::mode_get },

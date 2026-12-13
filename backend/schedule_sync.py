@@ -40,7 +40,7 @@ from pathlib import Path
 
 import json
 
-from . import atomic_io
+from . import atomic_io, core_call
 from . import schedule_snapshot
 from . import paths
 from .config import (SCHEDULE_LOCK_TTL_SEC_DEFAULT, SCHEDULE_LOCK_VERIFY_DELAY_MS_DEFAULT,
@@ -451,19 +451,6 @@ def require_session(equipment,login_id,pc_name):
   raise SessionHeldError(equipment,status.get('holderLogin',''),status.get('holderPc',''))
 
 
-def _verify_integrity(path):
- try:
-  c=connect(path,True,'sqlite')
-  try:
-   c.execute('PRAGMA integrity_check').fetchone()
-  finally:
-   c.close()
-  return True
- except Exception as _e:
-  quiet('写しの中身を確かめられない（採らない側へ倒す）',_e)
-  return False
-
-
 def ensure_meta_table(c):
  cur=c.cursor()
  cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?",[META_TABLE])
@@ -705,91 +692,33 @@ def fetch_snapshot(force=False):
  if not force and _snapshot_is_fresh():
   return SCHEDULE_CACHE_PATH,False
  sig=_shared_signature()   # **写す前に**取る(写しているあいだの変更を見落とさない)
- SCHEDULE_CACHE_PATH.parent.mkdir(parents=True,exist_ok=True)
- # tmp名は呼び出しごとに一意にする(§4.2手順2はGET系(読み取り専用)からも
- # ロック無しで呼ばれるため、複数リクエストが同時に走ると固定名の一時
- # ファイルを取り合って書込失敗・rename失敗を起こしうる。実際にPlaywright
- # 検証で"attempt to write a readonly database"/"tmpが見つからない"という
- # 形で再現した)。最終目的地(SCHEDULE_CACHE_PATH)への書込自体は
- # Path.replace()がOSレベルでアトミックなため、複数呼び出しが同時に
- # 完了しても最終状態は常にどちらか一方の完全なスナップショットになり、
- # 壊れたファイルが残ることはない。
- tmp=SCHEDULE_CACHE_PATH.with_suffix(f'.fetch.{uuid.uuid4().hex}.tmp')
- last_error=None
- if shared.is_dir():
-  # schedule_share_pathにファイル名を付け忘れ、共有フォルダそのものを
-  # 指しているケース(実際に発生: 「unable to open database file」という
-  # SQLite側の汎用エラーだけでは原因が伝わらなかった)。存在チェックだけの
-  # 「未作成」判定(shared.exists()がFalse)では区別できないため、is_dir()で
-  # 明示的に弾き、対処方法を直接伝える。
-  raise ScheduleUnavailableError(f'schedule_share_pathがフォルダを指しています({shared})。schedule.sqlite3のようにファイル名まで指定してください(ファイル自体は未作成でも構いません。最初の書込み時に自動作成されます)。')
- if shared.exists():
-  try:
-   src=connect(shared,True,'sqlite')
-   try:
-    dst=connect(tmp,False,'sqlite')
-    try:
-     src.backup(dst)
-    finally:
-     dst.close()
-   finally:
-    src.close()
-   if _verify_integrity(tmp):
-    _settle_cache(tmp)
-    mark_verified(revision=local_revision(),fetched=True,signature=sig)
-    return SCHEDULE_CACHE_PATH,False
-   last_error='取得結果が壊れていました(整合性チェック失敗)'
-   app_logger().warning('スケジュールデータの取得結果が壊れていたため破棄しました: %s',shared)
-  except Exception as e:
-   last_error=str(e)
-   app_logger().warning('スケジュールデータの取得に失敗しました(%s): %s',shared,e)
-  finally:
-   try:tmp.unlink(missing_ok=True)
-   except Exception as _e:quiet('いらないファイルを消せない（次の掃除で片付く）',_e)
- else:
-  # 共有ファイルがまだ存在しない(初回)。空のローカルコピーを新規に作る。
-  if not SCHEDULE_CACHE_PATH.exists():
-   c=connect(SCHEDULE_CACHE_PATH,False,'sqlite')
-   try:ensure_meta_table(c)
-   finally:c.close()
+ # 共有→一時ファイル→検め→置き換え（だめなら写し込む）→前の写しへ倒す、のファイルの上の仕事は Rust（§9.726）。
+ # 一時ファイル名は呼び出しごとに一意（Rust が決める）——GET系からロック無しで同時に呼ばれても取り合わない（最終の置き換えは
+ # OSレベルでアトミックなので、どちらが後でも常に完全な写しが残る）。
+ out=_door('/__core/schedule/fetch',{'shared':str(shared),'cache':str(SCHEDULE_CACHE_PATH)})
+ kind=out.get('kind')
+ if not out.get('ok'):raise ScheduleUnavailableError(str(out.get('text') or '共有データを取得できませんでした。'))
+ if kind=='fresh':
+  mark_verified(revision=local_revision(),fetched=True,signature=sig)
+  return SCHEDULE_CACHE_PATH,False
+ if kind=='empty':
   mark_verified(revision=0,fetched=True)
   return SCHEDULE_CACHE_PATH,False
- if SCHEDULE_CACHE_PATH.exists() and _verify_integrity(SCHEDULE_CACHE_PATH):
-  return SCHEDULE_CACHE_PATH,True
- # 原因(last_error)を画面まで返す。サーバーのログを開かなくても
- # schedule_share_pathの設定ミス(ファイルではなくフォルダを指している等)に
- # その場で気づけるようにするため(以前は固定文言のみで原因が分からなかった)。
- detail=f'({shared}: {last_error})' if last_error else f'({shared})'
- raise ScheduleUnavailableError(f'共有データを取得できず、有効なローカルキャッシュもありません{detail}。')
+ # 取れなかったので前の写しを使う（理由は記録に残す・§4.5）
+ app_logger().warning('スケジュールデータの取得に失敗しました(%s): %s',shared,out.get('reason') or '')
+ return SCHEDULE_CACHE_PATH,True
 
 
-# 手元の写しを置き換える粘りの予算。尽きたら中身を写し込む（_settle_cache）ので、長く粘る意味は無い。
-_CACHE_REPLACE_BUDGET_SEC=1.0
-
-
-def _settle_cache(tmp):
- """取り直した一時ファイル（検め済み）を手元の写しにする（§9.639）。
-
- 置き換え先は画面の読み（GET）・見張り・書込役の見回りが開いている最中のことがあり、Windows では開かれて
- いるファイルを置き換えられない（WinError 5・§9.108）。前は置き換えだけを5秒粘り、だめなら「共有を読めない」
- と同じ扱い（古い写し）にしていた——共有は読めているのに書込が断られ続け、画面に「保存できませんでした」が
- 続いた（利用者の報告・2.529.0）。置き換えられなければ **SQLite のバックアップで中身を写し込む**（開いている
- ファイルへも書ける・読み手とは SQLite の錠で順番を守る）。どちらもできなければ例外をそのまま上げる。"""
+def _door(path,body):
+ """Rust の口を呼んで答え（JSON）を返す。道が無い・届かない・JSON でないは`ScheduleUnavailableError`（呼び手は理由を画面へ出す）。"""
  try:
-  atomic_io.replace(tmp,SCHEDULE_CACHE_PATH,budget_sec=_CACHE_REPLACE_BUDGET_SEC,label='schedule.cache')
-  return
- except OSError as e:
-  if not atomic_io.is_transient(e):raise
-  app_logger().info('手元のスケジュールの写しを置き換えられないため、中身を写し込みます（読んでいる最中・%s）',e)
- src=connect(tmp,True,'sqlite')
- try:
-  dst=connect(SCHEDULE_CACHE_PATH,False,'sqlite')
-  try:
-   src.backup(dst)
-  finally:
-   dst.close()
- finally:
-  src.close()
+  status,_h,raw=core_call.call('POST',path,body=json.dumps(body,ensure_ascii=False).encode('utf-8'),headers={'Content-Type':'application/json'},timeout=60.0)
+  val=json.loads(raw.decode('utf-8'))
+ except (core_call.CoreUnavailable,ValueError) as e:
+  raise ScheduleUnavailableError(f'共有の予定の口（Rust）を呼べません: {e}') from e
+ if status!=200 or not isinstance(val,dict):
+  raise ScheduleUnavailableError(f'共有の予定の口の答えが読めません（{path}・{status}）')
+ return val
 
 
 def _push(local_path,shared_path):

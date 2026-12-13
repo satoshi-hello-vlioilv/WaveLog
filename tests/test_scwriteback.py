@@ -28,6 +28,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
 from backend import schedule_sync as ss  # noqa: E402 パスを通してから読む
 from backend.repositories import schedule_repo as sr  # noqa: E402 パスを通してから読む
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
@@ -98,13 +99,13 @@ try:
         'D' in names and 'E' not in names and bool(err), {'names': names, 'err': err[:120]})
 
     # ---- W2: 取り直しはできたが、反映の直前に共有の版の番号が読めない ----
-    # 取り直し（1回目の共有の読み）は通し、反映の直前の確かめ（2回目）だけ失敗させる。
+    # 取り直し（共有→手元の写しは Rust の口・§9.726）は通し、反映の直前の確かめ（Python が共有を開く1回目）だけ失敗させる。
     opened = {'n': 0}
 
     def flaky2(path, ro=False, *a, **k):
         if pathlib.Path(path) == shared and ro:
             opened['n'] += 1
-            if opened['n'] >= 2:
+            if opened['n'] >= 1:
                 raise OSError('版の番号を読めない（同期中）')
         return real_connect(path, ro, *a, **k)
     ss.connect = flaky2
@@ -123,41 +124,25 @@ try:
     rec('W2 版の番号を確かめられないときは書かない（ほかの PC の書込を踏まない）',
         'F' not in names2 and bool(err2), {'names': names2, 'err': err2[:120]})
 
-    # ---- W9: 共有は読めるが、手元の写しを置き換えられない（§9.639） ----
-    # Windows は開いているファイルを置き換えられない（§9.108）。画面の読み（GET）や見張りが手元の写しを開いている
-    # あいだに取り直すと、写した一時ファイルで写しを置き換えられず WinError 5 になる。Linux では起きないので、
-    # 置き換えの口を「手元の写しへの置き換えだけ失敗する」形にして同じ状態を作る。
-    real_replace = ss.atomic_io.replace
-    denied = {'n': 0}
-
-    def locked_cache(src, dst, **k):
-        if pathlib.Path(dst) == cache:
-            denied['n'] += 1
-            e = PermissionError(13, 'アクセスが拒否されました')
-            e.winerror = 5
-            raise e
-        return real_replace(src, dst, **k)
+    # ---- W9: 手元の写しが古いまま残っていても、書込は共有から取り直して通る（§9.639） ----
+    # Windows で手元の写しを置き換えられないときの写し込みは Rust の試験（schedule_fetch の settle）が見る。
     ss.with_write('t', 'PC-B', 'test', lambda c: add(c, 'G'))     # 別の PC が足した（手元の写しは持っていない）
     cache.write_bytes(stale)
-    ss.atomic_io.replace = locked_cache
     err9 = ''
     try:
         ss.with_write('t', 'PC-A', 'test', lambda c: add(c, 'H'))
     except Exception as e:
         err9 = type(e).__name__ + ': ' + str(e)
-    try:
-        cache.write_bytes(stale)
-        read_path, read_stale = ss.fetch_snapshot(force=True)
-    finally:
-        ss.atomic_io.replace = real_replace
+    cache.write_bytes(stale)
+    read_path, read_stale = ss.fetch_snapshot(force=True)
     c = connect(shared, True)
     try:
         names9 = [r[7] for r in sr.plan_rows(c, EQ)]
     finally:
         c.close()
-    rec('W9 手元の写しを置き換えられなくても書込は通る（別の PC の G も残る）',
-        'H' in names9 and 'G' in names9 and 'D' in names9 and not err9 and denied['n'] > 0,
-        {'names': names9, 'err': err9[:120], 'denied': denied['n']})
+    rec('W9 手元の写しが古くても書込は通る（別の PC の G も残る）',
+        'H' in names9 and 'G' in names9 and 'D' in names9 and not err9,
+        {'names': names9, 'err': err9[:120]})
     c = connect(read_path, True)
     try:
         read_names = [r[7] for r in sr.plan_rows(c, EQ)]

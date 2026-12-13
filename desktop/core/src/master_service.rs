@@ -42,7 +42,7 @@ fn text(v: &Value, k: &str) -> String {
 }
 
 /// 合言葉（32桁の16進）。時刻・プロセス・通し番号から作る（錠の持ち主を見分けるだけで、秘密ではない）。
-fn new_token() -> String {
+pub fn new_token() -> String {
     use sha1::{Digest, Sha1};
     use std::sync::atomic::{AtomicU64, Ordering};
     static N: AtomicU64 = AtomicU64::new(0);
