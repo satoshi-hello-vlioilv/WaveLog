@@ -75,6 +75,7 @@ pub mod schedule_state;
 pub mod schedule_strict;
 pub mod schedule_unplanned;
 pub mod schedule_view;
+pub mod schedule_watch;
 pub mod shadow;
 pub mod sqlfn;
 pub mod statics;

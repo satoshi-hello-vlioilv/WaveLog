@@ -31,7 +31,6 @@ with_write()サイクルとは独立しているため、1端末が何十件も�
 毎回ネットワーク越しの共有DBバックアップを取り直す必要が無い。
 """
 import sqlite3
-import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -352,19 +351,27 @@ def _read_revision_only(c):
 # 「最後に確かめた時刻」を持ち、間隔の内側なら読みは共有へ触らない。
 # **見張りが止まっていても読めること**が最優先なので、確かめてから
 # 間隔を過ぎていたらその場で写す(＝従来の挙動へ落ちる)。
-_watch={
- 'verified_at':0.0,     # 最後に「写しは最新だ」と確かめられた時刻
- 'signature':None,      # そのときの共有ファイルの見かけ(更新時刻・バイト数)
- 'snapshot_at':0.0,     # 最後に写した時刻
- 'revision':None,       # そのときの改訂番号
- 'checks':0,'fetches':0,
- 'last_error':'',
- 'last_change_at':0.0,  # 共有側の変化を見つけた時刻
- 'paused_until':0.0,    # 写した直後の休み
- 'running':False,
- 'expect':0,            # 書込役が書いたと答えた改訂番号（写しがここへ届くまでは「古い」）
-}
-_watch_lock=threading.Lock()
+# 見張りの状態（最後に最新と確かめた時刻・そのときの共有の見かけ・写した回数・休み・書込役が答えた改訂番号…）の持ち主は
+# Rust の`schedule_watch`の1か所（§9.729）。ここは口を呼ぶだけ。決める（取り直すか）のは`schedule_snapshot`。
+
+
+def _watch_state():
+ """見張りのいまの状態（Rust の持ち物の写し）。signature は(更新時刻ns, バイト数)か None。"""
+ st=_door('/__core/schedule/watch/get',{})
+ sig=st.get('signature')
+ st['signature']=tuple(sig) if sig else None
+ return st
+
+
+def _watch_note(**kw):
+ """見張りの記録（`error`・`changed`・`running`）。記録できなくても読み書きは止めない。"""
+ try:_door('/__core/schedule/watch/note',kw)
+ except ScheduleUnavailableError as e:quiet('見張りの記録を残せない（読み書きは続ける）',e)
+
+
+def watch_reset(paused_only=False):
+ """見張りの状態を白紙へ（試験用）。`paused_only`なら写した直後の休みだけ解く。"""
+ _door('/__core/schedule/watch/reset',{'pausedOnly':bool(paused_only)})
 
 
 def watch_enabled():
@@ -392,12 +399,12 @@ def expect_revision(rev):
  当てにせず確かめ直す——でないと、書いた本人の画面へ書く前の並びを返す。"""
  try:rev=int(rev)
  except (TypeError,ValueError):return
- with _watch_lock:_watch['expect']=max(int(_watch['expect'] or 0),rev)
+ _door('/__core/schedule/watch/expect',{'rev':rev})
 
 
 def _behind():
  """写しが、書込役の答えた改訂番号へまだ届いていないか（§9.613）。"""
- with _watch_lock:exp=int(_watch['expect'] or 0)
+ exp=int(_watch_state()['expect'] or 0)
  if not exp:return False
  mine=local_revision()
  return mine is None or mine<exp
@@ -419,7 +426,7 @@ def shared_revision():
   try:return _read_revision_only(c)
   finally:c.close()
  except Exception as e:
-  with _watch_lock:_watch['last_error']=str(e)
+  _watch_note(error=str(e))
   return None
 
 
@@ -456,8 +463,7 @@ def _snapshot_is_fresh():
  **見かけが変わっていたら、間隔の内側でも写し直す**——アプリの外から共有ファイルを差し替えることがある
  (検証用の種入れ・別のツール)。見かけが確かめられないときだけ、時間の窓で判断する。"""
  if not watch_enabled():return False
- with _watch_lock:
-  verified=_watch['verified_at'];sig=_watch['signature']
+ st=_watch_state();verified=st['verified_at'];sig=st['signature']
  if not verified:return False
  return schedule_snapshot.snapshot_fresh(True,verified,_behind(),_shared_signature(),sig,time.time(),watch_interval_sec(),SCHEDULE_CACHE_PATH.exists())
 
@@ -469,14 +475,9 @@ def mark_verified(revision=None,fetched=False,signature=None):
  signatureは**確かめる前に**取った共有ファイルの見かけを渡すこと。
  取ったあとに取り直すと、写しているあいだに他の端末が書いた変更を
  「見た」ことにしてしまい、二度と写し直さなくなる。"""
- now=time.time()
- with _watch_lock:
-  _watch['verified_at']=now
-  _watch['signature']=signature if signature is not None else _shared_signature()
-  if revision is not None:_watch['revision']=revision
-  if fetched:
-   _watch['snapshot_at']=now;_watch['fetches']+=1
-   _watch['paused_until']=now+watch_pause_sec()
+ sig=signature if signature is not None else _shared_signature()
+ _door('/__core/schedule/watch/mark',{'revision':revision,'fetched':bool(fetched),'signature':list(sig) if sig else None,
+                                      'pauseSec':watch_pause_sec() if fetched else 0})
 
 
 def watch_check():
@@ -484,16 +485,14 @@ def watch_check():
     'paused'（休み中）/'unknown'（確かめられなかった）/'off'（見張らない）。"""
  if not watch_enabled():return 'off'
  if not SCHEDULE_SHARE_PATH:return 'off'
- with _watch_lock:
-  _watch['checks']+=1
-  paused=time.time()<_watch['paused_until']
+ paused=bool(_door('/__core/schedule/watch/checked',{}).get('paused'))
  if paused and not _behind():return 'paused'
  sig=_shared_signature()   # **読む前に**取る(§9.188)
  rev=shared_revision()
  if rev is None:
   # 共有が読めない。**写しがあるなら黙って使い続ける**(fail-open)。
   return 'unknown'
- with _watch_lock:known=_watch['signature']
+ known=_watch_state()['signature']
  # **見かけが変わっていたら改訂番号を信じない**（決めるのは`schedule_snapshot.check_plan()`）。改訂番号を上げずに中身が
  # 差し替わることがある(検証用の種入れ・別のツール)。ここで「同じ」と記録してしまうと、以後の読みが古い写しを最新だと思い込む。
  mine=local_revision()
@@ -503,18 +502,17 @@ def watch_check():
  try:
   fetch_snapshot(force=True)
  except Exception as e:
-  with _watch_lock:_watch['last_error']=str(e)
+  _watch_note(error=str(e))
   return 'unknown'
- with _watch_lock:_watch['last_change_at']=time.time()
+ _watch_note(changed=True)
  return 'fetched'
 
 
 def watch_status():
  """画面へ出す状態(§9.188)。**覚えていることは画面に書く**——黙って
     古い写しを見せると「他のPCの変更が来ない」と受け取られる。"""
- with _watch_lock:
-  st=dict(_watch)
- now=time.time()
+ st=_watch_state()
+ now=st['now']
  age=lambda t:(None if not t else round(now-t,1))
  return {
   'enabled':watch_enabled(),

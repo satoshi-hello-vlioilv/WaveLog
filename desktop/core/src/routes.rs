@@ -112,6 +112,13 @@ pub static ROUTES: &[Route] = &[
         mode: Mode::Serve,
         handler: crate::schedule_sessions::release_mine_post,
     },
+    // 共有の予定の見張りの状態（持ち主は schedule_watch.rs の1か所・§9.729）
+    Route { method: "POST", path: "/__core/schedule/watch/get", mode: Mode::Serve, handler: crate::schedule_watch::get_post },
+    Route { method: "POST", path: "/__core/schedule/watch/mark", mode: Mode::Serve, handler: crate::schedule_watch::mark_post },
+    Route { method: "POST", path: "/__core/schedule/watch/expect", mode: Mode::Serve, handler: crate::schedule_watch::expect_post },
+    Route { method: "POST", path: "/__core/schedule/watch/checked", mode: Mode::Serve, handler: crate::schedule_watch::checked_post },
+    Route { method: "POST", path: "/__core/schedule/watch/note", mode: Mode::Serve, handler: crate::schedule_watch::note_post },
+    Route { method: "POST", path: "/__core/schedule/watch/reset", mode: Mode::Serve, handler: crate::schedule_watch::reset_post },
     // 在席のファイルを書く側（自分の在席・接続の記録・切断の指示。書き手は presence_write.rs の1か所・§9.676）
     // 現在のアクセスモード（持つのはここの1か所・§9.717）
     Route { method: "GET", path: "/__core/access/mode", mode: Mode::Serve, handler: crate::access_service::mode_get },
