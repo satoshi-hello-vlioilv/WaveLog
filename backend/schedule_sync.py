@@ -530,6 +530,22 @@ def watch_status():
  }
 
 
+_core_registered=False
+
+
+def register_core():
+ """共有の予定の場所（共有・手元の写し）を Rust へ預ける（`/__core/schedule/config`・§9.733）。
+
+ **場所を起動時に1回決めるのは Python**（データソースの役割までたどる決めがここに在る）。Rust は預かった場所で
+ 予定の応答の前ごしらえ（写しの新しさの確かめ・取り直し）をする。預けられなくても読み書きは止めない（次に呼ぶとき試す）。"""
+ global _core_registered
+ if _core_registered:return
+ try:
+  _door('/__core/schedule/config',{'shared':str(SCHEDULE_SHARE_PATH) if SCHEDULE_SHARE_PATH else None,'cache':str(SCHEDULE_CACHE_PATH)})
+  _core_registered=True
+ except ScheduleUnavailableError as e:quiet('共有の予定の場所を Rust へ預けられない（次に呼ぶとき試す）',e)
+
+
 def fetch_snapshot(force=False):
  """共有ファイルをローカルの作業コピーへ整合性のとれた状態で取得する
  (sqlite3.Connection.backup()。単純なファイルコピーは書込中に壊れたコピーを
@@ -537,6 +553,7 @@ def fetch_snapshot(force=False):
  できていた最後の正常ローカルキャッシュへフォールバックする(§4.5)。
  キャッシュも無ければScheduleUnavailableError。
  戻り値: (ローカルパス, stale: bool)"""
+ register_core()
  shared=_require_configured()
  # **見張りが「最新」と言っているうちは共有へ触らない**(§9.188)。
  # 書込(with_write)は必ずforce=Trueで来るので、排他の保証は変わらない。
@@ -594,6 +611,7 @@ def with_write(login_id,pc_name,uid,apply_fn,with_revision=False):
  RevisionConflictError(409想定) / ScheduleUnavailableError。
  with_revision=True なら (戻り値, 書いたあとの改訂番号) を返す（§9.613。画面が「この番号より古い
  読みは書く前のもの」と見分けるため）。"""
+ register_core()
  shared=_require_configured()
  sig=_shared_signature()   # **取り直す前に**取る(取り直しているあいだの他端末の変更を見落とさない)
  begun=_check(_door('/__core/schedule/begin',{'shared':str(shared),'cache':str(SCHEDULE_CACHE_PATH),'login':login_id,'pc':pc_name,

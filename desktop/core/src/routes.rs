@@ -92,6 +92,7 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/__core/master/refresh", mode: Mode::Serve, handler: crate::master_service::refresh_post },
     Route { method: "POST", path: "/__core/master/startup", mode: Mode::Serve, handler: crate::master_service::startup_post },
     // 共有の予定を手元の写しへ取り直す（共有は読むだけ・見張りの状態は呼び手・§9.726）
+    Route { method: "POST", path: "/__core/schedule/config", mode: Mode::Serve, handler: crate::plan_prep::config_post },
     Route { method: "POST", path: "/__core/schedule/fetch", mode: Mode::Serve, handler: crate::schedule_fetch::fetch_post },
     // 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し。書き手は schedule_cycle.rs の1か所・§9.727）
     Route { method: "POST", path: "/__core/schedule/begin", mode: Mode::Serve, handler: crate::schedule_cycle::begin_post },

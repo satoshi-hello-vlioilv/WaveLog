@@ -68,6 +68,7 @@ def start():
   if _thread and _thread.is_alive():return
   _thread=threading.Thread(target=_loop,name='schedule-watch',daemon=True)
   _thread.start()
+  schedule_sync.register_core()
   schedule_sync._watch_note(running=True)
 
 

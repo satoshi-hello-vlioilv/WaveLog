@@ -146,6 +146,10 @@ impl Env for Live<'_> {
             None => crate::roles::default_permission_flags(),
         }
     }
+    fn prepare(&self) -> crate::plan_prep::Prep {
+        let Some(root) = env::root() else { return crate::plan_prep::Prep::NotConfigured };
+        crate::plan_prep::prepare_live(&master::path_config(root, &paths::std_env))
+    }
     fn sync_raw(&self) -> Value {
         let Some(root) = env::root() else { return json!("") };
         let c = master::path_config(root, &paths::std_env);

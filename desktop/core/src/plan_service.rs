@@ -38,6 +38,10 @@ pub trait Env {
     fn flags(&self) -> Value;
     /// 元データが変わったときの扱いの設定値（無ければ空の字）。
     fn sync_raw(&self) -> Value;
+    /// 読む前に手元の写しを確かめ、古ければ共有から取り直す（§9.733）。既定は何もしない（写しを持たない試験の材料）。
+    fn prepare(&self) -> crate::plan_prep::Prep {
+        crate::plan_prep::Prep::Ready { stale: false }
+    }
 }
 
 /// 機能が設定されていないときの答え。
@@ -55,6 +59,11 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
     let history = query::get(ask.query, "history");
     let history_val = history.as_deref().map(|h| json!(h));
     let t = Instant::now();
+    let stale = match env.prepare() {
+        crate::plan_prep::Prep::Ready { stale } => stale,
+        crate::plan_prep::Prep::NotConfigured => return Reply::json(200, &unconfigured(&equipment)),
+        crate::plan_prep::Prep::Unavailable(text) => return Reply::json(503, &json!({"error": text})),
+    };
     let (Some(shared), Some(master)) = (env.shared(), env.master()) else {
         return Reply::json(200, &unconfigured(&equipment));
     };
@@ -96,7 +105,7 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
         history: history.as_deref(),
         history_hours,
         revision: &revision,
-        stale: false,
+        stale,
         persist_note: &Value::Null,
         lot_warning: &json!(lot_warning),
         finish_columns: &finish_columns,
