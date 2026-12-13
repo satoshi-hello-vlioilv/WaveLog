@@ -34,6 +34,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import os as _os  # noqa: E402
+_os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')  # 予定の行を書く口は Rust（§9.732）
 from backend.db_access import connect, cols                    # noqa: E402
 from backend.repositories import schedule_repo as sr           # noqa: E402
 

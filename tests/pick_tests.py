@@ -720,6 +720,7 @@ RULES = [
     ('desktop/core/src/plan_response.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_service.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_live.rs', ['test_rustplan']),
+    ('desktop/core/src/schedule_plan_write.rs', ['test_scwriteback', 'test_scinsertpos', 'test_plandup', 'test_stopsub', 'test_strictstart', 'test_doneflow', 'test_donestops']),
     ('desktop/core/src/schedule_keep.rs', ['test_keepactual', 'test_boxactual', 'test_doneflow']),
     ('tests/test_keepactual.py', ['test_keepactual']),
     ('desktop/core/src/schedule_watch.rs', ['test_scwatch', 'test_scwriteback', 'test_scwatchui']),

@@ -70,8 +70,8 @@ test_modalwords test_noaccess test_patchlint test_pcname test_pick \
 test_printcore test_pyflakes test_pywarn test_quietlint \
 test_recsplit test_routesplit test_savechip \
 test_scsnapread test_shortcut test_sortpipe test_storage \
-test_tabledef test_workdate test_waitlint test_importlint test_funclen test_stopsub test_schedhist \
-test_portdep test_terminalstore test_tscheck test_strictstart test_stoprule test_listtools test_boxactual test_lotident test_fieldreorder test_seedrevise \
+test_tabledef test_workdate test_waitlint test_importlint test_funclen \
+test_portdep test_terminalstore test_tscheck test_stoprule test_listtools test_boxactual test_fieldreorder test_seedrevise \
 test_dashpivot test_formulaparity test_saferegex"
 # **`test_tablequery`は1段目に入れない**（§9.369）。サーバーは要らないが
 # **仕掛の実データが要る**——まっさらな取得では読み込み先が既定の共有パス

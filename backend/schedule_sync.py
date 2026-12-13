@@ -611,6 +611,9 @@ def with_write(login_id,pc_name,uid,apply_fn,with_revision=False):
  except BaseException:
   try:_door('/__core/schedule/abort',{'id':cid})
   except Exception as _e:quiet('錠を返す口を呼べない（期限で切れる）',_e)
+  # 予定の行を書く口（Rust・§9.732）は自分の取引で確定するので、途中で失敗すると**一部だけ手元の写しへ入っている**。
+  # 「確かめた」ことにせず、次の読みで共有から取り直す。
+  _watch_note(invalidate=True)
   raise
  done=_check(_door('/__core/schedule/end',{'id':cid,'uid':uid}))
  # 反映したので**手元の写しが正**。次の読みで写し直さない(§9.188)。

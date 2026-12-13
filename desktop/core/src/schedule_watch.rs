@@ -71,6 +71,11 @@ impl Watch {
     }
 
     /// 見張り1回ぶんを数え、休み中かを返す。
+    /// 手元の写しを「確かめた」ことにしない（書込の途中で失敗し、一部だけ写しへ入ったとき・次の読みで取り直す）。
+    pub fn invalidate(&mut self) {
+        self.verified_at = 0.0;
+    }
+
     pub fn checked(&mut self, now: f64) -> bool {
         self.checks += 1;
         now < self.paused_until
@@ -172,6 +177,9 @@ pub fn note_post(ask: &Ask) -> Reply {
     if let Some(r) = b.get("running").and_then(Value::as_bool) {
         w.running = r;
     }
+    if b.get("invalidate").and_then(Value::as_bool).unwrap_or(false) {
+        w.invalidate();
+    }
     ok()
 }
 
@@ -246,6 +254,15 @@ mod tests {
         assert_eq!(j["fetches"], json!(1));
         assert_eq!(j["now"], json!(101.0));
         assert_eq!(Watch::new().to_json(0.0)["signature"], Value::Null);
+    }
+
+    #[test]
+    fn invalidate_forgets_when_it_was_verified() {
+        let mut w = Watch::new();
+        w.mark_verified(100.0, Some(3), true, Some((1, 2)), 30.0);
+        w.invalidate();
+        assert_eq!(w.verified_at, 0.0);
+        assert_eq!(w.revision, Some(3), "改訂番号は変えない");
     }
 
     #[test]
