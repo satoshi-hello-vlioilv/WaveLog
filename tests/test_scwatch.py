@@ -107,6 +107,12 @@ def main():
       ss.watch_interval_sec()==7 and ss.watch_pause_sec()==0)
   conf['schedule_watch_interval_sec']='1'
   rec('短すぎる間隔は下限へ丸める',ss.watch_interval_sec()==5)
+ # 共有の予定の場所を Rust へ預ける口（§9.733）。預けられること・無い入力は断ることを確かめる。
+  ss._core_registered=False
+  ss.register_core()
+  rec('場所を Rust へ預けられる（register_core）',ss._core_registered is True)
+  st,_h,raw=ss.core_call.call('POST','/__core/schedule/config',body=b'{}',headers={'Content-Type':'application/json'},timeout=10.0)
+  rec('cache の無い預けは断る（400）',st==400,st)
  finally:
   ss.connect=real_connect
  ng=[n for n,ok,_ in R if not ok]

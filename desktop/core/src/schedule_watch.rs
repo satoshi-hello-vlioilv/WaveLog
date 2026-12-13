@@ -114,6 +114,16 @@ fn lock() -> MutexGuard<'static, Watch> {
     state().lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// 見張りの状態を1回だけ借りて使う（前ごしらえが読んで書くあいだ他へ渡さない）。
+pub fn with<R>(f: impl FnOnce(&mut Watch) -> R) -> R {
+    f(&mut lock())
+}
+
+/// 見張りの時計（秒）。
+pub fn clock() -> f64 {
+    now()
+}
+
 fn now() -> f64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }
