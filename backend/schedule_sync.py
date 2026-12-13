@@ -34,7 +34,6 @@ import sqlite3
 import threading
 import time
 import uuid
-from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -153,51 +152,6 @@ def lock_status():
   return {'configured':True,'locked':False}
  return {'configured':True,'locked':True,'holderLogin':lock.get('holder_login',''),
          'holderPc':lock.get('holder_pc',''),'expiresAt':lock.get('expires_at')}
-
-
-def acquire_lock(login_id,pc_name,ttl_sec=None):
- """§4.3のロック取得。取得できたらトークンを返す。埋まっていればLockHeldError。"""
- path=_lock_path()
- ttl=ttl_sec if ttl_sec is not None else _lock_ttl_sec()
- current=_read_lock()
- if current and not _lock_expired(current):
-  remaining=1
-  try:
-   remaining=max(1,int((datetime.fromisoformat(current['expires_at'])-datetime.now()).total_seconds()))
-  except Exception as _e:
-   quiet('日時として読めない（無いものとして続ける）',_e)
-  raise LockHeldError(current.get('holder_login',''),current.get('holder_pc',''),remaining)
- token=uuid.uuid4().hex
- now=datetime.now()
- payload={'token':token,'holder_login':login_id,'holder_pc':pc_name,
-          'acquired_at':now.isoformat(),'expires_at':(now+timedelta(seconds=ttl)).isoformat()}
- path.parent.mkdir(parents=True,exist_ok=True)
- path.write_text(json.dumps(payload,ensure_ascii=False),encoding='utf-8')
- # 再読込による簡易検証(§4.3)。他端末とほぼ同時に取得を試みた場合、双方が
- # 「自分が確保した」と誤認する余地が理論上残る(Boxの結果整合性ゆえに完全な
- # アトミック排他は原理的に作れない)。この残存リスクはwith_write()側の
- # 改訂番号チェックで最終的に検出・棄却する(ロックが一次防御、改訂番号が
- # 二次防御という二段構え)。
- verify_delay=_lock_verify_delay_sec()
- if verify_delay>0:
-  time.sleep(verify_delay)
- verify=_read_lock()
- if not verify or verify.get('token')!=token:
-  raise LockHeldError((verify or {}).get('holder_login',''),(verify or {}).get('holder_pc',''),5)
- return token
-
-
-def release_lock(token):
- """自分のトークンのままであれば解放する(他端末が既に上書きしていたら何もしない)。"""
- if SCHEDULE_SHARE_PATH is None or not token:return
- path=_lock_path()
- current=_read_lock()
- if current and current.get('token')==token:
-  # 削除も置き換えと同じで、別のPCが読んでいる最中はWindowsで拒まれる。
-  # 消せないまま黙ると次の書込が待たされるので、少し粘ってから諦める。
-  if not atomic_io.unlink(path,label='schedule.lock'):
-   app_logger().warning('スケジュールロックの解放に失敗しました(TTLで自動的に切れます): %s',path)
-
 
 
 # ------------------------------------------------------------------------
@@ -470,19 +424,6 @@ def _read_revision_only(c):
   return 0
 
 
-def read_revision(c):
- ensure_meta_table(c)
- return _read_revision_only(c)
-
-
-def bump_revision(c,uid):
- ensure_meta_table(c)
- cur=c.cursor()
- cur.execute(f'UPDATE [{META_TABLE}] SET [改訂番号]=[改訂番号]+1,[最終更新者ID]=?,[最終更新日時]=Now()',[uid])
- c.commit()
- return _read_revision_only(c)
-
-
 # ========================================================================
 # 共有の見張り(§9.188)
 # ========================================================================
@@ -721,72 +662,13 @@ def _door(path,body):
  return val
 
 
-def _push(local_path,shared_path):
- """ローカルの作業コピーを共有側へ反映する。直接上書きせず、一時名で書込んで
- からリネームする(§4.2手順4。リネームは多くのファイルシステムで準アトミック
- に扱われ、Box側が書込途中の中身を拾ってしまう窓を最小化する)。"""
- shared_path.parent.mkdir(parents=True,exist_ok=True)
- tmp=shared_path.with_suffix('.push.tmp')
- src=connect(local_path,True,'sqlite')
- try:
-  dst=connect(tmp,False,'sqlite')
-  try:
-   src.backup(dst)
-  finally:
-   dst.close()
- finally:
-  src.close()
- # 共有側は他のPCが読んでいる最中のことがある(§9.108)。1回で諦めると
- # 書込サイクル全体が失敗し、ロックを取り直すところからやり直しになる。
- atomic_io.replace(tmp,shared_path,label='schedule.push')
-
-
-@contextmanager
-def _local_connection(path):
- c=connect(path,False,'sqlite')
- try:
-  yield c
- finally:
-  c.close()
-
-
-def acquire_lock_deferred(login_id,pc_name,ttl_sec=None):
- """acquire_lock()を「ロックファイルの書込」と「再読込による検証」に分ける
- (§9.45)。戻り値は(token, verify)で、verify()を呼んだ時点で検証が完了する。
-
- 検証は「書いてから一定時間おいて読み直す」ことに意味がある(Boxのような
- 結果整合的な共有では、直後に読んでも他端末の書込がまだ見えないため)。
- 一方その待ち時間は**何もしていない**時間なので、呼び出し側は待っている間に
- 読み取り専用の作業(スナップショット取得)を挟める。検証を通るまで書込は
- 一切行わないので、保証は従来と変わらない。"""
- path=_lock_path()
- ttl=ttl_sec if ttl_sec is not None else _lock_ttl_sec()
- current=_read_lock()
- if current and not _lock_expired(current):
-  remaining=1
-  try:
-   remaining=max(1,int((datetime.fromisoformat(current['expires_at'])-datetime.now()).total_seconds()))
-  except Exception as _e:
-   quiet('日時として読めない（無いものとして続ける）',_e)
-  raise LockHeldError(current.get('holder_login',''),current.get('holder_pc',''),remaining)
- token=uuid.uuid4().hex
- now=datetime.now()
- payload={'token':token,'holder_login':login_id,'holder_pc':pc_name,
-          'acquired_at':now.isoformat(),'expires_at':(now+timedelta(seconds=ttl)).isoformat()}
- path.parent.mkdir(parents=True,exist_ok=True)
- path.write_text(json.dumps(payload,ensure_ascii=False),encoding='utf-8')
- written_at=time.monotonic()
- def verify():
-  # 書込からverify_delayが経つまで待つ。呼び出し側が既にその時間を
-  # 別の作業へ使っていれば、ここでの追加の待ちは0になる。
-  remaining_wait=_lock_verify_delay_sec()-(time.monotonic()-written_at)
-  if remaining_wait>0:
-   time.sleep(remaining_wait)
-  got=_read_lock()
-  if not got or got.get('token')!=token:
-   raise LockHeldError((got or {}).get('holder_login',''),(got or {}).get('holder_pc',''),5)
-  return token
- return token,verify
+def _check(out):
+ """口の失敗の答え → 例外（種類は Rust の`fail_json`）。成功ならそのまま返す。"""
+ if out.get('ok'):return out
+ kind=out.get('kind')
+ if kind=='held':raise LockHeldError(out.get('login',''),out.get('pc',''),int(out.get('remaining') or 5))
+ if kind=='conflict':raise RevisionConflictError(out.get('revision'))
+ raise ScheduleUnavailableError(str(out.get('text') or '共有のスケジュールの口が失敗しました。'))
 
 
 def with_write(login_id,pc_name,uid,apply_fn,with_revision=False):
@@ -794,56 +676,33 @@ def with_write(login_id,pc_name,uid,apply_fn,with_revision=False):
  良い(コミットは呼び出し側で行うため、apply_fn内でのcommitは不要)。
  戻り値はapply_fnの戻り値。
 
+ 錠・共有の取り直し・版の確かめ・共有への押し出しは Rust の口（`/__core/schedule/begin`・`end`・`abort`・§9.727）。
+ ここは「口で始める → 手元の写しを書き換える → 口で終える」の間（apply_fn）だけを持つ。
+ **古い写しへ書いて共有へ戻さない**（取れなければ口が断る・§9.638）／**版を確かめられなければ書かない**（§9.638）。
+
  例外: ScheduleNotConfigured / LockHeldError(423想定) /
  RevisionConflictError(409想定) / ScheduleUnavailableError。
  with_revision=True なら (戻り値, 書いたあとの改訂番号) を返す（§9.613。画面が「この番号より古い
  読みは書く前のもの」と見分けるため）。"""
  shared=_require_configured()
- # ロックの検証待ち(既定1.5秒)は「待つ」こと自体に意味があるが、その間は
- # 何もしていない時間でもある。読み取り専用のスナップショット取得を先に
- # 済ませ、待ち時間と重ねる(§9.45)。書込は検証を通ってからしか行わない
- # ので、排他の保証は従来と変わらない。
- token,verify_lock=acquire_lock_deferred(login_id,pc_name)
+ sig=_shared_signature()   # **取り直す前に**取る(取り直しているあいだの他端末の変更を見落とさない)
+ begun=_check(_door('/__core/schedule/begin',{'shared':str(shared),'cache':str(SCHEDULE_CACHE_PATH),'login':login_id,'pc':pc_name,
+                                              'ttlSec':_lock_ttl_sec(),'verifyDelayMs':int(_lock_verify_delay_sec()*1000)}))
+ cid=begun['id']
  try:
-  # 書込は**必ず取り直す**(§9.188)。見張りの間隔を信用して書くと、
-  # 間隔の内側に他端末が書いた変更を踏み潰すことになる。
-  local_path,stale=fetch_snapshot(force=True)
-  if stale:
-   # **古い写しへ書いて共有へ戻さない**（§9.638、利用者の報告「一回入った位置が共有で書き戻しされる」）。
-   # 前は警告だけ残して書いていた——共有を読めない（同期中で開けない等）あいだに書くと、手元の写しは
-   # ほかの PC の変更を持たないので、反映（_push）が**その変更を丸ごと消す**（足した行が消える・並べた
-   # 位置が前へ戻る。網 test_scwriteback W1 で再現）。画面は503を数回送り直し、尽きたら理由を言う。
-   app_logger().warning('スケジュールデータを最新にできないため書込をやめました（古い写しで上書きしない）: %s',shared)
-   raise ScheduleUnavailableError('共有のスケジュールを読めないため、書き込みをやめました'
-                                  '（古い写しで上書きして、ほかの端末の変更を消さないため）。少し待ってからもう一度どうぞ。')
-  verify_lock()
-  with _local_connection(local_path) as c:
-   base_revision=read_revision(c)
+  # 書込は**必ず取り直す**(§9.188)。取り直したので見張りの状態も更新する（共有が無い初回は改訂番号0）。
+  mark_verified(revision=begun.get('revision'),fetched=True,signature=sig if begun.get('fetched')=='fresh' else None)
+  c=connect(SCHEDULE_CACHE_PATH,False,'sqlite')
+  try:
    result=apply_fn(c)
    c.commit()
-  # 反映直前に共有側の改訂番号を再確認する(§4.4の二次防御)。**確かめられなければ書かない**（§9.638）。
-  # 前は「日常の書込がBoxの一時的な不調に引きずられて止まらないよう」警告だけで続けていたが、
-  # 錠はBoxのような結果整合の共有では遅れて見えることがあり一次防御として足りない——確かめないまま
-  # 反映すると、取り直した後にほかの PC が書いた変更を踏む（網 test_scwriteback W2）。
-  # 画面は503を数回送り直すので、一時的な不調なら次で通る。
-  if shared.exists():
-   try:
-    check=connect(shared,True,'sqlite')
-    try:
-     shared_revision=_read_revision_only(check)
-    finally:
-     check.close()
-   except Exception as e:
-    app_logger().warning('反映前の改訂番号を確かめられないため書込をやめました: %s',e)
-    raise ScheduleUnavailableError('共有のスケジュールの版を確かめられないため、書き込みをやめました'
-                                   '（ほかの端末の変更を上書きしないため）。少し待ってからもう一度どうぞ。') from e
-   if shared_revision!=base_revision:
-    raise RevisionConflictError(shared_revision)
-  with _local_connection(local_path) as c:
-   revision=bump_revision(c,uid)
-  _push(local_path,shared)
-  # 反映したので**手元の写しが正**。次の読みで写し直さない(§9.188)。
-  mark_verified(revision=local_revision())
-  return (result,revision) if with_revision else result
- finally:
-  release_lock(token)
+  finally:
+   c.close()
+ except BaseException:
+  try:_door('/__core/schedule/abort',{'id':cid})
+  except Exception as _e:quiet('錠を返す口を呼べない（期限で切れる）',_e)
+  raise
+ done=_check(_door('/__core/schedule/end',{'id':cid,'uid':uid}))
+ # 反映したので**手元の写しが正**。次の読みで写し直さない(§9.188)。
+ mark_verified(revision=local_revision())
+ return (result,done.get('revision')) if with_revision else result

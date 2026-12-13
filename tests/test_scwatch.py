@@ -60,7 +60,7 @@ def main():
 
   # 2) 外から共有を差し替えたら写し直す
   time.sleep(0.01)
-  c=real_connect(share,False,'sqlite');ss.bump_revision(c,'other');c.close()
+  c=real_connect(share,False,'sqlite');c.execute(f'UPDATE [{ss.META_TABLE}] SET [改訂番号]=[改訂番号]+1,[最終更新者ID]=?',['other']);c.commit();c.close()
   before=fetched()
   ss.fetch_snapshot()
   rec('共有が差し替わったら間隔の内側でも写し直す',fetched()>before,f'{before}→{fetched()}')

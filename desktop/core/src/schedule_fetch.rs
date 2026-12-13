@@ -43,7 +43,7 @@ pub fn local_revision(cache: &Path) -> Option<i64> {
 }
 
 /// 空の写しを作る（改訂番号 0 のメタ表だけ）。
-fn create_empty(cache: &Path, now: &str) -> rusqlite::Result<()> {
+pub fn create_empty(cache: &Path, now: &str) -> rusqlite::Result<()> {
     let c = Connection::open(cache)?;
     c.execute(
         &format!("CREATE TABLE IF NOT EXISTS [{META_TABLE}] ([改訂番号] INTEGER, [最終更新者ID] TEXT, [最終更新日時] DATETIME)"),

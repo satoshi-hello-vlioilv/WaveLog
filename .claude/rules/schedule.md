@@ -1,4 +1,4 @@
-# 作業スケジュール（184件）
+# 作業スケジュール（185件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -14,7 +14,7 @@
 | 読んで先頭への判定は`WL.lotScan.decide()`の1箇所。動かすのはドラッグ・仕掛一覧と同じ道（`commitPlanOrder()`） | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 読んで先頭へは並べ替えか組み込みのできる端末だけ（`sync()`）。段は一覧の下の棚（表を覆わない）。組み込めない端末は変えず字で言う | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 共有を取り直せない・版を確かめられないときは書かない（`with_write()`が503）。古い写しで共有を上書きしない | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md) |
-| 取り直した写しで手元の写しを置き換えられない（読んでいる最中）だけなら断らない。中身を写し込む（`_settle_cache()`の1箇所） | `test_scwriteback.py` | [§9.639](../../docs/decisions/9.639.md) |
+| 取り直した写しで手元の写しを置き換えられない（読んでいる最中）だけなら断らない。中身を写し込む（`schedule_fetch`・§9.726） | `test_scwriteback.py` | [§9.639](../../docs/decisions/9.639.md) |
 | 「この行の前」の[表示順]は`_insert_order_before()`の1箇所（空の状態も予定・狙いが始まったら次の予定の前） | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md) |
 | 設備停止が終わったと読むのは**すぐ後ろの作業ロットが始まった**ときだけ（`_settle_passed_stops()`・登録日時で見分けない） | `test_doneflow.py`・`test_scwriteback.py` | [§9.643](../../docs/decisions/9.643.md) |
 | 時刻未登録の済んだ設備停止は終わりの候補（`timesHint.end`）の席＝相手のロットのすぐ上（`passedTimeOf()`） | `test_stopkeepui.js` | [§9.643](../../docs/decisions/9.643.md) |
@@ -53,6 +53,7 @@
 | 自動で入れるのは**この端末の操作で新しくできた境目だけ**（`autoInsertStops()`）。前から在る境目は帯で知らせるだけ | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 「今回は入れない」は後ろのロットの`[停止見送りJSON]`に「停止×前のロット」で1つ（前のロットが替われば効かない） | `test_stoprule.py`・`test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 初期画面の「作業予定」の帯は1行・高さ固定。数え方と始め方は`WL.scheduleView.digest()`／`start()`の1箇所 | `test_planstrip.js` | [§9.580](../../docs/decisions/9.580.md) |
+| 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し）は Rust の`schedule_cycle`の1箇所（錠の書き手）。Python は口の呼び手 | `test_scwriteback.py`・`test_scowner.py` | [§9.727](../../docs/decisions/9.727.md) |
 | 共有の予定の写しの取り直しは Rust の`schedule_fetch`の1箇所（見張りの状態は Python） | `test_scwatch.py`・`test_scwriteback.py` | [§9.726](../../docs/decisions/9.726.md) |
 | 共有の予定の写しを取り直すかの決めは`schedule_snapshot`の1箇所（Rust にも在る・見かけが変わっていたら使わない）。試験表で見張る | `test_parity.py` | [§9.725](../../docs/decisions/9.725.md) |
 | 仕掛の行を1件ずつ引く道は全行の索引を写さず共有で返す（`cached_arc`）。予定の応答の所要は測ってから直す | `test_rustplan.py` | [§9.724](../../docs/decisions/9.724.md) |
