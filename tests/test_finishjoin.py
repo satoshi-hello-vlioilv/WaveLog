@@ -25,6 +25,7 @@ finally で消し、消えたことを確かめる。
 """
 import json
 import os
+os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # 共有の予定の口と予定の応答は Rust（網が立てる入口・§9.735）
 import pathlib
 import sys
 
@@ -45,6 +46,24 @@ def rec(name, ok, detail=''):
 
 
 client = flask_app.app.test_client()
+
+
+class _Reply:
+    def __init__(self, status, body):
+        self.status_code, self._body = status, body
+
+    def get_json(self):
+        return self._body
+
+
+def plan_get(path):
+    """予定の応答は Rust の入口が答える（§9.735・Python の側の同じルートは消した）。"""
+    import urllib.error, urllib.parse, urllib.request
+    try:
+        with urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + urllib.parse.quote(path, safe='/?=&'), timeout=60) as f:
+            return _Reply(f.status, json.loads(f.read().decode('utf-8')))
+    except urllib.error.HTTPError as e:
+        return _Reply(e.code, json.loads(e.read().decode('utf-8') or '{}'))
 EQ = 'テスト設備A'
 TAG = 'FJ' + str(os.getpid())
 made_joins = []
@@ -95,7 +114,7 @@ def find(lot):
     pid = mine.get(lot)
     if pid is None:
         return None
-    r = client.get('/api/schedule/plan?equipment=' + EQ)
+    r = plan_get('/api/schedule/plan?equipment=' + EQ)
     for e in ((r.get_json() or {}).get('entries') or []):
         if str(e.get('id')) == str(pid):
             return e

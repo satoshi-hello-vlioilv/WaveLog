@@ -394,6 +394,36 @@ pub fn revision_of(c: &Connection) -> i64 {
 /// 監査の列が無い古い DB でも読む（無い列は NULL）。日時の2列（更新日時・登録日時）は Python の接続が `datetime` へ直す列なので（空の字は直さず `null`）、
 /// 空でない値が日時として読めなければ**ファイルごと読めない**（`Err`・呼び手がそのファイルを飛ばす）。読めたら `isoformat()` の字。
 /// 時差つき・`YYYYMMDD` など WaveLog が書かない形は読めない物として `Err`（Python は読む・試験表には入れない）。
+/// 日時の字を Python の`datetime.fromisoformat(s).isoformat()`と同じに直す（時差つき＝`Z`・`+09:00`も読める）。
+/// 時差は`±HH:MM`で言い直す（`Z`は`+00:00`）。時差が無ければ今までどおり（`parse_naive`）。
+fn iso_with_offset(s: &str) -> Option<String> {
+    let (body, off) = split_offset(s);
+    let t = crate::presence_files::parse_naive(body)?;
+    Some(format!("{}{}", crate::master_lock::isoformat(t), off))
+}
+
+fn split_offset(s: &str) -> (&str, String) {
+    if let Some(b) = s.strip_suffix('Z') {
+        return (b, "+00:00".to_string());
+    }
+    // 時刻の部分（10字目より後ろ）の末尾が `±HH:MM`
+    if s.len() > 16 && s.is_char_boundary(s.len() - 6) {
+        let (head, tail) = s.split_at(s.len() - 6);
+        let tb = tail.as_bytes();
+        let ok = (tb[0] == b'+' || tb[0] == b'-')
+            && tb[1].is_ascii_digit()
+            && tb[2].is_ascii_digit()
+            && tb[3] == b':'
+            && tb[4].is_ascii_digit()
+            && tb[5].is_ascii_digit()
+            && head.len() > 10;
+        if ok {
+            return (head, tail.to_string());
+        }
+    }
+    (s, String::new())
+}
+
 pub fn backup_file_rows(c: &Connection) -> Result<Vec<Value>, String> {
     use crate::pyish::py_str_or_empty;
     let Ok(mut st) = c.prepare("SELECT name FROM pragma_table_info('Web測定バックアップ')") else { return Ok(Vec::new()) };
@@ -416,9 +446,7 @@ pub fn backup_file_rows(c: &Connection) -> Result<Vec<Value>, String> {
         match v {
             Value::Null => Ok(Value::Null),
             Value::String(s) if s.is_empty() => Ok(Value::Null),
-            Value::String(s) => crate::presence_files::parse_naive(s)
-                .map(|t| json!(crate::master_lock::isoformat(t)))
-                .ok_or_else(|| format!("日時として読めません: {s}")),
+            Value::String(s) => iso_with_offset(s).map(|t| json!(t)).ok_or_else(|| format!("日時として読めません: {s}")),
             other => Err(format!("日時として読めません: {other}")),
         }
     };
@@ -465,6 +493,16 @@ pub fn merge_backup_rows(sources: &[(bool, Vec<Value>)]) -> Vec<Value> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn iso_with_offset_matches_python_fromisoformat() {
+        assert_eq!(iso_with_offset("2026-12-13T17:18:52.152000+00:00").as_deref(), Some("2026-12-13T17:18:52.152000+00:00"));
+        assert_eq!(iso_with_offset("2026-12-13T17:18:52Z").as_deref(), Some("2026-12-13T17:18:52+00:00"));
+        assert_eq!(iso_with_offset("2026-12-13 17:18:52+09:00").as_deref(), Some("2026-12-13T17:18:52+09:00"));
+        assert_eq!(iso_with_offset("2026-12-13 17:18:52").as_deref(), Some("2026-12-13T17:18:52"));
+        assert_eq!(iso_with_offset("2026-12-13").as_deref(), Some("2026-12-13T00:00:00"));
+        assert!(iso_with_offset("bad").is_none());
+    }
+
     use super::*;
 
     #[test]

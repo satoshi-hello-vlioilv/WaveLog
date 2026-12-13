@@ -57,6 +57,24 @@ def rec(name, ok, detail=''):
 
 
 client = flask_app.app.test_client()
+
+
+class _Reply:
+    def __init__(self, status, body):
+        self.status_code, self._body = status, body
+
+    def get_json(self):
+        return self._body
+
+
+def plan_get(path):
+    """予定の応答は Rust の入口が答える（§9.735・Python の側の同じルートは消した）。"""
+    import urllib.error, urllib.parse, urllib.request
+    try:
+        with urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + urllib.parse.quote(path, safe='/?=&'), timeout=60) as f:
+            return _Reply(f.status, json.loads(f.read().decode('utf-8')))
+    except urllib.error.HTTPError as e:
+        return _Reply(e.code, json.loads(e.read().decode('utf-8') or '{}'))
 EQ = 'テスト設備A'
 TAG = 'AM' + str(os.getpid())
 made = []
@@ -91,7 +109,7 @@ def mode(m):
 
 
 def entries():
-    r = client.get('/api/schedule/plan?equipment=' + EQ)
+    r = plan_get('/api/schedule/plan?equipment=' + EQ)
     return (r.get_json() or {}).get('entries') or []
 
 
@@ -253,9 +271,16 @@ def main():
     rec('完了突合が無いことは行には付けない（全行に共通・warningsで1回言う）', n4 is None, str(n4))
 
     # ---- 6) HITした実績は予定へ保存され、実績が消えても残る ----
-    rec('HITした実績は予定へ保存される',
-        bool(hit) and hit.get('actualSourceSaved') is True,
-        str((hit or {}).get('actualSourceSaved')))
+    # 開いたときの保存は、応答が`keepPending`で言い、画面が見回りを起こす（§9.734・§9.735）。ここでは見回りを直に回す。
+    pend_n = (plan_get('/api/schedule/plan?equipment=' + EQ).get_json() or {}).get('keepPending')
+    rec('未保存の実績があれば応答が keepPending で言う', bool(pend_n) and pend_n >= 1, str(pend_n))
+    from backend import actual_keep  # noqa: E402 パスを通してから読む
+    sweep = actual_keep.sweep_once()
+    hit = find('ACT0001')
+    rec('見回りが HITした実績を予定へ保存する', bool(hit) and hit.get('actualSourceSaved') is True,
+        '%s %s' % ((hit or {}).get('actualSourceSaved'), sweep))
+    rec('保存したあとは keepPending が0（残すものが無い）',
+        (plan_get('/api/schedule/plan?equipment=' + EQ).get_json() or {}).get('keepPending') == 0, '')
     saved = ''
     try:
         local, _stale = schedule_sync.fetch_snapshot(force=True)

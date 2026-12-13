@@ -24,10 +24,8 @@ from flask import Blueprint, request, jsonify, g
 
 from .. import schedule_sync
 from .. import schedule_calc
-from .. import lot_identity
 from .. import lot_equipment
 from .. import plan_response
-from .. import query_join
 from .. import load_factor
 from ..repositories import schedule_repo as sr
 from ..repositories import stop_rule_repo
@@ -399,47 +397,8 @@ def _check_session(equipment):
 # ========================================================================
 # 作業予定
 # ========================================================================
-def _persist_actual_sources(result):
- """当たった実績を予定へ残す(§9.364)。決まりは`actual_keep.persist()`の1箇所（裏の見回りと同じ）。"""
- from .. import actual_keep  # 遅延: 起動の背景処理と同じモジュール（読み込みの順を縛らない）
- return actual_keep.persist(result,current_login_id(),current_pc_name())
-
-@bp.get('/api/schedule/plan')
-def plan_list():
- # §7.3・§8.1。schedule_calc.expand_plan()が稼働カレンダーの展開・実績突合
- # (状態の動的導出)まで行った完成形を返す(DBへは書き戻さない)。
- equipment=str(request.args.get('equipment') or '').strip()
- if not equipment:return jsonify(error='どの設備の予定か指定してください(equipment)。'),400
- # history_hours(§9.33): 計画外実績の完了分をどこまでさかのぼるか。画面の
- # 「表示範囲」と同じ値をフロントが送る。青天井にすると端末の全測定履歴が
- # 毎回合成されるため、上限を切っておく。
- history_hours=plan_response.history_hours_arg(request.args.get('history_hours'))
- # さかのぼりの種類(§9.366)。**`history`があればそちらが正**——「今日ぶん」
- # 「今の直から」は時間数では言えないので、起点はサーバーが決める
- # （`history_hours`は、種類を送ってこない古い画面のための道）。
- history=request.args.get('history')
- if history is not None:history=str(history)
- # 読み込みの内訳(§9.198)。**遅いときにどこが遅いのかを画面から見られる**
- # ようにするための計測。「共有の取り込み」「予定の読み出し」「実績の突合」
- # 「展開」で桁が違うので、どれか1つでも分かれば打つ手が決まる。
- timings={}
- t_all=time.perf_counter()
- # 読んだ写しの改訂番号も持ち帰る（§9.613）。書いたあとに古い写しを読んだのかを画面が見分ける。
- read_rev={}
- def _plan(c):
-  read_rev['n']=schedule_sync.revision_of(c)
-  return schedule_calc.expand_plan(c,equipment,history_hours=history_hours,history=history)
- result,stale,err=_read(_plan,timings)
- if err=='not_configured':return jsonify(ok=True,configured=False,equipment=equipment,entries=[],anchor=None,warnings=[])
- if err:return jsonify(error=err),503
- lot_warning=lot_equipment.plan_warning(equipment,result.get('entries'))  # 末尾にほかの設備のロット（§9.637）
- # HITした実績を共有スケジュールへ残す(§9.364)。**書込役の端末だけ**が書く。
- note=_persist_actual_sources(result)
- # 完了突合が持ち帰った値を内容欄の候補として名乗る(§9.365)。応答の組み立ては`plan_response.payload()`の1箇所（§9.712）。
- total_ms=(time.perf_counter()-t_all)*1000
- return jsonify(plan_response.payload(equipment,result,history,history_hours,read_rev.get('n'),stale,note,lot_warning,
-                query_join.finish_column_names(),lot_identity.identity(),path_config_value(SOURCE_SYNC_KEY,''),
-                line_ops_allowed(equipment),timings,total_ms))
+# GET /api/schedule/plan は Rust が答える（§9.735・`routes::ROUTES`）。当たった実績を残す書き手は`actual_keep`の見回り1箇所
+# （応答の`keepPending`で画面が起こす・§9.734）。
 
 @bp.post('/api/schedule/plan/add')
 def plan_add():
