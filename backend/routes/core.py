@@ -7,7 +7,7 @@ from flask import Blueprint, request, jsonify, Response
 import subprocess, time
 
 from ..config import APP_ID, PORT
-from .. import app_icon, app_update, desktop_shell, desktop_shortcut
+from .. import app_icon, app_update, desktop_shell, desktop_shortcut, paths
 # 更新者IDは名乗るだけ・答えるのは1箇所（§9.276 ③）。**読み込み時に入れる**
 # ——関数の中の import を増やさない（§9.349）。輪は作らない（access_mode は
 # routes を知らない）。
@@ -17,7 +17,7 @@ from ..changelog_data import APP_VERSION
 from ..paths import APP_ROOT as BASE
 from ..logging_setup import app_logger
 from ..quiet import quiet
-from .body import body, flag
+from .body import any_, body, flag
 from .common import api_guard
 
 bp=Blueprint('core',__name__)
@@ -94,7 +94,7 @@ def _restart_needed():
 def build():
  restart,why=_restart_needed()
  return jsonify(build='current', version=APP_VERSION, feature='measurement-workflow-current',
-                port=PORT, app_id=APP_ID, restartNeeded=restart, restartWhy=why, startedAt=_STARTED_AT,
+                port=PORT, app_id=APP_ID, restartNeeded=restart, restartWhy=why, startedAt=_STARTED_AT, demo=paths.demo_active(),
                 **desktop_shell.summary(), **GIT_VERSION)
 
 @bp.get('/api/whoami')
@@ -162,6 +162,32 @@ def app_shortcut_decline():
  """起動したあとの「デスクトップに起動アイコンを作りますか」を断った（§9.559）。次からは聞かない。
     この端末の控えにしか触らないので、どのモードからでも通す。"""
  return jsonify(ok=desktop_shortcut.decline())
+
+# ========================================================================
+# デモモード（§9.736）。入切の印は端末ごと（`paths.set_demo()`）・効くのは開き直したとき。
+# **入れるのは開発者・メンテナンス者だけ**・抜けるのは誰でも。判定は`role_can('demo:use')`の1箇所。
+# ========================================================================
+def _demo_state():
+ flags=current_permission_flags() or {}
+ role=flags.get('role') or ROLE_DEFAULT
+ return {'active':paths.demo_active(),'pending':paths.demo_pending(),'canUse':role_can(role,'demo:use'),'role':role,
+         'root':str(paths.demo_root())}
+
+@bp.get('/api/demo')
+@api_guard('デモモードの状態を読めません')
+def demo_status():
+ return jsonify(**_demo_state())
+
+@bp.post('/api/demo')
+@api_guard('デモモードを切り替えられません')
+def demo_set():
+ x=body({'on':any_})
+ on=bool(x.get('on'))
+ st=_demo_state()
+ if on and not st['canUse']:
+  return jsonify(error=f'デモモードに入れるのは開発者・メンテナンス者だけです（この端末は「{st["role"]}」）。'),403
+ paths.set_demo(on)
+ return jsonify(**_demo_state(),restartNeeded=True)
 
 # ========================================================================
 # アプリの更新（§9.555、利用者の指示「バージョンごとのデータをこの場所に保存し、

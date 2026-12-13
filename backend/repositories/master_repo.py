@@ -1216,6 +1216,9 @@ def role_can(role,action,target_role=''):
  if action=='app:release':
   # 全PCの中身が入れ替わる操作。切断・記録の整理と同じ区分（開発者・メンテナンス者）だけに許す。
   return r in (ROLE_DEVELOPER,ROLE_MAINTAINER)
+ if action=='demo:use':
+  # デモモードに**入る**のは開発者・メンテナンス者だけ（§9.736）。抜けるのは誰でも（通常の運用へ戻すだけ）。
+  return r in (ROLE_DEVELOPER,ROLE_MAINTAINER)
  if action=='presence:view':
   # **設備作業者は見られない**（§9.322）——接続状況はマスタ管理の中の
   # 管理のタブで、「マスタ類は表示せず触れない」に含まれる。

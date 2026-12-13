@@ -298,6 +298,10 @@ pub fn peek(app_root: &Path) -> Peek {
     if app_root.join(".git").exists() && std::env::var_os("WAVELOG_UPDATE_FORCE").is_none() {
         return Peek::Skip("開発の作業ツリーなので更新しません".into());
     }
+    // デモ中は共有へ触れない・紹介の最中に版が替わって開き直さない（§9.736）。
+    if wavelog_core::paths::demo_active() {
+        return Peek::Skip("デモモードなので更新しません".into());
+    }
     let dir = update_dir(app_root);
     let read = release_version(&dir, REACH);
     if read.is_ok() {
