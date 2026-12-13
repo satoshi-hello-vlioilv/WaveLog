@@ -12,7 +12,7 @@
 
 **書くのは書込役の端末だけ**（§4.2 `with_write`）。持ち主が別の端末なら書かない
 ——あちらの見回りが書く。閲覧モードでも書かない。**上書きはしない**
-（`plan_set_actual_json`が既に入っている行を断る）。
+（Rust の`schedule_keep`が既に入っている行を断る・§9.730）。
 ------------------------------------------------------------------------
 """
 import json
@@ -117,9 +117,14 @@ def persist(result, uid, pc):
 
     def fn(c):
         n = 0
-        for e in pend:
-            if sr.plan_set_actual_json(c, e['id'], json.dumps(_payload(e), ensure_ascii=False), uid, pc):
-                n += 1
+        if pend:
+            # `[実績JSON]`の書き手は Rust の`schedule_keep`の1か所（§9.730）。サイクルの中で・手元の写しへ書く（上書きしない）。
+            out = schedule_sync._door('/__core/schedule/keep/actual', {
+                'cache': str(schedule_sync.SCHEDULE_CACHE_PATH),
+                'items': [{'id': e['id'], 'payload': json.dumps(_payload(e), ensure_ascii=False), 'uid': uid, 'pc': pc} for e in pend]})
+            if not out.get('ok'):
+                raise RuntimeError(str(out.get('text') or '実績の写しを書けませんでした。'))
+            n += int(out.get('saved') or 0)
         # 設備停止の時刻（§9.605・§9.611）と開始判定（§9.611）。**人が入れた時刻は上書きしない**（`keep`）。
         for pid, kind, pay in stops:
             if kind == 'flag':   # 既に始めた停止は書き直さない（`plan_set_start_flag`が最初の時刻を残す）

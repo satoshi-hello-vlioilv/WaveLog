@@ -1,4 +1,4 @@
-# 作業スケジュール（187件）
+# 作業スケジュール（188件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -53,6 +53,7 @@
 | 自動で入れるのは**この端末の操作で新しくできた境目だけ**（`autoInsertStops()`）。前から在る境目は帯で知らせるだけ | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 「今回は入れない」は後ろのロットの`[停止見送りJSON]`に「停止×前のロット」で1つ（前のロットが替われば効かない） | `test_stoprule.py`・`test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 初期画面の「作業予定」の帯は1行・高さ固定。数え方と始め方は`WL.scheduleView.digest()`／`start()`の1箇所 | `test_planstrip.js` | [§9.580](../../docs/decisions/9.580.md) |
+| 当たった実績を予定の`[実績JSON]`へ残す書き手は Rust の`schedule_keep`の1か所（上書きしない） | `test_keepactual.py`・`test_boxactual.py` | [§9.730](../../docs/decisions/9.730.md) |
 | 共有の予定の見張りの状態（確かめた時刻・見かけ・休み・書込役の番号）の持ち主は Rust の`schedule_watch`の1か所 | `test_scwatch.py`・`test_scwriteback.py` | [§9.729](../../docs/decisions/9.729.md) |
 | 共有の予定の編集セッション（`schedule.sessions.json`）の書き手は Rust の`schedule_sessions`の1か所。読む側は Python | `test_scsession.py`・`test_scowner.py` | [§9.728](../../docs/decisions/9.728.md) |
 | 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し）は Rust の`schedule_cycle`の1箇所（錠の書き手）。Python は口の呼び手 | `test_scwriteback.py`・`test_scowner.py` | [§9.727](../../docs/decisions/9.727.md) |
