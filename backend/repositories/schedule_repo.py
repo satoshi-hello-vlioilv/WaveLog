@@ -177,25 +177,6 @@ def plan_child_rows(c_share,parent_id):
  cur.execute(_plan_select(c_share)+' WHERE [親予定ID]=? ORDER BY [表示順],[予定ID]',[parent_id])
  return [r for r in cur.fetchall() if r[14] is None or bool(r[14])]
 
-def plan_set_actual_json(c_share,plan_id,payload,uid,pc=''):
- """HITした実績の写しを1件ぶん残す(§9.364)。**書込サイクルの中でだけ**呼ぶ
-    （`with_write`が開いた作業コピーへ書く。読む側は写しに書かない・§9.325）。
-
-    **既に入っている行は上書きしない。** 実績は前工程が終わると次の抽出で
-    消えるので、後から読み直して「見つからない」で空へ戻すと、保存した
-    意味が無くなる。消したいときは予定そのものを外す。
-    戻り値: 書いたら True。"""
- ensure_plan_table(c_share)
- cur=c_share.cursor()
- cur.execute(f'SELECT [{PLAN_ACTUAL_JSON_COLUMN}] FROM [作業予定] WHERE [予定ID]=?',[plan_id])
- row=cur.fetchone()
- if not row:return False
- if str(row[0] or '').strip():return False
- cur.execute(f'UPDATE [作業予定] SET [{PLAN_ACTUAL_JSON_COLUMN}]=?,[更新者ID]=?,'
-             f'[{PLAN_UPDATED_PC_COLUMN}]=?,[更新日時]=Now() WHERE [予定ID]=?',
-             [payload,uid,pc,plan_id])
- return bool(cur.rowcount)
-
 def plan_equipments_unsaved_actual(c_share):
  """完了突合の写しをまだ持たない作業の親行がある設備（§9.595 裏の保持が回る先）。
 

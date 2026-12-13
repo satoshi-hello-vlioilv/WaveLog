@@ -112,6 +112,8 @@ pub static ROUTES: &[Route] = &[
         mode: Mode::Serve,
         handler: crate::schedule_sessions::release_mine_post,
     },
+    // 当たった実績を予定の [実績JSON] へ残す（書き手は schedule_keep.rs の1か所・書込サイクルの中だけ・§9.730）
+    Route { method: "POST", path: "/__core/schedule/keep/actual", mode: Mode::Serve, handler: crate::schedule_keep::actual_post },
     // 共有の予定の見張りの状態（持ち主は schedule_watch.rs の1か所・§9.729）
     Route { method: "POST", path: "/__core/schedule/watch/get", mode: Mode::Serve, handler: crate::schedule_watch::get_post },
     Route { method: "POST", path: "/__core/schedule/watch/mark", mode: Mode::Serve, handler: crate::schedule_watch::mark_post },

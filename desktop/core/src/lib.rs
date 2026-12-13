@@ -64,6 +64,7 @@ pub mod schedule_cycle;
 pub mod schedule_estimate;
 pub mod schedule_expand;
 pub mod schedule_fetch;
+pub mod schedule_keep;
 pub mod schedule_lookback;
 pub mod schedule_placer;
 pub mod schedule_plan;
