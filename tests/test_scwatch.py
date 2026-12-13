@@ -47,10 +47,9 @@ def main():
   return real_connect(path,ro,kind)
  ss.connect=counting
  # 共有から写す回数は見張りの数える写した回数で見る（写す本体は Rust の口・§9.726。Python が共有を開く回数では数えられない）
- fetched=lambda:ss._watch['fetches']
+ fetched=lambda:ss._watch_state()['fetches']
  try:
-  ss._watch.update({'verified_at':0.0,'signature':None,'snapshot_at':0.0,'revision':None,
-                    'paused_until':0.0,'last_error':''})
+  ss.watch_reset()
   p,stale=ss.fetch_snapshot()
   rec('1回目は共有から写す',p==cache and not stale and fetched()>0,f'写した回数={fetched()}')
 
@@ -79,7 +78,7 @@ def main():
   conf['schedule_watch_enabled']='auto'
 
   # 5) 変化がなければ「same」で、写さない
-  ss._watch['paused_until']=0
+  ss.watch_reset(paused_only=True)
   before=fetched()
   r=ss.watch_check()
   rec('変化がなければ写さない',r=='same' and fetched()==before,f'{r} / {before}→{fetched()}')
@@ -87,7 +86,7 @@ def main():
   # 5b) **改訂番号を上げずに中身が差し替わっても気づく**
   #     (検証用の種入れ・別のツールがこの形。ここを見落とすと、以後の読みは
   #      古い写しを最新だと思い込む)
-  ss._watch['paused_until']=0
+  ss.watch_reset(paused_only=True)
   time.sleep(0.01)
   c=real_connect(share,False,'sqlite')
   c.execute(f'UPDATE [{ss.META_TABLE}] SET [最終更新者ID]=?',['外から'])
@@ -98,7 +97,7 @@ def main():
 
   # 6) 共有が読めなくても写しは使える
   ss.SCHEDULE_SHARE_PATH=tmp/'nope'/'schedule.sqlite3'
-  ss._watch['paused_until']=0
+  ss.watch_reset(paused_only=True)
   rec('共有が読めないときは分からないと答える',ss.watch_check()=='unknown')
   ss.SCHEDULE_SHARE_PATH=share
 
