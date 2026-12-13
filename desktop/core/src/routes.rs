@@ -97,6 +97,21 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/__core/schedule/begin", mode: Mode::Serve, handler: crate::schedule_cycle::begin_post },
     Route { method: "POST", path: "/__core/schedule/end", mode: Mode::Serve, handler: crate::schedule_cycle::end_post },
     Route { method: "POST", path: "/__core/schedule/abort", mode: Mode::Serve, handler: crate::schedule_cycle::abort_post },
+    // 共有の予定の編集セッション（設備ごとの助言的な錠。書き手は schedule_sessions.rs の1か所・§9.728）
+    Route { method: "POST", path: "/__core/schedule/session/acquire", mode: Mode::Serve, handler: crate::schedule_sessions::acquire_post },
+    Route {
+        method: "POST",
+        path: "/__core/schedule/session/take-over",
+        mode: Mode::Serve,
+        handler: crate::schedule_sessions::take_over_post,
+    },
+    Route { method: "POST", path: "/__core/schedule/session/release", mode: Mode::Serve, handler: crate::schedule_sessions::release_post },
+    Route {
+        method: "POST",
+        path: "/__core/schedule/session/release-mine",
+        mode: Mode::Serve,
+        handler: crate::schedule_sessions::release_mine_post,
+    },
     // 在席のファイルを書く側（自分の在席・接続の記録・切断の指示。書き手は presence_write.rs の1か所・§9.676）
     // 現在のアクセスモード（持つのはここの1か所・§9.717）
     Route { method: "GET", path: "/__core/access/mode", mode: Mode::Serve, handler: crate::access_service::mode_get },

@@ -68,6 +68,7 @@ pub mod schedule_lookback;
 pub mod schedule_placer;
 pub mod schedule_plan;
 pub mod schedule_repo;
+pub mod schedule_sessions;
 pub mod schedule_settle;
 pub mod schedule_snapshot;
 pub mod schedule_state;
