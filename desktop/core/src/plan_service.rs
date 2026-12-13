@@ -97,6 +97,7 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
         Some(entries) => lot_equipment::plan_warning(env.lot_rows(), &eq_val, entries),
         None => String::new(),
     };
+    let keep_pending = take_keep_pending(&mut result);
     let finish_columns = finish_columns::finish_column_names(&defs);
     let times_ok = line_ops::line_ops_decide(&env.mode(), &env.flags(), &eq_val);
     let payload = plan_response::payload(&Input {
@@ -116,8 +117,45 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
         total_ms: t_all.elapsed().as_secs_f64() * 1000.0,
     });
     match payload {
-        Ok(v) => Reply::json(200, &v),
+        Ok(mut v) => {
+            v["keepPending"] = json!(keep_pending);
+            Reply::json(200, &v)
+        }
         Err(e) => crate::error_reply(500, "plan_payload", &e),
+    }
+}
+
+/// まだ予定へ残していない実績・設備停止の時刻の数（§9.734）。残す書き手は Python の見回り1箇所で、
+/// 応答は「ある」と言うだけ（画面が見回りを起こす）。残す材料の控え（`stopTimesToSave`／`startFlagToSave`）は
+/// 応答へ出さない（Python の`pending_stops()`と同じ）。
+fn take_keep_pending(result: &mut Value) -> usize {
+    let Some(entries) = result.get_mut("entries").and_then(Value::as_array_mut) else {
+        return 0;
+    };
+    let mut n = 0;
+    for e in entries.iter_mut() {
+        let Some(o) = e.as_object_mut() else { continue };
+        let flag = o.remove("startFlagToSave").is_some_and(|v| truthy_val(&v));
+        let times = o.remove("stopTimesToSave").is_some_and(|v| truthy_val(&v));
+        let has_id = !matches!(o.get("id"), None | Some(Value::Null));
+        if !has_id {
+            continue;
+        }
+        let unsaved =
+            !matches!(o.get("actualSource"), None | Some(Value::Null)) && !matches!(o.get("actualSourceSaved"), Some(Value::Bool(true)));
+        n += usize::from(unsaved) + usize::from(flag) + usize::from(times);
+    }
+    n
+}
+
+fn truthy_val(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().is_some_and(|x| x != 0.0),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
     }
 }
 
@@ -244,5 +282,22 @@ mod tests {
             (json!(true), json!(0), json!(true), json!("confirm"))
         );
         assert_eq!(v["entries"], json!([]));
+    }
+
+    #[test]
+    fn keep_pending_counts_unsaved_and_strips_notes() {
+        let mut r = json!({"entries": [
+            {"id": 1, "actualSource": {"a": 1}, "actualSourceSaved": false},
+            {"id": 2, "actualSource": {"a": 1}, "actualSourceSaved": true},
+            {"id": 3, "actualSource": null},
+            {"id": 4, "stopTimesToSave": {"x": 1}, "startFlagToSave": {"y": 1}},
+            {"id": null, "actualSource": {"a": 1}, "stopTimesToSave": {"x": 1}},
+            {"id": 5, "stopTimesToSave": {}}
+        ]});
+        assert_eq!(take_keep_pending(&mut r), 3);
+        for e in r["entries"].as_array().unwrap() {
+            assert!(e.get("stopTimesToSave").is_none() && e.get("startFlagToSave").is_none());
+        }
+        assert_eq!(take_keep_pending(&mut json!({})), 0);
     }
 }

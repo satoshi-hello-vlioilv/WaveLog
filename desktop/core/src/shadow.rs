@@ -29,6 +29,8 @@ fn ignored(route_path: &str) -> &'static [&'static [&'static str]] {
             &["historyFrom"],
             &["anchor"],
             &["entries", "*", "startsInMinutes"],
+            // Rust だけが言う（Python の応答には無い・§9.734）
+            &["keepPending"],
         ],
         _ => &[],
     }
