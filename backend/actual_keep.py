@@ -229,3 +229,20 @@ def start():
 def wake():
     """次の見回りをすぐ始めさせる（設定を変えたあと）。"""
     _wake.set()
+
+
+# 画面から起こすときの最短の間隔（秒）。残せない端末（閲覧・書込役が別）で開くたびに見回りを走らせない。
+KEEP_WAKE_GAP_SEC = 30
+_last_wake = [float('-inf')]
+
+
+def wake_soon(now=None):
+    """作業スケジュールを開いて「未保存の実績がある」と分かったとき（§9.734）。
+    起こしたら True、直近に起こしたばかりなら False。"""
+    t = time.monotonic() if now is None else now
+    with _status_lock:
+        if t - _last_wake[0] < KEEP_WAKE_GAP_SEC:
+            return False
+        _last_wake[0] = t
+    wake()
+    return True

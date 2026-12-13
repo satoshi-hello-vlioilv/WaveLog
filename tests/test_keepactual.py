@@ -85,6 +85,19 @@ try:
     r3 = {'entries': [entry(99999, 'ghost')]}
     n = actual_keep.persist(r3, 'auto:test', 'PC-T')
     rec('K5 無い予定IDは数えず・失敗にもしない', n == '', n)
+    # K6 画面から起こす（§9.734）: 初回は起こし、直近なら起こさず、間隔を過ぎればまた起こす
+    actual_keep._last_wake[0] = float('-inf')
+    actual_keep._wake.clear()
+    w1 = actual_keep.wake_soon(1000.0)
+    set1 = actual_keep._wake.is_set()
+    actual_keep._wake.clear()
+    w2 = actual_keep.wake_soon(1000.0 + actual_keep.KEEP_WAKE_GAP_SEC - 1)
+    set2 = actual_keep._wake.is_set()
+    w3 = actual_keep.wake_soon(1000.0 + actual_keep.KEEP_WAKE_GAP_SEC)
+    rec('K6 初回は起こす', w1 is True and set1, (w1, set1))
+    rec('K6 間隔内は起こさない', w2 is False and not set2, (w2, set2))
+    rec('K6 間隔を過ぎれば起こす', w3 is True and actual_keep._wake.is_set(), w3)
+    actual_keep._wake.clear()
 finally:
     actual_keep.writable = real_writable
     shutil.rmtree(tmp, ignore_errors=True)
