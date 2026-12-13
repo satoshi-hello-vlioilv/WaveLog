@@ -20,8 +20,16 @@ const DIFF_MAX: usize = 2000;
 /// 比べない値（実行のたびに変わる物）。ルートごとに、本文の JSON の中の場所（鍵の並び）で名指す。
 fn ignored(route_path: &str) -> &'static [&'static [&'static str]] {
     match route_path {
-        // 内訳の秒数・総時間・換算係数のモデルを作った時刻・丸める前の「いま」（どれも実行のたびに変わる）
-        "/api/schedule/plan" => &[&["timings"], &["loadFactor", "calculatedAt"], &["anchorRounded", "from"], &["historyFrom"]],
+        // 内訳の秒数・総時間・換算係数のモデルを作った時刻・丸める前の「いま」・「いま」から出る値（どれも実行のたびに変わる。
+        // 影は Python の答えのあとに走るので「いま」が数秒ずれる）。`*` は配列の全部の要素
+        "/api/schedule/plan" => &[
+            &["timings"],
+            &["loadFactor", "calculatedAt"],
+            &["anchorRounded", "from"],
+            &["historyFrom"],
+            &["anchor"],
+            &["entries", "*", "startsInMinutes"],
+        ],
         _ => &[],
     }
 }
@@ -32,6 +40,13 @@ fn remove_at(v: &mut Value, path: &[&str]) {
         [last] => {
             if let Some(o) = v.as_object_mut() {
                 o.remove(*last);
+            }
+        }
+        ["*", rest @ ..] => {
+            if let Some(items) = v.as_array_mut() {
+                for item in items {
+                    remove_at(item, rest);
+                }
             }
         }
         [first, rest @ ..] => {
@@ -191,6 +206,20 @@ mod tests {
         assert_eq!(compare(&masked(&a, cut), &masked(&b, cut)), None, "比べない値だけが違うなら同じ");
         let c = j(json!({"timings": {}, "loadFactor": null, "z": 3}));
         assert!(compare(&masked(&a, cut), &masked(&c, cut)).is_some(), "ほかの値が違えば違い");
+        // 「いま」から出る値は、配列の全部の要素ぶん・丸めた起点も比べない。ほかの値は比べる
+        let t = |a: f64, m: &str, k: &str| {
+            j(json!({"anchor": a.to_string(), "entries": [{"startsInMinutes": a, "id": 1, k: m}, {"startsInMinutes": a, "id": 2}]}))
+        };
+        assert_eq!(compare(&masked(&t(1.9, "x", "n"), cut), &masked(&t(1.8, "x", "n"), cut)), None, "いまから出る値だけが違うなら同じ");
+        assert!(compare(&masked(&t(1.9, "x", "n"), cut), &masked(&t(1.9, "y", "n"), cut)).is_some(), "ほかの値が違えば違い");
+        assert!(
+            compare(
+                &masked(&j(json!({"entries": [{"id": 1}, {"id": 2}]})), cut),
+                &masked(&j(json!({"entries": [{"id": 1}, {"id": 3}]})), cut)
+            )
+            .is_some(),
+            "配列の2つ目以降の違いも見つける"
+        );
     }
 
     #[test]
