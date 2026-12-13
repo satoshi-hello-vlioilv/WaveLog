@@ -676,6 +676,8 @@ RULES = [
     ('desktop/core/src/datasource.rs', ['test_parity', 'test_rustplan', 'test_datasource', 'test_dsrestart', 'test_dsnav']),
     ('desktop/core/src/master.rs', ['test_parity', 'test_rustplan']),
     ('backend/core_call.py', ['test_corecall', 'test_sidecar']),
+    ('desktop/core/src/routes.rs', ['test_doors']),
+    ('tests/test_doors.py', ['test_doors']),
     ('program/sidecar.py', ['test_corecall', 'test_sidecar']),
     ('desktop/src/sidecar.rs', ['test_corecall', 'test_sidecar']),
     ('desktop/core/src/mirror_state.rs', ['test_parity', 'test_rustplan']),
