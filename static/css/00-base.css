@@ -81,6 +81,8 @@
   --look-amber:#b8791b;     --look-amber-dark:#8a5a12;     --look-amber-pale:#fdf3e2;
   --look-red:#c1443f;       --look-red-dark:#95302c;       --look-red-pale:#fdeceb;
   --look-violet:#7150c4;    --look-violet-dark:#523795;    --look-violet-pale:#f1ecfd;
+  /* デモモード（§9.738）。紫は「本物ではない」の意味にだけ使う（緑=編集・青=スケジュール・橙=設定要・赤=取り消せない、のどれとも取り違えない） */
+  --demo:var(--look-violet);  --demo-dark:var(--look-violet-dark);  --demo-pale:var(--look-violet-pale);  --demo-bar-h:32px;
   --look-slate:#5a6b72;     --look-slate-dark:#3f4d52;     --look-slate-pale:#eef1f2;
   --line:#b7c7cc;
   --bg:#eef2f4;
