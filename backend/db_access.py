@@ -55,7 +55,8 @@ DB_DIR=paths.db_dir()
 # データ)はDB_DIRのまま**——黙って移すと、同期されているつもりのデータが
 # 同期対象から外れる。
 WORK_DIR=paths.work_dir()
-SIKA_DIR=Path(r"\\Nlmsrvngy03\Read\【New】仕掛\台帳")
+# デモモードでは本物の共有（社内サーバー）へ向かわせない——相対で書かれた読み先もデモの置き場の中で引く（§9.737）。
+SIKA_DIR=paths.demo_root()/'source' if paths.demo_active() else Path(r"\\Nlmsrvngy03\Read\【New】仕掛\台帳")
 class NotCopiedYet(RuntimeError):
  """共有の元を、まだ手元へ写せていない（共有は直接読まない・R8）。文はそのまま画面へ出す。"""
 
@@ -588,6 +589,7 @@ def register_actual_folder(c):
  何度呼んでも同じ（目印があれば、型を持つ行のキーを返すだけ）。**既に型を持つ行があれば
  作らない**（利用者が自分で入れた行が正）。役割は「実績」が空いていればそれ、埋まっていれば
  「その他」（役割は1件だけ・§9.193）。一覧には出さない（1つの表ではない）。"""
+ if paths.demo_active():return None  # デモモードは本物の共有の置き場を登録しない（§9.737）
  ensure_data_source_table(c)
  cur=c.cursor()
  cur.execute("SELECT [キー] FROM [データソースマスタ] WHERE Trim(Coalesce([ファイル名の型],''))<>'' "
