@@ -22,6 +22,8 @@ import json
 import pathlib
 import sys
 import time
+import os
+os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # 予定の読みが共有の予定の口（Rust・網が立てる入口）を呼ぶ（§9.732）
 from datetime import datetime
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent

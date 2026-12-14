@@ -1,4 +1,4 @@
-# 作業スケジュール（191件）
+# 作業スケジュール（192件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -53,6 +53,7 @@
 | 自動で入れるのは**この端末の操作で新しくできた境目だけ**（`autoInsertStops()`）。前から在る境目は帯で知らせるだけ | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 「今回は入れない」は後ろのロットの`[停止見送りJSON]`に「停止×前のロット」で1つ（前のロットが替われば効かない） | `test_stoprule.py`・`test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 初期画面の「作業予定」の帯は1行・高さ固定。数え方と始め方は`WL.scheduleView.digest()`／`start()`の1箇所 | `test_planstrip.js` | [§9.580](../../docs/decisions/9.580.md) |
+| `GET /api/schedule/plan` は Rust だけが答える（`routes::ROUTES`・Python の読み出しは無い）。網は Rust の入口から取る | `test_rustplan.py` | [§9.735](../../docs/decisions/9.735.md) |
 | 予定の応答の未保存は`keepPending`で言い、画面が`/api/schedule/keep/wake`で見回りを起こす（書き手は見回り1箇所） | `test_keepactual.py` | [§9.734](../../docs/decisions/9.734.md) |
 | 予定の応答の前の写しの確かめ・取り直しは Rust の`plan_prep`の1箇所（共有の場所は`register_core()`で預ける） | `test_scwatch.py`・`test_scwriteback.py` | [§9.733](../../docs/decisions/9.733.md) |
 | 予定の行（`作業予定`）を書く側は Rust の`schedule_plan_write`の1か所（マスタを読んで決める所だけ Python） | `test_scwriteback.py`・`test_scinsertpos.js` | [§9.732](../../docs/decisions/9.732.md) |
