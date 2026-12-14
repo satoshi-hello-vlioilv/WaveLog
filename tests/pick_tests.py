@@ -678,6 +678,7 @@ RULES = [
     ('backend/core_call.py', ['test_corecall', 'test_sidecar']),
     ('desktop/core/src/routes.rs', ['test_doors']),
     ('backend/paths.py', ['test_demomode']),
+    ('backend/demo_seed.py', ['test_demomode']),
     ('tests/test_demomode.py', ['test_demomode']),
     ('tests/test_doors.py', ['test_doors']),
     ('program/sidecar.py', ['test_corecall', 'test_sidecar']),

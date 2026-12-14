@@ -75,6 +75,32 @@ rec('2: 作業の置き場もデモ用（共有の写しを混ぜない）', str
 for role, want in (('開発者', True), ('メンテナンス者', True), ('一般ユーザー', False), ('設備作業者', False)):
     rec(f'5: 入れるのは開発者・メンテナンス者だけ（{role}）', role_can(role, 'demo:use') is want)
 
+# 6. 仮データ（§9.737）: デモの置き場の中にだけ作る・共有へ向かう設定が1つも無い・冪等・作り直せる
+import sqlite3  # noqa: E402
+from backend import demo_seed  # noqa: E402
+root = paths.demo_root()
+rec('6: 作る前は未作成', not demo_seed.seeded())
+rec('6: 作ると True', demo_seed.build() is True)
+rec('6: 印が立つ', demo_seed.seeded())
+rec('6: 2回目は何もしない', demo_seed.build() is False)
+with sqlite3.connect(str(demo_seed.master_file())) as c:
+    pv = dict(c.execute('SELECT [設定キー],[設定値] FROM [パス設定マスタ]').fetchall())
+    eq = [r[0] for r in c.execute('SELECT [設備名] FROM [設備マスタ] ORDER BY [表示順]')]
+rec('6: 設備が入る', eq == list(demo_seed.EQUIPMENTS), eq)
+path_keys = [k for k in pv if k.endswith('_path')]
+rec('6: パス設定が全部デモの置き場の中（共有へ向かう物が無い）',
+    path_keys and all(str(pathlib.Path(pv[k])).startswith(str(root)) for k in path_keys), pv)
+with sqlite3.connect(pv['sikalotnow_path']) as c:
+    n, e = c.execute('SELECT COUNT(*),COUNT(DISTINCT [BOX設計_設備名]) FROM 仕掛').fetchone()
+rec('6: 仕掛に仮のロットが入り、設備はデモ設備だけ', n == demo_seed.LOTS_PER_EQUIPMENT * 2 and e == 2, (n, e))
+rec('6: 同じ種なら同じ中身', demo_seed.lots() == demo_seed.lots())
+marker = root / 'extra.txt'
+marker.write_text('x', encoding='utf-8')
+demo_seed.build(reset=True)
+rec('6: reset で全部作り直す（手で足した物も消える）', not marker.exists() and demo_seed.seeded())
+rec('6: 実運用の置き場へ書いていない（デモの外に master.sqlite3 を作らない）',
+    not any(p for p in TMP.rglob('master.sqlite3') if not str(p).startswith(str(root))))
+
 ng = R.count(False)
 print(f'\n{R.count(True)} PASS / {ng} FAIL')
 sys.exit(1 if ng else 0)

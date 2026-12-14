@@ -7,7 +7,7 @@ from flask import Blueprint, request, jsonify, Response
 import subprocess, time
 
 from ..config import APP_ID, PORT
-from .. import app_icon, app_update, desktop_shell, desktop_shortcut, paths
+from .. import app_icon, app_update, demo_seed, desktop_shell, desktop_shortcut, paths
 # 更新者IDは名乗るだけ・答えるのは1箇所（§9.276 ③）。**読み込み時に入れる**
 # ——関数の中の import を増やさない（§9.349）。輪は作らない（access_mode は
 # routes を知らない）。
@@ -181,13 +181,18 @@ def demo_status():
 @bp.post('/api/demo')
 @api_guard('デモモードを切り替えられません')
 def demo_set():
- x=body({'on':any_})
+ x=body({'on':any_,'reset':any_})
  on=bool(x.get('on'))
  st=_demo_state()
  if on and not st['canUse']:
   return jsonify(error=f'デモモードに入れるのは開発者・メンテナンス者だけです（この端末は「{st["role"]}」）。'),403
+ # 仮データはデモの置き場の中にだけ作る（`demo_seed`・実運用の物へは触れない）。先に作ってから印を立てる
+ # ——作れなかったら入らない（空のデモへ入って「設定されていません」になるのを防ぐ）。
+ seeded=False
+ if on:
+  seeded=demo_seed.build(reset=bool(x.get('reset')))
  paths.set_demo(on)
- return jsonify(**_demo_state(),restartNeeded=True)
+ return jsonify(**_demo_state(),restartNeeded=True,seeded=seeded)
 
 @bp.post('/api/schedule/keep/wake')
 @api_guard('実績の保持を始められません')
