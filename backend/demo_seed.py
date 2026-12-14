@@ -20,7 +20,7 @@ import shutil
 import sqlite3
 
 from . import paths
-from .db_access import connect, ensure_path_config_table, set_path_config
+from .db_access import _LEGACY_PURPOSE_BY_KEY, connect, ensure_path_config_table, seed_data_sources, set_path_config
 from .quiet import quiet
 from .repositories.master_repo import ensure_equipment_master_table
 
@@ -123,6 +123,10 @@ def seed_master(values, uid='demo'):
         ensure_path_config_table(c)
         for k, v in values.items():
             set_path_config(c, k, v, uid)
+        # データソース2件（仕掛・品質）と、その役割。新しいマスタの種は役割を持たない（役割の無い仕掛は「閲覧のみ」になる）。
+        seed_data_sources(c)
+        for key, role in _LEGACY_PURPOSE_BY_KEY.items():
+            c.execute('UPDATE [データソースマスタ] SET [役割]=? WHERE [キー]=?', [role, key])
         ensure_equipment_master_table(c)
         for i, nm in enumerate(EQUIPMENTS):
             if not c.execute('SELECT 1 FROM [設備マスタ] WHERE [設備名]=?', [nm]).fetchone():

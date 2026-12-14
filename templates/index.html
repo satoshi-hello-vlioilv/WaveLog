@@ -18,7 +18,7 @@
 window.__wlTerminal={{ terminal|tojson }};</script>
 <script>/* 保険。base.jsが読めない/例外で止まった場合でも、必ず本体を見せる。 */
 setTimeout(function(){var r=document.documentElement;r.classList.remove('app-booting');r.classList.remove('boot-cold');
- var o=document.getElementById('appBoot');if(o)o.remove()},12000);</script></head><body>
+ var o=document.getElementById('appBoot');if(o)o.remove()},12000);</script></head><body><!-- デモモードの帯（§9.738）。デモ中だけ出る・中身は demo-mode.js。 --><div class="demo-banner" id="demoBanner" role="status" hidden><b class="demo-tag">デモモード</b><span>実運用のデータには書き込みません。ここで見えるのは仮のデータです。</span><button type="button" data-demo-leave>デモを終わって実データに戻る</button></div>
 <!-- 起動オーバーレイ（§9.580）。デスクトップ版の起動画面（desktop/splash）と**同じ分割カード・同じ4段**——
      窓から覆いへ切り替わっても、左のブランドと右の段の並びがそのまま続いて見える。段の顔ぶれは
      backend/boot_status.py の PHASES の1箇所。覆いが進めるのは「画面を組み立てる」だけで、その中身

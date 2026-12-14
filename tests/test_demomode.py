@@ -87,6 +87,10 @@ with sqlite3.connect(str(demo_seed.master_file())) as c:
     pv = dict(c.execute('SELECT [設定キー],[設定値] FROM [パス設定マスタ]').fetchall())
     eq = [r[0] for r in c.execute('SELECT [設備名] FROM [設備マスタ] ORDER BY [表示順]')]
 rec('6: 設備が入る', eq == list(demo_seed.EQUIPMENTS), eq)
+with sqlite3.connect(str(demo_seed.master_file())) as c:
+    roles = dict(c.execute('SELECT [キー],[役割] FROM [データソースマスタ]').fetchall())
+rec('6: 仕掛・品質のデータソースに役割がある（無いと仕掛が閲覧のみになる）',
+    roles.get('SIKALOTNOW') == '仕掛' and roles.get('SIKALOTDEF') == '品質', roles)
 path_keys = [k for k in pv if k.endswith('_path')]
 rec('6: パス設定が全部デモの置き場の中（共有へ向かう物が無い）',
     path_keys and all(str(pathlib.Path(pv[k])).startswith(str(root)) for k in path_keys), pv)

@@ -2464,6 +2464,21 @@ enforceApplicationTitle();window.addEventListener('pageshow',enforceApplicationT
    新しい版・あとで｜開き直して更新」を言う。「開き直して更新」は失うもの（`WL.closeGuard`）を先に確かめてから
    窓へ頼む（`/__desktop/restart`）。窓の外（開発の入口）では押せる形にせず、閉じて開き直すと書く。
    【§9.610】使っている人への知らせは**これ1つ**。通常の配布（札なし）では何も知らせない（前の「新しい版あり」・§9.515 は外した）。 */
+/* アプリを開き直す（窓の`/__desktop/restart`）。更新の知らせ（§9.609）とデモモードの入切（§9.738）が使う1箇所。
+   失うものがあれば（保存していない変更など）先に確認する。 */
+WL.restartApp=async function restartApp(title){
+ const rs=WL.closeGuard.reasons();
+ if(rs.length){
+  const ok=await confirmModal({title:title||'開き直しますか？',confirmLabel:'開き直す',danger:true,
+   bodyHtml:'<ul class="confirm-modal-list">'+rs.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>'});
+  if(!ok)return;
+ }
+ try{
+  const r=await fetch('/__desktop/restart',{method:'POST'});
+  const j=await r.json().catch(WL.quiet('窓の答えを読めない（開き直しは窓が進める）'));
+  if(j&&j.ok===false)throw Error(j.error||'開き直せませんでした');
+ }catch(e){await alertModal({title:'開き直せませんでした',message:e.message||String(e)})}
+};
 WL.updateNotice=(()=>{
  let state=null,pop=null;
  const chipEl=()=>document.getElementById('updateNotice');
@@ -2482,19 +2497,6 @@ WL.updateNotice=(()=>{
   if(JSON.stringify(next)===JSON.stringify(state))return;
   state=next;paint();
  }
- async function restart(){
-  const rs=WL.closeGuard.reasons();
-  if(rs.length){
-   const ok=await confirmModal({title:'開き直して更新しますか？',confirmLabel:'開き直す',danger:true,
-    bodyHtml:'<ul class="confirm-modal-list">'+rs.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>'});
-   if(!ok)return;
-  }
-  try{
-   const r=await fetch('/__desktop/restart',{method:'POST'});
-   const j=await r.json().catch(WL.quiet('窓の答えを読めない（開き直しは窓が進める）'));
-   if(j&&j.ok===false)throw Error(j.error||'開き直せませんでした');
-  }catch(e){await alertModal({title:'開き直せませんでした',message:e.message||String(e)})}
- }
  function open(){
   const c=chipEl();if(!c||!state)return;
   if(pop){WL.popMenu.close();return}
@@ -2511,7 +2513,7 @@ WL.updateNotice=(()=>{
   document.body.append(el);pop=el;c.setAttribute('aria-expanded','true');
   el.addEventListener('click',e=>{
    if(e.target.closest('[data-up-later]'))WL.popMenu.close();
-   else if(e.target.closest('[data-up-restart]')){WL.popMenu.close();restart()}
+   else if(e.target.closest('[data-up-restart]')){WL.popMenu.close();WL.restartApp('開き直して更新しますか？')}
   });
   WL.popMenu.open(el,{anchor:c,owner:c,onClose:()=>{el.remove();if(pop===el)pop=null;c.setAttribute('aria-expanded','false')}});
  }
