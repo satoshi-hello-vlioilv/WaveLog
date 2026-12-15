@@ -17,6 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 TMP = pathlib.Path(tempfile.mkdtemp(prefix='wl-demo-'))
 os.environ['LOCALAPPDATA'] = str(TMP / 'local')
+os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')  # 予定を書く口（Rust）
 from backend import paths  # noqa: E402
 from backend.repositories.master_repo import role_can  # noqa: E402
 
@@ -97,6 +98,13 @@ rec('6: パス設定が全部デモの置き場の中（共有へ向かう物が
 with sqlite3.connect(pv['sikalotnow_path']) as c:
     n, e = c.execute('SELECT COUNT(*),COUNT(DISTINCT [BOX設計_設備名]) FROM 仕掛').fetchone()
 rec('6: 仕掛に仮のロットが入り、設備はデモ設備だけ', n == demo_seed.LOTS_PER_EQUIPMENT * 2 and e == 2, (n, e))
+if demo_seed.plan_seeded():  # 予定の口（Rust）が無い環境（--pure）では仮の予定だけ後回し（印に plan:false）
+    with sqlite3.connect(pv['schedule_share_path']) as c:
+        pl = c.execute("SELECT [設備名],COUNT(*),COUNT(DISTINCT [ロット番号]) FROM [作業予定] WHERE [種別]='作業' AND [有効]=-1 GROUP BY [設備名] ORDER BY [設備名]").fetchall()
+    rec('6: 共有スケジュール（デモの置き場の中）に仮の予定が設備ごとに入る',
+        pl == [(eq, demo_seed.PLAN_PER_EQUIPMENT, demo_seed.PLAN_PER_EQUIPMENT) for eq in demo_seed.EQUIPMENTS], pl)
+else:
+    rec('6: 予定の口が無い環境では仮の予定を後回しにして印へ残す（plan:false）', not demo_seed.plan_seeded() and demo_seed.seeded())
 rec('6: 同じ種なら同じ中身', demo_seed.lots() == demo_seed.lots())
 marker = root / 'extra.txt'
 marker.write_text('x', encoding='utf-8')

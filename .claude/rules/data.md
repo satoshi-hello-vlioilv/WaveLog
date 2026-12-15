@@ -10,7 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| デモの仮データは`demo_seed.build()`が**デモの置き場の中にだけ**作る。本物の共有へ向かう既定はデモで塞ぐ | `test_demomode.py` | [§9.737](../../docs/decisions/9.737.md) |
+| デモの仮データ（仕掛・予定）は`demo_seed.build()`が**デモの置き場の中にだけ**作る。本物の共有へ向かう既定はデモで塞ぐ | `test_demomode.py` | [§9.737](../../docs/decisions/9.737.md)・[§9.739](../../docs/decisions/9.739.md) |
 | デモモードは起動の設定3つ（マスタの置き場）をデモ用の置き場へ差し替えるだけ（共有を指す道を1か所で閉じる）。印は端末ごと・書き手は`set_demo()`・効くのは開き直し | `test_demomode.py` | [§9.736](../../docs/decisions/9.736.md) |
 | 写す係（周回・錠・状態の控え）は Rust の`mirror_service.rs`の1箇所。Python は`core_call`で呼び、写しの Python は無い | `test_listcache.js`・`test_rustplan.py` | [§9.664](../../docs/decisions/9.664.md) |
 | 写しの場所は`mirror_read()`が1秒だけ覚える（`cfg()`は数千回・Rust への往復は1回8.6ms） | `test_dblayer.py` | [§9.664](../../docs/decisions/9.664.md) |
