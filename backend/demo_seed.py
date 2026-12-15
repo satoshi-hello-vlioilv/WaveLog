@@ -22,12 +22,15 @@ import sqlite3
 from . import paths
 from .db_access import _LEGACY_PURPOSE_BY_KEY, connect, ensure_path_config_table, seed_data_sources, set_path_config
 from .quiet import quiet
+from .repositories import schedule_repo
 from .repositories.master_repo import ensure_equipment_master_table
 
-SEED_VERSION = 1
+SEED_VERSION = 2
 MARK = 'seed.json'
 EQUIPMENTS = ('デモ設備A', 'デモ設備B')
 LOTS_PER_EQUIPMENT = 24
+PLAN_PER_EQUIPMENT = 6  # 共有スケジュールへ入れる仮の予定（設備ごと・先頭のロットから）
+PLAN_MINUTES = 45
 
 _MATERIALS = (('A5052', 'H34'), ('A3003', 'H14'), ('A1100', 'H24'), ('A6061', 'T6'), ('SUS304', '2B'))
 _PURPOSES = ('一般用材', '電装用材', '建材用', '食器用', '自動車部品用')
@@ -135,11 +138,51 @@ def seed_master(values, uid='demo'):
         c.commit()
 
 
-def seeded():
+def seed_plan(uid='demo'):
+    """デモの共有スケジュール（手元の1ファイル）へ仮の予定を入れる。**書くのは予定の口（Rust）の1か所**（§9.732）。
+    口を呼べなければ`PlanWriteUnavailable`のまま呼び手へ返す（印を立てずに、次に入るとき作り直す）。"""
+    share = share_file()
+    share.parent.mkdir(parents=True, exist_ok=True)
+    if share.exists():
+        share.unlink()  # 途中で止まった入れ残しを持ち越さない（デモの置き場の中の物だけ）
+    c = sqlite3.connect(str(share))
     try:
-        return json.loads((paths.demo_root() / MARK).read_text(encoding='utf-8')).get('version') == SEED_VERSION
+        schedule_repo.ensure_plan_table(c)
+        taken = {eq: 0 for eq in EQUIPMENTS}
+        for r in lots():
+            eq = r['BOX設計_設備名']
+            if taken[eq] >= PLAN_PER_EQUIPMENT:
+                continue
+            taken[eq] += 1
+            schedule_repo.plan_add(c, eq, '作業', uid, lot_no=r['ロット番号'], inspection_no=r['検査番号'],
+                                   casting_no=r['鋳造番号'], detail=dict(r), estimate_minutes=PLAN_MINUTES)
+    finally:
+        c.close()
+
+
+def _mark():
+    try:
+        return json.loads((paths.demo_root() / MARK).read_text(encoding='utf-8'))
     except Exception as e:
         quiet('デモの印を読めない（まだ作っていないとして作り直す）', e)
+        return {}
+
+
+def seeded():
+    return _mark().get('version') == SEED_VERSION
+
+
+def plan_seeded():
+    """仮の予定まで入っているか（予定の口＝Rust を呼べない環境では、仮の予定だけ後回しにして印へ残す）。"""
+    return bool(_mark().get('plan'))
+
+
+def _try_plan():
+    try:
+        seed_plan()
+        return True
+    except schedule_repo.PlanWriteUnavailable as e:
+        quiet('デモの仮の予定を入れられない（予定の口を呼べない・次に入るとき入れ直す）', e)
         return False
 
 
@@ -149,9 +192,12 @@ def build(reset=False):
     if reset and root.exists():
         shutil.rmtree(root)
     if seeded():
+        if not plan_seeded() and _try_plan():
+            (root / MARK).write_text(json.dumps({'version': SEED_VERSION, 'plan': True}, ensure_ascii=False), encoding='utf-8')
         return False
     files = make_sources()
     seed_master(path_values(files))
+    plan = _try_plan()
     root.mkdir(parents=True, exist_ok=True)
-    (root / MARK).write_text(json.dumps({'version': SEED_VERSION}, ensure_ascii=False), encoding='utf-8')
+    (root / MARK).write_text(json.dumps({'version': SEED_VERSION, 'plan': plan}, ensure_ascii=False), encoding='utf-8')
     return True
