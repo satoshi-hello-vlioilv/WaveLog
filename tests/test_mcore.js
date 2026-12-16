@@ -40,7 +40,9 @@ run('test_mcore: 測定の中核（測定器からの転送 → セル送り →
     ことを自分で戻してから確かめる形になり、検証が空振りする
     （実際に一度そう書き、`refocusDeviceInput()` を無効にしても
     35/35 PASS のままだったので気づいた）。 */
+ let focusBefore='';   /* 打つ直前にどこに焦点があったか（落ちたとき、転送が失われた理由を言うため・§9.741） */
  const send=async raw=>{
+  focusBefore=await page.evaluate(()=>document.activeElement?.id||'(なし)');
   await page.keyboard.type(raw);
   await page.keyboard.press('Tab');
   await idle();
@@ -127,7 +129,7 @@ run('test_mcore: 測定の中核（測定器からの転送 → セル送り →
   await send('DT110+026.15');
   let row=await widthRow();
   let st=await page.evaluate(()=>S.measure.settings.wStep);
-  rec('ノギスの転送が板幅の1条目へ小数2桁で入る',row[0]==='26.15',JSON.stringify(row));
+  rec('ノギスの転送が板幅の1条目へ小数2桁で入る',row[0]==='26.15',JSON.stringify(row)+' 打つ直前の焦点='+focusBefore);
   rec('転送のあと次の条へ進む',st===1,'wStep='+st);
   rec('転送のあとも受信欄にフォーカスが戻る',await focused()==='deviceInput',await focused());
   rec('受信欄は次の転送のために空になる',
