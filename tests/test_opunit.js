@@ -379,7 +379,8 @@ run('test_opunit: 自動で入る値の見せ方・単位の置き場・出ど�
   rec('自動で入る値にも単位が出る（②）',
       !!(strong&&strong.位置==='内部'&&strong.単位&&strong.単位.w>0),
       JSON.stringify(strong&&{位:strong.位置,単:strong.単位}));
-  rec('自動で入る値の寄せが効く（②）',strong&&strong.並び==='flex-end',
+  /* `flex-end`の計算値の字は、新しい Chromium（158）では`flow-end`と返る（同じ意味の別の書き方）。字でなく意味で見る。 */
+  rec('自動で入る値の寄せが効く（②）',!!(strong&&/^(flex|flow)-end$/.test(strong.並び)),
       strong&&strong.並び);
   rec('自動で入る値に意匠（色・形・大きさ）が効く（②）',
       !!(strong&&strong.意匠.includes('opf-c-red')&&strong.意匠.includes('opf-z-lg')
