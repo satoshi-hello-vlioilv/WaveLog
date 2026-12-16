@@ -1,4 +1,4 @@
-# 起動・停止・監視（88件）
+# 起動・停止・監視（89件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 窓口の起動の流れ（準備できたの前）で Rust を待たない。呼ぶなら裏の糸で（答えを読む`serve`は後から始まる） | `test_sidecar.py` | [§9.740](../../docs/decisions/9.740.md) |
 | Python が Rust を呼ぶのは`core_call`の1箇所（窓は枠・網は HTTP）。道が無ければ`CoreUnavailable` | `test_corecall.py`・`test_sidecar.py` | [§9.661](../../docs/decisions/9.661.md) |
 | CSS の連結順・JS の読み込み順は`templates/bundle.list`の1箇所。連結 CSS は Rust が答える | `test_csslint.py`・`test_loadorder.py` | [§9.644](../../docs/decisions/9.644.md) |
 | 更新履歴の本文は`changelog.json`（1版1行）、起動の段は`boot.json`。`/`・更新履歴は Rust が答える | `test_changelog.py`・`test_boot.py` | [§9.645](../../docs/decisions/9.645.md) |

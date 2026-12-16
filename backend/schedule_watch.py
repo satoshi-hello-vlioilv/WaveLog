@@ -33,6 +33,9 @@ _start_lock=threading.Lock()
 
 
 def _loop():
+ # 共有の予定の場所を Rust へ預ける（§9.733）。**起動の流れ（start）では呼ばない**——デスクトップ版の窓口は、Rust の答えを
+ # 読む`serve`が「準備できた」の後に始まるので、そこより前に呼ぶと答えを受け取れず最大60秒起動が止まる（§9.740）。
+ schedule_sync.register_core()
  # 起動直後は他の初期化と重ならないよう少し待つ(db_mirrorと同じ作法)。
  _wake.wait(3)
  while True:
@@ -68,7 +71,6 @@ def start():
   if _thread and _thread.is_alive():return
   _thread=threading.Thread(target=_loop,name='schedule-watch',daemon=True)
   _thread.start()
-  schedule_sync.register_core()
   schedule_sync._watch_note(running=True)
 
 
