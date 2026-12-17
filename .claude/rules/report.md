@@ -1,4 +1,4 @@
-# 帳票と紙（107件）
+# 帳票と紙（108件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 帳票ブロックマスタを書くのは Rust の`report_block.rs`の1か所（整え方も）。Python は読むのと口の呼び口だけ | `test_rbmaster.py`・`test_rbcells.py` | [§9.753](../../docs/decisions/9.753.md) |
 | 帳票の左の一覧は「日付 →（現場歴なら直）→ ロット」の木（`WL.reportTree`）。組み立ては`build()`の1箇所、行は縮まない（`flex:none`） | `test_rptree.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 現場歴の日と直はサーバーが答える（`actuals.date_shift()`の1箇所）。代表時刻は作業開始→作業終了→更新時刻 | `test_rptree.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 一括印刷の器は測るあいだも組む（画面の外で紙と同じ箱・`@media print`の中だけに見せる規則を置かない） | `test_rpbulk.js` | [§9.626](../../docs/decisions/9.626.md) |

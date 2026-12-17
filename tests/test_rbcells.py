@@ -104,19 +104,40 @@ rec('④ 知らない寄せは自動へ倒す',
     rb.normalize_align('ななめ') == '' and rb.normalize_align('right') == 'right')
 
 # ---- 保存の口を通して往復する（塊のUPSERTが content を落とさない） ------------
-import sqlite3  # noqa: E402
-import tempfile  # noqa: E402
 
-tmp = tempfile.mkdtemp()
-db = os.path.join(tmp, 'm.sqlite3')
-c = sqlite3.connect(db)
-c.create_function('Now', 0, lambda: '2026-01-01 00:00:00')
+# 保存・削除は Rust の書く口（§9.753）なので HTTP（Rust の入口）で確かめる
+import urllib.request  # noqa: E402
+import urllib.error  # noqa: E402
+
+B = 'http://127.0.0.1:5029'
+
+
+def _get(path):
+    with urllib.request.urlopen(B + path, timeout=30) as r:
+        return json.loads(r.read())
+
+
+def _post(path, body):
+    req = urllib.request.Request(B + path, data=json.dumps(body, ensure_ascii=False).encode(), headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.getcode(), json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read())
+        except Exception:
+            return e.code, {}
+
+
+def _blocks():
+    return _get('/api/report-block-master')['items']
+
+_post('/api/access-mode', {'mode': 'edit'})
+rich_text = rb.dump_content(rich)
+_code, saved = _post('/api/report-block-master', {'equipment': '*', 'name': 'ZZセル往復', 'content': rich_text, 'span': 6, 'rows': 0})
+bid = saved.get('id')
 try:
-    rb.ensure_table(c)
-    rich_text = rb.dump_content(rich)
-    bid = rb.block_upsert(c, 'tester', equipment='*', name='ZZセル往復',
-                          content=rich_text, span=6, rows=0)
-    row = [x for x in rb.block_rows(c, True) if x['id'] == bid][0]
+    row = [x for x in _blocks() if x['id'] == bid][0]
     rec('保存の口を通しても内容が落ちない',
         row['content'] == rich_text and len(row['fields']) == 3,
         (row['content'][:60], len(row['fields'])))
@@ -125,7 +146,8 @@ try:
         and row['fields'][1]['kind'] == 'head' and row['fields'][2]['blank'] is True,
         row['fields'])
 finally:
-    c.close()
+    if bid is not None:
+        _post('/api/report-block-master/delete', {'id': bid})
 
 # ---- ⑤ 語彙はサーバーが持つ -------------------------------------------------
 rec('⑤ 種別は3つ（値・見出し・空き）',
@@ -167,6 +189,10 @@ rec('⑥ 繰り返しの向きは2つで、既定は縦に積む',
     and rb.REPEAT_DIRS[0][0] == '',
     rb.REPEAT_DIRS)
 
+import sqlite3  # noqa: E402
+import tempfile  # noqa: E402
+
+db = os.path.join(tempfile.mkdtemp(), 'm.sqlite3')
 c2 = sqlite3.connect(db)
 c2.create_function('Now', 0, lambda: '2026-01-01 00:00:00')
 try:
@@ -201,32 +227,20 @@ finally:
 # 持つ別の行**ができる——盤ではその行を編集していて正しく見えるのに、紙は
 # 既定の塊のほうを出す（＝「盤は合っているのに紙が別物」）。入口で断る。
 # ==========================================================
-c3 = sqlite3.connect(db)
-c3.create_function('Now', 0, lambda: '2026-01-01 00:00:00')
-try:
-    dup = rb.BUILTIN_KEYS[0]
-    err = ''
-    try:
-        rb.block_upsert(c3, 'tester', equipment='テスト設備A', name=dup,
-                        content='[{"kind":"value","path":"basic.lotNo","label":"ロット"}]')
-    except ValueError as e:
-        err = str(e)
-    rows = [r for r in rb.block_rows(c3, '') if r['name'] == dup and not r['builtin']]
-    rec('⑦ 既定の塊と同じ名前では新しい行を作れない', bool(err) and not rows,
-        (err[:40], len(rows)))
-    rec('⑦ 断り方は「なぜ」と「どうすれば」を言う（§4）',
-        ('画面がもともと持っている' in err) and ('違う名前' in err), err[:80])
-    # 既定の行そのものは今までどおり編集できる（名前を鍵にした引き当て）
-    ok_edit = True
-    try:
-        rb.block_upsert(c3, 'tester', equipment='*', name=dup, builtin=dup, span=6)
-    except Exception as e:
-        ok_edit = False
-        err2 = str(e)
-    rec('⑦ 既定の塊そのもの（組み込みキーつき）は今までどおり直せる', ok_edit,
-        '' if ok_edit else err2)
-finally:
-    c3.close()
+dup = rb.BUILTIN_KEYS[0]
+code, out = _post('/api/report-block-master', {'equipment': 'テスト設備A', 'name': dup,
+                                                'content': '[{"kind":"value","path":"basic.lotNo","label":"ロット"}]'})
+err = out.get('error', '')
+rows = [r for r in _blocks() if r['name'] == dup and not r['builtin']]
+rec('⑦ 既定の塊と同じ名前では新しい行を作れない', code == 400 and bool(err) and not rows,
+    (code, err[:40], len(rows)))
+rec('⑦ 断り方は「なぜ」と「どうすれば」を言う（§4）',
+    ('画面がもともと持っている' in err) and ('違う名前' in err), err[:80])
+# 既定の行そのものは今までどおり編集できる（名前を鍵にした引き当て）
+base = [r for r in _blocks() if r['name'] == dup and r['builtin']]
+code2, out2 = _post('/api/report-block-master/update', {'id': base[0]['id'], 'name': dup, 'span': 6}) if base else (0, {})
+rec('⑦ 既定の塊そのもの（組み込みキーつき）は今までどおり直せる', bool(base) and code2 == 200 and out2.get('ok'),
+    (code2, out2.get('error', '')))
 
 # ==========================================================
 # ⑧ 品質等級の呼び名は画面とそろっている（§9.285 ②）
