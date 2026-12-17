@@ -800,45 +800,7 @@ def row_style_list():
                 titleAligns=_choice_list(sr.ROW_TITLE_ALIGNS),
                 titleTimes=_choice_list(sr.ROW_TITLE_TIMES))
 
-def _row_style_save(x):
- rid=x.get('id')
- def fn(mc):
-  # **送っていない項目は今の値を残す**（§9.212 ②）——`None`が「触っていない」。
-  gid,created=sr.row_style_upsert(mc,x.get('key'),request_user_id(x),
-                                  color_key=str(x.get('colorKey') or ''),
-                                  icon=str(x.get('icon') or ''),
-                                  show_icon=x.get('showIcon') is not False,
-                                  row_style_id=int(rid) if rid not in (None,'') else None,
-                                  title_look=x.get('titleLook'),
-                                  title_place=x.get('titlePlace'),
-                                  title_align=x.get('titleAlign'),
-                                  title_time=x.get('titleTime'))
-  return {'id':gid,'created':created}
- return _cfg_write_response(fn)
-
-@bp.post('/api/schedule/row-style-master')
-def row_style_register():
- return _row_style_save(body({'id': any_,'key': str,'colorKey': any_,'icon': any_,'showIcon': any_,
-         'titleLook': any_,'titlePlace': any_,'titleAlign': any_,'titleTime': any_}))
-
-@bp.post('/api/schedule/row-style-master/update')
-def row_style_update():
- x=body({'id': any_,'key': str,'colorKey': any_,'icon': any_,'showIcon': any_,
-         'titleLook': any_,'titlePlace': any_,'titleAlign': any_,'titleTime': any_})
- if x.get('id') in (None,''):return jsonify(error='更新対象IDがありません。'),400
- return _row_style_save(x)
-
-@bp.post('/api/schedule/row-style-master/delete')
-def row_style_delete_route():
- """既定へ戻す。**行ごと消す**のが「設定していない」状態。"""
- x=body({'id': any_})
- rid=x.get('id')
- if rid is None:return jsonify(error='削除対象IDがありません。'),400
- def fn(mc):
-  if not sr.row_style_delete(mc,rid,request_user_id(x)):
-   raise ValueError('指定の設定が見つかりません。')
-  return {'deleted':1}
- return _cfg_write_response(fn)
+# 書く3つの POST（登録・更新・既定へ戻す）は Rust の`row_style.rs`が答える（§9.748）。
 
 # ========================================================================
 # 設備停止マスタ

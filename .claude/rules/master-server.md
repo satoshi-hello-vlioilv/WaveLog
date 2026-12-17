@@ -1,4 +1,4 @@
-# マスタ（サーバー側）（41件）
+# マスタ（サーバー側）（42件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 行表示マスタを書くのは Rust の`row_style.rs`の1か所。Python は読むだけ・表を作らない | `test_rowstyle.py`・`test_modeguard.py` | [§9.748](../../docs/decisions/9.748.md) |
 | ロールマスタを書くのは Rust の`roll.rs`の1か所（Excel の取り込みも）。Python は読むだけ・書く口の道具は`master_http.rs`の1か所 | `test_rollio.py`・`test_roll.js` | [§9.747](../../docs/decisions/9.747.md) |
 | 選択肢リンクマスタを書くのは Rust の`choice_link.rs`の1か所（Python は読むだけ・表を作らない）。1段だけ・子で一意 | `test_choicelink.py` | [§9.746](../../docs/decisions/9.746.md) |
 | マスタ1表の列定義は Rust の`table_def.rs`にも在る（まだ呼ばない・表ごとに SQL を手で書かない）。試験表で見張る | `test_parity.py` | [§9.742](../../docs/decisions/9.742.md) |

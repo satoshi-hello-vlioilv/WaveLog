@@ -64,6 +64,7 @@ pub mod records_plan;
 pub mod roles;
 pub mod roll;
 pub mod routes;
+pub mod row_style;
 pub mod schedule_actuals;
 pub mod schedule_calendar;
 pub mod schedule_cycle;

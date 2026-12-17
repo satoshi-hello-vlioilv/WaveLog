@@ -53,7 +53,12 @@ pub struct Wrote<T> {
 
 /// ガード → 書込サイクル → マスタを開いて書く。断りは Python の `_guard_write` と同じ形（403）。
 pub fn write<T>(endpoint: &str, uid: &str, f: impl FnOnce(&Connection) -> Result<T, Fail>) -> Result<Wrote<T>, Reply> {
-    if let Some(d) = crate::master_guard::live("POST", "masters", endpoint) {
+    write_in("masters", endpoint, uid, f)
+}
+
+/// [`write`] の、ブループリントを指す版（設定系マスタは`schedule`の口・§9.748）。
+pub fn write_in<T>(blueprint: &str, endpoint: &str, uid: &str, f: impl FnOnce(&Connection) -> Result<T, Fail>) -> Result<Wrote<T>, Reply> {
+    if let Some(d) = crate::master_guard::live("POST", blueprint, endpoint) {
         let mut v = json!({"error": d.error});
         if !d.revoked.is_null() {
             v["revoked"] = d.revoked;
@@ -89,6 +94,8 @@ pub fn reply(r: Result<Wrote<Value>, Reply>, fail: &str) -> Reply {
     let mut out = match w.value {
         Ok(v) => Reply::json(200, &v),
         Err(Fail::Value(m)) => Reply::json(400, &json!({"error": m})),
+        // `fail`が空なら例外の字だけ（Python の`cfg_write_response`は`error=str(e)`）。
+        Err(e) if fail.is_empty() => Reply::json(500, &json!({"error": e.to_string()})),
         Err(e) => Reply::json(500, &json!({"error": format!("{fail}: {e}")})),
     };
     if !w.notice.is_empty() {

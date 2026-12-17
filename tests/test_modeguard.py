@@ -223,7 +223,7 @@ def check_all_blueprints_declared():
     # 黙って一致しなくなる(CLAUDE.mdが警告している足の速い壊れ方)。
     known = {r.endpoint for r in flask_app.app.url_map.iter_rules()}
     ghosts = sorted((set(am._ENDPOINT_EXTRA_MODES) | am._READ_ONLY_POST_ENDPOINTS
-                     | am._FIELD_REORDER_ENDPOINTS) - known)
+                     | am._FIELD_REORDER_ENDPOINTS) - known - am._SERVED_BY_RUST)
     rec('例外表のキーが実在するエンドポイントを指している', not ghosts, ', '.join(ghosts))
 
 
