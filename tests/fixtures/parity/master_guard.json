@@ -1,0 +1,8148 @@
+[
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_layout_master_scope",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_update",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.column_preset_master_delete",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.display_rule_master_save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.operation_choice_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末のマスタ編集は「閲覧のみ」です（権限区分: 一般ユーザー）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末のマスタ編集は「部分的編集可」です。権限・置き場・接続などの管理のマスタは変更できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末のマスタ編集は「非表示」です（権限区分: 設備作業者）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末のマスタ編集は「閲覧のみ」です（権限区分: 一般ユーザー）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末のマスタ編集は「部分的編集可」です。権限・置き場・接続などの管理のマスタは変更できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末のマスタ編集は「非表示」です（権限区分: 設備作業者）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_update",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末のマスタ編集は「閲覧のみ」です（権限区分: 一般ユーザー）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末のマスタ編集は「部分的編集可」です。権限・置き場・接続などの管理のマスタは変更できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末のマスタ編集は「非表示」です（権限区分: 設備作業者）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.access_permission_master_delete",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末のマスタ編集は「閲覧のみ」です（権限区分: 一般ユーザー）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末のマスタ編集は「非表示」です（権限区分: 設備作業者）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.choice_link_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末のマスタ編集は「閲覧のみ」です（権限区分: 一般ユーザー）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末のマスタ編集は「非表示」です（権限区分: 設備作業者）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"masters",
+"masters.equipment_master_register",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_add",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末には現場段取り(並べ替え)の権限がありません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末には現場段取り(並べ替え)の権限がありません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末には現場段取り(並べ替え)の権限がありません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末には現場段取り(並べ替え)の権限がありません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"schedule",
+"schedule.plan_reorder",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"edit",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"edit",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"edit",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"edit",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"view",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"view",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"view",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"view",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"schedule",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"schedule",
+null,
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"schedule",
+null,
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"schedule",
+null,
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"開発者",
+"編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"メンテナンス者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"measurement",
+"measurement.save",
+"schedule",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"設備作業者",
+"非表示"
+],
+"want": [
+403,
+"この端末は接続を解除されています（管理者／P9、あと約3分）。 理由: 試験",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+}
+]
+},
+{
+"fn": "check",
+"args": [
+"GET",
+"masters",
+"masters.choice_link_list",
+"view",
+{
+"by": "管理者",
+"byPc": "P9",
+"reason": "試験",
+"remainingSec": 130
+},
+"一般ユーザー",
+"非表示"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"path_config",
+"path_config.x",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"path_config",
+"path_config.x",
+"edit",
+null,
+"開発者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末のマスタ編集は「部分的編集可」です。権限・置き場・接続などの管理のマスタは変更できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"path_config",
+"path_config.x",
+"edit",
+null,
+"開発者",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末のマスタ編集は「閲覧のみ」です（権限区分: 開発者）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"master_tables",
+"master_tables.x",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"master_tables",
+"master_tables.x",
+"edit",
+null,
+"開発者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末のマスタ編集は「部分的編集可」です。権限・置き場・接続などの管理のマスタは変更できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"master_tables",
+"master_tables.x",
+"edit",
+null,
+"開発者",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末のマスタ編集は「閲覧のみ」です（権限区分: 開発者）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"cleanup",
+"cleanup.x",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"cleanup",
+"cleanup.x",
+"edit",
+null,
+"開発者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末のマスタ編集は「部分的編集可」です。権限・置き場・接続などの管理のマスタは変更できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"cleanup",
+"cleanup.x",
+"edit",
+null,
+"開発者",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末のマスタ編集は「閲覧のみ」です（権限区分: 開発者）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"rne",
+"rne.x",
+"edit",
+null,
+"開発者",
+"編集可"
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"rne",
+"rne.x",
+"edit",
+null,
+"開発者",
+"部分的編集可"
+],
+"want": [
+403,
+"この端末のマスタ編集は「部分的編集可」です。権限・置き場・接続などの管理のマスタは変更できません。",
+null
+]
+},
+{
+"fn": "check",
+"args": [
+"POST",
+"rne",
+"rne.x",
+"edit",
+null,
+"開発者",
+"閲覧のみ"
+],
+"want": [
+403,
+"この端末のマスタ編集は「閲覧のみ」です（権限区分: 開発者）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+null
+]
+}
+]

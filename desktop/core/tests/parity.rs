@@ -119,6 +119,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_view", _) => schedule_view_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
         ("table_def", _) => table_def_call(a),
+        ("master_guard", _) => master_guard_call(a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
         ("master_cycle", _) => master_cycle_call(&a[1]),
@@ -3267,6 +3268,19 @@ fn table_def_call(a: &[Value]) -> Value {
         out.push(norm(r));
     }
     Value::Array(out)
+}
+
+/// `master_guard`: Python の書込ガードの答え `[状態コード, 断りの文, 切断の指示]` と、Rust の `check` を比べる。
+fn master_guard_call(a: &[Value]) -> Value {
+    use wavelog_core::master_guard::{check, Sources};
+    let text = |i: usize| a[i].as_str().unwrap_or("").to_string();
+    let (mode, revoked) = (text(3), a[4].clone());
+    let flags = json!({"role": a[5], "masterEditStored": a[6]});
+    let (m, r, f) = (|| mode.clone(), || revoked.clone(), || flags.clone());
+    match check(&Sources { mode: &m, revoked: &r, flags: &f }, &text(0), &text(1), &text(2)) {
+        None => json!([0, "", null]),
+        Some(d) => json!([d.status, d.error, d.revoked]),
+    }
 }
 
 fn access_repo_call(fun: &str, a: &[Value]) -> Value {

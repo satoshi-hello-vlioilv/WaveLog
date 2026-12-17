@@ -39,7 +39,7 @@ fn meas_db(root: &Path) -> PathBuf {
 }
 
 /// この端末の名乗りの出どころ（設定 → ホスト名 → 環境変数の順・`access_mode._pc_name_candidates` の写し）。
-fn pc_candidates() -> crate::identity::Candidates {
+pub(crate) fn pc_candidates() -> crate::identity::Candidates {
     let env_of = |k: &str| std::env::var(k).unwrap_or_default();
     let host = std::fs::read_to_string("/proc/sys/kernel/hostname").map(|s| s.trim().to_string()).unwrap_or_default();
     let etc = std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string()).unwrap_or_default();
@@ -71,7 +71,7 @@ fn passwd_user() -> String {
         .unwrap_or_default()
 }
 
-fn login_values() -> Vec<Value> {
+pub(crate) fn login_values() -> Vec<Value> {
     let mut v: Vec<Value> = ["USERNAME", "USER", "LOGNAME"].iter().map(|k| json!(std::env::var(k).unwrap_or_default())).collect();
     v.insert(0, json!(passwd_user())); // Python は `os.getlogin()`→`getpass.getuser()`→環境変数の順
     v
@@ -136,15 +136,7 @@ impl Env for Live<'_> {
         access_service_mode(&flags)
     }
     fn flags(&self) -> Value {
-        let Some(d) = datasource::dbs() else { return crate::roles::default_permission_flags() };
-        let names = crate::identity::PcNames::new();
-        let info = names.resolve(false, &pc_candidates);
-        let pc = info.get("name").cloned().unwrap_or(Value::Null);
-        let login = crate::identity::current_login_id(None, &login_values);
-        match open_ro(&d.master_path) {
-            Some(c) => access_repo::permission_flags(&c, &login, &pc),
-            None => crate::roles::default_permission_flags(),
-        }
+        live_flags()
     }
     fn prepare(&self) -> crate::plan_prep::Prep {
         let Some(root) = env::root() else { return crate::plan_prep::Prep::NotConfigured };
@@ -157,7 +149,25 @@ impl Env for Live<'_> {
     }
 }
 
-fn access_service_mode(flags: &Value) -> String {
+/// この端末の権限（名乗りは起動のあと覚えた PC 名とログイン ID・マスタは読み取り専用で開く。マスタが無ければ既定）。
+pub(crate) fn live_flags() -> Value {
+    let Some(d) = datasource::dbs() else { return crate::roles::default_permission_flags() };
+    let info = names().resolve(false, &pc_candidates);
+    let pc = info.get("name").cloned().unwrap_or(Value::Null);
+    let login = crate::identity::current_login_id(None, &login_values);
+    match open_ro(&d.master_path) {
+        Some(c) => access_repo::permission_flags(&c, &login, &pc),
+        None => crate::roles::default_permission_flags(),
+    }
+}
+
+/// この端末の PC 名は起動から1つだけ覚える（Python の`_pc_name_cache`）。
+pub(crate) fn names() -> &'static crate::identity::PcNames {
+    static N: std::sync::OnceLock<crate::identity::PcNames> = std::sync::OnceLock::new();
+    N.get_or_init(crate::identity::PcNames::new)
+}
+
+pub(crate) fn access_service_mode(flags: &Value) -> String {
     let (mode, started) = crate::access_service::current();
     if started {
         mode
