@@ -53,6 +53,8 @@ def _call(fn, ok_status=200, after=None):
   return jsonify(error=str(e), current=e.row), 409
  except repo.NotFound as e:
   return jsonify(error=str(e)), 404
+ except repo.Unavailable as e:
+  return jsonify(error=str(e)), 503
  except (layout.LayoutError, equip_groups.GroupError, ValueError) as e:
   return jsonify(error=str(e)), 400
 

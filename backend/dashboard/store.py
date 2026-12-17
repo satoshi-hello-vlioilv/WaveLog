@@ -1,7 +1,7 @@
 """store.py: ダッシュボードの組み・セット・外した組み込み・設備グループを読む・書く（§9.628。LotScope の routes/dashboard.py の保存の所）。
 
 置き場は master.sqlite3 の`ダッシュボードマスタ`（元 dash＝組み・dashset＝セット・dashoff＝外した組み込み）と`設備グループマスタ`
-（`repositories/dashboard_repo.py`）。中身の決まりは`layout.py`・`equip_groups.py`。ここは決まりを当てて書くだけ:
+（`repositories/dashboard_repo.py`）。中身の決まりは`layout.py`・`equip_groups.py`。ここは決まりを当てて、書く口（Rust・§9.752）へ渡すだけ:
     名前は置き場（元・範囲・持ち主）ごとに1つ・★標準は置き場ごとに1つ（立てたら同じ置き場のほかの★を降ろす）
     書いてよいか（`Who.gate()`）: 共通デフォルト＝開発者・共通＝現場のマスタを書ける端末・自分だけ＝本人。切断中は書かない
 """
@@ -38,32 +38,9 @@ def _rows(c):
  return repo.rows(c, DASH) if DASH.exists(c) else []
 
 
-def _check_name(rows, data, self_id=None):
- g = layout.group_of(data)
- for r in rows:
-  if r.get('id') != self_id and layout.group_of(r) == g and normalize_part(r.get('名前')) == normalize_part(data.get('名前')):
-   what = {layout.LAYOUT_SOURCE: 'ダッシュボード', layout.SET_SOURCE: 'セット'}.get(data.get('元'), '組み')
-   raise layout.LayoutError(f'{what}「{data.get("名前")}」はもうあります。上書きするか、別の名前にしてください。')
-
-
 def _write(c, item_id, data, uid, base_rev=None):
- """作る（item_id が None）・直す。★標準を立てたら、同じ置き場のほかの★を降ろす（1回の書き込みで）。→ 書いた行"""
- rows = _rows(c)
- if item_id is None:
-  _check_name(rows, data)
-  item_id = repo.create(c, DASH, data, uid)
- else:
-  old = repo.get(c, DASH, item_id)
-  if old is not None:
-   _check_name(rows, {**old, **data}, item_id)
-  repo.update(c, DASH, item_id, data, uid, base_rev)
- row = repo.get(c, DASH, item_id)
- if row.get('標準') == '1':
-  g = layout.group_of(row)
-  for r in _rows(c):
-   if r['id'] != item_id and r.get('標準') == '1' and layout.group_of(r) == g:
-    repo.update(c, DASH, r['id'], {'標準': ''}, uid)
- return repo.get(c, DASH, item_id)
+ """作る（item_id が None）・直す。名前の重なりの検め・★標準を立てたとき同じ置き場のほかの★を降ろすのは書く口（Rust）が1回の書き込みでやる。→ 書いた行"""
+ return repo.get(c, DASH, repo.write('dash', item_id, data, uid, base_rev))
 
 
 def _find(c, item_id, source):
@@ -164,27 +141,13 @@ def group_rows(c):
  return repo.rows(c, GROUP) if GROUP.exists(c) else []
 
 
-def _check_group(rows, data, self_id=None):
- msg = equip_groups.check_unique(rows, data, self_id)
- if msg:
-  raise equip_groups.GroupError(msg)
-
-
 def group_create(c, uid, body):
- data = equip_groups.clean_row(body)
- rows = group_rows(c)
- _check_group(rows, data)
- if not str(data.get('表示順') or '').strip():
-  data['表示順'] = max((int(r.get('表示順') or 0) for r in rows if str(r.get('表示順') or '').lstrip('-').isdigit()), default=0) + 10
- return repo.create(c, GROUP, data, uid)
+ """名称の重なりの検め・表示順の自動（既存の最大＋10）は書く口（Rust）が持つ。→ 新しい ID"""
+ return repo.write('group', None, equip_groups.clean_row(body), uid)
 
 
 def group_update(c, uid, item_id, body, base_rev):
- data = equip_groups.clean_row(body, partial=True)
- old = repo.get(c, GROUP, item_id)
- if old is not None and ('名称' in data or 'まとめ方' in data):
-  _check_group(group_rows(c), {**old, **data}, item_id)
- repo.update(c, GROUP, item_id, data, uid, base_rev)
+ repo.write('group', item_id, equip_groups.clean_row(body, partial=True), uid, base_rev)
 
 
 def group_listing(c, seen):

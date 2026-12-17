@@ -136,15 +136,6 @@ def members_in(group, names):
     return [n for n in names if normalize_part(n) in mine or (normalize_part(n) not in ex and test(normalize_part(n)))]
 
 
-def check_unique(rows, data, self_id=None):
-    """同じまとめ方の中で同じ名称を 2 つ持たない → 重なれば理由の字（無ければ ""）"""
-    key = (normalize_part(data.get("まとめ方")), normalize_part(data.get("名称")))
-    for r in rows:
-        if r.get("id") != self_id and (normalize_part(r.get("まとめ方") or SET_DEFAULT), normalize_part(r.get("名称"))) == key:
-            return f"まとめ方「{data.get('まとめ方')}」には、グループ「{data.get('名称')}」がもうあります。"
-    return ""
-
-
 def _order(row):
     try:
         return int(row.get("表示順") or 0)

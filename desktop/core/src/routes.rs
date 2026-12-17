@@ -122,6 +122,7 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/schedule/stop-sub-master/delete", mode: Mode::Serve, handler: crate::stop_master::sub_delete_post },
     Route { method: "POST", path: "/api/schedule/stop-rule", mode: Mode::Serve, handler: crate::stop_rules::save_post },
     Route { method: "POST", path: "/__core/config/prepare", mode: Mode::Serve, handler: crate::config_master::prepare_post },
+    Route { method: "POST", path: "/__core/dashboard/write", mode: Mode::Serve, handler: crate::dashboard_master::write_post },
     Route { method: "POST", path: "/api/schedule/calendar", mode: Mode::Serve, handler: crate::config_master::calendar_post },
     Route { method: "POST", path: "/api/schedule/shift-pattern-master", mode: Mode::Serve, handler: crate::config_master::pattern_post },
     Route {
