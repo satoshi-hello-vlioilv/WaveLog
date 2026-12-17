@@ -714,6 +714,7 @@ RULES = [
     ('desktop/core/src/stop_master.rs', ['test_stopmaster', 'test_stopsub', 'test_stoprule', 'test_bladeset', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/stop_rules.rs', ['test_stopmaster', 'test_stoprule', 'test_rustplan', 'test_modeguard']),
     ('tests/test_stopmaster.py', ['test_stopmaster']),
+    ('desktop/core/src/dashboard_master.rs', ['test_dashapi', 'test_equipgroupui', 'test_dashboard', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/config_master.rs', ['test_cfgmaster', 'test_stopmaster', 'test_scload', 'test_schedhist', 'test_workdate', 'test_rustplan', 'test_modeguard']),
     ('tests/test_cfgmaster.py', ['test_cfgmaster']),
     ('tests/lib/cfg_tables.py', ['test_cfgmaster', 'test_scload', 'test_schedhist', 'test_parity']),
