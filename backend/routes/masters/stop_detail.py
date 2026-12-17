@@ -214,37 +214,4 @@ def stop_minutes_list():
  return jsonify(ok=True, configured=True, items=items, stale=False, slider=slider)
 
 
-def _minutes_save(x, minutes_id=None):
-
- def fn(mc):
-  gid, created = sr.stop_minutes_upsert(mc, x.get('minutes'), request_user_id(x),
-                                        minutes_id=minutes_id)
-  return {'id': gid, 'created': created}
- return cfg_write_response(fn)
-
-
-@bp.post('/api/schedule/stop-minutes-master')
-def stop_minutes_register():
- return _minutes_save(body({'id': any_, 'minutes': any_}))
-
-
-@bp.post('/api/schedule/stop-minutes-master/update')
-def stop_minutes_update():
- x = body({'id': any_, 'minutes': any_})
- if x.get('id') in (None, ''):
-  return jsonify(error='更新対象IDがありません。'), 400
- return _minutes_save(x, minutes_id=x.get('id'))
-
-
-@bp.post('/api/schedule/stop-minutes-master/delete')
-def stop_minutes_delete_route():
- x = body({'id': any_})
- mid = x.get('id')
- if mid is None:
-  return jsonify(error='削除対象IDがありません。'), 400
-
- def fn(mc):
-  if not sr.stop_minutes_delete(mc, mid, request_user_id(x)):
-   raise ValueError('指定の時間が見つかりません。')
-  return {'id': mid}
- return cfg_write_response(fn)
+# 書く3つの POST（登録・更新・消す）は Rust の`stop_minutes.rs`が答える（§9.749）。

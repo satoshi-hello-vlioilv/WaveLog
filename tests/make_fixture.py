@@ -574,7 +574,7 @@ def fix_master(quiet: bool = False) -> None:
                           'COALESCE([内訳列数],0) IS NOT ?)',
                           [content, cols, key, content, cols])
         # 9b) 設備停止の内訳と時間の選択肢（§9.389）。**名前で見分けられる屑**
-        #     だけ消し、時間の種は足りなければ戻す（`ensure_stop_minutes_table`は
+        #     だけ消し、時間の種は足りなければ戻す（Rust の`stop_minutes::ensure`は
         #     表が無いときしか種を入れないので、全部消されると二度と戻らない）。
         if '設備停止マスタ' in have and '設備停止サブカテゴリマスタ' in have:
             for w in _JUNK_STOP:

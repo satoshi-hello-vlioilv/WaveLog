@@ -231,30 +231,15 @@ rec('どちらも空なら None（0にしない）', sr.stop_default_minutes(c, 
 vals = sr.stop_minutes_values(c)
 rec('種が入っている（よくある刻み）', vals == [float(m) for m in sr.STOP_MINUTES_SEEDS], vals)
 
-ok, why = refused(lambda: sr.stop_minutes_upsert(c, 0, 'u'))
-rec('0分は断る', ok and '0より大きい' in why, why)
-ok, why = refused(lambda: sr.stop_minutes_upsert(c, -30, 'u'))
-rec('負の時間は断る', ok and '0より大きい' in why, why)
-ok, why = refused(lambda: sr.stop_minutes_upsert(c, 'あ', 'u'))
-rec('数でないものは断る', ok and '数値' in why, why)
-rec('同じ分を入れても増えない', sr.stop_minutes_upsert(c, 30, 'u')[1] is False)
-
-sr.stop_minutes_upsert(c, 7, 'u')
-rec('分の小さい順に返る（表示順で並べ替えさせない）',
-    sr.stop_minutes_values(c) == sorted(sr.stop_minutes_values(c)),
-    sr.stop_minutes_values(c))
-
+# 表を作る・書くのは Rust（§9.749）。書く側（0以下と重複を断る・論理削除）は HTTP を通す`test_stopmin`が見張る。
+# ここは**読む側**——表がまだ無いあいだも種の値を（読み取り専用で）返し、分の小さい順で、スライダーは選択肢から作る。
+rec('表が無いあいだも種を返す（IDは無い・書込で本物になる）', all(r[0] is None for r in sr.stop_minutes_rows(c)))
 sl = sr.stop_minutes_slider(c)
 rec('スライダーの範囲は選択肢そのもの（最小〜最大）',
     sl and sl['min'] == min(sr.stop_minutes_values(c)) and sl['max'] == max(sr.stop_minutes_values(c))
     and sl['step'] == float(sr.STOP_MINUTES_STEP), sl)
-
-c2 = fresh()
-sr.ensure_stop_minutes_table(c2)
-for r in sr.stop_minutes_rows(c2)[1:]:
-    sr.stop_minutes_delete(c2, r[0], 'u')
-rec('選択肢が1件ならスライダーは出さない（動かせない目盛りを置かない）',
-    sr.stop_minutes_slider(c2) is None, sr.stop_minutes_slider(c2))
+rec('分の小さい順に返る（表示順で並べ替えさせない）',
+    sr.stop_minutes_values(c) == sorted(sr.stop_minutes_values(c)), sr.stop_minutes_values(c))
 
 # ---------------------------------------------------------------------------
 # 6. 親探しは (対象設備,名称) の1箇所

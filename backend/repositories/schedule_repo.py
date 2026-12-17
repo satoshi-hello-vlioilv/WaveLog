@@ -1252,32 +1252,14 @@ STOP_MINUTES_SEEDS=(10,15,20,30,45,60,90,120,180,240)
 # 刻みより細かくてよい(60分の選択肢から65分へ寄せる、という使い方)。
 STOP_MINUTES_STEP=5
 
-def ensure_stop_minutes_table(c_master):
- names=tables(c_master);created=False
- if STOP_MINUTES_TABLE not in names:
-  cur=c_master.cursor()
-  cur.execute('CREATE TABLE [設備停止時間マスタ] ([時間ID] INTEGER PRIMARY KEY AUTOINCREMENT, [分] REAL, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE UNIQUE INDEX [UX_設備停止時間マスタ_分] ON [設備停止時間マスタ] ([分])')
-  c_master.commit();created=True
-  for i,m in enumerate(STOP_MINUTES_SEEDS):
-   cur.execute('INSERT INTO [設備停止時間マスタ] ([分],[表示順],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,-1,?,?,Now(),Now())',
-               [float(m),(i+1)*10,'migrate:seed','migrate:seed'])
-  c_master.commit()
- return created
-
-def stop_minutes_normalize(value):
- """保存する分。**0以下・数でないものは断る**(0分の停止は行を置く意味が
-    無く、負の時間は後続の予定を前へ引っ張る)。0.1分まで持つ。"""
- try:m=float(value)
- except (TypeError,ValueError):raise ValueError('時間は数値で入力してください。')
- if not (m>0):raise ValueError('時間は0より大きい値を入力してください。')
- return round(m,1)
-
 def stop_minutes_rows(c_master):
  """r: 時間ID,分,表示順,有効,更新日時,更新者ID。**分の小さい順**に返す
     ——数の並びは1通りしかないので、[表示順]で並べ替えさせない
     (並べ替えられる形にすると「120の次が45」の一覧を作れてしまう)。"""
- ensure_stop_minutes_table(c_master)
+ # 表を作る（種を入れる）のは Rust の書き手（`desktop/core/src/stop_minutes.rs`・§9.749）。
+ # まだ作られていないあいだは**種の値を読み取り専用で返す**（ID は無い・最初の書込で本物になる）。
+ if STOP_MINUTES_TABLE not in tables(c_master):
+  return [(None,float(m),(i+1)*10,-1,None,'') for i,m in enumerate(STOP_MINUTES_SEEDS)]
  cur=c_master.cursor()
  cur.execute('SELECT [時間ID],[分],[表示順],[有効],[更新日時],[更新者ID] FROM [設備停止時間マスタ]')
  rows=[r for r in cur.fetchall() if (True if r[3] is None else bool(r[3]))]
@@ -1285,34 +1267,6 @@ def stop_minutes_rows(c_master):
 
 def stop_minutes_values(c_master):
  return [float(r[1] or 0) for r in stop_minutes_rows(c_master)]
-
-def stop_minutes_upsert(c_master,minutes,uid,minutes_id=None):
- ensure_stop_minutes_table(c_master)
- m=stop_minutes_normalize(minutes)
- cur=c_master.cursor()
- cur.execute('SELECT [時間ID],[分] FROM [設備停止時間マスタ]')
- rows=cur.fetchall()
- target_id=int(minutes_id) if str(minutes_id or '').strip() else None
- if target_id is not None and not any(r[0]==target_id for r in rows):
-  raise ValueError('指定の時間が見つかりません。')
- same=next((r for r in rows if abs(float(r[1] or 0)-m)<0.05),None)
- if target_id is None and same:target_id=same[0]
- if target_id is not None and same and same[0]!=target_id:
-  raise ValueError('その時間は既に登録されています。')
- if target_id is not None:
-  cur.execute('UPDATE [設備停止時間マスタ] SET [分]=?,[有効]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [時間ID]=?',[m,uid,target_id])
-  return target_id,False
- cur.execute('SELECT Max([表示順]) FROM [設備停止時間マスタ]')
- order=int((cur.fetchone()[0]) or 0)+10
- cur.execute('INSERT INTO [設備停止時間マスタ] ([分],[表示順],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,-1,?,?,Now(),Now())',
-             [m,order,uid,uid])
- return cur.lastrowid,True
-
-def stop_minutes_delete(c_master,minutes_id,uid):
- ensure_stop_minutes_table(c_master)
- cur=c_master.cursor()
- cur.execute('UPDATE [設備停止時間マスタ] SET [有効]=0,[更新者ID]=?,[更新日時]=Now() WHERE [時間ID]=?',[uid,minutes_id])
- return cur.rowcount
 
 def stop_minutes_slider(c_master):
  """スライダーの範囲。**選択肢そのものから作る**(§9.163)——別の設定値に
@@ -1726,7 +1680,6 @@ def ensure_config_master_tables(mc):
  # 内訳(サブカテゴリ)と時間の選択肢(§9.389)。どちらも設備停止マスタの後
  # ——内訳は[停止理由ID]で親を指すので、親の表が先に無いと参照が宙に浮く。
  ensure_stop_sub_table(mc)
- ensure_stop_minutes_table(mc)
  ensure_load_factor_override_table(mc)
  ensure_shift_table(mc)
  ensure_shift_pattern_tables(mc)
