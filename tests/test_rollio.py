@@ -686,7 +686,7 @@ try:
     # 「設備の入っていない行」は**空文字で名指しできる**（移行し損ねた古い行）
     from backend.db_access import connect, DBS
     with connect(DBS['MASTER']['path'], False) as _c:
-        rr.ensure_table(_c)
+        # 表は上の登録で Rust の書き手（§9.747）が作ってある（Python は表を作らない）
         _c.execute('INSERT INTO [%s] ([設備名],[ロール名],[ロール径MAX],[有効],'
                    '[登録者ID],[更新者ID],[登録日時],[更新日時]) '
                    "VALUES ('',?,?,-1,'test','test',Now(),Now())" % rr.TABLE,

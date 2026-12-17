@@ -1,0 +1,113 @@
+//! マスタの書く口（POST）の共通の道具（§9.746・§9.747）。**Rust の書き手が受ける口は、ここの `write`／`reply` を通る**。
+//!
+//! 順番は Python の `access_mode._guard_write` ＋ Flask の before／after_request と同じ:
+//! ガード（`master_guard::live`）→ 書込サイクル（`master_write::run`）→ マスタを開いて書く → 答える。
+//! 断り・失敗の形（403・409・503・400・500）と、共有へ書き出せなかったときの `X-WL-Master-Notice` もここの1箇所。
+
+use crate::table_def::Fail;
+use crate::{error_reply, sqlfn, Ask, Reply};
+use rusqlite::Connection;
+use serde_json::{json, Map, Value};
+
+pub fn body_of(ask: &Ask) -> Result<Map<String, Value>, Reply> {
+    match serde_json::from_slice::<Value>(ask.body) {
+        Ok(Value::Object(m)) => Ok(m),
+        Ok(Value::Null) => Ok(Map::new()),
+        _ => Err(error_reply(400, "bad_request", "本文が JSON の辞書ではありません。")),
+    }
+}
+
+/// 更新者（本文の指定 → この端末のログイン ID・Python の `request_user_id`）。
+pub fn user_id(x: &Map<String, Value>) -> String {
+    for k in ["user_id", "userId", "updated_by", "更新者ID"] {
+        let v = x.get(k).map(crate::pyish::py_str_or_empty).unwrap_or_default();
+        let v = v.trim();
+        if !v.is_empty() {
+            return v.chars().take(50).collect();
+        }
+    }
+    let login = crate::identity::current_login_id(None, &crate::plan_live::login_values);
+    crate::pyish::py_str_or_empty(&login).chars().take(50).collect()
+}
+
+pub fn int_of(v: &Value) -> Result<i64, String> {
+    match v {
+        // Python の `int(12.5)` は 12（小数は切り捨てる）。
+        Value::Number(n) => {
+            n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)).ok_or_else(|| format!("invalid literal for int() with base 10: '{n}'"))
+        }
+        Value::String(s) => s.trim().parse::<i64>().map_err(|_| format!("invalid literal for int() with base 10: '{s}'")),
+        other => Err(format!("int() argument must be a string or a number, not '{}'", crate::pyish::py_str_or_empty(other))),
+    }
+}
+
+pub fn blank(v: Option<&Value>) -> bool {
+    matches!(v, None | Some(Value::Null)) || v.is_some_and(|v| v.as_str() == Some(""))
+}
+
+/// 書込の結果。画面へ知らせる字（共有へ書き出せなかったとき）は`notice`で運ぶ。
+pub struct Wrote<T> {
+    pub value: Result<T, Fail>,
+    pub notice: String,
+}
+
+/// ガード → 書込サイクル → マスタを開いて書く。断りは Python の `_guard_write` と同じ形（403）。
+pub fn write<T>(endpoint: &str, uid: &str, f: impl FnOnce(&Connection) -> Result<T, Fail>) -> Result<Wrote<T>, Reply> {
+    if let Some(d) = crate::master_guard::live("POST", "masters", endpoint) {
+        let mut v = json!({"error": d.error});
+        if !d.revoked.is_null() {
+            v["revoked"] = d.revoked;
+        }
+        return Err(Reply::json(d.status, &v));
+    }
+    let login = crate::pyish::py_str_or_empty(&crate::identity::current_login_id(None, &crate::plan_live::login_values));
+    let info = crate::plan_live::names().resolve(false, &crate::plan_live::pc_candidates);
+    let pc = crate::pyish::py_str_or_empty(info.get("name").unwrap_or(&Value::Null));
+    let Some(path) = crate::datasource::dbs().map(|d| d.master_path.clone()) else {
+        return Err(error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"));
+    };
+    let run = || -> Result<T, Fail> {
+        let c = Connection::open(&path)?;
+        c.busy_timeout(std::time::Duration::from_secs(10))?;
+        sqlfn::register(&c)?;
+        f(&c)
+    };
+    match crate::master_write::run(&login, &pc, uid, run) {
+        Ok(done) => Ok(Wrote { value: done.value, notice: done.notice }),
+        // 他の端末が更新中・共有を読めない（Python の `MasterLockHeld` は 409・`MasterShareUnavailable` は 503）
+        Err(e @ crate::master_cycle::Fail::Held { .. }) => Err(Reply::json(409, &json!({"error": e.to_string()}))),
+        Err(e) => Err(Reply::json(503, &json!({"error": e.to_string()}))),
+    }
+}
+
+/// 書込の結果を Python と同じ形で答える（`ValueError` は 400・ほかは 500・成功は 200）。
+pub fn reply(r: Result<Wrote<Value>, Reply>, fail: &str) -> Reply {
+    let w = match r {
+        Err(denied) => return denied,
+        Ok(w) => w,
+    };
+    let mut out = match w.value {
+        Ok(v) => Reply::json(200, &v),
+        Err(Fail::Value(m)) => Reply::json(400, &json!({"error": m})),
+        Err(e) => Reply::json(500, &json!({"error": format!("{fail}: {e}")})),
+    };
+    if !w.notice.is_empty() {
+        out.headers.push(("X-WL-Master-Notice".into(), crate::statics::url_quote(&w.notice)));
+    }
+    out
+}
+
+/// 1つの書込を1つの取引で挟む（成功したら確定・失敗したら全部戻す）。
+pub fn tx<T>(c: &Connection, f: impl FnOnce() -> Result<T, Fail>) -> Result<T, Fail> {
+    c.execute_batch("BEGIN IMMEDIATE")?;
+    match f() {
+        Ok(v) => {
+            c.execute_batch("COMMIT")?;
+            Ok(v)
+        }
+        Err(e) => {
+            let _ = c.execute_batch("ROLLBACK");
+            Err(e)
+        }
+    }
+}

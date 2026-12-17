@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 48・書く関数 143（表の名前が式で決まる所 21）
+表 48・書く関数 140（表の名前が式で決まる所 21）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -25,7 +25,7 @@
 | フィルタプリセットマスタ | `backend.repositories.master_repo:_migrate_groups_to_combos` INSERT<br>`backend.repositories.master_repo:ensure_filter_preset_table` CREATE<br>`backend.routes.masters.filters:filter_preset_combo` INSERT・UPDATE<br>`backend.routes.masters.filters:filter_preset_delete` UPDATE<br>`backend.routes.masters.filters:filter_preset_owner` UPDATE<br>`backend.routes.masters.filters:filter_preset_register` INSERT・UPDATE<br>`backend.routes.masters.filters:filter_preset_update` UPDATE<br>`backend.routes.masters.filters:filter_preset_use` UPDATE |
 | フィルタ個人設定マスタ | `backend.repositories.master_repo:ensure_filter_personal_table` CREATE<br>`backend.repositories.master_repo:filter_personal_set` DELETE・INSERT・UPDATE |
 | フィンガーマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
-| ロールマスタ | `backend.repositories.roll_repo:(モジュール)` TableDef<br>`backend.repositories.roll_repo:_delete_ids` DELETE<br>`backend.repositories.roll_repo:migrate_single_equipment` INSERT・UPDATE<br>`backend.repositories.roll_repo:roll_delete` DELETE |
+| ロールマスタ | `backend.repositories.roll_repo:(モジュール)` TableDef |
 | 一覧表示設定マスタ | `backend.repositories.master_repo:ensure_list_view_table` CREATE<br>`backend.repositories.master_repo:set_list_view_settings` INSERT・UPDATE |
 | 保持方式マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 刃セットマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
