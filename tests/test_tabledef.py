@@ -123,7 +123,7 @@ with connect(p) as c:
     # **CREATEに全列が入っていること**を直接見る——`fetch`は在る列だけで読むので
     # 「読める」だけを見る網は、CREATEが古くても通る（実際に素通りした）。
     for label, d in (('帳票ブロック', rb.DEF), ('操業データ項目', op.ITEM_DEF),
-                     ('操業データ選択肢', op.CHOICE_DEF), ('ロール', rr.DEF)):
+                     ('操業データ選択肢', op.CHOICE_DEF)):
         missing = [n for n in d.all_names() if n not in set(cols(c, d.table))]
         rec(f'{label}: 新しいDBの表に全列が入っている（CREATEが古くない）', not missing, missing)
 
@@ -136,12 +136,7 @@ with connect(p) as c:
         bool(hit) and hit[0].get('content') == 'a=b|2' and hit[0].get('repeat') == '子ロット'
         and hit[0].get('full') == '最大', hit and {k: hit[0].get(k) for k in ('content', 'repeat', 'full')})
 
-    rid = rr.roll_upsert(c, 'u1', equipment='TD設備', name='TDロール', contact_face='上',
-                         dia_max='100', dia_min='90', ref_no='B1', note='n')
-    rr.roll_upsert(c, 'u2', roll_id=rid, note='n2')
-    r = [x for x in rr.roll_rows(c) if x['id'] == rid][0]
-    rec('ロール: 備考だけ直しても径・基準番号は残る',
-        r['diaMax'] == 100.0 and r['diaMin'] == 90.0 and r['refNo'] == 'B1' and r['note'] == 'n2', r)
+    # ロールは書き手が Rust（`roll.rs`・§9.747）なので、部分更新の網は Rust の単体試験が持つ。
 
     iid = op.item_upsert(c, 'u1', equipment='*', group='TD', name='TD項目', kind='数値',
                          auto_formula='[条数]*2', record_show=False, inline_add=True,

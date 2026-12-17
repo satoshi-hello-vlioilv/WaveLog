@@ -48,7 +48,7 @@ pub fn mime(path: &str) -> &'static str {
 }
 
 /// Python の `urllib.parse.quote`（`/` は残す・英数字と `_.-~` はそのまま・ほかは UTF-8 の `%XX`）。
-pub fn percent_quote(s: &str) -> String {
+pub fn url_quote(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {
         if b.is_ascii_alphanumeric() || b"_.-~/".contains(&b) {

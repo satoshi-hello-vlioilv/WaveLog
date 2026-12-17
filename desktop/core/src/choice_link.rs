@@ -12,9 +12,9 @@
 //!   * 表は**ここだけが作る**（Python の読み手は表が無ければ空として読む）。選択肢の表の初期値は Python が作る（読む画面を開けば作る）
 
 use crate::table_def::Fail;
-use crate::{error_reply, sqlfn, Ask, Reply};
+use crate::{Ask, Reply};
 use rusqlite::{params, Connection, OptionalExtension};
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 
 const TABLE: &str = "選択肢リンクマスタ";
 const CHOICES: &str = "操業データ選択肢マスタ";
@@ -178,93 +178,10 @@ pub fn delete(c: &Connection, link_id: i64) -> Result<(), Fail> {
 
 // ---- HTTP の口（Python の `routes/masters/choice_link.py` の書く3つ） ------------------------------
 
+use crate::master_http::{blank, body_of, int_of, reply, user_id, write};
+
 const SAVE_FAIL: &str = "選択肢リンクマスタの保存に失敗しました";
 const DELETE_FAIL: &str = "選択肢リンクマスタの削除に失敗しました";
-
-fn body_of(ask: &Ask) -> Result<Map<String, Value>, Reply> {
-    match serde_json::from_slice::<Value>(ask.body) {
-        Ok(Value::Object(m)) => Ok(m),
-        Ok(Value::Null) => Ok(Map::new()),
-        _ => Err(error_reply(400, "bad_request", "本文が JSON の辞書ではありません。")),
-    }
-}
-
-/// 更新者（本文の指定 → この端末のログイン ID・Python の `request_user_id`）。
-fn user_id(x: &Map<String, Value>) -> String {
-    for k in ["user_id", "userId", "updated_by", "更新者ID"] {
-        let v = x.get(k).map(crate::pyish::py_str_or_empty).unwrap_or_default();
-        let v = v.trim();
-        if !v.is_empty() {
-            return v.chars().take(50).collect();
-        }
-    }
-    let login = crate::identity::current_login_id(None, &crate::plan_live::login_values);
-    crate::pyish::py_str_or_empty(&login).chars().take(50).collect()
-}
-
-fn int_of(v: &Value) -> Result<i64, String> {
-    match v {
-        Value::Number(n) => n.as_i64().ok_or_else(|| format!("invalid literal for int() with base 10: '{n}'")),
-        Value::String(s) => s.trim().parse::<i64>().map_err(|_| format!("invalid literal for int() with base 10: '{s}'")),
-        other => Err(format!("int() argument must be a string or a number, not '{}'", crate::pyish::py_str_or_empty(other))),
-    }
-}
-
-fn blank(v: Option<&Value>) -> bool {
-    matches!(v, None | Some(Value::Null)) || v.is_some_and(|v| v.as_str() == Some(""))
-}
-
-/// 書込の結果。画面へ知らせる字（共有へ書き出せなかったとき）は`notice`で運ぶ。
-struct Wrote<T> {
-    value: Result<T, Fail>,
-    notice: String,
-}
-
-/// ガード → 書込サイクル → マスタを開いて書く。断りは Python の `_guard_write` と同じ形（403）。
-fn write<T>(endpoint: &str, uid: &str, f: impl FnOnce(&Connection) -> Result<T, Fail>) -> Result<Wrote<T>, Reply> {
-    if let Some(d) = crate::master_guard::live("POST", "masters", endpoint) {
-        let mut v = json!({"error": d.error});
-        if !d.revoked.is_null() {
-            v["revoked"] = d.revoked;
-        }
-        return Err(Reply::json(d.status, &v));
-    }
-    let login = crate::pyish::py_str_or_empty(&crate::identity::current_login_id(None, &crate::plan_live::login_values));
-    let info = crate::plan_live::names().resolve(false, &crate::plan_live::pc_candidates);
-    let pc = crate::pyish::py_str_or_empty(info.get("name").unwrap_or(&Value::Null));
-    let Some(path) = crate::datasource::dbs().map(|d| d.master_path.clone()) else {
-        return Err(error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"));
-    };
-    let run = || -> Result<T, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        sqlfn::register(&c)?;
-        f(&c)
-    };
-    match crate::master_write::run(&login, &pc, uid, run) {
-        Ok(done) => Ok(Wrote { value: done.value, notice: done.notice }),
-        // 他の端末が更新中・共有を読めない（Python の `MasterLockHeld` は 409・`MasterShareUnavailable` は 503）
-        Err(e @ crate::master_cycle::Fail::Held { .. }) => Err(Reply::json(409, &json!({"error": e.to_string()}))),
-        Err(e) => Err(Reply::json(503, &json!({"error": e.to_string()}))),
-    }
-}
-
-/// 書込の結果を Python と同じ形で答える（`ValueError` は 400・ほかは 500・成功は 200）。
-fn reply(r: Result<Wrote<Value>, Reply>, fail: &str) -> Reply {
-    let w = match r {
-        Err(denied) => return denied,
-        Ok(w) => w,
-    };
-    let mut out = match w.value {
-        Ok(v) => Reply::json(200, &v),
-        Err(Fail::Value(m)) => Reply::json(400, &json!({"error": m})),
-        Err(e) => Reply::json(500, &json!({"error": format!("{fail}: {e}")})),
-    };
-    if !w.notice.is_empty() {
-        out.headers.push(("X-WL-Master-Notice".into(), crate::statics::percent_quote(&w.notice)));
-    }
-    out
-}
 
 fn save(ask: &Ask, endpoint: &str, need_id: bool) -> Reply {
     let x = match body_of(ask) {
@@ -325,6 +242,7 @@ pub fn delete_post(ask: &Ask) -> Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sqlfn;
 
     fn conn() -> Connection {
         let c = Connection::open_in_memory().unwrap();

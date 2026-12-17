@@ -36,6 +36,7 @@ pub mod lot_identity;
 pub mod master;
 pub mod master_cycle;
 pub mod master_guard;
+pub mod master_http;
 pub mod master_lock;
 pub mod master_service;
 pub mod master_sync;
@@ -61,6 +62,7 @@ pub mod query;
 pub mod query_join;
 pub mod records_plan;
 pub mod roles;
+pub mod roll;
 pub mod routes;
 pub mod schedule_actuals;
 pub mod schedule_calendar;
@@ -92,6 +94,7 @@ pub mod tables;
 pub mod tableview;
 pub mod terminal;
 pub mod xlsx;
+pub mod xlsx_read;
 
 // P1（§9.634）: Python から移した純粋な関数。答えが Python と同じかは試験表（tests/fixtures/parity）が見る
 pub mod datetext;
