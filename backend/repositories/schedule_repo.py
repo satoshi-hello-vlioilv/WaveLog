@@ -493,73 +493,17 @@ STOP_CATEGORY_TABLE='設備停止分類マスタ'
 # マスタに別の分類が入っていれば、それも同時に取り込む(下の移行処理)。
 STOP_CATEGORY_SEEDS=('保全','段取り','待ち','突発')
 
-def ensure_stop_category_table(c_master):
- names=tables(c_master);created=False
- if STOP_CATEGORY_TABLE not in names:
-  cur=c_master.cursor()
-  cur.execute('CREATE TABLE [設備停止分類マスタ] ([分類ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名称] TEXT, [色キー] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE UNIQUE INDEX [UX_設備停止分類マスタ_名称] ON [設備停止分類マスタ] ([名称])')
-  c_master.commit();created=True
-  _seed_stop_categories(c_master)
- return created
-
-def _seed_stop_categories(c_master):
- """初回作成時だけ走る移行。既定の4分類と、既に設備停止マスタで使われている
- 分類を取り込む(空欄で作ると、既存データの分類が選択肢から消えてしまう)。"""
- seen=[]
- for name in STOP_CATEGORY_SEEDS:
-  if name not in seen:seen.append(name)
- try:
-  if STOP_REASON_TABLE in tables(c_master):
-   cur=c_master.cursor()
-   cur.execute('SELECT DISTINCT [分類] FROM [設備停止マスタ]')
-   for (v,) in cur.fetchall():
-    v=str(v or '').strip()
-    if v and v not in seen:seen.append(v)
- except Exception as _e:
-  quiet('分類の種を入れられない（分類は手で足せる）',_e)
- cur=c_master.cursor()
- for i,name in enumerate(seen):
-  cur.execute('INSERT INTO [設備停止分類マスタ] ([名称],[色キー],[表示順],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,-1,?,?,Now(),Now())',
-              [name,'',(i+1)*10,'migrate:seed','migrate:seed'])
- c_master.commit()
-
 def stop_category_rows(c_master):
- ensure_stop_category_table(c_master)
+ # 表を作る（既定の分類と使用中の分類を入れる）のは Rust（`stop_master.rs`・§9.750）。
+ # まだ無いあいだは**既定の分類を読み取り専用で返す**（ID は無い・最初の書込で本物になる）。
+ if STOP_CATEGORY_TABLE not in tables(c_master):
+  return [(None,n,'',(i+1)*10,-1,None,'') for i,n in enumerate(STOP_CATEGORY_SEEDS)]
  cur=c_master.cursor()
  cur.execute('SELECT [分類ID],[名称],[色キー],[表示順],[有効],[更新日時],[更新者ID] FROM [設備停止分類マスタ] ORDER BY [表示順],[名称]')
  return [r for r in cur.fetchall() if (True if r[4] is None else bool(r[4]))]
 
 def stop_category_names(c_master):
  return [str(r[1] or '').strip() for r in stop_category_rows(c_master) if str(r[1] or '').strip()]
-
-def stop_category_upsert(c_master,name,uid,color_key='',category_id=None):
- """分類の登録・改名。名称が自然キー(全設備共通なので設備名は持たない)。
- category_idを渡した場合はその行の改名として扱う(他マスタと同じリネーム更新)。"""
- ensure_stop_category_table(c_master)
- name=str(name or '').strip()
- if not name:raise ValueError('分類名を入力してください。')
- cur=c_master.cursor()
- cur.execute('SELECT [分類ID],[名称],[有効] FROM [設備停止分類マスタ]')
- rows=cur.fetchall()
- same=next((r for r in rows if str(r[1] or '').strip()==name),None)
- if category_id is not None:
-  # 改名。改名先の名前が別IDで既に使われていれば拒否する(UNIQUE制約と同じ)。
-  if same and same[0]!=category_id:raise ValueError(f'分類「{name}」は既に登録されています。')
-  cur.execute('UPDATE [設備停止分類マスタ] SET [名称]=?,[色キー]=?,[有効]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [分類ID]=?',
-              [name,color_key,uid,category_id])
-  if cur.rowcount==0:raise ValueError('指定の分類が見つかりません。')
-  return category_id,False
- if same:
-  # 既にある(無効化されていたものも含む)。有効へ戻すだけで新規行は作らない。
-  cur.execute('UPDATE [設備停止分類マスタ] SET [色キー]=?,[有効]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [分類ID]=?',
-              [color_key,uid,same[0]])
-  return same[0],False
- cur.execute('SELECT Max([表示順]) FROM [設備停止分類マスタ]')
- order=int((cur.fetchone()[0]) or 0)+10
- cur.execute('INSERT INTO [設備停止分類マスタ] ([名称],[色キー],[表示順],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,-1,?,?,Now(),Now())',
-             [name,color_key,order,uid,uid])
- return cur.lastrowid,True
 
 # ========================================================================
 # 行表示マスタ(§9.198) — タイムラインの行の見せ方(配色・アイコン)
@@ -629,27 +573,6 @@ def row_style_rows(c_master):
  cur.execute('SELECT [行表示ID],[区分キー],[色キー],[アイコン],[アイコン表示],[有効],[更新日時],[更新者ID],'
              '[題名の見せ方],[題名の位置],[題名の揃え],[題名に時間] FROM [行表示マスタ] ORDER BY [区分キー]')
  return [r for r in cur.fetchall() if (True if r[5] is None else bool(r[5]))]
-
-def stop_category_delete(c_master,category_id,uid):
- ensure_stop_category_table(c_master)
- cur=c_master.cursor()
- cur.execute('UPDATE [設備停止分類マスタ] SET [有効]=0,[更新者ID]=?,[更新日時]=Now() WHERE [分類ID]=?',[uid,category_id])
- return cur.rowcount
-
-def stop_category_usage(c_master,category_id):
- """この分類を使っている設備停止マスタの行数(削除前の確認用)。"""
- ensure_stop_category_table(c_master)
- cur=c_master.cursor()
- cur.execute('SELECT [名称] FROM [設備停止分類マスタ] WHERE [分類ID]=?',[category_id])
- row=cur.fetchone()
- if not row:return None,0
- name=str(row[0] or '').strip()
- if STOP_REASON_TABLE not in tables(c_master):return name,0
- cur.execute('SELECT [分類],[有効] FROM [設備停止マスタ]')
- n=0
- for cat,active in cur.fetchall():
-  if (True if active is None else bool(active)) and str(cat or '').strip()==name:n+=1
- return name,n
 
 # ========================================================================
 # 設備停止マスタ(§5.3)
@@ -734,19 +657,6 @@ def stop_equipment_label(stored):
  if items[0]==STOP_EQUIPMENT_ALL:return 'すべての設備'
  return ' / '.join(items)
 
-def _stop_equipment_overlaps(a,b):
- """2つの対象設備が1台でも重なるか('*'はすべてと重なる)。"""
- ia,ib=stop_equipment_list(a),stop_equipment_list(b)
- if not ia or not ib:return False
- if ia[0]==STOP_EQUIPMENT_ALL or ib[0]==STOP_EQUIPMENT_ALL:return True
- sa={normalize_equipment_name(x) for x in ia}
- return any(normalize_equipment_name(x) in sa for x in ib)
-
-def _stop_equipment_same(a,b):
- """対象設備が同じ集合か(表記ゆれは吸収、並び順は問わない)。"""
- ia,ib=stop_equipment_list(a),stop_equipment_list(b)
- return {normalize_equipment_name(x) for x in ia}=={normalize_equipment_name(x) for x in ib}
-
 # ------------------------------------------------------------------------
 # 連携機能(§9.377、利用者の指示)
 #  「設備停止マスタにカテゴリを1つ増やし…例えば『刃組み』に刃組ガイダンス
@@ -779,20 +689,9 @@ def stop_link_label(value):
  v=stop_link_key(value)
  return next((f['label'] for f in STOP_LINK_FEATURES if f['key']==v),'なし')
 
-def ensure_stop_reason_table(c_master):
- names=tables(c_master);created=False
- if STOP_REASON_TABLE not in names:
-  cur=c_master.cursor()
-  cur.execute('CREATE TABLE [設備停止マスタ] ([停止理由ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [分類] TEXT, [名称] TEXT, [標準所要分] REAL, [色キー] TEXT, [連携機能] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE UNIQUE INDEX [UX_設備停止マスタ_名称] ON [設備停止マスタ] ([設備名],[名称])')
-  c_master.commit();created=True
-  return created
- # 後から足した列を「無ければ足す」のは`add_missing_columns()`の1箇所(§9.216)。
- add_missing_columns(c_master,STOP_REASON_TABLE,[('連携機能','TEXT')])
- return created
-
 def stop_reason_rows(c_master,equipment=None):
- ensure_stop_reason_table(c_master)
+ # 表を作る・書くのは Rust（`desktop/core/src/stop_master.rs`・§9.750）。表がまだ無いあいだは空として読む。
+ if STOP_REASON_TABLE not in tables(c_master):return []
  cur=c_master.cursor()
  cur.execute('SELECT [停止理由ID],[設備名],[分類],[名称],[標準所要分],[色キー],[表示順],[有効],[更新日時],[更新者ID],[連携機能] FROM [設備停止マスタ] ORDER BY [設備名],[表示順],[名称]')
  rows=[]
@@ -805,145 +704,11 @@ def stop_reason_rows(c_master,equipment=None):
   rows.append(r)
  return rows
 
-def stop_reason_upsert(c_master,equipment,name,uid,category='',standard_minutes=None,color_key='',stop_reason_id=None,link_key=None):
- # §5.3 / §9.81。対象設備は必須(空なら拒否、他マスタの必須チェックと同じ方式)。
- # 照合の順番:
- #   ① stop_reason_id が来ていれば、その行の更新(対象設備そのものを
- #      入れ替えられるのは、この経路だけ)。
- #   ② 無ければ(対象設備,名称)の自然キーで既存を探し、あれば更新
- #      (backend/routes/masters.pyのaccess_permission_master_registerと同じ方式)。
- #   ③ それも無ければ新規登録。
- ensure_stop_reason_table(c_master)
- equipment=stop_equipment_text(equipment);name=str(name or '').strip()
- if not equipment:raise ValueError('対象設備を選んでください。')
- if not name:raise ValueError('名称を入力してください。')
- # 分類は設備停止分類マスタ(§5.3.1)へ自動で登録する。分類の選択肢を増やす
- # ためだけに別画面へ移動させないための連動(未登録の分類を入力したら、その場で
- # マスタにも増える)。空欄(分類なし)は登録しない。
- category=str(category or '').strip()
- if category:stop_category_upsert(c_master,category,uid)
- cur=c_master.cursor()
- # 対象設備は表記ゆれを吸収して照合する(他の設備名参照と同じ方式)。名称は
- # UNIQUE INDEXの実体に合わせて完全一致(前後空白除去のみ)で照合する。
- cur.execute('SELECT [停止理由ID],[設備名],[名称],[有効] FROM [設備停止マスタ]')
- rows=cur.fetchall()
- target_id=int(stop_reason_id) if str(stop_reason_id or '').strip() else None
- if target_id is not None and not any(r[0]==target_id for r in rows):
-  raise ValueError('指定の設備停止理由が見つかりません。')
- same_name=[r for r in rows if str(r[2] or '').strip()==name]
- if target_id is None:
-  # 自然キーの照合は**無効化済みの行も対象**にする。削除は論理削除なので、
-  # 同じ(対象設備,名称)を登録し直したら元の行を復活させるのが従来の挙動で、
-  # かつUNIQUE INDEX([設備名],[名称])があるため新規INSERTでは弾かれる。
-  exact=next((r for r in same_name if _stop_equipment_same(r[1],equipment)),None)
-  if exact:target_id=exact[0]
- # 同じ名称の行が同じ設備を二重に指すと、その設備には同じ停止内容が2つ並び、
- # 予定の標準所要分をどちらから引くのかも決まらない('*'は全設備と重なる)。
- # 登録の時点で弾き、重なっている相手を文言で示す。**無効化済みの行は数えない**
- # (消したはずの登録が、別の設備の登録を止め続けてしまうため)。
- conflict=next((r for r in same_name
-                if r[0]!=target_id and (r[3] is None or bool(r[3]))
-                and _stop_equipment_overlaps(r[1],equipment)),None)
- if conflict:
-  raise ValueError('「%s」は %s に登録済みです。対象設備が重ならないようにしてください。'
-                   %(name,stop_equipment_label(conflict[1])))
- # 連携機能は**渡されたときだけ書く**(§9.212 ②)。呼ぶ側が1つ渡し忘れた
- # だけで、設定してあった行き先が黙って消えるのを防ぐ。
- link=None if link_key is None else stop_link_key(link_key)
- if target_id is not None:
-  sets='[設備名]=?,[分類]=?,[名称]=?,[標準所要分]=?,[色キー]=?'
-  args=[equipment,category,name,standard_minutes,color_key]
-  if link is not None:sets+=',[連携機能]=?';args.append(link)
-  cur.execute('UPDATE [設備停止マスタ] SET '+sets+',[有効]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [停止理由ID]=?',
-              args+[uid,target_id])
-  return target_id,False
- # 表示順は全体の最大+10。対象設備が複数設備・全設備を取れるようになり、
- # 「その設備の中での最大」が一意に決まらなくなったため(同じ行が複数の設備に
- # 属する)。設備ごとの並びは登録順のまま保たれる。
- cur.execute('SELECT Max([表示順]) FROM [設備停止マスタ]')
- order=int((cur.fetchone()[0]) or 0)+10
- cur.execute('INSERT INTO [設備停止マスタ] ([設備名],[分類],[名称],[標準所要分],[色キー],[連携機能],[表示順],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,?,?,?,-1,?,?,Now(),Now())',
-             [equipment,category,name,standard_minutes,color_key,link or STOP_LINK_NONE,order,uid,uid])
- return cur.lastrowid,True
-
-def stop_reason_copy_name(c_master,equipment,name):
- """複製先の名前を決める（§9.400）。`名称（写し）`、それも埋まっていれば
-    `名称（写し2）`…と数える。
-
-    **同じ名前では2行目を作れない**（`[設備名]`×`[名称]`はUNIQUEで、
-    `stop_reason_upsert()`は同じ自然キーを見つけると既存行の更新に倒れる）
-    ので、**名前だけは必ず変える**。使われているかは**無効化済みの行も
-    数える**——論理削除なので、同じ名前を登録し直すと消した行が戻ってくる。"""
- ensure_stop_reason_table(c_master)
- base=str(name or '').strip()
- cur=c_master.cursor()
- cur.execute('SELECT [設備名],[名称] FROM [設備停止マスタ]')
- used={str(nm or '').strip() for eq,nm in cur.fetchall()
-       if _stop_equipment_overlaps(eq,equipment)}
- for i in range(1,100):
-  cand=f'{base}（写し）' if i==1 else f'{base}（写し{i}）'
-  if cand not in used:return cand
- # **勝手な名前を作らない**（§CLAUDE 4）。99通り埋まっているのは、
- # 写しを整理していないということなので、そう言う。
- raise ValueError(f'「{base}」の写しが多すぎます。使っていない写しを消してください。')
-
-def stop_reason_duplicate(c_master,stop_reason_id,uid,name=None):
- """停止内容を1件まるごと写す（§9.400、利用者の指示「停止内容(マスタから
-    引っ張ってくるもの)を複製したいです」）。
-
-    **写すのは「その停止内容が持っているもの全部」**——分類・標準所要分・
-    色キー・連携機能と、**内訳の木（2段とも・既定の印つき）**。内訳を置いて
-    いくと、写した側は「同じ名前なのに選べる内訳が無い」ことになり、
-    複製した意味が消える（§CLAUDE 4「できないことは、できないと書く」の前に、
-    そもそも中途半端な行を作らない）。
-
-    **対象設備は写さない**——写し元と同じ設備に同じ内容が2つ並ぶのが
-    ふつうの使い方（名前を変えて枝分かれさせる）なので、設備まで変えたい
-    ときは出来た行を普通に直す（入口を2つにしない）。"""
- ensure_stop_reason_table(c_master)
- cur=c_master.cursor()
- cur.execute('SELECT [停止理由ID],[設備名],[分類],[名称],[標準所要分],[色キー],[連携機能],[有効] '
-             'FROM [設備停止マスタ] WHERE [停止理由ID]=?',[stop_reason_id])
- src=cur.fetchone()
- if not src:raise ValueError('複製元の設備停止が見つかりません。')
- if not (True if src[7] is None else bool(src[7])):
-  raise ValueError('消された設備停止は複製できません。')
- equipment=src[1]
- want=str(name or '').strip() or stop_reason_copy_name(c_master,equipment,src[3])
- new_id,created=stop_reason_upsert(c_master,equipment,want,uid,
-                                   category=str(src[2] or ''),
-                                   standard_minutes=src[4],
-                                   color_key=str(src[5] or ''),
-                                   link_key=src[6])
- if not created:
-  # 既にある行を書き換えてしまった＝名前が重なっている。**黙って上書きしない**。
-  raise ValueError(f'「{want}」は既に登録されています。別の名前を指定してください。')
- # 内訳の木を写す。**1段目を先に作り、その新しいIDを親にして2段目を作る**
- # （`stop_sub_rows()`が「親 → その子」の順で返すので、1周で足りる）。
- idmap={}
- subs=0
- for r in stop_sub_rows(c_master,int(src[0])):
-  parent=int(r[8] or 0)
-  if parent and parent not in idmap:continue      # 親を写せていない子は置いていく
-  gid,_made=stop_sub_upsert(c_master,new_id,str(r[2] or ''),uid,
-                            standard_minutes=r[3],
-                            parent_sub_id=idmap.get(parent,0) if parent else 0,
-                            is_default=bool(r[9]) if len(r)>9 else None)
-  if not parent:idmap[int(r[0])]=gid
-  subs+=1
- return {'id':new_id,'name':want,'subs':subs}
-
-def stop_reason_delete(c_master,stop_reason_id,uid):
- ensure_stop_reason_table(c_master)
- cur=c_master.cursor()
- cur.execute('UPDATE [設備停止マスタ] SET [有効]=0,[更新者ID]=?,[更新日時]=Now() WHERE [停止理由ID]=?',[uid,stop_reason_id])
- return cur.rowcount
-
 def stop_reason_id_of(c_master,equipment,name):
  """(対象設備,名称)から[停止理由ID]を引く。予定の行はIDを持たず名称の写し
     しか持たないので、**予定から内訳を足すときの親探しはここ1箇所**
     (§9.163)。照合は`stop_reason_standard_minutes`と同じ方式。"""
- ensure_stop_reason_table(c_master)
+ if STOP_REASON_TABLE not in tables(c_master):return None
  cur=c_master.cursor()
  cur.execute('SELECT [停止理由ID],[設備名],[名称],[有効] FROM [設備停止マスタ]')
  target=str(name or '').strip()
@@ -960,7 +725,7 @@ def stop_reason_standard_minutes(c_master,equipment,name):
  # 引き直す(対象設備は複数設備・全設備を含めて照合、名称は完全一致。
  # stop_reason_upsertと同じ方式)。同じ設備を指す同名の行はupsertが作らせない
  # ため、最初に見つかった行で確定してよい。
- ensure_stop_reason_table(c_master)
+ if STOP_REASON_TABLE not in tables(c_master):return None
  cur=c_master.cursor()
  cur.execute('SELECT [設備名],[名称],[標準所要分],[有効] FROM [設備停止マスタ]')
  target_name=str(name or '').strip()
@@ -1012,7 +777,6 @@ STOP_SUB_PARENT_COLUMN='親サブカテゴリID'
 STOP_SUB_ROOT=0
 # 名前の自然キー。**親まで入れる**——「刃組待ち>ゴムリング>交換」と
 # 「刃組待ち>フィンガー>交換」は別物で、親を入れないと2つ目が作れない。
-_STOP_SUB_INDEX='UX_設備停止サブカテゴリマスタ_名称'
 # 既定の内訳（§9.397、利用者の指示「内訳は1つしかない場合はそれを既定に。
 # 2つ以上あっても既定のものを設定して登録できるように」）。
 # **兄弟のうち1つだけ**が持つ印（同じ`[停止理由ID]`・同じ`[親サブカテゴリID]`
@@ -1022,38 +786,11 @@ STOP_SUB_DEFAULT_COLUMN='既定'
 _STOP_SUB_COLS=('[サブカテゴリID],[停止理由ID],[名称],[標準所要分],[表示順],[有効],'
                 '[更新日時],[更新者ID],[親サブカテゴリID],[既定]')
 
-def ensure_stop_sub_table(c_master):
- names=tables(c_master);created=False
- if STOP_SUB_TABLE not in names:
-  cur=c_master.cursor()
-  cur.execute('CREATE TABLE [設備停止サブカテゴリマスタ] ([サブカテゴリID] INTEGER PRIMARY KEY AUTOINCREMENT, [停止理由ID] INTEGER, [親サブカテゴリID] INTEGER, [名称] TEXT, [標準所要分] REAL, [表示順] INTEGER, [有効] INTEGER, [既定] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute(f'CREATE UNIQUE INDEX [{_STOP_SUB_INDEX}] ON [設備停止サブカテゴリマスタ] ([停止理由ID],[親サブカテゴリID],[名称])')
-  c_master.commit();created=True
-  return created
- # 後から足した列は`add_missing_columns()`の1箇所（§9.216）。
- add_missing_columns(c_master,STOP_SUB_TABLE,[(STOP_SUB_PARENT_COLUMN,'INTEGER'),
-                                             (STOP_SUB_DEFAULT_COLUMN,'INTEGER')])
- cur=c_master.cursor()
- # **足した列のNULLは0へ寄せる**（親なし）。NULLのままだと自然キーの照合も
- # UNIQUEも効かない（上のコメント）。
- cur.execute('UPDATE [設備停止サブカテゴリマスタ] SET [親サブカテゴリID]=? WHERE [親サブカテゴリID] IS NULL',[STOP_SUB_ROOT])
- # 古い索引（親を含まない）は張り替える。**索引は導出物**なので作り直して
- # よい（行は1つも触らない）。名前が同じでも中身が違うので、列の顔ぶれで見る。
- try:
-  cols=[r[2] for r in cur.execute(f'PRAGMA index_info([{_STOP_SUB_INDEX}])').fetchall()]
-  if cols and STOP_SUB_PARENT_COLUMN not in cols:
-   cur.execute(f'DROP INDEX [{_STOP_SUB_INDEX}]')
-   cur.execute(f'CREATE UNIQUE INDEX [{_STOP_SUB_INDEX}] ON [設備停止サブカテゴリマスタ] ([停止理由ID],[親サブカテゴリID],[名称])')
- except Exception as _e:
-  quiet('内訳の索引を張り替えられない（重複の見張りが緩むだけ）',_e)
- c_master.commit()
- return created
-
 def stop_sub_rows(c_master,stop_reason_id=None):
  """有効なサブカテゴリ。
     r: サブカテゴリID,停止理由ID,名称,標準所要分,表示順,有効,更新日時,更新者ID,親サブカテゴリID,既定
     **並びは「親 → その子」**（`[親サブカテゴリID]`が0の行が先）。"""
- ensure_stop_sub_table(c_master)
+ if STOP_SUB_TABLE not in tables(c_master):return []
  cur=c_master.cursor()
  cur.execute(f'SELECT {_STOP_SUB_COLS} FROM [設備停止サブカテゴリマスタ] ORDER BY [停止理由ID],[表示順],[名称]')
  rows=[]
@@ -1084,7 +821,7 @@ def stop_sub_missing(sub_id):
 
 def stop_sub_row(c_master,sub_id):
  """1件。**無効化済みも返す**(消えた内訳を参照している予定の名前を出すため)。"""
- ensure_stop_sub_table(c_master)
+ if STOP_SUB_TABLE not in tables(c_master):return None
  cur=c_master.cursor()
  cur.execute(f'SELECT {_STOP_SUB_COLS} FROM [設備停止サブカテゴリマスタ] WHERE [サブカテゴリID]=?',[sub_id])
  return cur.fetchone()
@@ -1095,87 +832,6 @@ def stop_sub_parent_of(c_master,sub_id):
  if not row:return None
  p=int(row[8] or 0)
  return stop_sub_row(c_master,p) if p else None
-
-def stop_sub_upsert(c_master,stop_reason_id,name,uid,standard_minutes=None,sub_id=None,
-                    parent_sub_id=None,is_default=None):
- """内訳の登録・改名。照合の順番は設備停止マスタと同じ3段
-    (①IDが来ていればその行 ②(停止理由ID,親,名称)の自然キー ③新規)。
-
-    `parent_sub_id`＝同じ停止内容の**1段目の内訳**（§9.390）。省略・0なら
-    1段目そのもの。**深さは2段まで**——子を親にはできない。
-
-    `is_default`＝既定の内訳（§9.397）。**`None`は「触っていない」**で、
-    今の印をそのまま残す（§9.212 ②）——名前や分を直すたびに既定が落ちると、
-    直した人は何が起きたか分からない。真を渡したときだけ**兄弟の印を降ろす**
-    （同じ親の下で既定は1つ。守るのはここ1箇所）。"""
- ensure_stop_sub_table(c_master)
- ensure_stop_reason_table(c_master)
- name=str(name or '').strip()
- if not name:raise ValueError('サブカテゴリ名を入力してください。')
- pid=None if stop_reason_id in (None,'') else int(stop_reason_id)
- if pid is None:raise ValueError('どの設備停止の内訳かを選んでください。')
- cur=c_master.cursor()
- cur.execute('SELECT [停止理由ID] FROM [設備停止マスタ] WHERE [停止理由ID]=?',[pid])
- if not cur.fetchone():raise ValueError('指定の設備停止が見つかりません。')
- cur.execute('SELECT [サブカテゴリID],[停止理由ID],[名称],[親サブカテゴリID] FROM [設備停止サブカテゴリマスタ]')
- rows=cur.fetchall()
- target_id=int(sub_id) if str(sub_id or '').strip() else None
- if target_id is not None and not any(r[0]==target_id for r in rows):
-  raise ValueError('指定のサブカテゴリが見つかりません。')
- parent=int(parent_sub_id) if str(parent_sub_id or '').strip() else STOP_SUB_ROOT
- if parent:
-  up=next((r for r in rows if r[0]==parent),None)
-  if not up:raise ValueError('親の内訳が見つかりません。')
-  if int(up[1] or 0)!=pid:raise ValueError('親の内訳は別の設備停止のものです。')
-  if int(up[3] or 0):raise ValueError('内訳の階層は2段までです（内訳の内訳を、さらに分けることはできません）。')
-  if target_id is not None and parent==target_id:
-   raise ValueError('自分自身を親にはできません。')
- elif target_id is not None and any(int(r[3] or 0)==target_id for r in rows):
-  # 子を持つ行は1段目のまま。子ごと動かす操作は用意していない（§CLAUDE 4）。
-  if str(parent_sub_id or '').strip():
-   raise ValueError('内訳の内訳を持つ行は、ほかの内訳の下へ移せません。')
- # **無効化済みの行も照合の対象**(削除は論理削除なので、同じ名前を登録し
- # 直したら元の行が戻る。設備停止マスタと同じ挙動・UNIQUE INDEXの実体とも合う)。
- same=next((r for r in rows if int(r[1] or 0)==pid and int(r[3] or 0)==parent
-            and str(r[2] or '').strip()==name),None)
- if target_id is None and same:target_id=same[0]
- if target_id is not None and same and same[0]!=target_id:
-  raise ValueError(f'「{name}」はこの場所に既に登録されています。')
- if target_id is not None:
-  cur.execute('UPDATE [設備停止サブカテゴリマスタ] SET [停止理由ID]=?,[親サブカテゴリID]=?,[名称]=?,[標準所要分]=?,[有効]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [サブカテゴリID]=?',
-              [pid,parent,name,standard_minutes,uid,target_id])
-  _stop_sub_set_default(cur,pid,parent,target_id,is_default,uid)
-  return target_id,False
- # 表示順は**その親の中での最大+10**(内訳は親ごとに並ぶので、全体の最大に
- # すると別の親を足すたびに番号が飛ぶ)。
- cur.execute('SELECT Max([表示順]) FROM [設備停止サブカテゴリマスタ] WHERE [停止理由ID]=? AND [親サブカテゴリID]=?',[pid,parent])
- order=int((cur.fetchone()[0]) or 0)+10
- cur.execute('INSERT INTO [設備停止サブカテゴリマスタ] ([停止理由ID],[親サブカテゴリID],[名称],[標準所要分],[表示順],[有効],[既定],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,?,-1,0,?,?,Now(),Now())',
-             [pid,parent,name,standard_minutes,order,uid,uid])
- new_id=cur.lastrowid
- _stop_sub_set_default(cur,pid,parent,new_id,is_default,uid)
- return new_id,True
-
-def _stop_sub_set_default(cur,pid,parent,sub_id,is_default,uid):
- """既定の印を立てる／降ろす（§9.397）。**`None`は触らない**。
-    立てるときは**同じ親の兄弟をまとめて降ろす**——2つ既定があると、
-    どちらが最初から選ばれるのかを決められない（§CLAUDE 「推測させない」）。"""
- if is_default is None:return
- if is_default:
-  cur.execute('UPDATE [設備停止サブカテゴリマスタ] SET [既定]=0,[更新者ID]=?,[更新日時]=Now() '
-              'WHERE [停止理由ID]=? AND [親サブカテゴリID]=? AND [サブカテゴリID]<>?',[uid,pid,parent,sub_id])
-  cur.execute('UPDATE [設備停止サブカテゴリマスタ] SET [既定]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [サブカテゴリID]=?',[uid,sub_id])
- else:
-  cur.execute('UPDATE [設備停止サブカテゴリマスタ] SET [既定]=0,[更新者ID]=?,[更新日時]=Now() WHERE [サブカテゴリID]=?',[uid,sub_id])
-
-def stop_sub_delete(c_master,sub_id,uid):
- """内訳を消す。**子も一緒に消す**（§9.390）——親だけ消すと、どこにも
-    ぶら下がっていない内訳が予定の選択肢に出続ける（§CLAUDE 4）。"""
- ensure_stop_sub_table(c_master)
- cur=c_master.cursor()
- cur.execute('UPDATE [設備停止サブカテゴリマスタ] SET [有効]=0,[更新者ID]=?,[更新日時]=Now() WHERE [サブカテゴリID]=? OR [親サブカテゴリID]=?',
-             [uid,sub_id,sub_id])
- return cur.rowcount
 
 def stop_default_sub(c_master,stop_reason_id,parent_sub_id=STOP_SUB_ROOT):
  """最初から選ばれている内訳のID（§9.397、利用者の指示）。
@@ -1294,7 +950,7 @@ def stop_default_minutes(c_master,stop_reason_id,sub_id=None):
    try:return float(sub[3])
    except (TypeError,ValueError):quiet('サブカテゴリの標準所要分を読めない（親の値へ倒す）',None)
   sid=int(sub[8] or 0)
- ensure_stop_reason_table(c_master)
+ if STOP_REASON_TABLE not in tables(c_master):return None
  cur=c_master.cursor()
  cur.execute('SELECT [標準所要分] FROM [設備停止マスタ] WHERE [停止理由ID]=?',[stop_reason_id])
  row=cur.fetchone()
@@ -1674,12 +1330,7 @@ def ensure_schedule_tables(c_share):
 def ensure_config_master_tables(mc):
  # master.sqlite3側。設定系マスタをまとめて用意する。
  ensure_calendar_table(mc)
- ensure_stop_reason_table(mc)
- # 分類マスタは設備停止マスタの後に作る(初回作成時に既存の分類値を取り込むため)
- ensure_stop_category_table(mc)
- # 内訳(サブカテゴリ)と時間の選択肢(§9.389)。どちらも設備停止マスタの後
- # ——内訳は[停止理由ID]で親を指すので、親の表が先に無いと参照が宙に浮く。
- ensure_stop_sub_table(mc)
+ # 設備停止の3表（停止内容・分類・内訳）と時間・行表示は Rust が作る（§9.750・§9.749・§9.748）。
  ensure_load_factor_override_table(mc)
  ensure_shift_table(mc)
  ensure_shift_pattern_tables(mc)
@@ -1688,7 +1339,7 @@ def ensure_config_master_tables(mc):
 # ここへ足さないこと**——この一覧は「昔は共有側にあったので引き継ぎが要る」
 # ものの一覧で、最初からmaster側にあるものは引き継ぐ元が無い
 # (行表示マスタ(§9.198)はこちらに該当しないので載せていない)。
-CONFIG_MASTER_TABLES=('稼働カレンダーマスタ','設備停止マスタ','設備停止分類マスタ','負荷率上書きマスタ','勤務形態マスタ','勤務体系マスタ','勤務区分マスタ','勤務体系設備マスタ')
+CONFIG_MASTER_TABLES=('稼働カレンダーマスタ','負荷率上書きマスタ','勤務形態マスタ','勤務体系マスタ','勤務区分マスタ','勤務体系設備マスタ')
 
 def config_master_conn():
  """設定系4マスタの保存先(master.sqlite3)への書込可能な接続。
@@ -1733,6 +1384,11 @@ def migrate_config_masters_from_shared():
    quiet('共有の写しを取れない（手元のマスタで続ける）',_e)
    return
   moved={}
+  # 設備停止マスタ・分類は Rust が持つ（§9.750）。引き継ぎも Rust の口（主キーを振り直す）。失敗は例外＝目印を立てず次回再挑戦。
+  mc.commit()  # Rust が別の接続で書くので、こちらの書きかけを先に確定して錠を手放す
+  _out=schedule_sync._door('/__core/stop/migrate',{'snapshot':str(local_path)})
+  if not _out.get('ok'):raise RuntimeError(str(_out.get('error') or '設備停止マスタの引き継ぎに失敗しました。'))
+  moved.update(_out.get('moved') or {})
   sc=connect(local_path,False,'sqlite')
   try:
    src_tables=set(tables(sc))
@@ -1745,7 +1401,7 @@ def migrate_config_masters_from_shared():
     if not rows:continue
     cols_src=[d[0] for d in scur.description]
     # 主キー(自動採番)は移さず、master側で振り直す。
-    usable=[c for c in cols_src if c in set(_column_names(mc,name)) and c not in ('カレンダーID','停止理由ID','上書きID','勤務ID')]
+    usable=[c for c in cols_src if c in set(_column_names(mc,name)) and c not in ('カレンダーID','上書きID','勤務ID')]
     if not usable:continue
     idx=[cols_src.index(c) for c in usable]
     ph=','.join('?' for _ in usable)

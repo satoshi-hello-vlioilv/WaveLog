@@ -1,4 +1,4 @@
-# マスタ（サーバー側）（43件）
+# マスタ（サーバー側）（44件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 設備停止の4表（停止内容・分類・内訳・挿入条件）を書くのは Rust の`stop_master.rs`／`stop_rules.rs`。Python は読むだけ・表を作らない | `test_stopmaster.py`・`test_stopsub.py` | [§9.750](../../docs/decisions/9.750.md) |
 | 設備停止時間マスタを書くのは Rust の`stop_minutes.rs`の1か所。Python は読むだけ（表が無いあいだは種を読み取り専用で返す） | `test_stopmin.py`・`test_stopsub.py` | [§9.749](../../docs/decisions/9.749.md) |
 | 行表示マスタを書くのは Rust の`row_style.rs`の1か所。Python は読むだけ・表を作らない | `test_rowstyle.py`・`test_modeguard.py` | [§9.748](../../docs/decisions/9.748.md) |
 | ロールマスタを書くのは Rust の`roll.rs`の1か所（Excel の取り込みも）。Python は読むだけ・書く口の道具は`master_http.rs`の1か所 | `test_rollio.py`・`test_roll.js` | [§9.747](../../docs/decisions/9.747.md) |

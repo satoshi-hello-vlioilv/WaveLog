@@ -2553,9 +2553,16 @@ def _sr_calendar(rows, equipment):
     return sr.calendar_rows(c, equipment)
 
 
+def _sr_stop_ddl(c):
+    # 書き手は Rust（§9.750）。読む側の試験なので、表だけ素の SQL で作る（製品の`ensure_*`は Python に無い）。
+    c.execute('CREATE TABLE [設備停止マスタ] ([停止理由ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [分類] TEXT, [名称] TEXT, '
+              '[標準所要分] REAL, [色キー] TEXT, [連携機能] TEXT, [表示順] INTEGER, [有効] INTEGER, '
+              '[登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
+
+
 def _sr_stop(rows, equipment, name):
     from backend.repositories import schedule_repo as sr
-    c = _sr_db(rows, sr.ensure_stop_reason_table, _SR_STOP_COLS, '設備停止マスタ')
+    c = _sr_db(rows, _sr_stop_ddl, _SR_STOP_COLS, '設備停止マスタ')
     return sr.stop_reason_standard_minutes(c, equipment, name)
 
 

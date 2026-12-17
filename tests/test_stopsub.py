@@ -26,6 +26,9 @@
      仕掛の写しで、別物を入れると写しが消えたようにしか見えない）。
 
 サーバーは要らない（1段目・§9.337）。
+
+**書く側（登録・改名・既定の印・論理削除・複製）は Rust（§9.750）** なので、ここでは表へ素の SQL で行を置き、
+**読む側**（`stop_*_rows`・既定の答え・親探し・写しの形）だけを見る。書く側は HTTP を通す`test_stopmaster.py`が見張る。
 """
 import sys
 import tempfile
@@ -64,166 +67,114 @@ def refused(fn):
 
 
 # ---------------------------------------------------------------------------
-# 1. 3階層（親が違えば同じ名前のサブが両立する）
+# 表と行の置き方（書き手は Rust・§9.750。ここは読む側の材料を素の SQL で置くだけ）
 # ---------------------------------------------------------------------------
+def make_tables(c):
+    c.execute('CREATE TABLE [設備停止マスタ] ([停止理由ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [分類] TEXT, [名称] TEXT, '
+              '[標準所要分] REAL, [色キー] TEXT, [連携機能] TEXT, [表示順] INTEGER, [有効] INTEGER, '
+              '[登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
+    c.execute('CREATE TABLE [設備停止サブカテゴリマスタ] ([サブカテゴリID] INTEGER PRIMARY KEY AUTOINCREMENT, [停止理由ID] INTEGER, '
+              '[親サブカテゴリID] INTEGER, [名称] TEXT, [標準所要分] REAL, [表示順] INTEGER, [有効] INTEGER, [既定] INTEGER, '
+              '[登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
+    c.commit()
+
+
+def reason(c, eq, name, minutes=None, cat='待ち'):
+    cur = c.execute('INSERT INTO [設備停止マスタ] ([設備名],[分類],[名称],[標準所要分],[表示順],[有効]) VALUES (?,?,?,?,?,-1)',
+                    [eq, cat, name, minutes, 10])
+    c.commit()
+    return cur.lastrowid
+
+
+def sub(c, rid, name, minutes=None, parent=0, default=0, live=-1):
+    n = c.execute('SELECT COUNT(*) FROM [設備停止サブカテゴリマスタ]').fetchone()[0]
+    cur = c.execute('INSERT INTO [設備停止サブカテゴリマスタ] ([停止理由ID],[親サブカテゴリID],[名称],[標準所要分],[表示順],[有効],[既定]) '
+                    'VALUES (?,?,?,?,?,?,?)', [rid, parent, name, minutes, (n + 1) * 10, live, default])
+    c.commit()
+    return cur.lastrowid
+
+
+def setf(c, table, key, kid, col, val):
+    c.execute(f'UPDATE [{table}] SET [{col}]=? WHERE [{key}]=?', [val, kid])
+    c.commit()
+
+
 c = fresh()
-sr.ensure_config_master_tables(c)
+rec('表が無いあいだ読む側は空で答える（作らない・§9.750）',
+    sr.stop_sub_rows(c) == [] and sr.stop_reason_rows(c) == [] and sr.stop_sub_counts(c) == {}
+    and sr.stop_default_sub(c, 1) is None and sr.stop_default_minutes(c, 1) is None)
+rec('分類は種の行を返す（IDは無い）', [r[1] for r in sr.stop_category_rows(c)][:4] == ['保全', '段取り', '待ち', '突発']
+    and all(r[0] is None for r in sr.stop_category_rows(c)), [r[1] for r in sr.stop_category_rows(c)])
+make_tables(c)
 have = set(cols(c, '設備停止サブカテゴリマスタ'))
 rec('サブカテゴリの表に必要な列がある',
-    {'サブカテゴリID', '停止理由ID', '名称', '標準所要分', '表示順', '有効'} <= have,
-    sorted(have))
+    {'サブカテゴリID', '停止理由ID', '名称', '標準所要分', '表示順', '有効', '親サブカテゴリID', '既定'} <= have, sorted(have))
 
-blade, _ = sr.stop_reason_upsert(c, 'テスト設備A', '刃組待ち', 'u', category='待ち', standard_minutes=60)
-setup, _ = sr.stop_reason_upsert(c, 'テスト設備A', '段取り待ち', 'u', category='待ち', standard_minutes=30)
+blade = reason(c, 'テスト設備A', '刃組待ち', 60)
+setup = reason(c, 'テスト設備A', '段取り待ち', 30)
+s_ring = sub(c, blade, 'ゴムリング')
+s_fing = sub(c, blade, 'フィンガー')
+s_out = sub(c, blade, '刃出し', 90)
+s_out2 = sub(c, setup, '刃出し')
 
-s_ring, created1 = sr.stop_sub_upsert(c, blade, 'ゴムリング', 'u')
-s_fing, _ = sr.stop_sub_upsert(c, blade, 'フィンガー', 'u')
-s_out, _ = sr.stop_sub_upsert(c, blade, '刃出し', 'u', standard_minutes=90)
-s_out2, created2 = sr.stop_sub_upsert(c, setup, '刃出し', 'u')
-
-rec('新規は created=True', created1 and created2)
 rec('同じ親の3件が並ぶ（刃組待ちの内訳）',
-    [r[2] for r in sr.stop_sub_rows(c, blade)] == ['ゴムリング', 'フィンガー', '刃出し'],
-    [r[2] for r in sr.stop_sub_rows(c, blade)])
-rec('親が違えば同じ名前が両立する（刃出しが2件・別ID）',
-    s_out != s_out2 and len(sr.stop_sub_rows(c)) == 4, f'{s_out} vs {s_out2}')
-rec('同じ親に同じ名前を入れ直すと同じ行（増えない）',
-    sr.stop_sub_upsert(c, blade, 'ゴムリング', 'u') == (s_ring, False))
+    [r[2] for r in sr.stop_sub_rows(c, blade)] == ['ゴムリング', 'フィンガー', '刃出し'], [r[2] for r in sr.stop_sub_rows(c, blade)])
+rec('親が違えば同じ名前が両立する（刃出しが2件・別ID）', s_out != s_out2 and len(sr.stop_sub_rows(c)) == 4)
+rec('内訳の件数を親ごとに数えられる（一覧が1度で見分けられる）', sr.stop_sub_counts(c) == {blade: 3, setup: 1}, sr.stop_sub_counts(c))
 
-ok, why = refused(lambda: sr.stop_sub_upsert(c, 999999, 'ゴムリング', 'u'))
-rec('親の無いIDでは登録できない', ok and '設備停止が見つかりません' in why, why)
-ok, why = refused(lambda: sr.stop_sub_upsert(c, blade, '   ', 'u'))
-rec('名前が空のサブは作れない', ok and 'サブカテゴリ名' in why, why)
-ok, why = refused(lambda: sr.stop_sub_upsert(c, None, 'x', 'u'))
-rec('親を選ばずには作れない', ok and 'どの設備停止' in why, why)
-# 改名で別の内訳とぶつかる（同じ親に同名が2つできない）
-ok, why = refused(lambda: sr.stop_sub_upsert(c, blade, 'フィンガー', 'u', sub_id=s_ring))
-rec('改名で同じ親の同名とはぶつかる', ok and '既に登録' in why, why)
-
-rec('内訳の件数を親ごとに数えられる（一覧が1度で見分けられる）',
-    sr.stop_sub_counts(c) == {blade: 3, setup: 1}, sr.stop_sub_counts(c))
-
-# ---------------------------------------------------------------------------
-# 1b. もう1階層（§9.390、利用者の指示「内訳はもう1階層増やせるように」）
-# ---------------------------------------------------------------------------
-have2 = set(cols(c, '設備停止サブカテゴリマスタ'))
-rec('内訳の表が親の列を持つ', '親サブカテゴリID' in have2, sorted(have2))
-k_ring, _ = sr.stop_sub_upsert(c, blade, '交換', 'u', parent_sub_id=s_ring)
-k_fing, _ = sr.stop_sub_upsert(c, blade, '交換', 'u', parent_sub_id=s_fing)
-rec('親が違えば同じ名前の「内訳の内訳」が両立する',
-    k_ring != k_fing, f'{k_ring} vs {k_fing}')
-ok, why = refused(lambda: sr.stop_sub_upsert(c, blade, '交換', 'u', parent_sub_id=s_ring))
-rec('同じ親の下の同名は増えない（既存の行が戻る）',
-    not ok and sr.stop_sub_upsert(c, blade, '交換', 'u', parent_sub_id=s_ring) == (k_ring, False),
-    why)
-ok, why = refused(lambda: sr.stop_sub_upsert(c, blade, 'さらに下', 'u', parent_sub_id=k_ring))
-rec('段は2つまで（内訳の内訳を、さらに分けられない）', ok and '2段' in why, why)
-ok, why = refused(lambda: sr.stop_sub_upsert(c, setup, 'よそ', 'u', parent_sub_id=s_ring))
-rec('別の設備停止の内訳は親にできない', ok and '別の設備停止' in why, why)
-
+# 2段目（§9.390）
+k_ring = sub(c, blade, '交換', parent=s_ring)
+k_fing = sub(c, blade, '交換', parent=s_fing)
 order = [(r[2], int(r[8] or 0)) for r in sr.stop_sub_rows(c, blade)]
 rec('並びは「親 → その子」（画面が木を組み直さずに描ける）',
     order.index(('交換', s_ring)) == order.index(('ゴムリング', 0)) + 1, order)
-rec('1段目だけを数える（3件のまま。2段目を足しても増えない）',
-    sr.stop_sub_counts(c) == {blade: 3, setup: 1}, sr.stop_sub_counts(c))
+rec('1段目だけを数える（3件のまま。2段目を足しても増えない）', sr.stop_sub_counts(c) == {blade: 3, setup: 1}, sr.stop_sub_counts(c))
 rec('親をたどれる', (sr.stop_sub_parent_of(c, k_ring) or [None] * 3)[2] == 'ゴムリング')
 rec('1段目の親は None', sr.stop_sub_parent_of(c, s_ring) is None)
-
-# 予定へ写す形。**1段目は`stopSub`のまま**（集計は名称と1段目で束ねられる）。
 d1 = sr.stop_sub_detail(sr.stop_sub_row(c, s_ring))
 d2 = sr.stop_sub_detail(sr.stop_sub_row(c, k_ring), sr.stop_sub_row(c, s_ring))
 rec('1段目の写しは stopSub だけ', d1.get('stopSub') == 'ゴムリング' and 'stopSub2' not in d1, d1)
-rec('2段目の写しは stopSub＝親／stopSub2＝自分',
-    d2.get('stopSub') == 'ゴムリング' and d2.get('stopSub2') == '交換', d2)
+rec('2段目の写しは stopSub＝親／stopSub2＝自分', d2.get('stopSub') == 'ゴムリング' and d2.get('stopSub2') == '交換', d2)
 
-# 消すと子も消える（どこにもぶら下がらない内訳を選択肢に残さない）。
-sr.stop_sub_delete(c, s_fing, 'u')
-rec('親を消すと子も消える',
-    not any(int(r[0]) in (s_fing, k_fing) for r in sr.stop_sub_rows(c, blade)),
+# 消した行（論理削除＝有効0）は一覧から外れるが、読めば出る（予定が指している名前を出すため）
+setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_fing, '有効', 0)
+setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', k_fing, '有効', 0)
+rec('消したサブは一覧から外れる', [r[2] for r in sr.stop_sub_rows(c, blade)] == ['ゴムリング', '交換', '刃出し'],
     [r[2] for r in sr.stop_sub_rows(c, blade)])
-sr.stop_sub_upsert(c, blade, 'フィンガー', 'u')   # 戻す（下の 2. が使う）
-sr.stop_sub_delete(c, k_ring, 'u')
+rec('消した行も stop_sub_row では読める', (sr.stop_sub_row(c, s_fing) or [None] * 6)[2] == 'フィンガー')
+setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_fing, '有効', -1)
+setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', k_ring, '有効', 0)
 
-# ---------------------------------------------------------------------------
-# 2. 削除は論理削除、入れ直すと戻る
-# ---------------------------------------------------------------------------
-sr.stop_sub_delete(c, s_fing, 'u')
-rec('消したサブは一覧から外れる',
-    [r[2] for r in sr.stop_sub_rows(c, blade)] == ['ゴムリング', '刃出し'],
-    [r[2] for r in sr.stop_sub_rows(c, blade)])
-rec('消した行も stop_sub_row では読める（予定が指している名前を出すため）',
-    (sr.stop_sub_row(c, s_fing) or [None] * 6)[2] == 'フィンガー')
-again, created3 = sr.stop_sub_upsert(c, blade, 'フィンガー', 'u')
-rec('同じ名前を入れ直すと元の行が戻る（IDが増えない）',
-    again == s_fing and not created3, f'{again} / {s_fing}')
-
-# ---------------------------------------------------------------------------
-# 2b. 既定の内訳（§9.397、利用者の指示「内訳は1つしかない場合はそれを既定に。
-#     2つ以上あっても既定のものを設定して登録できるようにしてください」）
-# ---------------------------------------------------------------------------
-have3 = set(cols(c, '設備停止サブカテゴリマスタ'))
-rec('内訳の表が既定の列を持つ', '既定' in have3, sorted(have3))
-# 「刃組待ち」は3件（ゴムリング／刃出し／フィンガー）＝印が無ければ既定なし。
-rec('2件以上あって印が無ければ既定なし（推測で選ばない）',
-    sr.stop_default_sub(c, blade) is None, sr.stop_default_sub(c, blade))
-# 「段取り待ち」は1件だけ＝**印を付けなくてもそれが既定**。
-rec('1件しかなければ印が無くてもそれが既定',
-    sr.stop_default_sub(c, setup) == s_out2, f"{sr.stop_default_sub(c, setup)} / {s_out2}")
-# **標準所要分は一緒に渡すこと**——`stop_sub_upsert`は渡した値をそのまま書くので、
-# 省くと`None`（空欄＝親に任せる）で上書きされる。画面（`ssbSave`）も今の値を
-# 必ず載せている。ここを省いたせいで下の「3.」が2件落ちた（実測）。
-sr.stop_sub_upsert(c, blade, '刃出し', 'u', standard_minutes=90, sub_id=s_out, is_default=True)
-rec('印を付ければ2件以上でもそれが既定', sr.stop_default_sub(c, blade) == s_out,
-    sr.stop_default_sub(c, blade))
-sr.stop_sub_upsert(c, blade, 'ゴムリング', 'u', sub_id=s_ring, is_default=True)
-flags = {r[2]: bool(r[9]) for r in sr.stop_sub_rows(c, blade)}
-rec('印は兄弟のうち1つだけ（立てると他は降りる）',
-    sum(1 for v in flags.values() if v) == 1 and flags.get('ゴムリング'), flags)
-# **鍵が来ていなければ触らない**（§9.212 ②）。名前を直しただけで既定が
-# 落ちると、直した人には何が起きたか分からない。
-sr.stop_sub_upsert(c, blade, 'ゴムリング2', 'u', sub_id=s_ring)
-rec('名前を直しても既定は落ちない（送らない鍵は触らない）',
-    sr.stop_default_sub(c, blade) == s_ring, sr.stop_default_sub(c, blade))
-sr.stop_sub_upsert(c, blade, 'ゴムリング', 'u', sub_id=s_ring, is_default=False)
-rec('印は外せる（外すと既定なしへ戻る）', sr.stop_default_sub(c, blade) is None,
-    sr.stop_default_sub(c, blade))
-# 2段目にも同じ規則が効く（親ごとに1つ）。
-kid_a, _ = sr.stop_sub_upsert(c, blade, '交換', 'u', parent_sub_id=s_ring)
-kid_b, _ = sr.stop_sub_upsert(c, blade, '増し締め', 'u', parent_sub_id=s_ring)
-rec('2段目も2件なら既定なし', sr.stop_default_sub(c, blade, s_ring) is None,
-    sr.stop_default_sub(c, blade, s_ring))
-sr.stop_sub_upsert(c, blade, '増し締め', 'u', sub_id=kid_b, parent_sub_id=s_ring, is_default=True)
-rec('2段目の既定は親ごとに持てる', sr.stop_default_sub(c, blade, s_ring) == kid_b,
-    sr.stop_default_sub(c, blade, s_ring))
-rec('1段目の既定は2段目の印に引きずられない', sr.stop_default_sub(c, blade) is None,
-    sr.stop_default_sub(c, blade))
+# 既定の内訳（§9.397）
+rec('2件以上あって印が無ければ既定なし（推測で選ばない）', sr.stop_default_sub(c, blade) is None, sr.stop_default_sub(c, blade))
+rec('1件しかなければ印が無くてもそれが既定', sr.stop_default_sub(c, setup) == s_out2, sr.stop_default_sub(c, setup))
+setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_out, '既定', 1)
+rec('印を付ければ2件以上でもそれが既定', sr.stop_default_sub(c, blade) == s_out, sr.stop_default_sub(c, blade))
+setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_out, '既定', 0)
+setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_ring, '既定', 1)
+rec('印は1つ（読む側はその行を返す）', sr.stop_default_sub(c, blade) == s_ring, sr.stop_default_sub(c, blade))
+kid_a = sub(c, blade, '交換2', parent=s_ring)
+kid_b = sub(c, blade, '増し締め', parent=s_ring, default=1)
+rec('2段目の既定は親ごとに持てる', sr.stop_default_sub(c, blade, s_ring) == kid_b, sr.stop_default_sub(c, blade, s_ring))
 m = sr.stop_default_sub_map(c)
 rec('まとめて答える表も同じ答えを返す（画面が数え直さない）',
-    m.get('%d:%d' % (blade, s_ring)) == kid_b and ('%d:0' % blade) not in m
-    and m.get('%d:0' % setup) == s_out2, m)
-sr.stop_sub_delete(c, kid_a, 'u')
-sr.stop_sub_delete(c, kid_b, 'u')
+    m.get('%d:%d' % (blade, s_ring)) == kid_b and m.get('%d:0' % blade) == s_ring and m.get('%d:0' % setup) == s_out2, m)
+setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_ring, '既定', 0)
+setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', kid_a, '有効', 0)
+setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', kid_b, '有効', 0)
 
 # ---------------------------------------------------------------------------
 # 3. 既定の分は「サブ → 親 → 無し」の3段
 # ---------------------------------------------------------------------------
-rec('サブに標準所要分があればそれ', sr.stop_default_minutes(c, blade, s_out) == 90.0,
-    sr.stop_default_minutes(c, blade, s_out))
-# 2段目（§9.390）。**下から順に見る**——自分が空なら親の内訳、それも空なら停止内容。
-deep_a, _ = sr.stop_sub_upsert(c, blade, '粗出し', 'u', standard_minutes=45, parent_sub_id=s_out)
-deep_b, _ = sr.stop_sub_upsert(c, blade, '仕上げ', 'u', parent_sub_id=s_out)
-rec('2段目に値があればそれ', sr.stop_default_minutes(c, blade, deep_a) == 45.0,
-    sr.stop_default_minutes(c, blade, deep_a))
-rec('2段目が空なら1段目（90分）', sr.stop_default_minutes(c, blade, deep_b) == 90.0,
-    sr.stop_default_minutes(c, blade, deep_b))
-sr.stop_sub_delete(c, deep_a, 'u')
-sr.stop_sub_delete(c, deep_b, 'u')
-rec('サブが空欄なら親の標準所要分', sr.stop_default_minutes(c, blade, s_ring) == 60.0,
-    sr.stop_default_minutes(c, blade, s_ring))
+rec('サブに標準所要分があればそれ', sr.stop_default_minutes(c, blade, s_out) == 90.0, sr.stop_default_minutes(c, blade, s_out))
+deep_a = sub(c, blade, '粗出し', 45, parent=s_out)
+deep_b = sub(c, blade, '仕上げ', parent=s_out)
+rec('2段目に値があればそれ', sr.stop_default_minutes(c, blade, deep_a) == 45.0)
+rec('2段目が空なら1段目（90分）', sr.stop_default_minutes(c, blade, deep_b) == 90.0)
+rec('サブが空欄なら親の標準所要分', sr.stop_default_minutes(c, blade, s_ring) == 60.0)
 rec('サブを選んでいなければ親の標準所要分', sr.stop_default_minutes(c, blade) == 60.0)
-none_id, _ = sr.stop_reason_upsert(c, 'テスト設備A', '未設定の停止', 'u')
-rec('どちらも空なら None（0にしない）', sr.stop_default_minutes(c, none_id) is None,
-    sr.stop_default_minutes(c, none_id))
+none_id = reason(c, 'テスト設備A', '未設定の停止')
+rec('どちらも空なら None（0にしない）', sr.stop_default_minutes(c, none_id) is None)
 
 # ---------------------------------------------------------------------------
 # 4-5. 時間マスタとスライダー
@@ -246,10 +197,10 @@ rec('分の小さい順に返る（表示順で並べ替えさせない）',
 # ---------------------------------------------------------------------------
 rec('名称と設備から親IDを引ける', sr.stop_reason_id_of(c, 'テスト設備A', '刃組待ち') == blade)
 rec('別の設備からは引けない', sr.stop_reason_id_of(c, 'テスト設備B', '刃組待ち') is None)
-all_id, _ = sr.stop_reason_upsert(c, '*', '全設備の停止', 'u')
+all_id = reason(c, '*', '全設備の停止')
 rec('全設備（*）の行はどの設備からも引ける',
     sr.stop_reason_id_of(c, 'テスト設備B', '全設備の停止') == all_id)
-sr.stop_reason_delete(c, blade, 'u')
+setf(c, '設備停止マスタ', '停止理由ID', blade, '有効', 0)
 rec('消した停止は親として引けない', sr.stop_reason_id_of(c, 'テスト設備A', '刃組待ち') is None)
 
 # ---------------------------------------------------------------------------

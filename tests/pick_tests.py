@@ -625,7 +625,7 @@ RULES = [
     # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
     ('static/js/measure/measure-opdata.js', g('操業データ', '測定', '見た目', 'モーダル', '操業意匠')),
     # §9.325: 読む側は写しに書かない（1秒未満のサーバー側の網）
-    ('backend/repositories/schedule_repo.py', g('スケジュール', 'test_scwriteback', 'test_stopeq', 'test_stopsub', 'test_workdate', 'test_scsnapread', 'test_donestops', 'test_doneflow', 'test_rowstyle', 'test_stopmin')),
+    ('backend/repositories/schedule_repo.py', g('スケジュール', 'test_scwriteback', 'test_stopeq', 'test_stopsub', 'test_workdate', 'test_scsnapread', 'test_donestops', 'test_doneflow', 'test_rowstyle', 'test_stopmin', 'test_stopmaster')),
     ('backend/schedule_calc.py', g('スケジュール', 'test_scwriteback', 'test_eqstd', 'test_workdate',
                                    'test_actualmatch', 'test_finishjoin', 'test_strictstart', 'test_boxactual', 'test_donestops', 'test_doneflow',
                                    'test_lotident')),
@@ -711,6 +711,9 @@ RULES = [
     ('desktop/core/src/master_http.rs', ['test_rollio', 'test_choicelink', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/row_style.rs', ['test_rowstyle', 'test_scrowstyle', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/stop_minutes.rs', ['test_stopmin', 'test_stopsub', 'test_rustplan', 'test_modeguard']),
+    ('desktop/core/src/stop_master.rs', ['test_stopmaster', 'test_stopsub', 'test_stoprule', 'test_bladeset', 'test_rustplan', 'test_modeguard']),
+    ('desktop/core/src/stop_rules.rs', ['test_stopmaster', 'test_stoprule', 'test_rustplan', 'test_modeguard']),
+    ('tests/test_stopmaster.py', ['test_stopmaster']),
     ('desktop/core/src/choice_link.rs', ['test_choicelink', 'test_choicelinkui', 'test_opparent', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/master_guard.rs', ['test_parity', 'test_rustplan', 'test_modeguard', 'test_roleperm']),
     ('desktop/core/src/master_sync.rs', ['test_parity', 'test_rustplan']),
