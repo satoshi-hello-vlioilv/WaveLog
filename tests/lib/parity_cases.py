@@ -3396,6 +3396,35 @@ def _ar_run_flags(ddl, cols, rows, login, pc):
     return _ar_run('permission_flags', ddl, cols, rows, login, pc)
 
 
+def _mg_run(method, bp, ep, mode, revoked, role, level):
+    """Python の書込ガード（`write_decision` ＋ `_master_edit_error` と同じ材料の渡し方）の答え。マスタの Blueprint 以外では権限を読まない。"""
+    def reason():
+        if bp not in master_repo.MASTER_WRITE_BLUEPRINTS:
+            return None
+        ok, why = master_repo.master_write_check(role, level, bp, ep)
+        return None if ok else why
+    return list(access_mode.write_decision(method, ep, bp, lambda: mode, lambda: revoked, lambda: False, reason, lambda: False))
+
+
+def _mg_cases():
+    mr = master_repo
+    eps = ([e for e in list(mr.MASTER_EDIT_EXEMPT_ENDPOINTS)[:6] + list(mr.MASTER_EDIT_INLINE_ENDPOINTS) + list(mr._ADMIN_WRITE_ENDPOINTS)[:3]]
+           + ['masters.choice_link_register', 'masters.equipment_master_register', 'schedule.plan_add', 'schedule.plan_reorder', 'measurement.save'])
+    rev = {'by': '管理者', 'byPc': 'P9', 'reason': '試験', 'remainingSec': 130}
+    out = []
+    for ep in eps:
+        bp = ep.split('.')[0]
+        for mode in ('edit', 'view', 'schedule'):
+            for rv in (None, rev):
+                for role, level in (('開発者', '編集可'), ('一般ユーザー', '閲覧のみ'), ('メンテナンス者', '部分的編集可'), ('設備作業者', '非表示')):
+                    out.append(('check', ['POST', bp, ep, mode, rv, role, level], _mg_run))
+    out += [('check', ['GET', 'masters', 'masters.choice_link_list', 'view', rev, '一般ユーザー', '非表示'], _mg_run)]
+    for bp in ('path_config', 'master_tables', 'cleanup', 'rne'):
+        for level in ('編集可', '部分的編集可', '閲覧のみ'):
+            out.append(('check', ['POST', bp, bp + '.x', 'edit', None, '開発者', level], _mg_run))
+    return out
+
+
 # ---- table_def（マスタ1表の列定義・§9.742）。筋書きを順に実行し、各手の答えを並べる ----------------
 _TD_SPEC = {'table': '試験マスタ', 'key': '試験ID', 'columns': [['名前', 'TEXT'], ['順', 'INTEGER']], 'order_by': '[順],[試験ID]'}
 _TD_OLD = ['CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT)', "INSERT INTO [試験マスタ] ([名前]) VALUES ('x')"]
@@ -3971,7 +4000,7 @@ def cases():
     qj = _qj_cases() + _qj_defs_cases() + _qj_joins_cases()
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 'query_join': qj,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'records_plan': _rp_cases(), 'finish_columns': _fc_cases(), 'schedule_snapshot': _sn_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases(), 'table_def': _td_cases()}
+            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'records_plan': _rp_cases(), 'finish_columns': _fc_cases(), 'schedule_snapshot': _sn_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases(), 'table_def': _td_cases(), 'master_guard': _mg_cases()}
 
 
 

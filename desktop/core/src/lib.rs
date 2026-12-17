@@ -34,6 +34,7 @@ pub mod lot_equipment;
 pub mod lot_identity;
 pub mod master;
 pub mod master_cycle;
+pub mod master_guard;
 pub mod master_lock;
 pub mod master_service;
 pub mod master_sync;

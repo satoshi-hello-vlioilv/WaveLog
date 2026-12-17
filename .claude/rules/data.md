@@ -1,4 +1,4 @@
-# データの置き場と共有（126件）
+# データの置き場と共有（127件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -91,6 +91,7 @@
 | 共有マスタの錠の純粋な判定（期限・自分の錠か・取れるか・書く要求か）は Rust の`master_lock.rs`にも在る。表で見張る | `test_parity.py` | [§9.670](../../docs/decisions/9.670.md) |
 | 共有マスタの取り込み・送り直しの判定（取り込むか・送り直すか控えか・改訂番号）は Rust の`master_sync.rs`にも在る | `test_parity.py` | [§9.671](../../docs/decisions/9.671.md) |
 | 共有マスタの書込サイクル（錠・取り込み・送り直し・押し出し）のファイルの上は Rust の`master_cycle.rs`にも在る。場面の表で見張る | `test_parity.py` | [§9.672](../../docs/decisions/9.672.md) |
+| Rust の書き手は書く前に`master_guard::live()`を通す（切断・モード・マスタ編集の段）。試験表で見張る | `test_parity.py` | [§9.745](../../docs/decisions/9.745.md) |
 | Rust の書き手が共有マスタへ書くときは`master_write::run()`を通す（錠・取り直し・押し出し。本体が失敗しても終わりは通す） | `test_parity.py` | [§9.743](../../docs/decisions/9.743.md) |
 | 共有マスタの書込サイクルは Rust の`/__core/master/*`が持つ。`master_share.py`は口の呼び手。試験表は凍結 | `test_mastershare.py`・`test_parity.py` | [§9.674](../../docs/decisions/9.674.md) |
 | 最初の取り込みは起動後の裏の糸の`master_share.startup()`（`configure()`は取り込まない） | `test_mastershare.py` | [§9.674](../../docs/decisions/9.674.md) |
