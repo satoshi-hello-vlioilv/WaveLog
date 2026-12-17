@@ -33,6 +33,11 @@ fn lock() -> std::sync::MutexGuard<'static, State> {
     state().lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// いま決めてある共有（共有でなければ`None`）。書き手が書込サイクルを使うための口（[`crate::master_write`]）。
+pub fn current_share() -> Option<Share> {
+    lock().share.clone()
+}
+
 fn body(ask: &Ask) -> Value {
     serde_json::from_slice(ask.body).unwrap_or(Value::Null)
 }
@@ -52,7 +57,7 @@ pub fn new_token() -> String {
 }
 
 /// 本物の「いま」・合言葉・確かめの待ち。
-fn live_env(share: &Share) -> Env {
+pub fn live_env(share: &Share) -> Env {
     let hinted = !paths::cloud_sync_hint(&share.src.to_string_lossy()).is_empty();
     let sec = if hinted { VERIFY_DELAY_CLOUD_SEC } else { VERIFY_DELAY_NETWORK_SEC };
     Env { now: chrono::Local::now().naive_local(), token: new_token(), verify_delay: Duration::from_secs_f64(sec) }
