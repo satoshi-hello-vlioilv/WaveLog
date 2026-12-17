@@ -1399,28 +1399,10 @@ def choice_used_bump(c, name, value, n=1):
 CHOICE_LINK_TABLE = '選択肢リンクマスタ'
 
 
-def ensure_choice_link_table(c):
-    if CHOICE_LINK_TABLE not in tables(c):
-        cur = c.cursor()
-        cur.execute('CREATE TABLE [選択肢リンクマスタ] ('
-                    '[リンクID] INTEGER PRIMARY KEY AUTOINCREMENT, '
-                    '[親まとまり] TEXT, [子まとまり] TEXT, [説明] TEXT, [有効] INTEGER, '
-                    '[登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-        # **子で一意**——1つの子に親は1つ。
-        cur.execute('CREATE UNIQUE INDEX [UX_選択肢リンクマスタ_子] '
-                    'ON [選択肢リンクマスタ] ([子まとまり])')
-        c.commit()
-        return True
-    return False
-
-
 def choice_links(c, include_disabled=False):
     """**読み取り専用の接続からも読めること**（§9.221 ③）——測定画面は
-    `connect(path,True)`で開く。表が無ければ空。"""
-    try:
-        ensure_choice_link_table(c)
-    except Exception as _e:
-        quiet('表を用意できない（リンクは無いものとして続ける）',_e)
+    `connect(path,True)`で開く。表が無ければ空。**表を作るのは Rust の書き手
+    （`choice_link.rs`・§9.746）だけ**——ここは読むだけ。"""
     if CHOICE_LINK_TABLE not in tables(c):
         return []
     cur = c.cursor()
@@ -1469,71 +1451,6 @@ def choice_matches_parent(stored, parent_value):
     if not str(stored or '').strip():
         return True
     return sr.stop_equipment_matches(stored, parent_value)
-
-
-def choice_link_upsert(c, parent, child, uid, note=None, enabled=None, link_id=None):
-    """親子を1本張る。**断るときは理由と打つ手を返す**（§4）。"""
-    ensure_choice_link_table(c)
-    p = str(parent or '').strip()
-    ch = str(child or '').strip()
-    if not p or not ch:
-        raise ValueError('親と子のまとまりを両方選んでください。')
-    if p == ch:
-        raise ValueError('同じまとまりを親と子にはできません（自分で自分を絞ることになります）。')
-    names = set(choice_names(c))
-    for n in (p, ch):
-        if n not in names:
-            raise ValueError(f'「{n}」という選択肢のまとまりがありません'
-                             '（マスタ管理 > 測定と記録 > 選択肢の値 で作ってください）。')
-    # **1段だけ**（利用者の指示）。親と子を兼ねられないようにして、孫を
-    # 構造として作れなくする。**理由は名指しで書く**——「できません」だけでは
-    # どのリンクを外せばよいのか分からない（§4）。
-    for link in choice_links(c, include_disabled=True):
-        if link['id'] == link_id:
-            continue
-        if link['child'] == p:
-            raise ValueError(f'「{p}」はすでに「{link["parent"]}」の子です。'
-                             '親子は1段だけなので、親にはできません'
-                             f'（先に「{link["parent"]} → {p}」を外してください）。')
-        if link['parent'] == ch:
-            raise ValueError(f'「{ch}」はすでに「{link["child"]}」の親です。'
-                             '親子は1段だけなので、子にはできません'
-                             f'（先に「{ch} → {link["child"]}」を外してください）。')
-    cur = c.cursor()
-    if link_id:
-        cur.execute('SELECT [リンクID] FROM [選択肢リンクマスタ] WHERE [リンクID]=?', [link_id])
-    else:
-        cur.execute('SELECT [リンクID] FROM [選択肢リンクマスタ] WHERE [子まとまり]=?', [ch])
-    hit = cur.fetchone()
-    on = -1 if enabled is None else (-1 if enabled else 0)
-    if hit:
-        sets = ['[親まとまり]=?', '[子まとまり]=?', '[有効]=?', '[更新者ID]=?', '[更新日時]=Now()']
-        args = [p, ch, on, uid]
-        if note is not None:
-            sets.insert(2, '[説明]=?')
-            args.insert(2, str(note))
-        cur.execute('UPDATE [選択肢リンクマスタ] SET ' + ','.join(sets) + ' WHERE [リンクID]=?',
-                    args + [hit[0]])
-        c.commit()
-        return hit[0]
-    cur.execute('INSERT INTO [選択肢リンクマスタ] '
-                '([親まとまり],[子まとまり],[説明],[有効],'
-                '[登録者ID],[更新者ID],[登録日時],[更新日時]) '
-                'VALUES (?,?,?,?,?,?,Now(),Now())',
-                [p, ch, str(note or ''), on, uid, uid])
-    c.commit()
-    cur.execute('SELECT [リンクID] FROM [選択肢リンクマスタ] WHERE [子まとまり]=?', [ch])
-    row = cur.fetchone()
-    return row[0] if row else None
-
-
-def choice_link_delete(c, link_id):
-    """リンクを外す。**値の`[親の値]`は消さない**——また繋げば続きから使える
-    （§9.259の「共通へ戻しても個人の行は消さない」と同じ作法）。"""
-    ensure_choice_link_table(c)
-    cur = c.cursor()
-    cur.execute('DELETE FROM [選択肢リンクマスタ] WHERE [リンクID]=?', [link_id])
-    c.commit()
 
 
 def choice_values(c, name, equipment=None, order=CHOICE_ORDER_DEFAULT,

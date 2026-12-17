@@ -706,6 +706,7 @@ RULES = [
     ('desktop/core/src/master_cycle.rs', ['test_parity', 'test_rustplan', 'test_mastershare']),
     ('desktop/core/src/table_def.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/master_write.rs', ['test_parity', 'test_rustplan', 'test_mastershare']),
+    ('desktop/core/src/choice_link.rs', ['test_choicelink', 'test_choicelinkui', 'test_opparent', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/master_guard.rs', ['test_parity', 'test_rustplan', 'test_modeguard', 'test_roleperm']),
     ('desktop/core/src/master_sync.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/master_lock.rs', ['test_parity', 'test_rustplan']),
