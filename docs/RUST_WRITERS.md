@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 46・書く関数 134（表の名前が式で決まる所 21）
+表 43・書く関数 123（表の名前が式で決まる所 21）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -48,9 +48,6 @@
 | 表示ルールマスタ | `backend.repositories.master_repo:delete_display_rule` DELETE<br>`backend.repositories.master_repo:ensure_display_rule_table` CREATE<br>`backend.repositories.master_repo:set_display_rule` DELETE・INSERT |
 | 設備グループマスタ | `backend.repositories.dashboard_repo:(モジュール)` TableDef |
 | 設備マスタ | `backend.demo_seed:seed_master` INSERT<br>`backend.repositories.master_repo:ensure_equipment_master_table` CREATE<br>`backend.routes.masters.equipment:_insert_equipment` INSERT<br>`backend.routes.masters.equipment:equipment_master_delete` UPDATE<br>`backend.routes.masters.equipment:equipment_master_register` UPDATE<br>`backend.routes.masters.equipment:equipment_master_update` UPDATE |
-| 設備停止サブカテゴリマスタ | `backend.repositories.schedule_repo:_stop_sub_set_default` UPDATE<br>`backend.repositories.schedule_repo:ensure_stop_sub_table` CREATE・UPDATE<br>`backend.repositories.schedule_repo:stop_sub_delete` UPDATE<br>`backend.repositories.schedule_repo:stop_sub_upsert` INSERT・UPDATE |
-| 設備停止マスタ | `backend.repositories.schedule_repo:ensure_stop_reason_table` CREATE<br>`backend.repositories.schedule_repo:stop_reason_delete` UPDATE<br>`backend.repositories.schedule_repo:stop_reason_upsert` INSERT・UPDATE |
-| 設備停止分類マスタ | `backend.repositories.schedule_repo:_seed_stop_categories` INSERT<br>`backend.repositories.schedule_repo:ensure_stop_category_table` CREATE<br>`backend.repositories.schedule_repo:stop_category_delete` UPDATE<br>`backend.repositories.schedule_repo:stop_category_upsert` INSERT・UPDATE |
 | 設備停止挿入条件マスタ | `backend.repositories.stop_rule_repo:ensure_table` CREATE<br>`backend.repositories.stop_rule_repo:rules_replace` DELETE・INSERT<br>`backend.repositories.stop_rule_repo:rules_reset` DELETE |
 | 負荷率上書きマスタ | `backend.repositories.schedule_repo:ensure_load_factor_override_table` CREATE<br>`backend.repositories.schedule_repo:load_factor_override_delete` UPDATE<br>`backend.repositories.schedule_repo:load_factor_override_upsert` INSERT・UPDATE |
 | 選択履歴マスタ | `backend.repositories.master_repo:choice_usage_bump` INSERT・UPDATE<br>`backend.repositories.master_repo:ensure_choice_usage_table` CREATE |

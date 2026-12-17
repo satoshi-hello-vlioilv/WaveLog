@@ -119,6 +119,9 @@ def _tidy(rows):
     return out + [default or _seed()[0]]
 
 
+# **ここから`rules_copy`までの書く関数は、本番では呼ばない。** 書き手は Rust の`stop_rules.rs`（§9.750・
+# `POST /api/schedule/stop-rule`と停止内容の複製）の1か所。残してあるのは**試験表の正（Python の答え）**として、
+# `tests/test_stoprule.py`が整え方を突き合わせるため。Python の書き手を消す日にここも消す。
 def ensure_table(c):
     if TABLE not in tables(c):
         c.execute(f'CREATE TABLE [{TABLE}] ([条件ID] INTEGER PRIMARY KEY AUTOINCREMENT, [停止理由ID] INTEGER, '

@@ -20,12 +20,8 @@
 `cfg_read`／`cfg_write_response`の1箇所（設備停止マスタと同じサイクル）。
 """
 from flask import jsonify, request
-from ..common import api_guard, cfg_read, cfg_write_response
-from ...access_mode import request_user_id
-from ..body import body, any_
+from ..common import api_guard, cfg_read
 from ...repositories import schedule_repo as sr
-from ...repositories import stop_rule_repo
-from ... import flags
 from ._base import bp
 
 
@@ -91,103 +87,7 @@ def stop_sub_list():
                 maxDepth=2, defaults=defaults)
 
 
-def _sub_save(x, sub_id=None):
-
- def fn(mc):
-  gid, created = sr.stop_sub_upsert(mc, x.get('stopReasonId'), x.get('name'),
-                                    request_user_id(x),
-                                    standard_minutes=x.get('standardMinutes'),
-                                    sub_id=sub_id,
-                                    parent_sub_id=x.get('parentSubId'),
-                                    # **鍵が来ていないときは`None`**＝触らない
-                                    # （§9.212 ②。名前を直しただけで既定が
-                                    #  落ちると、直した人は何が起きたか分からない）。
-                                    is_default=flags.flag_of(x.get('isDefault'))
-                                    if x.sent('isDefault') else None)
-  return {'id': gid, 'created': created}
- return cfg_write_response(fn)
-
-
-@bp.post('/api/schedule/stop-sub-master')
-def stop_sub_register():
- return _sub_save(body({'id': any_, 'stopReasonId': any_, 'name': str,
-                        'standardMinutes': any_, 'parentSubId': any_,
-                        'isDefault': any_}))
-
-
-@bp.post('/api/schedule/stop-sub-master/update')
-def stop_sub_update():
- x = body({'id': any_, 'stopReasonId': any_, 'name': str,
-           'standardMinutes': any_, 'parentSubId': any_, 'isDefault': any_})
- if x.get('id') in (None, ''):
-  return jsonify(error='更新対象IDがありません。'), 400
- return _sub_save(x, sub_id=x.get('id'))
-
-
-@bp.post('/api/schedule/stop-sub-master/delete')
-def stop_sub_delete_route():
- x = body({'id': any_})
- sid = x.get('id')
- if sid is None:
-  return jsonify(error='削除対象IDがありません。'), 400
-
- def fn(mc):
-  if not sr.stop_sub_delete(mc, sid, request_user_id(x)):
-   raise ValueError('指定のサブカテゴリが見つかりません。')
-  return {'id': sid}
- return cfg_write_response(fn)
-
-
-# =====================================================================
-# 停止内容の複製（§9.400、利用者の指示）
-# =====================================================================
-@bp.post('/api/schedule/stop-reason-master/duplicate')
-def stop_reason_duplicate_route():
- """停止内容を1件まるごと写す。
-
- 「停止内容(マスタから引っ張ってくるもの)を複製したいです」（利用者の指示）。
-
- **登録とは別のルートにする。** 登録（`stop-reason-master`）は
- `(対象設備,名称)`の自然キーで既存行の更新に倒れるので、同じ内容を
- もう1行作る、という意味をそこへ載せると「直したのか増やしたのか」が
- 呼ぶ側から読めなくなる（§9.400の①で踏んだのと同じ形）。
-
- `name`を省くと`名称（写し）`を自動で決める。**内訳の木も一緒に写す**
- （何件写したかを返すので、画面はそのまま人に言える）。
- """
- x = body({'id': any_, 'name': any_})
- sid = x.get('id')
- if sid in (None, ''):
-  return jsonify(error='複製元のIDがありません。'), 400
-
- def fn(mc):
-  out = sr.stop_reason_duplicate(mc, sid, request_user_id(x),
-                                 name=str(x.get('name') or '').strip() or None)
-  # 挿入の条件（§9.588）も「持っているもの全部」のうち。
-  stop_rule_repo.rules_copy(mc, sid, out['id'], request_user_id(x))
-  return out
- return cfg_write_response(fn)
-
-
-# =====================================================================
-# 設備停止の挿入条件（§9.588、利用者の指示「判定条件は設備停止マスタの設備停止ごとに持たせ」）
-# =====================================================================
-@bp.post('/api/schedule/stop-rule')
-def stop_rule_save():
- """1つの停止内容の判定表を丸ごと保存する（`{stopId, rows, cols}`）か、未登録に戻す（`{stopId, reset:true}`）。
- 読み出しは設備停止マスタの一覧（`insertRule`）——作業スケジュールの画面もそこから読む。"""
- x = body({'stopId': any_, 'rows': any_, 'cols': any_, 'reset': any_})
- sid = x.get('stopId')
- if sid in (None, ''):
-  return jsonify(error='どの設備停止の条件か（停止理由ID）がありません。'), 400
-
- def fn(mc):
-  if x.flag('reset'):
-   stop_rule_repo.rules_reset(mc, sid)
-   return {'stopId': sid, 'reset': True}
-  n = stop_rule_repo.rules_replace(mc, sid, x.get('rows'), x.get('cols'), request_user_id(x))
-  return {'stopId': sid, 'rows': n}
- return cfg_write_response(fn)
+# 内訳の登録・更新・削除／停止内容の複製／挿入条件の保存（POST）は Rust の`stop_master.rs`・`stop_rules.rs`（§9.750）。
 
 
 # =====================================================================

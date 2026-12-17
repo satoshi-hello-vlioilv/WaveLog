@@ -114,7 +114,12 @@ _WRITE_ALLOWED_MODES['core']={'edit'}
 
 # Rust が答える書く口（Flask に実体が無い）。例外表のキーのうち、実在の見張りで「Flask に無くてよい」物。
 _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_update','schedule.row_style_delete_route',
-                          'masters.stop_minutes_register','masters.stop_minutes_update','masters.stop_minutes_delete_route'})
+                          'masters.stop_minutes_register','masters.stop_minutes_update','masters.stop_minutes_delete_route',
+                          # 設備停止の4表（§9.750）
+                          'schedule.stop_reason_register','schedule.stop_reason_update','schedule.stop_reason_delete',
+                          'schedule.stop_category_register','schedule.stop_category_update','schedule.stop_category_delete',
+                          'masters.stop_sub_register','masters.stop_sub_update','masters.stop_sub_delete_route',
+                          'masters.stop_reason_duplicate_route','masters.stop_rule_save'})
 _ENDPOINT_EXTRA_MODES={
  'schedule.plan_reorder':{'edit'},
  # 運用モードの切り替え(§9.592)。段（schedule_start）の既定はeditだけなので、**scheduleモードへも開ける**。

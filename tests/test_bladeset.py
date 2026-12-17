@@ -285,31 +285,23 @@ rec('履歴は台車が空なら断る',
 # 5. 設備停止マスタの連携機能
 # ---------------------------------------------------------------------------
 c5 = fresh()
-sr.ensure_stop_reason_table(c5)
+# 書き手は Rust（§9.750）。ここは**読む側**だけ見る（書く側は`test_stopmaster.py`が HTTP で見る）。
+cur5 = c5.cursor()
+cur5.execute('CREATE TABLE [設備停止マスタ] ([停止理由ID] INTEGER PRIMARY KEY AUTOINCREMENT,[設備名] TEXT,[分類] TEXT,[名称] TEXT,'
+             '[標準所要分] REAL,[色キー] TEXT,[連携機能] TEXT,[表示順] INTEGER,[有効] INTEGER,'
+             '[登録者ID] TEXT,[更新者ID] TEXT,[登録日時] DATETIME,[更新日時] DATETIME)')
+cur5.execute('INSERT INTO [設備停止マスタ] ([設備名],[分類],[名称],[標準所要分],[色キー],[連携機能],[表示順],[有効]) VALUES (?,?,?,?,?,?,10,-1)',
+             [EQ, '段取り', '刃組み', 60, '', sr.STOP_LINK_BLADESET])
+c5.commit()
+sid = cur5.execute('SELECT [停止理由ID] FROM [設備停止マスタ]').fetchone()[0]
 rec('設備停止マスタに[連携機能]がある', '連携機能' in cols(c5, sr.STOP_REASON_TABLE, use_cache=False))
-sid, _ = sr.stop_reason_upsert(c5, EQ, '刃組み', 'u', standard_minutes=60,
-                               link_key=sr.STOP_LINK_BLADESET)
 got = [r for r in sr.stop_reason_rows(c5, EQ) if r[0] == sid][0]
-rec('連携機能が保存される', got[10] == sr.STOP_LINK_BLADESET, str(got[10]))
+rec('連携機能が読める', got[10] == sr.STOP_LINK_BLADESET, str(got[10]))
 rec('呼び名も答える', sr.stop_link_label(sr.STOP_LINK_BLADESET) == '刃組ガイダンス')
 rec('知らない鍵は「なし」へ倒れる', sr.stop_link_key('ありえない鍵') == sr.STOP_LINK_NONE)
 rec('「なし」の呼び名は「なし」', sr.stop_link_label('') == 'なし')
-# 渡さない更新では消えない（§9.212 ②）
-sr.stop_reason_upsert(c5, EQ, '刃組み', 'u', standard_minutes=90, stop_reason_id=sid)
-got2 = [r for r in sr.stop_reason_rows(c5, EQ) if r[0] == sid][0]
-rec('連携機能を渡さない更新で消えない', got2[10] == sr.STOP_LINK_BLADESET, str(got2[10]))
-sr.stop_reason_upsert(c5, EQ, '刃組み', 'u', stop_reason_id=sid, link_key='')
-got3 = [r for r in sr.stop_reason_rows(c5, EQ) if r[0] == sid][0]
-rec('「なし」へ戻せる', got3[10] == sr.STOP_LINK_NONE, str(got3[10]))
-# 古いDB（列が無い）へ足せる
-c6 = fresh()
-cur = c6.cursor()
-cur.execute('CREATE TABLE [設備停止マスタ] ([停止理由ID] INTEGER PRIMARY KEY AUTOINCREMENT,'
-            '[設備名] TEXT,[分類] TEXT,[名称] TEXT,[標準所要分] REAL,[色キー] TEXT,'
-            '[表示順] INTEGER,[有効] INTEGER)')
-c6.commit()
-sr.ensure_stop_reason_table(c6)
-rec('古いDBにも「無ければ足す」で入る', '連携機能' in cols(c6, sr.STOP_REASON_TABLE, use_cache=False))
+rec('表が無いあいだ Python は読んでも作らない（空で答える）',
+    sr.stop_reason_rows(fresh(), EQ) == [])
 
 # ---- 語彙を画面へ書き写していない（§9.163） ----
 defs_js = (ROOT / 'static/js/master/master-defs.js').read_text(encoding='utf-8')
