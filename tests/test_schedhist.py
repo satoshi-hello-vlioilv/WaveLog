@@ -55,11 +55,11 @@ mc = connect(tmp / 'master.sqlite3', False)
 sr.ensure_plan_table(c)
 sr.ensure_plan_table(c)   # 作った直後は後から足した列（実績JSON等）がまだ無い。2回目で足す
 # 勤務は3交代（3直は日を跨ぐ・日付補正 −1＝跨いだ後は前の日の現場歴）。**現場歴の網のために自分で置く**。
-_pid, _ = sr.shift_pattern_upsert(mc, None, [], '3交代', 'tests')
-sr.shift_segment_sync(mc, _pid, [{'name': '1直', 'start': '07:00', 'end': '15:00'},
-                                 {'name': '2直', 'start': '15:00', 'end': '23:00'},
-                                 {'name': '3直', 'start': '23:00', 'end': '07:00', 'dayOffset': -1}], 'tests')
-mc.commit()
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import cfg_tables as _cfg  # noqa: E402
+_cfg.shift_set(mc, '3交代', [{'name': '1直', 'start': '07:00', 'end': '15:00'},
+                            {'name': '2直', 'start': '15:00', 'end': '23:00'},
+                            {'name': '3直', 'start': '23:00', 'end': '07:00', 'dayOffset': -1}])
 
 
 def fmt(dt):

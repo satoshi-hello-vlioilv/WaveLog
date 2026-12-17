@@ -40,12 +40,12 @@ fn trim(s: &str) -> &str {
 }
 
 /// SQLite の値を JSON へ（`NULL`は`null`）。
-fn cell(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Value> {
+pub(crate) fn cell(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Value> {
     Ok(crate::sqlfn::json_of(r.get_ref(i)?))
 }
 
 /// 画面から来た値を SQLite へ束ねる（Python が`execute`へそのまま渡す値と同じ）。
-fn bind(v: &Value) -> Sql {
+pub(crate) fn bind(v: &Value) -> Sql {
     match v {
         Value::Null => Sql::Null,
         Value::Bool(b) => Sql::Integer(*b as i64),
@@ -149,7 +149,7 @@ pub fn link_key(v: &Value) -> String {
 
 // ---- 表を作る ---------------------------------------------------------------------------------------------------------
 
-fn add_column(c: &Connection, table: &str, name: &str, ty: &str) -> Result<(), Fail> {
+pub(crate) fn add_column(c: &Connection, table: &str, name: &str, ty: &str) -> Result<(), Fail> {
     if crate::master::columns(c, table)?.iter().any(|h| h == name) {
         return Ok(());
     }
@@ -870,73 +870,6 @@ pub fn sub_delete_post(ask: &Ask) -> Reply {
     reply(r, FAIL)
 }
 
-// ---- 共有 DB からの一度きりの引き継ぎ（Python の`migrate_config_masters_from_shared`が呼ぶ）------------------------------------
-
-/// 引き継ぐ表。**Python の`CONFIG_MASTER_TABLES`のうち、ここが持つ2つ**。主キーは移さず、master 側で振り直す。
-const MIGRATED: [(&str, &str); 2] = [(REASON, "停止理由ID"), (CATEGORY, "分類ID")];
-
-/// 3表を用意し、共有の写し（`snapshot`）にだけ残っている行を master へ複製する（master 側に既に行がある表は触らない）。
-/// 戻り値は表ごとの複製した行数。
-pub fn migrate(master: &Connection, snapshot: &std::path::Path) -> Result<Map<String, Value>, Fail> {
-    ensure_all(master)?;
-    let src = Connection::open_with_flags(snapshot, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    let mut moved = Map::new();
-    for (table, pk) in MIGRATED {
-        if !crate::master::has_table(&src, table)? {
-            continue;
-        }
-        let have: i64 = master.query_row(&format!("SELECT COUNT(*) FROM [{table}]"), [], |r| r.get(0))?;
-        if have > 0 {
-            continue; // 既に中身がある（移行済みか手入力済み）
-        }
-        let master_cols = crate::master::columns(master, table)?;
-        let src_cols = crate::master::columns(&src, table)?;
-        let usable: Vec<&String> = src_cols.iter().filter(|c| master_cols.contains(c) && c.as_str() != pk).collect();
-        if usable.is_empty() {
-            continue;
-        }
-        let list = usable.iter().map(|c| format!("[{c}]")).collect::<Vec<_>>().join(",");
-        let ph = vec!["?"; usable.len()].join(",");
-        let mut st = src.prepare(&format!("SELECT {list} FROM [{table}]"))?;
-        let rows: Vec<Vec<Sql>> = st
-            .query_map([], |r| (0..usable.len()).map(|i| r.get::<_, Sql>(i)).collect::<rusqlite::Result<Vec<_>>>())?
-            .collect::<Result<_, _>>()?;
-        if rows.is_empty() {
-            continue;
-        }
-        for row in &rows {
-            master.execute(&format!("INSERT INTO [{table}] ({list}) VALUES ({ph})"), rusqlite::params_from_iter(row.iter()))?;
-        }
-        moved.insert(table.to_string(), json!(rows.len()));
-    }
-    Ok(moved)
-}
-
-/// 口 `POST /__core/stop/migrate`（`{snapshot}`）。答え: `{ok:true, moved:{表: 行数}}`。
-/// 呼ぶのは Python の移行だけ（書込サイクルの外・Python が直に master へ書いていたのと同じ）。
-pub fn migrate_post(ask: &Ask) -> Reply {
-    let x = match body_of(ask) {
-        Ok(m) => m,
-        Err(r) => return r,
-    };
-    let Some(snapshot) = x.get("snapshot").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
-        return Reply::json(400, &json!({"error": "共有の写しの場所がありません。"}));
-    };
-    let Some(path) = crate::datasource::dbs().map(|d| d.master_path.clone()) else {
-        return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。");
-    };
-    let run = || -> Result<Map<String, Value>, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        tx(&c, || migrate(&c, std::path::Path::new(snapshot)))
-    };
-    match run() {
-        Ok(moved) => Reply::json(200, &json!({"ok": true, "moved": moved})),
-        Err(e) => Reply::json(500, &json!({"error": e.to_string()})),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1041,30 +974,5 @@ mod tests {
         let (name, used) = category_usage(&c, &json!(cid)).unwrap().unwrap();
         assert_eq!((name.as_str(), used), ("回帰", 1));
         assert!(category_upsert(&c, "  ", "u", "", None).is_err());
-    }
-
-    #[test]
-    fn migrate_copies_rows_only_into_empty_tables_and_renumbers() {
-        let dir = std::env::temp_dir().join(format!("wl-stopmig-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let snap = dir.join("s.sqlite3");
-        let _ = std::fs::remove_file(&snap);
-        {
-            let s = Connection::open(&snap).unwrap();
-            ensure_reason(&s).unwrap();
-            s.execute(
-                "INSERT INTO [設備停止マスタ] ([停止理由ID],[設備名],[名称],[分類],[有効]) VALUES (77,'A','共有の停止','待ち',-1)",
-                [],
-            )
-            .unwrap();
-        }
-        let m = db();
-        let moved = migrate(&m, &snap).unwrap();
-        assert_eq!(moved.get("設備停止マスタ"), Some(&json!(1)));
-        let id: i64 = m.query_row("SELECT [停止理由ID] FROM [設備停止マスタ] WHERE [名称]='共有の停止'", [], |r| r.get(0)).unwrap();
-        assert_ne!(id, 77, "主キーは振り直す");
-        // 2回目は中身がある表を触らない
-        assert!(migrate(&m, &snap).unwrap().is_empty());
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -9,7 +9,7 @@
  5. 挿入条件: 丸ごと保存→読み出しが Python の整え方（`_tidy`）と同じ・未登録へ戻せる
  6. 種（分類）が Python の`STOP_CATEGORY_SEEDS`と同じ
 """
-import os, re, sys, json, urllib.request, urllib.error
+import os, re, sys, json, time, urllib.request, urllib.error
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -34,7 +34,8 @@ def post(path, body):
         except Exception:
             return e.code, {}
 
-EQ = '回帰_停止設備'
+SFX = str(int(time.time()))  # 実行ごとに名前を変える（前の実行の論理削除の行と自然キーがぶつからない）
+EQ = '回帰_停止設備' + SFX
 RU = '/api/schedule/stop-reason-master'
 SU = '/api/schedule/stop-sub-master'
 CU = '/api/schedule/stop-category-master'
@@ -52,33 +53,33 @@ try:
     U = {'user_id': 'tests'}
 
     # ---- 1. 分類 ----
-    code, j = post(CU, dict(U, name='回帰_分類', colorKey=''))
+    code, j = post(CU, dict(U, name='回帰_分類' + SFX, colorKey=''))
     cid = j.get('id'); made_cat.append(cid)
     rec('分類を登録できる', code == 200 and j.get('created') is True and cid, j)
-    code, j = post(CU + '/update', dict(U, id=cid, name='回帰_分類改'))
-    rec('分類を改名できる', code == 200 and any(x['id'] == cid and x['name'] == '回帰_分類改' for x in get(CU)['items']), j)
+    code, j = post(CU + '/update', dict(U, id=cid, name='回帰_分類改' + SFX))
+    rec('分類を改名できる', code == 200 and any(x['id'] == cid and x['name'] == '回帰_分類改' + SFX for x in get(CU)['items']), j)
     code, j = post(CU + '/update', dict(U, name='x'))
     rec('分類の更新はIDが要る', code == 400 and has(j, 'ID'), j)
     code, j = post(CU, dict(U, name='  '))
     rec('分類名が空なら断る', code == 400 and has(j, '分類名'), j)
 
     # ---- 2. 停止内容 ----
-    code, j = post(RU, dict(U, equipment=EQ, name='回帰_刃組待ち', category='回帰_分類改', standardMinutes=60))
+    code, j = post(RU, dict(U, equipment=EQ, name='回帰_刃組待ち' + SFX, category='回帰_分類改' + SFX, standardMinutes=60))
     blade = j.get('id'); made_reason.append(blade)
     rec('停止内容を登録できる', code == 200 and j.get('created') is True and blade, j)
     code, j = post(CU + '/delete', dict(U, id=cid))
     rec('使用中の分類は 409 で件数を言う', code == 409 and j.get('code') == 'stop_category_in_use' and j['references']['stopReasonRows'] >= 1, j)
-    code, j = post(RU, dict(U, equipment=EQ, name='回帰_刃組待ち', standardMinutes=60))
+    code, j = post(RU, dict(U, equipment=EQ, name='回帰_刃組待ち' + SFX, standardMinutes=60))
     rec('同じ(設備,名称)の登録は同じ行（増えない）', code == 200 and j.get('created') is False and j.get('id') == blade, j)
-    code, j = post(RU + '/update', dict(U, id=blade, equipment=EQ, name='回帰_刃組待ち', standardMinutes=75, linkKey='bladeset'))
+    code, j = post(RU + '/update', dict(U, id=blade, equipment=EQ, name='回帰_刃組待ち' + SFX, standardMinutes=75, linkKey='bladeset'))
     row = [x for x in reasons() if x['id'] == blade][0]
     rec('更新で分と連携機能が変わる', code == 200 and row['standardMinutes'] == 75 and row['linkKey'] == 'bladeset', row)
-    code, j = post(RU + '/update', dict(U, id=blade, equipment=EQ, name='回帰_刃組待ち'))
+    code, j = post(RU + '/update', dict(U, id=blade, equipment=EQ, name='回帰_刃組待ち' + SFX))
     row = [x for x in reasons() if x['id'] == blade][0]
     rec('連携機能を送らない更新では消えない', row['linkKey'] == 'bladeset', row['linkKey'])
     code, j = post(RU + '/update', dict(U, name='x'))
     rec('停止内容の更新はIDが要る', code == 400 and has(j, 'ID'), j)
-    code, j = post(RU, dict(U, equipment='', name='回帰_空設備'))
+    code, j = post(RU, dict(U, equipment='', name='回帰_空設備' + SFX))
     rec('対象設備が空なら断る', code == 400 and has(j, '対象設備'), j)
 
     # ---- 3. 内訳 ----
@@ -104,12 +105,12 @@ try:
     rec('親が違えば同じ名前の2段目が両立する', code == code2 == 200 and k_ring != k_fing)
     code, j = sub('さらに下', parentSubId=k_ring)
     rec('段は2つまで', code == 400 and has(j, '2段'), j)
-    other = post(RU, dict(U, equipment=EQ, name='回帰_別の停止', category='回帰_分類改'))[1].get('id'); made_reason.append(other)
+    other = post(RU, dict(U, equipment=EQ, name='回帰_別の停止' + SFX, category='回帰_分類改' + SFX))[1].get('id'); made_reason.append(other)
     code, j = post(SU, dict(U, stopReasonId=other, name='よそ', parentSubId=s_ring))
     rec('別の停止内容の内訳は親にできない', code == 400 and has(j, '別の設備停止'), j)
     names = [(x['name'], x['parentSubId']) for x in subs(blade)]
     rec('並びは「親 → その子」', names.index(('交換', s_ring)) == names.index(('ゴムリング', 0)) + 1, names)
-    rec('一覧が親の名前を添える', all(x['stopReasonName'] == '回帰_刃組待ち' for x in subs(blade)))
+    rec('一覧が親の名前を添える', all(x['stopReasonName'] == '回帰_刃組待ち' + SFX for x in subs(blade)))
 
     # ---- 4. 既定の印 ----
     post(SU + '/update', dict(U, id=s_out, stopReasonId=blade, name='刃出し', standardMinutes=90, isDefault=True))
@@ -143,7 +144,7 @@ try:
     code, j = post(RU + '/duplicate', dict(U, id=blade))
     dup = j.get('id'); made_reason.append(dup)
     d = [x for x in reasons() if x['id'] == dup]
-    rec('複製は名前に（写し）を付ける', code == 200 and d and d[0]['name'].startswith('回帰_刃組待ち'), j)
+    rec('複製は名前に（写し）を付ける', code == 200 and d and d[0]['name'].startswith('回帰_刃組待ち' + SFX), j)
     rec('複製は内訳の木も写す', d and sum(1 for x in subs(dup)) == sum(1 for x in subs(blade)), (len(subs(dup)), len(subs(blade))))
     rec('複製は挿入条件も写す', d and d[0]['insertRule']['stored'] is True and len(d[0]['insertRule']['rows']) == len(got['rows']))
     code, j = post(RU + '/duplicate', dict(U))

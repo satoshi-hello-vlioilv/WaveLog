@@ -20,6 +20,7 @@ pub mod atomic_io;
 pub mod bundle;
 pub mod changelog;
 pub mod choice_link;
+pub mod config_master;
 pub mod datasource;
 pub mod display_rules;
 pub mod edit_levels;

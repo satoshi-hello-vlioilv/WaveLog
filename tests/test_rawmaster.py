@@ -88,7 +88,6 @@ rec('短い呼び名は1行に収まる長さ（10文字以内）',
 # マスタ）。**一覧は`master_repo.RETIRED_TABLES`の1箇所**（§9.163）。
 from backend.repositories import master_repo as mr  # noqa: E402
 from backend.repositories import operation_repo as op  # noqa: E402
-from backend.repositories import schedule_repo as sr  # noqa: E402
 
 rec('「移行済み」の一覧が説明文と食い違っていない（§9.163）',
     set(mr.RETIRED_TABLES) == set(mt.RETIRED),
@@ -157,7 +156,6 @@ try:
         pass
     from backend.db_access import connect as _connect  # noqa: E402
     with _connect(_master, False) as _c:
-        sr.ensure_config_master_tables(_c)
         mr.ensure_operator_master_table(_c)
         mr.ensure_operator_equipment_table(_c)
         mr.ensure_spool_master_table(_c)

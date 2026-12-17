@@ -701,15 +701,7 @@ def calendar_list():
  entries=_cfg_read(lambda mc:[_calendar_entry(r) for r in sr.calendar_rows(mc,equipment)])
  return jsonify(ok=True,configured=True,equipment=equipment,entries=entries,stale=False)
 
-@bp.post('/api/schedule/calendar')
-def calendar_save():
- x=body({'equipment': str,'entries': any_})
- equipment=str(x.get('equipment') or '').strip()
- entries=x.get('entries') or []
- def fn(mc):
-  n=sr.calendar_sync(mc,equipment,entries,request_user_id(x))
-  return {'equipment':equipment,'saved':n}
- return _cfg_write_response(fn)
+# 保存（POST）は Rust の`config_master.rs`（§9.751）。読む側だけここ。
 
 # ========================================================================
 # 設備停止分類マスタ(§5.3.1) - 全設備共通
@@ -829,7 +821,6 @@ def shift_pattern_list():
  equipment=str(request.args.get('equipment') or '').strip()
  scope=request.args.get('scope') or ''
  def fn(mc):
-  sr.migrate_shift_patterns(mc)
   if scope=='all' or not equipment:
    rows=sr.shift_pattern_rows(mc,'__all__')
   else:
@@ -838,38 +829,7 @@ def shift_pattern_list():
   return [_pattern_entry(mc,r,assigned) for r in rows]
  return jsonify(ok=True,configured=True,items=_cfg_read(fn),stale=False)
 
-@bp.post('/api/schedule/shift-pattern-master')
-def shift_pattern_save():
- """勤務体系と、その配下の勤務区分をまとめて保存する(区分は全置換)。
- 親子を1リクエストで保存することで、片方だけ保存された中途半端な状態を作らない。"""
- x=body({'id': any_,'name': str,'equipment': any_,'segments': any_})
- pattern_id=x.get('id')
- # equipmentは設備名の配列(複数可、空配列=全設備共通)。以前は単一文字列
- # だったため、互換のため文字列で来た場合も受け付ける。
- raw_eq=x.get('equipment')
- if isinstance(raw_eq,list):equipment=[str(v or '').strip() for v in raw_eq if str(v or '').strip()]
- else:equipment=[str(raw_eq or '').strip()] if str(raw_eq or '').strip() else []
- name=str(x.get('name') or '').strip()
- segments=x.get('segments')
- if segments is not None and not isinstance(segments,list):
-  return jsonify(error='勤務区分の指定が不正です。'),400
- def fn(mc):
-  uid=request_user_id(x)
-  pid,created=sr.shift_pattern_upsert(mc,pattern_id,equipment,name,uid)
-  saved=sr.shift_segment_sync(mc,pid,segments or [],uid) if segments is not None else None
-  return {'id':pid,'created':created,'savedSegments':saved}
- return _cfg_write_response(fn)
-
-@bp.post('/api/schedule/shift-pattern-master/delete')
-def shift_pattern_delete_route():
- x=body({'id': any_})
- pid=x.get('id')
- if pid is None:return jsonify(error='削除対象IDがありません。'),400
- def fn(mc):
-  n=sr.shift_pattern_delete(mc,pid,request_user_id(x))
-  if n==0:raise ValueError('指定の勤務体系が見つかりません。')
-  return {'id':pid}
- return _cfg_write_response(fn)
+# 保存・削除（POST）は Rust の`config_master.rs`（§9.751）。読む側だけここ。
 
 # ========================================================================
 # 換算係数モデル(§6、フェーズ5)
@@ -916,29 +876,7 @@ def load_factor_list():
                 factorLabels={k:{'label':l,'unit':u} for k,(l,u) in load_factor.FACTOR_LABELS.items()},
                 stale=False)
 
-@bp.post('/api/schedule/load-factors/override')
-def load_factor_override_save():
- # §6.7「係数 = 上書きマスタに行があればその値」の上書きマスタ本体を保存/
- # 解除する。因子='BASE'は水準=''固定でT0(基準時間)自体を上書きする。
- # 上書きはestimate_work()が呼び出しのたびに読み直す(§6.7)ため、モデルの
- # プロセス内キャッシュ(get_model)は無効化不要。
- x=body({'equipment': str,'factor': str,'level': str,'coefficient': any_,'reason': any_})
- equipment=str(x.get('equipment') or '').strip()
- factor=str(x.get('factor') or '').strip()
- level='' if factor=='BASE' else str(x.get('level') or '').strip()
- coefficient=x.get('coefficient')
- if not factor:return jsonify(error='因子を指定してください。'),400
- def fn(mc):
-  if coefficient is None:
-   rows=sr.load_factor_override_rows(mc,equipment)
-   target=next((r for r in rows if str(r[2] or '')==factor and str(r[3] or '')==level),None)
-   if target is None:raise ValueError('解除対象の上書きが見つかりません。')
-   sr.load_factor_override_delete(mc,target[0],request_user_id(x))
-   return {'equipment':equipment,'factor':factor,'level':level,'cleared':True}
-  oid,created=sr.load_factor_override_upsert(mc,equipment,factor,level,request_user_id(x),
-                                              coefficient=float(coefficient),reason=str(x.get('reason') or ''))
-  return {'id':oid,'created':created}
- return _cfg_write_response(fn)
+# 上書きの保存・解除（POST）は Rust の`config_master.rs`（§9.751）。
 
 @bp.post('/api/schedule/load-factors/recalc')
 def load_factor_recalc():

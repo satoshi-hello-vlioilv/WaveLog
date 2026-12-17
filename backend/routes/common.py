@@ -57,7 +57,6 @@ def cfg_read(fn):
  sr.migrate_config_masters_from_shared()
  mc=sr.config_master_conn()
  try:
-  sr.ensure_config_master_tables(mc)
   return fn(mc)
  finally:
   mc.close()
@@ -69,7 +68,6 @@ def cfg_write_response(apply_fn):
  sr.migrate_config_masters_from_shared()
  mc=sr.config_master_conn()
  try:
-  sr.ensure_config_master_tables(mc)
   result=apply_fn(mc)
   mc.commit()
   return jsonify(ok=True,**(result or {}))

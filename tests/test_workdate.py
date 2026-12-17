@@ -21,16 +21,13 @@
 ============================================================
 """
 import pathlib
-import sqlite3
 import sys
 from datetime import datetime
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                                     # noqa: E402
-from backend import db_access, schedule_calc                # noqa: E402
+from backend import schedule_calc                           # noqa: E402
 from backend.repositories import schedule_repo as sr        # noqa: E402
 
 R = []
@@ -41,28 +38,6 @@ def rec(name, ok, detail=''):
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
 
-client = flask_app.app.test_client()
-UID = 'test-workdate'
-NAME = '現場歴テスト体系'
-
-
-def purge():
-    """検証で作った勤務体系を**物理的に**消す。マスタDBは実行をまたいで
-    生き延びるため（§9.121）、前後で必ず片付ける。"""
-    try:
-        conn = sqlite3.connect(db_access.DBS['MASTER']['path'])
-        ids = [r[0] for r in conn.execute(
-            'SELECT [勤務体系ID] FROM [勤務体系マスタ] WHERE [名称]=?', (NAME,))]
-        for pid in ids:
-            conn.execute('DELETE FROM [勤務区分マスタ] WHERE [勤務体系ID]=?', (pid,))
-            conn.execute('DELETE FROM [勤務体系設備マスタ] WHERE [勤務体系ID]=?', (pid,))
-        conn.execute('DELETE FROM [勤務体系マスタ] WHERE [名称]=?', (NAME,))
-        conn.commit()
-        conn.close()
-    except Exception:
-        pass
-
-
 def rows_for(segments):
     """resolve_shift_info へ渡す形（勤務ID,設備名,名称,開始,終了,表示順,有効,日付補正）。"""
     return [(i, '', s[0], s[1], s[2], i * 10, -1,
@@ -70,7 +45,6 @@ def rows_for(segments):
             for i, s in enumerate(segments, start=1)]
 
 
-purge()
 try:
     # ---- 1) 既定の決め方 ----
     rec('日を跨ぐ区分の既定は -1（跨いだ部分は前の日として数える）',
@@ -108,45 +82,9 @@ try:
     rec('名称だけ返す従来の関数も同じ判定を通る',
         schedule_calc.resolve_shift_label([], rows, datetime(2026, 8, 19, 2, 0)) == '3直')
 
-    # ---- 3) 保存・読み出し ----
-    r = client.post('/api/schedule/shift-pattern-master', json={
-        'user_id': UID, 'name': NAME, 'equipment': [],
-        'segments': [{'name': '日勤', 'start': '8:15', 'end': '17:05'},
-                     {'name': '夜勤', 'start': '23:00', 'end': '7:00'},
-                     {'name': '準夜', 'start': '19:00', 'end': '3:00', 'dayOffset': 0}]})
-    body = r.get_json() or {}
-    pid = body.get('id')
-    rec('登録できる', r.status_code == 200 and bool(pid), f"{r.status_code} {body.get('error','')}")
-    got = (client.get('/api/schedule/shift-pattern-master?scope=all').get_json() or {})
-    pat = next((x for x in (got.get('items') or []) if x.get('name') == NAME), {})
-    segs = {s['name']: s for s in (pat.get('segments') or [])}
-    rec('時刻は HH:MM へそろえて返す（編集画面が空欄にならない）',
-        segs.get('日勤', {}).get('start') == '08:15'
-        and segs.get('夜勤', {}).get('start') == '23:00'
-        and segs.get('夜勤', {}).get('end') == '07:00',
-        str({k: (v.get('start'), v.get('end')) for k, v in segs.items()}))
-    rec('日跨ぎの区分に既定の -1 が入る',
-        segs.get('夜勤', {}).get('dayOffset') == -1
-        and segs.get('夜勤', {}).get('crossesMidnight') is True,
-        str(segs.get('夜勤')))
-    rec('明示した 0 はそのまま残る（暦どおりに戻せる）',
-        segs.get('準夜', {}).get('dayOffset') == 0, str(segs.get('準夜')))
-    rec('跨がない区分は補正を持たない',
-        segs.get('日勤', {}).get('dayOffset') == 0
-        and segs.get('日勤', {}).get('crossesMidnight') is False,
-        str(segs.get('日勤')))
-    # 跨がない区分へ値を送っても保存しない（効かない設定を残さない）。
-    client.post('/api/schedule/shift-pattern-master', json={
-        'user_id': UID, 'id': pid, 'name': NAME, 'equipment': [],
-        'segments': [{'name': '日勤', 'start': '08:15', 'end': '17:05', 'dayOffset': -1}]})
-    conn = sqlite3.connect(db_access.DBS['MASTER']['path'])
-    raw = conn.execute('SELECT [名称],[日付補正] FROM [勤務区分マスタ] WHERE [勤務体系ID]=?',
-                       (pid,)).fetchall()
-    conn.close()
-    rec('跨がない区分には補正を保存しない（効かない設定を残さない）',
-        raw and all(v is None for _n, v in raw), str(raw))
+    # ---- 3) 保存・読み出しは Rust が書く（§9.751）ので`test_cfgmaster.py`が HTTP で見張る（時刻の HH:MM・既定の -1・跨がなければ補正なし）----
 finally:
-    purge()
+    pass
 
 print('\n=== SUMMARY ===')
 ng = [x for x in R if not x[1]]

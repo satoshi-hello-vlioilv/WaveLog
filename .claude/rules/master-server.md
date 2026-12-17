@@ -1,4 +1,4 @@
-# マスタ（サーバー側）（44件）
+# マスタ（サーバー側）（45件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 稼働カレンダー・負荷率上書き・勤務体系の5表と、設定系の表の用意・引き継ぎを書くのは Rust の`config_master.rs`。Python は読むだけ・表を作らない | `test_cfgmaster.py`・`test_workdate.py` | [§9.751](../../docs/decisions/9.751.md) |
 | 設備停止の4表（停止内容・分類・内訳・挿入条件）を書くのは Rust の`stop_master.rs`／`stop_rules.rs`。Python は読むだけ・表を作らない | `test_stopmaster.py`・`test_stopsub.py` | [§9.750](../../docs/decisions/9.750.md) |
 | 設備停止時間マスタを書くのは Rust の`stop_minutes.rs`の1か所。Python は読むだけ（表が無いあいだは種を読み取り専用で返す） | `test_stopmin.py`・`test_stopsub.py` | [§9.749](../../docs/decisions/9.749.md) |
 | 行表示マスタを書くのは Rust の`row_style.rs`の1か所。Python は読むだけ・表を作らない | `test_rowstyle.py`・`test_modeguard.py` | [§9.748](../../docs/decisions/9.748.md) |
