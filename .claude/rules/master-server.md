@@ -1,4 +1,4 @@
-# マスタ（サーバー側）（38件）
+# マスタ（サーバー側）（39件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| マスタ1表の列定義は Rust の`table_def.rs`にも在る（まだ呼ばない・表ごとに SQL を手で書かない）。試験表で見張る | `test_parity.py` | [§9.742](../../docs/decisions/9.742.md) |
 | 現場段取りの対象設備も改名に追従する（`equipment_name_references()`）。画面の比べ方はサーバーと同じ NFKC＋大文字 | `test_fieldreorder.py`・`test_strictreorder.js` | [§9.606](../../docs/decisions/9.606.md) |
 | 専用の画面が持つ表は`COVERED_BY`へ（同じ呼び名を2つ出さない）。内部データの列の見せ方は`COLUMN_VIEWS`（対応表の`views`） | `test_mmlist.js` | [§9.599](../../docs/decisions/9.599.md) |
 | 設備停止の挿入条件は`設備停止挿入条件マスタ`（停止内容ごとの判定表）。列の群は`STOP_RULE_SETS`の1箇所、整えるのは`rule_cells.py` | `test_stoprule.py` | [§9.588](../../docs/decisions/9.588.md) |

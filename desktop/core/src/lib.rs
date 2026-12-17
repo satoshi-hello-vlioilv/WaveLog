@@ -83,6 +83,7 @@ pub mod shadow;
 pub mod sqlfn;
 pub mod statics;
 pub mod storage_calc;
+pub mod table_def;
 pub mod tabledata;
 pub mod tables;
 pub mod tableview;
