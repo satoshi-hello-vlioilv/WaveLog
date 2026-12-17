@@ -102,10 +102,12 @@ with connect(p_old) as c:
 p = fresh()
 with connect(p) as c:
     try:
+        # 表を作って種をまくのは書く口（Rust・§9.753）。表が無い新しいDBでも読み出しは落ちずに空を返す
         n = len(rb.block_rows(c))
-        rec('帳票ブロック: 新しいDBの最初の1回で読める', n > 0, n)
+        rec('帳票ブロック: 表が無い新しいDBでも読み出しは落ちない（作るのは Rust の口）', n == 0, n)
+        rb.DEF.create(c)
     except Exception as e:
-        rec('帳票ブロック: 新しいDBの最初の1回で読める', False, repr(e))
+        rec('帳票ブロック: 表が無い新しいDBでも読み出しは落ちない（作るのは Rust の口）', False, repr(e))
     try:
         rows = op.item_rows(c)
         rec('操業データ項目: 新しいDBの最初の1回で読める',
@@ -127,14 +129,8 @@ with connect(p) as c:
         missing = [n for n in d.all_names() if n not in set(cols(c, d.table))]
         rec(f'{label}: 新しいDBの表に全列が入っている（CREATEが古くない）', not missing, missing)
 
-    # 部分更新が他の列を消さない（§9.212 ②）
-    bid = rb.block_upsert(c, 'u1', equipment='TD設備', name='TD塊', content='a=b|2',
-                          repeat='子ロット', full='最大')
-    rb.block_upsert(c, 'u2', block_id=bid, name='TD塊', note='memo')
-    hit = [r for r in rb.block_rows(c, True) if r.get('id') == bid]
-    rec('帳票ブロック: 備考だけ直しても内容・繰返・最大表示は残る',
-        bool(hit) and hit[0].get('content') == 'a=b|2' and hit[0].get('repeat') == '子ロット'
-        and hit[0].get('full') == '最大', hit and {k: hit[0].get(k) for k in ('content', 'repeat', 'full')})
+    # 帳票ブロックの部分更新（備考だけ直しても内容・繰返・最大表示が残る）は書き手が Rust（`report_block.rs`・§9.753）なので、
+    # Rust の単体試験と`tests/test_rbmaster.py`（HTTP）が持つ。
 
     # ロールは書き手が Rust（`roll.rs`・§9.747）なので、部分更新の網は Rust の単体試験が持つ。
 

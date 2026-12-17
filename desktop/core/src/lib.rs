@@ -63,6 +63,7 @@ pub mod presence_write;
 pub mod query;
 pub mod query_join;
 pub mod records_plan;
+pub mod report_block;
 pub mod roles;
 pub mod roll;
 pub mod routes;

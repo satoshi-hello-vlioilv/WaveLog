@@ -120,6 +120,8 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'schedule.stop_category_register','schedule.stop_category_update','schedule.stop_category_delete',
                           'masters.stop_sub_register','masters.stop_sub_update','masters.stop_sub_delete_route',
                           'masters.stop_reason_duplicate_route','masters.stop_rule_save',
+                          # 帳票ブロックマスタ（§9.753）
+                          'masters.report_block_register','masters.report_block_update','masters.report_block_delete',
                           # 稼働カレンダー・換算係数の上書き・勤務体系（§9.751）
                           'schedule.calendar_save','schedule.shift_pattern_save','schedule.shift_pattern_delete_route',
                           'schedule.load_factor_override_save'})

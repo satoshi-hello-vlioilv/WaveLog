@@ -2505,29 +2505,11 @@ def item_rename_references(c, old, new, uid):
     new = str(new or '').strip()
     if not old or not new or old == new:
         return 0
-    try:
-        from . import report_block_repo as rb
-        rb.ensure_table(c)
-        cur = c.cursor()
-        cur.execute(f'SELECT [ブロックID],[内容] FROM [{rb.TABLE}]')
-        rows = cur.fetchall()
-        n = 0
-        for bid, content in rows:
-            text = str(content or '')
-            if not text:
-                continue
-            hit = text.replace('settings.opData.' + old, 'settings.opData.' + new)
-            if hit == text:
-                continue
-            cur.execute(f'UPDATE [{rb.TABLE}] SET [内容]=?,[更新者ID]=?,[更新日時]=Now() '
-                        'WHERE [ブロックID]=?', [hit, uid, bid])
-            n += 1
-        if n:
-            c.commit()
-        return n
-    except Exception as _e:
-        quiet('帳票の参照を付け替えられない（名前を変えた欄が紙で空になる）',_e)
-        return 0
+    # 付け替えを書くのは帳票ブロックの書く口（Rust・§9.753）。**届かなければ0を返して黙って続ける**
+    # ——帳票ブロックマスタがまだ無い端末でも、項目の保存そのものは通す。
+    from . import report_block_repo as rb
+    out = rb.door({'op': 'rename', 'old': old, 'new': new, 'uid': uid})
+    return int((out or {}).get('moved') or 0)
 
 
 # **渡されなかったら今の値を保つ**列（§9.212 ②「送った項目だけ書く」）。

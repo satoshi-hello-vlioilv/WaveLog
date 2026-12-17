@@ -27,7 +27,6 @@ import copy as _copy
 import math as _math
 import json
 
-from .master_repo import tables
 from .table_def import TableDef
 from ..quiet import quiet
 
@@ -1768,61 +1767,6 @@ COLUMNS = (
 DEF = TableDef(TABLE, 'ブロックID', COLUMNS, order_by='[表示順],[ブロックID]')
 
 
-def _ensure_columns(c):
-    cur = c.cursor()
-    have = {r[1] for r in cur.execute(f'PRAGMA table_info([{TABLE}])')}
-    # **足すのは`add_missing_columns()`の1箇所**（§9.315。同時に走っても
-    # 壊れない）。下の移行は**足した列の名前**ではなく`have`で見分ける。
-    added = bool(DEF.add_missing(c))
-    # **`[種別]`を足したその場だけ**、既にあるラベル貼付スペースの行を
-    # エリアへ移す（§9.234 ⑤）。列は二度と追加されないので別の目印は要らない
-    # ——**どの列を足したかを`added`の1つのboolで見分けないこと**（`[文字]`
-    # だけが欠けている端末でも真になり、利用者が種別を変えた行を塗り潰す）。
-    if '種別' not in have:
-        cur.execute(f"UPDATE [{TABLE}] SET [種別]=?,"
-                    "[文字]=COALESCE(NULLIF([文字],''),[ブロック名]) "
-                    "WHERE [組み込みキー]='ラベル貼付スペース'", [AREA_KIND])
-        added = True
-    if added:
-        c.commit()
-    return added
-
-
-def _seed_builtins(c):
-    """既定の塊をマスタの行として置く。**足りないキーだけ**入れる。
-
-    `operation_repo._seed_builtins`は「組み込みの行が1つでもあれば何もしない」
-    ——利用者が消した行を作り直さないためだが、**こちらは既定の塊を消せない**
-    （`block_delete`が断る）ので、その心配が無い。代わりに**コードへ塊を1つ
-    足したときに、既にあるDBへも行が入る**ほうが大事——入らないと、その塊
-    だけがマスタに出ず、名前も幅も変えられない（画面には出るのに設定できない、
-    という分かりにくい形になる）。"""
-    cur = c.cursor()
-    cur.execute(f"SELECT [組み込みキー] FROM [{TABLE}] "
-                "WHERE [組み込みキー] IS NOT NULL AND [組み込みキー]<>''")
-    have = {str(r[0] or '').strip() for r in cur.fetchall()}
-    todo = [x for x in BUILTIN_SEEDS if x[0] not in have]
-    if not todo:
-        return False
-    if not have:
-        # **初回だけ既定を先頭へ。** 自作の塊は既に並んでいるので後ろへ送る。
-        cur.execute(f'UPDATE [{TABLE}] SET [表示順]=COALESCE([表示順],0)+1000')
-        base = 0
-    else:
-        cur.execute(f'SELECT MAX([表示順]) FROM [{TABLE}]')
-        base = int((cur.fetchone() or [0])[0] or 0)
-    for i, (key, span, rows, cols, content, kind, text) in enumerate(todo):
-        cur.execute(f'INSERT INTO [{TABLE}] '
-                    '([設備名],[ブロック名],[表示順],[幅],[行数],[内容],[備考],[有効],'
-                    '[組み込みキー],[内訳列数],[種別],[文字],'
-                    '[登録者ID],[更新者ID],[登録日時],[更新日時]) '
-                    "VALUES (?,?,?,?,?,?,'',-1,?,?,?,?,?,?,Now(),Now())",
-                    ['*', key, base + (i + 1) * 10, span, rows, content, key, cols,
-                     kind, text, 'migrate:seed', 'migrate:seed'])
-    c.commit()
-    return True
-
-
 # ---------------------------------------------------------------------------
 # 半自動登録の塊にも「既定の中身」を持たせる（§9.320-E、利用者の指示）
 # ---------------------------------------------------------------------------
@@ -1852,56 +1796,28 @@ def _seed_builtins(c):
 # **目印はパス設定マスタ**（`seed_mother_builtins`と同じ作法）——「空なら
 # 入れる」にすると、**利用者が中身を消してコードの既定へ戻す道**が塞がれる
 # （消した瞬間に復活する）。
-_CELL_SEEDED_KEY = '__rb_default_cells_seeded__'
 AUTO_SEED_CELL_KEYS = tuple(k for k in DEFAULT_CELL_COLS if k != '品質情報（仕掛）')
 
 
-def seed_default_cells(c):
-    """既定セルを持つ塊のうち**自動で種をまくものだけ**、`[内容]`が空なら
-    1度だけ入れる（`品質情報（仕掛）`を除く。上の注記）。
-
-    **空の行だけ**触る（利用者が組んだ中身は上書きしない）。
-    """
-    from ..db_access import path_config_rows, set_path_config
-    if path_config_rows(c).get(_CELL_SEEDED_KEY):
-        return 0
-    cur = c.cursor()
-    made = 0
-    cell_map = default_cell_map()
-    for key in AUTO_SEED_CELL_KEYS:
-        d = cell_map.get(key)
-        if not d:
-            continue
-        cur.execute(f"SELECT [ブロックID],[内容],[内訳列数] FROM [{TABLE}] "
-                    "WHERE [組み込みキー]=?", [key])
-        for bid, content, cols in cur.fetchall():
-            if str(content or '').strip():
-                continue
-            cur.execute(f'UPDATE [{TABLE}] SET [内容]=?,[内訳列数]=?,'
-                        '[更新者ID]=?,[更新日時]=Now() WHERE [ブロックID]=?',
-                        [d['content'], int(cols or 0) or int(d.get('cols') or 0),
-                         'migrate:cells', int(bid)])
-            made += 1
-    set_path_config(c, _CELL_SEEDED_KEY, 'done', 'migrate:cells')
-    c.commit()
-    return made
-
-
 def ensure_table(c):
-    if TABLE not in tables(c):
-        # **列は`DEF`の1つの定義から**（§9.324 R1）。以前はCREATEに後から足した
-        # 列が無く、作った直後の`SELECT`が`no such column`で落ちていた。
-        DEF.create(c)
-        _seed_builtins(c)
-        seed_default_cells(c)
-        return True
-    _ensure_columns(c)
-    _seed_builtins(c)
-    # **後から足した既定セルは、既にあるDBへも入れる**（§9.320-E）。
-    # `_seed_builtins()`は「鍵がまだ無い行」しか作らないので、先に
-    # 立ち上がっている端末では一生入らない（§9.232と同じ罠）。
-    seed_default_cells(c)
-    return False
+    """表の用意（作る・列を足す・既定の塊と既定セルを入れる）は**書く口（Rust・§9.753）**がやる。ここは呼ぶだけ。
+    読み出しのたびに頼む（用意済みなら口は錠を取らずに答える）——表が消えた端末・既定セルの目印を消したフィクスチャでも
+    次の読み出しで戻る（前の`ensure_table`と同じ約束）。届かなければ読めるぶんだけ読む（表が無いあいだは空）。"""
+    out = door({'op': 'ensure'})
+    return bool(out and out.get('created'))
+
+
+def door(body):
+    """書く口（`POST /__core/report-block/op`）を呼ぶ。届かない・断られたときは`None`（呼び手は読めるぶんだけ読む）。"""
+    from .. import core_call
+    try:
+        status, _h, raw = core_call.call('POST', '/__core/report-block/op', body=json.dumps(body, ensure_ascii=False).encode('utf-8'),
+                                         headers={'Content-Type': 'application/json'}, timeout=60.0)
+        out = json.loads(raw.decode('utf-8'))
+    except (core_call.CoreUnavailable, ValueError) as e:
+        quiet('帳票ブロックの書く口を呼べない（読めるぶんだけ読む）', e)
+        return None
+    return out if status == 200 and isinstance(out, dict) and out.get('ok') else None
 
 
 def block_rows(c, include_disabled=False):
@@ -1940,140 +1856,3 @@ def builtin_off(c, equipment):
     live = {b['builtin'] for b in blocks_for_equipment(c, equipment) if b['builtin']}
     known = {b['builtin'] for b in block_rows(c, True) if b['builtin']}
     return sorted(known - live)
-
-
-def block_upsert(c, uid, equipment='*', name='', order=None, span=None, rows=None,
-                 content=None, note=None, enabled=None, block_id=None,
-                 builtin=None, cols=None, kind=None, text=None, repeat=None,
-                 repeat_dir=None, full=None, label_place=None, fact_align=None):
-    ensure_table(c)
-    name = str(name or '').strip()
-    if not name:
-        raise ValueError('ブロック名を入力してください。')
-    equipment_given = str(equipment or '').strip()
-    cur = c.cursor()
-    # **組み込みの印は付け替えられない**（§9.219 ②、`item_upsert`と同じ約束）。
-    # 既定の塊はコードの`RP_BLOCKS`のどれかを指しているので、後から書き換えると
-    # 「どの塊の設定なのか」が決まらなくなる。渡し忘れでも消えないよう、
-    # 既存行の値を引き継ぐ。
-    # **渡していない設定は今の値のまま**（§9.320-E／§9.212 ②で7度目）。
-    # ここは全置換のUPDATEなので、呼ぶ側が1つ渡し忘れるとその設定だけが
-    # 黙って消える。とりわけ`[内容]`が消えると、**その塊はコードの既定へ
-    # 落ちて列数・表組み・ラベルの位置が一切効かなくなる**——設定は残って
-    # いるのに紙が変わらないので、いちばん気づきにくい壊れ方になる
-    # （利用者の報告「半自動登録内容の項目は内部データ修正してもほぼ
-    #  修正が効きません」の正体）。**入口で安全側へ倒す**。
-    # 今の値は**名前で読む**（§9.324 R1。`DEF.get()`は無い列を`None`で埋める）。
-    hit = (DEF.get(c, int(block_id)) if block_id is not None else None) or {}
-    cur_builtin = str(hit.get('組み込みキー') or '').strip()
-    cur_cols = int(hit.get('内訳列数') or 0)
-    cur_kind = normalize_kind(hit.get('種別'))
-    cur_text = str(hit.get('文字') or '')
-    cur_repeat = normalize_repeat(hit.get('繰返'))
-    cur_repeat_dir = normalize_repeat_dir(hit.get('繰返方向'))
-    cur_full = normalize_full(hit.get('最大表示'))
-    cur_content = str(hit.get('内容') or '')
-    cur_note = str(hit.get('備考') or '')
-    cur_span = hit.get('幅')
-    cur_rows = hit.get('行数')
-    cur_enabled = bool(hit['有効']) if hit.get('有効') is not None else True
-    cur_equipment = str(hit.get('設備名') or '').strip()
-    cur_label_place = normalize_fact_label(hit.get('欄のラベル位置'))
-    cur_fact_align = normalize_fact_align(hit.get('欄の揃え'))
-    equipment = equipment_given or cur_equipment or '*'
-    content = cur_content if content is None else str(content or '')
-    note = cur_note if note is None else str(note or '')
-    if span is None:
-        span = cur_span if cur_span is not None else 6
-    if rows is None:
-        rows = cur_rows if cur_rows is not None else 0
-    if enabled is None:
-        enabled = cur_enabled
-    if builtin is None:
-        builtin = cur_builtin
-    builtin = str(builtin or '').strip()
-    # **既定の塊と同じ名前の自作ブロックを作らせない**（§9.282、利用者の報告
-    # 「帳票ブロックマスタでは正しく表示するのに紙は全然違う表を持ってくる」）。
-    # 塊は**名前が鍵**（`k`）で、並び・幅・高さ・出す出さないは列レイアウト
-    # マスタへその名前で入る（§9.113 と同じ理由）。同じ名前が2つあると
-    # 紙はどちらを出すか決められず、**編集したのとは別の中身が出る**
-    # ——実測では、ふつうのプレビューから既定の塊が消えて自作のほうが出た。
-    # **入口で1回だけ落とす**（散らばった場所で気を付けない）。
-    if not builtin and name in BUILTIN_KEYS:
-        raise ValueError(
-            f'「{name}」は画面がもともと持っている塊の名前です。'
-            '同じ名前の塊を2つ置くと、紙がどちらを出すか決められません'
-            '（並び・幅・高さは名前を鍵に覚えるため）。'
-            '既定の塊を直したいならその行を編集し、別の塊なら違う名前を付けてください。')
-    if cols is None:
-        cols = cur_cols
-    # **渡していなければ今の値を引き継ぐ**（§9.212 ②。全置換なので、呼ぶ側が
-    # 1つ渡し忘れるとその設定だけが黙って消える）。
-    kind = cur_kind if kind is None else normalize_kind(kind)
-    text = cur_text if text is None else str(text or '')
-    repeat = cur_repeat if repeat is None else normalize_repeat(repeat)
-    repeat_dir = (cur_repeat_dir if repeat_dir is None
-                  else normalize_repeat_dir(repeat_dir))
-    full = cur_full if full is None else normalize_full(full)
-    # **渡していなければ今の値のまま**（§9.212 ②／§9.320-E）。
-    label_place = (cur_label_place if label_place is None
-                   else normalize_fact_label(label_place))
-    fact_align = (cur_fact_align if fact_align is None
-                  else normalize_fact_align(fact_align))
-    try:
-        cols = max(0, min(CONTENT_COLS_MAX, int(cols or 0)))
-    except (TypeError, ValueError):
-        cols = 0
-    # **並び順を渡していないときは今の値を残す**（§9.212 ②と同じ約束）。
-    if order is None:
-        if block_id is not None:
-            cur.execute('SELECT [表示順] FROM [帳票ブロックマスタ] WHERE [ブロックID]=?', [int(block_id)])
-        else:
-            cur.execute('SELECT [表示順] FROM [帳票ブロックマスタ] WHERE [設備名]=? AND [ブロック名]=?',
-                        [equipment, name])
-        hit = cur.fetchone()
-        if hit:
-            order = hit[0]
-    # 書く列は**名前で**持つ（§9.324 R1）。UPDATE／INSERTは`DEF`が同じ辞書から
-    # 作るので、列を1つ足しても書く場所はここ1箇所。
-    vals = {'設備名': equipment, 'ブロック名': name, '表示順': order,
-            '幅': normalize_span(span), '行数': normalize_rows(rows),
-            '内容': content, '備考': note, '有効': -1 if enabled else 0,
-            '組み込みキー': builtin, '内訳列数': cols,
-            '種別': kind, '文字': text, '繰返': repeat, '繰返方向': repeat_dir,
-            '最大表示': full, '欄のラベル位置': label_place, '欄の揃え': fact_align}
-    if block_id is not None:
-        DEF.update(c, int(block_id), vals, uid)
-        return int(block_id)
-    # 自然キーは(設備名,ブロック名)。**同じ設備に同じ名前を2つ置かない**
-    # ——塊の並び・幅・高さは名前を鍵に列レイアウトマスタへ入るので、
-    # 2つあるとどちらの設定か決まらない（§9.113と同じ理由）。
-    cur.execute('SELECT [ブロックID] FROM [帳票ブロックマスタ] WHERE [設備名]=? AND [ブロック名]=?',
-                [equipment, name])
-    hit = cur.fetchone()
-    if hit:
-        # 自然キーで当たった行は設備名・ブロック名を書き直さない（今までどおり）。
-        DEF.update(c, hit[0], {k: v for k, v in vals.items() if k not in ('設備名', 'ブロック名')}, uid)
-        return int(hit[0])
-    if order is None:
-        cur.execute('SELECT MAX([表示順]) FROM [帳票ブロックマスタ]')
-        top = cur.fetchone()[0] or 0
-        vals['表示順'] = int(top) + 10
-    return DEF.insert(c, vals, uid)
-
-
-def block_delete(c, block_id, uid):
-    """**既定の塊は消せない**（§9.219 ②）。中身の作り方はコードの側にあるので、
-    行を消しても塊そのものは残る——消えたように見えて出続けるほうが分かり
-    にくい。出したくないときは`[有効]`を外す（`builtin_off`が画面へ伝える）。"""
-    ensure_table(c)
-    cur = c.cursor()
-    cur.execute(f'SELECT [組み込みキー] FROM [{TABLE}] WHERE [ブロックID]=?', [int(block_id)])
-    hit = cur.fetchone()
-    if hit and str(hit[0] or '').strip():
-        raise ValueError('既定の帳票ブロックは消せません。紙へ出したくないときは'
-                         '「有効」を外してください（中身の作り方は画面側にあるため、'
-                         '行を消しても塊そのものは無くなりません）。')
-    cur.execute('DELETE FROM [帳票ブロックマスタ] WHERE [ブロックID]=?', [int(block_id)])
-    c.commit()
-    return cur.rowcount
