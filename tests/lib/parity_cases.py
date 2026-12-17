@@ -1904,7 +1904,25 @@ def _el_cases():
     out += [('column_edit_applies', [t], mr.column_edit_applies) for t in _EL_TARGETS]
     out += [('column_edit_for_target', [v, t], mr.column_edit_for_target) for v in _EL_VALUES for t in _EL_TARGETS]
     out += [('column_edit_check', [v, o, t], mr.column_edit_check) for v in _EL_VALUES for o in ('', 'u', None) for t in _EL_TARGETS]
+    out += _el_write_cases()
     return out + _el_rows_cases()
+
+
+def _el_write_cases():
+    """書込ガードの「マスタ編集の段」。Python の表の全部の項目を当てる（写し間違いを見つける）。"""
+    mr = master_repo
+    eps = (list(mr.MASTER_EDIT_EXEMPT_ENDPOINTS) + list(mr.MASTER_EDIT_INLINE_ENDPOINTS) + list(mr._ADMIN_WRITE_ENDPOINTS)
+           + ['masters.equipment_master_register', 'masters.stop_reason_register', 'path_config.x', '', None, 'schedule.plan_add'])
+    bps = list(mr.MASTER_WRITE_BLUEPRINTS) + ['schedule', 'measurement', 'tables', 'presence', '', None]
+    out = [('master_write_scope', [b, e], mr.master_write_scope) for b in bps for e in eps]
+    roles = [None, '開発者', 'メンテナンス者', '一般ユーザー', '設備作業者']
+    levels = ['編集可', '部分的編集可', '閲覧のみ', '非表示', '']
+    # 網の対象の Blueprint は全部の項目を・対象外は数本だけ（対象外は項目に関わらず通る）
+    out += [('master_write_check', [r, v, b, e], mr.master_write_check) for r in roles for v in levels
+            for b in mr.MASTER_WRITE_BLUEPRINTS for e in eps]
+    out += [('master_write_check', [r, v, b, e], mr.master_write_check) for r in roles[:3] for v in levels[:3]
+            for b in ('schedule', 'measurement', '', None) for e in eps[:3]]
+    return out
 
 
 def _sc_validate(pairs):

@@ -1547,6 +1547,8 @@ fn edit_levels_call(fun: &str, a: &[Value]) -> Value {
         "master_edit_capabilities" => el::master_edit_capabilities(&arg(0), &arg(1)),
         "master_scope_of" => json!(el::master_scope_of(&arg(0))),
         "master_edit_check" => pair(el::master_edit_check(&arg(0), &arg(1))),
+        "master_write_scope" => json!(el::master_write_scope(&arg(0), &arg(1))),
+        "master_write_check" => pair(el::master_write_check(&arg(0), &arg(1), &arg(2), &arg(3))),
         "normalize_column_edit" => json!(el::normalize_column_edit(&arg(0))),
         "column_edit_can" => json!(el::column_edit_can(&arg(0), &text(1))),
         "column_edit_capabilities" => el::column_edit_capabilities(&arg(0)),
