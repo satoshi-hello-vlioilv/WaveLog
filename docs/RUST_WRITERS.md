@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 48・書く関数 140（表の名前が式で決まる所 21）
+表 47・書く関数 137（表の名前が式で決まる所 21）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -45,7 +45,6 @@
 | 操業データ項目マスタ | `backend.repositories.operation_repo:(モジュール)` TableDef<br>`backend.repositories.operation_repo:_ensure_item_columns` UPDATE<br>`backend.repositories.operation_repo:_override_write` UPDATE<br>`backend.repositories.operation_repo:_seed_builtins` INSERT・UPDATE<br>`backend.repositories.operation_repo:_seed_items` INSERT<br>`backend.repositories.operation_repo:choice_rename_group` UPDATE<br>`backend.repositories.operation_repo:group_flags_save` UPDATE<br>`backend.repositories.operation_repo:item_delete` DELETE<br>`backend.repositories.operation_repo:item_layout_save` UPDATE<br>`backend.repositories.operation_repo:migrate_legacy_choice_masters` UPDATE<br>`backend.repositories.operation_repo:record_layout_save` UPDATE<br>`backend.repositories.operation_repo:revise_seeds` UPDATE<br>`backend.repositories.operation_repo:seed_mother_builtins` INSERT<br>`backend.repositories.operation_repo:seed_quality_note` INSERT |
 | 条設計マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 稼働カレンダーマスタ | `backend.repositories.schedule_repo:calendar_sync` DELETE・INSERT<br>`backend.repositories.schedule_repo:ensure_calendar_table` CREATE |
-| 行表示マスタ | `backend.repositories.schedule_repo:ensure_row_style_table` CREATE<br>`backend.repositories.schedule_repo:row_style_delete` DELETE<br>`backend.repositories.schedule_repo:row_style_upsert` INSERT・UPDATE |
 | 表示ルールマスタ | `backend.repositories.master_repo:delete_display_rule` DELETE<br>`backend.repositories.master_repo:ensure_display_rule_table` CREATE<br>`backend.repositories.master_repo:set_display_rule` DELETE・INSERT |
 | 設備グループマスタ | `backend.repositories.dashboard_repo:(モジュール)` TableDef |
 | 設備マスタ | `backend.demo_seed:seed_master` INSERT<br>`backend.repositories.master_repo:ensure_equipment_master_table` CREATE<br>`backend.routes.masters.equipment:_insert_equipment` INSERT<br>`backend.routes.masters.equipment:equipment_master_delete` UPDATE<br>`backend.routes.masters.equipment:equipment_master_register` UPDATE<br>`backend.routes.masters.equipment:equipment_master_update` UPDATE |

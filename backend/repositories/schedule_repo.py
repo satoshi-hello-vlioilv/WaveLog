@@ -622,95 +622,13 @@ def normalize_row_title_look(v):return _norm_choice(v,ROW_TITLE_LOOKS)
 def normalize_row_title_place(v):return _norm_choice(v,ROW_TITLE_PLACES)
 def normalize_row_title_align(v):return _norm_choice(v,ROW_TITLE_ALIGNS)
 
-def ensure_row_style_table(c_master):
- names=tables(c_master);created=False
- if ROW_STYLE_TABLE not in names:
-  cur=c_master.cursor()
-  cur.execute('CREATE TABLE [行表示マスタ] ([行表示ID] INTEGER PRIMARY KEY AUTOINCREMENT, [区分キー] TEXT, [色キー] TEXT, [アイコン] TEXT, [アイコン表示] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE UNIQUE INDEX [UX_行表示マスタ_区分キー] ON [行表示マスタ] ([区分キー])')
-  c_master.commit();created=True
- # 既存環境には題名の3列が無い。**空のまま足して「未設定＝既定」**で扱う
- # （他マスタと同じ互換ポリシー。値を入れ直させない）。
- try:
-  add_missing_columns(c_master,ROW_STYLE_TABLE,
-                      tuple((n,'TEXT') for n in
-                            (ROW_TITLE_LOOK_COLUMN,ROW_TITLE_PLACE_COLUMN,
-                             ROW_TITLE_ALIGN_COLUMN,ROW_TITLE_TIME_COLUMN)))
- except Exception as _e:quiet('後から足した列を用意できない（在る列だけで読む）',_e)
- return created
-
 def row_style_rows(c_master):
- ensure_row_style_table(c_master)
+ # 表を作るのは Rust の書き手（`desktop/core/src/row_style.rs`・§9.748）。無ければ空として読む。
+ if ROW_STYLE_TABLE not in tables(c_master):return []
  cur=c_master.cursor()
  cur.execute('SELECT [行表示ID],[区分キー],[色キー],[アイコン],[アイコン表示],[有効],[更新日時],[更新者ID],'
              '[題名の見せ方],[題名の位置],[題名の揃え],[題名に時間] FROM [行表示マスタ] ORDER BY [区分キー]')
  return [r for r in cur.fetchall() if (True if r[5] is None else bool(r[5]))]
-
-ROW_COLOR_KEY=_re.compile(r'(?:[a-z][a-z0-9-]{0,31})?')   # 空＝既定の色
-
-
-def row_style_upsert(c_master,key,uid,color_key='',icon='',show_icon=True,row_style_id=None,
-                     title_look=None,title_place=None,title_align=None,title_time=None):
- """1件の登録・更新。区分キーが自然キー。**既定へ戻すのは行を消すこと**
- （空文字を保存すると「空という設定」になり、あとから既定を変えても
- 追随しなくなる。§9.99の「行が無い＝既定」と同じ約束）。"""
- ensure_row_style_table(c_master)
- key=str(key or '').strip()
- if not key:raise ValueError('どの区分の見せ方かを指定してください。')
- # 色キーは色の名前の形だけ（画面の`WL.columnTint.PALETTE`の鍵。§9.629。前は何でも保存し、区分のセルの class 属性へ入った）
- if color_key is not None and not ROW_COLOR_KEY.fullmatch(str(color_key)):
-  raise ValueError('色の指定が読めません（英小文字・数字・- の色の名前で指定してください）。')
- flag=-1 if show_icon else 0
- cur=c_master.cursor()
- cur.execute('SELECT [行表示ID],[区分キー],[題名の見せ方],[題名の位置],[題名の揃え],[題名に時間] FROM [行表示マスタ]')
- rows=cur.fetchall()
- same=next((r for r in rows if str(r[1] or '').strip()==key),None)
- # **送られてこなかった項目は今の値を残す**（§9.212 ②）——呼び出し側が
- # 1つ書き漏らすと、その設定だけが黙って消える形にしない。
- def keep(row,idx,given,norm):
-  if given is not None:return norm(given)
-  return norm(row[idx]) if row else ''
- if row_style_id is not None:
-  if same and same[0]!=row_style_id:raise ValueError(f'区分「{key}」の設定は既にあります。')
-  cur.execute('SELECT [行表示ID],[区分キー],[題名の見せ方],[題名の位置],[題名の揃え],[題名に時間] FROM [行表示マスタ] WHERE [行表示ID]=?',[row_style_id])
-  cur_row=cur.fetchone()
-  cur.execute('UPDATE [行表示マスタ] SET [区分キー]=?,[色キー]=?,[アイコン]=?,[アイコン表示]=?,'
-              '[題名の見せ方]=?,[題名の位置]=?,[題名の揃え]=?,[題名に時間]=?,'
-              '[有効]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [行表示ID]=?',
-              [key,color_key,icon,flag,
-               keep(cur_row,2,title_look,normalize_row_title_look),
-               keep(cur_row,3,title_place,normalize_row_title_place),
-               keep(cur_row,4,title_align,normalize_row_title_align),
-               keep(cur_row,5,title_time,normalize_row_title_time),
-               uid,row_style_id])
-  if cur.rowcount==0:raise ValueError('指定の設定が見つかりません。')
-  return row_style_id,False
- if same:
-  cur.execute('UPDATE [行表示マスタ] SET [色キー]=?,[アイコン]=?,[アイコン表示]=?,'
-              '[題名の見せ方]=?,[題名の位置]=?,[題名の揃え]=?,[題名に時間]=?,'
-              '[有効]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [行表示ID]=?',
-              [color_key,icon,flag,
-               keep(same,2,title_look,normalize_row_title_look),
-               keep(same,3,title_place,normalize_row_title_place),
-               keep(same,4,title_align,normalize_row_title_align),
-               keep(same,5,title_time,normalize_row_title_time),
-               uid,same[0]])
-  return same[0],False
- cur.execute('INSERT INTO [行表示マスタ] ([区分キー],[色キー],[アイコン],[アイコン表示],'
-             '[題名の見せ方],[題名の位置],[題名の揃え],[題名に時間],'
-             '[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,?,?,?,?,-1,?,?,Now(),Now())',
-             [key,color_key,icon,flag,
-              normalize_row_title_look(title_look),normalize_row_title_place(title_place),
-              normalize_row_title_align(title_align),normalize_row_title_time(title_time),uid,uid])
- return cur.lastrowid,True
-
-def row_style_delete(c_master,row_style_id,uid):
- """既定へ戻す。**行ごと消す**（無効フラグで残すと、同じ区分をもう一度
- 設定したときに一意制約とぶつかる）。"""
- ensure_row_style_table(c_master)
- cur=c_master.cursor()
- cur.execute('DELETE FROM [行表示マスタ] WHERE [行表示ID]=?',[row_style_id])
- return cur.rowcount>0
 
 def stop_category_delete(c_master,category_id,uid):
  ensure_stop_category_table(c_master)
@@ -1809,7 +1727,6 @@ def ensure_config_master_tables(mc):
  # ——内訳は[停止理由ID]で親を指すので、親の表が先に無いと参照が宙に浮く。
  ensure_stop_sub_table(mc)
  ensure_stop_minutes_table(mc)
- ensure_row_style_table(mc)
  ensure_load_factor_override_table(mc)
  ensure_shift_table(mc)
  ensure_shift_pattern_tables(mc)
