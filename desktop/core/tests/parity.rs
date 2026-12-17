@@ -118,6 +118,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_strict", _) => schedule_strict_call(fun, a),
         ("schedule_view", _) => schedule_view_call(fun, a),
         ("storage_calc", _) => storage_calc_call(fun, a),
+        ("table_def", _) => table_def_call(a),
         ("master_lock", _) => master_lock_call(fun, a),
         ("master_sync", _) => master_sync_call(fun, a),
         ("master_cycle", _) => master_cycle_call(&a[1]),
@@ -3196,6 +3197,74 @@ fn access_state_call(fun: &str, a: &[Value]) -> Value {
         }
         _ => json!(format!("Rust に access_state.{fun} がありません")),
     }
+}
+
+/// `table_def`: 筋書き（前置きの SQL → 手の並び）を順に実行し、各手の答えを並べる。日時は「入っていること」だけ見る。
+fn table_def_call(a: &[Value]) -> Value {
+    use wavelog_core::table_def::{Fail, TableDef};
+    let spec = a[0].as_object().expect("spec");
+    let text = |k: &str| spec[k].as_str().unwrap_or("").to_string();
+    let cols: Vec<(String, String)> = spec["columns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| (c[0].as_str().unwrap().to_string(), c[1].as_str().unwrap().to_string()))
+        .collect();
+    let refs: Vec<(&str, &str)> = cols.iter().map(|c| (c.0.as_str(), c.1.as_str())).collect();
+    let t = TableDef::new(&text("table"), &text("key"), &refs, spec.get("order_by").and_then(|v| v.as_str()).unwrap_or("")).unwrap();
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    wavelog_core::sqlfn::register(&c).unwrap();
+    for q in a[1].as_array().cloned().unwrap_or_default() {
+        c.execute(q.as_str().unwrap(), []).expect("前置き");
+    }
+    fn norm(v: Value) -> Value {
+        match v {
+            Value::Object(m) => Value::Object(
+                m.into_iter()
+                    .map(|(k, x)| {
+                        let day = (k == "登録日時" || k == "更新日時") && x.as_str().is_some_and(|s| s.chars().count() >= 19);
+                        (k.clone(), if day { json!("T") } else { norm(x) })
+                    })
+                    .collect(),
+            ),
+            Value::Array(v) => Value::Array(v.into_iter().map(norm).collect()),
+            other => other,
+        }
+    }
+    let fail = |e: Fail| match e {
+        Fail::Value(_) => json!({"error": "value"}),
+        Fail::Db(_) => json!({"error": "db"}),
+    };
+    let row = |m: serde_json::Map<String, Value>| Value::Object(m);
+    let mut out = Vec::new();
+    for st in a[2].as_array().cloned().unwrap_or_default() {
+        let op = st["op"].as_str().unwrap_or("");
+        let vals = st.get("vals").and_then(|v| v.as_object()).cloned().unwrap_or_default();
+        let uid = st.get("uid").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let r: Value = match op {
+            "ensure" => match t.exists(&c) {
+                Ok(true) => t.add_missing(&c).map(|v| json!(v)).unwrap_or_else(fail),
+                Ok(false) => t.create(&c).map(|_| Value::Null).unwrap_or_else(fail),
+                Err(e) => fail(e),
+            },
+            "exists" => t.exists(&c).map(|b| json!(b)).unwrap_or_else(fail),
+            "create_sql" => json!(t.create_sql()),
+            "add_missing" => t.add_missing(&c).map(|v| json!(v)).unwrap_or_else(fail),
+            "insert" => t.insert(&c, &vals, &uid).map(|n| json!(n)).unwrap_or_else(fail),
+            "update" => t.update(&c, &st["key"], &vals, &uid).map(|n| json!(n)).unwrap_or_else(fail),
+            "delete" => t.delete(&c, &st["key"]).map(|n| json!(n)).unwrap_or_else(fail),
+            "get" => t.get(&c, &st["key"]).map(|o| o.map(row).unwrap_or(Value::Null)).unwrap_or_else(fail),
+            _ => {
+                let args = st.get("args").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                let filter = st.get("where").and_then(|v| v.as_str()).unwrap_or("");
+                t.fetch(&c, filter, &args, st.get("order").and_then(|v| v.as_str()))
+                    .map(|rs| Value::Array(rs.into_iter().map(row).collect()))
+                    .unwrap_or_else(fail)
+            }
+        };
+        out.push(norm(r));
+    }
+    Value::Array(out)
 }
 
 fn access_repo_call(fun: &str, a: &[Value]) -> Value {

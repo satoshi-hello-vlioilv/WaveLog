@@ -1,0 +1,828 @@
+[
+{
+"fn": "scenario",
+"args": [
+{
+"table": "試験マスタ",
+"key": "試験ID",
+"columns": [
+[
+"名前",
+"TEXT"
+],
+[
+"順",
+"INTEGER"
+]
+],
+"order_by": "[順],[試験ID]"
+},
+[],
+[
+{
+"op": "exists"
+},
+{
+"op": "create_sql"
+},
+{
+"op": "ensure"
+},
+{
+"op": "exists"
+},
+{
+"op": "ensure"
+},
+{
+"op": "insert",
+"vals": {
+"名前": "b",
+"順": 2
+},
+"uid": "u1"
+},
+{
+"op": "insert",
+"vals": {
+"名前": "a",
+"順": 1
+},
+"uid": "u1"
+},
+{
+"op": "fetch"
+},
+{
+"op": "get",
+"key": 1
+},
+{
+"op": "get",
+"key": 99
+}
+]
+],
+"want": [
+false,
+"CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT, [順] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)",
+null,
+true,
+[],
+1,
+2,
+[
+{
+"試験ID": 2,
+"名前": "a",
+"順": 1,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+},
+{
+"試験ID": 1,
+"名前": "b",
+"順": 2,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+}
+],
+{
+"試験ID": 1,
+"名前": "b",
+"順": 2,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+},
+null
+]
+},
+{
+"fn": "scenario",
+"args": [
+{
+"table": "試験マスタ",
+"key": "試験ID",
+"columns": [
+[
+"名前",
+"TEXT"
+],
+[
+"順",
+"INTEGER"
+]
+],
+"order_by": "[順],[試験ID]"
+},
+[],
+[
+{
+"op": "exists"
+},
+{
+"op": "create_sql"
+},
+{
+"op": "ensure"
+},
+{
+"op": "exists"
+},
+{
+"op": "ensure"
+},
+{
+"op": "insert",
+"vals": {
+"名前": "b",
+"順": 2
+},
+"uid": "u1"
+},
+{
+"op": "update",
+"key": 1,
+"vals": {
+"名前": "B"
+},
+"uid": "u2"
+},
+{
+"op": "fetch"
+},
+{
+"op": "update",
+"key": 7,
+"vals": {
+"名前": "z"
+},
+"uid": "u2"
+}
+]
+],
+"want": [
+false,
+"CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT, [順] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)",
+null,
+true,
+[],
+1,
+1,
+[
+{
+"試験ID": 1,
+"名前": "B",
+"順": 2,
+"登録者ID": "u1",
+"更新者ID": "u2",
+"登録日時": "T",
+"更新日時": "T"
+}
+],
+0
+]
+},
+{
+"fn": "scenario",
+"args": [
+{
+"table": "試験マスタ",
+"key": "試験ID",
+"columns": [
+[
+"名前",
+"TEXT"
+],
+[
+"順",
+"INTEGER"
+]
+],
+"order_by": "[順],[試験ID]"
+},
+[],
+[
+{
+"op": "exists"
+},
+{
+"op": "create_sql"
+},
+{
+"op": "ensure"
+},
+{
+"op": "exists"
+},
+{
+"op": "ensure"
+},
+{
+"op": "insert",
+"vals": {
+"綴り違い": 1
+},
+"uid": "u1"
+},
+{
+"op": "update",
+"key": 1,
+"vals": {
+"綴り違い": 1
+},
+"uid": "u"
+},
+{
+"op": "fetch"
+}
+]
+],
+"want": [
+false,
+"CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT, [順] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)",
+null,
+true,
+[],
+{
+"error": "value"
+},
+{
+"error": "value"
+},
+[]
+]
+},
+{
+"fn": "scenario",
+"args": [
+{
+"table": "試験マスタ",
+"key": "試験ID",
+"columns": [
+[
+"名前",
+"TEXT"
+],
+[
+"順",
+"INTEGER"
+]
+],
+"order_by": "[順],[試験ID]"
+},
+[],
+[
+{
+"op": "exists"
+},
+{
+"op": "create_sql"
+},
+{
+"op": "ensure"
+},
+{
+"op": "exists"
+},
+{
+"op": "ensure"
+},
+{
+"op": "insert",
+"vals": {
+"名前": "a",
+"順": 3
+},
+"uid": "u1"
+},
+{
+"op": "insert",
+"vals": {
+"名前": "b",
+"順": 1
+},
+"uid": "u1"
+},
+{
+"op": "insert",
+"vals": {
+"名前": "c",
+"順": 2
+},
+"uid": "u1"
+},
+{
+"op": "fetch",
+"where": "[順]>=?",
+"args": [
+2
+]
+},
+{
+"op": "fetch",
+"where": "[名前]=?",
+"args": [
+"b"
+]
+},
+{
+"op": "fetch",
+"order": "[名前] DESC"
+},
+{
+"op": "fetch",
+"order": ""
+},
+{
+"op": "delete",
+"key": 2
+},
+{
+"op": "fetch"
+}
+]
+],
+"want": [
+false,
+"CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT, [順] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)",
+null,
+true,
+[],
+1,
+2,
+3,
+[
+{
+"試験ID": 3,
+"名前": "c",
+"順": 2,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+},
+{
+"試験ID": 1,
+"名前": "a",
+"順": 3,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+}
+],
+[
+{
+"試験ID": 2,
+"名前": "b",
+"順": 1,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+}
+],
+[
+{
+"試験ID": 3,
+"名前": "c",
+"順": 2,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+},
+{
+"試験ID": 2,
+"名前": "b",
+"順": 1,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+},
+{
+"試験ID": 1,
+"名前": "a",
+"順": 3,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+}
+],
+[
+{
+"試験ID": 1,
+"名前": "a",
+"順": 3,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+},
+{
+"試験ID": 2,
+"名前": "b",
+"順": 1,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+},
+{
+"試験ID": 3,
+"名前": "c",
+"順": 2,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+}
+],
+1,
+[
+{
+"試験ID": 3,
+"名前": "c",
+"順": 2,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+},
+{
+"試験ID": 1,
+"名前": "a",
+"順": 3,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+}
+]
+]
+},
+{
+"fn": "scenario",
+"args": [
+{
+"table": "試験マスタ",
+"key": "試験ID",
+"columns": [
+[
+"名前",
+"TEXT"
+],
+[
+"順",
+"INTEGER"
+]
+],
+"order_by": "[順],[試験ID]"
+},
+[],
+[
+{
+"op": "exists"
+},
+{
+"op": "create_sql"
+},
+{
+"op": "ensure"
+},
+{
+"op": "exists"
+},
+{
+"op": "ensure"
+},
+{
+"op": "insert",
+"vals": {
+"名前": null,
+"順": null
+},
+"uid": "u1"
+},
+{
+"op": "insert",
+"vals": {
+"名前": 1.5,
+"順": "x"
+},
+"uid": "u1"
+},
+{
+"op": "insert",
+"vals": {
+"名前": "日本語[括弧]",
+"順": 0
+},
+"uid": "u1"
+},
+{
+"op": "fetch"
+}
+]
+],
+"want": [
+false,
+"CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT, [順] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)",
+null,
+true,
+[],
+1,
+2,
+3,
+[
+{
+"試験ID": 1,
+"名前": null,
+"順": null,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+},
+{
+"試験ID": 3,
+"名前": "日本語[括弧]",
+"順": 0,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+},
+{
+"試験ID": 2,
+"名前": "1.5",
+"順": "x",
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+}
+]
+]
+},
+{
+"fn": "scenario",
+"args": [
+{
+"table": "試験マスタ",
+"key": "試験ID",
+"columns": [
+[
+"名前",
+"TEXT"
+],
+[
+"順",
+"INTEGER"
+]
+],
+"order_by": "[順],[試験ID]"
+},
+[
+"CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT)",
+"INSERT INTO [試験マスタ] ([名前]) VALUES ('x')"
+],
+[
+{
+"op": "fetch"
+},
+{
+"op": "get",
+"key": 1
+},
+{
+"op": "add_missing"
+},
+{
+"op": "add_missing"
+},
+{
+"op": "fetch"
+},
+{
+"op": "insert",
+"vals": {
+"名前": "n",
+"順": 5
+},
+"uid": "u1"
+},
+{
+"op": "fetch"
+}
+]
+],
+"want": [
+[
+{
+"試験ID": 1,
+"名前": "x",
+"順": null,
+"登録者ID": null,
+"更新者ID": null,
+"登録日時": null,
+"更新日時": null
+}
+],
+{
+"試験ID": 1,
+"名前": "x",
+"順": null,
+"登録者ID": null,
+"更新者ID": null,
+"登録日時": null,
+"更新日時": null
+},
+[
+"順",
+"登録者ID",
+"更新者ID",
+"登録日時",
+"更新日時"
+],
+[],
+[
+{
+"試験ID": 1,
+"名前": "x",
+"順": null,
+"登録者ID": null,
+"更新者ID": null,
+"登録日時": null,
+"更新日時": null
+}
+],
+2,
+[
+{
+"試験ID": 1,
+"名前": "x",
+"順": null,
+"登録者ID": null,
+"更新者ID": null,
+"登録日時": null,
+"更新日時": null
+},
+{
+"試験ID": 2,
+"名前": "n",
+"順": 5,
+"登録者ID": "u1",
+"更新者ID": "u1",
+"登録日時": "T",
+"更新日時": "T"
+}
+]
+]
+},
+{
+"fn": "scenario",
+"args": [
+{
+"table": "試験マスタ",
+"key": "試験ID",
+"columns": [
+[
+"名前",
+"TEXT"
+],
+[
+"順",
+"INTEGER"
+]
+],
+"order_by": "[順],[試験ID]"
+},
+[
+"CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT)",
+"INSERT INTO [試験マスタ] ([名前]) VALUES ('x')"
+],
+[
+{
+"op": "ensure"
+},
+{
+"op": "fetch"
+}
+]
+],
+"want": [
+[
+"順",
+"登録者ID",
+"更新者ID",
+"登録日時",
+"更新日時"
+],
+[
+{
+"試験ID": 1,
+"名前": "x",
+"順": null,
+"登録者ID": null,
+"更新者ID": null,
+"登録日時": null,
+"更新日時": null
+}
+]
+]
+},
+{
+"fn": "scenario",
+"args": [
+{
+"table": "試験マスタ",
+"key": "試験ID",
+"columns": [
+[
+"名前",
+"TEXT"
+],
+[
+"順",
+"INTEGER"
+]
+],
+"order_by": ""
+},
+[
+"CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT)",
+"INSERT INTO [試験マスタ] ([名前]) VALUES ('x')"
+],
+[
+{
+"op": "fetch"
+}
+]
+],
+"want": [
+[
+{
+"試験ID": 1,
+"名前": "x",
+"順": null,
+"登録者ID": null,
+"更新者ID": null,
+"登録日時": null,
+"更新日時": null
+}
+]
+]
+},
+{
+"fn": "scenario",
+"args": [
+{
+"table": "試験マスタ",
+"key": "試験ID",
+"columns": [
+[
+"名前",
+"TEXT"
+],
+[
+"順",
+"INTEGER"
+]
+],
+"order_by": "[名前] DESC,[順]"
+},
+[
+"CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT)",
+"INSERT INTO [試験マスタ] ([名前]) VALUES ('x')"
+],
+[
+{
+"op": "fetch"
+}
+]
+],
+"want": [
+[
+{
+"試験ID": 1,
+"名前": "x",
+"順": null,
+"登録者ID": null,
+"更新者ID": null,
+"登録日時": null,
+"更新日時": null
+}
+]
+]
+}
+]
