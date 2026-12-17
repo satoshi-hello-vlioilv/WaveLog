@@ -29,7 +29,7 @@ import json as _json
 import re as _re
 
 from .. import core_call
-from ..db_access import add_missing_columns, cols, tables
+from ..db_access import cols, tables
 from .master_repo import normalize_equipment_name
 from ..quiet import quiet
 
@@ -435,19 +435,10 @@ def plan_reorder(c_share,equipment,ordered_ids,uid,reorderable_ids=None,pc='',ba
 # ========================================================================
 CALENDAR_TABLE='稼働カレンダーマスタ'
 
-def ensure_calendar_table(c_master):
- names=tables(c_master);created=False
- if CALENDAR_TABLE not in names:
-  cur=c_master.cursor()
-  cur.execute('CREATE TABLE [稼働カレンダーマスタ] ([カレンダーID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [区分] TEXT, [曜日] INTEGER, [日付] TEXT, [稼働] INTEGER, [開始時刻] TEXT, [終了時刻] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE INDEX [IX_稼働カレンダーマスタ_設備] ON [稼働カレンダーマスタ] ([設備名])')
-  c_master.commit();created=True
- return created
-
 def calendar_rows(c_master,equipment=None):
  # equipment未指定なら全設備既定([設備名]='')・指定ありならその設備専用行のみ。
  # 適用時の優先順位(特異日>設備別の曜日>全設備既定)の解決はschedule_calc.py側で行う。
- ensure_calendar_table(c_master)
+ if CALENDAR_TABLE not in tables(c_master):return []  # 表を作るのは Rust（§9.751）。無いあいだは空
  cur=c_master.cursor()
  cur.execute('SELECT [カレンダーID],[設備名],[区分],[曜日],[日付],[稼働],[開始時刻],[終了時刻],[表示順],[有効] FROM [稼働カレンダーマスタ] ORDER BY [設備名],[区分],[曜日],[日付],[表示順]')
  target=normalize_equipment_name(equipment) if equipment else ''
@@ -458,27 +449,6 @@ def calendar_rows(c_master,equipment=None):
   if normalize_equipment_name(r[1])!=target:continue
   rows.append(r)
  return rows
-
-def calendar_sync(c_master,equipment,entries,uid):
- # §8のPOST /api/schedule/calendar(完全同期)。曜日×複数行(2交替等)の
- # 組み合わせは単純な列名の集合では一意化できないため、対象スコープ
- # (equipment、空文字は全設備既定)の既存行を全削除してentriesを丸ごと
- # 作り直す(オペレータ設備マスタ等の「増分diff」方式ではなく、それより
- # 単純な全置換方式を採る)。
- ensure_calendar_table(c_master)
- equipment=str(equipment or '').strip()
- cur=c_master.cursor()
- cur.execute('DELETE FROM [稼働カレンダーマスタ] WHERE [設備名]=?',[equipment])
- count=0
- for e in (entries or []):
-  kind=str(e.get('kind') or '').strip()
-  if kind not in ('曜日','特異日'):raise ValueError('区分は曜日または特異日を指定してください。')
-  count+=1
-  weekday=e.get('weekday') if kind=='曜日' else None
-  date=str(e.get('date') or '').strip() if kind=='特異日' else None
-  cur.execute('INSERT INTO [稼働カレンダーマスタ] ([設備名],[区分],[曜日],[日付],[稼働],[開始時刻],[終了時刻],[表示順],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,?,?,?,?,-1,?,?,Now(),Now())',
-              [equipment,kind,weekday,date,1 if e.get('active',True) else 0,str(e.get('start') or '').strip(),str(e.get('end') or '').strip(),count*10,uid,uid])
- return count
 
 # ========================================================================
 # 設備停止分類マスタ(§5.3.1)
@@ -966,20 +936,11 @@ def stop_default_minutes(c_master,stop_reason_id,sub_id=None):
 # ========================================================================
 LOAD_FACTOR_OVERRIDE_TABLE='負荷率上書きマスタ'
 
-def ensure_load_factor_override_table(c_master):
- names=tables(c_master);created=False
- if LOAD_FACTOR_OVERRIDE_TABLE not in names:
-  cur=c_master.cursor()
-  cur.execute('CREATE TABLE [負荷率上書きマスタ] ([上書きID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [因子] TEXT, [水準] TEXT, [係数] REAL, [理由] TEXT, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE UNIQUE INDEX [UX_負荷率上書き] ON [負荷率上書きマスタ] ([設備名],[因子],[水準])')
-  c_master.commit();created=True
- return created
-
 def load_factor_override_rows(c_master,equipment=None):
  # §5.4。設備名は空文字が「全設備共通」の意味を持つため、他マスタと違い
  # normalize_equipment_nameでの絞り込みはしない(呼び出し側で設備別/全体
  # 共通の両方を必要に応じて引く。load_factor.pyのresolve_overrides参照)。
- ensure_load_factor_override_table(c_master)
+ if LOAD_FACTOR_OVERRIDE_TABLE not in tables(c_master):return []
  cur=c_master.cursor()
  cur.execute('SELECT [上書きID],[設備名],[因子],[水準],[係数],[理由],[有効],[更新日時],[更新者ID] FROM [負荷率上書きマスタ] ORDER BY [設備名],[因子],[水準]')
  rows=[]
@@ -990,33 +951,11 @@ def load_factor_override_rows(c_master,equipment=None):
   rows.append(r)
  return rows
 
-def load_factor_override_upsert(c_master,equipment,factor,level,uid,coefficient=None,reason=''):
- # 因子='BASE'のときは[水準]は空文字固定(§5.4「因子='BASE'のときは空」)。
- ensure_load_factor_override_table(c_master)
- equipment=str(equipment or '').strip();factor=str(factor or '').strip();level='' if factor=='BASE' else str(level or '').strip()
- if not factor:raise ValueError('因子を指定してください。')
- cur=c_master.cursor()
- cur.execute('SELECT [上書きID] FROM [負荷率上書きマスタ] WHERE [設備名]=? AND [因子]=? AND [水準]=?',[equipment,factor,level])
- existing=cur.fetchone()
- if existing:
-  cur.execute('UPDATE [負荷率上書きマスタ] SET [係数]=?,[理由]=?,[有効]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [上書きID]=?',
-              [coefficient,reason,uid,existing[0]])
-  return existing[0],False
- cur.execute('INSERT INTO [負荷率上書きマスタ] ([設備名],[因子],[水準],[係数],[理由],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,?,-1,?,?,Now(),Now())',
-             [equipment,factor,level,coefficient,reason,uid,uid])
- return cur.lastrowid,True
-
-def load_factor_override_delete(c_master,override_id,uid):
- ensure_load_factor_override_table(c_master)
- cur=c_master.cursor()
- cur.execute('UPDATE [負荷率上書きマスタ] SET [有効]=0,[更新者ID]=?,[更新日時]=Now() WHERE [上書きID]=?',[uid,override_id])
- return cur.rowcount
-
 def base_minutes_override(c_master,equipment):
  # §6.1のT0(基準時間)。因子='BASE'(水準は空)の行を設備別優先で読む。
  # フェーズ5(load_factor.py)が実績から自動算出するまでの間、
  # schedule_calc.pyの「一律見積(係数1.0)」はこの値(無ければ既定値)を使う。
- ensure_load_factor_override_table(c_master)
+ if LOAD_FACTOR_OVERRIDE_TABLE not in tables(c_master):return None
  cur=c_master.cursor()
  cur.execute("SELECT [設備名],[係数],[有効] FROM [負荷率上書きマスタ] WHERE [因子]='BASE'")
  rows=[r for r in cur.fetchall() if (True if r[2] is None else bool(r[2]))]
@@ -1046,46 +985,6 @@ SHIFT_DAYOFF_LIMIT=7
 SHIFT_TABLE='勤務形態マスタ'          # 旧・フラット構造(移行元としてのみ参照)
 SHIFT_PATTERN_TABLE='勤務体系マスタ'   # 親: 日勤 / 交替勤務(1,2,3直) など
 SHIFT_SEGMENT_TABLE='勤務区分マスタ'   # 子: 1直 7:00-15:00 など
-
-def ensure_shift_table(c_master):
- """旧フラット構造。**移行元として読むだけなので、無ければ作らない**
- （§9.255 ①、利用者の報告「移行済みデータをすべて消したはずが、
- 復活しました」）。以前は「無ければ作る」だったので、設定系マスタを
- 用意するたび（＝スケジュールを開くたび）に空の`勤務形態マスタ`が
- 作り直され、マスタ管理の「移行済み」から消えなかった。
- **ここを「無ければ作る」に戻さないこと。**"""
- return False
-
-def ensure_shift_pattern_tables(c_master):
- """勤務体系(親)と勤務区分(子)の2テーブル。
- 現場の言い方に合わせた2階層にする:
-   日勤              -> 日勤 8:15-17:05
-   交替勤務(1,2,3直) -> 1直 7:00-15:00 / 2直 15:00-23:00 / 3直 23:00-翌7:00
-   交替勤務(4,5直)   -> 4直 11:00-19:10 / 5直 21:20-翌5:45
- 以前は「名称+開始+終了」のフラットな1テーブルだったため、どの直が
- どの勤務体系に属するのかを表現できず、体系ごと切り替えることもできなかった。
- [適用設備]は他のマスタと同じ規約で、空文字=全設備既定・設備名指定=その設備専用。"""
- names=tables(c_master);created=False
- if SHIFT_PATTERN_TABLE not in names:
-  cur=c_master.cursor()
-  cur.execute('CREATE TABLE [勤務体系マスタ] ([勤務体系ID] INTEGER PRIMARY KEY AUTOINCREMENT, [適用設備] TEXT, [名称] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE INDEX [IX_勤務体系マスタ_設備] ON [勤務体系マスタ] ([適用設備])')
-  c_master.commit();created=True
- if SHIFT_SEGMENT_TABLE not in names:
-  cur=c_master.cursor()
-  cur.execute('CREATE TABLE [勤務区分マスタ] ([勤務区分ID] INTEGER PRIMARY KEY AUTOINCREMENT, [勤務体系ID] INTEGER, [名称] TEXT, [開始時刻] TEXT, [終了時刻] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE INDEX [IX_勤務区分マスタ_体系] ON [勤務区分マスタ] ([勤務体系ID])')
-  c_master.commit();created=True
- if SHIFT_PATTERN_EQUIPMENT_TABLE not in names:
-  cur=c_master.cursor()
-  cur.execute('CREATE TABLE [勤務体系設備マスタ] ([ID] INTEGER PRIMARY KEY AUTOINCREMENT, [勤務体系ID] INTEGER, [設備名] TEXT, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE UNIQUE INDEX [UX_勤務体系設備マスタ] ON [勤務体系設備マスタ] ([勤務体系ID],[設備名])')
-  c_master.commit();created=True
- # 日付補正(§9.195)は後から足した列。現場で動いているDBを作り直さないため
- # 「無ければALTER TABLEで足す」方式にする(他のマスタと同じ)。
- add_missing_columns(c_master,SHIFT_SEGMENT_TABLE,(SHIFT_SEGMENT_DAYOFF_COLUMN,))
- _migrate_shift_pattern_equipment(c_master)
- return created
 
 def crosses_midnight(start,end):
  """日を跨ぐ勤務区分か（終了<=開始）。判定はここ1箇所。"""
@@ -1118,30 +1017,10 @@ def segment_day_offset(start,end,raw):
 #  移行時に空へ更新して残骸を残さない)。
 # ------------------------------------------------------------------------
 SHIFT_PATTERN_EQUIPMENT_TABLE='勤務体系設備マスタ'
-_SHIFT_PATTERN_EQUIPMENT_MIGRATED=False
-
-def _migrate_shift_pattern_equipment(c_master):
- """旧[適用設備](単一値)を子テーブルへ1回だけ移す。"""
- global _SHIFT_PATTERN_EQUIPMENT_MIGRATED
- if _SHIFT_PATTERN_EQUIPMENT_MIGRATED:return
- try:
-  cur=c_master.cursor()
-  cur.execute('SELECT [勤務体系ID],[適用設備] FROM [勤務体系マスタ]')
-  pending=[(pid,str(eq or '').strip()) for pid,eq in cur.fetchall() if str(eq or '').strip()]
-  for pid,eq in pending:
-   cur.execute('SELECT COUNT(*) FROM [勤務体系設備マスタ] WHERE [勤務体系ID]=?',[pid])
-   if int(cur.fetchone()[0] or 0):continue
-   cur.execute('INSERT INTO [勤務体系設備マスタ] ([勤務体系ID],[設備名],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,Now(),Now())',
-               [pid,eq,'migrate:shift-equipment','migrate:shift-equipment'])
-   cur.execute('UPDATE [勤務体系マスタ] SET [適用設備]=? WHERE [勤務体系ID]=?',['',pid])
-  if pending:c_master.commit()
-  _SHIFT_PATTERN_EQUIPMENT_MIGRATED=True
- except Exception as _e:
-  quiet('勤務体系の設備を移し替えられない（次に開いたときに試す）',_e)
 
 def shift_pattern_equipment_map(c_master):
  """{勤務体系ID: [設備名, ...]}。割当の無い体系はキー自体が無い(=全設備既定)。"""
- ensure_shift_pattern_tables(c_master)
+ if SHIFT_PATTERN_EQUIPMENT_TABLE not in tables(c_master):return {}  # 表を作るのは Rust（§9.751）
  cur=c_master.cursor()
  cur.execute('SELECT [勤務体系ID],[設備名] FROM [勤務体系設備マスタ] ORDER BY [設備名]')
  out={}
@@ -1150,24 +1029,10 @@ def shift_pattern_equipment_map(c_master):
   if nm:out.setdefault(pid,[]).append(nm)
  return out
 
-def set_shift_pattern_equipment(c_master,pattern_id,names,uid):
- """指定体系の適用設備を names の内容へ完全同期する(増分の追加・削除)。"""
- ensure_shift_pattern_tables(c_master)
- cur=c_master.cursor()
- wanted={str(n).strip() for n in (names or []) if str(n or '').strip()}
- cur.execute('SELECT [ID],[設備名] FROM [勤務体系設備マスタ] WHERE [勤務体系ID]=?',[pattern_id])
- existing={str(r[1] or '').strip():r[0] for r in cur.fetchall()}
- for nm,rid in existing.items():
-  if nm not in wanted:cur.execute('DELETE FROM [勤務体系設備マスタ] WHERE [ID]=?',[rid])
- for nm in wanted:
-  if nm not in existing:
-   cur.execute('INSERT INTO [勤務体系設備マスタ] ([勤務体系ID],[設備名],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,Now(),Now())',
-               [pattern_id,nm,uid,uid])
-
 def shift_pattern_rows(c_master,equipment=None):
  """勤務体系の一覧。equipment指定時はその設備が割当に含まれる体系、
  未指定なら割当0件の体系(=全設備既定)。equipment='__all__'で全件。"""
- ensure_shift_pattern_tables(c_master)
+ if SHIFT_PATTERN_TABLE not in tables(c_master):return []
  cur=c_master.cursor()
  cur.execute('SELECT [勤務体系ID],[適用設備],[名称],[表示順],[有効] FROM [勤務体系マスタ] ORDER BY [表示順],[勤務体系ID]')
  rows=[r for r in cur.fetchall() if (True if r[4] is None else bool(r[4]))]
@@ -1181,9 +1046,11 @@ def shift_pattern_rows(c_master,equipment=None):
          if any(normalize_equipment_name(n)==target for n in assigned.get(r[0],[]))]
 
 def shift_segment_rows(c_master,pattern_id):
- ensure_shift_pattern_tables(c_master)
+ if SHIFT_SEGMENT_TABLE not in tables(c_master):return []
  cur=c_master.cursor()
- cur.execute('SELECT [勤務区分ID],[勤務体系ID],[名称],[開始時刻],[終了時刻],[表示順],[有効],[日付補正] FROM [勤務区分マスタ] WHERE [勤務体系ID]=? ORDER BY [表示順],[勤務区分ID]',[pattern_id])
+ # 日付補正は後から足した列（足すのは Rust）。まだ無い古い表でも読めるよう NULL で読む。
+ off='[日付補正]' if '日付補正' in cols(c_master,SHIFT_SEGMENT_TABLE,use_cache=False) else 'NULL'
+ cur.execute(f'SELECT [勤務区分ID],[勤務体系ID],[名称],[開始時刻],[終了時刻],[表示順],[有効],{off} FROM [勤務区分マスタ] WHERE [勤務体系ID]=? ORDER BY [表示順],[勤務区分ID]',[pattern_id])
  # 8番目に**効いている日付補正**を載せる。生の値ではなく解決済みにするのは、
  # 読む側（画面・schedule_calc）が既定の決め方を持たなくて済むようにするため。
  return [tuple(r[:7])+(segment_day_offset(r[3],r[4],r[7]),)
@@ -1196,7 +1063,6 @@ def shift_rows(c_master,equipment=None):
  schedule_calc.resolve_shift_label()は形しか見ないため、階層化しても
  あちらは無改修で済む(呼び出し規約: equipment未指定=全設備既定)。
  該当設備の勤務体系が複数あれば表示順で最初の1件を使う。"""
- migrate_shift_patterns(c_master)
  patterns=shift_pattern_rows(c_master,equipment)
  if not patterns:return []
  # [適用設備]列は移行済みで空。呼び出し元が渡した設備名をそのまま載せる
@@ -1207,47 +1073,6 @@ def shift_rows(c_master,equipment=None):
  # 足しても壊れない（読むのは resolve_shift_info だけ）。
  return [(r[0],eq,r[2],r[3],r[4],r[5],r[6],r[7]) for r in shift_segment_rows(c_master,pid)]
 
-def shift_pattern_upsert(c_master,pattern_id,equipment,name,uid):
- """equipmentは設備名のリスト(複数可)。空リスト=全設備既定。
- 互換のため単一の文字列を渡された場合も1件のリストとして扱う。"""
- ensure_shift_pattern_tables(c_master)
- if isinstance(equipment,str):equipment=[equipment] if equipment.strip() else []
- names=[str(n).strip() for n in (equipment or []) if str(n or '').strip()]
- name=str(name or '').strip()
- if not name:raise ValueError('勤務体系の名称を入力してください。')
- cur=c_master.cursor()
- if pattern_id:
-  # [適用設備]列は移行済みで読まれない。単一の情報源を保つため空のまま更新する。
-  cur.execute('UPDATE [勤務体系マスタ] SET [適用設備]=?,[名称]=?,[有効]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [勤務体系ID]=?',['',name,uid,pattern_id])
-  if cur.rowcount==0:raise ValueError('指定の勤務体系が見つかりません。')
-  set_shift_pattern_equipment(c_master,pattern_id,names,uid)
-  return pattern_id,False
- cur.execute('SELECT Max([表示順]) FROM [勤務体系マスタ]')
- order=int((cur.fetchone()[0]) or 0)+10
- cur.execute('INSERT INTO [勤務体系マスタ] ([適用設備],[名称],[表示順],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,-1,?,?,Now(),Now())',['',name,order,uid,uid])
- new_id=cur.lastrowid
- set_shift_pattern_equipment(c_master,new_id,names,uid)
- return new_id,True
-
-def shift_pattern_delete(c_master,pattern_id,uid):
- ensure_shift_pattern_tables(c_master)
- cur=c_master.cursor()
- cur.execute('UPDATE [勤務体系マスタ] SET [有効]=0,[更新者ID]=?,[更新日時]=Now() WHERE [勤務体系ID]=?',[uid,pattern_id])
- # 「何件消せたか」は**この無効化の結果**。あとに続くDELETEでcur.rowcountが
- # 上書きされるため、ここで確定させておく(呼び出し元は0を「対象が無い」と
- # 見なすので、割当0件の体系=全設備共通が削除できない不具合になっていた)。
- deleted=cur.rowcount
- # 無効化した体系の設備割当は残さない(再登録したときに古い割当が復活しないよう)
- cur.execute('DELETE FROM [勤務体系設備マスタ] WHERE [勤務体系ID]=?',[pattern_id])
- return deleted
-
-_TIME_RE=None
-def _valid_hm(v):
- global _TIME_RE
- if _TIME_RE is None:
-  import re as _re;_TIME_RE=_re.compile(r'^([01]?\d|2[0-3]):[0-5]\d$')
- return bool(_TIME_RE.match(str(v or '').strip()))
-
 def pad_hm(v):
  """'8:15' -> '08:15'。**HH:MMへそろえて保存する**——HTMLの
  `input[type=time]`は2桁の時しか読まないので、1桁で保存された区分は
@@ -1257,69 +1082,6 @@ def pad_hm(v):
  try:return '%02d:%02d'%(int(t[0]),int(t[1]))
  except Exception:return str(v or '').strip()
 
-def shift_segment_sync(c_master,pattern_id,segments,uid):
- """勤務区分を渡された内容へ完全同期する(稼働カレンダーcalendar_syncと同じ
- 全置換方式)。渡された順序がそのまま表示順になる。"""
- ensure_shift_pattern_tables(c_master)
- if not pattern_id:raise ValueError('勤務体系を指定してください。')
- cleaned=[]
- for seg in (segments or []):
-  name=str((seg or {}).get('name') or '').strip()
-  start=str((seg or {}).get('start') or '').strip()
-  end=str((seg or {}).get('end') or '').strip()
-  if not name:raise ValueError('勤務区分の名称を入力してください。')
-  if not _valid_hm(start) or not _valid_hm(end):
-   raise ValueError(f'「{name}」の時刻はHH:MM(00:00〜23:59)で指定してください。')
-  if start==end:raise ValueError(f'「{name}」の開始時刻と終了時刻が同じです。')
-  # 日付補正(§9.195)。**跨がない区分には持たせない**——効かない値が
-  # 保存されていると、後から見た人が「設定したのに変わらない」と読む。
-  raw=(seg or {}).get('dayOffset')
-  if raw in (None,'') or not crosses_midnight(start,end):off=None
-  else:
-   try:off=max(-SHIFT_DAYOFF_LIMIT,min(SHIFT_DAYOFF_LIMIT,int(raw)))
-   except Exception:
-    raise ValueError(f'「{name}」の日付補正は整数（日数）で指定してください。')
-  cleaned.append((name,pad_hm(start),pad_hm(end),off))
- cur=c_master.cursor()
- cur.execute('DELETE FROM [勤務区分マスタ] WHERE [勤務体系ID]=?',[pattern_id])
- for i,(name,start,end,off) in enumerate(cleaned,start=1):
-  cur.execute('INSERT INTO [勤務区分マスタ] ([勤務体系ID],[名称],[開始時刻],[終了時刻],[表示順],[有効],[日付補正],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,?,-1,?,?,?,Now(),Now())',
-              [pattern_id,name,start,end,i*10,off,uid,uid])
- return len(cleaned)
-
-_shift_migration_done=False
-def migrate_shift_patterns(c_master):
- """旧フラット勤務形態マスタ -> 勤務体系/勤務区分 への一度きりの移行。
- 設備ごとに1つの勤務体系へまとめる(どの直が同じ体系かは旧構造では
- 表現されていなかったため、設備単位でまとめる以上の推測はしない)。"""
- global _shift_migration_done
- if _shift_migration_done:return
- ensure_shift_pattern_tables(c_master)
- try:
-  if SHIFT_TABLE not in tables(c_master):
-   _shift_migration_done=True;return
-  cur=c_master.cursor()
-  cur.execute('SELECT COUNT(*) FROM [勤務体系マスタ]')
-  if int(cur.fetchone()[0] or 0)>0:
-   _shift_migration_done=True;return
-  cur.execute('SELECT [設備名],[名称],[開始時刻],[終了時刻],[表示順],[有効] FROM [勤務形態マスタ] ORDER BY [設備名],[表示順]')
-  old=[r for r in cur.fetchall() if (True if r[5] is None else bool(r[5]))]
-  if not old:
-   _shift_migration_done=True;return
-  by_eq={}
-  for r in old:by_eq.setdefault(str(r[0] or '').strip(),[]).append(r)
-  for eq,rows in by_eq.items():
-   label='既定の勤務' if not eq else f'{eq}の勤務'
-   pid,_=shift_pattern_upsert(c_master,None,eq,label,'migrate:勤務形態マスタ')
-   shift_segment_sync(c_master,pid,[{'name':r[1],'start':r[2],'end':r[3]} for r in rows],'migrate:勤務形態マスタ')
-  c_master.commit()
-  from ..logging_setup import app_logger
-  app_logger().info('勤務形態マスタを勤務体系/勤務区分の階層構造へ移行しました: %s',{k or '(全設備既定)':len(v) for k,v in by_eq.items()})
- except Exception as e:
-  from ..logging_setup import app_logger
-  app_logger().warning('勤務形態マスタの階層移行に失敗しました: %s',e)
- _shift_migration_done=True
-
 def ensure_schedule_tables(c_share):
  # 共有schedule.sqlite3側。作業予定だけを用意する(設定系マスタは
  # master.sqlite3へ移したため、下のensure_config_master_tablesが受け持つ)。
@@ -1327,19 +1089,10 @@ def ensure_schedule_tables(c_share):
  # (ensure_*_tableは冪等なので複数回呼んでも安全)。
  ensure_plan_table(c_share)
 
-def ensure_config_master_tables(mc):
- # master.sqlite3側。設定系マスタをまとめて用意する。
- ensure_calendar_table(mc)
- # 設備停止の3表（停止内容・分類・内訳）と時間・行表示は Rust が作る（§9.750・§9.749・§9.748）。
- ensure_load_factor_override_table(mc)
- ensure_shift_table(mc)
- ensure_shift_pattern_tables(mc)
-
 # 共有schedule.sqlite3から移してきた設定系マスタ。**新しく作るマスタを
 # ここへ足さないこと**——この一覧は「昔は共有側にあったので引き継ぎが要る」
 # ものの一覧で、最初からmaster側にあるものは引き継ぐ元が無い
 # (行表示マスタ(§9.198)はこちらに該当しないので載せていない)。
-CONFIG_MASTER_TABLES=('稼働カレンダーマスタ','負荷率上書きマスタ','勤務形態マスタ','勤務体系マスタ','勤務区分マスタ','勤務体系設備マスタ')
 
 def config_master_conn():
  """設定系4マスタの保存先(master.sqlite3)への書込可能な接続。
@@ -1357,6 +1110,7 @@ def config_master_conn():
 # パス設定マスタの_migrate_legacy_path_configと同じ、目印付き一度きり方式。
 _CONFIG_MIGRATION_MARKER='__schedule_config_masters_migrated__'
 _config_migration_done=False
+_config_prepared=False  # 表の用意を Rust へ頼み終えたか（この起動のあいだ）
 
 def _marker_table_ready(mc):
  from ..db_access import PATH_CONFIG_TABLE, ensure_path_config_table
@@ -1364,64 +1118,46 @@ def _marker_table_ready(mc):
  return PATH_CONFIG_TABLE
 
 def migrate_config_masters_from_shared():
- """共有schedule.sqlite3に残っている設定系4マスタをmaster.sqlite3へ複製する。
- master側に既に行があるテーブルは触らない(二重取り込みを避ける)。"""
- global _config_migration_done
+ """設定系マスタの表を用意し（Rust）、共有schedule.sqlite3にだけ残っている行をmaster.sqlite3へ複製する（Rust・§9.751）。
+ **表を作るのも複製するのも Rust の口**（`POST /__core/config/prepare`）で、ここは「いつ頼むか」と目印だけ持つ。
+ master側に既に行があるテーブルは触らない(二重取り込みを避ける)。Rust へ届かないときは何もせず、次回のアクセスで再挑戦する。"""
+ global _config_migration_done,_config_prepared
  if _config_migration_done:return
- from ..db_access import connect, path_config_rows, set_path_config
+ from ..db_access import path_config_rows, set_path_config
  from ..logging_setup import app_logger
+ from .. import schedule_sync
  mc=config_master_conn()
  try:
   _marker_table_ready(mc)
-  if _CONFIG_MIGRATION_MARKER in path_config_rows(mc):
-   _config_migration_done=True;return
-  ensure_config_master_tables(mc)
-  from .. import schedule_sync
-  try:
-   local_path,_stale=schedule_sync.fetch_snapshot()
-  except Exception as _e:
-   # 共有が未設定・未到達。目印は立てず、次回のアクセスで再挑戦する。
-   quiet('共有の写しを取れない（手元のマスタで続ける）',_e)
-   return
-  moved={}
-  # 設備停止マスタ・分類は Rust が持つ（§9.750）。引き継ぎも Rust の口（主キーを振り直す）。失敗は例外＝目印を立てず次回再挑戦。
+  done=_CONFIG_MIGRATION_MARKER in path_config_rows(mc)
   mc.commit()  # Rust が別の接続で書くので、こちらの書きかけを先に確定して錠を手放す
-  _out=schedule_sync._door('/__core/stop/migrate',{'snapshot':str(local_path)})
-  if not _out.get('ok'):raise RuntimeError(str(_out.get('error') or '設備停止マスタの引き継ぎに失敗しました。'))
-  moved.update(_out.get('moved') or {})
-  sc=connect(local_path,False,'sqlite')
-  try:
-   src_tables=set(tables(sc))
-   for name in CONFIG_MASTER_TABLES:
-    if name not in src_tables:continue
-    cur=mc.cursor();cur.execute(f'SELECT COUNT(*) FROM [{name}]')
-    if int(cur.fetchone()[0] or 0)>0:continue  # 既に中身がある(移行済みか手入力済み)
-    scur=sc.cursor();scur.execute(f'SELECT * FROM [{name}]')
-    rows=scur.fetchall()
-    if not rows:continue
-    cols_src=[d[0] for d in scur.description]
-    # 主キー(自動採番)は移さず、master側で振り直す。
-    usable=[c for c in cols_src if c in set(_column_names(mc,name)) and c not in ('カレンダーID','上書きID','勤務ID')]
-    if not usable:continue
-    idx=[cols_src.index(c) for c in usable]
-    ph=','.join('?' for _ in usable)
-    coldef=','.join(f'[{c}]' for c in usable)
-    mc.cursor().executemany(f'INSERT INTO [{name}] ({coldef}) VALUES ({ph})',[[r[i] for i in idx] for r in rows])
-    moved[name]=len(rows)
-  finally:
-   sc.close()
-  set_path_config(mc,_CONFIG_MIGRATION_MARKER,'done','migrate:schedule.sqlite3')
-  mc.commit()
-  _config_migration_done=True
-  if moved:
-   app_logger().info('設定系マスタを共有schedule.sqlite3からmaster.sqlite3へ移行しました: %s',moved)
- except Exception as e:
-  from ..logging_setup import app_logger as _lg
-  _lg().warning('設定系マスタの移行に失敗しました(次回再試行します): %s',e)
  finally:
   mc.close()
-
-def _column_names(c,table):
- from ..db_access import cols as _cols
- try:return _cols(c,table)
- except Exception as _e:quiet('列を読めない（無い列として読む・§9.325）',_e);return []
+ if done:
+  _config_migration_done=True
+ snapshot=''
+ if not done:
+  try:
+   snapshot=str(schedule_sync.fetch_snapshot()[0])
+  except Exception as _e:
+   # 共有が未設定・未到達。目印は立てず、次回のアクセスで再挑戦する（表の用意だけは下で済ませる）。
+   quiet('共有の写しを取れない（手元のマスタで続ける）',_e)
+ if not snapshot and _config_prepared:return
+ try:
+  out=schedule_sync._door('/__core/config/prepare',{'snapshot':snapshot})
+  if not out.get('ok'):raise RuntimeError(str(out.get('error') or '設定系マスタの準備に失敗しました。'))
+ except Exception as e:
+  quiet('設定系マスタの用意を Rust へ頼めない（次回再試行します）',e)
+  return
+ _config_prepared=True
+ if not snapshot:return
+ mc=config_master_conn()
+ try:
+  set_path_config(mc,_CONFIG_MIGRATION_MARKER,'done','migrate:schedule.sqlite3')
+  mc.commit()
+ finally:
+  mc.close()
+ _config_migration_done=True
+ moved=out.get('moved') or {}
+ if moved:
+  app_logger().info('設定系マスタを共有schedule.sqlite3からmaster.sqlite3へ移行しました: %s',moved)

@@ -2547,9 +2547,19 @@ _SR_CAL_COLS = ['カレンダーID', '設備名', '区分', '曜日', '日付', 
 _SR_STOP_COLS = ['設備名', '名称', '標準所要分', '有効']
 
 
+def _cfg():
+    # 表だけ素の SQL で作る（書き手は Rust・§9.751。製品の`ensure_*`は Python に無い）
+    import os, sys
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import cfg_tables
+    return cfg_tables
+
+
 def _sr_calendar(rows, equipment):
     from backend.repositories import schedule_repo as sr
-    c = _sr_db(rows, sr.ensure_calendar_table, _SR_CAL_COLS, '稼働カレンダーマスタ')
+    c = _sr_db(rows, _cfg().make_calendar, _SR_CAL_COLS, '稼働カレンダーマスタ')
     return sr.calendar_rows(c, equipment)
 
 
@@ -2573,10 +2583,9 @@ def _sr_stop_matches(stored, equipment):
 
 def _sr_shift_db(db):
     import sqlite3
-    from backend.repositories import schedule_repo as sr
     c = sqlite3.connect(':memory:')
     if db is not None:
-        sr.ensure_shift_pattern_tables(c)
+        _cfg().make_shift(c)
         for t, cols, rows in (('勤務体系マスタ', ['勤務体系ID', '適用設備', '名称', '表示順', '有効'], db['patterns']),
                               ('勤務区分マスタ', ['勤務区分ID', '勤務体系ID', '名称', '開始時刻', '終了時刻', '表示順', '有効', '日付補正'], db['segments']),
                               ('勤務体系設備マスタ', ['勤務体系ID', '設備名'], db['assigns'])):

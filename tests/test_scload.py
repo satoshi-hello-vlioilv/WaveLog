@@ -122,7 +122,6 @@ try:
     from backend.repositories import schedule_repo as sr
     mc = sr.config_master_conn()
     try:
-        sr.ensure_config_master_tables(mc)
         memo = {}
         for _ in range(5):
             load_factor.estimate_work(mc, 'テスト設備A', {'lotNo': 'L1'}, memo=memo)
@@ -162,7 +161,6 @@ try:
     c = _conn(local, False, 'sqlite')
     mc2 = sr.config_master_conn()
     try:
-        sr.ensure_config_master_tables(mc2)
         hit = None
         for hh in range(0, 24):                      # 稼働帯に当たる時刻を探す
             now = datetime(2026, 8, 19, hh, 23, 41)
@@ -257,6 +255,8 @@ import tempfile as _tempfile
 
 from backend.repositories import schedule_repo as _sr   # noqa: E402
 from backend.sqlite_io import connect as _connect       # noqa: E402
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import cfg_tables as _cfg                                 # noqa: E402
 
 _EQ = '稼働帯切れ試験設備'
 
@@ -267,8 +267,7 @@ def _expand_case(calendar, rows):
     mc = _connect(tmp / 'm.sqlite3', False)
     _sr.ensure_plan_table(c)
     _sr.ensure_plan_table(c)
-    _sr.calendar_sync(mc, _EQ, calendar, 'tests')
-    mc.commit()
+    _cfg.calendar_set(mc, _EQ, calendar)
     for i, (kind, lot, est, fixed, detail) in enumerate(rows):
         d = dict(detail or {})
         if lot:
