@@ -116,6 +116,94 @@ pub fn master_edit_check(role: &Value, level: &Value) -> (bool, String) {
     )
 }
 
+// ---- 書込ガードの「マスタ編集の段」（`master_write_check`・§9.744） -----------------------------------
+
+/// この Blueprint の書込にはマスタ編集の段が掛かる（書き漏らしは安全側＝網を張る側）。
+pub const MASTER_WRITE_BLUEPRINTS: [&str; 5] = ["masters", "path_config", "master_tables", "cleanup", "rne"];
+/// Blueprint ごと管理のマスタ。
+const ADMIN_WRITE_BLUEPRINTS: [&str; 4] = ["path_config", "master_tables", "cleanup", "rne"];
+/// `masters` の中で名指しの管理のマスタ。
+const ADMIN_WRITE_ENDPOINTS: [&str; 7] = [
+    "masters.access_permission_master_register",
+    "masters.access_permission_master_update",
+    "masters.access_permission_master_delete",
+    "masters.query_join_master_register",
+    "masters.query_join_master_update",
+    "masters.query_join_master_delete",
+    "masters.query_join_master_builtin",
+];
+/// 「見せ方」の保存。段は掛からない。
+const EXEMPT_ENDPOINTS: [&str; 27] = [
+    "masters.column_layout_master_save",
+    "masters.column_layout_master_scope",
+    "masters.column_preset_master_save",
+    "masters.column_preset_master_update",
+    "masters.column_preset_master_delete",
+    "masters.display_rule_master_save",
+    "masters.display_rule_master_delete",
+    "masters.list_view_master_save",
+    "masters.sort_preset_register",
+    "masters.sort_preset_use",
+    "masters.sort_preset_delete",
+    "masters.filter_preset_register",
+    "masters.filter_preset_use",
+    "masters.filter_preset_delete",
+    "masters.filter_preset_marks",
+    "masters.filter_preset_owner",
+    "masters.filter_preset_combo",
+    "masters.filter_preset_update",
+    "masters.schedule_column_master_save",
+    "masters.schedule_content_master_save",
+    "masters.dashboards_create",
+    "masters.dashboards_update",
+    "masters.dashboards_delete",
+    "masters.dashboards_hidden",
+    "masters.dashboard_sets_create",
+    "masters.dashboard_sets_update",
+    "masters.dashboard_sets_delete",
+];
+/// 測定画面からの間接登録（通してよいかは `role_can(…, "choice:inline-add")`）。
+const INLINE_ENDPOINTS: [&str; 1] = ["masters.operation_choice_register"];
+
+/// その書込は管理のマスタか現場のマスタか。
+pub fn master_write_scope(blueprint: &Value, endpoint: &Value) -> &'static str {
+    let (bp, ep) = (py_str_or_empty(blueprint), py_str_or_empty(endpoint));
+    if ADMIN_WRITE_ENDPOINTS.contains(&ep.as_str()) || ADMIN_WRITE_BLUEPRINTS.contains(&bp.as_str()) {
+        "admin"
+    } else {
+        "field"
+    }
+}
+
+/// マスタへの書込を通してよいか。`(ok, 理由)`。
+pub fn master_write_check(role: &Value, level: &Value, blueprint: &Value, endpoint: &Value) -> (bool, String) {
+    let (bp, ep) = (py_str_or_empty(blueprint), py_str_or_empty(endpoint));
+    if !MASTER_WRITE_BLUEPRINTS.contains(&bp.as_str()) {
+        return (true, String::new());
+    }
+    if EXEMPT_ENDPOINTS.contains(&ep.as_str()) {
+        return (true, String::new());
+    }
+    if INLINE_ENDPOINTS.contains(&ep.as_str()) && crate::roles::role_can(role, "choice:inline-add", &Value::Null) {
+        return (true, String::new());
+    }
+    let lv = master_edit_effective(role, level);
+    let scope = master_write_scope(blueprint, endpoint);
+    if master_edit_can(&json!(lv), "write", &json!(scope)) {
+        return (true, String::new());
+    }
+    if lv == MASTER_PARTIAL {
+        return (false, "この端末のマスタ編集は「部分的編集可」です。権限・置き場・接続などの管理のマスタは変更できません。".to_string());
+    }
+    (
+        false,
+        format!(
+            "この端末のマスタ編集は「{lv}」です（権限区分: {}）。マスタは変更できません。変更が要る場合は、アクセス権限マスタで「マスタ編集」を上げてもらってください。",
+            normalize_role(role)
+        ),
+    )
+}
+
 pub const COLUMN_NONE: &str = "変更不可";
 pub const COLUMN_SELF: &str = "自分の分だけ";
 pub const COLUMN_FULL: &str = "編集可";
