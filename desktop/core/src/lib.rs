@@ -88,6 +88,7 @@ pub mod schedule_watch;
 pub mod shadow;
 pub mod sqlfn;
 pub mod statics;
+pub mod stop_minutes;
 pub mod storage_calc;
 pub mod table_def;
 pub mod tabledata;

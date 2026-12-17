@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 47・書く関数 137（表の名前が式で決まる所 21）
+表 46・書く関数 134（表の名前が式で決まる所 21）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -52,7 +52,6 @@
 | 設備停止マスタ | `backend.repositories.schedule_repo:ensure_stop_reason_table` CREATE<br>`backend.repositories.schedule_repo:stop_reason_delete` UPDATE<br>`backend.repositories.schedule_repo:stop_reason_upsert` INSERT・UPDATE |
 | 設備停止分類マスタ | `backend.repositories.schedule_repo:_seed_stop_categories` INSERT<br>`backend.repositories.schedule_repo:ensure_stop_category_table` CREATE<br>`backend.repositories.schedule_repo:stop_category_delete` UPDATE<br>`backend.repositories.schedule_repo:stop_category_upsert` INSERT・UPDATE |
 | 設備停止挿入条件マスタ | `backend.repositories.stop_rule_repo:ensure_table` CREATE<br>`backend.repositories.stop_rule_repo:rules_replace` DELETE・INSERT<br>`backend.repositories.stop_rule_repo:rules_reset` DELETE |
-| 設備停止時間マスタ | `backend.repositories.schedule_repo:ensure_stop_minutes_table` CREATE・INSERT<br>`backend.repositories.schedule_repo:stop_minutes_delete` UPDATE<br>`backend.repositories.schedule_repo:stop_minutes_upsert` INSERT・UPDATE |
 | 負荷率上書きマスタ | `backend.repositories.schedule_repo:ensure_load_factor_override_table` CREATE<br>`backend.repositories.schedule_repo:load_factor_override_delete` UPDATE<br>`backend.repositories.schedule_repo:load_factor_override_upsert` INSERT・UPDATE |
 | 選択履歴マスタ | `backend.repositories.master_repo:choice_usage_bump` INSERT・UPDATE<br>`backend.repositories.master_repo:ensure_choice_usage_table` CREATE |
 | (式で決まる) | `backend.dashboard.sources:_write` CREATE・INSERT<br>`backend.demo_seed:_make` INSERT<br>`backend.repositories.bladeset_repo:_delete` DELETE<br>`backend.repositories.bladeset_repo:blade_set_reset` DELETE<br>`backend.repositories.bladeset_repo:hold_replace` DELETE<br>`backend.repositories.bladeset_repo:hold_reset` DELETE<br>`backend.repositories.bladeset_repo:pick_reset` DELETE<br>`backend.repositories.dashboard_repo:delete` DELETE<br>`backend.repositories.master_repo:rename_equipment_references` DELETE・UPDATE<br>`backend.repositories.master_repo:write_equipment_run_mode` UPDATE<br>`backend.repositories.operation_repo:item_rename_references` UPDATE<br>`backend.repositories.schedule_repo:migrate_config_masters_from_shared` INSERT<br>`backend.repositories.table_def:TableDef.create_sql` CREATE<br>`backend.repositories.table_def:TableDef.insert` INSERT<br>`backend.repositories.table_def:TableDef.update` UPDATE<br>`backend.rne_extract:write_sqlite` CREATE・INSERT<br>`backend.routes.master_tables:master_table_delete` DELETE<br>`backend.routes.master_tables:master_table_drop` DROP<br>`backend.routes.master_tables:master_table_insert` INSERT<br>`backend.routes.master_tables:master_table_update` UPDATE<br>`backend.sqlite_io:add_missing_columns` ALTER |
