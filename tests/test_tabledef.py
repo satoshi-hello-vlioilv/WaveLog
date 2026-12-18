@@ -21,11 +21,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 
 from backend.db_access import connect, cols  # noqa: E402
 from backend.repositories.table_def import TableDef, AUDIT  # noqa: E402
 from backend.repositories import report_block_repo as rb  # noqa: E402
 from backend.repositories import roll_repo as rr  # noqa: E402
+import operation_choice_oracle as oc  # noqa: E402
 from backend.repositories import operation_repo as op  # noqa: E402
 
 R = []
@@ -111,7 +113,8 @@ with connect(p) as c:
         rows = op.item_rows(c)
         rec('操業データ項目: 新しいDBの最初の1回で読める',
             len(rows) > 0 and any(r['builtin'] for r in rows), len(rows))
-        rec('操業データ選択肢: 新しいDBの最初の1回で読める', len(op.choice_rows(c)) > 0)
+        rec('操業データ選択肢: 表が無い新しいDBでも読み出しは落ちない（作るのは Rust の口）', op.choice_rows(c) == [])
+        op.CHOICE_DEF.create(c)    # 作るのは Rust の口（列の写しは`test_opchoicewrite`が見る）。ここは Python 側の定義の列だけ
     except Exception as e:
         rec('操業データ項目: 新しいDBの最初の1回で読める', False, repr(e))
     try:
@@ -154,13 +157,13 @@ with connect(p) as c:
     rec('操業データ項目: 自然キーで同じ行へ（鍵は書き換えない）',
         same == iid and it['note'] == '自然キー' and it['equipment'] == '*', (same, iid))
 
-    cid = op.choice_upsert(c, 'TDまとまり', '値1', 'u1', reading='よみ', parent_value='親')
-    cid2 = op.choice_upsert(c, 'TDまとまり', '値1', 'u1', note='説明だけ')
+    cid = oc.choice_upsert(c, 'TDまとまり', '値1', 'u1', reading='よみ', parent_value='親')
+    cid2 = oc.choice_upsert(c, 'TDまとまり', '値1', 'u1', note='説明だけ')
     ch = [x for x in op.choice_rows(c, True) if x['id'] == cid][0]
     rec('操業データ選択肢: 説明だけ直してもよみ・親の値は残る',
         cid == cid2 and ch['reading'] == 'よみ' and ch['parentValue'] == '親'
         and ch['note'] == '説明だけ' and ch['enabled'], ch)
-    op.choice_upsert(c, 'TDまとまり', '値1', 'u1', choice_id=cid, enabled=False)
+    oc.choice_upsert(c, 'TDまとまり', '値1', 'u1', choice_id=cid, enabled=False)
     ch = [x for x in op.choice_rows(c, True) if x['id'] == cid][0]
     rec('操業データ選択肢: IDで無効にしてもよみ・親の値は残る',
         not ch['enabled'] and ch['reading'] == 'よみ' and ch['parentValue'] == '親', ch)
