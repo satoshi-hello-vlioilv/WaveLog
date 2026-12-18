@@ -41,11 +41,17 @@ run('test_demoui: デモモードの帯と入口',async({page,rec,B,W,idle})=>{
 },{mode:'edit',start:'dashboard',viewport:{width:1728,height:1152}});
 
 run('test_demoui: デモでなければ帯は無い・入れる端末だけ入口',async({page,rec,B,W,idle})=>{
- await boot(page,B,W,idle,{active:false,canUse:true,role:'開発者'});
+ const posts=await boot(page,B,W,idle,{active:false,canUse:true,role:'開発者'});
  rec('デモでなければ帯は出ない',await page.evaluate(()=>{const b=document.getElementById('demoBanner');return b.hidden||b.getBoundingClientRect().height===0}));
  await page.click('#uiSizeBadge');
  await page.waitForSelector('#uiSizeMenu [data-demo-enter]',{timeout:8000});
  rec('入れる端末は「表示」から入れる',true);
+ /* 実データの写しで入る（§9.760）: 実データのほうが先（おすすめ）・仮データも残る・押すと source:'real' で POST */
+ const order=await page.evaluate(()=>{const a=[...document.querySelectorAll('#uiSizeMenu .demo-actions .demo-btn')].map(b=>b.dataset.demoEnterReal!==undefined?'real':b.dataset.demoEnter!==undefined?'sample':'?');return a.join(',')});
+ rec('入口は「実データを取り込んで入る」が先・仮データでも入れる',order==='real,sample',order);
+ await page.click('#uiSizeMenu [data-demo-enter-real]');
+ await W.poll(async()=>posts.length,n=>n>=1,8000);
+ rec('実データで入る押下は POST /api/demo {on:true, source:"real"}',posts[0].on===true&&posts[0].source==='real',JSON.stringify(posts));
  await page.keyboard.press('Escape');
  await page.unroute('**/api/demo');
  await page.route('**/api/demo',r=>r.fulfill({json:{active:false,canUse:false,role:'一般ユーザー'}}));

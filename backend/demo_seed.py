@@ -15,18 +15,26 @@
 読み手が増えるぶんにはよいが、**書き手はここだけ**（デモの置き場の中の物）。
 """
 import json
+import os
 import random
 import shutil
 import sqlite3
+from pathlib import Path
 
-from . import paths
-from .db_access import _LEGACY_PURPOSE_BY_KEY, connect, ensure_path_config_table, seed_data_sources, set_path_config
+from . import db_access as da, paths, schedule_sync
+from .db_access import (_LEGACY_PURPOSE_BY_KEY, connect, ensure_path_config_table, seed_data_sources, set_path_config,
+                        source_override_key)
 from .quiet import quiet
 from .repositories import schedule_repo
 from .repositories.master_repo import equipment_door
 
 SEED_VERSION = 2
 MARK = 'seed.json'
+KIND_SAMPLE = 'sample'   # 仮データ（設備はデモ設備A・B）
+KIND_REAL = 'real'       # 実データの写し（マスタ・元データ・共有スケジュールを、取り込んだ時点のまま複製）
+# 実データのマスタを複製したあと、共有・外の置き場を指さないように空へ戻す設定（§9.759）。
+# 元データごとの読み先（<キー>_path）と共有スケジュールの置き場は、デモの置き場の中の複製へ向け替える。
+_REAL_CLEARED = ('records_share_dir', 'records_backup_export_path', 'update_dir', 'rne_assets_dir', 'rne_conf_path')
 EQUIPMENTS = ('デモ設備A', 'デモ設備B')
 LOTS_PER_EQUIPMENT = 24
 PLAN_PER_EQUIPMENT = 6  # 共有スケジュールへ入れる仮の予定（設備ごと・先頭のロットから）
@@ -173,8 +181,15 @@ def _mark():
         return {}
 
 
-def seeded():
-    return _mark().get('version') == SEED_VERSION
+def seeded(kind=KIND_SAMPLE):
+    m = _mark()
+    return m.get('version') == SEED_VERSION and (m.get('kind') or KIND_SAMPLE) == kind
+
+
+def kind():
+    """デモの置き場の中身の種類（未作成なら None）。"""
+    m = _mark()
+    return (m.get('kind') or KIND_SAMPLE) if m.get('version') == SEED_VERSION else None
 
 
 def equipment_seeded():
@@ -205,7 +220,8 @@ def _try_plan():
 def build(reset=False):
     """デモの置き場に仮データを作る。戻り値: 作ったか（済んでいて何もしなければ False）。"""
     root = paths.demo_root()
-    if reset and root.exists():
+    # 実データの写しが入っているところへ仮データを重ねない（マスタの中身が混ざる）
+    if (reset or kind() == KIND_REAL) and root.exists():
         shutil.rmtree(root)
     if seeded():
         # 口を呼べなくて後回しにした分（仮の設備・仮の予定）を、呼べるようになったら入れる
@@ -220,3 +236,134 @@ def build(reset=False):
     root.mkdir(parents=True, exist_ok=True)
     (root / MARK).write_text(json.dumps({'version': SEED_VERSION, 'plan': plan, 'equipment': eq}, ensure_ascii=False), encoding='utf-8')
     return True
+
+
+# ---- 実データの取り込み（§9.759・利用者の指示「現在の実データ（マスタや予定や元データ）を取り込んで実データの中で動かせる様に」）----
+# 仮データだと設備や内部データが実物と食い違って正しく動かない。そこで**実データを手元の複製へ写し取って**動かす:
+#   - 読むのは通常の運用のプロセスが持つ「手元の写し」だけ（マスタの手元のファイル・元データの写し・共有スケジュールの作業コピー）。
+#     共有は直接読まない（docs/SHARED_READ.md）・書かない。実データのファイルは1つも変えない。
+#   - 写す先はデモの置き場の中だけ。複製したマスタの読み先は、全部デモの置き場の中の複製へ向け替える。
+#   - 写し取った時点のまま止まる（取り込み直すまで実データの更新は入らない）。測定データ（測定の記録）は写さない（空から始まる）。
+
+
+def copy_sqlite(src, dst):
+    """SQLite を整合した状態で写す（書き込み中のコピーを作らない・読み取り専用で開く）。置き換えはアトミック。"""
+    src = Path(src)
+    dst = Path(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_name(dst.name + '.part')
+    if tmp.exists():
+        tmp.unlink()
+    a = sqlite3.connect(src.resolve().as_uri() + '?mode=ro', uri=True)
+    b = sqlite3.connect(str(tmp))
+    try:
+        a.backup(b)
+    finally:
+        b.close()
+        a.close()
+    os.replace(tmp, dst)
+
+
+def _safe(name, fallback):
+    t = ''.join(ch for ch in str(name or '') if ch not in '\\/:*?"<>|').strip().strip('.')
+    return t or fallback
+
+
+def import_from(master, sources, schedule, uid='demo-import'):
+    """実データの複製をデモの置き場へ作る。
+    master: 手元のマスタのファイル／sources: [{'key','label','folder','files':[(ファイル名, 写しのパス or None)],'note'}]／
+    schedule: 共有スケジュールの作業コピー（無ければ None）。戻り値: 何を写せて何を写せなかったかの報告。
+    **書く先はデモの置き場の中だけ**（実データのファイルには読み取り専用で開く）。"""
+    root = paths.demo_root()
+    if root.exists():
+        shutil.rmtree(root)
+    (root / 'db').mkdir(parents=True)
+    copy_sqlite(master, master_file())
+    overrides = {}
+    report = {'sources': [], 'schedule': '', 'skipped': []}
+    for s in sources:
+        key = s['key']
+        d = source_dir() / _safe(key, 'source')
+        d.mkdir(parents=True, exist_ok=True)
+        copied, skipped = [], []
+        first = ''
+        for name, local in s.get('files') or []:
+            fname = _safe(name, _safe(key, 'source') + '.sqlite3')
+            first = first or fname
+            if local is None:
+                skipped.append(name)
+                continue
+            try:
+                copy_sqlite(local, d / fname)
+                copied.append(name)
+            except Exception as e:
+                quiet('元データを写せない（そのデータソースは空のまま・デモの置き場の中を指す）', e)
+                skipped.append(name)
+        # 写せなくても読み先はデモの置き場の中へ向ける（共有へ戻さない）
+        overrides[source_override_key(key)] = str(d if s.get('folder') else d / (first or _safe(key, 'source') + '.sqlite3'))
+        report['sources'].append({'key': key, 'label': s.get('label') or key, 'copied': len(copied), 'skipped': skipped,
+                                  'note': s.get('note') or ''})
+        report['skipped'].extend(f'{s.get("label") or key}: {n}' for n in skipped)
+    if schedule is not None:
+        try:
+            copy_sqlite(schedule, share_file())
+            report['schedule'] = 'ok'
+        except Exception as e:
+            quiet('共有スケジュールを写せない（空のスケジュールから始まる）', e)
+            report['schedule'] = 'failed'
+    else:
+        report['schedule'] = 'none'
+    with connect(master_file(), False, 'sqlite') as c:
+        ensure_path_config_table(c)
+        for k, v in overrides.items():
+            set_path_config(c, k, v, uid)
+        set_path_config(c, 'schedule_share_path', str(share_file()), uid)
+        for k in _REAL_CLEARED:
+            set_path_config(c, k, '', uid)
+        set_path_config(c, 'rne_extract_enabled', 'off', uid)   # 実データの抽出を、この複製の上で走らせない
+        c.commit()
+    (root / MARK).write_text(json.dumps({'version': SEED_VERSION, 'kind': KIND_REAL, 'plan': True, 'equipment': True,
+                                         'report': report}, ensure_ascii=False), encoding='utf-8')
+    return report
+
+
+def gather_real():
+    """いまの運用のプロセスから、写す材料を集める。戻り値: (マスタのファイル, 元データ一覧, 共有スケジュールの作業コピー or None)。
+    **デモ中は実データではない**（置き場がデモの複製）ので呼べない。"""
+    if paths.demo_active():
+        raise ValueError('いまデモモードです。実データを取り込むには、いったんデモを終わって実データへ戻ってから入り直してください。')
+    sources = []
+    for key, entry in da.DBS.items():
+        if key == 'MASTER':
+            continue
+        label = entry.get('label') or key
+        remote = Path(entry['path'])
+        pattern = entry.get('pattern') or ''
+        if pattern:
+            found, why = da.scan_pattern_folder(remote, pattern)
+            files = [(p.name, _local_copy(da.pattern_mirror_key(key, eq), p)) for _n, (eq, p) in sorted(found.items())]
+            sources.append({'key': key, 'label': label, 'folder': True, 'files': files, 'note': why})
+        else:
+            sources.append({'key': key, 'label': label, 'folder': False, 'files': [(remote.name, _local_copy(key, remote))], 'note': ''})
+    schedule = None
+    if da.SCHEDULE_SHARE_PATH:
+        try:
+            schedule = schedule_sync.fetch_snapshot()[0]
+        except Exception as e:
+            quiet('共有スケジュールの作業コピーを取れない（空のスケジュールから始まる）', e)
+    return da._MASTER_PATH, sources, schedule
+
+
+def _local_copy(key, remote):
+    """元データの手元の写し（共有は直接読まない）。まだ写せていなければ None。"""
+    try:
+        p, _text = da.mirror_read(key, remote)
+    except Exception as e:
+        quiet('元データの写しの場所を引けない（その元データは写さない）', e)
+        return None
+    return p if p is not None and Path(p).exists() else None
+
+
+def import_real(uid='demo-import'):
+    master, sources, schedule = gather_real()
+    return import_from(master, sources, schedule, uid)
