@@ -29,7 +29,6 @@ from ...repositories.master_repo import (
  sort_preset_rows,
  normalize_sort_keys,
  list_view_settings_for,
- set_list_view_settings,
  ROW_GAP_DEFAULT,
 )
 
@@ -376,6 +375,7 @@ def sort_preset_list():
   db_key=str(request.args.get('db') or '').strip();table=str(request.args.get('table') or '').strip()
   path=DBS['MASTER']['path']
   with connect(path,False) as c:
+   ensure_sort_preset_table(c)
    rows=sort_preset_rows(c)
   items=[]
   for r in rows:
@@ -395,67 +395,7 @@ def sort_preset_list():
   return jsonify(ok=True,items=items,mode=mode,table=SORT_PRESET_TABLE,master_path=str(path))
  except Exception as e:return jsonify(error=f'ソートプリセット読込失敗: {e}'),500
 
-@bp.post('/api/sort-presets')
-@api_guard('ソートプリセット登録失敗')
-def sort_preset_register():
- x=body({'db': any_, 'mode': any_, 'name': any_, 'sorts': any_, 'table': any_});name=x.text('name');uid=request_user_id(x)
- if not name:return jsonify(error='並び順の名前を入力してください。'),400
- keys=normalize_sort_keys(x.get('sorts'))
- if not keys:return jsonify(error='保存する並び順がありません。'),400
- db_key=x.text('db');table=x.text('table')
- mode=_filter_preset_mode(x.get('mode'));payload=json.dumps(keys,ensure_ascii=False)
- path=DBS['MASTER']['path']
- with connect(path,False) as c:
-  ensure_sort_preset_table(c);cur=c.cursor()
-  cur.execute('SELECT [プリセットID],[名称],[対象DB],[対象テーブル],[対象モード] FROM [ソートプリセットマスタ]')
-  target=normalize_equipment_name(name)
-  existing=next((r for r in cur.fetchall()
-                 if normalize_equipment_name(r[1])==target and str(r[2] or '')==db_key
-                 and str(r[3] or '')==table and str(r[4] or '')==mode),None)
-  if existing:
-   cur.execute('UPDATE [ソートプリセットマスタ] SET [並びJSON]=?,[有効]=-1,[更新者ID]=?,'
-                '[更新日時]=Now() WHERE [プリセットID]=?',[payload,uid,existing[0]])
-   registered=False;pid=existing[0]
-  else:
-   cur.execute('SELECT Max([表示順]) FROM [ソートプリセットマスタ]')
-   order=int(cur.fetchone()[0] or 0)+10
-   cur.execute('INSERT INTO [ソートプリセットマスタ] ([名称],[対象DB],[対象テーブル],[対象モード],'
-                '[並びJSON],[使用回数],[表示順],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) '
-                'VALUES (?,?,?,?,?,0,?,-1,?,?,Now(),Now())',
-               [name,db_key,table,mode,payload,order,uid,uid])
-   registered=True;pid=cur.lastrowid
-  c.commit()
- return jsonify(ok=True,name=name,id=pid,registered=registered,updated_by=uid,
-                message=('並び順を登録しました。' if registered else '登録済みの並び順を更新しました。'))
-
-@bp.post('/api/sort-presets/use')
-@api_guard('使用回数更新失敗')
-def sort_preset_use():
- # よく使う順に並べるため、適用時に使用回数を加算する(フィルタと同じ)。
- x=body({'id': any_});pid=x.get('id');uid=request_user_id(x)
- if pid is None:return jsonify(ok=True,skipped=True)
- path=DBS['MASTER']['path']
- if not path.exists():return jsonify(ok=True,skipped=True)
- with connect(path,False) as c:
-  ensure_sort_preset_table(c);cur=c.cursor()
-  cur.execute('UPDATE [ソートプリセットマスタ] SET [使用回数]=Nz([使用回数],0)+1,'
-               '[最終使用日時]=Now(),[更新者ID]=? WHERE [プリセットID]=?',[uid,pid])
-  c.commit()
- return jsonify(ok=True,id=pid,updated_by=uid)
-
-@bp.post('/api/sort-presets/delete')
-@api_guard('ソートプリセット削除失敗')
-def sort_preset_delete():
- x=body({'id': any_});pid=x.get('id');uid=request_user_id(x)
- if pid is None:return jsonify(error='削除対象IDがありません。'),400
- path=DBS['MASTER']['path']
- with connect(path,False) as c:
-  ensure_sort_preset_table(c);cur=c.cursor()
-  # 物理削除ではなく無効化(フィルタプリセットと同じ方針)。
-  cur.execute('UPDATE [ソートプリセットマスタ] SET [有効]=0,[更新者ID]=?,[更新日時]=Now() '
-               'WHERE [プリセットID]=?',[uid,pid])
-  c.commit()
- return jsonify(ok=True,id=pid,updated_by=uid)
+# 書く3つの POST（登録・使用回数・削除）は Rust の`list_prefs.rs`が答える（§9.766）。Flask には無い。
 
 # ========================================================================
 # 一覧表示設定マスタ(§9.88): 行間。列ではなく一覧全体の設定。
@@ -470,14 +410,4 @@ def list_view_master_get():
  with connect(path,True) as c:
   v=list_view_settings_for(c,target)
  return jsonify(ok=True,target=target,**v)
-
-@bp.post('/api/list-view-master')
-@api_guard('一覧表示設定保存失敗')
-def list_view_master_save():
- x=body({'rowGap': any_, 'target': any_});uid=request_user_id(x)
- target=x.text('target')
- if not target:return jsonify(error='対象(target)を指定してください。'),400
- path=DBS['MASTER']['path']
- with connect(path,False) as c:
-  gap=set_list_view_settings(c,target,x.get('rowGap'),uid)
- return jsonify(ok=True,target=target,rowGap=gap,updated_by=uid,message='行間を保存しました。')
+# 保存の POST は Rust の`list_prefs.rs`が答える（§9.766）。

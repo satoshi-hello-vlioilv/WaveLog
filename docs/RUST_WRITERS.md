@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 36・書く関数 72（表の名前が式で決まる所 11）
+表 34・書く関数 66（表の名前が式で決まる所 11）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -17,7 +17,6 @@
 | スケジュール内容表示マスタ | `backend.repositories.master_repo:ensure_schedule_content_table` CREATE<br>`backend.repositories.master_repo:set_schedule_content_items` DELETE・INSERT |
 | スケジュール列表示マスタ | `backend.repositories.master_repo:ensure_schedule_column_table` CREATE<br>`backend.repositories.master_repo:set_schedule_columns` DELETE・INSERT |
 | スペーサーマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
-| ソートプリセットマスタ | `backend.repositories.master_repo:ensure_sort_preset_table` CREATE<br>`backend.routes.masters.filters:sort_preset_delete` UPDATE<br>`backend.routes.masters.filters:sort_preset_register` INSERT・UPDATE<br>`backend.routes.masters.filters:sort_preset_use` UPDATE |
 | ダッシュボードマスタ | `backend.repositories.dashboard_repo:(モジュール)` TableDef |
 | データソースマスタ | `backend.db_access:ensure_data_source_table` CREATE・UPDATE<br>`backend.db_access:register_actual_folder` INSERT<br>`backend.db_access:seed_data_sources` INSERT<br>`backend.demo_seed:seed_master` UPDATE<br>`backend.lot_identity:write` UPDATE<br>`backend.routes.path_config:data_source_master_delete` UPDATE<br>`backend.routes.path_config:data_source_master_save` INSERT・UPDATE<br>`backend.routes.path_config:data_source_master_update` UPDATE |
 | パス設定マスタ | `backend.db_access:ensure_path_config_table` CREATE<br>`backend.db_access:set_path_config` DELETE・INSERT・UPDATE |
@@ -25,7 +24,6 @@
 | フィルタ個人設定マスタ | `backend.repositories.master_repo:ensure_filter_personal_table` CREATE<br>`backend.repositories.master_repo:filter_personal_set` DELETE・INSERT・UPDATE |
 | フィンガーマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | ロールマスタ | `backend.repositories.roll_repo:(モジュール)` TableDef |
-| 一覧表示設定マスタ | `backend.repositories.master_repo:ensure_list_view_table` CREATE<br>`backend.repositories.master_repo:set_list_view_settings` INSERT・UPDATE |
 | 保持方式マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 刃セットマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 刃マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
