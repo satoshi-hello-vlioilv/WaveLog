@@ -84,12 +84,18 @@ class CoreCalls:
         self.next = 0
         self.pending = {}
         self.closed = False
+        # **「準備できた」を窓へ書くまでは Rust へ問い合わせない**（§9.758）。窓は最初の知らせが「準備できた」か
+        # 「起動できない」でなければ起動失敗と読む。起動の裏の糸（共有マスタの最初の取り込みなど）が先に枠を書くと、
+        # 窓が「理由不明」で止まる。開くのは`main()`が準備できたを書いた直後。
+        self.opened = False
 
     def call(self, method, path, query='', body=b'', headers=None, timeout=30.0):
         from backend.core_call import CoreUnavailable
         with self.lock:
             if self.closed:
                 raise CoreUnavailable(f'窓が終わったので Rust へ届きません（{method} {path}）')
+            if not self.opened:
+                raise CoreUnavailable(f'窓の準備ができるまで Rust へは問い合わせません（{method} {path}）')
             self.next += 1
             cid = self.next
             slot = {'event': threading.Event(), 'reply': None}
@@ -255,6 +261,7 @@ def main():
     log.info('起動準備: 完了 (%.2f秒・デスクトップ版)', elapsed)
     writer.send({'id': 0, 'event': 'ready', 'version': APP_VERSION, 'protocol': PROTOCOL, 'pid': os.getpid(),
                  'python': sys.executable, 'elapsed': elapsed})
+    calls.opened = True
     try:
         serve(flask_app, rin, writer, calls=calls)
     finally:

@@ -65,6 +65,7 @@ class FakeWriter:
 
 w = FakeWriter()
 calls = sidecar.CoreCalls(w)
+calls.opened = True        # 窓へ「準備できた」を書いたあとの状態（その前は問い合わせない・§9.758。試験は test_sidecar）
 core_call.set_transport(calls.call)
 got = {}
 
