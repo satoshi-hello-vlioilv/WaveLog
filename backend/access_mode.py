@@ -156,7 +156,10 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           # 保存したフィルタの書く7口（§9.767）
                           'masters.filter_preset_register','masters.filter_preset_update','masters.filter_preset_use',
                           'masters.filter_preset_delete','masters.filter_preset_marks','masters.filter_preset_owner',
-                          'masters.filter_preset_combo'})
+                          'masters.filter_preset_combo',
+                          # 列プリセット3口・表示ルール2口（§9.768）
+                          'masters.column_preset_master_save','masters.column_preset_master_update','masters.column_preset_master_delete',
+                          'masters.display_rule_master_save','masters.display_rule_master_delete'})
 _ENDPOINT_EXTRA_MODES={
  'schedule.plan_reorder':{'edit'},
  # 運用モードの切り替え(§9.592)。段（schedule_start）の既定はeditだけなので、**scheduleモードへも開ける**。

@@ -103,6 +103,33 @@ pub fn normalize_conditions(raw: &Value, depth: usize) -> Vec<Value> {
     out
 }
 
+/// 条件が見る列の値（`{ルール名: {"self": "raw"|"shown"}}`・§9.474）。列がまだ無い古い表・表が無いときは空（全部 raw）。
+pub fn options(c: &Connection) -> rusqlite::Result<BTreeMap<String, Value>> {
+    let mut out: BTreeMap<String, Value> = BTreeMap::new();
+    let has: i64 = c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?1", [TABLE], |r| r.get(0))?;
+    if has == 0 {
+        return Ok(out);
+    }
+    let mut cols = c.prepare(&format!("PRAGMA table_info([{TABLE}])"))?;
+    let names = cols.query_map([], |r| r.get::<_, String>(1))?.collect::<Result<Vec<_>, _>>()?;
+    if !names.iter().any(|n| n == "列の値") {
+        return Ok(out);
+    }
+    let mut st = c.prepare(&format!("SELECT [ルール名],[列の値] FROM [{TABLE}] ORDER BY [ルール名],[表示順],[ID]"))?;
+    let mut rows = st.query([])?;
+    while let Some(r) = rows.next()? {
+        let g = |i: usize| crate::sqlfn::json_of(r.get_ref(i).unwrap_or(rusqlite::types::ValueRef::Null));
+        let name = py_strip(&py_str_or_empty(&g(0))).to_string();
+        if name.is_empty() || out.contains_key(&name) {
+            continue;
+        }
+        let mode = py_strip(&py_str_or_empty(&g(1))).to_string();
+        let mode = if mode == "shown" { "shown" } else { "raw" };
+        out.insert(name, json!({"self": mode}));
+    }
+    Ok(out)
+}
+
 /// `{ルール名: [{conditions, text, color}…]}`。壊れた JSON の行はその行だけ落とす。表が無ければ空。
 pub fn read(c: &Connection) -> rusqlite::Result<BTreeMap<String, Vec<Value>>> {
     let has: i64 = c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?1", [TABLE], |r| r.get(0))?;
