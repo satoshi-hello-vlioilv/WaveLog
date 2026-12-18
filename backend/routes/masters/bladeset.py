@@ -158,29 +158,7 @@ def bladeset_design_list():
                 items=_op_read(lambda c: bs.design_rows(c, False, eq or None)))
 
 
-@bp.post('/api/bladeset/strip-design')
-@api_guard('条の設計の保存に失敗しました', bad=ValueError)
-def bladeset_design_save():
- x = body({'equipment': any_, 'lot': any_, 'strips': any_, 'coilWidth': any_,
-           'thickness': any_, 'groups': any_, 'note': any_, 'at': any_})
- uid = request_user_id(x)
- new_id, made = _op_read(lambda c: bs.design_upsert(
-     c, uid, equipment=x.get('equipment'), lot=x.get('lot'),
-     strips=x.get('strips'), coil_width=x.get('coilWidth'),
-     thickness=x.get('thickness'), groups=x.get('groups'),
-     note=x.get('note'), at=x.get('at')))
- return jsonify(ok=True, id=new_id, created=made,
-                message='条の設計を記録しました。' if made else '条の設計を上書きしました。')
-
-
-@bp.post('/api/bladeset/strip-design/delete')
-@api_guard('条の設計の削除に失敗しました')
-def bladeset_design_delete():
- x = body({'id': any_})
- if x.get('id') in (None, ''):
-  return jsonify(error='削除対象IDがありません。'), 400
- _op_read(lambda c: bs.design_delete(c, int(x['id'])))
- return jsonify(ok=True, message='条の設計を消しました。')
+# 条の設計の保存・削除（POST）は Rust が受ける（`bladeset_log.rs`・§9.755）。
 
 
 # =========================================================================
@@ -309,23 +287,4 @@ def bladeset_carriage_state():
                 items=_op_read(lambda c: bs.carriage_state(c, eq or None)))
 
 
-@bp.post('/api/bladeset/history')
-@api_guard('刃組履歴の保存に失敗しました', bad=ValueError)
-def bladeset_history_add():
- x = body({'equipment': any_, 'carriage': any_, 'at': any_, 'note': any_,
-           'detail': any_})
- uid = request_user_id(x)
- new_id = _op_read(lambda c: bs.history_add(
-     c, uid, equipment=x.get('equipment'), carriage=x.get('carriage'),
-     at=x.get('at'), note=x.get('note'), detail=x.get('detail')))
- return jsonify(ok=True, id=new_id, message='刃組の記録を残しました。')
-
-
-@bp.post('/api/bladeset/history/delete')
-@api_guard('刃組履歴の削除に失敗しました')
-def bladeset_history_delete():
- x = body({'id': any_})
- if x.get('id') in (None, ''):
-  return jsonify(error='削除対象IDがありません。'), 400
- _op_read(lambda c: bs.history_delete(c, int(x['id'])))
- return jsonify(ok=True, message='刃組の記録を消しました。')
+# 刃組履歴の記録・削除（POST）も Rust が受ける（`bladeset_log.rs`・§9.755）。

@@ -124,6 +124,9 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'masters.report_block_register','masters.report_block_update','masters.report_block_delete',
                           # 設備マスタの登録・更新（§9.754）。削除は確かめが Python なので Flask のまま（書くのは Rust の口）
                           'masters.equipment_master_register','masters.equipment_master_update',
+                          # 刃組の記録の3表（§9.755）
+                          'masters.bladeset_design_save','masters.bladeset_design_delete',
+                          'masters.bladeset_history_add','masters.bladeset_history_delete',
                           # 稼働カレンダー・換算係数の上書き・勤務体系（§9.751）
                           'schedule.calendar_save','schedule.shift_pattern_save','schedule.shift_pattern_delete_route',
                           'schedule.load_factor_override_save'})

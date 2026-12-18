@@ -17,6 +17,7 @@ pub mod access_state;
 pub mod actual_lookup;
 pub mod actual_source;
 pub mod atomic_io;
+pub mod bladeset_log;
 pub mod bundle;
 pub mod changelog;
 pub mod choice_link;

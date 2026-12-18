@@ -38,7 +38,26 @@ def rec(name, ok, detail=''):
 
 
 def fresh():
-    return connect(Path(tempfile.mkdtemp()) / 'm.sqlite3', False, 'sqlite')
+    """一時のマスタ。**記録の3表（条設計・刃組履歴・台車）は書き手の Rust が作る表**（§9.755）なので、
+    サーバー不要のこの網は読む側の道具として素の SQL で先に作る。"""
+    c = connect(Path(tempfile.mkdtemp()) / 'm.sqlite3', False, 'sqlite')
+    for d in (bs.DESIGN_DEF, bs.HISTORY_DEF, bs.CARRIAGE_DEF):
+        d.create(c)
+    return c
+
+
+def _seed_carriages(c, uid, equipment):
+    """初期セットの台車（書き手は Rust の口・`test_bladelog`が見る）。ここは読む側だけ見るので、同じ形の行を素の SQL で入れる。"""
+    have = {x['name'] for x in bs.carriage_rows(c, True, equipment)}
+    n = 0
+    for i, nm in enumerate(bs.CARRIAGE_SEED):
+        if nm not in have:
+            bs.CARRIAGE_DEF.insert(c, {'設備名': equipment, '台車名': nm, '備考': '', '表示順': (i + 1) * 10, '有効': -1}, uid)
+            n += 1
+    return n
+
+
+bs.seed_carriages = _seed_carriages
 
 
 def _reject(fn):
@@ -57,7 +76,7 @@ EQ = 'テスト設備A'
 # ---------------------------------------------------------------------------
 c = fresh()
 made = bs.ensure_tables(c)
-rec('まっさらなDBで11枚できる（§9.526で刃セットマスタを足した）', len(made) == 11, str(made))
+rec('まっさらなDBで8枚できる（記録の3表は Rust の口が作る・§9.755。§9.526で刃セットマスタを足した）', len(made) == 8, str(made))
 have = set(tables(c))
 rec('表の名前が定義どおり',
     {d.table for d in (bs.BLADE_DEF, bs.SPACER_DEF, bs.RING_DEF, bs.FINGER_DEF,
@@ -249,9 +268,6 @@ rec('入れ替えでも台車は消えない・増えない',
     str(swap['carriage']))
 rec('台車も設備ごと（別の設備へは混ざらない）',
     not bs.carriage_rows(c4, True, 'テスト設備B'))
-rec('設備名か台車名が空なら断る',
-    _reject(lambda: bs.carriage_upsert(c4, 'u', None, equipment=EQ, name=''))
-    and _reject(lambda: bs.carriage_upsert(c4, 'u', None, equipment='', name='C台車')))
 # **「台車なし」は自動で入れない**（利用者の指示「自動で組み込む必要はないですが、
 # スケジュール上の選択肢として使えるように」）。綴りはサーバーが持ち、
 # 1行足せばそのまま選べる。
@@ -271,15 +287,13 @@ rec('台車も1往復で届く（画面が別の口を叩かない）',
 rec('語彙もサーバーが届ける',
     ctx['bladeStatus'] and ctx['spacerUses'] and ctx['ringColors'])
 # 履歴は設備ごと・新しい順
-bs.history_add(c4, 'u', equipment=EQ, carriage='A', at='2026-01-01 10:00', note='1',
-               detail={'spacer': {'10': 4}})
-bs.history_add(c4, 'u', equipment=EQ, carriage='B', at='2026-01-02 10:00', note='2',
-               detail={'spacer': {'20': 2}})
+# 書き手は Rust（`test_bladelog`が HTTP で見る）。ここは読む側だけ見る
+import json as _json  # noqa: E402
+for _car, _at, _n, _d in (('A', '2026-01-01 10:00', '1', {'spacer': {'10': 4}}), ('B', '2026-01-02 10:00', '2', {'spacer': {'20': 2}})):
+    bs.HISTORY_DEF.insert(c4, {'設備名': EQ, '台車': _car, '記録日時': _at, '摘要': _n, '明細JSON': _json.dumps(_d), '有効': -1}, 'u')
 h = bs.history_rows(c4, False, EQ)
 rec('履歴は新しい順', len(h) == 2 and h[0]['carriage'] == 'B', str([x['carriage'] for x in h]))
 rec('履歴の明細はそのまま戻る', h[1]['detail'] == {'spacer': {'10': 4}}, str(h[1]['detail']))
-rec('履歴は台車が空なら断る',
-    _reject(lambda: bs.history_add(c4, 'u', equipment=EQ, carriage='')))
 
 # ---------------------------------------------------------------------------
 # 5. 設備停止マスタの連携機能
@@ -322,31 +336,17 @@ rec('連携機能の語彙はサーバーの1箇所',
 # ---------------------------------------------------------------------------
 G1 = [{'lot': 'C1', 'count': 2, 'width': 65.0},
       {'lot': 'C2', 'count': 3, 'width': 50.0}]
-did, made1 = bs.design_upsert(c, 'u', equipment=EQ, lot='P1', strips=5,
-                              coil_width=1200, thickness=1.6, groups=G1)
-rec('条の設計を記録できる', made1 and did > 0, f'id={did} made={made1}')
+# 書き手は Rust（`test_bladelog`が HTTP で見る）。ここは読む側だけ見る
+did = bs.DESIGN_DEF.insert(c, {'設備名': EQ, '親ロット番号': 'P1', '条数': 5, '元コイル幅': 1200, '板厚': 1.6,
+                               '明細JSON': _json.dumps(G1), '有効': -1}, 'u')
 got = bs.design_for(c, EQ, 'P1')
 rec('記録した設計をロットで引ける',
     got and got['strips'] == 5 and got['coilWidth'] == 1200
     and [g['lot'] for g in got['groups']] == ['C1', 'C2'], str(got))
-G2 = [{'lot': 'C1', 'count': 5, 'width': 65.0}]
-did2, made2 = bs.design_upsert(c, 'u', equipment=EQ, lot='P1', strips=5,
-                               coil_width=1200, thickness=1.6, groups=G2)
-rec('同じロットの2行目を作らない（上書き）', did2 == did and not made2,
-    f'id={did2} made={made2}')
-rec('上書きが効いている',
-    [g['count'] for g in bs.design_for(c, EQ, 'P1')['groups']] == [5],
-    str(bs.design_for(c, EQ, 'P1')['groups']))
 rec('設計していないロットは None（既定を作らない）',
     bs.design_for(c, EQ, '居ないロット') is None)
-rec('空の条の設計は受け付けない',
-    _reject(lambda: bs.design_upsert(c, 'u', equipment=EQ, lot='P9', groups=[])))
-rec('親ロット番号なしは受け付けない',
-    _reject(lambda: bs.design_upsert(c, 'u', equipment=EQ, lot='', groups=G1)))
-rec('「すべての設備」は受け付けない',
-    _reject(lambda: bs.design_upsert(c, 'u', equipment='*', lot='P1', groups=G1)))
-bs.design_delete(c, did)
-rec('消すと引けなくなる', bs.design_for(c, EQ, 'P1') is None)
+rec('壊れた明細は空の設計として読む（画面ごと止めない）',
+    bs.DESIGN_DEF.update(c, did, {'明細JSON': '{'}, 'u') and bs.design_for(c, EQ, 'P1')['groups'] == [])
 
 # ---------------------------------------------------------------------------
 # 6. 刃選択マスタ（刃のカテゴリと刃厚の2つの判定表・§9.529）
