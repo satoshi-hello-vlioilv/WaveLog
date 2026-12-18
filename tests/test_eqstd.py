@@ -37,6 +37,21 @@ def rec(name, ok, detail=''):
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
 client = flask_app.app.test_client()
+
+
+def core_post(path, body):
+    """設備マスタの登録・更新は Rust の入口が受ける（§9.754）。読む・消すは Flask のクライアントのまま。"""
+    import json as _j
+    import urllib.request as _u
+    req = _u.Request('http://127.0.0.1:5029' + path, data=_j.dumps(body, ensure_ascii=False).encode(), headers={'Content-Type': 'application/json'})
+    try:
+        with _u.urlopen(req, timeout=30) as r:
+            return _j.loads(r.read())
+    except Exception as e:
+        return {'error': repr(e)}
+
+
+core_post('/api/access-mode', {'mode': 'edit'})
 # **実行ごとに一意にする**（tests/README.md）。設備の削除は論理削除なので、
 # 同じ名前で登録し直すと「過去に削除された設備と同じ名前です」で409になり、
 # 2回目以降の実行が最初の1件目から落ちる（実際に落ちた）。
@@ -100,8 +115,7 @@ def main():
             str(mr.normalize_standard_minutes('99999')))
 
         # ---- 2) 登録・取得・編集・空欄へ戻す ----
-        r = client.post('/api/equipment-master',
-                        json={'name': NAME, 'standardMinutes': 45, 'user_id': 'tests'}).get_json() or {}
+        r = core_post('/api/equipment-master', {'name': NAME, 'standardMinutes': 45, 'user_id': 'tests'})
         rec('標準時間を付けて設備を登録できる', bool(r.get('ok')), str(r)[:120])
 
         def find():
@@ -112,14 +126,12 @@ def main():
         rec('登録した標準時間が一覧に返る', bool(it) and it.get('standardMinutes') == 45.0,
             str(it and it.get('standardMinutes')))
 
-        client.post('/api/equipment-master/update',
-                    json={'id': it['id'], 'name': NAME, 'standardMinutes': 75, 'user_id': 'tests'})
+        core_post('/api/equipment-master/update', {'id': it['id'], 'name': NAME, 'standardMinutes': 75, 'user_id': 'tests'})
         it = find()
         rec('編集で標準時間を変えられる', bool(it) and it.get('standardMinutes') == 75.0,
             str(it and it.get('standardMinutes')))
 
-        client.post('/api/equipment-master/update',
-                    json={'id': it['id'], 'name': NAME, 'standardMinutes': '', 'user_id': 'tests'})
+        core_post('/api/equipment-master/update', {'id': it['id'], 'name': NAME, 'standardMinutes': '', 'user_id': 'tests'})
         it = find()
         rec('空欄に戻すと未設定になる（0分にならない）',
             bool(it) and it.get('standardMinutes') == '', repr(it and it.get('standardMinutes')))
@@ -136,8 +148,7 @@ def main():
             sr.migrate_config_masters_from_shared()
             conn = sr.config_master_conn()
 
-            client.post('/api/equipment-master/update',
-                        json={'id': it['id'], 'name': NAME, 'standardMinutes': 33, 'user_id': 'tests'})
+            core_post('/api/equipment-master/update', {'id': it['id'], 'name': NAME, 'standardMinutes': 33, 'user_id': 'tests'})
 
             load_factor.get_model = lambda *a, **k: None
             got = load_factor.estimate_work(conn, NAME, {})
@@ -153,8 +164,7 @@ def main():
                 f"{est.get('minutes')}分 / {est.get('source')}")
 
             # ---- 4) 未設定なら従来どおりの暫定既定値 ----
-            client.post('/api/equipment-master/update',
-                        json={'id': it['id'], 'name': NAME, 'standardMinutes': '', 'user_id': 'tests'})
+            core_post('/api/equipment-master/update', {'id': it['id'], 'name': NAME, 'standardMinutes': '', 'user_id': 'tests'})
             got = load_factor.estimate_work(conn, NAME, {})
             rec('標準時間が未設定なら暫定既定値のまま',
                 got.get('minutes') == load_factor.DEFAULT_ESTIMATE_MINUTES
@@ -166,8 +176,7 @@ def main():
             #   ② 設備マスタの標準時間(equipment-standard)
             #   ③ 全設備をまとめたモデル(pooled)
             #   ④ 全体の暫定既定値(default)
-            client.post('/api/equipment-master/update',
-                        json={'id': it['id'], 'name': NAME, 'standardMinutes': 33, 'user_id': 'tests'})
+            core_post('/api/equipment-master/update', {'id': it['id'], 'name': NAME, 'standardMinutes': 33, 'user_id': 'tests'})
 
             def model(basis, t0):
                 return {'T0': t0, 'factors': {}, 'counts': {}, 'boundaries': {},
@@ -194,8 +203,7 @@ def main():
 
             # ③>④ 標準時間が未設定なら、pooledはそのまま使う（無い値の
             # ために実績を捨てない）。
-            client.post('/api/equipment-master/update',
-                        json={'id': it['id'], 'name': NAME, 'standardMinutes': '', 'user_id': 'tests'})
+            core_post('/api/equipment-master/update', {'id': it['id'], 'name': NAME, 'standardMinutes': '', 'user_id': 'tests'})
             got = load_factor.estimate_work(conn, NAME, {})
             rec('標準時間が未設定ならまとめたモデルをそのまま使う',
                 got.get('minutes') == 500.0 and got.get('basis') == 'pooled',

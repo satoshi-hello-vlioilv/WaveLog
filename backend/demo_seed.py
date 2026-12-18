@@ -23,7 +23,7 @@ from . import paths
 from .db_access import _LEGACY_PURPOSE_BY_KEY, connect, ensure_path_config_table, seed_data_sources, set_path_config
 from .quiet import quiet
 from .repositories import schedule_repo
-from .repositories.master_repo import ensure_equipment_master_table
+from .repositories.master_repo import equipment_door
 
 SEED_VERSION = 2
 MARK = 'seed.json'
@@ -130,12 +130,10 @@ def seed_master(values, uid='demo'):
         seed_data_sources(c)
         for key, role in _LEGACY_PURPOSE_BY_KEY.items():
             c.execute('UPDATE [データソースマスタ] SET [役割]=? WHERE [キー]=?', [role, key])
-        ensure_equipment_master_table(c)
-        for i, nm in enumerate(EQUIPMENTS):
-            if not c.execute('SELECT 1 FROM [設備マスタ] WHERE [設備名]=?', [nm]).fetchone():
-                c.execute('INSERT INTO [設備マスタ] ([設備名],[表示順],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) '
-                          "VALUES (?,?,-1,?,?,datetime('now'),datetime('now'))", [nm, 10 + i, uid, uid])
         c.commit()
+        # 設備マスタを書くのは Rust の口（§9.754）。デモの置き場のファイルを渡す。届かなければ呼び手へ返す（印を立てずに次に入るとき作り直す）
+        if equipment_door(c, {'op': 'seed', 'names': list(EQUIPMENTS), 'uid': uid}) is None:
+            raise RuntimeError('設備マスタの書く口に届きません。')
 
 
 def seed_plan(uid='demo'):

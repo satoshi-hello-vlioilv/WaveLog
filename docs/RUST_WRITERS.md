@@ -4,14 +4,14 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 38・書く関数 105（表の名前が式で決まる所 18）
+表 37・書く関数 98（表の名前が式で決まる所 16）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
 | Web測定バックアップ | `backend.db_access:ensure_backup_table` CREATE<br>`backend.routes.measurement:backup` DELETE・INSERT<br>`backend.routes.measurement:backup_delete` DELETE |
 | _更新情報 | `backend.rne_extract:write_sqlite` CREATE・INSERT |
 | アクセス権限マスタ | `backend.repositories.master_repo:ensure_access_permission_table` CREATE<br>`backend.routes.masters.access:access_permission_master_delete` UPDATE<br>`backend.routes.masters.access:access_permission_master_register` INSERT・UPDATE<br>`backend.routes.masters.access:access_permission_master_update` UPDATE |
-| オペレータ設備マスタ | `backend.repositories.master_repo:set_operator_equipment` DELETE・INSERT<br>`backend.routes.masters.equipment:equipment_master_delete` DELETE |
+| オペレータ設備マスタ | `backend.repositories.master_repo:set_operator_equipment` DELETE・INSERT |
 | クエリ結合マスタ | `backend.repositories.master_repo:ensure_query_join_table` CREATE<br>`backend.repositories.master_repo:query_join_delete` DELETE<br>`backend.repositories.master_repo:query_join_save` INSERT・UPDATE |
 | ゴムリングマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | スケジュールメタ | `backend.schedule_sync:ensure_meta_table` CREATE・INSERT |
@@ -43,7 +43,6 @@
 | 条設計マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 表示ルールマスタ | `backend.repositories.master_repo:delete_display_rule` DELETE<br>`backend.repositories.master_repo:ensure_display_rule_table` CREATE<br>`backend.repositories.master_repo:set_display_rule` DELETE・INSERT |
 | 設備グループマスタ | `backend.repositories.dashboard_repo:(モジュール)` TableDef |
-| 設備マスタ | `backend.demo_seed:seed_master` INSERT<br>`backend.repositories.master_repo:ensure_equipment_master_table` CREATE<br>`backend.routes.masters.equipment:_insert_equipment` INSERT<br>`backend.routes.masters.equipment:equipment_master_delete` UPDATE<br>`backend.routes.masters.equipment:equipment_master_register` UPDATE<br>`backend.routes.masters.equipment:equipment_master_update` UPDATE |
 | 設備停止挿入条件マスタ | `backend.repositories.stop_rule_repo:ensure_table` CREATE<br>`backend.repositories.stop_rule_repo:rules_replace` DELETE・INSERT<br>`backend.repositories.stop_rule_repo:rules_reset` DELETE |
 | 選択履歴マスタ | `backend.repositories.master_repo:choice_usage_bump` INSERT・UPDATE<br>`backend.repositories.master_repo:ensure_choice_usage_table` CREATE |
-| (式で決まる) | `backend.dashboard.sources:_write` CREATE・INSERT<br>`backend.demo_seed:_make` INSERT<br>`backend.repositories.bladeset_repo:_delete` DELETE<br>`backend.repositories.bladeset_repo:blade_set_reset` DELETE<br>`backend.repositories.bladeset_repo:hold_replace` DELETE<br>`backend.repositories.bladeset_repo:hold_reset` DELETE<br>`backend.repositories.bladeset_repo:pick_reset` DELETE<br>`backend.repositories.master_repo:rename_equipment_references` DELETE・UPDATE<br>`backend.repositories.master_repo:write_equipment_run_mode` UPDATE<br>`backend.repositories.table_def:TableDef.create_sql` CREATE<br>`backend.repositories.table_def:TableDef.insert` INSERT<br>`backend.repositories.table_def:TableDef.update` UPDATE<br>`backend.rne_extract:write_sqlite` CREATE・INSERT<br>`backend.routes.master_tables:master_table_delete` DELETE<br>`backend.routes.master_tables:master_table_drop` DROP<br>`backend.routes.master_tables:master_table_insert` INSERT<br>`backend.routes.master_tables:master_table_update` UPDATE<br>`backend.sqlite_io:add_missing_columns` ALTER |
+| (式で決まる) | `backend.dashboard.sources:_write` CREATE・INSERT<br>`backend.demo_seed:_make` INSERT<br>`backend.repositories.bladeset_repo:_delete` DELETE<br>`backend.repositories.bladeset_repo:blade_set_reset` DELETE<br>`backend.repositories.bladeset_repo:hold_replace` DELETE<br>`backend.repositories.bladeset_repo:hold_reset` DELETE<br>`backend.repositories.bladeset_repo:pick_reset` DELETE<br>`backend.repositories.table_def:TableDef.create_sql` CREATE<br>`backend.repositories.table_def:TableDef.insert` INSERT<br>`backend.repositories.table_def:TableDef.update` UPDATE<br>`backend.rne_extract:write_sqlite` CREATE・INSERT<br>`backend.routes.master_tables:master_table_delete` DELETE<br>`backend.routes.master_tables:master_table_drop` DROP<br>`backend.routes.master_tables:master_table_insert` INSERT<br>`backend.routes.master_tables:master_table_update` UPDATE<br>`backend.sqlite_io:add_missing_columns` ALTER |

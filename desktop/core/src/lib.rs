@@ -26,6 +26,7 @@ pub mod datasource;
 pub mod display_rules;
 pub mod edit_levels;
 pub mod env;
+pub mod equipment_master;
 pub mod finish_columns;
 pub mod identity;
 pub mod index;

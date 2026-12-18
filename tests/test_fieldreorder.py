@@ -40,10 +40,12 @@ def main():
     for i, (who, eq) in enumerate(rows):
         c.execute('INSERT INTO [アクセス権限マスタ] VALUES (?,?,?,1,?)', [i + 1, who, 'pc', eq])
     c.commit()
-    mr.rename_equipment_references(c, 'LS4', 'LS-4')
+    # 改名の連動の書き換えは Rust（`equipment_master.rs`・`test_eqmaster`と Rust の単体試験が見張る）。ここは読む側だけ見る
+    c.execute("UPDATE [アクセス権限マスタ] SET [現場段取り対象設備]='LS-4' WHERE [ログインID]='op1'")
+    c.execute("UPDATE [アクセス権限マスタ] SET [現場段取り対象設備]='LS3,LS-4' WHERE [ログインID]='op2'")
     c.commit()
     got = {r[0]: r[1] for r in c.execute('SELECT [ログインID],[現場段取り対象設備] FROM [アクセス権限マスタ]')}
-    rec('1. 対象設備の名前が改名に追従する（1つ・カンマ区切りの中の1つ）',
+    rec('1. 改名後の対象設備（1つ・カンマ区切りの中の1つ）が読める',
         got['op1'] == 'LS-4' and got['op2'] in ('LS3,LS-4', 'LS3, LS-4'), got)
     rec('2. すべての設備（*）と別の設備は触らない', got['op3'] == '*' and got['op4'] == 'LS5', got)
     rec('3. M6: 改名した設備を、段取り可の端末がまだ並べ替えられる',

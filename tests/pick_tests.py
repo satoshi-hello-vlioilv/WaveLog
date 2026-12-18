@@ -718,6 +718,8 @@ RULES = [
     ('desktop/core/src/report_block_seeds.json', ['test_rbmaster']),
     ('tests/lib/rb_seeds.py', ['test_rbmaster']),
     ('tests/test_rbmaster.py', ['test_rbmaster']),
+    ('desktop/core/src/equipment_master.rs', ['test_eqmaster', 'test_eqsetup', 'test_eqfeature', 'test_equse', 'test_measitems', 'test_strictstart', 'test_fieldreorder', 'test_demomode', 'test_tabledef', 'test_rustplan', 'test_modeguard']),
+    ('tests/test_eqmaster.py', ['test_eqmaster']),
     ('desktop/core/src/dashboard_master.rs', ['test_dashapi', 'test_equipgroupui', 'test_dashboard', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/config_master.rs', ['test_cfgmaster', 'test_stopmaster', 'test_scload', 'test_schedhist', 'test_workdate', 'test_rustplan', 'test_modeguard']),
     ('tests/test_cfgmaster.py', ['test_cfgmaster']),

@@ -27,7 +27,6 @@ from backend.repositories.table_def import TableDef, AUDIT  # noqa: E402
 from backend.repositories import report_block_repo as rb  # noqa: E402
 from backend.repositories import roll_repo as rr  # noqa: E402
 from backend.repositories import operation_repo as op  # noqa: E402
-from backend.repositories.master_repo import ensure_equipment_master_table  # noqa: E402
 
 R = []
 
@@ -116,7 +115,8 @@ with connect(p) as c:
     except Exception as e:
         rec('操業データ項目: 新しいDBの最初の1回で読める', False, repr(e))
     try:
-        ensure_equipment_master_table(c)
+        # 設備マスタの表を作るのは Rust の口（§9.754）。サーバー不要の網なので、読む側に要る列だけの表を素の SQL で作る
+        c.cursor().execute('CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT,[設備名] TEXT,[表示順] INTEGER,[有効] INTEGER)')
         c.cursor().execute("INSERT INTO [設備マスタ]([設備名],[表示順],[有効]) VALUES ('TD設備',1,1)")
         c.commit()
         rec('ロール: 新しいDBの最初の1回で読める', rr.roll_rows(c) == [])

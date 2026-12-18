@@ -75,20 +75,12 @@ def _read_equipment_value(c,equipment,column,normalize,default,what):
  return default
 
 def write_equipment_run_mode(c,equipment,mode,user_id):
- """この設備の運用モードを書く（§9.592・作業スケジュールから切り替える口）。書くのは有効な行の正規化した設備名が
- 一致する行だけ・保存値は`normalize_run_mode()`（空欄＝通常）。設備マスタに無い設備は断る（ValueError）。
- 設備マスタの窓の更新（`/api/equipment-master/update`）と同じ列・同じ正規化を通る。"""
+ """この設備の運用モードを書く（§9.592・作業スケジュールから切り替える口）。**書くのは Rust の口**（§9.754）。
+ 書くのは有効な行の正規化した設備名が一致する行だけ・保存値は`normalize_run_mode()`（空欄＝通常）。設備マスタに無い設備・語彙に無い字は断る（ValueError）。"""
  if mode not in RUN_MODE_KEYS:raise ValueError(f'運用モードは {"・".join(l for _k,l,_n in RUN_MODES)} のどれかを選んでください。')
- name=normalize_equipment_name(equipment)
- ensure_equipment_master_table(c)
- cur=c.cursor()
- cur.execute(f'SELECT {qi("設備ID")},{qi("設備名")},{qi("有効")} FROM {qi(EQUIPMENT_MASTER_TABLE)}')
- ids=[r[0] for r in cur.fetchall() if (True if r[2] is None else bool(r[2])) and normalize_equipment_name(r[1])==name]
- if not name or not ids:raise ValueError(f'設備マスタに「{equipment}」がありません（マスタ管理 > 設備 で登録してください）。')
- for i in ids:
-  cur.execute(f'UPDATE {qi(EQUIPMENT_MASTER_TABLE)} SET {qi(RUN_MODE_COLUMN)}=?,{qi("更新者ID")}=?,{qi("更新日時")}=Now() '
-              f'WHERE {qi("設備ID")}=?',[normalize_run_mode(mode),user_id,i])
- return len(ids)
+ out=equipment_door(c,{'op':'run_mode','equipment':str(equipment or ''),'mode':mode,'uid':user_id})
+ if out is None:raise RuntimeError('設備マスタの書く口に届きません。')
+ return int(out.get('count') or 0)
 
 def read_equipment_run_mode(c,equipment):
  """この設備の運用モード（'normal'／'strict'）。**答えはここ1箇所**——予定の応答・開始の口が同じ答えを見る。"""
@@ -327,26 +319,31 @@ def read_equipment_standard_minutes(c,equipment):
  読み取り専用接続でも使う(テーブル・列が無ければNone)。"""
  return _read_equipment_value(c,equipment,STANDARD_MINUTES_COLUMN,normalize_standard_minutes,None,'標準時間は無いものとして扱う')
 
-def ensure_equipment_master_table(c):
- names=tables(c);created=False
- if EQUIPMENT_MASTER_TABLE not in names:
-  # 制約と索引は別SQLで作成する。
-  cur=c.cursor()
-  cur.execute('CREATE TABLE [設備マスタ] ([設備ID] INTEGER PRIMARY KEY AUTOINCREMENT, [設備名] TEXT, [区分] TEXT, [最大条数] INTEGER, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE UNIQUE INDEX [UX_設備マスタ_設備名] ON [設備マスタ] ([設備名])')
-  c.commit();created=True
- # 既存環境には[最大条数]・[区分]が無い。空のまま足して「未設定＝既定値」で
- # 扱う(他マスタと同じ互換ポリシー。値を入れ直させない)。
+def equipment_door(c,body):
+ """設備マスタを書く口（`POST /__core/equipment/op`・書くのは Rust の`equipment_master.rs`の1か所・§9.754）を呼ぶ。
+ 開いている接続のファイルを`path`で渡す（デモの仮のマスタ・試験の一時の表も同じ道）。届かない・断られたときは`None`。"""
+ import json
+ from .. import core_call
  try:
-  add_missing_columns(c,EQUIPMENT_MASTER_TABLE,
-                      ((MAX_STRIPS_COLUMN,'INTEGER'),(EQUIPMENT_KIND_COLUMN,'TEXT'),
-                       (STANDARD_MINUTES_COLUMN,'REAL'),(MAX_LINE_SPEED_COLUMN,'REAL'),
-                       (EQUIPMENT_DISABLED_COLUMN,'TEXT'),
-                       (MEASURE_ITEM_DISABLED_COLUMN,'TEXT'),
-                       (RUN_MODE_COLUMN,'TEXT')))
- except Exception as _e:quiet('後から足した列を用意できない（在る列だけで読む）',_e)
- ensure_audit_columns(c,EQUIPMENT_MASTER_TABLE)
- return created
+  row=c.execute('PRAGMA database_list').fetchone()
+  path=str(row[2]) if row and row[2] else ''
+ except Exception as e:
+  quiet('接続のファイルを調べられない（口には既定のマスタを渡す）',e);path=''
+ if path:body=dict(body,path=path)
+ try:
+  status,_h,raw=core_call.call('POST','/__core/equipment/op',body=json.dumps(body,ensure_ascii=False).encode('utf-8'),
+                               headers={'Content-Type':'application/json'},timeout=60.0)
+  out=json.loads(raw.decode('utf-8'))
+ except (core_call.CoreUnavailable,ValueError) as e:
+  quiet('設備マスタの書く口を呼べない（読めるぶんだけ読む）',e);return None
+ if status==200 and isinstance(out,dict) and out.get('ok'):return out
+ if isinstance(out,dict) and out.get('error'):raise ValueError(str(out['error']))
+ return None
+
+def ensure_equipment_master_table(c):
+ """設備マスタの表を用意する。**作るのは Rust の口**（読む側はここから呼ぶだけ・口に届かなければ在るものだけ読む）。作ったときだけ True。"""
+ out=equipment_door(c,{'op':'ensure'})
+ return bool(out and out.get('created'))
 
 def read_equipment_max_strips(c,equipment):
  """設備名から最大条数を引く。読み取り専用接続でも使う(テーブルが無ければ既定)。"""
@@ -370,6 +367,7 @@ def equipment_master_rows(c,feature=None):
  戻り値の末尾に`[無効機能]`・`[無効入力内容]`・`[運用モード]`が付く（既存の添字は1つも
  動かさない。§9.392・§9.588で1つずつ足した）。"""
  ensure_equipment_master_table(c)
+ if EQUIPMENT_MASTER_TABLE not in tables(c):return []   # 表を作るのは Rust の口（届かなければ無いものとして読む・§9.754）
  cur=c.cursor()
  # 全行取得後にPython側で有効判定する。
  cur.execute('SELECT [設備ID],[設備名],[表示順],[有効],[更新日時],[更新者ID],[最大条数],[区分],[標準時間分],'
@@ -499,77 +497,7 @@ def set_operator_equipment(c,oid,names,uid):
    cur.execute('INSERT INTO [オペレータ設備マスタ] ([オペレータID],[設備名],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,Now(),Now())',[oid,nm,uid,uid])
  c.commit()
 
-# ------------------------------------------------------------------------
-# 設備名の改名連動
-#  - 設備マスタの[設備名]をキーに参照している内部マスタの一覧。設備名を
-#    持たせる新しいマスタを追加したら必ずここへ追記する(追記を忘れても
-#    既存の参照は壊れないが、改名時にサイレントに追従しなくなるだけなので
-#    気づきにくい)。
-#  - SIKALOTNOW側の生カラム(BOX設計_設備名等、工場側システムが所有する
-#    読み取り専用データ)や、測定データ内のsettings.registeredEquipment
-#    (その時点で実際に使った設備という履歴的事実)は対象に含めない。
-#    改名時に過去の記録まで書き換えるのは事実の改ざんになるため。
-# ------------------------------------------------------------------------
-# 設備名を**文字列で**持っている内部マスタの一覧。**新しいマスタを足したら
-# ここへ1行**足すだけで改名連動が効く、というのがこの表の値打ち。
-# 第3要素は保存形:
-#   'exact' … 1セルに設備名1つ(オペレータ設備マスタ)
-#   'list'  … 設備停止マスタと同じカンマ区切り('*'＝すべての設備)。
-#             読み書きは schedule_repo.stop_equipment_* が答える1箇所を通す。
-# **表そのものを関数にしてあるのは循環importを避けるため**——
-# operation_repo は master_repo を読む側なので、モジュールの頭では引けない。
-def equipment_name_references():
- from . import operation_repo as op
- from . import roll_repo as rr
- return (
-  (OPERATOR_EQUIPMENT_TABLE,'設備名','exact'),
-  # ロールマスタ(§9.239 ⑥)。**足し忘れると設備を改名した瞬間に、その設備の
-  # ロールが1本も出てこなくなる**（異常位置判定の「ピッチからロールを探す」が
-  # 黙って0件になる）。**`'exact'`であること**——ロールは1行＝1設備で、
-  # カンマ区切りも`'*'`も持たない（§9.239 ⑥ 訂正）。`'list'`のままだと
-  # `stop_equipment_rename()`を通るので、設備名に読点やカンマを含む現場では
-  # 名前が分解されて別物になる。
-  (rr.TABLE,'設備名','exact'),
-  # §9.221 ③でオペレータの作業可能設備の実体がここへ移った。**移した先を
-  # この表へ足し忘れると、改名しても追従せず「その設備を選べるはずの
-  # オペレータが選択肢に出てこなくなる」**——VER2.44.0で一度直した不具合
-  # (CHANGELOG参照)を、置き場所を変えたことで再発させることになる。
-  (op.CHOICE_TABLE,'対象設備','list'),
-  # アクセス権限マスタの現場段取りの対象設備（§9.606）。**足し忘れると改名した設備で、段取り可の端末が
-  # 黙って並べ替えできなくなる**（厳密モードでは一番上へ入れ替えられず、開始も押せない・利用者の報告）。
-  # 書式は設備停止と同じカンマ区切り＋'*'（`field_reorder_equipment_list`）。
-  ('アクセス権限マスタ','現場段取り対象設備','list'),
- )
-
-def rename_equipment_references(c,old_name,new_name):
- # 設備マスタで改名された設備名を、これを参照する内部マスタ側にも反映する。
- # 正規化一致(表記ゆれ)する既存値のみを新名称へ書き換える。書き換え後に
- # 一意制約へ衝突する場合(改名先の名称が同じ紐付け先へ既に別行として
- # 登録されていた等のデータ不整合)は、そのUPDATEだけ諦めて重複行を
- # 削除する(新名称側の既存行を優先し、古い方は用済みとして片付ける)。
- old_norm=normalize_equipment_name(old_name)
- if not old_norm or old_norm==normalize_equipment_name(new_name):return 0
- from . import schedule_repo as sr
- total=0
- for table,col,mode in equipment_name_references():
-  if table not in tables(c):continue
-  cur=c.cursor()
-  cur.execute(f'SELECT DISTINCT [{col}] FROM [{table}]')
-  for (val,) in cur.fetchall():
-   if not val:continue
-   if mode=='list':
-    # カンマ区切りは**中の1つだけ**を書き換える。丸ごと比較すると
-    # 「設備A,設備B」のような行が1件も当たらず、黙って旧名が残る。
-    nxt=sr.stop_equipment_rename(val,old_name,new_name)
-    if nxt==val:continue
-   else:
-    if normalize_equipment_name(val)!=old_norm or str(val)==new_name:continue
-    nxt=new_name
-   try:
-    cur.execute(f'UPDATE [{table}] SET [{col}]=? WHERE [{col}]=?',[nxt,val]);total+=cur.rowcount
-   except Exception:
-    cur.execute(f'DELETE FROM [{table}] WHERE [{col}]=?',[val])
- return total
+# 設備名の改名連動（設備名を字で持つ内部マスタの書き換え）は Rust の`equipment_master.rs`の`rename_references()`が持つ（§9.754）。
 
 def read_operator_names(c,equipment=None):
  # 読み取り専用接続から、有効なオペレータ氏名を表示順で取得する。
