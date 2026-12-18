@@ -621,7 +621,7 @@ RULES = [
                                'test_scsync', 'test_datasource', 'test_cleanup')),
     # 権限区分・マスタ編集の判定もここが持つ（§9.272/§9.322）ので「権限」ごと。
     ('backend/repositories/master_repo.py', g('マスタ', '列', '権限', 'test_workable', 'test_oplimit', 'test_strictstart', 'test_boxactual', 'test_filtersaved')),
-    ('backend/repositories/operation_repo.py', g('操業データ', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite', 'test_opitemwrite', 'test_opitemlayout')),
+    ('backend/repositories/operation_repo.py', g('操業データ', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite', 'test_opitemwrite', 'test_opitemlayout', 'test_opitemensure')),
     # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
     ('static/js/measure/measure-opdata.js', g('操業データ', '測定', '見た目', 'モーダル', '操業意匠')),
     # §9.325: 読む側は写しに書かない（1秒未満のサーバー側の網）
@@ -729,9 +729,10 @@ RULES = [
     ('desktop/core/src/operation_choice.rs', ['test_opchoicewrite', 'test_opdata', 'test_opchoice', 'test_tabledef', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/operation_layout.rs', ['test_opitemlayout', 'test_opdata', 'test_opui', 'test_oppad', 'test_tabledef', 'test_rustplan', 'test_modeguard']),
     ('tests/test_opitemlayout.py', ['test_opitemlayout']),
-    ('desktop/core/src/operation_item.rs', ['test_opitemwrite', 'test_opitemlayout', 'test_opdata', 'test_tabledef', 'test_opchoicewrite', 'test_rustplan', 'test_modeguard']),
+    ('tests/test_opitemensure.py', ['test_opitemensure']),
+    ('desktop/core/src/operation_item.rs', ['test_opitemensure', 'test_opitemwrite', 'test_opitemlayout', 'test_opdata', 'test_tabledef', 'test_opchoicewrite', 'test_rustplan', 'test_modeguard']),
     ('tests/test_opitemwrite.py', ['test_opitemwrite']),
-    ('tests/lib/operation_item_oracle.py', ['test_opitemwrite', 'test_opitemlayout', 'test_tabledef', 'test_opchoicewrite']),
+    ('tests/lib/operation_item_oracle.py', ['test_opitemensure', 'test_seedrevise', 'test_ddllint', 'test_opitemwrite', 'test_opitemlayout', 'test_tabledef', 'test_opchoicewrite']),
     ('tests/test_opchoicewrite.py', ['test_opchoicewrite']),
     ('tests/lib/operation_choice_oracle.py', ['test_opchoicewrite', 'test_tabledef']),
     ('tests/test_bladeparts.py', ['test_bladeparts']),

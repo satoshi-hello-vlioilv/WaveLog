@@ -29,6 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 os.chdir(ROOT)
 
 import apppath  # noqa: F401 `program/` を探索先へ（§9.406）
@@ -121,7 +122,7 @@ except Exception:
 # ——落とさずに測ると ALTER を一度も通らず、直す前でも通ってしまう。
 work = Path('/tmp/wl_ddllint_master.sqlite3')
 src = DBS['MASTER']['path']
-from backend.repositories import operation_repo as op   # noqa: E402
+import operation_item_oracle as oi                          # noqa: E402（表の用意は Rust へ移した・凍結した Python 版で列の足し方を確かめる・§9.763）
 # **前提は「あれば使う」ではなく「作る」**（§9.369）。まっさらな取得には
 # `db/master.sqlite3`が無く、以前はそこで「測っていない」を**失敗として**
 # 記録していた——環境に物が無いことは欠陥ではないので、それで落とすと
@@ -139,7 +140,7 @@ if Path(src).exists():
 # `bootstrap()`が起動時に1回だけ通る。ここで測りたいのは列のほうなので、
 # 前提として単独で作っておく。
 with connect(work) as c:
-    op.ensure_item_table(c)
+    oi.ensure_item_table(c)
 dropped = ''
 with connect(work) as c:
     try:
@@ -160,7 +161,7 @@ if True:
         try:
             bar.wait()
             with connect(work) as c2:
-                op.ensure_item_table(c2)
+                oi.ensure_item_table(c2)
         except Exception as e:
             errs.append(f'{n}: {type(e).__name__}: {e}')
     ths = [threading.Thread(target=work_one, args=(i,)) for i in range(2)]

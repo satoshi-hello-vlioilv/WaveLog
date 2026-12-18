@@ -151,19 +151,209 @@ pub fn def() -> TableDef {
     .expect("操業データ項目マスタの列定義")
 }
 
-/// 表と全部の列が揃っているか。揃っていなければ書かない（作るのは Python・続きの単位で Rust へ）。
-pub(crate) fn ready(c: &Connection, t: &TableDef) -> Result<(), Fail> {
-    let ok = t.exists(c)? && {
-        let have = crate::master::columns(c, TABLE)?;
-        t.all_names().iter().all(|n| have.iter().any(|h| h == n))
-    };
-    if ok {
-        Ok(())
-    } else {
-        Err(Fail::Value(
-            "操業データ項目マスタの準備がまだできていません。操業データ項目の画面を開き直してから、もう一度保存してください。".into(),
-        ))
+// ---- 表の用意・最初の種（Python の `ensure_item_table` 一式の写し・§9.763） ----------------------------------------
+
+/// 初めて表を作るときに入れる自由項目（群，名前，型，小数桁，選択肢名，単位）。Python の `ITEM_SEEDS` と同じ（試験が突き合わせる）。
+pub const ITEM_SEEDS: [(&str, &str, &str, i64, &str, &str); 26] = [
+    ("ラフレベラー", "ラフレベラー 入", "整数", 0, "", ""),
+    ("ラフレベラー", "ラフレベラー 出", "整数", 0, "", ""),
+    ("ワインダーテンション", "ワインダーテンション トータルユニット", "正の数", 1, "", ""),
+    ("巻取り", "運転方式", "選択", 0, "運転方式", ""),
+    ("巻取り", "設定張力 アンコイラ", "正の数", 1, "", ""),
+    ("巻取り", "設定張力 MD", "正の数", 1, "", ""),
+    ("巻取り", "MDライナー 主", "選択", 0, "MDライナー主", ""),
+    ("巻取り", "MDライナー ミニ", "選択", 0, "MDライナーミニ", ""),
+    ("巻取り", "セパレータ クリアランス", "正の数", 1, "", ""),
+    ("巻取り", "セパレータ リコイラーモード", "選択", 0, "リコイラーモード", ""),
+    ("巻取り", "反り 入側ピンチ圧", "正の数", 1, "", ""),
+    ("巻取り", "反り 出側デフライナー", "選択", 0, "出側デフライナー", ""),
+    ("巻取り", "その他 速度", "正の整数", 0, "", ""),
+    ("巻取り", "リール径", "選択", 0, "リール径", "mm"),
+    ("巻取り", "リコイラ拡大圧", "正の数", 1, "", ""),
+    ("製品", "製品 内巻", "選択", 0, "内巻", ""),
+    ("製品", "製品 後端", "選択", 0, "後端", ""),
+    ("スリット", "スリット 台車", "選択", 0, "台車", ""),
+    ("スリット", "スリット 刃厚", "選択", 0, "刃厚", ""),
+    ("スリット", "スリット 刃セット", "選択", 0, "刃セット", ""),
+    ("スリット", "スリット 刃径", "正の数", 1, "", "mm"),
+    ("スリット", "スリット クリアランス", "正の数", 2, "", ""),
+    ("スリット", "スリット 実ラップ", "数値", 1, "", ""),
+    ("スリット", "スリット R/F", "選択", 0, "R/F", ""),
+    ("スリット", "スリット 大径リング色", "選択", 0, "リング色", ""),
+    ("スリット", "スリット 小径リング色", "選択", 0, "リング色", ""),
+];
+
+/// 準備の入力欄などを行として置く種（組み込みキー，群，名前，列幅，必須，置き場，畳む，開く条件）。Python の `BUILTIN_SEEDS` と同じ。
+type BuiltinSeed = (&'static str, &'static str, &'static str, i64, bool, &'static str, bool, &'static str);
+pub const BUILTIN_SEEDS: [BuiltinSeed; 25] = [
+    ("operator", "誰が測るか", "オペレータ", 4, true, "準備", false, ""),
+    ("inspector", "誰が測るか", "検査員", 4, false, "準備", false, ""),
+    ("crewSize", "誰が測るか", "作業人数", 4, false, "準備", false, ""),
+    ("verticalCount", "測定表の形", "縦割数", 3, false, "準備", false, ""),
+    ("horizontalCount", "測定表の形", "横割数", 3, false, "準備", false, ""),
+    ("innerDiameter", "使う機材", "内径", 4, false, "準備", false, ""),
+    ("spool", "使う機材", "スプール", 4, false, "準備", false, ""),
+    ("thicknessGauge", "使う機材", "板厚測定器", 4, false, "準備", false, ""),
+    ("widthGauge", "使う機材", "板幅測定器", 4, false, "準備", false, ""),
+    ("unwind", "いつもと同じ設定", "巻出方向", 4, false, "準備", true, ""),
+    ("burr", "いつもと同じ設定", "バリ揃え", 4, false, "準備", true, ""),
+    ("coilStop", "いつもと同じ設定", "コイル止め", 4, false, "準備", true, ""),
+    ("widthOrder", "条の入力", "条入力順", 6, false, "入力内容", true, "板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス"),
+    ("widthDirection", "条の入力", "方向", 6, false, "入力内容", true, "板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス"),
+    ("motherOriginalWidth", "自動で出る値", "元幅（実績）", 4, false, "母材", false, ""),
+    ("motherScrapWidth", "自動で出る値", "屑幅（両耳合計）", 4, false, "母材", false, ""),
+    ("motherCalcLength", "自動で出る値", "計算全長（参考）", 4, false, "母材", false, ""),
+    ("motherManual", "全長", "手計算", 3, false, "母材", false, ""),
+    ("motherFullLength", "全長", "全長", 3, false, "母材", false, ""),
+    ("motherMinCard", "全長", "MIN（カード指示）", 3, false, "母材", false, ""),
+    ("motherMaxCard", "全長", "MAX（カード指示）", 3, false, "母材", false, ""),
+    ("motherFront", "オフセット", "前オフ", 3, false, "母材", false, ""),
+    ("motherRear", "オフセット", "後オフ", 3, false, "母材", false, ""),
+    ("motherFrontCard", "オフセット", "前オフ（カード指示）", 3, false, "母材", false, ""),
+    ("motherRearCard", "オフセット", "後オフ（カード指示）", 3, false, "母材", false, ""),
+];
+
+pub const QUALITY_NOTE_SEED: (&str, &str, &str, i64) = ("品質", "品質メモ", "文字", 12);
+/// 種の値を後から改めたもの（印の名前，項目名，列，前の種の値，新しい値）。
+pub const SEED_REVISIONS: [(&str, &str, &str, i64, i64); 1] = [("slit_clearance_dec2", "スリット クリアランス", "小数桁", 1, 2)];
+const MOTHER_SEEDED_KEY: &str = "__op_mother_seeded__";
+const QUALITY_NOTE_KEY: &str = "__op_quality_note_seeded__";
+const PLACE_MOTHER: &str = "母材";
+const PLACE_QUALITY: &str = "品質情報の下";
+const SPAN_UNIT: i64 = 2;
+
+/// 表と全部の列を揃える（書く前の用意）。
+pub(crate) fn ready(c: &Connection, _t: &TableDef) -> Result<(), Fail> {
+    ensure(c).map(|_| ())
+}
+
+/// 表が無ければ作って種を入れる（戻り値＝作ったか）。在れば足りない列を足し、種を当てる。
+/// 種の当て方は Python の `ensure_item_table` と同じ: 組み込みの行が1つも無ければ置く・改訂は印の無いものだけ・
+/// 品質メモ／母材の欄は印で1度だけ。**後ろの3つの失敗は黙って次に回す**（開いたときに当てる）。
+pub fn ensure(c: &Connection) -> Result<bool, Fail> {
+    let t = def();
+    if !t.exists(c)? {
+        t.create(c)?;
+        seed_items(c)?;
+        seed_builtins(c)?;
+        revise_seeds(c)?;
+        seed_quality_note(c)?;
+        return Ok(true);
     }
+    // マスの数え方（6→12）が変わったことの目印は「入力方法」の列が無いこと。足す前に見る。
+    let have = crate::master::columns(c, TABLE)?;
+    let grow = !have.iter().any(|h| h == "入力方法") && have.iter().any(|h| h == "列幅");
+    t.add_missing(c)?;
+    if grow {
+        c.execute(&format!("UPDATE [{TABLE}] SET [列幅]=[列幅]*{SPAN_UNIT} WHERE [列幅] IS NOT NULL AND [列幅]>0"), [])?;
+    }
+    seed_builtins(c)?;
+    let _ = revise_seeds(c).and_then(|_| seed_quality_note(c));
+    let _ = seed_mother_builtins(c);
+    Ok(false)
+}
+
+fn seed_items(c: &Connection) -> Result<(), Fail> {
+    for (i, (group, name, kind, dec, choice, unit)) in ITEM_SEEDS.iter().enumerate() {
+        c.execute(
+            &format!(
+                "INSERT INTO [{TABLE}] ([設備名],[群],[項目名],[表示順],[型],[小数桁],[最小値],[最大値],[選択肢名],[単位],[必須],[備考],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,?,?,NULL,NULL,?,?,0,'',-1,?,?,Now(),Now())"
+            ),
+            rusqlite::params!["*", group, name, (i as i64 + 1) * 10, kind, dec, choice, unit, "migrate:seed", "migrate:seed"],
+        )?;
+    }
+    Ok(())
+}
+
+fn insert_builtin(c: &Connection, order: i64, s: &BuiltinSeed, by: &str) -> Result<(), Fail> {
+    let (key, group, name, span, req, place, fold, when) = *s;
+    c.execute(
+        &format!(
+            "INSERT INTO [{TABLE}] ([設備名],[群],[項目名],[表示順],[型],[小数桁],[最小値],[最大値],[選択肢名],[単位],[必須],[備考],[有効],[組み込みキー],[置き場],[列幅],[群折りたたみ],[表示条件],[入力方法],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,'',NULL,NULL,NULL,'','',?,'',-1,?,?,?,?,?,'',?,?,Now(),Now())"
+        ),
+        rusqlite::params!["*", group, name, order, if req { -1 } else { 0 }, key, place, span, if fold { -1 } else { 0 }, when, by, by],
+    )?;
+    Ok(())
+}
+
+/// 準備の入力欄をマスタの行として置く。組み込みの行が1つも無いときだけ（利用者が消した行を毎回作り直さない）。
+fn seed_builtins(c: &Connection) -> Result<bool, Fail> {
+    let n: i64 =
+        c.query_row(&format!("SELECT COUNT(*) FROM [{TABLE}] WHERE [組み込みキー] IS NOT NULL AND [組み込みキー]<>''"), [], |r| r.get(0))?;
+    if n > 0 {
+        return Ok(false);
+    }
+    // 組み込みは先頭へ。自由項目は後ろへ送ってから前を空ける。
+    c.execute(&format!("UPDATE [{TABLE}] SET [表示順]=COALESCE([表示順],0)+1000"), [])?;
+    for (i, s) in BUILTIN_SEEDS.iter().enumerate() {
+        insert_builtin(c, (i as i64 + 1) * 10, s, "migrate:seed")?;
+    }
+    Ok(true)
+}
+
+/// 後から足した母材の11欄を、すでに組み込みの行がある端末へ1度だけ足す（まだ無い鍵だけ）。
+fn seed_mother_builtins(c: &Connection) -> Result<i64, Fail> {
+    if crate::master::path_config_rows(c)?.contains_key(MOTHER_SEEDED_KEY) {
+        return Ok(0);
+    }
+    let mut st = c.prepare(&format!("SELECT [組み込みキー] FROM [{TABLE}] WHERE [組み込みキー] IS NOT NULL AND [組み込みキー]<>''"))?;
+    let have: Vec<String> = st.query_map([], |r| r.get::<_, String>(0))?.filter_map(Result::ok).map(|k| py_strip(&k).to_string()).collect();
+    drop(st);
+    if have.is_empty() {
+        crate::report_block::set_path_config(c, MOTHER_SEEDED_KEY, "done", "migrate:mother")?;
+        return Ok(0);
+    }
+    let base: i64 = c.query_row(&format!("SELECT MAX([表示順]) FROM [{TABLE}]"), [], |r| r.get::<_, Option<i64>>(0))?.unwrap_or(0);
+    let mut made = 0;
+    for (i, s) in BUILTIN_SEEDS.iter().enumerate() {
+        if s.5 != PLACE_MOTHER || have.iter().any(|k| k == s.0) {
+            continue;
+        }
+        insert_builtin(c, base + (i as i64 + 1) * 10, s, "migrate:mother")?;
+        made += 1;
+    }
+    crate::report_block::set_path_config(c, MOTHER_SEEDED_KEY, "done", "migrate:mother")?;
+    Ok(made)
+}
+
+/// 品質情報の下の欄を1つ置く（1度だけ・その置き場にまだ1つも無いときだけ）。→ 置いた数
+fn seed_quality_note(c: &Connection) -> Result<i64, Fail> {
+    if crate::master::path_config_rows(c)?.contains_key(QUALITY_NOTE_KEY) {
+        return Ok(0);
+    }
+    let n: i64 = c.query_row(&format!("SELECT COUNT(*) FROM [{TABLE}] WHERE [置き場]=?"), [PLACE_QUALITY], |r| r.get(0))?;
+    let mut made = 0;
+    if n == 0 {
+        let base: i64 = c.query_row(&format!("SELECT MAX([表示順]) FROM [{TABLE}]"), [], |r| r.get::<_, Option<i64>>(0))?.unwrap_or(0);
+        let (group, name, kind, span) = QUALITY_NOTE_SEED;
+        c.execute(
+            &format!(
+                "INSERT INTO [{TABLE}] ([設備名],[群],[項目名],[表示順],[型],[小数桁],[最小値],[最大値],[選択肢名],[単位],[必須],[備考],[有効],[置き場],[列幅],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,?,NULL,NULL,NULL,'','',0,'',-1,?,?,?,?,Now(),Now())"
+            ),
+            rusqlite::params!["*", group, name, base + 10, kind, PLACE_QUALITY, span, "migrate:quality", "migrate:quality"],
+        )?;
+        made = 1;
+    }
+    crate::report_block::set_path_config(c, QUALITY_NOTE_KEY, "done", "migrate:quality")?;
+    Ok(made)
+}
+
+/// 種の値の改訂を、印の無いものだけ当てる（前の種の値のままの行だけ）。→ 直した行数
+fn revise_seeds(c: &Connection) -> Result<i64, Fail> {
+    let done = crate::master::path_config_rows(c)?;
+    let mut n = 0;
+    for (mark, name, col, old, new) in SEED_REVISIONS {
+        let key = format!("__op_seed_rev_{mark}__");
+        if done.contains_key(&key) {
+            continue;
+        }
+        n += c.execute(
+            &format!("UPDATE [{TABLE}] SET [{col}]=?, [更新者ID]=?, [更新日時]=Now() WHERE [項目名]=? AND [{col}]=?"),
+            rusqlite::params![new, "migrate:seed", name, old],
+        )? as i64;
+        crate::report_block::set_path_config(c, &key, "done", "migrate:seed")?;
+    }
+    Ok(n)
 }
 
 // ---- 値の整え方 ----------------------------------------------------------------------------------------------------
@@ -365,6 +555,10 @@ fn vocab() -> Value {
         "CHOICE_ORDERS": CHOICE_ORDERS, "BLANK_TINTS": BLANK_TINTS, "ROUND_MODES": ROUND_MODES,
         "SOURCE_NOTE_PLACES": SOURCE_NOTE_PLACES, "ITEM_TYPES": ITEM_TYPES, "LIMIT_SOURCE_KEYS": LIMIT_SOURCE_KEYS,
         "columns": def().all_names(),
+        "ITEM_SEEDS": ITEM_SEEDS.iter().map(|x| json!([x.0, x.1, x.2, x.3, x.4, x.5])).collect::<Vec<_>>(),
+        "BUILTIN_SEEDS": BUILTIN_SEEDS.iter().map(|x| json!([x.0, x.1, x.2, x.3, x.4, x.5, x.6, x.7])).collect::<Vec<_>>(),
+        "QUALITY_NOTE_SEED": [QUALITY_NOTE_SEED.0, QUALITY_NOTE_SEED.1, QUALITY_NOTE_SEED.2, QUALITY_NOTE_SEED.3],
+        "SEED_REVISIONS": SEED_REVISIONS.iter().map(|x| json!([x.0, x.1, x.2, x.3, x.4])).collect::<Vec<_>>(),
     })
 }
 
@@ -673,7 +867,30 @@ pub fn op_post(ask: &Ask) -> Reply {
     };
     match st(x.get("op")).as_str() {
         "vocab" => Reply::json(200, &json!({"ok": true, "vocab": vocab()})),
+        "ensure" => ensure_door(&x),
         _ => Reply::json(400, &json!({"error": "操作が分かりません。"})),
+    }
+}
+
+/// Python が呼ぶ「表の用意」。開いているマスタのファイル（`path`）を渡されたらそれ、無ければ既定のマスタ。
+fn ensure_door(x: &Map<String, Value>) -> Reply {
+    let path = match x.get("path").filter(|v| truthy(v)) {
+        Some(p) => std::path::PathBuf::from(crate::pyish::py_str(p)),
+        None => match crate::datasource::dbs().map(|d| d.master_path.clone()) {
+            Some(p) => p,
+            None => return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"),
+        },
+    };
+    let run = || -> Result<Value, Fail> {
+        let c = Connection::open(&path)?;
+        c.busy_timeout(std::time::Duration::from_secs(10))?;
+        crate::sqlfn::register(&c)?;
+        tx(&c, || ensure(&c).map(|made| json!({"ok": true, "created": made})))
+    };
+    match run() {
+        Ok(v) => Reply::json(200, &v),
+        Err(Fail::Value(m)) => Reply::json(400, &json!({"ok": false, "error": m})),
+        Err(e) => Reply::json(500, &json!({"ok": false, "error": e.to_string()})),
     }
 }
 

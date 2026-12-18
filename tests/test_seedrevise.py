@@ -20,9 +20,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 
 from backend.db_access import connect                           # noqa: E402
 from backend.repositories import operation_repo as op           # noqa: E402
+import operation_item_oracle as oi                              # noqa: E402（種の改めは Rust へ移した・凍結した Python 版で確かめる・§9.763）
 
 R = []
 NAME = 'スリット クリアランス'
@@ -35,7 +37,7 @@ def rec(name, ok, detail=''):
 
 def fresh():
     c = connect(Path(tempfile.mkdtemp()) / 'm.sqlite3', False, 'sqlite')
-    op.ensure_item_table(c)
+    oi.ensure_item_table(c)
     return c
 
 
@@ -61,20 +63,20 @@ def main():
     c.execute(f"UPDATE [{op.ITEM_TABLE}] SET [小数桁]=1 WHERE [項目名]=?", [NAME])
     unmark(c)
     c.commit()
-    n = op.revise_seeds(c)
+    n = oi.revise_seeds(c)
     rec('2. 1桁のままの行は開いたときに2桁へ上がる', dec(c) == [2] and n == 1, (dec(c), n))
 
     # 3. 直した後に利用者が1桁へ戻した（更新日時は今）→ 2回目は当たらない
     c.execute(f'UPDATE [{op.ITEM_TABLE}] SET [小数桁]=1, [更新日時]=Now() WHERE [項目名]=?', [NAME])
     c.commit()
-    n = op.revise_seeds(c)
+    n = oi.revise_seeds(c)
     rec('3. 利用者が後から選んだ1桁は上書きしない（1回きり）', dec(c) == [1] and n == 0, (dec(c), n))
 
     # 4. 1桁以外を選んでいた行（例: 3桁）は前の版のもの（印なし）でも触らない
     c.execute(f"UPDATE [{op.ITEM_TABLE}] SET [小数桁]=3 WHERE [項目名]=?", [NAME])
     unmark(c)
     c.commit()
-    op.revise_seeds(c)
+    oi.revise_seeds(c)
     rec('4. 種と違う値を選んでいた行は触らない', dec(c) == [3], dec(c))
     c.close()
 

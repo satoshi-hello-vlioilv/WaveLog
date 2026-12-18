@@ -5,16 +5,21 @@
 `test_tabledef.py`等の純粋な網が使う。Python 側を消す段（P7）で、この写しも試験表へ畳んで消す。
 帳票ブロックの参照の付け替えは別の書き手（Rust）なので、ここでは`item_rename_references`を持たず 0 を返す。
 
+種と表の用意（`ensure_item_table`一式・§9.763）もここへ凍結した。
+
 並び・群・記録配置の3口（`item_layout_save`／`record_layout_save`／`group_flags_save`・§9.762）もここへ凍結した。
 """
 from backend.repositories.operation_repo import (
     ITEM_DEF, ITEM_TABLE, PLACE_PREP, LAYOUT_OVERRIDE_KEYS, _override_map, item_rows, items_for_equipment,
-    ensure_item_table, normalize_item_type, normalize_place, normalize_span, normalize_widget,
+    normalize_item_type, normalize_place, normalize_span, normalize_widget,
     normalize_step, normalize_unit_place, normalize_align, normalize_value_format, normalize_digits,
     stored_role, look_text, normalize_layout, normalize_group_span, normalize_limit_source,
     normalize_source_note, normalize_auto_value, normalize_choice_order, normalize_blank_tint,
-    normalize_round_mode,
+    normalize_round_mode, BUILTIN_SEEDS, PLACE_MOTHER, PLACE_QUALITY, SPAN_UNIT,
 )
+from backend.repositories.master_repo import tables
+from backend.quiet import quiet
+from backend.db_access import path_config_rows, set_path_config
 
 
 def item_rename_references(c, old, new, uid):
@@ -453,3 +458,241 @@ def group_flags_save(c, uid, place, group, fold, show_when, group_span=None,
                 args + [uid, str(group or ''), PLACE_PREP, normalize_place(place)])
     c.commit()
     return cur.rowcount
+
+
+# ---- 表の用意・種（§9.763で本番の Python から移した・凍結） ----------------------------------------------------
+ITEM_SEEDS = (
+    ('ラフレベラー', 'ラフレベラー 入', '整数', 0, None, None, '', ''),
+    ('ラフレベラー', 'ラフレベラー 出', '整数', 0, None, None, '', ''),
+    ('ワインダーテンション', 'ワインダーテンション トータルユニット', '正の数', 1, None, None, '', ''),
+    ('巻取り', '運転方式', '選択', 0, None, None, '運転方式', ''),
+    ('巻取り', '設定張力 アンコイラ', '正の数', 1, None, None, '', ''),
+    ('巻取り', '設定張力 MD', '正の数', 1, None, None, '', ''),
+    ('巻取り', 'MDライナー 主', '選択', 0, None, None, 'MDライナー主', ''),
+    ('巻取り', 'MDライナー ミニ', '選択', 0, None, None, 'MDライナーミニ', ''),
+    ('巻取り', 'セパレータ クリアランス', '正の数', 1, None, None, '', ''),
+    ('巻取り', 'セパレータ リコイラーモード', '選択', 0, None, None, 'リコイラーモード', ''),
+    ('巻取り', '反り 入側ピンチ圧', '正の数', 1, None, None, '', ''),
+    ('巻取り', '反り 出側デフライナー', '選択', 0, None, None, '出側デフライナー', ''),
+    ('巻取り', 'その他 速度', '正の整数', 0, None, None, '', ''),
+    ('巻取り', 'リール径', '選択', 0, None, None, 'リール径', 'mm'),
+    ('巻取り', 'リコイラ拡大圧', '正の数', 1, None, None, '', ''),
+    ('製品', '製品 内巻', '選択', 0, None, None, '内巻', ''),
+    ('製品', '製品 後端', '選択', 0, None, None, '後端', ''),
+    ('スリット', 'スリット 台車', '選択', 0, None, None, '台車', ''),
+    ('スリット', 'スリット 刃厚', '選択', 0, None, None, '刃厚', ''),
+    ('スリット', 'スリット 刃セット', '選択', 0, None, None, '刃セット', ''),
+    ('スリット', 'スリット 刃径', '正の数', 1, None, None, '', 'mm'),
+    # **クリアランスは小数2桁**（0.13mm など。利用者の指示・§9.606）。1桁だと 0.13 が 0.1 で記録された。
+    ('スリット', 'スリット クリアランス', '正の数', 2, None, None, '', ''),
+    # 利用者の一覧でここだけ「正の数」ではなく「数値」だった＝**マイナスも入る**。
+    ('スリット', 'スリット 実ラップ', '数値', 1, None, None, '', ''),
+    ('スリット', 'スリット R/F', '選択', 0, None, None, 'R/F', ''),
+    ('スリット', 'スリット 大径リング色', '選択', 0, None, None, 'リング色', ''),
+    ('スリット', 'スリット 小径リング色', '選択', 0, None, None, 'リング色', ''),
+)
+
+
+def _ensure_item_columns(c):
+    cur = c.cursor()
+    have = {r[1] for r in cur.execute(f'PRAGMA table_info([{ITEM_TABLE}])')}
+    # **マスの数え方が変わったことの目印は「列そのもの」**（§9.218 ②）。
+    # 6マス→12マスにしたので、保存済みの`[列幅]`は倍にしないと**全部が
+    # 半分の幅になる**。専用の目印を別に持つと、それを消したときに二重に
+    # 掛かる——`[入力方法]`が無い＝12マスへ移る前の行、という1つの事実で
+    # 判断する（列を足す作業そのものが1度きりなので、目印として確実）。
+    grow = '入力方法' not in have and '列幅' in have
+    # **足すのは`add_missing_columns()`の1箇所**（§9.315）。ここが
+    # 「読んでから足すまでに別のリクエストが足す」で落ちていた
+    # （利用者の報告『duplicate column name: 丸め方』。その版へ上げた
+    # 最初の1回だけ起き、リロードすると直る）。
+    added = ITEM_DEF.add_missing(c)
+    if grow:
+        cur.execute(f'UPDATE [{ITEM_TABLE}] SET [列幅]=[列幅]*{SPAN_UNIT} '
+                    'WHERE [列幅] IS NOT NULL AND [列幅]>0')
+        c.commit()
+    return bool(added)
+
+
+def _seed_builtins(c):
+    """準備の入力欄をマスタの行として置く。**1度だけ**（組み込みの行が
+    1つも無いときだけ）——利用者が消した行を毎回作り直すと、消せない設定に
+    なってしまう。"""
+    cur = c.cursor()
+    cur.execute(f"SELECT COUNT(*) FROM [{ITEM_TABLE}] "
+                "WHERE [組み込みキー] IS NOT NULL AND [組み込みキー]<>''")
+    if (cur.fetchone() or [0])[0]:
+        return False
+    # **組み込みは先頭へ**。自由項目（挙がっていた26項目）は既に並んでいるので、
+    # そのぶんを後ろへ送ってから前を空ける（並びの意味は変えない）。
+    cur.execute(f'UPDATE [{ITEM_TABLE}] SET [表示順]=COALESCE([表示順],0)+1000')
+    for i, (key, group, name, span, req, place, fold, when) in enumerate(BUILTIN_SEEDS):
+        cur.execute(f'INSERT INTO [{ITEM_TABLE}] '
+                    '([設備名],[群],[項目名],[表示順],[型],[小数桁],[最小値],[最大値],'
+                    '[選択肢名],[単位],[必須],[備考],[有効],[組み込みキー],[置き場],[列幅],'
+                    '[群折りたたみ],[表示条件],[入力方法],[登録者ID],[更新者ID],[登録日時],[更新日時]) '
+                    "VALUES (?,?,?,?,'',NULL,NULL,NULL,'','',?,'',-1,?,?,?,?,?,'',?,?,Now(),Now())",
+                    ['*', group, name, (i + 1) * 10, -1 if req else 0,
+                     key, place, span, -1 if fold else 0, when,
+                     'migrate:seed', 'migrate:seed'])
+    c.commit()
+    return True
+
+
+# 後から足した組み込みの欄の種まき（§9.232）。**目印はパス設定マスタ**
+# （`migrate_legacy_choice_masters`と同じ作法）——「行が無ければ足す」に
+# すると、利用者が消した瞬間に復活する**消せない欄**になる。
+_MOTHER_SEEDED_KEY = '__op_mother_seeded__'
+_MOTHER_KEYS = tuple(x[0] for x in BUILTIN_SEEDS if x[5] == PLACE_MOTHER)
+
+
+def seed_mother_builtins(c):
+    """母材の11欄をマスタの行として置く（既に組み込みの行がある端末向け）。
+
+    `_seed_builtins()`は「組み込みの行が1つも無い」ときだけ走るので、
+    先に立ち上がっている端末では**後から足した欄が一生入らない**。
+    ここは**1度だけ**・**まだ無い鍵だけ**足す。
+    """
+    if path_config_rows(c).get(_MOTHER_SEEDED_KEY):
+        return 0
+    cur = c.cursor()
+    cur.execute(f"SELECT [組み込みキー] FROM [{ITEM_TABLE}] "
+                "WHERE [組み込みキー] IS NOT NULL AND [組み込みキー]<>''")
+    have = {str(r[0]).strip() for r in cur.fetchall()}
+    if not have:
+        # まだ1つも無い＝`_seed_builtins()`が全部入れる。目印だけ立てて任せる。
+        set_path_config(c, _MOTHER_SEEDED_KEY, 'done', 'migrate:mother')
+        return 0
+    cur.execute(f'SELECT MAX([表示順]) FROM [{ITEM_TABLE}]')
+    base = int((cur.fetchone() or [0])[0] or 0)
+    made = 0
+    for i, (key, group, name, span, req, place, fold, when) in enumerate(BUILTIN_SEEDS):
+        if place != PLACE_MOTHER or key in have:
+            continue
+        cur.execute(f'INSERT INTO [{ITEM_TABLE}] '
+                    '([設備名],[群],[項目名],[表示順],[型],[小数桁],[最小値],[最大値],'
+                    '[選択肢名],[単位],[必須],[備考],[有効],[組み込みキー],[置き場],[列幅],'
+                    '[群折りたたみ],[表示条件],[入力方法],[登録者ID],[更新者ID],[登録日時],[更新日時]) '
+                    "VALUES (?,?,?,?,'',NULL,NULL,NULL,'','',?,'',-1,?,?,?,?,?,'',?,?,Now(),Now())",
+                    ['*', group, name, base + (i + 1) * 10, -1 if req else 0,
+                     key, place, span, -1 if fold else 0, when,
+                     'migrate:mother', 'migrate:mother'])
+        made += 1
+    c.commit()
+    set_path_config(c, _MOTHER_SEEDED_KEY, 'done', 'migrate:mother')
+    return made
+
+
+# ---------------------------------------------------------------------------
+# 組み込みの欄の初期値（§9.286 ⑤、利用者の指示）
+# ---------------------------------------------------------------------------
+# 「操業データのカスタム機能ができる前から入力値としてあった項目で、途中から
+#  汎用仕様に落とし込んだものの中に、初期値を『-』でハードコーディングして
+#  いるものが残っており、『オペレータ』や『検査員』や『板厚測定器』など他にも
+#  同様に存在しています。初期値も含めて汎用化対応しているので、
+#  ハードコーディング部分を除去してきれいに汎用部品のみで対応できるように
+#  してください。」
+#
+# **直したのはサーバーではなく画面のほう**（`base.js`の`optionFill()`と
+# `measure-view.js`の`blankMeasure()`）。`-`は「選ばない」の**札の字**で
+# あって値ではないのに、画面が値として`operator:'-'`を書き込んでいたため、
+# `applyInitials()`が見る「まだ何も選ばれていない」の判定を画面の側が先に
+# 埋めてしまい、**マスタの`[初期値]`が一度も効かなかった**。
+#
+# **`上出し`・`指定なし`のような「値として意味のある既定」は触っていない**
+# ——あれは「選んでいない」ではなく1つの選択肢なので、空にすると
+# 設定を触っていない現場の見え方が黙って変わる（§9.132）。
+
+
+_QUALITY_NOTE_KEY = '__op_quality_note_seeded__'
+# 品質情報の下に最初から置く1欄（§9.606）。名前・型・幅はマスタで変えられ、消せば戻らない（印で1度だけ）。
+QUALITY_NOTE_SEED = ('品質', '品質メモ', '文字', 12)
+
+
+def seed_quality_note(c):
+    """品質情報の下の欄を1つ置く（**1度だけ**・その置き場にまだ1つも無いときだけ）。置いた数を返す。"""
+    if path_config_rows(c).get(_QUALITY_NOTE_KEY):
+        return 0
+    cur = c.cursor()
+    cur.execute(f'SELECT COUNT(*) FROM [{ITEM_TABLE}] WHERE [置き場]=?', [PLACE_QUALITY])
+    made = 0
+    if not (cur.fetchone() or [0])[0]:
+        cur.execute(f'SELECT MAX([表示順]) FROM [{ITEM_TABLE}]')
+        base = int((cur.fetchone() or [0])[0] or 0)
+        group, name, kind, span = QUALITY_NOTE_SEED
+        cur.execute(f'INSERT INTO [{ITEM_TABLE}] '
+                    '([設備名],[群],[項目名],[表示順],[型],[小数桁],[最小値],[最大値],'
+                    '[選択肢名],[単位],[必須],[備考],[有効],[置き場],[列幅],'
+                    '[登録者ID],[更新者ID],[登録日時],[更新日時]) '
+                    "VALUES (?,?,?,?,?,NULL,NULL,NULL,'','',0,'',-1,?,?,?,?,Now(),Now())",
+                    ['*', group, name, base + 10, kind, PLACE_QUALITY, span, 'migrate:quality', 'migrate:quality'])
+        made = 1
+        c.commit()
+    set_path_config(c, _QUALITY_NOTE_KEY, 'done', 'migrate:quality')
+    return made
+
+
+def ensure_item_table(c):
+    names = tables(c)
+    if ITEM_TABLE not in names:
+        # **列は`ITEM_DEF`から作る**（§9.324 R1）——CREATEだけが古いままだと
+        # 新しいDBで最初の1回だけ`no such column: 役割`になる（実際に起きていた）。
+        ITEM_DEF.create(c)
+        _seed_items(c)
+        _seed_builtins(c)
+        # 種はもう新しい値なので、改訂の印だけ立てる（後で利用者が選び直した値を改訂が上書きしない）。
+        revise_seeds(c)
+        seed_quality_note(c)
+        return True
+    _ensure_item_columns(c)
+    _seed_builtins(c)
+    try:
+        revise_seeds(c)
+        seed_quality_note(c)
+    except Exception as _e:
+        quiet('種の値の改訂・品質メモの欄を当てられない（次に開いたときに当てる）', _e)
+    # **後から足した組み込みの欄も入れる**（§9.232）。1度だけ・まだ無い鍵だけ。
+    try:
+        seed_mother_builtins(c)
+    except Exception as _e:
+        quiet('母材の組み込み欄を入れられない（次に開いたときに入る）',_e)
+    return False
+
+
+# 種の値を後から改めたもの（§9.606）。(印の名前, 項目名, 列, 前の種の値, 新しい値)
+# **前の種の値のままの行だけ**を直し、パス設定マスタへ印を立てる（`seed_mother_builtins()`と同じ「1度だけ」の
+# 持ち方）——印があれば2回目は当たらず、利用者がこの後に選び直した値（1桁へ戻す等）を上書きしない。
+SEED_REVISIONS = (
+    ('slit_clearance_dec2', 'スリット クリアランス', '小数桁', 1, 2),
+)
+
+
+def revise_seeds(c):
+    """`SEED_REVISIONS`を当てる（印の無いものだけ）。直した行の数を返す。"""
+    done = path_config_rows(c)
+    cur, n = c.cursor(), 0
+    for mark, name, col, old, new in SEED_REVISIONS:
+        key = f'__op_seed_rev_{mark}__'
+        if done.get(key):
+            continue
+        cur.execute(f'UPDATE [{ITEM_TABLE}] SET [{col}]=?, [更新者ID]=?, [更新日時]=Now() '
+                    f'WHERE [項目名]=? AND [{col}]=?', [new, 'migrate:seed', name, old])
+        n += cur.rowcount or 0
+        c.commit()
+        set_path_config(c, key, 'done', 'migrate:seed')
+    return n
+
+
+def _seed_items(c):
+    cur = c.cursor()
+    for i, (group, name, kind, dec, lo, hi, choice, unit) in enumerate(ITEM_SEEDS):
+        cur.execute('INSERT INTO [操業データ項目マスタ] '
+                    '([設備名],[群],[項目名],[表示順],[型],[小数桁],[最小値],[最大値],'
+                    '[選択肢名],[単位],[必須],[備考],[有効],'
+                    '[登録者ID],[更新者ID],[登録日時],[更新日時]) '
+                    'VALUES (?,?,?,?,?,?,?,?,?,?,0,?,-1,?,?,Now(),Now())',
+                    ['*', group, name, (i + 1) * 10, kind, dec, lo, hi, choice, unit, '',
+                     'migrate:seed', 'migrate:seed'])
+    c.commit()
+
+
