@@ -115,6 +115,81 @@ rec('6: reset で全部作り直す（手で足した物も消える）', not ma
 rec('6: 実運用の置き場へ書いていない（デモの外に master.sqlite3 を作らない）',
     not any(p for p in TMP.rglob('master.sqlite3') if not str(p).startswith(str(root))))
 
+# 7. 実データの取り込み（§9.759）: 手元の写しだけを複製する・複製の読み先は全部デモの置き場の中・実データのファイルは1つも変えない
+import hashlib  # noqa: E402
+from backend import demo_seed as ds  # noqa: E402
+from backend.db_access import ensure_path_config_table, set_path_config  # noqa: E402
+
+REAL = TMP / 'real'
+REAL.mkdir()
+
+
+def make_db(path, ddl, rows=()):
+    with sqlite3.connect(str(path)) as c:
+        c.execute(ddl)
+        for r in rows:
+            c.execute(r)
+        c.commit()
+
+
+make_db(REAL / 'master.sqlite3', 'CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT)',
+        ["INSERT INTO [設備マスタ]([設備名]) VALUES ('実設備1')", "INSERT INTO [設備マスタ]([設備名]) VALUES ('実設備2')"])
+from backend.db_access import connect  # noqa: E402
+with connect(REAL / 'master.sqlite3', False, 'sqlite') as c:
+    ensure_path_config_table(c)
+    for k, v in (('schedule_share_path', r'\\share\sched'), ('update_dir', r'\\share\upd'), ('records_share_dir', r'\\share\rec'),
+                 ('rne_extract_enabled', 'on'), ('sikalotnow_path', r'\\share\now.sqlite3')):
+        set_path_config(c, k, v, 'u')
+make_db(REAL / 'now.sqlite3', 'CREATE TABLE 仕掛(ロット番号 text)', ["INSERT INTO 仕掛 VALUES ('R001')", "INSERT INTO 仕掛 VALUES ('R002')"])
+(REAL / 'act').mkdir()
+make_db(REAL / 'act' / '実績_実設備1.sqlite3', 'CREATE TABLE 実績(ロット番号 text)', ["INSERT INTO 実績 VALUES ('R001')"])
+make_db(REAL / 'sched.sqlite3', 'CREATE TABLE 作業予定(ロット番号 text)', ["INSERT INTO 作業予定 VALUES ('R001')"])
+
+
+def digests():
+    return {str(p.relative_to(REAL)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(REAL.rglob('*')) if p.is_file()}
+
+
+before = digests()
+files_before = sorted(str(p) for p in TMP.rglob('*') if p.is_file() and not str(p).startswith(str(paths.demo_root())))
+srcs = [{'key': 'SIKALOTNOW', 'label': '仕掛', 'folder': False, 'files': [('now.sqlite3', REAL / 'now.sqlite3')], 'note': ''},
+        {'key': 'ACT', 'label': '実績', 'folder': True, 'files': [('実績_実設備1.sqlite3', REAL / 'act' / '実績_実設備1.sqlite3'),
+                                                                   ('実績_実設備2.sqlite3', None)], 'note': ''},
+        {'key': 'SIKALOTDEF', 'label': '品質', 'folder': False, 'files': [('def.sqlite3', None)], 'note': ''}]
+rep = ds.import_from(REAL / 'master.sqlite3', srcs, REAL / 'sched.sqlite3')
+rt = paths.demo_root()
+rec('7: 実データのファイルは1つも変わらない', digests() == before)
+rec('7: デモの置き場の外へ何も作らない', sorted(str(p) for p in TMP.rglob('*') if p.is_file() and not str(p).startswith(str(rt))) == files_before)
+rec('7: 印は実データの写し（仮データの印ではない）', ds.seeded(ds.KIND_REAL) and not ds.seeded() and ds.kind() == ds.KIND_REAL)
+with sqlite3.connect(str(ds.master_file())) as c:
+    eq = [r[0] for r in c.execute('SELECT [設備名] FROM [設備マスタ] ORDER BY [設備ID]')]
+    pc = dict(c.execute('SELECT [設定キー],[設定値] FROM [パス設定マスタ]').fetchall())
+rec('7: マスタの中身が実データのまま（設備が食い違わない）', eq == ['実設備1', '実設備2'], eq)
+with sqlite3.connect(str(ds.source_dir() / 'SIKALOTNOW' / 'now.sqlite3')) as c:
+    lots_ = [r[0] for r in c.execute('SELECT [ロット番号] FROM 仕掛 ORDER BY 1')]
+rec('7: 元データを写せる', lots_ == ['R001', 'R002'], lots_)
+rec('7: 設備ごとのファイルの元はフォルダごと・写せた分だけ入る', sorted(p.name for p in (ds.source_dir() / 'ACT').iterdir()) == ['実績_実設備1.sqlite3'])
+with sqlite3.connect(str(ds.share_file())) as c:
+    rec('7: 共有スケジュールを写せる', c.execute('SELECT [ロット番号] FROM 作業予定').fetchall() == [('R001',)])
+paths_in = {k: v for k, v in pc.items() if k.endswith('_path') or k.endswith('_dir')}
+rec('7: 読み先の設定が全部デモの置き場の中（共有へ向かう物が無い）', paths_in and all(str(rt) in v for v in paths_in.values()), paths_in)
+rec('7: 共有スケジュールの置き場はデモの複製', pc.get('schedule_share_path') == str(ds.share_file()))
+rec('7: 写せなかった元データも読み先はデモの置き場の中（共有へ戻さない）', str(rt) in pc.get('sikalotdef_path', '') and str(rt) in pc.get('act_path', ''), pc)
+rec('7: 外の置き場の設定は空へ戻す・抽出は止める', 'update_dir' not in pc and 'records_share_dir' not in pc and pc.get('rne_extract_enabled') == 'off', pc)
+rec('7: 写せなかったものを報告に挙げる', sorted(rep['skipped']) == ['品質: def.sqlite3', '実績: 実績_実設備2.sqlite3'] and rep['schedule'] == 'ok', rep)
+rec('7: 予定が無ければ空から始める（複製を作らない）', ds.import_from(REAL / 'master.sqlite3', srcs, None)['schedule'] == 'none' and not ds.share_file().exists())
+# 仮データへ戻すと、実データの写しは消えて仮データになる（混ざらない）
+ds.build()
+with sqlite3.connect(str(ds.master_file())) as c:
+    names = [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE name='設備マスタ'")]
+    rec('7: 仮データで入り直すと実データの写しは消える', ds.kind() == ds.KIND_SAMPLE and not (ds.source_dir() / 'ACT').exists())
+# デモ中は取り込めない（置き場がデモの複製だから）
+try:
+    ds.gather_real()
+    rec('7: デモ中は取り込めない', False)
+except ValueError as e:
+    rec('7: デモ中は取り込めない（実データへ戻ってから）', 'デモを終わって' in str(e), str(e))
+
 ng = R.count(False)
 print(f'\n{R.count(True)} PASS / {ng} FAIL')
 sys.exit(1 if ng else 0)

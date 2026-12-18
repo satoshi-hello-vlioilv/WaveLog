@@ -19,10 +19,13 @@
  }
 
  /* 入る・出る。サーバーが先に仮データを作ってから印を立てる（作れなければ入らない）。そのあと開き直す。 */
- async function set(next,reset){
+ async function set(next,reset,source){
   try{
-   const r=await api('/api/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:next,reset:!!reset})});
+   const r=await api('/api/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:next,reset:!!reset,source:source||''})});
    st=r;paint();
+   const sk=(r.imported&&r.imported.skipped)||[];
+   /* 実データの写しで写せなかった元データは、開き直す前に言う（空のまま動くので、知らずに入ると「無い」と読まれる） */
+   if(sk.length)await alertModal({title:'写せなかった元データがあります',message:'次の元データは、手元の写しがまだ無いため空のままです（共有には触れていません）。\n・'+sk.join('\n・')+'\n写しができてから、いったん実データへ戻って入り直すと取り込めます。'});
   }catch(e){await alertModal({title:next?'デモモードに入れませんでした':'デモモードを終われませんでした',message:e.message||String(e)});return}
   if(WL.base.inDesktopShell())await WL.restartApp(next?'デモモードに入るため開き直しますか？':'実データへ戻るため開き直しますか？（戻ると実運用のデータをそのまま使います）');
   else await alertModal({title:'開き直してください',message:'この画面は窓の外で開いています。窓を×で閉じて開き直すと、'+(next?'デモモード':'実運用')+'になります。'});
@@ -31,12 +34,17 @@
  /* 「表示」の節＝入口。入れる端末（開発者・メンテナンス者）か、いまデモ中のときだけ出す。 */
  function sectionHtml(){
   if(!st)return '<p class="demo-note">状態を読めませんでした。</p>';
-  if(st.active)return '<p class="demo-note">いまデモモードです（実運用のデータには触れていません）。</p>'
-   +'<div class="demo-actions"><button type="button" class="demo-btn" data-demo-reset>仮データを作り直して開き直す</button>'
-   +'<button type="button" class="demo-btn is-go" data-demo-leave>デモを終わって実データに戻る</button></div>';
+  if(st.active){
+   const real=st.kind==='real';
+   return '<p class="demo-note">いまデモモードです（実運用のデータには触れていません）。'+(real?'取り込んだ時点の実データの写しで動いています。取り込み直すには、いったんデモを終わってから入り直してください。':'')+'</p>'
+    +'<div class="demo-actions">'+(real?'':'<button type="button" class="demo-btn" data-demo-reset>仮データを作り直して開き直す</button>')
+    +'<button type="button" class="demo-btn is-go" data-demo-leave>デモを終わって実データに戻る</button></div>';
+  }
   if(!st.canUse)return '<p class="demo-note">デモモードに入れるのは開発者・メンテナンス者だけです（この端末は「'+esc(st.role||'')+'」）。</p>';
-  return '<p class="demo-note">実運用と切り離して、仮のデータで操作や表示を見せるモードです。共有には書き込みません。入ると開き直します。</p>'
-   +'<div class="demo-actions"><button type="button" class="demo-btn is-go" data-demo-enter>デモモードに入って開き直す</button></div>';
+  return '<p class="demo-note">実運用と切り離して、操作や表示を試すモードです。共有には書き込みません。入ると開き直します。</p>'
+   +'<div class="demo-actions"><button type="button" class="demo-btn is-go" data-demo-enter-real>実データを取り込んでデモに入る</button>'
+   +'<button type="button" class="demo-btn" data-demo-enter>仮データでデモに入る</button></div>'
+   +'<p class="demo-note">実データ＝いまのマスタ・予定・元データを手元へ写し取って動かします（写した時点のまま・測定の記録は写しません）。</p>';
  }
  WL.lookSettings.register({
   key:'demo',
@@ -45,6 +53,7 @@
   render(host){
    host.innerHTML='<div class="demo-sec">'+sectionHtml()+'</div>';
    host.querySelector('[data-demo-enter]')?.addEventListener('click',()=>set(true));
+   host.querySelector('[data-demo-enter-real]')?.addEventListener('click',()=>set(true,false,'real'));
    host.querySelector('[data-demo-leave]')?.addEventListener('click',()=>set(false));
    host.querySelector('[data-demo-reset]')?.addEventListener('click',()=>set(true,true));
   },

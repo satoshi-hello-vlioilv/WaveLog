@@ -171,7 +171,7 @@ def _demo_state():
  flags=current_permission_flags() or {}
  role=flags.get('role') or ROLE_DEFAULT
  return {'active':paths.demo_active(),'pending':paths.demo_pending(),'canUse':role_can(role,'demo:use'),'role':role,
-         'root':str(paths.demo_root())}
+         'root':str(paths.demo_root()),'kind':demo_seed.kind()}
 
 @bp.get('/api/demo')
 @api_guard('デモモードの状態を読めません')
@@ -181,7 +181,7 @@ def demo_status():
 @bp.post('/api/demo')
 @api_guard('デモモードを切り替えられません')
 def demo_set():
- x=body({'on':any_,'reset':any_})
+ x=body({'on':any_,'reset':any_,'source':any_})
  on=bool(x.get('on'))
  st=_demo_state()
  if on and not st['canUse']:
@@ -189,10 +189,16 @@ def demo_set():
  # 仮データはデモの置き場の中にだけ作る（`demo_seed`・実運用の物へは触れない）。先に作ってから印を立てる
  # ——作れなかったら入らない（空のデモへ入って「設定されていません」になるのを防ぐ）。
  seeded=False
- if on:
+ imported=None
+ if on and str(x.get('source') or '')==demo_seed.KIND_REAL:
+  # 実データの写しで入る（§9.759）。**共有は直接読まず**手元の写しだけを複製する。取り込めなければ入らない。
+  try:imported=demo_seed.import_real()
+  except ValueError as e:return jsonify(error=str(e)),409
+  seeded=True
+ elif on:
   seeded=demo_seed.build(reset=bool(x.get('reset')))
  paths.set_demo(on)
- return jsonify(**_demo_state(),restartNeeded=True,seeded=seeded)
+ return jsonify(**_demo_state(),restartNeeded=True,seeded=seeded,imported=imported)
 
 @bp.post('/api/schedule/keep/wake')
 @api_guard('実績の保持を始められません')
