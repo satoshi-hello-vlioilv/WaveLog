@@ -138,7 +138,12 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'masters.bladeset_pick_save','masters.bladeset_hold_save',
                           # 稼働カレンダー・換算係数の上書き・勤務体系（§9.751）
                           'schedule.calendar_save','schedule.shift_pattern_save','schedule.shift_pattern_delete_route',
-                          'schedule.load_factor_override_save'})
+                          'schedule.load_factor_override_save',
+                          # 操業データ選択肢マスタの書く7口（§9.759）
+                          'masters.operation_choice_register','masters.operation_choice_update',
+                          'masters.operation_choice_rename_group','masters.operation_choice_delete_group',
+                          'masters.operation_choice_reorder','masters.operation_choice_used',
+                          'masters.operation_choice_delete'})
 _ENDPOINT_EXTRA_MODES={
  'schedule.plan_reorder':{'edit'},
  # 運用モードの切り替え(§9.592)。段（schedule_start）の既定はeditだけなので、**scheduleモードへも開ける**。

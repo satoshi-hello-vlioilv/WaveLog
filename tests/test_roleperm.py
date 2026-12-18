@@ -276,7 +276,8 @@ try:
                     masterEditStored=level, matchedId=None)
 
     am._permission_flags = lambda: flags(O, FULL)   # 設備作業者＝保存値によらず非表示
-    r = post('/api/equipment-master', {'name': PREFIX + 'EQ'})
+    # 書込ガードは今も Flask に残る書き口で見る（設備マスタの書き口は Rust へ移った・§9.754）
+    r = post('/api/operation-item-master', {'name': PREFIX + 'IT'})
     rec('⑨ 設備作業者はマスタへ書けない（書込ガードが断る）',
         r.status_code == 403 and 'マスタは変更できません' in str((r.get_json() or {}).get('error')),
         f'{r.status_code} {str(r.get_json())[:80]}')
