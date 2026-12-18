@@ -143,7 +143,10 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'masters.operation_choice_register','masters.operation_choice_update',
                           'masters.operation_choice_rename_group','masters.operation_choice_delete_group',
                           'masters.operation_choice_reorder','masters.operation_choice_used',
-                          'masters.operation_choice_delete'})
+                          'masters.operation_choice_delete',
+                          # 操業データ項目マスタの項目の登録・更新・削除（§9.761）
+                          'masters.operation_item_register','masters.operation_item_update',
+                          'masters.operation_item_delete'})
 _ENDPOINT_EXTRA_MODES={
  'schedule.plan_reorder':{'edit'},
  # 運用モードの切り替え(§9.592)。段（schedule_start）の既定はeditだけなので、**scheduleモードへも開ける**。

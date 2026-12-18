@@ -28,6 +28,7 @@ from backend.repositories.table_def import TableDef, AUDIT  # noqa: E402
 from backend.repositories import report_block_repo as rb  # noqa: E402
 from backend.repositories import roll_repo as rr  # noqa: E402
 import operation_choice_oracle as oc  # noqa: E402
+import operation_item_oracle as oi  # noqa: E402
 from backend.repositories import operation_repo as op  # noqa: E402
 
 R = []
@@ -137,14 +138,14 @@ with connect(p) as c:
 
     # ロールは書き手が Rust（`roll.rs`・§9.747）なので、部分更新の網は Rust の単体試験が持つ。
 
-    iid = op.item_upsert(c, 'u1', equipment='*', group='TD', name='TD項目', kind='数値',
+    iid = oi.item_upsert(c, 'u1', equipment='*', group='TD', name='TD項目', kind='数値',
                          auto_formula='[条数]*2', record_show=False, inline_add=True,
                          free_text=True, choice='X', widget='プルダウン')
     # 専用の口が書く列（設備別レイアウト・記録群・記録順）を item_upsert が触らないこと
     c.cursor().execute('UPDATE [操業データ項目マスタ] SET [設備別レイアウト]=?,[記録群]=?,[記録順]=? '
                        'WHERE [項目ID]=?', ['{"EQ":{"span":6}}', 'RG', 7, iid])
     c.commit()
-    op.item_upsert(c, 'u2', item_id=iid, name='TD項目', note='memo')
+    oi.item_upsert(c, 'u2', item_id=iid, name='TD項目', note='memo')
     it = [x for x in op.item_rows(c, True) if x['id'] == iid][0]
     rec('操業データ項目: 備考だけ直しても式・記録表示・間接登録・上書きは残る',
         it['autoFormula'] == '[条数]*2' and it['recordShow'] is False and it['inlineAddSaved']
@@ -152,7 +153,7 @@ with connect(p) as c:
         and it['recordOrder'] == 7 and it['note'] == 'memo',
         {k: it[k] for k in ('autoFormula', 'recordShow', 'inlineAddSaved', 'overrides',
                             'recordGroup', 'recordOrder', 'note')})
-    same = op.item_upsert(c, 'u1', equipment='*', name='TD項目', kind='文字', note='自然キー')
+    same = oi.item_upsert(c, 'u1', equipment='*', name='TD項目', kind='文字', note='自然キー')
     it = [x for x in op.item_rows(c, True) if x['id'] == iid][0]
     rec('操業データ項目: 自然キーで同じ行へ（鍵は書き換えない）',
         same == iid and it['note'] == '自然キー' and it['equipment'] == '*', (same, iid))

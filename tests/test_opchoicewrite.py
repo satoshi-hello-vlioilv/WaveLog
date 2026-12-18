@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tests', 'lib'))
 from backend.db_access import connect                      # noqa: E402
 from backend.repositories import operation_repo as op      # noqa: E402
 import operation_choice_oracle as oc                       # noqa: E402
+import operation_item_oracle as oi                         # noqa: E402
 
 B = 'http://127.0.0.1:5029'
 R = []
@@ -105,7 +106,7 @@ def save(label, body, kw, name=None, update=False, expect_ok=None, id_of=None):
 def add_item(group_name, item_name):
     """項目を1つ足して選択肢のまとまりを使わせる（両方の表へ）。"""
     for cn in (rs, tmp):
-        op.item_upsert(cn, 'u', equipment='*', name=item_name, kind='選択', choice=group_name)
+        oi.item_upsert(cn, 'u', equipment='*', name=item_name, kind='選択', choice=group_name)
 
 
 def drop_item(item_name):

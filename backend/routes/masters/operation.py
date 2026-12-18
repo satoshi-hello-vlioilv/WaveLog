@@ -7,7 +7,6 @@
 """
 from flask import request, jsonify
 from ..common import api_guard
-from ...flags import flag_of, text_or
 from ...access_mode import request_user_id
 from ..body import body, any_
 from ...quiet import quiet
@@ -189,110 +188,7 @@ def operation_item_list():
   return jsonify(ok=True,equipment=eq,**d)
  except Exception as e:return jsonify(error=f'操業データ項目マスタの読込に失敗しました: {e}'),500
 
-@api_guard('操業データ項目マスタの保存に失敗しました',bad=ValueError)
-def _operation_item_save(x):
- uid=request_user_id(x)
- name=x.text('name')
- if not name:return jsonify(error='項目名を入力してください。'),400
- num=lambda v:(None if v in (None,'') else float(v))
- iv=lambda v:(None if v in (None,'') else int(v))
- ref={}
- def fn(c):
-  return op.item_upsert(c,uid,equipment=x.get('equipment') or '*',
-                        group=x.get('group') or '',name=name,order=iv(x.get('order')),
-                        kind=x.get('type') or '文字',decimals=iv(x.get('decimals')),
-                        vmin=num(x.get('min')),vmax=num(x.get('max')),
-                        choice=x.get('choice') or '',unit=x.get('unit') or '',
-                        required=x.flag('required'),note=x.get('note') or '',
-                        enabled=(True if x.get('enabled') is None else x.flag('enabled')),
-                        item_id=(int(x['id']) if x.get('id') not in (None,'') else None),
-                        place=x.get('place'),span=x.get('span'),
-                        fold=x.flag('fold'),show_when=x.get('showWhen'),
-                        widget=x.get('widget'),
-                        # §9.220 ②③⑤
-                        initial=x.get('initial'),free_text=x.flag('freeText'),
-                        step=x.get('step'),
-                        # §9.221 ⑦（単位の置き場・寄せ・見せ方・桁数）
-                        unit_place=x.get('unitPlace'),align=x.get('align'),
-                        value_format=x.get('valueFormat'),digits=x.get('digits'),
-                        # §9.223 ①③（役割・見た目）
-                        role=x.get('role'),look=x.get('look'),
-                        # §9.226 ①③
-                        layout=x.get('layout'),group_span=x.get('groupSpan'),
-                        # §9.228 ② ダミー（空き）のカード。**送られてきた
-                        # ときだけ**書く（設定窓は送らないので、触るたびに
-                        # 空きが解けては困る）。
-                        dummy=x.get('dummy'),
-                        # §9.228 ④ 空欄（選ばない）の札を並べないか
-                        no_blank=x.get('noBlank'),
-                        # §9.231 ② 上下限の出どころ（空＝この行の数をそのまま）
-                        min_from=x.get('minFrom'),max_from=x.get('maxFrom'),
-                        # §9.233 ⑤ 自動で入る値の添え書きの置き場
-                        source_note=x.get('sourceNote'),
-                        # §9.234 ② 自動で入る値の鍵。**送られてきたときだけ**
-                        # 書く（設定窓は送らないので、触るたびに人が打つ欄へ
-                        # 戻っては困る。`dummy`と同じ約束）。
-                        auto_value=x.get('autoValue'),
-                        # §9.256 式で作る自動値。**送っていないときは今の値を
-                        # 残す**（`None`のまま渡す・§9.212 ②）。
-                        auto_formula=x.get('autoFormula'),
-                        # §9.242 ④ ③「記録した値」のカードへ出すか。
-                        # **送られてきたときだけ**書く（`dummy`と同じ約束）。
-                        record_show=x.get('recordShow'),
-                        # §9.248 ⑤ 選択肢の並び（''＝表示順／'よく使う順'）。
-                        choice_order=x.get('choiceOrder'),
-                        # §9.286 ⑥ 未入力・未選択のときの配色
-                        # （''＝既定／'なし'／色の鍵）。**送っていないときは
-                        # 今の値を残す**（`None`のまま渡す・§9.212 ②）。
-                        blank_tint=x.get('blankTint'),
-                        # §9.307 入力値の丸めの向き（単位は「刻み」）。
-                        round_mode=x.get('roundMode'),
-                        # §9.323 ① 測定画面で打った値をその場で選択肢マスタへ
-                        # 足せるか。**呼び名でも受ける**——汎用フォームは
-                        # 文字列の選択欄しか持たない（`enabledText`と同じ作法）。
-                        # **送っていないときは今の値を残す**（§9.212 ②）。
-                        # 真偽の読み方は`flags.flag_of`の1箇所（§9.324 R4）。
-                        inline_add=flag_of(text_or(x,'inlineAdd')),
-                        report=ref)
- saved=_op_read(fn)
- # **付け替えたことは黙って済ませない**（§9.226 ①）。名前を変えると
- # 帳票の`settings.opData.<項目名>`も一緒に動くので、何件動いたかを言う。
- msg='操業データの項目を保存しました。'
- if ref.get('renamedRefs'):
-  msg+=f"「{ref.get('oldName')}」を参照していた帳票ブロック{ref['renamedRefs']}件も新しい名前へ付け替えました。"
- return jsonify(ok=True,id=saved,message=msg,renamedRefs=ref.get('renamedRefs') or 0)
-
-@bp.post('/api/operation-item-master')
-def operation_item_register():
- return _operation_item_save(body({'align': any_, 'autoFormula': any_, 'autoValue': any_, 'blankTint': any_, 
-          'choice': any_, 'choiceOrder': any_, 'decimals': any_, 'digits': any_, 
-          'dummy': any_, 'enabled': any_, 'equipment': any_, 'fold': any_, 
-          'freeText': any_, 'group': any_, 'groupSpan': any_, 'id': any_, 
-          'initial': any_, 'inlineAdd': any_, 'inlineAddText': any_, 
-          'layout': any_, 'look': any_, 'max': any_, 
-          'maxFrom': any_, 'min': any_, 'minFrom': any_, 'name': any_, 
-          'noBlank': any_, 'note': any_, 'order': any_, 'place': any_, 
-          'recordShow': any_, 'required': any_, 'role': any_, 'roundMode': any_, 
-          'showWhen': any_, 'sourceNote': any_, 'span': any_, 'step': any_, 
-          'type': any_, 'unit': any_, 'unitPlace': any_, 'valueFormat': any_, 
-          'widget': any_}))
-
-@bp.post('/api/operation-item-master/update')
-def operation_item_update():
- x=body({'align': any_, 'autoFormula': any_, 'autoValue': any_, 'blankTint': any_, 
-          'choice': any_, 'choiceOrder': any_, 'decimals': any_, 'digits': any_, 
-          'dummy': any_, 'enabled': any_, 'equipment': any_, 'fold': any_, 
-          'freeText': any_, 'group': any_, 'groupSpan': any_, 'id': any_, 
-          'initial': any_, 'inlineAdd': any_, 'inlineAddText': any_, 
-          'layout': any_, 'look': any_, 'max': any_, 
-          'maxFrom': any_, 'min': any_, 'minFrom': any_, 'name': any_, 
-          'noBlank': any_, 'note': any_, 'order': any_, 'place': any_, 
-          'recordShow': any_, 'required': any_, 'role': any_, 'roundMode': any_, 
-          'showWhen': any_, 'sourceNote': any_, 'span': any_, 'step': any_, 
-          'type': any_, 'unit': any_, 'unitPlace': any_, 'valueFormat': any_, 
-          'widget': any_})
- if x.get('id') in (None,''):return jsonify(error='更新対象IDがありません。'),400
- return _operation_item_save(x)
+# 項目の登録・更新・削除（POST /api/operation-item-master・/update・/delete）は Rust が答える（§9.761・`operation_item.rs`）
 
 @bp.post('/api/operation-item-master/layout')
 @api_guard('操業データの並びの保存に失敗しました')
@@ -343,14 +239,6 @@ def operation_item_group():
                                          # §9.239 ② 設備を選んでいるときは上書きへ
                                          equipment=x.text('equipment')))
  return jsonify(ok=True,saved=n,message='群の設定を保存しました。')
-
-@bp.post('/api/operation-item-master/delete')
-@api_guard('操業データ項目マスタの削除に失敗しました')
-def operation_item_delete():
- x=body({'id': any_})
- if x.get('id') in (None,''):return jsonify(error='削除対象IDがありません。'),400
- n=_op_read(lambda c:op.item_delete(c,x['id'],request_user_id(x)))
- return jsonify(ok=True,deleted=n,message='操業データの項目を削除しました。')
 
 @bp.get('/api/operation-choice-master')
 def operation_choice_list():
