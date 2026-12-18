@@ -152,7 +152,7 @@ pub fn def() -> TableDef {
 }
 
 /// 表と全部の列が揃っているか。揃っていなければ書かない（作るのは Python・続きの単位で Rust へ）。
-fn ready(c: &Connection, t: &TableDef) -> Result<(), Fail> {
+pub(crate) fn ready(c: &Connection, t: &TableDef) -> Result<(), Fail> {
     let ok = t.exists(c)? && {
         let have = crate::master::columns(c, TABLE)?;
         t.all_names().iter().all(|n| have.iter().any(|h| h == n))
@@ -169,17 +169,17 @@ fn ready(c: &Connection, t: &TableDef) -> Result<(), Fail> {
 // ---- 値の整え方 ----------------------------------------------------------------------------------------------------
 
 /// `str(v or '')`。
-fn s(v: Option<&Value>) -> String {
+pub(crate) fn s(v: Option<&Value>) -> String {
     v.map_or_else(String::new, py_str_or_empty)
 }
 
 /// `str(v or '').strip()`。
-fn st(v: Option<&Value>) -> String {
+pub(crate) fn st(v: Option<&Value>) -> String {
     py_strip(&s(v)).to_string()
 }
 
 /// `int(v)`。読めなければ None（`normalize_*` の `except (TypeError, ValueError)`）。
-fn to_int(v: &Value) -> Option<i64> {
+pub(crate) fn to_int(v: &Value) -> Option<i64> {
     match v {
         Value::Number(n) => n.as_i64().or_else(|| n.as_f64().filter(|f| f.is_finite()).map(|f| f as i64)),
         Value::Bool(b) => Some(i64::from(*b)),
