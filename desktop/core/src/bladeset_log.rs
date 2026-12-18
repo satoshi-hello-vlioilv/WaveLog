@@ -60,12 +60,12 @@ fn def(table: &str) -> TableDef {
 
 // ---- 整え方（掃除） ------------------------------------------------------------------------------------------------
 
-fn txt(v: Option<&Value>) -> String {
+pub(crate) fn txt(v: Option<&Value>) -> String {
     py_strip(&py_str_or_none_empty(v.unwrap_or(&Value::Null))).to_string()
 }
 
 /// 空欄は None のまま（0にしない）。数として読めない値も None。
-fn num(v: Option<&Value>) -> Option<f64> {
+pub(crate) fn num(v: Option<&Value>) -> Option<f64> {
     let v = v?;
     match v {
         Value::Null => None,
@@ -77,23 +77,23 @@ fn num(v: Option<&Value>) -> Option<f64> {
     }
 }
 
-fn int(v: Option<&Value>) -> Option<i64> {
+pub(crate) fn int(v: Option<&Value>) -> Option<i64> {
     num(v).filter(|f| f.is_finite()).map(|f| f as i64)
 }
 
-fn same_eq(a: &str, b: &str) -> bool {
+pub(crate) fn same_eq(a: &str, b: &str) -> bool {
     let na = normalize_equipment_name(&json!(a));
     !na.is_empty() && na == normalize_equipment_name(&json!(b))
 }
 
-fn alive(v: Option<&Value>) -> bool {
+pub(crate) fn alive(v: Option<&Value>) -> bool {
     match v {
         None | Some(Value::Null) => true,
         Some(v) => crate::pyish::truthy(v),
     }
 }
 
-fn check_equipment(v: Option<&Value>) -> Result<String, Fail> {
+pub(crate) fn check_equipment(v: Option<&Value>) -> Result<String, Fail> {
     let eq = txt(v);
     if eq.is_empty() {
         return Err(Fail::Value("設備を選んでください。".into()));
@@ -111,7 +111,7 @@ fn check_equipment(v: Option<&Value>) -> Result<String, Fail> {
 fn table_of(name: &str) -> Result<TableDef, Fail> {
     match name {
         DESIGN | HISTORY | CARRIAGE => Ok(def(name)),
-        other => Err(Fail::Value(format!("知らない表です: {other}"))),
+        other => crate::bladeset_parts::def(other).ok_or_else(|| Fail::Value(format!("知らない表です: {other}"))),
     }
 }
 

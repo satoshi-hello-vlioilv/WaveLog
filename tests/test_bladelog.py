@@ -6,7 +6,7 @@
     設備なし／すべての設備／ロットなし／空の設計は400・消せる（IDなしは400）
  2. 刃組履歴: 記録できる・明細が辞書でなければ空・台車が空は400・1設備20件まで（古いものから捨てる）・消せる
  3. 台車の初期セット（口）: A台車・B台車が入り、2度押しても増えない・設備ごと
- 4. 表の用意の口: 何度呼んでも同じ・知らない表は400
+ 4. 表の用意の口: 何度呼んでも同じ・知らない表は400（部材の5表も同じ口が用意する・§9.756）
 """
 import os, sys, json, sqlite3, urllib.request, urllib.error
 
@@ -92,8 +92,8 @@ try:
     code, r1 = post('/__core/bladeset/op', {'op': 'ensure', 'table': '台車マスタ'})
     code2, r2 = post('/__core/bladeset/op', {'op': 'ensure', 'table': '台車マスタ'})
     rec('表の用意は何度呼んでも同じ', code == 200 and code2 == 200 and r1.get('created') is False and r2.get('created') is False, (r1, r2))
-    code, e = post('/__core/bladeset/op', {'op': 'ensure', 'table': '刃マスタ'})
-    rec('部材の表は口が用意しない（400）', code == 400, (code, e))
+    code, e = post('/__core/bladeset/op', {'op': 'ensure', 'table': '知らない表'})
+    rec('知らない表は400', code == 400, (code, e))
 finally:
     try:
         with sqlite3.connect(master) as c:
