@@ -1,7 +1,7 @@
 """test_bladeset.py: 刃組マスタと設備停止の連携機能（§9.377）
 
 固定するのは6つ:
-  1. **8枚の表が`TableDef`から作られ**、読み書きが往復する（部分更新で他の列が消えない）
+  1. **11枚の表が`TableDef`から作られ**、読み書きが往復する（部分更新で他の列が消えない）
   2. **ゴムリングは「同じ色は同じ外径」**——外径を直すとその色ぜんぶがそろい、
      色名から外径を**起こさない**（研磨で径が減っても呼び名は変わらない）
   3. **基準値は「既定はコード・上書きだけがDB」**——登録が無い設備でも値が出る
@@ -30,6 +30,7 @@ from backend.repositories import bladeset_repo as bs           # noqa: E402
 from backend.repositories import schedule_repo as sr           # noqa: E402
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 import bladeparts_oracle as orc                                 # noqa: E402  部材の書き手の Python 版（凍結した答え・§9.756）
+import bladestandard_oracle as ost                              # noqa: E402  基準値・判定表の書き手の Python 版（凍結した答え・§9.757）
 
 R = []
 
@@ -40,10 +41,11 @@ def rec(name, ok, detail=''):
 
 
 def fresh():
-    """一時のマスタ。**記録の3表（§9.755）と部材の5表（§9.756）は書き手の Rust が作る表**なので、
-    サーバー不要のこの網は読む側の道具として素の SQL で先に作る。"""
+    """一時のマスタ。**11枚すべて（記録3表・部材5表・基準値と判定表3表）は書き手の Rust が作る表**なので、
+    サーバー不要のこの網は読む側の道具として素の SQL で先に作る（§9.755・§9.756・§9.757）。"""
     c = connect(Path(tempfile.mkdtemp()) / 'm.sqlite3', False, 'sqlite')
-    for d in (bs.DESIGN_DEF, bs.HISTORY_DEF, bs.CARRIAGE_DEF, bs.BLADE_DEF, bs.BLADESET_DEF, bs.SPACER_DEF, bs.RING_DEF, bs.FINGER_DEF):
+    for d in (bs.DESIGN_DEF, bs.HISTORY_DEF, bs.CARRIAGE_DEF, bs.BLADE_DEF, bs.BLADESET_DEF, bs.SPACER_DEF, bs.RING_DEF, bs.FINGER_DEF,
+              bs.STANDARD_DEF, bs.BLADEPICK_DEF, bs.HOLDPICK_DEF):
         d.create(c)
     return c
 
@@ -74,11 +76,11 @@ def _reject(fn):
 EQ = 'テスト設備A'
 
 # ---------------------------------------------------------------------------
-# 1. 8枚の表
+# 1. 11枚の表
 # ---------------------------------------------------------------------------
 c = fresh()
 made = bs.ensure_tables(c)
-rec('まっさらなDBで3枚できる（記録3表・部材5表の8枚は Rust の口が作る・§9.755・§9.756。残りは基準値・刃選択・保持方式）', len(made) == 3, str(made))
+rec('11枚すべて Rust の口が作る表なので、読む側は1枚も作らない（§9.755・§9.756・§9.757）', made == [], str(made))
 have = set(tables(c))
 rec('表の名前が定義どおり',
     {d.table for d in (bs.BLADE_DEF, bs.SPACER_DEF, bs.RING_DEF, bs.FINGER_DEF,
@@ -172,7 +174,7 @@ std = bs.standard_for(c3, EQ)
 rec('登録が無くても基準値は出る', std['values']['arborLen'] == bs.STANDARD_DEFAULTS['arborLen']
     and std['stored'] is False, str(std['stored']))
 rec('既定値を黙ってDBへ書かない', not bs.standard_rows(c3, True, EQ))
-bs.standard_upsert(c3, 'u', equipment=EQ, values={'arborLen': 1600.0, 'canNakanuki': False})
+ost.standard_upsert(c3, 'u', equipment=EQ, values={'arborLen': 1600.0, 'canNakanuki': False})
 std2 = bs.standard_for(c3, EQ)
 rec('上書きした値が効く', std2['values']['arborLen'] == 1600.0 and std2['stored'] is True)
 rec('渡していない項目は既定のまま',
@@ -181,7 +183,7 @@ rec('真偽の上書きが効く（「できない」を保存できる）',
     std2['values']['canNakanuki'] is False, str(std2['values']['canNakanuki']))
 srow = bs.standard_rows(c3, True, EQ)[0]
 rec('真偽も呼び名で返す', srow.get('canNakanukiText') == 'できない', str(srow.get('canNakanukiText')))
-bs.standard_upsert(c3, 'u', equipment=EQ, values={'ringBore': 242.0})
+ost.standard_upsert(c3, 'u', equipment=EQ, values={'ringBore': 242.0})
 rec('あとから別の項目を足しても、前の上書きが消えない',
     bs.standard_for(c3, EQ)['values']['arborLen'] == 1600.0)
 rec('同じ設備の2行目を作らない', len(bs.standard_rows(c3, True, EQ)) == 1,
@@ -189,24 +191,24 @@ rec('同じ設備の2行目を作らない', len(bs.standard_rows(c3, True, EQ))
 # §9.470: 基準面の切り替え（§9.461 の`datumSide`）は外した。既定値にも無く、送っても保存しない。
 std = bs.standard_for(c3, EQ)
 rec('基準面の切り替えの鍵は無い（§9.470・DSに固定）', 'datumSide' not in std['values'], str(sorted(std['values'])[:5]))
-bs.standard_upsert(c3, 'u', equipment=EQ, values={'datumSide': 'OS'})
+ost.standard_upsert(c3, 'u', equipment=EQ, values={'datumSide': 'OS'})
 rec('基準面を送っても保存しない（§9.470）', 'datumSide' not in bs.standard_for(c3, EQ)['values'])
 # §9.472: OS・DS の呼び方は刃組基準値が持つ（既定は OS／DS）。§9.463 の札の呼び方（左／右）は外した。
 rec('OS・DS の呼び方の既定は OS／DS（札の呼び方の鍵は無い）',
     std['values'].get('sideNameOS') == 'OS' and std['values'].get('sideNameDS') == 'DS'
     and 'viewLabelLeft' not in std['values'] and 'viewLabelRight' not in std['values'],
     str({k: std['values'].get(k) for k in ('sideNameOS', 'sideNameDS', 'viewLabelLeft')}))
-bs.standard_upsert(c3, 'u', equipment=EQ, values={'sideNameOS': '操作側', 'sideNameDS': '駆動側'})
+ost.standard_upsert(c3, 'u', equipment=EQ, values={'sideNameOS': '操作側', 'sideNameDS': '駆動側'})
 got = bs.standard_for(c3, EQ)['values']
 rec('OS・DS の呼び方を保存して読み返せる', (got.get('sideNameOS'), got.get('sideNameDS')) == ('操作側', '駆動側'),
     str((got.get('sideNameOS'), got.get('sideNameDS'))))
-bs.standard_upsert(c3, 'u', equipment=EQ, values={'sideNameOS': '', 'sideNameDS': ''})
+ost.standard_upsert(c3, 'u', equipment=EQ, values={'sideNameOS': '', 'sideNameDS': ''})
 got = bs.standard_for(c3, EQ)['values']
 rec('呼び方を空にすると既定（OS／DS）へ戻る', (got.get('sideNameOS'), got.get('sideNameDS')) == ('OS', 'DS'),
     str((got.get('sideNameOS'), got.get('sideNameDS'))))
 rec('中心の鍵は「基準面から」の名前（OSから、の鍵は残さない）',
     'centerFromDatum' in bs.STANDARD_DEFAULTS and 'centerFromOS' not in bs.STANDARD_DEFAULTS)
-bs.standard_delete(c3, srow['id'])
+ost.standard_delete(c3, srow['id'])
 rec('消すと既定値へ戻るだけ（画面は開ける）',
     bs.standard_for(c3, EQ)['values']['arborLen'] == bs.STANDARD_DEFAULTS['arborLen'])
 # 「できない」が切の語彙に載っている（載せ忘れると保存できない欄になる）
@@ -362,7 +364,7 @@ T0 = bs.pick_tables(c, EQ)
 rec('§9.529 未登録の2つの表は今までの選び方（通常刃／いちばん厚い刃）',
     not T0['category']['stored'] and T0['category']['rows'] == [{'conditions': [], 'answer': '通常刃', 'group': '', 'note': ''}]
     and not T0['thickness']['stored'] and T0['thickness']['rows'][0]['answer'] == bs.PICK_THICKEST, str(T0))
-n = bs.pick_replace(c, 'u', EQ, 'category', [
+n = ost.pick_replace(c, 'u', EQ, 'category', [
     {'conditions': [{'field': 'thickness', 'op': 'ge', 'value': '1.6'}], 'answer': '専用刃', 'group': 'B', 'note': '厚板'},
     {'conditions': [{'field': 'hold', 'op': 'eq', 'value': 'フィンガー'}], 'answer': '通常刃', 'group': 'B'},
     {'conditions': [{'field': 'category', 'op': 'eq', 'value': '専用刃'}], 'answer': '専用刃'},
@@ -375,7 +377,7 @@ rec('§9.529 専用刃はセットまで持つ・通常刃はセットを持た�
 rec('§9.529 前の表の答え（板押さえ方式）はカテゴリの表で使える／同じ表の答え（刃のカテゴリ）は使えない（落とす）',
     T1['rows'][1]['conditions'][0]['field'] == 'hold'
     and not any(c0['field'] == 'category' for r in T1['rows'] for c0 in r['conditions']), str(T1['rows']))
-bs.pick_replace(c, 'u', EQ, 'thickness', [
+ost.pick_replace(c, 'u', EQ, 'thickness', [
     {'conditions': [{'field': 'category', 'op': 'eq', 'value': '専用刃'}], 'answer': '5'},
     {'conditions': [], 'answer': '10.0'}])
 T2 = bs.pick_tables(c, EQ)['thickness']
@@ -384,12 +386,12 @@ rec('§9.529 刃厚の表はカテゴリの答えも条件に使え、答えは�
     str(T2['rows']))
 rec('§9.529 2つの表は別々に置かれる（カテゴリを保存しても刃厚は消えない）',
     bs.pick_tables(c, EQ)['category']['stored'] and T2['stored'])
-rec('§9.529 表の名前が違えば断る', _reject(lambda: bs.pick_replace(c, 'u', EQ, 'x', [])))
-rec('§9.529 設備が無ければ断る', _reject(lambda: bs.pick_replace(c, 'u', '', 'category', [])))
+rec('§9.529 表の名前が違えば断る', _reject(lambda: ost.pick_replace(c, 'u', EQ, 'x', [])))
+rec('§9.529 設備が無ければ断る', _reject(lambda: ost.pick_replace(c, 'u', '', 'category', [])))
 rec('§9.529 未登録に戻すとその表だけ種へ戻る',
-    bs.pick_reset(c, EQ, 'thickness') == 2 and not bs.pick_tables(c, EQ)['thickness']['stored']
+    ost.pick_reset(c, EQ, 'thickness') == 2 and not bs.pick_tables(c, EQ)['thickness']['stored']
     and bs.pick_tables(c, EQ)['category']['stored'])
-bs.pick_reset(c, EQ, 'category')
+ost.pick_reset(c, EQ, 'category')
 # 旧い「専用刃の決まり」（§9.379〜§9.526: [表]が空・[名称]つき）はカテゴリの表の行として読む。
 bs.BLADEPICK_DEF.insert(c, {'設備名': EQ, '名称': '厚板は専用', '刃の組': 'X', '表示順': 10, '有効': -1,
                             '条件JSON': '[{"field":"thickness","op":"ge","value":"1.6"}]'}, 'u')
@@ -401,10 +403,10 @@ rec('§9.529 旧い決まりはカテゴリの表の行（専用刃・そのセ�
     str(T3['rows']))
 rec('§9.529 条件の無い旧い決まりは読まない（1度も当たらなかった行を既定の行と取り違えない）',
     not any(r['group'] == 'Y' for r in T3['rows']))
-bs.pick_replace(c, 'u', EQ, 'category', T3['rows'])
+ost.pick_replace(c, 'u', EQ, 'category', T3['rows'])
 rec('§9.529 保存し直すと旧い行は新しい形で書き直される（旧い行は残らない）',
     all(r['table'] == 'category' and not r['legacy'] for r in bs.pick_rows(c, True, EQ)), str(bs.pick_rows(c, True, EQ)))
-bs.pick_reset(c, EQ, 'category')
+ost.pick_reset(c, EQ, 'category')
 rec('消すと決まりが残らない', bs.pick_rows(c, True, EQ) == [])
 rec('知らない項目・比べ方は1件だけ落とす',
     bs.normalize_pick_conditions([
@@ -429,7 +431,7 @@ rec('§9.574 保持方式: 登録が無ければ、既定の行（ゴムリン�
 rec('§9.574 刃組基準値に「フィンガー切替板厚」は無い（判定は保持方式の表だけ）',
     'fingerMax' not in bs.standard_for(c, EQ)['values'])
 # 保存は丸ごと。**条件の無い行は最後の1つだけが既定**・既定が無ければゴムリングで足す・知らない方式はゴムリング。
-n = bs.hold_replace(c, 'u', EQ, [
+n = ost.hold_replace(c, 'u', EQ, [
     {'conditions': [], 'hold': 'フィンガー'},
     {'conditions': [{'field': 'strips', 'op': 'ge', 'value': '20'}], 'hold': 'フィンガー'},
     {'conditions': [{'field': 'source.製造材質', 'op': 'eq', 'value': 'SUS'}], 'hold': '知らない'}])
@@ -437,7 +439,7 @@ got = bs.hold_rows(c, EQ)
 rec('保持方式: 保存すると登録になり、既定の行は最後に1つ',
     n == 3 and got['stored'] and [(len(r['conditions']), r['hold']) for r in got['rows']]
     == [(1, 'フィンガー'), (1, 'ゴムリング'), (0, 'フィンガー')], str(got['rows']))
-bs.hold_replace(c, 'u', EQ, [{'conditions': [{'field': 'thickness', 'op': 'lt', 'value': '1'}], 'hold': 'フィンガー'}])
+ost.hold_replace(c, 'u', EQ, [{'conditions': [{'field': 'thickness', 'op': 'lt', 'value': '1'}], 'hold': 'フィンガー'}])
 rec('保持方式: 既定の行が無ければゴムリングで足す',
     [r['hold'] for r in bs.hold_rows(c, EQ)['rows']] == ['フィンガー', 'ゴムリング'])
 rec('保持方式: 仕掛の列は source.<列名> で書ける（字の形だけ見る）',
@@ -446,8 +448,8 @@ rec('保持方式: 仕掛の列は source.<列名> で書ける（字の形だ�
                                   {'field': 'source.a]b', 'op': 'eq', 'value': 'x'}])
     == [{'field': 'source.製造材質', 'op': 'eq', 'value': 'SUS'}])
 rec('保持方式: 未登録に戻すと行が消え、種へ戻る',
-    bs.hold_reset(c, EQ) == 2 and not bs.hold_rows(c, EQ)['stored'])
-bs.hold_replace(c, 'u', EQ, [
+    ost.hold_reset(c, EQ) == 2 and not bs.hold_rows(c, EQ)['stored'])
+ost.hold_replace(c, 'u', EQ, [
     {'conditions': [{'field': 'thickness', 'op': 'lt', 'value': '1'}], 'hold': 'フィンガー', 'material': 'アルミニウム'},
     {'conditions': [{'field': 'strips', 'op': 'ge', 'value': '9'}], 'hold': 'フィンガー', 'material': '鉄'},
     {'conditions': [], 'hold': 'ゴムリング', 'material': 'アルミニウム'}])
@@ -455,23 +457,23 @@ rec('保持方式: 行ごとにフィンガー材質を持つ（§9.527）。知
     [r['material'] for r in bs.hold_rows(c, EQ)['rows']] == ['アルミニウム', '', ''],
     str([(r['hold'], r['material']) for r in bs.hold_rows(c, EQ)['rows']]))
 rec('保持方式: 種の行も材質は空欄（既定）', all(r['material'] == '' for r in bs.hold_seed()))
-bs.hold_reset(c, EQ)
-rec('保持方式: 設備が無ければ保存を断る', _reject(lambda: bs.hold_replace(c, 'u', '', [])))
+ost.hold_reset(c, EQ)
+rec('保持方式: 設備が無ければ保存を断る', _reject(lambda: ost.hold_replace(c, 'u', '', [])))
 # §9.530 列の並びは表の設定として残す（条件の出てくる順から起こさない）
-bs.hold_replace(c, 'u', EQ, [{'conditions': [{'field': 'strips', 'op': 'ge', 'value': '20'}], 'hold': 'フィンガー'},
+ost.hold_replace(c, 'u', EQ, [{'conditions': [{'field': 'strips', 'op': 'ge', 'value': '20'}], 'hold': 'フィンガー'},
                              {'conditions': [{'field': 'thickness', 'op': 'lt', 'value': '1'}], 'hold': 'フィンガー'}],
                 cols=['thickness', 'coilWidth', 'strips', 'hold', 'thickness', 'source.製造材質'])
 rec('§9.530 保持方式: 保存した列の並び（条件の無い列も・重ねない・この表で使えない列は落とす）で返る',
     bs.hold_rows(c, EQ)['cols'] == ['thickness', 'coilWidth', 'strips', 'source.製造材質'], str(bs.hold_rows(c, EQ)['cols']))
-bs.hold_replace(c, 'u', EQ, [{'conditions': [{'field': 'strips', 'op': 'ge', 'value': '20'}], 'hold': 'フィンガー'}])
+ost.hold_replace(c, 'u', EQ, [{'conditions': [{'field': 'strips', 'op': 'ge', 'value': '20'}], 'hold': 'フィンガー'}])
 rec('§9.530 列の並びを送らない保存（前の版）は、条件にある列から並びを起こす',
     bs.hold_rows(c, EQ)['cols'] == ['strips'], str(bs.hold_rows(c, EQ)['cols']))
-bs.hold_reset(c, EQ)
-bs.pick_replace(c, 'u', EQ, 'thickness', [{'conditions': [{'field': 'thickness', 'op': 'lt', 'value': '2'}], 'answer': '5'}],
+ost.hold_reset(c, EQ)
+ost.pick_replace(c, 'u', EQ, 'thickness', [{'conditions': [{'field': 'thickness', 'op': 'lt', 'value': '2'}], 'answer': '5'}],
                 cols=['category', 'thickness'])
 rec('§9.530 刃選択: 表ごとに列の並びを残す（刃のカテゴリの列は条件が無くても残る）',
     bs.pick_tables(c, EQ)['thickness']['cols'] == ['category', 'thickness'], str(bs.pick_tables(c, EQ)['thickness']))
-bs.pick_reset(c, EQ, 'thickness')
+ost.pick_reset(c, EQ, 'thickness')
 
 # ---------------------------------------------------------------------------
 # 7. 刃セット・フィンガー材質・刃選択の4項目（§9.526、利用者の指示）
@@ -537,7 +539,7 @@ rec('§9.529 あるセットの字では作れない・刃厚の無いセット�
     _reject(lambda: orc.blade_set_create(c7, 'u', EQ, 'K', blades=[{'thickness': 3}]))
     and _reject(lambda: orc.blade_set_create(c7, 'u', EQ, 'L', blades=[]))
     and _reject(lambda: orc.blade_set_create(c7, 'u', EQ, 'L', blades=[{'thickness': 3}, {'thickness': 3.0}])))
-bs.pick_replace(c7, 'u', EQ, 'category', [{'conditions': [{'field': 'thickness', 'op': 'ge', 'value': '2'}],
+ost.pick_replace(c7, 'u', EQ, 'category', [{'conditions': [{'field': 'thickness', 'op': 'ge', 'value': '2'}],
                                            'answer': '専用刃', 'group': 'K'}])
 n = orc.blade_set_rename(c7, 'u', EQ, 'K', 'm')
 rec('§9.529 セットの字を変えると刃の行・セットの行・刃選択の名指しが同じ字へ',
@@ -546,7 +548,7 @@ rec('§9.529 セットの字を変えると刃の行・セットの行・刃選�
     and bs.pick_tables(c7, EQ)['category']['rows'][0]['group'] == 'M')
 rec('§9.529 あるセットの字へは変えられない', _reject(lambda: orc.blade_set_rename(c7, 'u', EQ, 'M', 'N')))
 rec('§9.529 刃選択が名指ししているセットは消さない（理由を言う）', _reject(lambda: orc.blade_set_delete(c7, EQ, 'M')))
-bs.pick_reset(c7, EQ, 'category')
+ost.pick_reset(c7, EQ, 'category')
 rec('§9.529 セットを消すと刃の行もセットの行も消える',
     orc.blade_set_delete(c7, EQ, 'M') == 2 and not [x for x in bs.blade_rows(c7, True, EQ) if x['group'] == 'M']
     and bs.blade_set_of(c7, EQ, 'M')['stored'] is False)
@@ -639,14 +641,14 @@ orc.ring_color_delete(c8, EQ, '一体緑')
 # §9.532 一体型の空きの目標・上限と潤滑リングの切り替え（刃組基準値）
 rec('§9.532 既定は空きを作らない・判定しない・潤滑リングは載せない',
     (bs.STANDARD_DEFAULTS['integGapMin'], bs.STANDARD_DEFAULTS['integGapMax'], bs.STANDARD_DEFAULTS['integLube']) == (0.0, 0.0, False))
-sid = bs.standard_upsert(c8, 'u', equipment=EQ, values={'integGapMin': '2', 'integGapMax': '12', 'integLube': '載せる'})[0]
+sid = ost.standard_upsert(c8, 'u', equipment=EQ, values={'integGapMin': '2', 'integGapMax': '12', 'integLube': '載せる'})[0]
 row = [x for x in bs.standard_rows(c8, True, EQ)][0]
 rec('§9.532 目標・上限・載せるを保存して読める（呼び名は「載せる／載せない」）',
     row['integGapMin'] == 2 and row['integGapMax'] == 12 and row['integLube'] is True and row['integLubeText'] == '載せる', str(row))
-bs.standard_upsert(c8, 'u', equipment=EQ, values={'integLube': '載せない'})
+ost.standard_upsert(c8, 'u', equipment=EQ, values={'integLube': '載せない'})
 row = [x for x in bs.standard_rows(c8, True, EQ)][0]
 rec('§9.532 「載せない」で切になる（flags.OFF_WORDS に並んでいる）', row['integLube'] is False and row['integLubeText'] == '載せない', str(row))
-bs.standard_delete(c8, sid)
+ost.standard_delete(c8, sid)
 
 # ---- §9.533 条件のセルの組み合わせ（または）と比べ方の種類 ----
 nc = bs.normalize_pick_conditions([
@@ -667,13 +669,13 @@ orc.blade_upsert(c9, 'u', equipment=EQ, group='X', thickness=10, current_dia=311
 w0 = bs.blade_wear_scale(c9, EQ)
 rec('§9.536 新品径が空なら満タンは設備でいちばん大きい現状径（出どころ max）',
     bs.STANDARD_DEFAULTS['newDia'] is None and w0['top'] == 318.4 and w0['topFrom'] == 'max' and w0['minDia'] == 305 and w0['grindCycleDays'] == 60, str(w0))
-sid9 = bs.standard_upsert(c9, 'u', equipment=EQ, values={'newDia': '322'})[0]
+sid9 = ost.standard_upsert(c9, 'u', equipment=EQ, values={'newDia': '322'})[0]
 w1 = bs.blade_wear_scale(c9, EQ)
 rec('§9.536 新品径を登録すればそれが満タン（出どころ newDia）', w1['top'] == 322 and w1['topFrom'] == 'newDia' and w1['newDia'] == 322, str(w1))
-bs.standard_upsert(c9, 'u', equipment=EQ, values={'newDia': '300'})
+ost.standard_upsert(c9, 'u', equipment=EQ, values={'newDia': '300'})
 w2 = bs.blade_wear_scale(c9, EQ)
 rec('§9.536 使用限界径より小さい新品径は使わない（現状径の最大へ倒れる）', w2['top'] == 318.4 and w2['topFrom'] == 'max', str(w2))
-bs.standard_delete(c9, sid9)
+ost.standard_delete(c9, sid9)
 
 # ---- 自己確認: 網が素通りしていない ----
 rec('自己確認: 断る網は、断らない呼び出しでは真にならない',

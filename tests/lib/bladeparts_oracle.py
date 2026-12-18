@@ -5,8 +5,10 @@
 Rust の書き手との突き合わせは`test_bladeparts.py`（同じ操作を両方へ流して行の中身を比べる）。
 Python 側を消す段（P7）で、この写しも試験表へ畳んで消す。
 """
+from backend.flags import flag_of
 from backend.repositories import bladeset_repo as _bs
 from backend.repositories.bladeset_repo import (
+    ALL_EQUIPMENTS,
     BLADEPICK_DEF,
     BLADESET_DEF,
     BLADESET_TABLE,
@@ -25,15 +27,11 @@ from backend.repositories.bladeset_repo import (
     SPACER_DEF,
     STANDARD_DEFAULTS,
     _blade_row,
-    _check_equipment,
-    _delete,
     _ensure,
     _finger_material,
     _hex_norm,
     _int,
     _num,
-    _only,
-    _put,
     _rows,
     _same_eq,
     _set_stored,
@@ -554,3 +552,68 @@ def seed_standard_parts(c, uid, equipment, replace=False):
     made['carriage'] = _bs.seed_carriages(c, uid, eq)
     c.commit()
     return made
+
+
+# ---- 書き手の共通の道具（本番の Python からは §9.757 で消した・この写しが持つ） ----
+
+def _check_equipment(equipment):
+    eq = _txt(equipment)
+    if not eq:
+        raise ValueError('設備を選んでください。')
+    if eq == ALL_EQUIPMENTS:
+        raise ValueError('刃組の部材は設備ごとに実物が違うため、'
+                         '「すべての設備」では登録できません。設備を1つ選んでください。')
+    return eq
+
+
+def _next_order(c, d, equipment):
+    """その設備の中での表示順の最大+10（設備ごとの並びを保つ）。"""
+    _ensure(c, d)
+    top = 0
+    for raw in d.fetch(c):
+        if not _same_eq(_txt(raw['設備名']), equipment):
+            continue
+        try:
+            top = max(top, int(raw['表示順'] or 0))
+        except (TypeError, ValueError):
+            continue
+    return top + 10
+
+
+def _put(c, d, row_id, vals, uid, equipment):
+    """`vals` の鍵だけを書く（**渡していない列は今の値のまま**・§9.212 ②）。"""
+    _ensure(c, d)
+    if row_id is not None:
+        if d.get(c, row_id) is None:
+            raise ValueError('指定の行が見つかりません。')
+        d.update(c, row_id, vals, uid)
+        return int(row_id), False
+    vals = dict(vals)
+    # **その表に無い列は足さない**——`表示順` を持たない表（条設計マスタのように
+    # 並びが設備＋ロットで決まるもの）へ既定を入れると `TableDef` が弾く。
+    if '表示順' in d.names:
+        vals.setdefault('表示順', _next_order(c, d, equipment))
+    vals.setdefault('有効', -1)
+    return d.insert(c, vals, uid), True
+
+
+def _only(vals):
+    """`None` の項目は「渡していない」として落とす（§9.212 ②）。"""
+    return {k: v for k, v in vals.items() if v is not None}
+
+
+def _delete(c, d, row_id):
+    """1行を消す。**論理削除ではなく実削除**——部材マスタは「持っていない物」を
+    残す意味が無い（設備停止マスタのように予定から参照されることもない）。"""
+    _ensure(c, d)
+    cur = c.cursor()
+    cur.execute('DELETE FROM [%s] WHERE [%s]=?' % (d.table, d.key), [row_id])
+    n = cur.rowcount
+    c.commit()
+    return n
+
+
+def _flagged(v):
+    """画面から来る「入/切」を真偽へ。判定は`flags.flag_of()`の1箇所（§9.324 R4）。"""
+    got = flag_of(v)
+    return True if got is None else got

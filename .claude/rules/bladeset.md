@@ -1,4 +1,4 @@
-# 刃組ガイダンス（268件）
+# 刃組ガイダンス（269件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 刃組基準値・刃選択・保持方式の3表を書くのは Rust の`bladeset_rules.rs`の1か所。Python は読むのと口の呼び口だけ | `test_bladerules.py`・`test_bladeset.py` | [§9.757](../../docs/decisions/9.757.md) |
 | 刃・刃セット・スペーサー・ゴムリング・フィンガーの5表を書くのは Rust の`bladeset_parts.rs`の1か所。Python は読むのと口の呼び口だけ | `test_bladeparts.py`・`test_bladeset.py` | [§9.756](../../docs/decisions/9.756.md) |
 | 条設計・刃組履歴・台車の3表を書くのは Rust の`bladeset_log.rs`の1か所。Python は読むのと口の呼び口だけ | `test_bladelog.py`・`test_bladeset.py` | [§9.755](../../docs/decisions/9.755.md) |
 | ゴムリングの色コードは`#rrggbb`だけ（`ring_upsert()`が断る・画面も形の違う値を捨てる）。SVG の属性へ字のまま入るため | `test_bladeset.py` | [§9.629](../../docs/decisions/9.629.md) |
