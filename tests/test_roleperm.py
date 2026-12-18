@@ -29,15 +29,18 @@
 11. **列が欠けた古いマスタでも、読み取り専用で権限を読める**（黙って既定へ倒れない）
 ============================================================
 """
-import pathlib, sqlite3, sys
+import os, pathlib, sqlite3, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 
+os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # 書く口（Rust・§9.764）へ届く道（網のサーバーが5029で立っている）
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                                    # noqa: E402
 from backend import access_mode as am, db_access           # noqa: E402
 from backend.repositories import master_repo as mr         # noqa: E402
+import access_master_oracle as ao  # noqa: E402（表を作るのは Rust の口へ移した・サーバー不要の網は凍結した Python 版で作る・§9.764）
 
 R = []
 def rec(name, ok, detail=''):
@@ -153,7 +156,7 @@ try:
     import tempfile
     tdb = pathlib.Path(tempfile.mkdtemp(prefix='wl-roleperm-')) / 'm.sqlite3'
     with db_access.connect(tdb, False) as tc:
-        mr.ensure_access_permission_table(tc)
+        ao.ensure_access_permission_table(tc)
         rec('⑦ 管理者が1人も居なければ、最初の開発者を作れる',
             mr.role_change_check(tc, 'nobody', 'PC-X', U, D, row_id=None,
                                  row_login='someone', row_pc='PC-Y')[0]
@@ -339,10 +342,18 @@ try:
             bad.append(f'{miss or "欠けなし"}→{got}')
     rec('⑪ 列が1つ欠けたマスタでも、読み取り専用で権限を読める（無い列だけが既定）',
         not bad, ' / '.join(bad)[:200])
-    with db_access.connect(tdir / 'm5.sqlite3', False) as c:
+    # 読む側は列を足さない（§9.764）。足すのは書く口（Rust）——`ensure_access_permission_table()`が口へ頼む
+    m5 = tdir / 'old10.sqlite3'
+    oc = sqlite3.connect(m5)
+    oc.execute('CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT,[ログインID] TEXT,[PC名] TEXT,[編集可否] INTEGER,'
+               '[表示順] INTEGER,[有効] INTEGER,[登録者ID] TEXT,[更新者ID] TEXT,[登録日時] DATETIME,[更新日時] DATETIME)')
+    oc.commit(); oc.close()
+    with db_access.connect(m5, False) as c:
         mr.access_permission_master_rows(c)
+        not_by_reader = '表示列編集' not in db_access.cols(c, mr.ACCESS_PERMISSION_TABLE)
+        mr.ensure_access_permission_table(c)
         added = '表示列編集' in db_access.cols(c, mr.ACCESS_PERMISSION_TABLE)
-    rec('⑪ 書ける接続では今までどおり欠けた列を足す', added)
+    rec('⑪ 読む側は列を足さず、書く口が足りない列を足す', not_by_reader and added, f'{not_by_reader} {added}')
     am._permission_flags = _orig[2]
     j = client.get('/api/access-mode').get_json() or {}
     rec('⑪ 権限を読めていれば permissionError は空（倒れた理由だけを運ぶ）',
