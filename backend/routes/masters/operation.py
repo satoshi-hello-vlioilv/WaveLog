@@ -6,9 +6,6 @@
 ロジックは移しただけ。
 """
 from flask import request, jsonify
-from ..common import api_guard
-from ...access_mode import request_user_id
-from ..body import body, any_
 from ...quiet import quiet
 from ._base import bp, _op_read
 from ...repositories import operation_repo as op
@@ -190,55 +187,7 @@ def operation_item_list():
 
 # 項目の登録・更新・削除（POST /api/operation-item-master・/update・/delete）は Rust が答える（§9.761・`operation_item.rs`）
 
-@bp.post('/api/operation-item-master/layout')
-@api_guard('操業データの並びの保存に失敗しました')
-def operation_item_layout():
- """並び・群・列幅・置き場・必須・出す/出さないを**まとめて1回で**書く
-    (§9.216 ②)。D&Dで組み替える画面なので、1行ずつ送ると往復が増え、
-    途中で切れると並びが半分だけ変わった状態が残る。"""
- x=body({'equipment': any_, 'items': any_})
- rows=x.get('items')
- if not isinstance(rows,list):return jsonify(error='items（並び）がありません。'),400
- # 設備を選んで並べているときは**その設備の上書きへ**書く（§9.239 ②）。
- # 空＝「共通（すべての設備）」で、今までどおり行そのものを書き換える。
- eq=x.text('equipment')
- n=_op_read(lambda c:op.item_layout_save(c,request_user_id(x),rows,equipment=eq))
- return jsonify(ok=True,saved=n,equipment=eq,
-                message=f'操業データの並びを保存しました（{eq or "共通（すべての設備）"}）。')
-
-@bp.post('/api/operation-item-master/record-layout')
-@api_guard('「記録した値」の配置の保存に失敗しました')
-def operation_item_record_layout():
- """③「記録した値」のカードの配置を**まとめて1回で**書く（§9.243）。
-
-    D&Dで組み替える盤なので、1行ずつ送ると往復が増え、途中で切れると
-    並びが半分だけ変わった状態が残る（`layout`と同じ理由）。
-    書くのは`[記録表示]`／`[記録群]`／`[記録順]`の3つだけで、
-    型・選択肢・役割・意匠には触らない。"""
- x=body({'items': any_})
- rows=x.get('items')
- if not isinstance(rows,list):return jsonify(error='items（配置）がありません。'),400
- n=_op_read(lambda c:op.record_layout_save(c,request_user_id(x),rows))
- return jsonify(ok=True,saved=n,message=f'「記録した値」の配置を保存しました（{n}件）。')
-
-@bp.post('/api/operation-item-master/group')
-@api_guard('群の設定の保存に失敗しました')
-def operation_item_group():
- """群のふるまい（畳む・開く条件）だけをまとめて書く(§9.216 ④)。
-    `layout`で代用すると、直前に1件だけ更新した内容を古い写しで上書きする。"""
- x=body({'dummy': any_, 'equipment': any_, 'fold': any_, 'group': any_, 'groupSpan': any_, 
-          'place': any_, 'showWhen': any_})
- g=x.text('group')
- if not g:return jsonify(error='群がありません。'),400
- n=_op_read(lambda c:op.group_flags_save(c,request_user_id(x),x.get('place'),g,
-                                         x.flag('fold'),x.get('showWhen'),
-                                         # **送られてきたときだけ書く**（§9.226 ③）
-                                         x.get('groupSpan'),
-                                         # §9.227 ③ ダミー（空き）の群
-                                         x.get('dummy'),
-                                         # §9.239 ② 設備を選んでいるときは上書きへ
-                                         equipment=x.text('equipment')))
- return jsonify(ok=True,saved=n,message='群の設定を保存しました。')
+# 並び・記録配置・群の設定（POST /api/operation-item-master/layout・/record-layout・/group）も Rust が答える（§9.762・`operation_layout.rs`）
 
 @bp.get('/api/operation-choice-master')
 def operation_choice_list():

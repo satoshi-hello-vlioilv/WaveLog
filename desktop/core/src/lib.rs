@@ -115,6 +115,7 @@ pub mod formula;
 pub mod num_expr;
 pub mod operation_choice;
 pub mod operation_item;
+pub mod operation_layout;
 pub mod pyish;
 pub mod rule_cells;
 pub mod safe_regex;
