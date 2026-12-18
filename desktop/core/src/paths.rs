@@ -127,6 +127,16 @@ pub fn demo_flag_path() -> PathBuf {
     env::local_root().join("runtime").join("demo.json")
 }
 
+/// 端末の控え（`terminal/terminal.sqlite3`）を置く根。**デモ中はデモの置き場の中**（デモで作った測定の記録・設定が、
+/// 通常へ戻ったあとの実運用の控えへ混ざらない・§9.765）。通常は`local_root`そのもの。
+pub fn terminal_root() -> PathBuf {
+    if demo_active() {
+        env::local_root().join("demo")
+    } else {
+        env::local_root()
+    }
+}
+
 /// この端末がデモモードか。印が読めない・壊れているときは通常の運用（共有を指さない側へは倒さない＝通常のまま）。
 pub fn demo_active() -> bool {
     // 起動した時点の印で決まる（Python と同じ・動いている間に切り替えると両者がずれる）。試験は毎回読む。
@@ -508,6 +518,18 @@ mod tests {
             assert_eq!(c[k].as_str().unwrap(), base.to_string_lossy());
         }
         assert_eq!(c["master_db_path"].as_str().unwrap(), base.join("master.sqlite3").to_string_lossy());
+    }
+
+    #[test]
+    fn terminal_root_is_inside_the_demo_dir_only_while_demo() {
+        // 試験は印を毎回読む。この環境では印が無い＝通常（local_root そのもの）。デモ中は`demo`の中（印を立てた置き場で確かめる）。
+        let r = root("terminal-root");
+        let flag = r.join("runtime");
+        std::fs::create_dir_all(&flag).unwrap();
+        std::fs::write(flag.join("demo.json"), br#"{"on":true}"#).unwrap();
+        assert!(parse_demo_flag(&std::fs::read(flag.join("demo.json")).unwrap()));
+        assert_eq!(terminal_root(), if demo_active() { env::local_root().join("demo") } else { env::local_root() });
+        assert!(terminal_root().starts_with(env::local_root()), "控えの根は端末の置き場の中");
     }
 
     #[test]

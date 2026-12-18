@@ -8,7 +8,7 @@
 //! 塞ぐと、共有へ送れないときにこそ要る控えが取れなくなる。
 
 use crate::pyish::{py_dumps, py_str, py_str_or_empty, py_strip, take_chars, truthy};
-use crate::{env, error_reply, Ask, Reply};
+use crate::{error_reply, Ask, Reply};
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBehavior};
 use serde::de::{IgnoredAny, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
@@ -142,16 +142,16 @@ fn reply(fail: &str, root: Option<&Path>, read: impl Fn(&Path) -> rusqlite::Resu
 }
 
 pub fn records_index(_ask: &Ask) -> Reply {
-    reply("端末の控えを読めませんでした", Some(&env::local_root()), index)
+    reply("端末の控えを読めませんでした", Some(&crate::paths::terminal_root()), index)
 }
 
 pub fn settings_get(ask: &Ask) -> Reply {
     let since = since_of(ask.query);
-    reply("端末の設定の控えを読めませんでした", Some(&env::local_root()), move |r| settings(r, since))
+    reply("端末の設定の控えを読めませんでした", Some(&crate::paths::terminal_root()), move |r| settings(r, since))
 }
 
 pub fn status_get(_ask: &Ask) -> Reply {
-    reply("端末の控えの様子を読めませんでした", Some(&env::local_root()), status)
+    reply("端末の控えの様子を読めませんでした", Some(&crate::paths::terminal_root()), status)
 }
 
 // ------------------------------------------------------------------
@@ -476,7 +476,7 @@ pub fn post_in(local_root: &Path, path: &str, body: &[u8], origin_header: Option
 
 fn post(ask: &Ask) -> Reply {
     let origin = ask.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("origin")).map(|(_, v)| v.as_str());
-    post_in(&env::local_root(), ask.path, ask.body, origin, &now_iso())
+    post_in(&crate::paths::terminal_root(), ask.path, ask.body, origin, &now_iso())
 }
 
 pub fn records_get(ask: &Ask) -> Reply {
