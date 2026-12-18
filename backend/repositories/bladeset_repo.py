@@ -54,7 +54,7 @@ import unicodedata
 from ..db_access import tables
 from .. import rule_cells
 from ..flags import flag_of, OFF_WORDS
-from .master_repo import normalize_equipment_name
+from .master_repo import normalize_equipment_name, core_door
 from .table_def import TableDef
 
 # ---------------------------------------------------------------------------
@@ -720,47 +720,17 @@ def carriage_rows(c, include_disabled=False, equipment=None):
     return _rows(c, CARRIAGE_DEF, _carriage_row, include_disabled, equipment)
 
 
-def carriage_upsert(c, uid, row_id=None, equipment=None, name=None,
-                    note=None, order=None, enabled=None):
-    """1台ぶん。**設備名と台車名は必須**——どちらが欠けても、その行は
-    どの設備のどの台車か言えない（§9.377「部材は設備ごと」と同じ）。"""
-    eq = _txt(equipment)
-    nm = _txt(name)
-    if row_id is None and (not eq or not nm):
-        raise ValueError('設備名と台車名を入れてください。')
-    vals = {}
-    if equipment is not None:
-        vals['設備名'] = eq
-    if name is not None:
-        vals['台車名'] = nm
-    if note is not None:
-        vals['備考'] = _txt(note)
-    if order is not None:
-        vals['表示順'] = _int(order)
-    if enabled is not None:
-        vals['有効'] = 1 if flag_of(enabled) else 0
-    return _put(c, CARRIAGE_DEF, row_id, vals, uid, eq)
-
-
-def carriage_delete(c, row_id):
-    _delete(c, CARRIAGE_DEF, int(row_id))
-
-
 def seed_carriages(c, uid, equipment):
-    """その設備に A台車・B台車 を用意する。**2度押しても増えない**
+    """その設備に A台車・B台車 を用意する。**書くのは Rust の口**（§9.755）。**2度押しても増えない**
     （§9.377 初期セットは足し算にならない）——同じ名前が在れば何もしない。"""
     eq = _txt(equipment)
     if not eq:
         return 0
-    have = {r['name'] for r in carriage_rows(c, True, eq)}
-    made = 0
-    for i, nm in enumerate(CARRIAGE_SEED):
-        if nm in have:
-            continue
-        carriage_upsert(c, uid, None, equipment=eq, name=nm, note='',
-                        order=(i + 1) * 10, enabled=True)
-        made += 1
-    return made
+    c.commit()   # 口は別の接続で書くので、こちらの書きかけを先に確定する
+    out = bladeset_door(c, {'op': 'carriage_seed', 'equipment': eq, 'uid': uid})
+    if out is None:
+        raise RuntimeError('刃組の記録の書く口に届きません。')
+    return int(out.get('made') or 0)
 
 
 # ---------------------------------------------------------------------------
@@ -776,7 +746,7 @@ HISTORY_COLUMNS = (
 )
 HISTORY_DEF = TableDef(HISTORY_TABLE, '刃組履歴ID', HISTORY_COLUMNS,
                        order_by='[設備名],[記録日時] DESC,[刃組履歴ID] DESC')
-HISTORY_KEEP = 20        # 1設備あたり残す件数（古いものから捨てる）
+# 1設備あたり残す履歴の件数（古いものから捨てる）は Rust の`bladeset_log.rs`の`HISTORY_KEEP`
 
 
 # ---------------------------------------------------------------------------
@@ -924,12 +894,24 @@ _ALL_DEFS = (BLADE_DEF, SPACER_DEF, RING_DEF, FINGER_DEF, STANDARD_DEF,
              BLADESET_DEF)
 
 
+# 書くのを Rust の口が持つ表（§9.755）。表の用意もその口（読む側はここから頼むだけ・届かなければ在るものだけ読む）。
+RUST_TABLES = ('条設計マスタ', '刃組履歴マスタ', '台車マスタ')
+
+
+def bladeset_door(c, body):
+    """刃組の記録の3表を書く口（`POST /__core/bladeset/op`・書くのは Rust の`bladeset_log.rs`の1か所）。"""
+    return core_door(c, '/__core/bladeset/op', body, '刃組の記録')
+
+
 def ensure_tables(c):
-    """11枚をまとめて用意する。**足すのは `add_missing()` の1箇所**（§9.315）。"""
+    """11枚をまとめて用意する。**足すのは `add_missing()` の1箇所**（§9.315）。3枚（記録の表）は Rust の口が用意する。"""
     have = tables(c)
     created = []
     for d in _ALL_DEFS:
-        if d.table not in have:
+        if d.table in RUST_TABLES:
+            if (bladeset_door(c, {'op': 'ensure', 'table': d.table}) or {}).get('created'):
+                created.append(d.table)
+        elif d.table not in have:
             d.create(c)
             created.append(d.table)
         else:
@@ -938,7 +920,9 @@ def ensure_tables(c):
 
 
 def _ensure(c, d):
-    if d.table not in tables(c):
+    if d.table in RUST_TABLES:
+        bladeset_door(c, {'op': 'ensure', 'table': d.table})
+    elif d.table not in tables(c):
         d.create(c)
     else:
         d.add_missing(c)
@@ -1333,31 +1317,6 @@ def design_for(c, equipment, lot):
         if x['lot'] == key:
             return x
     return None
-
-
-def design_upsert(c, uid, equipment=None, lot=None, strips=None,
-                  coil_width=None, thickness=None, groups=None, note=None,
-                  at=None):
-    """条の設計を書く。**1設備1ロット1行**——同じロットの2行目は作らせない
-    （刃組と測定でどちらが効くのか決まらなくなる）。"""
-    eq = _check_equipment(equipment)
-    key = _txt(lot)
-    if not key:
-        raise ValueError('親ロット番号を渡してください。')
-    if not isinstance(groups, list) or not groups:
-        raise ValueError('条の設計が空です。条を1本以上決めてください。')
-    _ensure(c, DESIGN_DEF)
-    hit = design_for(c, eq, key)
-    vals = {'設備名': eq, '親ロット番号': key,
-            '条数': _int(strips), '元コイル幅': _num(coil_width),
-            '板厚': _num(thickness),
-            '明細JSON': json.dumps(groups, ensure_ascii=False),
-            '摘要': _txt(note) or None, '記録日時': _txt(at) or None, '有効': -1}
-    return _put(c, DESIGN_DEF, hit['id'] if hit else None, _only(vals), uid, eq)
-
-
-def design_delete(c, design_id):
-    _delete(c, DESIGN_DEF, int(design_id))
 
 
 def _check_equipment(equipment):
@@ -1834,25 +1793,6 @@ def _flagged(v):
     return True if got is None else got
 
 
-def history_add(c, uid, equipment=None, carriage=None, at=None, note=None,
-                detail=None):
-    """刃組を終えた記録を1件足す。**古いものは捨てる**（`HISTORY_KEEP`）。"""
-    eq = _check_equipment(equipment)
-    car = _txt(carriage)
-    if not car:
-        raise ValueError('台車を選んでください。')
-    _ensure(c, HISTORY_DEF)
-    new_id = HISTORY_DEF.insert(c, {
-        '設備名': eq, '台車': car, '記録日時': _txt(at),
-        '摘要': _txt(note),
-        '明細JSON': json.dumps(detail if isinstance(detail, dict) else {},
-                               ensure_ascii=False),
-        '有効': -1}, uid)
-    for old in history_rows(c, False, eq)[HISTORY_KEEP:]:
-        _delete(c, HISTORY_DEF, old['id'])
-    return new_id
-
-
 def _delete(c, d, row_id):
     """1行を消す。**論理削除ではなく実削除**——部材マスタは「持っていない物」を
     残す意味が無い（設備停止マスタのように予定から参照されることもない）。"""
@@ -1921,10 +1861,6 @@ def carriage_state(c, equipment):
         if len(out) >= limit:
             break
     return out
-
-
-def history_delete(c, history_id):
-    return _delete(c, HISTORY_DEF, history_id)
 
 
 # ---------------------------------------------------------------------------

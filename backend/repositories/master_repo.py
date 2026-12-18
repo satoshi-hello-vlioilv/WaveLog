@@ -319,9 +319,9 @@ def read_equipment_standard_minutes(c,equipment):
  読み取り専用接続でも使う(テーブル・列が無ければNone)。"""
  return _read_equipment_value(c,equipment,STANDARD_MINUTES_COLUMN,normalize_standard_minutes,None,'標準時間は無いものとして扱う')
 
-def equipment_door(c,body):
- """設備マスタを書く口（`POST /__core/equipment/op`・書くのは Rust の`equipment_master.rs`の1か所・§9.754）を呼ぶ。
- 開いている接続のファイルを`path`で渡す（デモの仮のマスタ・試験の一時の表も同じ道）。届かない・断られたときは`None`。"""
+def core_door(c,route,body,what):
+ """Rust の書く口（`POST /__core/…`）を呼ぶ。開いている接続のファイルを`path`で渡す（デモの仮のマスタ・試験の一時の表も同じ道）。
+ 届かない・断られたときは`None`（呼び手は読めるぶんだけ読む）。口が理由を言って断ったときは ValueError。"""
  import json
  from .. import core_call
  try:
@@ -331,14 +331,18 @@ def equipment_door(c,body):
   quiet('接続のファイルを調べられない（口には既定のマスタを渡す）',e);path=''
  if path:body=dict(body,path=path)
  try:
-  status,_h,raw=core_call.call('POST','/__core/equipment/op',body=json.dumps(body,ensure_ascii=False).encode('utf-8'),
+  status,_h,raw=core_call.call('POST',route,body=json.dumps(body,ensure_ascii=False).encode('utf-8'),
                                headers={'Content-Type':'application/json'},timeout=60.0)
   out=json.loads(raw.decode('utf-8'))
  except (core_call.CoreUnavailable,ValueError) as e:
-  quiet('設備マスタの書く口を呼べない（読めるぶんだけ読む）',e);return None
+  quiet(f'{what}の書く口を呼べない（読めるぶんだけ読む）',e);return None
  if status==200 and isinstance(out,dict) and out.get('ok'):return out
  if isinstance(out,dict) and out.get('error'):raise ValueError(str(out['error']))
  return None
+
+def equipment_door(c,body):
+ """設備マスタを書く口（`POST /__core/equipment/op`・書くのは Rust の`equipment_master.rs`の1か所・§9.754）。"""
+ return core_door(c,'/__core/equipment/op',body,'設備マスタ')
 
 def ensure_equipment_master_table(c):
  """設備マスタの表を用意する。**作るのは Rust の口**（読む側はここから呼ぶだけ・口に届かなければ在るものだけ読む）。作ったときだけ True。"""
