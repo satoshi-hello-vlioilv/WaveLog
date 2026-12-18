@@ -220,7 +220,7 @@ fn seed_builtins(c: &Connection) -> Result<bool, Fail> {
 }
 
 /// パス設定マスタへ1項目を書く（`db_access.set_path_config`の写し。空なら行を消す）。
-fn set_path_config(c: &Connection, key: &str, value: &str, uid: &str) -> Result<(), Fail> {
+pub(crate) fn set_path_config(c: &Connection, key: &str, value: &str, uid: &str) -> Result<(), Fail> {
     if !crate::master::has_table(c, "パス設定マスタ")? {
         c.execute(
             "CREATE TABLE [パス設定マスタ] ([設定キー] TEXT PRIMARY KEY, [設定値] TEXT, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)",

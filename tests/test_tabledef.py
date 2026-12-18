@@ -111,8 +111,11 @@ with connect(p) as c:
     except Exception as e:
         rec('帳票ブロック: 表が無い新しいDBでも読み出しは落ちない（作るのは Rust の口）', False, repr(e))
     try:
+        # 表と種を作るのは書く口（Rust・§9.763）。表が無い新しいDBでも読み出しは落ちずに空を返す。種の入った表は凍結した Python 版で作る
+        rec('操業データ項目: 表が無い新しいDBでも読み出しは落ちない（作るのは Rust の口）', op.item_rows(c) == [])
+        oi.ensure_item_table(c)
         rows = op.item_rows(c)
-        rec('操業データ項目: 新しいDBの最初の1回で読める',
+        rec('操業データ項目: 種の入った表は最初の1回で読める',
             len(rows) > 0 and any(r['builtin'] for r in rows), len(rows))
         rec('操業データ選択肢: 表が無い新しいDBでも読み出しは落ちない（作るのは Rust の口）', op.choice_rows(c) == [])
         op.CHOICE_DEF.create(c)    # 作るのは Rust の口（列の写しは`test_opchoicewrite`が見る）。ここは Python 側の定義の列だけ

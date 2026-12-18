@@ -17,8 +17,8 @@ from backend.repositories.operation_repo import (
     _legacy_source_rows,
     _norm_equipment,
     choice_usage,
-    ensure_item_table,
 )
+from operation_item_oracle import ensure_item_table
 
 
 def _ensure_choice_columns(c):

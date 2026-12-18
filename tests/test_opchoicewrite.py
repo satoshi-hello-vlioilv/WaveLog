@@ -58,7 +58,7 @@ AUDIT = {'登録者ID', '更新者ID', '登録日時', '更新日時', '選択�
 
 tmp = connect(Path(tempfile.mkdtemp()) / 'o.sqlite3', False, 'sqlite')
 oc.ensure_choice_table(tmp)
-op.ensure_item_table(tmp)                # 項目の表（改名・削除の相手）
+oi.ensure_item_table(tmp)                # 項目の表（改名・削除の相手）
 rs = connect(Path(master), False)              # 実物のマスタ（項目の行を足す・片付けるだけに使う）
 ids = {}                                 # 名前 -> (Rust の行ID, Python 版の行ID)
 

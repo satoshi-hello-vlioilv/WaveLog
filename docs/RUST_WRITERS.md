@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 37・書く関数 82（表の名前が式で決まる所 11）
+表 37・書く関数 76（表の名前が式で決まる所 11）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -39,7 +39,7 @@
 | 台車マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 帳票ブロックマスタ | `backend.repositories.report_block_repo:(モジュール)` TableDef |
 | 操業データ選択肢マスタ | `backend.repositories.operation_repo:(モジュール)` TableDef |
-| 操業データ項目マスタ | `backend.repositories.operation_repo:(モジュール)` TableDef<br>`backend.repositories.operation_repo:_ensure_item_columns` UPDATE<br>`backend.repositories.operation_repo:_seed_builtins` INSERT・UPDATE<br>`backend.repositories.operation_repo:_seed_items` INSERT<br>`backend.repositories.operation_repo:migrate_legacy_choice_masters` UPDATE<br>`backend.repositories.operation_repo:revise_seeds` UPDATE<br>`backend.repositories.operation_repo:seed_mother_builtins` INSERT<br>`backend.repositories.operation_repo:seed_quality_note` INSERT |
+| 操業データ項目マスタ | `backend.repositories.operation_repo:(モジュール)` TableDef<br>`backend.repositories.operation_repo:migrate_legacy_choice_masters` UPDATE |
 | 条設計マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 表示ルールマスタ | `backend.repositories.master_repo:delete_display_rule` DELETE<br>`backend.repositories.master_repo:ensure_display_rule_table` CREATE<br>`backend.repositories.master_repo:set_display_rule` DELETE・INSERT |
 | 設備グループマスタ | `backend.repositories.dashboard_repo:(モジュール)` TableDef |
