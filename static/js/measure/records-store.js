@@ -4,7 +4,11 @@
    `WL.records`。 */
 (function(){
 "use strict";
-const DB='MeasurementLocal',STORE='lots';function idb(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}async function idbGet(id){const d=await idb();return new Promise((o,n)=>{const r=d.transaction(STORE).objectStore(STORE).get(id);r.onsuccess=()=>o(r.result);r.onerror=()=>n(r.error)})}async function idbPut(v){const d=await idb();return new Promise((o,n)=>{const r=d.transaction(STORE,'readwrite').objectStore(STORE).put(v);r.onsuccess=()=>o();r.onerror=()=>n(r.error)})}async function idbDelete(id){const d=await idb();return new Promise((o,n)=>{const r=d.transaction(STORE,'readwrite').objectStore(STORE).delete(id);r.onsuccess=()=>o();r.onerror=()=>n(r.error)})}
+/* **デモモードの記録は通常の記録と別の入れ物へ入れる**（§9.765）。デモは実データの写しで動くので、ロット番号（＝記録のID）が実運用と同じになる。
+   同じ入れ物だと、デモで測った記録が通常へ戻ったあと「共有に無い・手元のほうが新しい」と読まれて実運用の共有を上書きする。
+   印はサーバーが画面の骨組みへ埋める（`window.__wlDemo`・起動時の印）。入切は開き直しとひと続きなので、1つの画面のあいだは変わらない。 */
+const DEMO_SFX=window.__wlDemo===true?'-demo':'';
+const DB='MeasurementLocal'+DEMO_SFX,STORE='lots';function idb(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}async function idbGet(id){const d=await idb();return new Promise((o,n)=>{const r=d.transaction(STORE).objectStore(STORE).get(id);r.onsuccess=()=>o(r.result);r.onerror=()=>n(r.error)})}async function idbPut(v){const d=await idb();return new Promise((o,n)=>{const r=d.transaction(STORE,'readwrite').objectStore(STORE).put(v);r.onsuccess=()=>o();r.onerror=()=>n(r.error)})}async function idbDelete(id){const d=await idb();return new Promise((o,n)=>{const r=d.transaction(STORE,'readwrite').objectStore(STORE).delete(id);r.onsuccess=()=>o();r.onerror=()=>n(r.error)})}
 /* 端末内の保存容量（§9.129）。**普段は出さない。**「0.0MB / 上限目安 0.8GB」は
    測定中ずっと出ていても打つ手が無く、主要動線の面積を取るだけだった。
    保存できなくなる恐れが出たとき——半分を超えたとき——だけ言う
@@ -24,7 +28,7 @@ async function showQuota(){
 }
 async function idbAll(){const d=await idb();return new Promise((o,n)=>{const r=d.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>o(r.result||[]);r.onerror=()=>n(r.error)})}
 /* IndexedDB障害時もlocalStorageミラーで読み書きを継続する二重化層。 */
-const MIRROR_KEY='MeasurementLocalMirrorV31';
+const MIRROR_KEY='MeasurementLocalMirrorV31'+DEMO_SFX;
 function mirrorRead(){try{return JSON.parse(localStorage.getItem(MIRROR_KEY)||'{}')}catch(e){console.warn('mirror read failed',e);return {}}}
 function mirrorWrite(record){const all=mirrorRead();all[record.id]=record;localStorage.setItem(MIRROR_KEY,JSON.stringify(all))}
 function mirrorDelete(id){const all=mirrorRead();delete all[id];localStorage.setItem(MIRROR_KEY,JSON.stringify(all))}
@@ -123,7 +127,7 @@ terminalPromise=reconcileTerminal().catch(e=>{
    無い)が並ぶ」という食い違いが起きていた(§9.52)。
    サーバーへ届かなかった分は端末に控えて次回まとめて消す(削除は端末側で
    既に済んでおり、ここで失敗を握りつぶすと残骸が永久に残るため)。 */
-const PENDING_BACKUP_DELETE_KEY='WaveLogPendingBackupDeleteV1';
+const PENDING_BACKUP_DELETE_KEY='WaveLogPendingBackupDeleteV1'+DEMO_SFX;
 function pendingBackupDeletes(){
  try{const v=JSON.parse(localStorage.getItem(PENDING_BACKUP_DELETE_KEY)||'[]');return Array.isArray(v)?v:[]}
  catch(e){return []}

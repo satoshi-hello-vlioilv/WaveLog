@@ -17,13 +17,15 @@
      どれを新しいとみなすかは記録の持ち主（records-store.js の`reconcileTerminal()`）が決める。 */
 (function(){
  "use strict";
- const META_KEY='WaveLogTerminalSyncV1';
+ /* デモモードは控えの置き場も別（§9.765）なので、控えの印も別にする（通常の控えの版番号をデモの控えと取り違えない）。 */
+ const META_KEY='WaveLogTerminalSyncV1'+(window.__wlDemo===true?'-demo':'');
  /* 控えへ送らない名前（理由を書けるものだけ）。 */
  const EXCLUDE=new Set([
   META_KEY,                      // この控えの印そのもの（画面ごとに違ってよい）
-  'MeasurementLocalMirrorV31',   // 測定の記録の写し。記録は別の道（putRecords）で1件ずつ控える
   'listTablesCacheV1',           // 一覧の取り置き。開けば作り直せる
  ]);
+ /* 測定の記録の写し（デモ中は`-demo`付き）。記録は別の道（putRecords）で1件ずつ控える。 */
+ const excluded=k=>EXCLUDE.has(k)||k.startsWith('MeasurementLocalMirrorV31');
  const FLUSH_MS=5000;
  /* 捨てる理由を残す（base.js の WL.quiet はこの時点でまだ無い）。 */
  function quiet(why,e){console.debug('[端末の控え] '+why,e&&e.message||e)}
@@ -38,7 +40,7 @@
  function writeMeta(st,meta){try{st.setItem(META_KEY,JSON.stringify(meta))}catch(e){quiet('控えの印を書けない（次に開いたとき初回扱いになるだけ）',e)}}
  function snapshot(st){
   const out={};
-  for(let i=0;i<st.length;i++){const k=st.key(i);if(k!=null&&!EXCLUDE.has(k))out[k]=st.getItem(k)}
+  for(let i=0;i<st.length;i++){const k=st.key(i);if(k!=null&&!excluded(k))out[k]=st.getItem(k)}
   return out;
  }
  function diff(prev,now){
@@ -80,7 +82,7 @@
   const seen=(meta&&meta.seen)||{},since=Number(meta&&meta.rev||0);
   const values=embedded.values||{},revs=embedded.revs||{};
   for(const k in values){
-   if(EXCLUDE.has(k)||!(Number(revs[k])>since))continue;
+   if(excluded(k)||!(Number(revs[k])>since))continue;
    const mine=st.getItem(k);
    const untouched=k in seen?fp(mine)===seen[k]:mine===null;
    if(!untouched||mine===values[k])continue;
@@ -90,7 +92,7 @@
   /* 送る: 手元の値が覚え（最後に揃えた指紋）と違い、控えの値とも違う名前。 */
   const now=snapshot(st),pending={};
   for(const k in now)if(fp(now[k])!==seen[k]&&values[k]!==now[k])pending[k]=now[k];
-  for(const k in seen)if(!(k in now)&&!EXCLUDE.has(k)&&values[k]!=null)pending[k]=null;
+  for(const k in seen)if(!(k in now)&&!excluded(k)&&values[k]!=null)pending[k]=null;
   state.rev=Number(embedded.rev||0);
   state.snap=now;
   remember(now);
