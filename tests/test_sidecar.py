@@ -86,6 +86,7 @@ class Side:
         self.p = subprocess.Popen([sys.executable, '-X', 'utf8', 'program/sidecar.py'], cwd=ROOT,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.err, env=env)
         self.replies, self.notices = {}, []
+        self.early_core = []            # 「準備できた」より前に届いた Rust への問い合わせ（あってはならない・§9.758）
         self.cv = threading.Condition()
         self.next = 1
         self.wlock = threading.Lock()
@@ -98,6 +99,9 @@ class Side:
                 break
             head, body = f
             if head.get('cid'):
+                with self.cv:
+                    if not any(n.get('event') == 'ready' for n in self.notices):
+                        self.early_core.append(head.get('path'))
                 # 窓の役: Python が Rust（写す係）を呼ぶ逆向きの呼び出しには答える（答えないと呼んだ糸が時間切れまで待つ・§9.664）
                 self._answer_core(head, body)
                 continue
@@ -267,6 +271,28 @@ def _err_tail(side, n=1500):
         return f'読めません: {e}'
 
 
+def check_core_gate():
+    """§9.758: **準備できたを窓へ書くまでは、Rust への問い合わせの枠を1本も書かない**。窓は最初の知らせが
+    「準備できた」か「起動できない」でなければ起動失敗と読む（`error`が無いと「理由不明」）。共有マスタのある PC では、
+    起動の裏の糸（最初の取り込み）が準備できたより先に枠を書き、版を上げた直後に起動できなくなった。"""
+    import io
+    from backend.core_call import CoreUnavailable
+    buf = io.BytesIO()
+    calls = sidecar.CoreCalls(sidecar.Writer(buf))
+    try:
+        calls.call('POST', '/__core/master/startup', timeout=0.2)
+        refused = False
+    except CoreUnavailable:
+        refused = True
+    rec('準備できたの前は Rust へ問い合わせない（枠を1本も書かず、届かない扱いにする）', refused and buf.getvalue() == b'', repr(buf.getvalue()[:80]))
+    calls.opened = True
+    try:
+        calls.call('POST', '/__core/master/startup', timeout=0.2)
+    except CoreUnavailable:
+        pass                            # 答える相手が居ないので時間切れになる。ここで見るのは枠が書かれたことだけ
+    rec('準備できたのあとは枠を書く', b'/__core/master/startup' in buf.getvalue())
+
+
 def check_hard_exit():
     """§9.683: `os._exit`が返らなくても、見張りが外から終わらせる（終了が止まったままにならない）。"""
     code = ('import os, time, sys; sys.path.insert(0, %r); import backend.watchdog as w; '
@@ -336,6 +362,8 @@ def main():
         if not ready or ready.get('event') != 'ready':
             print(side.err_path.read_text(encoding='utf-8', errors='replace')[-2000:])
             return 1
+        rec('準備できたより前に Rust への問い合わせが出ていない', not side.early_core, str(side.early_core))
+        check_core_gate()
         check_answers(side)
         check_frames(side)
         check_teardown(side)

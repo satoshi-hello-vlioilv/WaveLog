@@ -110,7 +110,9 @@ impl Sidecar {
             Ok(Ok(Some(head))) if head["event"] == "ready" => head,
             Ok(Ok(Some(head))) => {
                 let _ = child.kill();
-                return Err(format!("アプリの中身（Python）が起動できませんでした: {}", head["error"].as_str().unwrap_or("理由不明")));
+                // `error` が無い知らせ（準備できたの前に別の枠が来た等）も、中身を出して「理由不明」で終わらせない（§9.758）
+                let why = head["error"].as_str().map(str::to_string).unwrap_or_else(|| format!("予期しない最初の知らせ {head}"));
+                return Err(format!("アプリの中身（Python）が起動できませんでした: {why}"));
             }
             Ok(Ok(None)) | Ok(Err(_)) => {
                 let _ = child.wait();
