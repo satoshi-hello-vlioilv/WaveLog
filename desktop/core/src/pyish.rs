@@ -218,6 +218,16 @@ pub fn py_float(s: &str) -> Option<f64> {
 
 /// `json.dumps(値, ensure_ascii=False)`（区切りは `", "`・`": "`、小数は Python の書き方。辞書は鍵の名前順＝`sort_keys=True` の形）。
 pub fn py_dumps(v: &Value) -> String {
+    dumps_with(v, true)
+}
+
+/// `json.dumps(値, ensure_ascii=False)`（`sort_keys` を付けない版・辞書は入れた順のまま）。
+pub fn py_dumps_ordered(v: &Value) -> String {
+    dumps_with(v, false)
+}
+
+fn dumps_with(v: &Value, sort_keys: bool) -> String {
+    let py_dumps = |x: &Value| dumps_with(x, sort_keys);
     match v {
         Value::Null => "null".into(),
         Value::Bool(b) => b.to_string(),
@@ -238,7 +248,9 @@ pub fn py_dumps(v: &Value) -> String {
         Value::Array(a) => format!("[{}]", a.iter().map(py_dumps).collect::<Vec<_>>().join(", ")),
         Value::Object(o) => {
             let mut items: Vec<(&String, &Value)> = o.iter().collect();
-            items.sort_by(|a, b| a.0.cmp(b.0)); // 辞書は入れた順で持つので、`sort_keys=True` の並びはここで作る
+            if sort_keys {
+                items.sort_by(|a, b| a.0.cmp(b.0)); // 辞書は入れた順で持つので、`sort_keys=True` の並びはここで作る
+            }
             let parts: Vec<String> =
                 items.into_iter().map(|(k, x)| format!("{}: {}", serde_json::to_string(k).unwrap_or_default(), py_dumps(x))).collect();
             format!("{{{}}}", parts.join(", "))
