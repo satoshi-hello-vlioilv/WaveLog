@@ -1,12 +1,12 @@
 """masters/bladeset.py: 刃組の**設備の諸元と記録**（§9.377）。
 
   `GET  /api/bladeset/context`          … 刃組ガイダンス1画面ぶんを**1往復で**返す
-  `POST /api/bladeset/seed`             … 図面どおりの初期セットを登録する
+  `POST /api/bladeset/seed`             … 【§9.756 で Rust へ】図面どおりの初期セットを登録する
   `/api/bladeset-standard-master`       … 刃組基準値（1設備1行）の4本セット
   `/api/bladeset/history`               … 刃組を終えた記録（台車差分の材料）
   `/api/bladeset/blade-pick`            … 刃のカテゴリ・刃厚を選ぶ2つの判定表（読む・表ごとに丸ごと保存）
   `/api/bladeset/hold-pick`             … フィンガー／ゴムリングを選ぶ条件表（読む・丸ごと保存）
-  `/api/bladeset/blade-sets`            … 刃セット（作る・字を変える・消す・カテゴリと使用状態の切り替え）
+  `/api/bladeset/blade-sets`            … 刃セット（読むのは Python・作る／字を変える／消す／切り替えは Rust・§9.756）
 
 **部材（刃・スペーサー・ゴムリング・フィンガー）は `bladeset_parts.py`**。
 分ける境目は「このラインはどういう機械か／いつ何を組んだか」と
@@ -50,28 +50,6 @@ def _enabled(x):
 def bladeset_context():
  eq = _eq()
  return jsonify(ok=True, **_op_read(lambda c: bs.context(c, eq)))
-
-
-@bp.post('/api/bladeset/seed')
-@api_guard('初期セットの登録に失敗しました', bad=ValueError)
-def bladeset_seed():
- """図面どおりの1式を登録する（`replace`で入れ替え）。
-
- **既に1件でもあれば足さない**のが既定——押し間違いで在庫が倍にならない
- ようにしてある。何が起きるかは画面が押す前に言う（§CLAUDE 4）。"""
- # 呼び名（`<鍵>Text`）も宣言する——`flags.text_or()`が両方を読むので、
- # 片方だけ宣言すると`body(spec)`が「知らない鍵」として弾く（§9.330）。
- x = body({'equipment': any_, 'replace': any_, 'replaceText': any_})
- uid = request_user_id(x)
- made = _op_read(lambda c: bs.seed_standard_parts(
-     c, uid, x.get('equipment'), replace=bool(flag_of(text_or(x, 'replace')))))
- n = sum(made.values())
- return jsonify(ok=True, made=made,
-                message=('初期セットを登録しました（刃 %d・スペーサー %d・'
-                         'ゴムリング %d・フィンガー %d・台車 %d）。'
-                         % (made['blade'], made['spacer'], made['ring'],
-                            made['finger'], made['carriage'])) if n
-                else '既に登録があるため、何も足しませんでした。')
 
 
 # =========================================================================
@@ -209,30 +187,6 @@ def bladeset_sets_list():
  return jsonify(ok=True, equipment=eq, items=got['items'], wear=got['wear'],
                 categories=list(bs.BLADE_CATEGORIES), uses=list(bs.BLADE_USES),
                 setNames=list(bs.BLADE_SET_NAMES))
-
-
-@bp.post('/api/bladeset/blade-sets')
-@api_guard('刃セットの保存に失敗しました', bad=ValueError)
-def bladeset_sets_save():
- """セット1つへの操作。`create`（刃厚の行ごと作る）／`rename`（字を変える）／`delete`（行ごと消す）／
- `reset`（カテゴリ・使用状態の登録を消す）／どれでもなければカテゴリ・使用状態を送った項目だけ書く。"""
- x = body({'equipment': any_, 'group': any_, 'category': any_, 'use': any_, 'reset': any_,
-           'create': any_, 'blades': any_, 'rename': any_, 'delete': any_})
- eq, g, uid = x.get('equipment'), x.get('group'), request_user_id(x)
- if x.get('reset'):   # 登録を消して初期値へ（刃の「状態」から起こした値）
-  n = _op_read(lambda c: bs.blade_set_reset(c, eq, g))
-  return jsonify(ok=True, removed=n, message='刃セットを初期値へ戻しました。')
- if x.get('create'):
-  got = _op_read(lambda c: bs.blade_set_create(c, uid, eq, g, x.get('category'), x.get('use'), x.get('blades')))
-  return jsonify(ok=True, set=got, message=f'セット {bs.blade_set_name(g)} を登録しました。')
- if x.get('rename') not in (None, ''):
-  n = _op_read(lambda c: bs.blade_set_rename(c, uid, eq, g, x.get('rename')))
-  return jsonify(ok=True, rows=n, message=f'セット {g} を {bs.blade_set_name(x.get("rename"))} に変えました（刃 {n}行）。')
- if x.get('delete'):
-  n = _op_read(lambda c: bs.blade_set_delete(c, eq, g))
-  return jsonify(ok=True, removed=n, message=f'セット {g} を消しました（刃 {n}行）。')
- got = _op_read(lambda c: bs.blade_set_update(c, uid, eq, g, category=x.get('category'), use=x.get('use')))
- return jsonify(ok=True, set=got, message=f'セット {x.text("group") or "（組なし）"}を{got["category"]}・{got["use"]}にしました。')
 
 
 # =========================================================================

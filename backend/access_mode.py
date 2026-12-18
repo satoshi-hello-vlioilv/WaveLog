@@ -127,6 +127,12 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           # 刃組の記録の3表（§9.755）
                           'masters.bladeset_design_save','masters.bladeset_design_delete',
                           'masters.bladeset_history_add','masters.bladeset_history_delete',
+                          # 刃組の部材の5表（§9.756）
+                          'masters.bladeset_blade_register','masters.bladeset_blade_update','masters.bladeset_blade_delete',
+                          'masters.bladeset_spacer_register','masters.bladeset_spacer_update','masters.bladeset_spacer_delete',
+                          'masters.bladeset_ring_register','masters.bladeset_ring_update','masters.bladeset_ring_delete',
+                          'masters.bladeset_ring_color_save','masters.bladeset_finger_register','masters.bladeset_finger_update',
+                          'masters.bladeset_finger_delete','masters.bladeset_sets_save','masters.bladeset_seed',
                           # 稼働カレンダー・換算係数の上書き・勤務体系（§9.751）
                           'schedule.calendar_save','schedule.shift_pattern_save','schedule.shift_pattern_delete_route',
                           'schedule.load_factor_override_save'})

@@ -28,6 +28,8 @@ sys.path.insert(0, str(ROOT))
 from backend.db_access import connect, cols, tables            # noqa: E402
 from backend.repositories import bladeset_repo as bs           # noqa: E402
 from backend.repositories import schedule_repo as sr           # noqa: E402
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import bladeparts_oracle as orc                                 # noqa: E402  部材の書き手の Python 版（凍結した答え・§9.756）
 
 R = []
 
@@ -38,10 +40,10 @@ def rec(name, ok, detail=''):
 
 
 def fresh():
-    """一時のマスタ。**記録の3表（条設計・刃組履歴・台車）は書き手の Rust が作る表**（§9.755）なので、
+    """一時のマスタ。**記録の3表（§9.755）と部材の5表（§9.756）は書き手の Rust が作る表**なので、
     サーバー不要のこの網は読む側の道具として素の SQL で先に作る。"""
     c = connect(Path(tempfile.mkdtemp()) / 'm.sqlite3', False, 'sqlite')
-    for d in (bs.DESIGN_DEF, bs.HISTORY_DEF, bs.CARRIAGE_DEF):
+    for d in (bs.DESIGN_DEF, bs.HISTORY_DEF, bs.CARRIAGE_DEF, bs.BLADE_DEF, bs.BLADESET_DEF, bs.SPACER_DEF, bs.RING_DEF, bs.FINGER_DEF):
         d.create(c)
     return c
 
@@ -76,7 +78,7 @@ EQ = 'テスト設備A'
 # ---------------------------------------------------------------------------
 c = fresh()
 made = bs.ensure_tables(c)
-rec('まっさらなDBで8枚できる（記録の3表は Rust の口が作る・§9.755。§9.526で刃セットマスタを足した）', len(made) == 8, str(made))
+rec('まっさらなDBで3枚できる（記録3表・部材5表の8枚は Rust の口が作る・§9.755・§9.756。残りは基準値・刃選択・保持方式）', len(made) == 3, str(made))
 have = set(tables(c))
 rec('表の名前が定義どおり',
     {d.table for d in (bs.BLADE_DEF, bs.SPACER_DEF, bs.RING_DEF, bs.FINGER_DEF,
@@ -91,64 +93,64 @@ for d in (bs.BLADE_DEF, bs.SPACER_DEF, bs.RING_DEF, bs.FINGER_DEF, bs.STANDARD_D
 rec('2度目の`ensure`は何も作らない', bs.ensure_tables(c) == [])
 
 # 往復（渡した鍵だけ書く・§9.212 ②）
-bid, created = bs.blade_upsert(c, 'u', equipment=EQ, group='A',
+bid, created = orc.blade_upsert(c, 'u', equipment=EQ, group='A',
                                thickness=10, current_dia=318.2, qty=70)
 rec('刃を登録できる（名称は要らない・§9.529）', created and bid)
-bs.blade_upsert(c, 'u', blade_id=bid, current_dia=317.9)
+orc.blade_upsert(c, 'u', blade_id=bid, current_dia=317.9)
 row = [x for x in bs.blade_rows(c, True, EQ) if x['id'] == bid][0]
 rec('部分更新で他の列が消えない・呼び名はセット＋刃厚から作る',
     row['currentDia'] == 317.9 and row['name'] == 'A 10mm' and row['qty'] == 70 and row['group'] == 'A',
     str(row))
 rec('設備は「すべての設備」を受け付けない（理由つきで断る）',
-    _reject(lambda: bs.blade_upsert(c, 'u', equipment='*', group='A', thickness=5)))
-rec('設備が空なら断る', _reject(lambda: bs.blade_upsert(c, 'u', equipment='', group='A', thickness=5)))
+    _reject(lambda: orc.blade_upsert(c, 'u', equipment='*', group='A', thickness=5)))
+rec('設備が空なら断る', _reject(lambda: orc.blade_upsert(c, 'u', equipment='', group='A', thickness=5)))
 # §9.529: 鍵は設備＋セット（A〜Z）＋刃厚の3つ
 rec('§9.529 同じ設備・同じセット・同じ刃厚の2行目は断る',
-    _reject(lambda: bs.blade_upsert(c, 'u', equipment=EQ, group='A', thickness=10, current_dia=300)))
+    _reject(lambda: orc.blade_upsert(c, 'u', equipment=EQ, group='A', thickness=10, current_dia=300)))
 rec('§9.529 セット名は A〜Z の1字だけ（「あ」「AB」は断る）',
-    _reject(lambda: bs.blade_upsert(c, 'u', equipment=EQ, group='あ', thickness=5))
-    and _reject(lambda: bs.blade_upsert(c, 'u', equipment=EQ, group='AB', thickness=5)))
+    _reject(lambda: orc.blade_upsert(c, 'u', equipment=EQ, group='あ', thickness=5))
+    and _reject(lambda: orc.blade_upsert(c, 'u', equipment=EQ, group='AB', thickness=5)))
 rec('§9.529 セット名が無い・刃厚が無いなら断る',
-    _reject(lambda: bs.blade_upsert(c, 'u', equipment=EQ, thickness=5))
-    and _reject(lambda: bs.blade_upsert(c, 'u', equipment=EQ, group='A')))
-b2, _m = bs.blade_upsert(c, 'u', equipment=EQ, group='ａ', thickness=5, current_dia=318)
+    _reject(lambda: orc.blade_upsert(c, 'u', equipment=EQ, thickness=5))
+    and _reject(lambda: orc.blade_upsert(c, 'u', equipment=EQ, group='A')))
+b2, _m = orc.blade_upsert(c, 'u', equipment=EQ, group='ａ', thickness=5, current_dia=318)
 rec('§9.529 全角・小文字のセット名は A〜Z へ読む（ａ→A）・同じセットの別の刃厚は登録できる',
     [x for x in bs.blade_rows(c, True, EQ) if x['id'] == b2][0]['group'] == 'A')
 rec('§9.529 直すときも別の行と同じ3つにはできない（5mm→10mm は断る）',
-    _reject(lambda: bs.blade_upsert(c, 'u', blade_id=b2, thickness=10)))
-bs.blade_delete(c, b2)
+    _reject(lambda: orc.blade_upsert(c, 'u', blade_id=b2, thickness=10)))
+orc.blade_delete(c, b2)
 rec('スペーサーの寸法が空なら断る',
-    _reject(lambda: bs.spacer_upsert(c, 'u', equipment=EQ, size=None)))
+    _reject(lambda: orc.spacer_upsert(c, 'u', equipment=EQ, size=None)))
 rec('ゴムリングの色名が空なら断る',
-    _reject(lambda: bs.ring_upsert(c, 'u', equipment=EQ, width=10)))
+    _reject(lambda: orc.ring_upsert(c, 'u', equipment=EQ, width=10)))
 # 色コードは #rrggbb だけ（§9.629）。前は ring_upsert() が素のまま保存し、刃組の図の fill="…" へ逃がさず入った
 rec('ゴムリングの色コードが #rrggbb でなければ断る（図の属性を抜け出す字を保存しない）',
-    _reject(lambda: bs.ring_upsert(c, 'u', equipment=EQ, color='xss', width=10, hex_code='"/><image href=x onerror=alert(1)>'))
-    and _reject(lambda: bs.ring_upsert(c, 'u', equipment=EQ, color='xss', width=10, hex_code='red;background:url(//x)')))
+    _reject(lambda: orc.ring_upsert(c, 'u', equipment=EQ, color='xss', width=10, hex_code='"/><image href=x onerror=alert(1)>'))
+    and _reject(lambda: orc.ring_upsert(c, 'u', equipment=EQ, color='xss', width=10, hex_code='red;background:url(//x)')))
 rec('ゴムリングの幅が空なら断る',
-    _reject(lambda: bs.ring_upsert(c, 'u', equipment=EQ, color='赤')))
+    _reject(lambda: orc.ring_upsert(c, 'u', equipment=EQ, color='赤')))
 
 # `enabledText`（呼び名）を返す——返さないとマスタ管理の編集窓が必ず「有効」で開く
 rec('行は呼び名（enabledText）も返す', row.get('enabledText') == '有効', str(row.get('enabledText')))
-bs.blade_upsert(c, 'u', blade_id=bid, enabled=False)
+orc.blade_upsert(c, 'u', blade_id=bid, enabled=False)
 off = [x for x in bs.blade_rows(c, True, EQ) if x['id'] == bid][0]
 rec('無効にすると呼び名も「無効」', off['enabledText'] == '無効' and off['enabled'] is False)
 rec('無効の行は既定の一覧に出ない',
     all(x['id'] != bid for x in bs.blade_rows(c, False, EQ)))
-bs.blade_upsert(c, 'u', blade_id=bid, enabled=True)
+orc.blade_upsert(c, 'u', blade_id=bid, enabled=True)
 
 # ---------------------------------------------------------------------------
 # 2. ゴムリングの「同じ色は同じ外径」
 # ---------------------------------------------------------------------------
 c2 = fresh()
 for w in (50, 30, 20):
-    bs.ring_upsert(c2, 'u', equipment=EQ, color='赤', od=322, bore=241, width=w, qty=5)
+    orc.ring_upsert(c2, 'u', equipment=EQ, color='赤', od=322, bore=241, width=w, qty=5)
 reds = [x for x in bs.ring_rows(c2, True, EQ) if x['color'] == '赤']
 rec('同じ色の幅ちがいを3本登録できる', len(reds) == 3, str(len(reds)))
 rec('2本目からは外径を打たなくても引き継ぐ', {x['od'] for x in reds} == {322.0},
     str(sorted({x['od'] for x in reds})))
 # 研磨: どれか1行の外径を直すと、その色ぜんぶがそろう
-_id, _created, aligned = bs.ring_upsert(c2, 'u', ring_id=reds[0]['id'], od=318)
+_id, _created, aligned = orc.ring_upsert(c2, 'u', ring_id=reds[0]['id'], od=318)
 reds2 = [x for x in bs.ring_rows(c2, True, EQ) if x['color'] == '赤']
 rec('外径を直すと同じ色がそろう（研磨は色の単位）',
     {x['od'] for x in reds2} == {318.0} and aligned == 2,
@@ -215,12 +217,12 @@ rec('「できない」は切の語彙に載っている', 'できない' in OFF
 # 4. 初期セットは足し算にならない
 # ---------------------------------------------------------------------------
 c4 = fresh()
-first = bs.seed_standard_parts(c4, 'u', EQ)
+first = orc.seed_standard_parts(c4, 'u', EQ)
 rec('初期セットが4種そろって入る',
     first['blade'] and first['spacer'] and first['ring'] and first['finger'], str(first))
 # ゴムリングは色×幅、**潤滑リングは1行**（§9.455。同じ表の、種類が違う行）。
 rec('ゴムリングは色×幅で数える（＋潤滑リング1行）',
-    first['ring'] == len(bs.RING_COLOR_CYCLE) * len(bs.SEED_RING_WIDTHS) + 1, str(first['ring']))
+    first['ring'] == len(bs.RING_COLOR_CYCLE) * len(orc.SEED_RING_WIDTHS) + 1, str(first['ring']))
 lubes4 = [x for x in bs.ring_rows(c4, True, EQ) if x['lube']]
 rec('初期セットの潤滑リングは幅10・外径270・内径240（利用者の指示の寸法）',
     len(lubes4) == 1 and (lubes4[0]['width'], lubes4[0]['od'], lubes4[0]['bore']) == (10.0, 270.0, 240.0)
@@ -230,27 +232,27 @@ rec('潤滑リングには外径の色の周期を当てない（画面の色は
 # ---- 種類（§9.455）: 画面の呼び名で書ける・送らなければ触らない ----
 # 2つ目の潤滑リングは**別の色**を持つ（§9.529: 色コードが空だと1つ目の潤滑リングと同じ紫に見えるので断る）。
 rec('§9.529 2つ目の潤滑リングを色コード空で足すと、1つ目と同じ紫として断る',
-    _reject(lambda: bs.ring_upsert(c4, 'u', equipment=EQ, color='潤滑B', od=268, bore=240,
+    _reject(lambda: orc.ring_upsert(c4, 'u', equipment=EQ, color='潤滑B', od=268, bore=240,
                                    width=12, qty=5, lube=True)))
-lid, _c, _a = bs.ring_upsert(c4, 'u', equipment=EQ, color='潤滑C', hex_code='#e25a9e', od=268, bore=240,
+lid, _c, _a = orc.ring_upsert(c4, 'u', equipment=EQ, color='潤滑C', hex_code='#e25a9e', od=268, bore=240,
                              width=12, qty=5, lube=bs.ring_is_lube('潤滑リング'))
 got = [x for x in bs.ring_rows(c4, True, EQ) if x['id'] == lid][0]
 rec('種類「潤滑リング」で書いた行は潤滑リングとして読める', got['lube'] is True, str(got))
-bs.ring_upsert(c4, 'u', ring_id=lid, qty=6, lube=bs.ring_is_lube(None))
+orc.ring_upsert(c4, 'u', ring_id=lid, qty=6, lube=bs.ring_is_lube(None))
 got = [x for x in bs.ring_rows(c4, True, EQ) if x['id'] == lid][0]
 rec('種類を送らない更新では種類を変えない', got['lube'] is True and got['qty'] == 6, str(got))
-bs.ring_upsert(c4, 'u', ring_id=lid, lube=bs.ring_is_lube('ゴムリング'))
+orc.ring_upsert(c4, 'u', ring_id=lid, lube=bs.ring_is_lube('ゴムリング'))
 got = [x for x in bs.ring_rows(c4, True, EQ) if x['id'] == lid][0]
 rec('種類「ゴムリング」へ戻せる', got['lube'] is False and got['lubeText'] == bs.RING_KIND_RUBBER, str(got))
-bs.ring_delete(c4, lid)
+orc.ring_delete(c4, lid)
 rec('潤滑リングの寸法は刃組基準値に置かない（置き場は1つ）',
     not any(k in bs.STANDARD_DEFAULTS for k in ('lubeWidth', 'lubeOD', 'lubeBore')),
     str([k for k in bs.STANDARD_DEFAULTS if k.startswith('lube')]))
 before = len(bs.spacer_rows(c4, True, EQ))
-again = bs.seed_standard_parts(c4, 'u', EQ)
+again = orc.seed_standard_parts(c4, 'u', EQ)
 rec('2度押しても増えない', sum(again.values()) == 0
     and len(bs.spacer_rows(c4, True, EQ)) == before, str(again))
-swap = bs.seed_standard_parts(c4, 'u', EQ, replace=True)
+swap = orc.seed_standard_parts(c4, 'u', EQ, replace=True)
 PARTS = ('blade', 'spacer', 'ring', 'finger')
 rec('入れ替えなら部材を作り直す',
     sum(swap[k] for k in PARTS) == sum(first[k] for k in PARTS), str(swap))
@@ -488,72 +490,72 @@ rec('刃セット: 登録が無い組は刃の「状態」から起こす（専�
     (sets['S']['category'], sets['S']['use'], sets['G']['use'], sets['N']['category'], sets['N']['use'])
     == ('専用刃', '使用中', '研磨中', '通常刃', '使用中') and not any(x['stored'] for x in sets.values()),
     str({k: (v['category'], v['use']) for k, v in sets.items()}))
-got = bs.blade_set_update(c7, 'u', EQ, 'N', use='研磨中')
+got = orc.blade_set_update(c7, 'u', EQ, 'N', use='研磨中')
 rec('刃セット: 使用状態だけ送ると、カテゴリはそのまま（送った項目だけ書く）',
     got == {'category': '通常刃', 'use': '研磨中', 'stored': True}, str(got))
-got = bs.blade_set_update(c7, 'u', EQ, 'N', category='専用刃')
+got = orc.blade_set_update(c7, 'u', EQ, 'N', category='専用刃')
 rec('刃セット: 続けてカテゴリを変えても使用状態は残る', got == {'category': '専用刃', 'use': '研磨中', 'stored': True}, str(got))
 rec('刃セット: 同じ組は1行（2度書いても増えない）',
     sum(1 for r in bs.BLADESET_DEF.fetch(c7) if r['組'] == 'N') == 1)
 rec('刃セット: 刃の行もセットのカテゴリ・使用状態を名乗る',
     {(x['name'], x['category'], x['use']) for x in bs.blade_rows(c7, False, EQ) if x['group'] == 'N'}
     == {('N 10mm', '専用刃', '研磨中')})
-rec('刃セット: 語彙の外のカテゴリは断る', _reject(lambda: bs.blade_set_update(c7, 'u', EQ, 'N', category='一般')))
-rec('刃セット: 語彙の外の使用状態は断る', _reject(lambda: bs.blade_set_update(c7, 'u', EQ, 'N', use='メンテナンス中')))
-rec('刃セット: 設備が無ければ断る', _reject(lambda: bs.blade_set_update(c7, 'u', '', 'N', use='使用中')))
+rec('刃セット: 語彙の外のカテゴリは断る', _reject(lambda: orc.blade_set_update(c7, 'u', EQ, 'N', category='一般')))
+rec('刃セット: 語彙の外の使用状態は断る', _reject(lambda: orc.blade_set_update(c7, 'u', EQ, 'N', use='メンテナンス中')))
+rec('刃セット: 設備が無ければ断る', _reject(lambda: orc.blade_set_update(c7, 'u', '', 'N', use='使用中')))
 rec('刃セット: 初期値へ戻すと登録が消え、刃の「状態」から起こした値に戻る',
-    bs.blade_set_reset(c7, EQ, 'N') == 1 and bs.blade_set_of(c7, EQ, 'N') == {'category': '通常刃', 'use': '使用中', 'stored': False}
-    and bs.blade_set_reset(c7, EQ, 'N') == 0)
-bs.blade_set_update(c7, 'u', EQ, 'N', use='研磨中')
+    orc.blade_set_reset(c7, EQ, 'N') == 1 and bs.blade_set_of(c7, EQ, 'N') == {'category': '通常刃', 'use': '使用中', 'stored': False}
+    and orc.blade_set_reset(c7, EQ, 'N') == 0)
+orc.blade_set_update(c7, 'u', EQ, 'N', use='研磨中')
 ctx7 = bs.context(c7, EQ)
 rec('刃セット: ガイダンスの材料に一覧と語彙が載る',
     len(ctx7['bladeSets']) == 3 and ctx7['bladeCatSpecial'] == '専用刃' and ctx7['bladeUseGrind'] == '研磨中')
 
 # フィンガー: 名称を持たず材質（既定ベークライト）。1本＝設備＋幅＋材質。
-f1, _m = bs.finger_upsert(c7, 'u', equipment=EQ, width=20, qty=10)
+f1, _m = orc.finger_upsert(c7, 'u', equipment=EQ, width=20, qty=10)
 row = [x for x in bs.finger_rows(c7, True, EQ) if x['id'] == f1][0]
 rec('フィンガー: 材質を送らなければ既定のベークライト・呼び名は材質＋幅',
     row['material'] == 'ベークライト' and row['name'] == 'ベークライト 20', str(row))
-f2, _m = bs.finger_upsert(c7, 'u', equipment=EQ, width=20, qty=4, material='アルミニウム')
+f2, _m = orc.finger_upsert(c7, 'u', equipment=EQ, width=20, qty=4, material='アルミニウム')
 rec('フィンガー: 同じ幅でも材質が違えば別の1本', f2 and f2 != f1)
 rec('フィンガー: 同じ幅・材質の2行目は断る（本数はその行で直す）',
-    _reject(lambda: bs.finger_upsert(c7, 'u', equipment=EQ, width=20, material='ベークライト')))
-rec('フィンガー: 語彙の外の材質は断る', _reject(lambda: bs.finger_upsert(c7, 'u', equipment=EQ, width=30, material='鉄')))
-rec('フィンガー: 幅が無ければ断る', _reject(lambda: bs.finger_upsert(c7, 'u', equipment=EQ, qty=1)))
-bs.finger_upsert(c7, 'u', finger_id=f2, qty=6)
+    _reject(lambda: orc.finger_upsert(c7, 'u', equipment=EQ, width=20, material='ベークライト')))
+rec('フィンガー: 語彙の外の材質は断る', _reject(lambda: orc.finger_upsert(c7, 'u', equipment=EQ, width=30, material='鉄')))
+rec('フィンガー: 幅が無ければ断る', _reject(lambda: orc.finger_upsert(c7, 'u', equipment=EQ, qty=1)))
+orc.finger_upsert(c7, 'u', finger_id=f2, qty=6)
 row = [x for x in bs.finger_rows(c7, True, EQ) if x['id'] == f2][0]
 rec('フィンガー: 本数だけ直しても材質は変わらない', row['material'] == 'アルミニウム' and row['qty'] == 6, str(row))
 rec('フィンガー: 材質の語彙はベークライト・アルミニウム（既定が先頭）',
     bs.FINGER_MATERIALS == ('ベークライト', 'アルミニウム') and ctx7['fingerMaterials'] == list(bs.FINGER_MATERIALS))
 
 # 刃セットの作る・字を変える・消す（§9.529）
-got = bs.blade_set_create(c7, 'u', EQ, 'k', category='専用刃', use='使用中',
+got = orc.blade_set_create(c7, 'u', EQ, 'k', category='専用刃', use='使用中',
                           blades=[{'thickness': 10, 'currentDia': 318, 'qty': 5}, {'thickness': 5, 'qty': 3}])
 rec('§9.529 セットを刃厚の行ごと作れる（小文字は A〜Z へ・カテゴリも書く）',
     got['category'] == '専用刃' and sorted(x['thickness'] for x in bs.blade_rows(c7, True, EQ) if x['group'] == 'K') == [5.0, 10.0])
 rec('§9.529 あるセットの字では作れない・刃厚の無いセットは作れない・同じ刃厚が2つは断る',
-    _reject(lambda: bs.blade_set_create(c7, 'u', EQ, 'K', blades=[{'thickness': 3}]))
-    and _reject(lambda: bs.blade_set_create(c7, 'u', EQ, 'L', blades=[]))
-    and _reject(lambda: bs.blade_set_create(c7, 'u', EQ, 'L', blades=[{'thickness': 3}, {'thickness': 3.0}])))
+    _reject(lambda: orc.blade_set_create(c7, 'u', EQ, 'K', blades=[{'thickness': 3}]))
+    and _reject(lambda: orc.blade_set_create(c7, 'u', EQ, 'L', blades=[]))
+    and _reject(lambda: orc.blade_set_create(c7, 'u', EQ, 'L', blades=[{'thickness': 3}, {'thickness': 3.0}])))
 bs.pick_replace(c7, 'u', EQ, 'category', [{'conditions': [{'field': 'thickness', 'op': 'ge', 'value': '2'}],
                                            'answer': '専用刃', 'group': 'K'}])
-n = bs.blade_set_rename(c7, 'u', EQ, 'K', 'm')
+n = orc.blade_set_rename(c7, 'u', EQ, 'K', 'm')
 rec('§9.529 セットの字を変えると刃の行・セットの行・刃選択の名指しが同じ字へ',
     n == 2 and not [x for x in bs.blade_rows(c7, True, EQ) if x['group'] == 'K']
     and bs.blade_set_of(c7, EQ, 'M')['category'] == '専用刃'
     and bs.pick_tables(c7, EQ)['category']['rows'][0]['group'] == 'M')
-rec('§9.529 あるセットの字へは変えられない', _reject(lambda: bs.blade_set_rename(c7, 'u', EQ, 'M', 'N')))
-rec('§9.529 刃選択が名指ししているセットは消さない（理由を言う）', _reject(lambda: bs.blade_set_delete(c7, EQ, 'M')))
+rec('§9.529 あるセットの字へは変えられない', _reject(lambda: orc.blade_set_rename(c7, 'u', EQ, 'M', 'N')))
+rec('§9.529 刃選択が名指ししているセットは消さない（理由を言う）', _reject(lambda: orc.blade_set_delete(c7, EQ, 'M')))
 bs.pick_reset(c7, EQ, 'category')
 rec('§9.529 セットを消すと刃の行もセットの行も消える',
-    bs.blade_set_delete(c7, EQ, 'M') == 2 and not [x for x in bs.blade_rows(c7, True, EQ) if x['group'] == 'M']
+    orc.blade_set_delete(c7, EQ, 'M') == 2 and not [x for x in bs.blade_rows(c7, True, EQ) if x['group'] == 'M']
     and bs.blade_set_of(c7, EQ, 'M')['stored'] is False)
 
 # ---------------------------------------------------------------------------
 # 8. ゴムリングの色（§9.528、利用者の指示「色ごとに外径内径は共通に」「登録した色と被らないように」）
 # ---------------------------------------------------------------------------
 c8 = fresh()
-bs.seed_standard_parts(c8, 'u', EQ)
+orc.seed_standard_parts(c8, 'u', EQ)
 cols8 = bs.ring_colors(c8, EQ)
 rec('色ごと: 初期セットは10色＋潤滑リング1（潤滑は後ろ・外径の大きい順）',
     [g['color'] for g in cols8] == [n for n, _h in bs.RING_COLOR_CYCLE] + ['潤滑'] and cols8[-1]['lube'],
@@ -582,13 +584,13 @@ rec('§9.529 RING_LUBE_HEX は画面の --look-violet と同じ値（被り判�
     re.search(r'--look-violet:\s*(#[0-9a-fA-F]{6})', css).group(1).lower() == bs.RING_LUBE_HEX)
 rec('被り: 自分自身（直している色）とは比べない', not bs.ring_color_conflicts(c8, EQ, '赤', '#d93a34', 322, current='赤')['hard'])
 rec('被り: 1行ずつの保存（今までの窓）も同じ判定で断る',
-    _reject(lambda: bs.ring_upsert(c8, 'u', equipment=EQ, color='新色', hex_code='#010203', od=321, bore=241, width=50)))
-got = bs.ring_color_save(c8, 'u', EQ, '朱', hex_code='#e0452b', od=330, bore=241, current='赤')
+    _reject(lambda: orc.ring_upsert(c8, 'u', equipment=EQ, color='新色', hex_code='#010203', od=321, bore=241, width=50)))
+got = orc.ring_color_save(c8, 'u', EQ, '朱', hex_code='#e0452b', od=330, bore=241, current='赤')
 rows = [r for r in bs.ring_rows(c8, True, EQ) if r['color'] == '朱']
 rec('色の保存: 名前・色・外径を直すと、その色の行ぜんぶが変わる',
     got['rows'] == 5 and len(rows) == 5 and all(r['od'] == 330 and r['hex'] == '#e0452b' for r in rows)
     and not [r for r in bs.ring_rows(c8, True, EQ) if r['color'] == '赤'], str(got))
-got = bs.ring_color_save(c8, 'u', EQ, '紫', hex_code='#7b3fb0', od=312, bore=241,
+got = orc.ring_color_save(c8, 'u', EQ, '紫', hex_code='#7b3fb0', od=312, bore=241,
                          widths=[{'width': 50, 'qty': 4}, {'width': 20, 'qty': 6, 'minQty': 2}])
 g = [x for x in bs.ring_colors(c8, EQ) if x['color'] == '紫'][0]
 rec('色の保存: 新しい色は幅と本数で作る（外径・内径は幅ぜんぶで共通）',
@@ -597,21 +599,21 @@ rec('下限は読まない（§9.539）: 送られた minQty は捨て、行は 
     all('minQty' not in w for w in g['widths']) and all('minQty' not in r for r in bs.ring_rows(c8, True, EQ)))
 rec('下限は受けない（§9.539）: 4つの部品の upsert は min_qty を名前に持たない',
     all('min_qty' not in inspect.signature(f).parameters
-        for f in (bs.blade_upsert, bs.spacer_upsert, bs.ring_upsert, bs.finger_upsert)))
-rec('色の保存: 幅が無ければ断る', _reject(lambda: bs.ring_color_save(c8, 'u', EQ, '緋', hex_code='#aa0011', od=305, bore=241)))
+        for f in (orc.blade_upsert, orc.spacer_upsert, orc.ring_upsert, orc.finger_upsert)))
+rec('色の保存: 幅が無ければ断る', _reject(lambda: orc.ring_color_save(c8, 'u', EQ, '緋', hex_code='#aa0011', od=305, bore=241)))
 rec('色の保存: 同じ幅が2つなら断る',
-    _reject(lambda: bs.ring_color_save(c8, 'u', EQ, '緋', hex_code='#aa0011', od=305, bore=241, widths=[{'width': 10}, {'width': 10}])))
-rec('色の保存: 内径が外径以上なら断る', _reject(lambda: bs.ring_color_save(c8, 'u', EQ, '緋', hex_code='#aa0011', od=240, bore=241, widths=[{'width': 10}])))
-rec('色の保存: 色コードが読めなければ断る', _reject(lambda: bs.ring_color_save(c8, 'u', EQ, '緋', hex_code='あか', od=305, bore=241, widths=[{'width': 10}])))
-rec('幅: 同じ色の同じ幅の2行目は断る', _reject(lambda: bs.ring_upsert(c8, 'u', equipment=EQ, color='紫', width=50, qty=1)))
-lid, _c, _a = bs.ring_upsert(c8, 'u', equipment=EQ, color='潤滑', width=12, qty=3)
+    _reject(lambda: orc.ring_color_save(c8, 'u', EQ, '緋', hex_code='#aa0011', od=305, bore=241, widths=[{'width': 10}, {'width': 10}])))
+rec('色の保存: 内径が外径以上なら断る', _reject(lambda: orc.ring_color_save(c8, 'u', EQ, '緋', hex_code='#aa0011', od=240, bore=241, widths=[{'width': 10}])))
+rec('色の保存: 色コードが読めなければ断る', _reject(lambda: orc.ring_color_save(c8, 'u', EQ, '緋', hex_code='あか', od=305, bore=241, widths=[{'width': 10}])))
+rec('幅: 同じ色の同じ幅の2行目は断る', _reject(lambda: orc.ring_upsert(c8, 'u', equipment=EQ, color='紫', width=50, qty=1)))
+lid, _c, _a = orc.ring_upsert(c8, 'u', equipment=EQ, color='潤滑', width=12, qty=3)
 rec('幅: 潤滑リングの色に幅を足すと種類も引き継ぐ', [r['lube'] for r in bs.ring_rows(c8, True, EQ) if r['id'] == lid] == [True])
 L8 = [r for r in bs.ring_rows(c8, True, EQ) if r['lube']][0]
-bs.ring_upsert(c8, 'u', ring_id=L8['id'], lube=False)
-bs.ring_upsert(c8, 'u', ring_id=L8['id'], lube=True)
+orc.ring_upsert(c8, 'u', ring_id=L8['id'], lube=False)
+orc.ring_upsert(c8, 'u', ring_id=L8['id'], lube=True)
 rec('種類: 潤滑リング→ゴムリング→潤滑リングと戻せる（外径から当てた周期の色を引き継いで黄と被らない）',
     [r['lube'] for r in bs.ring_rows(c8, True, EQ) if r['id'] == L8['id']] == [True])
-rec('色を消す: その色の行をぜんぶ消す', bs.ring_color_delete(c8, EQ, '紫') == 2 and not [x for x in bs.ring_colors(c8, EQ) if x['color'] == '紫'])
+rec('色を消す: その色の行をぜんぶ消す', orc.ring_color_delete(c8, EQ, '紫') == 2 and not [x for x in bs.ring_colors(c8, EQ) if x['color'] == '紫'])
 sug = bs.ring_color_suggest(c8, EQ)
 rec('候補: 名前・色・外径のどれも使っていない最初の標準色（赤は名前が空いたので赤）',
     sug['color'] == '赤' and sug['od'] == 322, str(sug))
@@ -624,16 +626,16 @@ rec('§9.531 種類の呼び名を（潤滑, 一体型）へ直す・送って�
     and bs.ring_kind_flags('') == (None, None))
 rec('§9.531 知らない種類は断る（黙ってゴムリングにしない）', _reject(lambda: bs.ring_kind_flags('一体')))
 rec('§9.531 保持方式の答えに「スペーサー一体型」がある', bs.HOLD_INTEG in bs.HOLD_METHODS)
-got = bs.ring_color_save(c8, 'u', EQ, '一体緑', hex_code='#1f6b4f', od=340, bore=241, integ=True,
+got = orc.ring_color_save(c8, 'u', EQ, '一体緑', hex_code='#1f6b4f', od=340, bore=241, integ=True,
                          widths=[{'width': 50, 'qty': 8}, {'width': 10.05, 'qty': 4}])
 g = [x for x in bs.ring_colors(c8, EQ) if x['color'] == '一体緑'][0]
 rec('§9.531 一体型の色を幅と本数で作れる（幅は細かい寸法も持てる）・色は種類を名乗る',
     g['integ'] and g['kind'] == 'スペーサー一体型' and not g['lube'] and [w['width'] for w in g['widths']] == [50, 10.05], str(g))
-iid, _c, _a = bs.ring_upsert(c8, 'u', equipment=EQ, color='一体緑', width=20, qty=2)
+iid, _c, _a = orc.ring_upsert(c8, 'u', equipment=EQ, color='一体緑', width=20, qty=2)
 rec('§9.531 一体型の色に幅を足すと種類も引き継ぐ', [r['integ'] for r in bs.ring_rows(c8, True, EQ) if r['id'] == iid] == [True])
 rec('§9.531 一体型もゴムリングと外径で被らせない（刃組は色を外径で引く）',
     any(x['why'] == 'od' for x in bs.ring_color_conflicts(c8, EQ, '新しい', '#0a0b0c', 340)['hard']))
-bs.ring_color_delete(c8, EQ, '一体緑')
+orc.ring_color_delete(c8, EQ, '一体緑')
 # §9.532 一体型の空きの目標・上限と潤滑リングの切り替え（刃組基準値）
 rec('§9.532 既定は空きを作らない・判定しない・潤滑リングは載せない',
     (bs.STANDARD_DEFAULTS['integGapMin'], bs.STANDARD_DEFAULTS['integGapMax'], bs.STANDARD_DEFAULTS['integLube']) == (0.0, 0.0, False))
@@ -660,8 +662,8 @@ rec('§9.533 「または」の印は同じ列の2つ目からだけ残す（列
 
 # ---- §9.536 径ゲージの物差し（使用限界径・研磨周期・満タン） ----
 c9 = fresh()
-bs.blade_upsert(c9, 'u', equipment=EQ, group='W', thickness=10, current_dia=318.4)
-bs.blade_upsert(c9, 'u', equipment=EQ, group='X', thickness=10, current_dia=311.0)
+orc.blade_upsert(c9, 'u', equipment=EQ, group='W', thickness=10, current_dia=318.4)
+orc.blade_upsert(c9, 'u', equipment=EQ, group='X', thickness=10, current_dia=311.0)
 w0 = bs.blade_wear_scale(c9, EQ)
 rec('§9.536 新品径が空なら満タンは設備でいちばん大きい現状径（出どころ max）',
     bs.STANDARD_DEFAULTS['newDia'] is None and w0['top'] == 318.4 and w0['topFrom'] == 'max' and w0['minDia'] == 305 and w0['grindCycleDays'] == 60, str(w0))
@@ -675,7 +677,7 @@ bs.standard_delete(c9, sid9)
 
 # ---- 自己確認: 網が素通りしていない ----
 rec('自己確認: 断る網は、断らない呼び出しでは真にならない',
-    not _reject(lambda: bs.blade_upsert(c, 'u', equipment=EQ, group='Q', thickness=7)))
+    not _reject(lambda: orc.blade_upsert(c, 'u', equipment=EQ, group='Q', thickness=7)))
 
 ng = [n for n, ok in R if not ok]
 print(f'\n== {len(R) - len(ng)}/{len(R)} PASS ==')

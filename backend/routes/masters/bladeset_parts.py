@@ -2,6 +2,8 @@
 
 刃・スペーサー・ゴムリング・フィンガーの4つ。どれも**マスタ管理の汎用CRUDの
 4本セット**（一覧・登録・更新・削除）で、`master-defs.js` の定義がそのまま載る。
+**書く側（登録・更新・削除・色の保存）は Rust の`bladeset_parts.rs`の1か所へ移した**（§9.756）
+——ここに残るのは読む GET と、色の被りを確かめる読むだけの POST。
 
 **設備の諸元（刃組基準値）と記録（刃組履歴）は `bladeset.py`** に置いてある
 ——あちらは「このラインはどういう機械か」「いつ何を組んだか」で、こちらは
@@ -12,14 +14,12 @@
 """
 from flask import jsonify
 from ..common import api_guard
-from ...access_mode import request_user_id
-from ...flags import text_or
 from ...repositories import bladeset_repo as bs
 from ..body import body, any_
 from ._base import bp, _op_read
 # 受け取り方の小道具は`bladeset.py`と**同じものを使う**（設備の読み方・IDの読み方・
 # 「有効」の読み方を段ごとに書き写さない）。
-from .bladeset import _eq, _rid, _enabled
+from .bladeset import _eq
 
 
 # =========================================================================
@@ -37,54 +37,6 @@ def bladeset_blade_list():
  return jsonify(ok=True, equipment=eq, **_op_read(fn))
 
 
-@api_guard('刃マスタの保存に失敗しました', bad=ValueError)
-def _blade_save(x):
- uid = request_user_id(x)
-
- def fn(c):
-  return bs.blade_upsert(c, uid, equipment=x.get('equipment'), group=x.get('group'),
-                         thickness=x.get('thickness'),
-                         current_dia=x.get('currentDia'),
-                         qty=x.get('qty'),
-                         last_grind=x.get('lastGrind'),
-                         grind_count=x.get('grindCount'),
-                         note=x.get('note'),
-                         order=x.get('order'), enabled=_enabled(x),
-                         blade_id=_rid(x))[0]
- return jsonify(ok=True, id=_op_read(fn), message='刃を保存しました。')
-
-
-# 【§9.529】名称・状態は受けない（鍵は設備＋セット＋刃厚。カテゴリ・使用状態はセットが持つ）。
-_BLADE_SPEC = {'id': any_, 'equipment': any_, 'group': any_,
-               'thickness': any_, 'currentDia': any_, 'qty': any_,
-               'lastGrind': any_, 'grindCount': any_,
-               'note': any_, 'order': any_,
-               'enabled': any_, 'enabledText': any_}
-
-
-@bp.post('/api/bladeset-blade-master')
-def bladeset_blade_register():
- return _blade_save(body(_BLADE_SPEC))
-
-
-@bp.post('/api/bladeset-blade-master/update')
-def bladeset_blade_update():
- x = body(_BLADE_SPEC)
- if x.get('id') in (None, ''):
-  return jsonify(error='更新対象IDがありません。'), 400
- return _blade_save(x)
-
-
-@bp.post('/api/bladeset-blade-master/delete')
-@api_guard('刃マスタの削除に失敗しました')
-def bladeset_blade_delete():
- x = body({'id': any_})
- if x.get('id') in (None, ''):
-  return jsonify(error='削除対象IDがありません。'), 400
- _op_read(lambda c: bs.blade_delete(c, int(x['id'])))
- return jsonify(ok=True, message='刃を削除しました。')
-
-
 # =========================================================================
 # スペーサーマスタ
 # =========================================================================
@@ -98,47 +50,6 @@ def bladeset_spacer_list():
           'spacerUses': list(bs.SPACER_USES),
           'equipments': bs.equipments(c)}
  return jsonify(ok=True, equipment=eq, **_op_read(fn))
-
-
-@api_guard('スペーサーマスタの保存に失敗しました', bad=ValueError)
-def _spacer_save(x):
- uid = request_user_id(x)
-
- def fn(c):
-  return bs.spacer_upsert(c, uid, equipment=x.get('equipment'),
-                          size=x.get('size'), qty=x.get('qty'),
-                          use=x.get('use'),
-                          note=x.get('note'), order=x.get('order'),
-                          enabled=_enabled(x), spacer_id=_rid(x))[0]
- return jsonify(ok=True, id=_op_read(fn), message='スペーサーを保存しました。')
-
-
-_SPACER_SPEC = {'id': any_, 'equipment': any_, 'size': any_, 'qty': any_,
-                'use': any_, 'note': any_, 'order': any_,
-                'enabled': any_, 'enabledText': any_}
-
-
-@bp.post('/api/bladeset-spacer-master')
-def bladeset_spacer_register():
- return _spacer_save(body(_SPACER_SPEC))
-
-
-@bp.post('/api/bladeset-spacer-master/update')
-def bladeset_spacer_update():
- x = body(_SPACER_SPEC)
- if x.get('id') in (None, ''):
-  return jsonify(error='更新対象IDがありません。'), 400
- return _spacer_save(x)
-
-
-@bp.post('/api/bladeset-spacer-master/delete')
-@api_guard('スペーサーマスタの削除に失敗しました')
-def bladeset_spacer_delete():
- x = body({'id': any_})
- if x.get('id') in (None, ''):
-  return jsonify(error='削除対象IDがありません。'), 400
- _op_read(lambda c: bs.spacer_delete(c, int(x['id'])))
- return jsonify(ok=True, message='スペーサーを削除しました。')
 
 
 # =========================================================================
@@ -158,57 +69,6 @@ def bladeset_ring_list():
                          for i, (n, h) in enumerate(bs.RING_COLOR_CYCLE)],
           'equipments': bs.equipments(c)}
  return jsonify(ok=True, equipment=eq, **_op_read(fn))
-
-
-@api_guard('ゴムリングマスタの保存に失敗しました', bad=ValueError)
-def _ring_save(x):
- uid = request_user_id(x)
-
- def fn(c):
-  rid, _created, aligned = bs.ring_upsert(
-      c, uid, equipment=x.get('equipment'),
-      color=x.get('color'), hex_code=x.get('hex'),
-      od=x.get('od'), bore=x.get('bore'),
-      width=x.get('width'), qty=x.get('qty'),
-      note=x.get('note'),
-      order=x.get('order'), enabled=_enabled(x), ring_id=_rid(x),
-      # 種類（§9.455）。**呼び名（`lubeText`）を優先**し、送っていなければ触らない。
-      # §9.531: `kind`（ゴムリング／潤滑リング／スペーサー一体型）で送れば、それが種類の答え。
-      **_ring_kind(x))
-  return rid, aligned
- rid, aligned = _op_read(fn)
- # **そろえた行があったら言う**（§CLAUDE 6。黙って他の行を書き換えない）。
- return jsonify(ok=True, id=rid, aligned=aligned,
-                message=('ゴムリングを保存しました（同じ色の %d 行も外径をそろえました）。'
-                         % aligned) if aligned else 'ゴムリングを保存しました。')
-
-
-def _ring_kind(x):
- """行の種類の受け方。`kind`の呼び名があればそれ（`ring_kind_flags()`）、無ければ前の`lube`／`lubeText`。"""
- if x.get('kind'):
-  lube, integ = bs.ring_kind_flags(x.get('kind'))
-  return {'lube': lube, 'integ': integ}
- return {'lube': bs.ring_is_lube(text_or(x, 'lube'))}
-
-
-_RING_SPEC = {'id': any_, 'equipment': any_, 'color': any_, 'hex': any_,
-              'od': any_, 'bore': any_, 'width': any_, 'qty': any_,
-              'note': any_, 'order': any_,
-              'enabled': any_, 'enabledText': any_,
-              'lube': any_, 'lubeText': any_, 'kind': any_}
-
-
-@bp.post('/api/bladeset-ring-master')
-def bladeset_ring_register():
- return _ring_save(body(_RING_SPEC))
-
-
-@bp.post('/api/bladeset-ring-master/update')
-def bladeset_ring_update():
- x = body(_RING_SPEC)
- if x.get('id') in (None, ''):
-  return jsonify(error='更新対象IDがありません。'), 400
- return _ring_save(x)
 
 
 # ---- 色ごとの盤（§9.528）。行は色×幅のまま、色の属性はここで色ごとに書く ----
@@ -233,22 +93,6 @@ _RING_COLOR_SPEC = {'equipment': any_, 'color': any_, 'hex': any_, 'od': any_, '
                     'lube': any_, 'integ': any_, 'current': any_, 'widths': any_, 'delete': any_}
 
 
-@bp.post('/api/bladeset/ring-colors')
-@api_guard('ゴムリングの色の保存に失敗しました', bad=ValueError)
-def bladeset_ring_color_save():
- x = body(_RING_COLOR_SPEC)
- if x.get('delete'):
-  n = _op_read(lambda c: bs.ring_color_delete(c, x.get('equipment'), x.get('current')))
-  return jsonify(ok=True, removed=n, message=f'「{x.text("current")}」のゴムリング {n}行を消しました。')
- got = _op_read(lambda c: bs.ring_color_save(
-     c, request_user_id(x), x.get('equipment'), x.get('color'), hex_code=x.get('hex'),
-     od=x.get('od'), bore=x.get('bore'), lube=bool(x.get('lube')), current=x.get('current'),
-     widths=x.get('widths') if isinstance(x.get('widths'), list) else None, integ=bool(x.get('integ'))))
- msg = (f'「{got["color"]}」の {got["rows"]}行（幅ぜんぶ）を直しました。' if got['rows']
-        else f'「{got["color"]}」を幅 {got["created"]}つで足しました。')
- return jsonify(ok=True, message=msg, **got)
-
-
 @bp.post('/api/bladeset/ring-colors/check')
 @api_guard('ゴムリングの色の確認に失敗しました')
 def bladeset_ring_color_check():
@@ -257,16 +101,6 @@ def bladeset_ring_color_check():
      c, x.get('equipment'), x.get('color'), x.get('hex'), x.get('od'), bool(x.get('lube')),
      current=x.get('current') or None))
  return jsonify(ok=True, text=bs.ring_conflict_text(cf['hard']) if cf['hard'] else '', **cf)
-
-
-@bp.post('/api/bladeset-ring-master/delete')
-@api_guard('ゴムリングマスタの削除に失敗しました')
-def bladeset_ring_delete():
- x = body({'id': any_})
- if x.get('id') in (None, ''):
-  return jsonify(error='削除対象IDがありません。'), 400
- _op_read(lambda c: bs.ring_delete(c, int(x['id'])))
- return jsonify(ok=True, message='ゴムリングを削除しました。')
 
 
 # =========================================================================
@@ -282,46 +116,3 @@ def bladeset_finger_list():
           'fingerMaterials': list(bs.FINGER_MATERIALS),
           'equipments': bs.equipments(c)}
  return jsonify(ok=True, equipment=eq, **_op_read(fn))
-
-
-@api_guard('フィンガーマスタの保存に失敗しました', bad=ValueError)
-def _finger_save(x):
- uid = request_user_id(x)
-
- def fn(c):
-  return bs.finger_upsert(c, uid, equipment=x.get('equipment'),
-                          material=x.get('material'), width=x.get('width'),
-                          qty=x.get('qty'),
-                          max_thickness=x.get('maxThickness'),
-                          note=x.get('note'), order=x.get('order'),
-                          enabled=_enabled(x), finger_id=_rid(x))[0]
- return jsonify(ok=True, id=_op_read(fn), message='フィンガーを保存しました。')
-
-
-_FINGER_SPEC = {'id': any_, 'equipment': any_, 'material': any_, 'width': any_,
-                'qty': any_, 'maxThickness': any_,
-                'note': any_, 'order': any_, 'enabled': any_,
-                'enabledText': any_}
-
-
-@bp.post('/api/bladeset-finger-master')
-def bladeset_finger_register():
- return _finger_save(body(_FINGER_SPEC))
-
-
-@bp.post('/api/bladeset-finger-master/update')
-def bladeset_finger_update():
- x = body(_FINGER_SPEC)
- if x.get('id') in (None, ''):
-  return jsonify(error='更新対象IDがありません。'), 400
- return _finger_save(x)
-
-
-@bp.post('/api/bladeset-finger-master/delete')
-@api_guard('フィンガーマスタの削除に失敗しました')
-def bladeset_finger_delete():
- x = body({'id': any_})
- if x.get('id') in (None, ''):
-  return jsonify(error='削除対象IDがありません。'), 400
- _op_read(lambda c: bs.finger_delete(c, int(x['id'])))
- return jsonify(ok=True, message='フィンガーを削除しました。')
