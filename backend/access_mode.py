@@ -149,7 +149,10 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'masters.operation_item_delete',
                           # 並び・記録配置・群の設定（§9.762）
                           'masters.operation_item_layout','masters.operation_item_record_layout',
-                          'masters.operation_item_group'})
+                          'masters.operation_item_group',
+                          # ソートプリセット3口・一覧表示設定の保存（§9.766）
+                          'masters.sort_preset_register','masters.sort_preset_use','masters.sort_preset_delete',
+                          'masters.list_view_master_save'})
 _ENDPOINT_EXTRA_MODES={
  'schedule.plan_reorder':{'edit'},
  # 運用モードの切り替え(§9.592)。段（schedule_start）の既定はeditだけなので、**scheduleモードへも開ける**。

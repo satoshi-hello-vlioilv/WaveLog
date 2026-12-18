@@ -113,6 +113,7 @@ pub mod datetext;
 pub mod filter_sql;
 pub mod flags;
 pub mod formula;
+pub mod list_prefs;
 pub mod num_expr;
 pub mod operation_choice;
 pub mod operation_item;

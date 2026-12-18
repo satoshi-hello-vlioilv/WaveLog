@@ -2231,20 +2231,24 @@ def delete_column_preset(c,preset_id):
 # ========================================================================
 SORT_PRESET_TABLE='ソートプリセットマスタ'
 
+_SORT_PRESET_READ_COLUMNS=('プリセットID','名称','対象DB','対象テーブル','並びJSON','使用回数','最終使用日時','有効',
+                           '更新日時','更新者ID','対象モード','表示順')
+
+def list_prefs_door(c,body):
+ """ソートプリセット・一覧表示設定の表を用意する口（`POST /__core/list-prefs/ensure`・書くのは Rust の`list_prefs.rs`の1か所・§9.766）。"""
+ return core_door(c,'/__core/list-prefs/ensure',body,'ソートプリセット・一覧表示設定')
+
 def ensure_sort_preset_table(c):
- names=tables(c);created=False
- if SORT_PRESET_TABLE not in names:
-  cur=c.cursor()
-  cur.execute('CREATE TABLE [ソートプリセットマスタ] ([プリセットID] INTEGER PRIMARY KEY AUTOINCREMENT, '
-              '[名称] TEXT, [対象DB] TEXT, [対象テーブル] TEXT, [対象モード] TEXT, [並びJSON] TEXT, '
-              '[使用回数] INTEGER, [最終使用日時] DATETIME, [表示順] INTEGER, [有効] INTEGER, '
-              '[登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  c.commit();created=True
- ensure_audit_columns(c,SORT_PRESET_TABLE)
- return created
+ """表と列をそろえる。**作るのは Rust の口**（§9.766）。作ったときだけ True。表と読む列が在れば口を呼ばない。
+ 口に届かなければ作らず、在るものだけ読む（`sort_preset_rows()`は表が無ければ空）。"""
+ if SORT_PRESET_TABLE in tables(c):
+  have=set(cols(c,SORT_PRESET_TABLE))
+  if all(n in have for n in _SORT_PRESET_READ_COLUMNS):return False
+ return bool((list_prefs_door(c,{'op':'sort'}) or {}).get('created'))
 
 def sort_preset_rows(c):
- ensure_sort_preset_table(c)
+ # **表も列も足さない**（§9.766・作るのは Rust の口。読むだけの接続・共有の写しへ書きに行かない）。
+ if SORT_PRESET_TABLE not in tables(c):return []
  cur=c.cursor()
  cur.execute('SELECT [プリセットID],[名称],[対象DB],[対象テーブル],[並びJSON],[使用回数],'
              '[最終使用日時],[有効],[更新日時],[更新者ID],[対象モード] FROM [ソートプリセットマスタ] '
@@ -2284,18 +2288,6 @@ ROW_GAP_MIN=1
 ROW_GAP_MAX=5
 ROW_GAP_DEFAULT=3
 
-def ensure_list_view_table(c):
- names=tables(c);created=False
- if LIST_VIEW_TABLE not in names:
-  cur=c.cursor()
-  cur.execute('CREATE TABLE [一覧表示設定マスタ] ([ID] INTEGER PRIMARY KEY AUTOINCREMENT, '
-              '[対象] TEXT, [行間] INTEGER, '
-              '[登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE UNIQUE INDEX [UX_一覧表示設定マスタ] ON [一覧表示設定マスタ] ([対象])')
-  c.commit();created=True
- ensure_audit_columns(c,LIST_VIEW_TABLE)
- return created
-
 def normalize_row_gap(value):
  """行間の段階へ丸める。数値でなければ既定。"""
  try:n=int(float(value))
@@ -2311,23 +2303,6 @@ def list_view_settings_for(c,target):
  row=cur.fetchone()
  if not row or row[0] is None:return {'rowGap':ROW_GAP_DEFAULT}
  return {'rowGap':normalize_row_gap(row[0])}
-
-def set_list_view_settings(c,target,row_gap,uid):
- ensure_list_view_table(c)
- target=str(target or '').strip()
- if not target:raise ValueError('対象を指定してください。')
- gap=normalize_row_gap(row_gap)
- cur=c.cursor()
- cur.execute('SELECT [ID] FROM [一覧表示設定マスタ] WHERE [対象]=?',[target])
- row=cur.fetchone()
- if row:
-  cur.execute('UPDATE [一覧表示設定マスタ] SET [行間]=?,[更新者ID]=?,[更新日時]=Now() WHERE [ID]=?',
-              [gap,uid,row[0]])
- else:
-  cur.execute('INSERT INTO [一覧表示設定マスタ] ([対象],[行間],[登録者ID],[更新者ID],'
-              '[登録日時],[更新日時]) VALUES (?,?,?,?,Now(),Now())',[target,gap,uid,uid])
- c.commit()
- return gap
 
 
 # ========================================================================

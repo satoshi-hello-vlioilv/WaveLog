@@ -230,6 +230,11 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/operation-item-master/delete", mode: Mode::Serve, handler: crate::operation_item::delete_post },
     Route { method: "POST", path: "/__core/operation/item", mode: Mode::Serve, handler: crate::operation_item::op_post },
     Route { method: "POST", path: "/__core/access/permission", mode: Mode::Serve, handler: crate::access_master::op_post },
+    Route { method: "POST", path: "/__core/list-prefs/ensure", mode: Mode::Serve, handler: crate::list_prefs::ensure_post },
+    Route { method: "POST", path: "/api/sort-presets", mode: Mode::Serve, handler: crate::list_prefs::sort_register_post },
+    Route { method: "POST", path: "/api/sort-presets/use", mode: Mode::Serve, handler: crate::list_prefs::sort_use_post },
+    Route { method: "POST", path: "/api/sort-presets/delete", mode: Mode::Serve, handler: crate::list_prefs::sort_delete_post },
+    Route { method: "POST", path: "/api/list-view-master", mode: Mode::Serve, handler: crate::list_prefs::view_save_post },
     Route { method: "POST", path: "/api/operation-item-master/layout", mode: Mode::Serve, handler: crate::operation_layout::layout_post },
     Route {
         method: "POST",
