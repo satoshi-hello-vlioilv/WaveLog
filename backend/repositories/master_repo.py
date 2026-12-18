@@ -11,7 +11,6 @@ backend/routes/masters.py が持つ。
 テーブルが無ければ初回アクセス時に自動作成する。
 """
 import json
-import sqlite3
 
 from ..db_access import (add_missing_columns, connect, ensure_audit_columns,
                          path_config_rows, set_path_config, tables, cols, qi)
@@ -1257,17 +1256,17 @@ def master_write_check(role,level,blueprint,endpoint):
                'マスタは変更できません。変更が要る場合は、'
                'アクセス権限マスタで「マスタ編集」を上げてもらってください。')
 
+def access_door(c,body):
+ """アクセス権限マスタを書く口（`POST /__core/access/permission`・書くのは Rust の`access_master.rs`の1か所・§9.764）。"""
+ return core_door(c,'/__core/access/permission',body,'アクセス権限マスタ')
+
 def ensure_access_permission_table(c):
- names=tables(c);created=False
- if ACCESS_PERMISSION_TABLE not in names:
-  cur=c.cursor()
-  cur.execute('CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ログインID] TEXT, [PC名] TEXT, [編集可否] INTEGER, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE UNIQUE INDEX [UX_アクセス権限マスタ] ON [アクセス権限マスタ] ([ログインID],[PC名])')
-  c.commit();created=True
- ensure_audit_columns(c,ACCESS_PERMISSION_TABLE)
- add_missing_columns(c,ACCESS_PERMISSION_TABLE,
-                     _SCHEDULE_PERMISSION_COLUMNS+_ROLE_COLUMNS+_COLUMN_EDIT_COLUMNS)
- return created
+ """表と列をそろえる。**作るのは Rust の口**（§9.764）。作ったときだけ True。すでに表と列が在れば口を呼ばない。
+ 口に届かなければ作らず、在るものだけ読む（表が無ければ空・無い列は空として読む）。"""
+ if ACCESS_PERMISSION_TABLE in tables(c):
+  have=set(cols(c,ACCESS_PERMISSION_TABLE))
+  if all(n in have for n in _PERMISSION_READ_COLUMNS):return False
+ return bool((access_door(c,{'op':'ensure'}) or {}).get('created'))
 
 def normalize_identity_part(value):
  import unicodedata
@@ -1296,8 +1295,7 @@ def access_permission_master_rows(c):
  # 誰かがこの表へ保存するまで直らない。足せるなら足し、足せなければ
  # **無い列は空として読む**（空の読み方は既定と同じ——列が無い＝まだ誰も
  # 決めていない）。
- try:ensure_access_permission_table(c)
- except sqlite3.Error as e:quiet('読むだけの接続では権限の列を足せない（無い列は空として読む）',e)
+ # **表も列も足さない**（§9.764・作るのは Rust の口）。読むだけの接続・共有の写しへ書きに行かない。
  if ACCESS_PERMISSION_TABLE not in tables(c):return []
  have=set(cols(c,ACCESS_PERMISSION_TABLE))
  pick=','.join(qi(n) if n in have else f'NULL AS {qi(n)}' for n in _PERMISSION_READ_COLUMNS)

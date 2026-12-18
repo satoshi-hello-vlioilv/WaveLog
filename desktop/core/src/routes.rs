@@ -229,6 +229,7 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/operation-item-master/update", mode: Mode::Serve, handler: crate::operation_item::update_post },
     Route { method: "POST", path: "/api/operation-item-master/delete", mode: Mode::Serve, handler: crate::operation_item::delete_post },
     Route { method: "POST", path: "/__core/operation/item", mode: Mode::Serve, handler: crate::operation_item::op_post },
+    Route { method: "POST", path: "/__core/access/permission", mode: Mode::Serve, handler: crate::access_master::op_post },
     Route { method: "POST", path: "/api/operation-item-master/layout", mode: Mode::Serve, handler: crate::operation_layout::layout_post },
     Route {
         method: "POST",

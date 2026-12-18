@@ -30,11 +30,13 @@ from datetime import datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # Rust の入口（網が立てる・書く側の口は§9.676）
 
 from backend import presence  # noqa: E402
 from backend import access_mode as am  # noqa: E402
 from backend.repositories import master_repo as mr  # noqa: E402
+import access_master_oracle as ao  # noqa: E402（表を作るのは Rust の口へ移した・サーバー不要の網は凍結した Python 版で作る・§9.764）
 from backend.routes import presence as pr  # noqa: E402
 
 R = []
@@ -309,7 +311,7 @@ try:
     # 区分の読み方は permission_flags と同じ1箇所（_permission_row）
     import sqlite3
     mc = sqlite3.connect(':memory:')
-    mr.ensure_access_permission_table(mc)
+    ao.ensure_access_permission_table(mc)
     for lg, pc, role in (('dev', 'PC-D', mr.ROLE_DEVELOPER), ('boss', '', mr.ROLE_MAINTAINER), ('', 'PC-X', mr.ROLE_OPERATOR)):
         mc.execute('INSERT INTO [アクセス権限マスタ] ([ログインID],[PC名],[編集可否],[有効],[権限区分]) VALUES (?,?,1,1,?)', (lg, pc, role))
     mc.commit()
