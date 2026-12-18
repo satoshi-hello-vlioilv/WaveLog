@@ -86,8 +86,10 @@ rec('6: 印が立つ', demo_seed.seeded())
 rec('6: 2回目は何もしない', demo_seed.build() is False)
 with sqlite3.connect(str(demo_seed.master_file())) as c:
     pv = dict(c.execute('SELECT [設定キー],[設定値] FROM [パス設定マスタ]').fetchall())
-    eq = [r[0] for r in c.execute('SELECT [設備名] FROM [設備マスタ] ORDER BY [表示順]')]
-rec('6: 設備が入る', eq == list(demo_seed.EQUIPMENTS), eq)
+if demo_seed.equipment_seeded():  # 設備マスタの口（Rust）が無い環境（--pure）では仮の設備だけ後回し（印に equipment:false）
+    with sqlite3.connect(str(demo_seed.master_file())) as c:
+        eq = [r[0] for r in c.execute('SELECT [設備名] FROM [設備マスタ] ORDER BY [表示順]')]
+    rec('6: 設備が入る', eq == list(demo_seed.EQUIPMENTS), eq)
 with sqlite3.connect(str(demo_seed.master_file())) as c:
     roles = dict(c.execute('SELECT [キー],[役割] FROM [データソースマスタ]').fetchall())
 rec('6: 仕掛・品質のデータソースに役割がある（無いと仕掛が閲覧のみになる）',

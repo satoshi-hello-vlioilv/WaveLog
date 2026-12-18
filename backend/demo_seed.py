@@ -23,7 +23,7 @@ from . import paths
 from .db_access import _LEGACY_PURPOSE_BY_KEY, connect, ensure_path_config_table, seed_data_sources, set_path_config
 from .quiet import quiet
 from .repositories import schedule_repo
-from .repositories.master_repo import ensure_equipment_master_table
+from .repositories.master_repo import equipment_door
 
 SEED_VERSION = 2
 MARK = 'seed.json'
@@ -130,12 +130,17 @@ def seed_master(values, uid='demo'):
         seed_data_sources(c)
         for key, role in _LEGACY_PURPOSE_BY_KEY.items():
             c.execute('UPDATE [データソースマスタ] SET [役割]=? WHERE [キー]=?', [role, key])
-        ensure_equipment_master_table(c)
-        for i, nm in enumerate(EQUIPMENTS):
-            if not c.execute('SELECT 1 FROM [設備マスタ] WHERE [設備名]=?', [nm]).fetchone():
-                c.execute('INSERT INTO [設備マスタ] ([設備名],[表示順],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) '
-                          "VALUES (?,?,-1,?,?,datetime('now'),datetime('now'))", [nm, 10 + i, uid, uid])
         c.commit()
+        return _try_equipment(c, uid)
+
+
+def _try_equipment(c, uid='demo'):
+    """デモの仮のマスタへ設備を入れる。**書くのは Rust の口**（§9.754・デモの置き場のファイルを渡す）。口を呼べなければ後回し（印に equipment:false・次に入るとき入れ直す）。"""
+    try:
+        return equipment_door(c, {'op': 'seed', 'names': list(EQUIPMENTS), 'uid': uid}) is not None
+    except ValueError as e:
+        quiet('デモの設備を入れられない（口が断った・次に入るとき入れ直す）', e)
+        return False
 
 
 def seed_plan(uid='demo'):
@@ -172,9 +177,20 @@ def seeded():
     return _mark().get('version') == SEED_VERSION
 
 
+def equipment_seeded():
+    """仮の設備まで入っているか（設備マスタの口＝Rust を呼べない環境では後回しにして印へ残す）。"""
+    return bool(_mark().get('equipment', True))
+
+
 def plan_seeded():
     """仮の予定まで入っているか（予定の口＝Rust を呼べない環境では、仮の予定だけ後回しにして印へ残す）。"""
     return bool(_mark().get('plan'))
+
+
+def _retry_equipment():
+    m = master_file()
+    with connect(m, False, 'sqlite') as c:
+        return _try_equipment(c)
 
 
 def _try_plan():
@@ -192,12 +208,15 @@ def build(reset=False):
     if reset and root.exists():
         shutil.rmtree(root)
     if seeded():
-        if not plan_seeded() and _try_plan():
-            (root / MARK).write_text(json.dumps({'version': SEED_VERSION, 'plan': True}, ensure_ascii=False), encoding='utf-8')
+        # 口を呼べなくて後回しにした分（仮の設備・仮の予定）を、呼べるようになったら入れる
+        eq = equipment_seeded() or _retry_equipment()
+        plan = plan_seeded() or _try_plan()
+        if (eq, plan) != (equipment_seeded(), plan_seeded()):
+            (root / MARK).write_text(json.dumps({'version': SEED_VERSION, 'plan': plan, 'equipment': eq}, ensure_ascii=False), encoding='utf-8')
         return False
     files = make_sources()
-    seed_master(path_values(files))
+    eq = seed_master(path_values(files))
     plan = _try_plan()
     root.mkdir(parents=True, exist_ok=True)
-    (root / MARK).write_text(json.dumps({'version': SEED_VERSION, 'plan': plan}, ensure_ascii=False), encoding='utf-8')
+    (root / MARK).write_text(json.dumps({'version': SEED_VERSION, 'plan': plan, 'equipment': eq}, ensure_ascii=False), encoding='utf-8')
     return True

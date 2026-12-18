@@ -118,3 +118,26 @@ pub fn tx<T>(c: &Connection, f: impl FnOnce() -> Result<T, Fail>) -> Result<T, F
         }
     }
 }
+
+/// 状態コードを自分で決める書込の答え（409 の断りなど）。
+pub struct Out {
+    pub status: u16,
+    pub body: Value,
+}
+
+/// [`reply`] の、状態コードを書き手が決める版（失敗の形は同じ）。
+pub fn reply_with(r: Result<Wrote<Out>, Reply>, fail: &str) -> Reply {
+    let w = match r {
+        Err(denied) => return denied,
+        Ok(w) => w,
+    };
+    let mut out = match w.value {
+        Ok(o) => Reply::json(o.status, &o.body),
+        Err(Fail::Value(m)) => Reply::json(400, &json!({"error": m})),
+        Err(e) => Reply::json(500, &json!({"error": format!("{fail}: {e}")})),
+    };
+    if !w.notice.is_empty() {
+        out.headers.push(("X-WL-Master-Notice".into(), crate::statics::url_quote(&w.notice)));
+    }
+    out
+}
