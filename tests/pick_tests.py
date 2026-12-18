@@ -621,7 +621,7 @@ RULES = [
                                'test_scsync', 'test_datasource', 'test_cleanup')),
     # 権限区分・マスタ編集の判定もここが持つ（§9.272/§9.322）ので「権限」ごと。
     ('backend/repositories/master_repo.py', g('マスタ', '列', '権限', 'test_workable', 'test_oplimit', 'test_strictstart', 'test_boxactual', 'test_filtersaved')),
-    ('backend/repositories/operation_repo.py', g('操業データ', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite')),
+    ('backend/repositories/operation_repo.py', g('操業データ', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite', 'test_opitemwrite')),
     # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
     ('static/js/measure/measure-opdata.js', g('操業データ', '測定', '見た目', 'モーダル', '操業意匠')),
     # §9.325: 読む側は写しに書かない（1秒未満のサーバー側の網）
@@ -727,6 +727,9 @@ RULES = [
     ('tests/test_bladerules.py', ['test_bladerules']),
     ('tests/lib/bladestandard_oracle.py', ['test_bladerules', 'test_bladeset']),
     ('desktop/core/src/operation_choice.rs', ['test_opchoicewrite', 'test_opdata', 'test_opchoice', 'test_tabledef', 'test_rustplan', 'test_modeguard']),
+    ('desktop/core/src/operation_item.rs', ['test_opitemwrite', 'test_opdata', 'test_tabledef', 'test_opchoicewrite', 'test_rustplan', 'test_modeguard']),
+    ('tests/test_opitemwrite.py', ['test_opitemwrite']),
+    ('tests/lib/operation_item_oracle.py', ['test_opitemwrite', 'test_tabledef', 'test_opchoicewrite']),
     ('tests/test_opchoicewrite.py', ['test_opchoicewrite']),
     ('tests/lib/operation_choice_oracle.py', ['test_opchoicewrite', 'test_tabledef']),
     ('tests/test_bladeparts.py', ['test_bladeparts']),
