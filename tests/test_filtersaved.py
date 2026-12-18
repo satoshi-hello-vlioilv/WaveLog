@@ -20,6 +20,8 @@
 """
 import json
 import pathlib
+import urllib.error
+import urllib.request
 import sys
 import time
 
@@ -27,7 +29,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                                   # noqa: E402
+import app as flask_app                                   # noqa: E402,F401 マスタの置き場を決めるため（書く口は Rust・§9.767）
 from backend import db_access                              # noqa: E402
 from backend import filter_sql as tb                          # noqa: E402
 
@@ -39,21 +41,34 @@ def rec(name, ok, detail=''):
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + str(detail)) if detail else ''))
 
 
-client = flask_app.app.test_client()
+B = 'http://127.0.0.1:5029'   # 書く口は Rust の入口が答える（§9.767）ので、動いている入口へ聞く
 TAG = '保存テスト' + str(int(time.time() * 1000))[-7:]
 DB, TABLE = 'TESTDB_' + TAG, 'TESTTABLE'
 ME, OTHER = 'tester_' + TAG, 'other_' + TAG
 made = []
 
 
+def http(method, path, body=None):
+    data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
+    req = urllib.request.Request(B + path, data=data, method=method, headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.getcode(), json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read() or b'{}')
+        except ValueError:
+            return e.code, {}
+
+
 def post(path, body):
-    r = client.post(path, json=body)
-    return r.status_code, (r.get_json() or {})
+    return http('POST', path, body)
 
 
 def listing(user=ME):
-    r = client.get('/api/filter-presets', query_string={'db': DB, 'table': TABLE, 'mode': '', 'user': user})
-    return (r.get_json() or {}).get('items') or []
+    from urllib.parse import urlencode
+    st, j = http('GET', '/api/filter-presets?' + urlencode({'db': DB, 'table': TABLE, 'mode': '', 'user': user}))
+    return (j or {}).get('items') or []
 
 
 def register(name, filters, user=ME, **extra):
@@ -65,6 +80,7 @@ def register(name, filters, user=ME, **extra):
 
 
 try:
+    http('POST', '/api/access-mode', {'mode': 'edit'})
     F1 = [{'column': '製造材質', 'op': 'in', 'value': ['A5052', 'A6061']}]
     F2 = [{'column': '用途名', 'op': 'contains', 'value': '一般'}]
     st, a = register('A系の残', F1)

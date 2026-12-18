@@ -1,4 +1,4 @@
-# 一覧と列（196件）
+# 一覧と列（197件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 保存したフィルタ7口・その人の印・2表を書くのは Rust の`filter_preset.rs`の1か所。Flask の書く口は無い・読む側は表も列も足さない | `test_filterpreset.py`・`test_filtersaved.py` | [§9.767](../../docs/decisions/9.767.md) |
 | ソートプリセット3口と一覧表示設定の保存を書くのは Rust の`list_prefs.rs`の1か所。Flask の書く口は無い・読む側は表も列も足さない | `test_listprefs.py`・`test_colsort.js` | [§9.766](../../docs/decisions/9.766.md) |
 | 一覧の行を返す GET /api/table は Rust（`tableview.rs`・並べ替えが失敗しても一覧は出す・Python の route は無い）。試験表は凍結 | `test_parity.py` | [§9.659](../../docs/decisions/9.659.md) |
 | 一覧の Excel 出力 POST /api/table/export-xlsx は Rust（`xlsx.rs`・全モードで出せる）。試験表は凍結 | `test_xlsxexport.py`・`test_parity.py` | [§9.660](../../docs/decisions/9.660.md) |

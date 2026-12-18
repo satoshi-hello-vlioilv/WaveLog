@@ -720,89 +720,32 @@ def read_device_names(c,kind):
  return out
 
 FILTER_PRESET_TABLE='フィルタプリセットマスタ'
-# 対象モード('' = 共通 / 'schedule' = スケジュールモード専用)。同じ仕掛一覧でも
-# スケジュールモードは品質データを結合して列構成が変わるため、使う条件も
-# 別になる。混ざると「その表に無い列の条件」が並ぶので、保存先を分ける(§9.80)。
-_FILTER_PRESET_MODE_COLUMN=('対象モード','TEXT')
-# 所有者ID(§9.172)。**空欄＝みんなの**——今まで登録された分は誰のものでもない
-# 共有として、そのまま全員に見え続ける(個人単位を後から入れたからといって、
-# 既にある登録が誰かの持ち物になったり見えなくなったりしてはいけない)。
-_FILTER_PRESET_OWNER_COLUMN=('所有者ID','TEXT')
-# グループ(§9.286 ①、利用者の指示「登録フィルタのグループ化登録及びグループ
-# ごとの一括切り替え機能」)。**空欄＝未分類**——今まで登録された分は
-# どの群にも属さないまま、今までどおり全部見え続ける(所有者IDと同じ約束)。
-# **群そのものの表は作らない**——群は「この登録に付けた名札」でしかなく、
-# 別表にすると「行が1つも無い群」という決まらない状態が生まれる。
-_FILTER_PRESET_GROUP_COLUMN=('グループ','TEXT')
-# メンバー(§9.288 ②、利用者の指示「フィルタプリセットについては登録したデータを
-# 使いまわせるような形が良いです。今だとグループのどこかに属するような使い方
-# ですが、やりたいのはフィルタ登録したデータを何回でも使えるという組み合わせの
-# プリセット登録です」)。
-#
-# `[グループ]`は**1つの条件が1つの群にしか属せない**——名札なので当然だが、
-# それでは「この条件を3つのプリセットで使い回す」が書けない。そこで
-# **組み合わせのほうを1行にする**: `[メンバーJSON]`にプリセットIDの配列を
-# 持つ行が「組み合わせ（プリセット）」で、`[条件JSON]`を持つ行が
-# 「登録した条件」。同じ条件のIDは何本の組み合わせにも現れてよい。
-# **新しいマスタは作らない**——所有者・並び・対象DB/表/モードという
-# 「どの場面のものか」は条件と組み合わせで同じなので、同じ表に置いたほうが
-# 絞り込みも持ち主の判定も1つで済む(§9.287と同じ理由)。
-#
-# **IDで持つ**——名前で持つと、①同じ名前の個人フィルタと共有フィルタが
-# 区別できない ②条件の名前を変えた瞬間にリンクが切れる。**持ち出し
-# (§9.171)だけは名前へ直して運ぶ**(IDはマスタの連番なので別PCで食い違う)。
-_FILTER_PRESET_MEMBERS_COLUMN=('メンバーJSON','TEXT')
+# 列の意味（§9.80 対象モード・§9.172 所有者ID＝空欄は「みんなの」・§9.286 グループ＝空欄は未分類・§9.288 メンバーJSON＝組み合わせの
+# 条件IDの並び）は決定記録にある。**表を作る・列を足す・旧グループを組み合わせへ移すのは Rust の`filter_preset.rs`**（§9.767）。
+# ここは読むときの列の名前だけを持つ。
 
 def _add_missing_column(c,table,name,decl):
- """無ければ足す。**足したときだけTrue**——「この列を初めて作った」を
- 一度きりの移行の合図に使える(§9.288 ②)。実処理は
- `add_missing_columns()`の1箇所（§9.315。同時に走っても壊れない——
- 同時に足された場合は「こちらが足したのではない」ので False）。"""
+ """無ければ足す。**足したときだけTrue**。実処理は`add_missing_columns()`の1箇所（§9.315。同時に走っても壊れない）。"""
  return bool(add_missing_columns(c,table,((name,decl),)))
 
-def ensure_filter_preset_table(c):
- names=tables(c);created=False
- if FILTER_PRESET_TABLE not in names:
-  # 設備マスタと同様の方針。条件はJSON文字列として保持し、使用回数は集計用に保持する。
-  cur=c.cursor()
-  cur.execute('CREATE TABLE [フィルタプリセットマスタ] ([プリセットID] INTEGER PRIMARY KEY AUTOINCREMENT, [名称] TEXT, [対象DB] TEXT, [対象テーブル] TEXT, [条件JSON] TEXT, [使用回数] INTEGER, [最終使用日時] DATETIME, [表示順] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  c.commit();created=True
- ensure_audit_columns(c,FILTER_PRESET_TABLE)
- # 既存DBには無い列なので、他のマスタと同じ「無ければALTER TABLEで足す」方式。
- for name,decl in (_FILTER_PRESET_MODE_COLUMN,_FILTER_PRESET_OWNER_COLUMN,
-                   _FILTER_PRESET_GROUP_COLUMN):
-  _add_missing_column(c,FILTER_PRESET_TABLE,name,decl)
- # **列を初めて作ったときだけ**、旧`[グループ]`を組み合わせの行へ移す
- # (§9.288 ②)。目印を別に持たないのは、`ALTER TABLE`が一度しか起きない
- # ことそのものが「まだ移していない」の合図だから(§9.255 ③の「移行済みの
- # 目印が永久に立たない」罠を避ける)。**旧列は消さない**——読まなくなる
- # だけにしておけば、取り違えたときに元の名札を見て直せる。
- if _add_missing_column(c,FILTER_PRESET_TABLE,*_FILTER_PRESET_MEMBERS_COLUMN):
-  _migrate_groups_to_combos(c)
- return created
+_FILTER_PRESET_READ_COLUMNS=('プリセットID','名称','対象DB','対象テーブル','条件JSON','使用回数','最終使用日時','表示順','有効',
+                             '更新日時','更新者ID','対象モード','所有者ID','グループ','メンバーJSON')
+_FILTER_PERSONAL_READ_COLUMNS=('設定ID','利用者ID','プリセットID','既定','鍵')
 
-def _migrate_groups_to_combos(c):
- """旧`[グループ]`→組み合わせの行(§9.288 ②)。同じ群でも**場面と持ち主が
- 違えば別の組み合わせ**(対象DB/表/モード/所有者は条件の側の絞り込みと
- 揃える)。中身が1件でも作る——「群に入れた」という利用者の意思なので、
- こちらの都合で畳まない。"""
- cur=c.cursor()
- cur.execute('SELECT [プリセットID],[グループ],[対象DB],[対象テーブル],[対象モード],[所有者ID],[有効],[名称] FROM [フィルタプリセットマスタ]')
- buckets={}
- for pid,grp,db,tbl,mode,owner,active,name in cur.fetchall():
-  g=str(grp or '').strip()
-  if not g or not str(name or '').strip():continue
-  if active is not None and not bool(active):continue
-  buckets.setdefault((g,str(db or ''),str(tbl or ''),str(mode or ''),str(owner or '')),[]).append(pid)
- if not buckets:return 0
- cur.execute('SELECT Max([表示順]) FROM [フィルタプリセットマスタ]')
- order=int((cur.fetchone() or [0])[0] or 0)
- for (g,db,tbl,mode,owner),ids in buckets.items():
-  order+=10
-  cur.execute('INSERT INTO [フィルタプリセットマスタ] ([名称],[対象DB],[対象テーブル],[対象モード],[条件JSON],[メンバーJSON],[使用回数],[表示順],[有効],[所有者ID],[グループ],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,?,?,0,?,-1,?,?,?,?,Now(),Now())',
-              [g,db,tbl,mode,'[]',json.dumps(ids),order,owner,'','migrate','migrate'])
- c.commit()
- return len(buckets)
+def filter_preset_door(c,body):
+ """保存したフィルタ・その人の印の表を用意する口（`POST /__core/filter-preset/ensure`・書くのは Rust の`filter_preset.rs`の1か所・§9.767）。"""
+ return core_door(c,'/__core/filter-preset/ensure',body,'保存したフィルタ')
+
+def _ensure_via_door(c,table,read_columns,op):
+ if table in tables(c):
+  have=set(cols(c,table))
+  if all(n in have for n in read_columns):return False
+ return bool((filter_preset_door(c,{'op':op}) or {}).get('created'))
+
+def ensure_filter_preset_table(c):
+ """表と列をそろえる。**作る・列を足す・旧グループを組み合わせへ移すのは Rust の口**（§9.767）。作ったときだけ True。
+ 表と読む列が在れば口を呼ばない。口に届かなければ作らず、在るものだけ読む（`filter_preset_rows()`は表が無ければ空）。"""
+ return _ensure_via_door(c,FILTER_PRESET_TABLE,_FILTER_PRESET_READ_COLUMNS,'preset')
 
 def filter_preset_members(raw):
  """`[メンバーJSON]`→プリセットIDの配列。**壊れていたら空**(＝ふつうの
@@ -831,7 +774,8 @@ def expand_members(members,parts_by_id):
  return out
 
 def filter_preset_rows(c):
- ensure_filter_preset_table(c)
+ # **表も列も足さない**（§9.767・作るのは Rust の口）。
+ if FILTER_PRESET_TABLE not in tables(c):return []
  cur=c.cursor()
  # 全行取得後にPython側で有効判定する(使用回数の多い順で返す)。
  cur.execute('SELECT [プリセットID],[名称],[対象DB],[対象テーブル],[条件JSON],[使用回数],[最終使用日時],[有効],[更新日時],[更新者ID],[対象モード],[所有者ID],[グループ],[メンバーJSON] FROM [フィルタプリセットマスタ] ORDER BY [使用回数] DESC,[表示順],[名称]')
@@ -852,21 +796,15 @@ def filter_preset_rows(c):
 # ========================================================================
 FILTER_PERSONAL_TABLE='フィルタ個人設定マスタ'
 def ensure_filter_personal_table(c):
- names=tables(c);created=False
- if FILTER_PERSONAL_TABLE not in names:
-  cur=c.cursor()
-  cur.execute('CREATE TABLE [フィルタ個人設定マスタ] ([設定ID] INTEGER PRIMARY KEY AUTOINCREMENT, [利用者ID] TEXT, [プリセットID] INTEGER, [既定] INTEGER, [鍵] INTEGER, [有効] INTEGER, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE UNIQUE INDEX [UX_フィルタ個人設定マスタ] ON [フィルタ個人設定マスタ] ([利用者ID],[プリセットID])')
-  c.commit();created=True
- ensure_audit_columns(c,FILTER_PERSONAL_TABLE)
- return created
+ """印の表を用意する。**作るのは Rust の口**（§9.767）。作ったときだけ True。"""
+ return _ensure_via_door(c,FILTER_PERSONAL_TABLE,_FILTER_PERSONAL_READ_COLUMNS,'personal')
 
 def filter_personal_marks(c,user_id):
  """その人の印。{プリセットID: {'isDefault':bool,'isLocked':bool}}
 
  **利用者IDが空でも引ける**(その端末の主が誰か分からない場合の受け皿)。
  空を「全員ぶん」と読み替えてはいけない——他人の好みが当たってしまう。"""
- ensure_filter_personal_table(c)
+ if FILTER_PERSONAL_TABLE not in tables(c):return {}
  uid=str(user_id or '').strip()
  cur=c.cursor()
  cur.execute('SELECT [プリセットID],[既定],[鍵] FROM [フィルタ個人設定マスタ] WHERE [利用者ID]=?',[uid])
@@ -876,30 +814,12 @@ def filter_personal_marks(c,user_id):
   out[int(pid)]={'isDefault':bool(dflt),'isLocked':bool(lock)}
  return out
 
-def filter_personal_set(c,user_id,preset_id,is_default,is_locked,updated_by=''):
- """印を1件だけ書き換える。**両方外れたら行ごと消す**(上のコメント参照)。"""
- ensure_filter_personal_table(c)
- uid=str(user_id or '').strip();pid=int(preset_id)
- cur=c.cursor()
- if not is_default and not is_locked:
-  cur.execute('DELETE FROM [フィルタ個人設定マスタ] WHERE [利用者ID]=? AND [プリセットID]=?',[uid,pid])
-  c.commit();return False
- cur.execute('SELECT [設定ID] FROM [フィルタ個人設定マスタ] WHERE [利用者ID]=? AND [プリセットID]=?',[uid,pid])
- row=cur.fetchone()
- if row:
-  cur.execute('UPDATE [フィルタ個人設定マスタ] SET [既定]=?,[鍵]=?,[有効]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [設定ID]=?',
-              [-1 if is_default else 0,-1 if is_locked else 0,str(updated_by or uid)[:50],row[0]])
- else:
-  cur.execute('INSERT INTO [フィルタ個人設定マスタ] ([利用者ID],[プリセットID],[既定],[鍵],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,-1,?,?,Now(),Now())',
-              [uid,pid,-1 if is_default else 0,-1 if is_locked else 0,str(updated_by or uid)[:50],str(updated_by or uid)[:50]])
- c.commit();return True
-
 def filter_personal_has_any(c,user_id):
  """その人の印が1件でもあるか。**一度きりの移行**(端末の控え→その人の印)を
  やってよいかの判定に使う。件数ではなく有無で判定するのは、移行後に全部外した
  人へもう一度移行を仕掛けないため……にはならない(0件に戻る)ので、画面側は
  別に「移行済みの目印」を端末へ残す。ここはサーバー側の安全弁。"""
- ensure_filter_personal_table(c)
+ if FILTER_PERSONAL_TABLE not in tables(c):return False
  cur=c.cursor()
  cur.execute('SELECT COUNT(*) FROM [フィルタ個人設定マスタ] WHERE [利用者ID]=?',[str(user_id or '').strip()])
  return int((cur.fetchone() or [0])[0] or 0)>0
