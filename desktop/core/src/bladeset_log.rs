@@ -111,7 +111,9 @@ pub(crate) fn check_equipment(v: Option<&Value>) -> Result<String, Fail> {
 fn table_of(name: &str) -> Result<TableDef, Fail> {
     match name {
         DESIGN | HISTORY | CARRIAGE => Ok(def(name)),
-        other => crate::bladeset_parts::def(other).ok_or_else(|| Fail::Value(format!("知らない表です: {other}"))),
+        other => crate::bladeset_parts::def(other)
+            .or_else(|| crate::bladeset_rules::def(other))
+            .ok_or_else(|| Fail::Value(format!("知らない表です: {other}"))),
     }
 }
 

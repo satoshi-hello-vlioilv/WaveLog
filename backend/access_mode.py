@@ -133,6 +133,9 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'masters.bladeset_ring_register','masters.bladeset_ring_update','masters.bladeset_ring_delete',
                           'masters.bladeset_ring_color_save','masters.bladeset_finger_register','masters.bladeset_finger_update',
                           'masters.bladeset_finger_delete','masters.bladeset_sets_save','masters.bladeset_seed',
+                          # 刃組基準値・刃選択・保持方式の3表（§9.757）
+                          'masters.bladeset_standard_register','masters.bladeset_standard_update','masters.bladeset_standard_delete',
+                          'masters.bladeset_pick_save','masters.bladeset_hold_save',
                           # 稼働カレンダー・換算係数の上書き・勤務体系（§9.751）
                           'schedule.calendar_save','schedule.shift_pattern_save','schedule.shift_pattern_delete_route',
                           'schedule.load_factor_override_save'})

@@ -210,7 +210,7 @@ fn d(table: &str) -> TableDef {
 
 // ---- 整え方（掃除） ------------------------------------------------------------------------------------------------
 
-fn get<'a>(x: &'a Map<String, Value>, k: &str) -> Option<&'a Value> {
+pub(crate) fn get<'a>(x: &'a Map<String, Value>, k: &str) -> Option<&'a Value> {
     x.get(k).filter(|v| !v.is_null())
 }
 
@@ -219,7 +219,7 @@ fn has(x: &Map<String, Value>, k: &str) -> bool {
 }
 
 /// `int(v) if str(v or '').strip() else None`（行のID。読めなければ断る）。
-fn row_id(x: &Map<String, Value>, k: &str) -> Result<Option<i64>, Fail> {
+pub(crate) fn row_id(x: &Map<String, Value>, k: &str) -> Result<Option<i64>, Fail> {
     match get(x, k) {
         None => Ok(None),
         Some(v) if blank(Some(v)) => Ok(None),
@@ -387,7 +387,7 @@ fn next_order(c: &Connection, t: &TableDef, equipment: &str) -> Result<i64, Fail
 }
 
 /// `vals` の鍵だけを書く（渡していない列は今の値のまま）。戻りは（行のID・新しく作ったか）。
-fn put(
+pub(crate) fn put(
     c: &Connection,
     t: &TableDef,
     id: Option<i64>,
@@ -410,7 +410,7 @@ fn put(
     Ok((t.insert(c, &vals, uid)?, true))
 }
 
-fn delete_row(c: &Connection, t: &TableDef, id: i64) -> Result<usize, Fail> {
+pub(crate) fn delete_row(c: &Connection, t: &TableDef, id: i64) -> Result<usize, Fail> {
     t.ensure(c)?;
     Ok(c.execute(&format!("DELETE FROM [{}] WHERE [{}]=?", t.table, t.key), [id])?)
 }

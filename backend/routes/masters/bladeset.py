@@ -2,10 +2,10 @@
 
   `GET  /api/bladeset/context`          … 刃組ガイダンス1画面ぶんを**1往復で**返す
   `POST /api/bladeset/seed`             … 【§9.756 で Rust へ】図面どおりの初期セットを登録する
-  `/api/bladeset-standard-master`       … 刃組基準値（1設備1行）の4本セット
+  `/api/bladeset-standard-master`       … 刃組基準値（1設備1行）（読むのは Python・書くのは Rust・§9.757）
   `/api/bladeset/history`               … 刃組を終えた記録（台車差分の材料）
-  `/api/bladeset/blade-pick`            … 刃のカテゴリ・刃厚を選ぶ2つの判定表（読む・表ごとに丸ごと保存）
-  `/api/bladeset/hold-pick`             … フィンガー／ゴムリングを選ぶ条件表（読む・丸ごと保存）
+  `/api/bladeset/blade-pick`            … 刃のカテゴリ・刃厚を選ぶ2つの判定表（読むのは Python・表ごとに丸ごと保存するのは Rust・§9.757）
+  `/api/bladeset/hold-pick`             … フィンガー／ゴムリングを選ぶ条件表（読むのは Python・丸ごと保存するのは Rust・§9.757）
   `/api/bladeset/blade-sets`            … 刃セット（読むのは Python・作る／字を変える／消す／切り替えは Rust・§9.756）
 
 **部材（刃・スペーサー・ゴムリング・フィンガー）は `bladeset_parts.py`**。
@@ -21,25 +21,12 @@
 """
 from flask import request, jsonify
 from ..common import api_guard
-from ...flags import flag_of, text_or
-from ...access_mode import request_user_id
 from ...repositories import bladeset_repo as bs
-from ..body import body, any_
 from ._base import bp, _op_read
 
 
 def _eq():
  return str(request.args.get('equipment') or '').strip()
-
-
-def _rid(x, key='id'):
- v = x.get(key)
- return None if v in (None, '') else int(v)
-
-
-def _enabled(x):
- """「有効」は呼び名で来る。読み方は`flags.flag_of`の1箇所（§9.324 R4）。"""
- return flag_of(text_or(x, 'enabled'))
 
 
 # =========================================================================
@@ -67,56 +54,6 @@ def bladeset_standard_list():
           'standardDefaults': dict(bs.STANDARD_DEFAULTS),
           'equipments': bs.equipments(c)}
  return jsonify(ok=True, equipment=eq, **_op_read(fn))
-
-
-@api_guard('刃組基準値の保存に失敗しました', bad=ValueError)
-def _standard_save(x):
- uid = request_user_id(x)
- # 値は**渡した鍵だけ**を書く（§9.212 ②）。マスタ管理のフォームは全部を
- # 渡すが、画面の一部だけを直す経路でも設定が消えないようにしておく。
- # **呼び名（`<鍵>Text`）も受ける**——汎用フォームの選択欄は「できる/できない」
- # のような呼び名で送る（`flags.text_or`の1箇所が読み分ける・§9.320-E）。
- values = {k: text_or(x, k) for k in bs.STANDARD_DEFAULTS
-           if k in x or (k + 'Text') in x}
-
- def fn(c):
-  return bs.standard_upsert(c, uid, equipment=x.get('equipment'),
-                            values=values, note=x.get('note'),
-                            standard_id=_rid(x))[0]
- return jsonify(ok=True, id=_op_read(fn), message='刃組基準値を保存しました。')
-
-
-def _standard_spec():
- spec = {'id': any_, 'equipment': any_, 'note': any_, 'order': any_,
-         'enabled': any_, 'enabledText': any_}
- for k in bs.STANDARD_DEFAULTS:
-  spec[k] = any_
-  spec[k + 'Text'] = any_
- return spec
-
-
-@bp.post('/api/bladeset-standard-master')
-def bladeset_standard_register():
- return _standard_save(body(_standard_spec()))
-
-
-@bp.post('/api/bladeset-standard-master/update')
-def bladeset_standard_update():
- x = body(_standard_spec())
- if x.get('id') in (None, ''):
-  return jsonify(error='更新対象IDがありません。'), 400
- return _standard_save(x)
-
-
-@bp.post('/api/bladeset-standard-master/delete')
-@api_guard('刃組基準値の削除に失敗しました')
-def bladeset_standard_delete():
- x = body({'id': any_})
- if x.get('id') in (None, ''):
-  return jsonify(error='削除対象IDがありません。'), 400
- _op_read(lambda c: bs.standard_delete(c, int(x['id'])))
- # 消しても画面は開ける（既定値へ戻るだけ）ので、そのことを言う（§CLAUDE 6）。
- return jsonify(ok=True, message='刃組基準値の登録を消しました（既定値に戻ります）。')
 
 
 # =========================================================================
@@ -157,22 +94,6 @@ def bladeset_pick_list():
                      for o, l in bs.BLADEPICK_OPS])
 
 
-@bp.post('/api/bladeset/blade-pick')
-@api_guard('刃選択の保存に失敗しました', bad=ValueError)
-def bladeset_pick_save():
- x = body({'equipment': any_, 'table': any_, 'rows': any_, 'cols': any_, 'reset': any_})
- table = x.text('table')
- label = dict((k, l) for k, l, _o in bs.PICK_TABLES).get(table, table)
- if x.get('reset') is True:
-  n = _op_read(lambda c: bs.pick_reset(c, x.get('equipment'), table))
-  return jsonify(ok=True, removed=n, message=f'「{label}」の表を未登録へ戻しました（今までの選び方で決めます）。')
- rows = x.get('rows')
- if not isinstance(rows, list):
-  return jsonify(error='表の行（rows）がありません。'), 400
- n = _op_read(lambda c: bs.pick_replace(c, request_user_id(x), x.get('equipment'), table, rows, x.get('cols')))
- return jsonify(ok=True, rows=n, message=f'「{label}」の表を保存しました（{n}行）。')
-
-
 # =========================================================================
 # 刃セット（カテゴリ・使用状態・§9.526）
 # =========================================================================
@@ -204,21 +125,6 @@ def bladeset_hold_list():
                 fields=bs.pick_fields_for(bs.HOLD_ORDER), groups=[{'key': k, 'label': l} for k, l in bs.PICK_GROUPS],
                 ops=[{'op': o, 'label': l, 'two': o in bs.BLADEPICK_OPS_2}
                      for o, l in bs.BLADEPICK_OPS])
-
-
-@bp.post('/api/bladeset/hold-pick')
-@api_guard('保持方式マスタの保存に失敗しました', bad=ValueError)
-def bladeset_hold_save():
- x = body({'equipment': any_, 'rows': any_, 'cols': any_, 'reset': any_})
- if x.get('reset') is True:
-  n = _op_read(lambda c: bs.hold_reset(c, x.get('equipment')))
-  return jsonify(ok=True, rows=0, removed=n,
-                 message='保持方式の表を未登録へ戻しました（表は空です。どの作業もゴムリングになります）。')
- rows = x.get('rows')
- if not isinstance(rows, list):
-  return jsonify(error='表の行（rows）がありません。'), 400
- n = _op_read(lambda c: bs.hold_replace(c, request_user_id(x), x.get('equipment'), rows, x.get('cols')))
- return jsonify(ok=True, rows=n, message=f'保持方式の条件表を保存しました（{n}行）。')
 
 
 # =========================================================================
