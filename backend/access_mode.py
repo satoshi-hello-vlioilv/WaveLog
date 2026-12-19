@@ -159,7 +159,9 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'masters.filter_preset_combo',
                           # 列プリセット3口・表示ルール2口（§9.768）
                           'masters.column_preset_master_save','masters.column_preset_master_update','masters.column_preset_master_delete',
-                          'masters.display_rule_master_save','masters.display_rule_master_delete'})
+                          'masters.display_rule_master_save','masters.display_rule_master_delete',
+                          # スケジュール列表示・内容表示の2表（§9.769）
+                          'masters.schedule_column_master_save','masters.schedule_content_master_save'})
 _ENDPOINT_EXTRA_MODES={
  'schedule.plan_reorder':{'edit'},
  # 運用モードの切り替え(§9.592)。段（schedule_start）の既定はeditだけなので、**scheduleモードへも開ける**。

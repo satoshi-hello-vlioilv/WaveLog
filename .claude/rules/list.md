@@ -1,4 +1,4 @@
-# 一覧と列（198件）
+# 一覧と列（199件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 作業スケジュールの表示の2表（列表示・内容表示）を書くのは Rust の`schedule_display.rs`の1か所。Flask の書く口は無い・読む側は表を作らない | `test_schedisplay.py`・`test_roleperm.py` | [§9.769](../../docs/decisions/9.769.md) |
 | 列プリセット3口・表示ルール2口・2表を書くのは Rust の`column_prefs.rs`の1か所。Flask の書く口は無い・読む側は表も列も足さない | `test_columnprefs.py`・`test_displayrule.py` | [§9.768](../../docs/decisions/9.768.md) |
 | 保存したフィルタ7口・その人の印・2表を書くのは Rust の`filter_preset.rs`の1か所。Flask の書く口は無い・読む側は表も列も足さない | `test_filterpreset.py`・`test_filtersaved.py` | [§9.767](../../docs/decisions/9.767.md) |
 | ソートプリセット3口と一覧表示設定の保存を書くのは Rust の`list_prefs.rs`の1か所。Flask の書く口は無い・読む側は表も列も足さない | `test_listprefs.py`・`test_colsort.js` | [§9.766](../../docs/decisions/9.766.md) |

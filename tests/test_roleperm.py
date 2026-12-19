@@ -397,8 +397,9 @@ try:
     r = client.post('/api/column-layout-master', json={'target': 'report:RT_CE', 'widths': {'A': 1}, 'user_id': 'test'})
     rec('⑩ 変更不可でも帳票の紙（report:）は保存できる',r.status_code == 200, f'{r.status_code}')
     r = client.post('/api/schedule-column-master', json={'equipment': PREFIX + 'EQ', 'columns': [], 'user_id': 'test'})
-    rec('⑩ 作業スケジュールの設備の列（みんなで1つ）も段が掛かる',
-        r.status_code == 403, f'{r.status_code}')
+    # 書く口は Rust（§9.769）。段は Rust の`column_edit_denied()`（単体の試験）が見張り、Flask に口は無い
+    rec('⑩ 作業スケジュールの設備の列（みんなで1つ）の書く口は Rust が答える（Flask に口は無い）',
+        r.status_code == 405 and 'masters.schedule_column_master_save' in am._SERVED_BY_RUST, f'{r.status_code}')
     am._permission_flags = lambda: flags(U, VIEW)
     r = client.post('/api/column-layout-master', json={'target': T, 'widths': {'A': 70}, 'user_id': 'test'})
     rec('⑩ マスタ編集が閲覧のみでも、表示列の編集が編集可なら保存できる（別の軸）',

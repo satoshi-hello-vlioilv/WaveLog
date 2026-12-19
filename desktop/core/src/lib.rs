@@ -76,6 +76,7 @@ pub mod row_style;
 pub mod schedule_actuals;
 pub mod schedule_calendar;
 pub mod schedule_cycle;
+pub mod schedule_display;
 pub mod schedule_estimate;
 pub mod schedule_expand;
 pub mod schedule_fetch;
