@@ -376,34 +376,24 @@ try:
 
     def cflags(level):
         return dict(flags(U, FULL), columnEdit=level)
+    # 書く口（列レイアウトの保存・切り替え）は Rust（§9.770）。段の判定は Rust の単体の試験（`column_layout::tests`）が
+    # 変更不可／自分の分だけ／編集可 × 共通・個人・帳票の紙で見張る。ここは読む側と、Flask に口が無いことを見る
     am._permission_flags = lambda: cflags(CN)
-    r = client.post('/api/column-layout-master', json={'target': T, 'widths': {'A': 80}, 'user_id': 'test'})
-    rec('⑩ 変更不可の端末は表示列を保存できない（ルートが断り、理由を言う）',
-        r.status_code == 403 and '変更不可' in str((r.get_json() or {}).get('error')),
-        f'{r.status_code} {str(r.get_json())[:70]}')
     g = client.get('/api/column-layout-master?target=' + T + '&user=test').get_json() or {}
     rec('⑩ 読むときに「何を保存してよいか」を返す（画面は受け取るだけ）',
         g.get('columnEdit') == CN and g.get('canEditOwnColumns') is False, str({k: g.get(k) for k in ('columnEdit', 'canEditOwnColumns', 'canEditCommonColumns')}))
     am._permission_flags = lambda: cflags(CS)
-    r = client.post('/api/column-layout-master', json={'target': T, 'widths': {'A': 80}, 'user_id': 'test'})
-    rec('⑩ 自分の分だけの端末は、みんなと同じ表示列を保存できない',
-        r.status_code == 403 and '自分の分だけ' in str((r.get_json() or {}).get('error')), f'{r.status_code}')
-    r1 = client.post('/api/column-layout-master/scope', json={'target': T, 'scope': 'personal', 'user_id': 'test'})
-    r2 = client.post('/api/column-layout-master', json={'target': T, 'widths': {'A': 90}, 'user_id': 'test'})
-    rec('⑩ 自分の分だけの端末でも、自分だけへ切り替えれば保存できる',
-        r1.status_code == 200 and r2.status_code == 200 and (r2.get_json() or {}).get('scope') == 'personal',
-        f'{r1.status_code}/{r2.status_code}')
-    am._permission_flags = lambda: cflags(CN)
-    r = client.post('/api/column-layout-master', json={'target': 'report:RT_CE', 'widths': {'A': 1}, 'user_id': 'test'})
-    rec('⑩ 変更不可でも帳票の紙（report:）は保存できる',r.status_code == 200, f'{r.status_code}')
-    r = client.post('/api/schedule-column-master', json={'equipment': PREFIX + 'EQ', 'columns': [], 'user_id': 'test'})
-    # 書く口は Rust（§9.769）。段は Rust の`column_edit_denied()`（単体の試験）が見張り、Flask に口は無い
-    rec('⑩ 作業スケジュールの設備の列（みんなで1つ）の書く口は Rust が答える（Flask に口は無い）',
-        r.status_code == 405 and 'masters.schedule_column_master_save' in am._SERVED_BY_RUST, f'{r.status_code}')
-    am._permission_flags = lambda: flags(U, VIEW)
-    r = client.post('/api/column-layout-master', json={'target': T, 'widths': {'A': 70}, 'user_id': 'test'})
-    rec('⑩ マスタ編集が閲覧のみでも、表示列の編集が編集可なら保存できる（別の軸）',
-        r.status_code == 200, f'{r.status_code}')
+    g = client.get('/api/column-layout-master?target=' + T + '&user=test').get_json() or {}
+    rec('⑩ 自分の分だけの端末は、自分の分だけ保存できると返る',
+        g.get('canEditOwnColumns') is True and g.get('canEditCommonColumns') is False, str({k: g.get(k) for k in ('columnEdit', 'canEditOwnColumns', 'canEditCommonColumns')}))
+    g = client.get('/api/column-layout-master?target=report:RT_CE&user=test').get_json() or {}
+    rec('⑩ 帳票の紙（report:）は段を掛けない（読むときも編集可と返る）',
+        g.get('canEditOwnColumns') is True and g.get('canEditCommonColumns') is True, str({k: g.get(k) for k in ('columnEdit', 'canEditOwnColumns', 'canEditCommonColumns')}))
+    for url in ('/api/column-layout-master', '/api/column-layout-master/scope', '/api/schedule-column-master'):
+        r = client.post(url, json={'target': T, 'widths': {'A': 80}, 'user_id': 'test'})
+        rec('⑩ 書く口は Rust が答える（Flask に口は無い）: ' + url, r.status_code in (404, 405), f'{r.status_code}')
+    rec('⑩ 書く口の名前が Rust の担当に載っている',
+        all('masters.' + n in am._SERVED_BY_RUST for n in ('column_layout_master_save', 'column_layout_master_scope', 'schedule_column_master_save')))
 
     # ---- ⑪ この端末ができること（§9.538）: 既存の判定の窓口を掛け合わせた答え ----
     cap = lambda *a: {x['key']: x['state'] for x in mr.permission_capabilities(*a)}

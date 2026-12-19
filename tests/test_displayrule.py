@@ -22,6 +22,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from backend.db_access import connect
 from backend.repositories import master_repo as mr
 sys.path.insert(0,str(Path(__file__).resolve().parent/'lib'))
+import column_layout_oracle as co2  # 列レイアウトの書き手も凍結した Python 版（§9.770）
 import column_prefs_oracle as co  # 書き手は Rust へ移した（§9.768）。ここは凍結した Python 版で保存の仕方を固定する
 
 R=[]
@@ -33,7 +34,7 @@ def main():
  path=Path(tempfile.mkdtemp())/'t.sqlite3'
  with connect(path,False) as c:
   co.ensure_display_rule_table(c)
-  mr.ensure_column_layout_table(c)
+  co2.ensure_column_layout_table(c)
 
   cond=lambda op,val:{'left':{'kind':'self'},'op':op,'right':{'kind':'value','value':val}}
 
@@ -97,14 +98,14 @@ def main():
   rec('条件が空の既定行は残る',[r['text'] for r in rows]==['A','','その他'],[r['text'] for r in rows])
 
   # ---- 4) 列レイアウトマスタとの往復 ----
-  mr.set_column_layout(c,'list:X:T',['ロット番号','区分'],{},'t',
+  co2.set_column_layout(c,'list:X:T',['ロット番号','区分'],{},'t',
                        rules={'区分':'有無'})
   layout=mr.column_layout_for(c,'list:X:T')
   rec('列に読み替えルールを紐づけられる',layout['rules'].get('区分')=='有無',layout['rules'])
   rec('紐づけていない列は入らない','ロット番号' not in layout['rules'])
 
   # **要点**: 並びだけを送っても読み替えの指定は消えない(全置換の落とし穴)
-  mr.set_column_layout(c,'list:X:T',['区分','ロット番号'],{},'t',
+  co2.set_column_layout(c,'list:X:T',['区分','ロット番号'],{},'t',
                        rules=layout['rules'])
   rec('並べ替えても読み替えの指定が残る',
       mr.column_layout_for(c,'list:X:T')['rules'].get('区分')=='有無')

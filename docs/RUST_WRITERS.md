@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 28・書く関数 45（表の名前が式で決まる所 11）
+表 26・書く関数 40（表の名前が式で決まる所 11）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -26,8 +26,6 @@
 | 刃組基準値マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 刃組履歴マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 刃選択マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
-| 列レイアウトマスタ | `backend.repositories.master_repo:column_layout_scope_set` INSERT<br>`backend.repositories.master_repo:ensure_column_layout_table` CREATE・UPDATE<br>`backend.repositories.master_repo:set_column_layout` DELETE<br>`backend.repositories.master_repo:set_column_layout.write` INSERT |
-| 列レイアウト個人設定マスタ | `backend.repositories.master_repo:column_layout_scope_set` INSERT・UPDATE<br>`backend.repositories.master_repo:ensure_column_layout_scope_table` CREATE |
 | 台車マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 帳票ブロックマスタ | `backend.repositories.report_block_repo:(モジュール)` TableDef |
 | 操業データ選択肢マスタ | `backend.repositories.operation_repo:(モジュール)` TableDef |

@@ -8,19 +8,14 @@
 from flask import request, jsonify
 from ..common import api_guard
 from ...db_access import DBS, connect
-from ...access_mode import request_user_id, current_permission_flags
-from ..body import body, any_
+from ...access_mode import current_permission_flags
 from ._base import bp
 from ...repositories.master_repo import (
  schedule_columns_for,
  schedule_content_items_for,
  column_layout_for,
  column_layout_targets,
- set_column_layout,
  column_layout_owner,
- column_layout_scope_set,
- column_layout_personal_targets,
- column_edit_check,
  column_edit_for_target,
  column_presets,
  DISPLAY_RULE_TABLE,
@@ -39,10 +34,6 @@ from ...repositories.master_repo import (
 # ------------------------------------------------------------------------
 def _column_edit_level():
  return current_permission_flags().get('columnEdit','')
-
-def _column_edit_denied(owner,target=''):
- ok,reason=column_edit_check(_column_edit_level(),owner,target)
- return None if ok else (jsonify(error=reason,code='column-edit'),403)
 
 
 @bp.get('/api/schedule-column-master')
@@ -113,104 +104,7 @@ def column_layout_master_get():
                 # パネルの押せる/押せないと保存の行き先を決めるだけ。
                 **column_edit_for_target(_column_edit_level(),target),**layout)
 
-@bp.post('/api/column-layout-master')
-@api_guard('列レイアウト保存失敗')
-def column_layout_master_save():
- x=body({'aligns': any_, 'clear': any_, 'formats': any_, 'formulas': any_, 'hidden': any_, 
-          'locks': any_, 'names': any_, 'order': any_, 'places': any_, 'rules': any_, 'sorts': any_, 
-          'target': any_, 'widths': any_});uid=request_user_id(x)
- target=x.text('target')
- if not target:return jsonify(error='対象(target)を指定してください。'),400
- order=x.get('order');widths=x.get('widths');hidden=x.get('hidden');names=x.get('names')
- formats=x.get('formats');rules=x.get('rules');formulas=x.get('formulas')
- locks=x.get('locks')          # 幅を固定する列(§9.119)
- sorts=x.get('sorts')          # 列ごとの並べ替えの決まり(§9.187)
- aligns=x.get('aligns')        # 値と見出しの揃え(§9.239 ④)
- places=x.get('places')        # 段組の配置(§9.553)。段・何マス目から・何マスぶん
- # **送られてきた項目だけを書く**(§9.212 ②、利用者の指示「修正した内容が
- # 戻されたりしないために」)。以前は常に全置換で、渡し忘れた設定が黙って
- # 消えていた(計算式・並べ替え・幅固定で実際に3回起きた)。判断の材料は
- # 「JSONにそのキーがあるか」の1点——**空の値と省略は別のこと**で、
- # `hidden:[]`は「隠す列は無い」、`hidden`が無いのは「触っていない」。
- fields={k for k in ('order','widths','hidden','names','formats','rules',
-                     'formulas','locks','sorts','aligns','places') if k in x}
- # `clear:true`は**この対象の設定を全部消す**。差分更新にしたぶん、
- # 「まっさらに戻す」は9個のキーを空で並べる必要が出てしまうので、
- # **意図を1語で言える口**を用意する(書き漏らすと消し残る＝前の設定が
- # 生き延びる。検証の後片付けで実際に問題になる)。
- if str(x.get('clear') or '').lower() in ('1','true','yes') or x.get('clear') is True:
-  fields=None
- if order is not None and not isinstance(order,list):
-  return jsonify(error='並び(order)の指定が不正です。'),400
- if widths is not None and not isinstance(widths,dict):
-  return jsonify(error='列幅(widths)の指定が不正です。'),400
- if hidden is not None and not isinstance(hidden,list):
-  return jsonify(error='非表示列(hidden)の指定が不正です。'),400
- if locks is not None and not isinstance(locks,list):
-  return jsonify(error='幅を固定する列(locks)の指定が不正です。'),400
- path=DBS['MASTER']['path']
- with connect(path,False) as c:
-  # 読むときと**同じ1箇所**で所有者を決める(§9.259)。別々に決めると
-  # 「画面には個人の並びが出ているのに保存は共通へ行く」が作れる。
-  owner=column_layout_owner(c,target,uid)
-  denied=_column_edit_denied(owner,target)
-  if denied:return denied
-  n=set_column_layout(c,target,order or [],widths or {},uid,owner=owner,hidden=hidden or [],
-                      names=names if isinstance(names,dict) else {},
-                      formats=formats if isinstance(formats,dict) else {},
-                      rules=rules if isinstance(rules,dict) else {},
-                      formulas=formulas if isinstance(formulas,dict) else {},
-                      locks=locks if isinstance(locks,list) else [],
-                      sorts=sorts if isinstance(sorts,dict) else {},
-                      aligns=aligns if isinstance(aligns,dict) else {},
-                      places=places if isinstance(places,dict) else {},
-                      fields=fields)
- return jsonify(ok=True,target=target,columns=n,updated_by=uid,
-                scope=('personal' if owner else 'common'),
-                message=('自分だけの表示の並びを保存しました。' if owner
-                         else '表示の並びを保存しました。'))
-
-
-@bp.post('/api/column-layout-master/scope')
-@api_guard('列レイアウトの切り替えに失敗')
-def column_layout_master_scope():
- """その一覧の列の見せ方を「みんなと同じ／自分だけ」で切り替える(§9.259)。
-
- 利用者の指示「列の表示の部分については、こだわりが強い人もいるので、
- 表示する一覧表毎に共通のものを使うか、個別ID単位のものを使うか選べるように」。
-
- **個人にするときは、いま見えている共通の設定を写してから切り替える**
- ——白紙から始めると、こだわって作った並びが押した瞬間に消えたように見える。
- **共通へ戻しても個人の行は消さない**（また個人へ戻せば続きから使える）。
- """
- x=body({'scope': any_, 'target': any_});uid=request_user_id(x)
- target=x.text('target')
- if not target:return jsonify(error='対象(target)を指定してください。'),400
- if not uid:
-  # **押せるのに何も起きないボタンを残さない**(§4)。画面はこの理由をそのまま出す。
-  return jsonify(error='利用者IDが分からないため、自分だけの設定は持てません。'
-                        'この端末のログインIDを取得できていない可能性があります。'),400
- scope=x.text('scope').lower()
- if scope not in ('common','personal'):
-  return jsonify(error="scopeは'common'か'personal'を指定してください。"),400
- # 切り替えは「自分の分」の操作（みんなの分は書かない）。変更不可の端末だけ断る（§9.512）
- denied=_column_edit_denied(uid,target)
- if denied:return denied
- path=DBS['MASTER']['path']
- with connect(path,False) as c:
-  personal=column_layout_scope_set(c,target,uid,scope=='personal',updated_by=uid)
-  layout=column_layout_for(c,target,uid if personal else '')
-  mine=column_layout_personal_targets(c,uid)
- return jsonify(ok=True,target=target,scope=('personal' if personal else 'common'),
-                personalTargets=mine,canPersonalize=True,
-                **column_edit_for_target(_column_edit_level(),target),
-                message=('この一覧の列は、これから自分だけの設定になります。'
-                          '（いまの見え方を写してあるので、続きから直せます）'
-                         if personal else
-                         'この一覧の列は、みんなと同じ設定に戻りました。'
-                          '（自分だけの設定は消していないので、いつでも戻せます）'),
-                **layout)
-
+# 書く口（`POST /api/column-layout-master`・`/scope`）は Rust の`column_layout.rs`が答える（§9.770）。読む口だけここに残す。
 
 # ========================================================================
 # 列プリセットマスタ(§9.111): 列の設定一式に名前を付けて保存する。
