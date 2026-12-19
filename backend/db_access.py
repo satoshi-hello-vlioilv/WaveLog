@@ -104,6 +104,17 @@ def mirror_post(path,body=None,timeout=60.0):
  try:return _json.loads(raw.decode('utf-8'))
  except ValueError as e:raise core_call.CoreUnavailable(f'写す係の答えが JSON ではありません（{path}・{status}）') from e
 
+def records_door(route,body,timeout=60.0):
+ """測定記録（`[Web測定バックアップ]`）の書く口（`POST /__core/records/…`・書くのは Rust の`records_store.rs`の1か所・§9.776）。
+ 書く先のファイル（`path`）は呼び手が決めて渡す。**届かない・断られたときは例外**（保存の失敗として画面へ返る）。"""
+ if not core_call.has_road():raise RuntimeError('書き込み役（Rust）に届きません。アプリを開き直してください。')
+ status,_h,raw=core_call.call('POST',route,'',_json.dumps(body,ensure_ascii=False).encode('utf-8'),{'Content-Type':'application/json'},timeout=timeout)
+ try:out=_json.loads(raw.decode('utf-8'))
+ except ValueError as e:raise RuntimeError(f'書き込み役の答えが JSON ではありません（{route}・{status}）') from e
+ if status!=200 or not isinstance(out,dict) or not out.get('ok'):
+  raise RuntimeError(str((out or {}).get('error') or f'書き込みに失敗しました（{route}・{status}）') if isinstance(out,dict) else f'書き込みに失敗しました（{route}・{status}）')
+ return out
+
 def mirror_records_targets():
  """共有の測定データのうち、この端末が書かないファイル -> [(鍵, Path)]（答えは Rust の`records_targets()`・§9.662）。"""
  if not core_call.has_road():return []
@@ -1224,17 +1235,7 @@ SCHEDULE_SHARE_FROM=('path-config' if _schedule_share_override
 #     「共有のほうが新しい」**
 # となり、**自分で保存しただけのデータに「新しい版あり」が付いていた**
 # (実機で報告)。同じ物差しの列を1本足して、そちらで比べる。
-BACKUP_AUDIT_COLUMNS=(('登録者ID','TEXT'),('登録端末名','TEXT'),
-                      ('更新者ID','TEXT'),('更新端末名','TEXT'),('登録日時','DATETIME'),
-                      ('更新時刻ISO','TEXT'))
-
-def ensure_backup_table(c):
- # 監査の列は**作ったときも**`add_missing_columns()`の1箇所で足す（§9.618）。以前は作る文に列を書き写して
- # 返しており、後から足した[更新時刻ISO]が抜けて、新しい設備のフォルダへの初めての保存が 500 になっていた。
- if 'Web測定バックアップ' not in tables(c):
-  c.cursor().execute('CREATE TABLE [Web測定バックアップ] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT)')
-  c.commit()
- add_missing_columns(c,'Web測定バックアップ',BACKUP_AUDIT_COLUMNS)
+# 表を作る・行を書くのは Rust の`records_store.rs`の1か所（§9.776）。ここは読むだけ（表が無ければ空）。
 
 def read_backup_rows(path):
  # [Web測定バックアップ]テーブルを読み取り専用で読む共通処理。

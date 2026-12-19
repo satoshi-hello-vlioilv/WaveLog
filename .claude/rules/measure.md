@@ -1,4 +1,4 @@
-# 測定画面（125件）
+# 測定画面（126件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 測定記録（`Web測定バックアップ`）の行を書くのは Rust の`records_store.rs`の1か所。書く先は Python が決めて口へ渡す | `test_recstore.py` | [§9.776](../../docs/decisions/9.776.md) |
 | 選択履歴マスタ（使用回数）を書くのは Rust の`choice_usage.rs`の1か所。Python は読むだけ・`-`と空は数えない | `test_choiceusage.py` | [§9.771](../../docs/decisions/9.771.md) |
 | 操業データ項目マスタの表・種・列は Rust の`operation_item.rs`の1か所が用意する。Python は口へ頼むだけ | `test_opitemensure.py`・`test_seedrevise.py` | [§9.763](../../docs/decisions/9.763.md) |
 | 操業データ項目の並び・群・記録配置を書くのは Rust の`operation_layout.rs`の1か所。設備を選んだ書込は共通と同じ値を上書きに残さない | `test_opitemlayout.py` | [§9.762](../../docs/decisions/9.762.md) |

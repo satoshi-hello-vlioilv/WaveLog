@@ -263,6 +263,8 @@ pub static ROUTES: &[Route] = &[
     },
     Route { method: "POST", path: "/api/operation-item-master/group", mode: Mode::Serve, handler: crate::operation_layout::group_post },
     Route { method: "POST", path: "/__core/equipment/op", mode: Mode::Serve, handler: crate::equipment_master::op_post },
+    Route { method: "POST", path: "/__core/records/save", mode: Mode::Serve, handler: crate::records_store::save_post },
+    Route { method: "POST", path: "/__core/records/delete", mode: Mode::Serve, handler: crate::records_store::delete_post },
     Route { method: "POST", path: "/__core/report-block/op", mode: Mode::Serve, handler: crate::report_block::op_post },
     Route { method: "POST", path: "/__core/dashboard/write", mode: Mode::Serve, handler: crate::dashboard_master::write_post },
     Route { method: "POST", path: "/api/schedule/calendar", mode: Mode::Serve, handler: crate::config_master::calendar_post },
