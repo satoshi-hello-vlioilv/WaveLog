@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """test_displayrule.py: 表示ルールマスタ(§9.88 段4)のサーバ側
 
-読み替えの**保存の仕方**を固定する。判定そのものは画面側なので
+読み替えの**保存の仕方**を固定する（書き手は Rust の`column_prefs.rs`へ移した・§9.768。ここは凍結した Python 版の写しで
+形を固定し、Rust との突き合わせは`test_columnprefs.py`）。判定そのものは画面側なので
 (tests/test_colrule.js が見る)、ここは「壊れた入力で何が起きるか」に絞る。
 
 ここで固定するのは、崩れると設定が黙って消える次の点。
@@ -20,6 +21,8 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from backend.db_access import connect
 from backend.repositories import master_repo as mr
+sys.path.insert(0,str(Path(__file__).resolve().parent/'lib'))
+import column_prefs_oracle as co  # 書き手は Rust へ移した（§9.768）。ここは凍結した Python 版で保存の仕方を固定する
 
 R=[]
 def rec(name,ok,detail=''):
@@ -29,13 +32,13 @@ def rec(name,ok,detail=''):
 def main():
  path=Path(tempfile.mkdtemp())/'t.sqlite3'
  with connect(path,False) as c:
-  mr.ensure_display_rule_table(c)
+  co.ensure_display_rule_table(c)
   mr.ensure_column_layout_table(c)
 
   cond=lambda op,val:{'left':{'kind':'self'},'op':op,'right':{'kind':'value','value':val}}
 
   # ---- 1) 全置換と評価順 ----
-  n=mr.set_display_rule(c,'有無',[
+  n=co.set_display_rule(c,'有無',[
    {'conditions':[cond('eq','00')],'text':'なし','color':''},
    {'conditions':[cond('eq','01')],'text':'あり','color':'ok'},
   ],'t')
@@ -46,13 +49,13 @@ def main():
   rec('色も残る',rules['有無'][1]['color']=='ok')
 
   # 全置換: 入れ直すと前の行は残らない
-  mr.set_display_rule(c,'有無',[{'conditions':[cond('eq','9')],'text':'不明','color':''}],'t')
+  co.set_display_rule(c,'有無',[{'conditions':[cond('eq','9')],'text':'不明','color':''}],'t')
   rules=mr.display_rules(c)
   rec('全置換(前の行は残らない)',[r['text'] for r in rules['有無']]==['不明'],
       [r['text'] for r in rules['有無']])
 
   # ---- 2) 壊れた条件は1件だけ落とす ----
-  mr.set_display_rule(c,'混在',[
+  co.set_display_rule(c,'混在',[
    {'conditions':[cond('eq','A'),
                   {'left':{'kind':'self'},'op':'そんな演算子は無い','right':{'kind':'value','value':'B'}},
                   {'op':'eq','right':{'kind':'value','value':'C'}},          # leftが無い
@@ -67,7 +70,7 @@ def main():
   # ---- 2b) 式の条件と「=式」の表示値（§9.464、利用者の指示「文字列からの抽出や変換処理も」）----
   expr="num(extract([この列],'[0-9]+'))"
   long_text='='+'concat('+','.join(['[a]']*60)+')'
-  mr.set_display_rule(c,'式',[
+  co.set_display_rule(c,'式',[
    {'conditions':[{'left':{'kind':'calc','expr':expr},'op':'gt','right':{'kind':'value','value':'100'}},
                   {'left':{'kind':'calc','expr':'   '},'op':'notEmpty'}],     # 空の式 → この条件だけ落とす
     'text':long_text,'color':''},
@@ -79,11 +82,11 @@ def main():
   rec('「=」で始まる表示値は式の長さまで残す（120字で切らない）',got['text']==long_text,len(got['text']))
 
   # 色が選択肢に無ければ「色なし」へ倒す(保存を失敗させない)
-  mr.set_display_rule(c,'色',[{'conditions':[cond('eq','X')],'text':'x','color':'まぶしい'}],'t')
+  co.set_display_rule(c,'色',[{'conditions':[cond('eq','X')],'text':'x','color':'まぶしい'}],'t')
   rec('知らない色は色なしへ倒す',mr.display_rules(c)['色'][0]['color']=='')
 
   # ---- 3) 空の行は捨てる ----
-  n=mr.set_display_rule(c,'空',[
+  n=co.set_display_rule(c,'空',[
    {'conditions':[cond('eq','1')],'text':'A','color':''},
    {'conditions':[],'text':'','color':''},            # 完全に空 → 捨てる
    {'conditions':[],'text':'','color':'muted'},       # 既定行(色だけ) → 残す
@@ -107,10 +110,10 @@ def main():
       mr.column_layout_for(c,'list:X:T')['rules'].get('区分')=='有無')
 
   # ---- 5) 削除 ----
-  used=mr.display_rule_usage(c,'有無')
+  used=co.display_rule_usage(c,'有無')
   rec('どこで使っているかが分かる',
       len(used)==1 and used[0]['column']=='区分' and used[0]['target']=='list:X:T',used)
-  deleted=mr.delete_display_rule(c,'有無')
+  deleted=co.delete_display_rule(c,'有無')
   rec('ルールを消せる',deleted==1,deleted)
   rec('消したルールは読み出されない','有無' not in mr.display_rules(c))
   # **要点**: 参照が残っていても壊れない(無いルール名＝読み替えなし)
@@ -118,7 +121,7 @@ def main():
       mr.column_layout_for(c,'list:X:T')['rules'].get('区分')=='有無')
 
   # ---- 7) 式が真なら・列の値（§9.474） ----
-  n=mr.set_display_rule(c,'式ルール',[
+  n=co.set_display_rule(c,'式ルール',[
    {'conditions':[{'left':{'kind':'calc','expr':"len([この列]) > 3"},'op':'formula'}],'text':'長い','color':''},
    {'conditions':[{'left':{'kind':'self'},'op':'formula'}],'text':'捨てる','color':''},
   ],'t','shown')
@@ -129,7 +132,7 @@ def main():
       len(got)==2 and got[1]['conditions']==[],got[1:] )
   opts=mr.display_rule_options(c)
   rec('列の値（表示の値）をルールごとに保存して読み返せる',opts.get('式ルール',{}).get('self')=='shown',opts)
-  mr.set_display_rule(c,'式ルール',[{'conditions':[],'text':'x','color':''}],'t')
+  co.set_display_rule(c,'式ルール',[{'conditions':[],'text':'x','color':''}],'t')
   rec('列の値を渡さなければ元のデータ（今までどおり）',mr.display_rule_options(c).get('式ルール',{}).get('self')=='raw')
   rec('式の上限は画面と同じ2000字',mr.RULE_EXPR_MAX==2000)
 
@@ -139,7 +142,7 @@ def main():
   from backend.sort_order import rule_match,rule_groups
   orc=lambda op,val,j=None:dict(cond(op,val),**({'join':j} if j else {}))
   kc=lambda op,val,j=None:dict({'left':{'kind':'column','column':'K'},'op':op,'right':{'kind':'value','value':val}},**({'join':j} if j else {}))
-  mr.set_display_rule(c,'または',[{'conditions':[orc('eq','1'),kc('eq','x'),kc('startsWith','y','or')],'text':'当','color':''},
+  co.set_display_rule(c,'または',[{'conditions':[orc('eq','1'),kc('eq','x'),kc('startsWith','y','or')],'text':'当','color':''},
                                    {'conditions':[],'text':'他','color':''}],'t')
   got=mr.display_rules(c)['または']
   rec('「または」の印が保存を往復する（先頭は持たない）',
@@ -160,7 +163,7 @@ def main():
   grp=lambda cs,j=None:dict({'kind':'group','conditions':cs},**({'join':j} if j else {}))
   vc=lambda op,val,j=None:dict({'left':{'kind':'column','column':'V'},'op':op,'right':{'kind':'value','value':val}},**({'join':j} if j else {}))
   P3=[orc('eq','1'),grp([kc('eq','x'),grp([vc('eq','a'),vc('eq','b','or')])],'or')]
-  mr.set_display_rule(c,'かっこ',[{'conditions':P3,'text':'当','color':''}],'t')
+  co.set_display_rule(c,'かっこ',[{'conditions':P3,'text':'当','color':''}],'t')
   got=mr.display_rules(c)['かっこ']
   rec('かっこの組が保存を往復する（2段の入れ子まで）',got[0]['conditions']==P3,got[0]['conditions'])
   hit=lambda row:(rule_match(got,row,'W') or {}).get('text','-')
@@ -174,11 +177,11 @@ def main():
 
   # ---- 6) 名前まわり ----
   try:
-   mr.set_display_rule(c,'   ',[{'conditions':[],'text':'x','color':''}],'t')
+   co.set_display_rule(c,'   ',[{'conditions':[],'text':'x','color':''}],'t')
    rec('空のルール名は弾く',False,'例外が出なかった')
   except ValueError:
    rec('空のルール名は弾く',True)
-  rec('無いルールを消してもエラーにしない',mr.delete_display_rule(c,'存在しない')==0)
+  rec('無いルールを消してもエラーにしない',co.delete_display_rule(c,'存在しない')==0)
 
 
  # ---- §9.581 数の読み方（サーバー側） ----

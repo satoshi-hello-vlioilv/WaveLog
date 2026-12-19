@@ -736,11 +736,15 @@ def filter_preset_door(c,body):
  """保存したフィルタ・その人の印の表を用意する口（`POST /__core/filter-preset/ensure`・書くのは Rust の`filter_preset.rs`の1か所・§9.767）。"""
  return core_door(c,'/__core/filter-preset/ensure',body,'保存したフィルタ')
 
-def _ensure_via_door(c,table,read_columns,op):
+def _ensure_via_door(c,table,read_columns,op,door=None):
  if table in tables(c):
   have=set(cols(c,table))
   if all(n in have for n in read_columns):return False
- return bool((filter_preset_door(c,{'op':op}) or {}).get('created'))
+ return bool(((door or filter_preset_door)(c,{'op':op}) or {}).get('created'))
+
+def column_prefs_door(c,body):
+ """列プリセット・表示ルールの表を用意する口（`POST /__core/column-prefs/ensure`・書くのは Rust の`column_prefs.rs`の1か所・§9.768）。"""
+ return core_door(c,'/__core/column-prefs/ensure',body,'列の見せ方')
 
 def ensure_filter_preset_table(c):
  """表と列をそろえる。**作る・列を足す・旧グループを組み合わせへ移すのは Rust の口**（§9.767）。作ったときだけ True。
@@ -2054,16 +2058,12 @@ def set_column_layout(c,target,order,widths,uid,hidden=None,names=None,formats=N
 # ========================================================================
 COLUMN_PRESET_TABLE='列プリセットマスタ'
 
+_COLUMN_PRESET_READ_COLUMNS=('プリセットID','対象','名称','説明','内容JSON','表示順','有効','更新者ID','更新日時')
+
 def ensure_column_preset_table(c):
- names=tables(c);created=False
- if COLUMN_PRESET_TABLE not in names:
-  cur=c.cursor()
-  cur.execute('CREATE TABLE [列プリセットマスタ] ([プリセットID] INTEGER PRIMARY KEY AUTOINCREMENT, '
-              '[対象] TEXT, [名称] TEXT, [説明] TEXT, [内容JSON] TEXT, [表示順] INTEGER, [有効] INTEGER, '
-              '[登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  c.commit();created=True
- ensure_audit_columns(c,COLUMN_PRESET_TABLE)
- return created
+ """表と列をそろえる。**作る・列を足すのは Rust の口**（§9.768）。作ったときだけ True。
+ 表と読む列が在れば口を呼ばない。口に届かなければ作らず、在るものだけ読む（`column_presets()`は表が無ければ空）。"""
+ return _ensure_via_door(c,COLUMN_PRESET_TABLE,_COLUMN_PRESET_READ_COLUMNS,'preset',column_prefs_door)
 
 def normalize_column_preset(body):
  """保存できる形へ整える。**知らないキーは捨てる**——ファイルから読み込んだ
@@ -2091,6 +2091,7 @@ def normalize_column_preset(body):
 
 def column_presets(c,target=''):
  ensure_column_preset_table(c)
+ if COLUMN_PRESET_TABLE not in tables(c):return []
  target=str(target or '').strip()
  cur=c.cursor()
  if target:
@@ -2112,32 +2113,7 @@ def column_presets(c,target=''):
               'updatedAt':r[5],'updatedBy':r[6]})
  return out
 
-def save_column_preset(c,target,name,body,uid,note=''):
- """同じ対象・同じ名前があれば上書き、無ければ追加。"""
- ensure_column_preset_table(c)
- target=str(target or '').strip();name=str(name or '').strip()
- if not target:raise ValueError('対象を指定してください。')
- if not name:raise ValueError('プリセットの名前を入力してください。')
- payload=json.dumps(normalize_column_preset(body),ensure_ascii=False)
- cur=c.cursor()
- cur.execute('SELECT [プリセットID] FROM [列プリセットマスタ] WHERE [対象]=? AND [名称]=?',[target,name])
- row=cur.fetchone()
- if row:
-  cur.execute('UPDATE [列プリセットマスタ] SET [内容JSON]=?,[説明]=?,[有効]=-1,[更新者ID]=?,'
-              '[更新日時]=Now() WHERE [プリセットID]=?',[payload,str(note or ''),uid,row[0]])
-  c.commit();return row[0]
- cur.execute('INSERT INTO [列プリセットマスタ] ([対象],[名称],[説明],[内容JSON],[表示順],[有効],'
-             '[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,?,-1,?,?,Now(),Now())',
-             [target,name,str(note or ''),payload,0,uid,uid])
- c.commit()
- return cur.lastrowid
-
-def delete_column_preset(c,preset_id):
- ensure_column_preset_table(c)
- cur=c.cursor()
- cur.execute('DELETE FROM [列プリセットマスタ] WHERE [プリセットID]=?',[preset_id])
- c.commit()
- return cur.rowcount
+# 保存・削除（列プリセットの書き手）は Rust の`column_prefs.rs`の1か所（§9.768）。
 
 
 # ========================================================================
@@ -2328,20 +2304,6 @@ def normalize_rule_conditions(raw,depth=0):
   out.append(cond)
  return out
 
-def ensure_display_rule_table(c):
- names=tables(c);created=False
- if DISPLAY_RULE_TABLE not in names:
-  cur=c.cursor()
-  cur.execute('CREATE TABLE [表示ルールマスタ] ([ID] INTEGER PRIMARY KEY AUTOINCREMENT, '
-              '[ルール名] TEXT, [表示順] INTEGER, [条件JSON] TEXT, [表示値] TEXT, [色] TEXT, '
-              '[登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  cur.execute('CREATE INDEX [IX_表示ルールマスタ] ON [表示ルールマスタ] ([ルール名],[表示順])')
-  c.commit();created=True
- ensure_audit_columns(c,DISPLAY_RULE_TABLE)
- # 条件が見る列の値（§9.474）。**ルールの全行に同じ値**を書く（ルールの属性だが、表は行単位）。
- add_missing_columns(c,DISPLAY_RULE_TABLE,(('列の値','TEXT'),))
- return created
-
 def rule_self_mode(v):
  """条件が見る列の値（§9.474）を 'raw'／'shown' へ。読めなければ 'raw'（今までの動き）。"""
  t=str(v or '').strip()
@@ -2380,46 +2342,7 @@ def display_rules(c):
   })
  return out
 
-def set_display_rule(c,name,rows,uid,self_mode='raw'):
- """1つのルールを全置換する(列レイアウトマスタと同じ方式)。
-
- 行の順序がそのまま評価順になる。**空の行(表示値も条件も無い)は捨てる**
- ——編集画面で足しただけの行が保存されて評価順を乱さないように。"""
- import json
- ensure_display_rule_table(c)
- name=str(name or '').strip()[:60]
- if not name:raise ValueError('ルール名を指定してください。')
- cur=c.cursor()
- cur.execute('DELETE FROM [表示ルールマスタ] WHERE [ルール名]=?',[name])
- seq=0
- for row in (rows or []):
-  if not isinstance(row,dict):continue
-  conds=normalize_rule_conditions(row.get('conditions'))
-  # `=`で始まる字は式（§9.464）。式は長くなるので上限を式のほうへ合わせる。
-  _t=str(row.get('text') if row.get('text') is not None else '')
-  text=_t[:RULE_EXPR_MAX] if _t.startswith('=') else _t[:120]
-  color=str(row.get('color') or '').strip()
-  if color not in RULE_COLORS:color=''
-  if not conds and not text and not color:continue
-  seq+=1
-  cur.execute('INSERT INTO [表示ルールマスタ] ([ルール名],[表示順],[条件JSON],[表示値],[色],[列の値],'
-              '[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,?,?,?,?,Now(),Now())',
-              [name,seq,json.dumps(conds,ensure_ascii=False),text,color or None,rule_self_mode(self_mode),uid,uid])
- c.commit()
- return seq
-
-def delete_display_rule(c,name):
- """ルールを丸ごと消す。列側の参照は残るが、無いルール名は読み替えなしとして
- 扱う(他マスタと同じ互換ポリシー。参照が残っていても一覧は出る)。"""
- if DISPLAY_RULE_TABLE not in tables(c):return 0
- name=str(name or '').strip()
- if not name:raise ValueError('ルール名を指定してください。')
- cur=c.cursor()
- cur.execute('SELECT COUNT(*) FROM [表示ルールマスタ] WHERE [ルール名]=?',[name])
- n=cur.fetchone()[0]
- cur.execute('DELETE FROM [表示ルールマスタ] WHERE [ルール名]=?',[name])
- c.commit()
- return n
+# 保存・削除（表示ルールの書き手）は Rust の`column_prefs.rs`の1か所（§9.768）。
 
 def display_rule_usage_all(c):
  """ルール名 → 参照している列の一覧。**編集画面で「どこで使っているか」を
@@ -2438,16 +2361,6 @@ def display_rule_usage_all(c):
  for rule,target,col in cur.fetchall():
   out.setdefault(str(rule or ''),[]).append({'target':str(target or ''),'column':str(col or '')})
  return out
-
-def display_rule_usage(c,name):
- """そのルールを参照している列の一覧(対象と列名)。削除前の確認に使う。"""
- if COLUMN_LAYOUT_TABLE not in tables(c):return []
- have={r[1] for r in c.cursor().execute(f'PRAGMA table_info([{COLUMN_LAYOUT_TABLE}])')}
- if '読み替えルール' not in have:return []
- cur=c.cursor()
- cur.execute('SELECT [対象],[列名] FROM [列レイアウトマスタ] WHERE [読み替えルール]=? '
-             'ORDER BY [対象],[表示順]',[str(name or '').strip()])
- return [{'target':str(t or ''),'column':str(col or '')} for t,col in cur.fetchall()]
 
 # ------------------------------------------------------------------------
 # 選択履歴マスタ(設備ごと・項目ごとの使用回数、§9.133)

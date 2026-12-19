@@ -17,7 +17,9 @@ os._exit()を使うのは、別スレッドからsys.exit()を呼んでもその
 終わるだけでプロセス自体は終了しないため(SystemExitはスレッドローカル)。
 """
 from flask import jsonify, request
+import ctypes
 import os
+import sys
 import threading
 import time
 
@@ -118,6 +120,21 @@ def _hard_exit(code):
  os._exit(code)
 
 
+def _terminate_now(code):
+ """終わる最後の1手。Windows では`ExitProcess`（＝`os._exit`）を通さず`TerminateProcess`を直接呼ぶ。
+
+ `ExitProcess`は他の糸を先に止めてから DLL の後始末へ進むので、そこで錠待ちに入ると
+ **見張りの糸も既に居らず**誰も終わらせられない（§9.768 の windows CI で「入力を閉じても終わらない」を観測）。
+ `TerminateProcess`は後始末を通らず即座に終わる。呼べなければ`os._exit`へ倒す。"""
+ if sys.platform=='win32':
+  try:
+   k=ctypes.windll.kernel32
+   k.TerminateProcess(k.GetCurrentProcess(),code)
+  except Exception as _e:
+   quiet('TerminateProcess を呼べない（os._exit に任せる）',_e)
+ os._exit(code)
+
+
 def _arm_hard_exit(code,delay=None):
  """終わる処理が`delay`秒で終わらなければ強制終了する見張りを立てる（戻り値は糸）。"""
  wait=(TEARDOWN_BUDGET_SEC+HARD_EXIT_GRACE_SEC) if delay is None else delay
@@ -143,7 +160,7 @@ def _exit(reason,code=0):
  for handler in log.handlers:
   try:handler.flush()
   except Exception as _e:quiet('ログを書き切れない（終了は続ける）',_e)
- os._exit(code)
+ _terminate_now(code)
 
 def install(app):
  """Flaskアプリへハートビート関連のルートを登録する。"""

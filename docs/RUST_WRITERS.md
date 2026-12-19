@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 32・書く関数 56（表の名前が式で決まる所 11）
+表 30・書く関数 49（表の名前が式で決まる所 11）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -28,7 +28,6 @@
 | 刃組基準値マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 刃組履歴マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 刃選択マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
-| 列プリセットマスタ | `backend.repositories.master_repo:delete_column_preset` DELETE<br>`backend.repositories.master_repo:ensure_column_preset_table` CREATE<br>`backend.repositories.master_repo:save_column_preset` INSERT・UPDATE<br>`backend.routes.masters.columns:column_preset_master_update` UPDATE |
 | 列レイアウトマスタ | `backend.repositories.master_repo:column_layout_scope_set` INSERT<br>`backend.repositories.master_repo:ensure_column_layout_table` CREATE・UPDATE<br>`backend.repositories.master_repo:set_column_layout` DELETE<br>`backend.repositories.master_repo:set_column_layout.write` INSERT |
 | 列レイアウト個人設定マスタ | `backend.repositories.master_repo:column_layout_scope_set` INSERT・UPDATE<br>`backend.repositories.master_repo:ensure_column_layout_scope_table` CREATE |
 | 台車マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
@@ -36,7 +35,6 @@
 | 操業データ選択肢マスタ | `backend.repositories.operation_repo:(モジュール)` TableDef |
 | 操業データ項目マスタ | `backend.repositories.operation_repo:(モジュール)` TableDef<br>`backend.repositories.operation_repo:migrate_legacy_choice_masters` UPDATE |
 | 条設計マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
-| 表示ルールマスタ | `backend.repositories.master_repo:delete_display_rule` DELETE<br>`backend.repositories.master_repo:ensure_display_rule_table` CREATE<br>`backend.repositories.master_repo:set_display_rule` DELETE・INSERT |
 | 設備グループマスタ | `backend.repositories.dashboard_repo:(モジュール)` TableDef |
 | 設備停止挿入条件マスタ | `backend.repositories.stop_rule_repo:ensure_table` CREATE<br>`backend.repositories.stop_rule_repo:rules_replace` DELETE・INSERT<br>`backend.repositories.stop_rule_repo:rules_reset` DELETE |
 | 選択履歴マスタ | `backend.repositories.master_repo:choice_usage_bump` INSERT・UPDATE<br>`backend.repositories.master_repo:ensure_choice_usage_table` CREATE |

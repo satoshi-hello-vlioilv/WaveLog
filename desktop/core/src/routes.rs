@@ -243,6 +243,12 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/sort-presets/use", mode: Mode::Serve, handler: crate::list_prefs::sort_use_post },
     Route { method: "POST", path: "/api/sort-presets/delete", mode: Mode::Serve, handler: crate::list_prefs::sort_delete_post },
     Route { method: "POST", path: "/api/list-view-master", mode: Mode::Serve, handler: crate::list_prefs::view_save_post },
+    Route { method: "POST", path: "/__core/column-prefs/ensure", mode: Mode::Serve, handler: crate::column_prefs::ensure_post },
+    Route { method: "POST", path: "/api/column-preset-master", mode: Mode::Serve, handler: crate::column_prefs::preset_save_post },
+    Route { method: "POST", path: "/api/column-preset-master/update", mode: Mode::Serve, handler: crate::column_prefs::preset_update_post },
+    Route { method: "POST", path: "/api/column-preset-master/delete", mode: Mode::Serve, handler: crate::column_prefs::preset_delete_post },
+    Route { method: "POST", path: "/api/display-rule-master", mode: Mode::Serve, handler: crate::column_prefs::rule_save_post },
+    Route { method: "POST", path: "/api/display-rule-master/delete", mode: Mode::Serve, handler: crate::column_prefs::rule_delete_post },
     Route { method: "POST", path: "/api/operation-item-master/layout", mode: Mode::Serve, handler: crate::operation_layout::layout_post },
     Route {
         method: "POST",

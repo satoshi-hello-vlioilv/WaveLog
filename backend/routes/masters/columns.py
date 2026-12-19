@@ -10,7 +10,6 @@ from ..common import api_guard
 from ...db_access import DBS, connect
 from ...access_mode import request_user_id, current_permission_flags
 from ..body import body, any_
-from ...quiet import quiet
 from ._base import bp
 from ...repositories.master_repo import (
  schedule_columns_for,
@@ -25,16 +24,9 @@ from ...repositories.master_repo import (
  column_layout_personal_targets,
  column_edit_check,
  column_edit_for_target,
- ensure_column_preset_table,
  column_presets,
- save_column_preset,
- delete_column_preset,
- normalize_column_preset,
  DISPLAY_RULE_TABLE,
  display_rules, display_rule_options,
- set_display_rule,
- delete_display_rule,
- display_rule_usage,
  display_rule_usage_all,
  RULE_OPS,
  RULE_COLORS,
@@ -267,66 +259,7 @@ def column_preset_master_get():
   items=column_presets(c,target)
  return jsonify(ok=True,target=target,items=items)
 
-@bp.post('/api/column-preset-master')
-@api_guard('列プリセット保存失敗',bad=ValueError)
-def column_preset_master_save():
- x=body({'body': any_, 'name': any_, 'note': any_, 'target': any_});uid=request_user_id(x)
- target=x.text('target')
- name=x.text('name')
- # 変数名は`preset_body`——`body`は本文を読む関数の名前（`from ..body import body`）。
- preset_body=x.get('body')
- if not isinstance(preset_body,dict):return jsonify(error='内容(body)の指定が不正です。'),400
- with connect(DBS['MASTER']['path'],False) as c:
-  pid=save_column_preset(c,target,name,preset_body,uid,note=x.text('note'))
-  items=column_presets(c,target)
- return jsonify(ok=True,id=pid,target=target,items=items,updated_by=uid,
-                message=f'「{name}」として保存しました。')
-
-@bp.post('/api/column-preset-master/update')
-def column_preset_master_update():
- """名前の付け替え・内容の差し替え(ID指定)。登録側は同名を上書きする自然キー
- 照合なので、**名前そのものを変える操作はこちらでしか表現できない**
- (登録側へ送ると別のプリセットが増える)。"""
- try:
-  x=body({'body': any_, 'id': any_, 'name': any_, 'note': any_});uid=request_user_id(x)
-  pid=x.get('id')
-  if pid in (None,''):return jsonify(error='プリセットIDを指定してください。'),400
-  name=x.text('name')
-  if not name:return jsonify(error='プリセットの名前を入力してください。'),400
-  with connect(DBS['MASTER']['path'],False) as c:
-   ensure_column_preset_table(c)
-   cur=c.cursor()
-   cur.execute('SELECT [対象],[内容JSON] FROM [列プリセットマスタ] WHERE [プリセットID]=?',[pid])
-   row=cur.fetchone()
-   if not row:return jsonify(error='そのプリセットが見つかりません。'),404
-   target=row[0]
-   # 変数名は`preset_body`——`body`は本文を読む関数の名前（`from ..body import body`）。
-   preset_body=x.get('body')
-   if not isinstance(preset_body,dict):
-    import json as _json
-    try:preset_body=_json.loads(row[1] or '{}')
-    except Exception as _e:quiet('保存された値を読めない（既定で続ける）',_e);preset_body={}
-   cur.execute('UPDATE [列プリセットマスタ] SET [名称]=?,[説明]=?,[内容JSON]=?,[更新者ID]=?,'
-               '[更新日時]=Now() WHERE [プリセットID]=?',
-               [name,x.text('note'),
-                __import__('json').dumps(normalize_column_preset(preset_body),ensure_ascii=False),uid,pid])
-   c.commit()
-   items=column_presets(c,target)
-  return jsonify(ok=True,id=pid,target=target,items=items,updated_by=uid,message='更新しました。')
- except Exception as e:return jsonify(error=f'列プリセット更新失敗: {e}'),500
-
-@bp.post('/api/column-preset-master/delete')
-@api_guard('列プリセット削除失敗')
-def column_preset_master_delete():
- x=body({'id': any_, 'target': any_})
- pid=x.get('id')
- if pid in (None,''):return jsonify(error='プリセットIDを指定してください。'),400
- target=x.text('target')
- with connect(DBS['MASTER']['path'],False) as c:
-  n=delete_column_preset(c,pid)
-  items=column_presets(c,target)
- return jsonify(ok=True,deleted=n,target=target,items=items,message='削除しました。')
-
+# 列プリセットの書く3口（保存・`/update`・`/delete`）は Rust の`column_prefs.rs`が答える（§9.768）。
 
 # ========================================================================
 # 表示ルールマスタ(§9.88 段4): 値の読み替え。
@@ -351,36 +284,4 @@ def display_rule_master_get():
  return jsonify(ok=True,rules=rules,options=options,usage=usage,ops=list(RULE_OPS),colors=list(RULE_COLORS),
                 table=DISPLAY_RULE_TABLE)
 
-@bp.post('/api/display-rule-master')
-@api_guard('表示ルール保存失敗',bad=ValueError)
-def display_rule_master_save():
- x=body({'name': any_, 'rows': any_, 'self': any_});uid=request_user_id(x)
- name=x.text('name')
- if not name:return jsonify(error='ルール名を指定してください。'),400
- rows=x.get('rows')
- if rows is not None and not isinstance(rows,list):
-  return jsonify(error='ルールの行(rows)の指定が不正です。'),400
- path=DBS['MASTER']['path']
- with connect(path,False) as c:
-  n=set_display_rule(c,name,rows or [],uid,x.text('self'))
-  rules=display_rules(c)
-  options=display_rule_options(c)
- return jsonify(ok=True,name=name,rows=n,rules=rules,options=options,updated_by=uid,
-                message=f'表示ルール「{name}」を保存しました。')
-
-@bp.post('/api/display-rule-master/delete')
-@api_guard('表示ルール削除失敗',bad=ValueError)
-def display_rule_master_delete():
- x=body({'name': any_})
- name=x.text('name')
- if not name:return jsonify(error='ルール名を指定してください。'),400
- path=DBS['MASTER']['path']
- with connect(path,False) as c:
-  # 参照している列があっても消せる(無いルール名は読み替えなしとして扱う)。
-  # ただし**どこで使っていたかは返す**——消した後で「表示が戻った」と
-  # 言われたときに、原因へたどり着けるようにするため。
-  used=display_rule_usage(c,name)
-  n=delete_display_rule(c,name)
-  rules=display_rules(c)
- return jsonify(ok=True,name=name,deleted=n,used_by=used,rules=rules,
-                message=f'表示ルール「{name}」を削除しました。')
+# 表示ルールの書く2口（保存・`/delete`）も Rust の`column_prefs.rs`が答える（§9.768）。
