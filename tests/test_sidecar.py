@@ -308,6 +308,27 @@ def check_hard_exit():
     rec('終わる処理が止まっても、見張りが数秒で外から終わらせる', rc is not None and secs < 15, f'終了コード {rc}・{secs:.1f}秒')
 
 
+def check_terminate_now():
+    """Windows の最後の1手は`os._exit`でなく`TerminateProcess`（ExitProcess の後始末で止まらない・実機では測れないので偽の kernel32 で呼び先を見る）。"""
+    from types import SimpleNamespace
+    import backend.watchdog as w
+    calls, exits = [], []
+    k = SimpleNamespace(GetCurrentProcess=lambda: 'self', TerminateProcess=lambda h, c: calls.append((h, c)))
+    saved = (w.ctypes, w.sys, w.os)
+    w.ctypes = SimpleNamespace(windll=SimpleNamespace(kernel32=k))
+    w.sys = SimpleNamespace(platform='win32')
+    w.os = SimpleNamespace(_exit=lambda c: exits.append(c))
+    try:
+        w._terminate_now(7)
+        w.sys = SimpleNamespace(platform='linux')
+        w._terminate_now(8)
+    finally:
+        w.ctypes, w.sys, w.os = saved
+    rec('Windows は TerminateProcess を直接呼ぶ（os._exit は呼べなかったときの倒し先）',
+        calls == [('self', 7)] and exits == [7, 8],  # 偽は返ってくるので7も倒し先へ落ちる（実物は返らない）
+        f'TerminateProcess={calls} os._exit={exits}')
+
+
 def check_teardown(side):
     """E4: 入力を閉じたら、同じ片付けを通って速やかに終わる。"""
     login, pc = current_login_id(), current_pc_name()
@@ -368,6 +389,7 @@ def main():
         check_frames(side)
         check_teardown(side)
         check_hard_exit()
+        check_terminate_now()
         err = side.err_path.read_text(encoding='utf-8', errors='replace')
         rec('標準エラーに未処理の例外が出ていない', 'Traceback' not in err, err[-300:] if 'Traceback' in err else '')
     finally:
