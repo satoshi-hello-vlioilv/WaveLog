@@ -97,14 +97,14 @@ rec('関数名（エンドポイント名）が残る', boom.__name__ == 'boom' 
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app  # noqa: E402
 # 差し替える先は**その関数が名前を引く段**（§9.333で`masters`を段へ分けた）。
-# パッケージ側（`backend.routes.masters`）へ差しても、`columns.py`の中の
-# `schedule_column_master_save`は自分の段のグローバルを見るので効かない。
-from backend.routes.masters import columns as masters_columns  # noqa: E402
+# パッケージ側（`backend.routes.masters`）へ差しても、`joins.py`の中の
+# `query_join_master_register`は自分の段のグローバルを見るので効かない。
+from backend.routes.masters import joins as masters_columns  # noqa: E402
 
 real = flask_app.app.test_client()
 # **マスタへは1行も書かない**（§9.121の置き土産を作らない）——repoの関数を
 # 差し替えて「断る」「壊れる」の両方を起こし、本物のルートがどう受けるかだけを見る。
-orig = masters_columns.set_schedule_columns
+orig = masters_columns.query_join_save
 
 
 def _refuse(*a, **k):
@@ -116,18 +116,18 @@ def _blow(*a, **k):
 
 
 try:
-    masters_columns.set_schedule_columns = _refuse
-    r = real.post('/api/schedule-column-master', json={'equipment': 'テスト設備A', 'columns': ['x']})
+    masters_columns.query_join_save = _refuse
+    r = real.post('/api/query-join-master', json={'name': 'テスト', 'left': 'A', 'right': 'B'})
     body = r.get_json() or {}
     rec('本物のルート: repoのValueErrorは400で文言そのまま',
         r.status_code == 400 and body.get('error') == '列名でない要素があります', f'{r.status_code} {body}')
-    masters_columns.set_schedule_columns = _blow
-    r = real.post('/api/schedule-column-master', json={'equipment': 'テスト設備A', 'columns': ['x']})
+    masters_columns.query_join_save = _blow
+    r = real.post('/api/query-join-master', json={'name': 'テスト', 'left': 'A', 'right': 'B'})
     body = r.get_json() or {}
     rec('本物のルート: 想定外の例外は500で「スケジュール列表示マスタ保存失敗: …」',
-        r.status_code == 500 and body.get('error') == 'スケジュール列表示マスタ保存失敗: ディスクが読めない', f'{r.status_code} {body}')
+        r.status_code == 500 and body.get('error') == 'クエリ結合の登録に失敗しました: ディスクが読めない', f'{r.status_code} {body}')
 finally:
-    masters_columns.set_schedule_columns = orig
+    masters_columns.query_join_save = orig
 
 # ---- 3. 写しが残っていない（構文木で数える） --------------------------------
 def _fmsg(v):

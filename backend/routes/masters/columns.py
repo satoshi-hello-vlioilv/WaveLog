@@ -13,9 +13,7 @@ from ..body import body, any_
 from ._base import bp
 from ...repositories.master_repo import (
  schedule_columns_for,
- set_schedule_columns,
  schedule_content_items_for,
- set_schedule_content_items,
  column_layout_for,
  column_layout_targets,
  set_column_layout,
@@ -58,21 +56,7 @@ def schedule_column_master_get():
   columns=schedule_columns_for(c,equipment)
  return jsonify(ok=True,equipment=equipment,columns=columns)
 
-@bp.post('/api/schedule-column-master')
-@api_guard('スケジュール列表示マスタ保存失敗',bad=ValueError)
-def schedule_column_master_save():
- x=body({'columns': any_, 'equipment': any_});uid=request_user_id(x)
- equipment=x.text('equipment')
- columns=x.get('columns')
- if not equipment:return jsonify(error='設備名を指定してください。'),400
- if not isinstance(columns,list):return jsonify(error='列の指定が不正です。'),400
- # 設備ごとの列はみんなで1つ（自分だけを持たない）＝みんなの分の保存（§9.512）
- denied=_column_edit_denied('')
- if denied:return denied
- path=DBS['MASTER']['path']
- with connect(path,False) as c:
-  n=set_schedule_columns(c,equipment,columns,uid)
- return jsonify(ok=True,equipment=equipment,saved=n,updated_by=uid,message='表示列を保存しました。')
+# 書く口は Rust（`schedule_display.rs`・POST /api/schedule-column-master・§9.769）。読む口だけここに残す。
 
 # ------------------------------------------------------------------------
 # スケジュール内容表示マスタ（タイムラインの「内容」欄の項目・並び順）
@@ -88,20 +72,7 @@ def schedule_content_master_get():
   items=schedule_content_items_for(c,equipment)
  return jsonify(ok=True,equipment=equipment,items=items)
 
-@bp.post('/api/schedule-content-master')
-@api_guard('スケジュール内容表示マスタ保存失敗',bad=ValueError)
-def schedule_content_master_save():
- x=body({'equipment': any_, 'items': any_});uid=request_user_id(x)
- equipment=x.text('equipment')
- items=x.get('items')
- if not equipment:return jsonify(error='設備名を指定してください。'),400
- if not isinstance(items,list):return jsonify(error='項目の指定が不正です。'),400
- denied=_column_edit_denied('')
- if denied:return denied
- path=DBS['MASTER']['path']
- with connect(path,False) as c:
-  n=set_schedule_content_items(c,equipment,items,uid)
- return jsonify(ok=True,equipment=equipment,saved=n,updated_by=uid,message='内容欄の項目を保存しました。')
+# 書く口は Rust（`schedule_display.rs`・POST /api/schedule-content-master・§9.769）。
 
 # ========================================================================
 # 列レイアウトマスタ(§9.88新設): 一覧・タイムラインの「並び順」と「列幅」。
