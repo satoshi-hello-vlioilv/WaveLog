@@ -251,6 +251,8 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/display-rule-master/delete", mode: Mode::Serve, handler: crate::column_prefs::rule_delete_post },
     Route { method: "POST", path: "/api/schedule-column-master", mode: Mode::Serve, handler: crate::schedule_display::column_save_post },
     Route { method: "POST", path: "/api/schedule-content-master", mode: Mode::Serve, handler: crate::schedule_display::content_save_post },
+    Route { method: "POST", path: "/api/column-layout-master", mode: Mode::Serve, handler: crate::column_layout::save_post },
+    Route { method: "POST", path: "/api/column-layout-master/scope", mode: Mode::Serve, handler: crate::column_layout::scope_post },
     Route { method: "POST", path: "/api/operation-item-master/layout", mode: Mode::Serve, handler: crate::operation_layout::layout_post },
     Route {
         method: "POST",

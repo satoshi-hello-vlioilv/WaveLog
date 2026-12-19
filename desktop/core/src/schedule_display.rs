@@ -113,7 +113,7 @@ fn text(x: &Map<String, Value>, key: &str) -> String {
 }
 
 /// 頼んだ端末の「表示列の編集」（`current_permission_flags().get('columnEdit')`）。
-fn column_edit_level(c: &Connection) -> Value {
+pub(crate) fn column_edit_level(c: &Connection) -> Value {
     let login = crate::identity::current_login_id(None, &crate::plan_live::login_values);
     let info = crate::plan_live::names().resolve(false, &crate::plan_live::pc_candidates);
     let pc = info.get("name").cloned().unwrap_or(Value::Null);

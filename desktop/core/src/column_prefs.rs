@@ -125,7 +125,7 @@ fn py_pairs(v: Option<&Value>) -> Result<Vec<(String, Value)>, Fail> {
 }
 
 /// 保存できる幅へ丸める（Python の `normalize_column_width`）。数値でなければ None。
-fn column_width(v: &Value) -> Result<Option<i64>, Fail> {
+pub(crate) fn column_width(v: &Value) -> Result<Option<i64>, Fail> {
     let f = match v {
         Value::Null => return Ok(None),
         Value::String(s) if s.is_empty() => return Ok(None),
@@ -147,7 +147,7 @@ fn column_width(v: &Value) -> Result<Option<i64>, Fail> {
 }
 
 /// 保存できる書式指定へ整える（Python の `normalize_format`）。何も指定が無ければ None。
-fn column_format(raw: &Value) -> Option<Value> {
+pub(crate) fn column_format(raw: &Value) -> Option<Value> {
     let o = raw.as_object()?;
     let get = |k: &str| o.get(k).cloned().unwrap_or(Value::Null);
     let kind = py_strip(&py_str_or_empty(&get("kind"))).to_string();

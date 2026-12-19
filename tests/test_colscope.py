@@ -29,6 +29,8 @@ sys.path.insert(0, str(ROOT))
 
 from backend.db_access import connect  # noqa: E402
 from backend.repositories import master_repo as m  # noqa: E402
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import column_layout_oracle as co  # noqa: E402  書き手は Rust へ移した（§9.770）。ここは凍結した Python 版で読む側を固定する
 
 R = []
 def rec(name, ok, detail=''):
@@ -41,9 +43,9 @@ tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl-colscope-'))
 try:
     db = tmp / 'master.sqlite3'
     with connect(db, False) as c:
-        m.ensure_column_layout_table(c)
+        co.ensure_column_layout_table(c)
         # 共通の設定（管理者が全員のために決めた並び）
-        m.set_column_layout(c, T, ['A', 'B', 'C'], {'A': 100}, 'admin', hidden=['C'])
+        co.set_column_layout(c, T, ['A', 'B', 'C'], {'A': 100}, 'admin', hidden=['C'])
 
         # ---- 1. 既定は共通 ---------------------------------------------
         rec('既定では誰でも共通の設定を見る',
@@ -53,7 +55,7 @@ try:
             m.column_layout_is_personal(c, T, 'satoshi') is False)
 
         # ---- 2. 個人にすると、いまの見え方が写る ------------------------
-        m.column_layout_scope_set(c, T, 'satoshi', True)
+        co.column_layout_scope_set(c, T, 'satoshi', True)
         own = m.column_layout_owner(c, T, 'satoshi')
         rec('個人へ切り替えると持ち主が自分になる', own == 'satoshi', repr(own))
         mine = m.column_layout_for(c, T, own)
@@ -65,7 +67,7 @@ try:
         # まず個人だけ「隠す列」を共通と**違う値**にしておく。こうしないと、
         # 次の部分保存で残す値を共通から取る欠陥を見分けられない
         # （どちらから取っても同じ答えになってしまう）。
-        m.set_column_layout(c, T, ['A', 'B', 'C'], {'A': 100}, 'satoshi',
+        co.set_column_layout(c, T, ['A', 'B', 'C'], {'A': 100}, 'satoshi',
                             owner=own, hidden=['A'], fields={'hidden'})
         rec('個人の隠す列だけを変えられる',
             m.column_layout_for(c, T, own)['hidden'] == ['A']
@@ -73,7 +75,7 @@ try:
             str(m.column_layout_for(c, T, own)['hidden']) + ' / '
             + str(m.column_layout_for(c, T, '')['hidden']))
         # 並びと幅だけを送る部分保存。触っていない[hidden]は**個人の値**が残る。
-        m.set_column_layout(c, T, ['C', 'B', 'A'], {'C': 300}, 'satoshi',
+        co.set_column_layout(c, T, ['C', 'B', 'A'], {'C': 300}, 'satoshi',
                             owner=own, fields={'order', 'widths'})
         mine = m.column_layout_for(c, T, own)
         common = m.column_layout_for(c, T, '')
@@ -87,7 +89,7 @@ try:
             mine['hidden'] == ['A'], str(mine['hidden']))
 
         # 逆向き: 共通を変えても個人は無傷
-        m.set_column_layout(c, T, ['B', 'A', 'C'], {}, 'admin', fields={'order'})
+        co.set_column_layout(c, T, ['B', 'A', 'C'], {}, 'admin', fields={'order'})
         rec('共通を変えても個人は変わらない',
             m.column_layout_for(c, T, own)['order'] == ['C', 'B', 'A'],
             str(m.column_layout_for(c, T, own)['order']))
@@ -98,31 +100,31 @@ try:
             m.column_layout_for(c, T, m.column_layout_owner(c, T, 'taro'))['order'] == ['B', 'A', 'C'])
 
         # ---- 5. 共通へ戻しても個人の行は消えない ------------------------
-        m.column_layout_scope_set(c, T, 'satoshi', False)
+        co.column_layout_scope_set(c, T, 'satoshi', False)
         rec('共通へ戻すと持ち主が共通になる', m.column_layout_owner(c, T, 'satoshi') == '')
         rec('個人の行は消えていない',
             m.column_layout_for(c, T, 'satoshi')['order'] == ['C', 'B', 'A'],
             str(m.column_layout_for(c, T, 'satoshi')['order']))
         rec('共通へ戻すと個人設定の一覧から外れる',
-            m.column_layout_personal_targets(c, 'satoshi') == [],
-            str(m.column_layout_personal_targets(c, 'satoshi')))
-        m.column_layout_scope_set(c, T, 'satoshi', True)
+            co.column_layout_personal_targets(c, 'satoshi') == [],
+            str(co.column_layout_personal_targets(c, 'satoshi')))
+        co.column_layout_scope_set(c, T, 'satoshi', True)
         rec('もう一度個人にすると続きから使える',
             m.column_layout_for(c, T, m.column_layout_owner(c, T, 'satoshi'))['order'] == ['C', 'B', 'A'])
         rec('個人設定を使っている一覧を数えられる',
-            m.column_layout_personal_targets(c, 'satoshi') == [T],
-            str(m.column_layout_personal_targets(c, 'satoshi')))
+            co.column_layout_personal_targets(c, 'satoshi') == [T],
+            str(co.column_layout_personal_targets(c, 'satoshi')))
 
         # ---- 6. 利用者IDが空なら必ず共通 --------------------------------
         rec('利用者IDが空なら持ち主は共通', m.column_layout_owner(c, T, '') == '')
         rec('利用者IDが空では個人へ切り替えられない',
-            m.column_layout_scope_set(c, T, '', True) is False)
+            co.column_layout_scope_set(c, T, '', True) is False)
         rec('空のIDで切り替えを試しても共通のまま',
             m.column_layout_owner(c, T, '') == '' and
             m.column_layout_for(c, T, '')['order'] == ['B', 'A', 'C'])
 
         # ---- 7. 持ち出しは共通ぶんだけ ----------------------------------
-        m.set_column_layout(c, T + ':personal-only', ['Z'], {}, 'satoshi', owner='satoshi')
+        co.set_column_layout(c, T + ':personal-only', ['Z'], {}, 'satoshi', owner='satoshi')
         tg = m.column_layout_targets(c)
         rec('持ち出しの対象一覧に個人設定だけの対象は出ない',
             T in tg and (T + ':personal-only') not in tg, str(tg))
@@ -140,7 +142,7 @@ try:
     oc.execute("INSERT INTO [列レイアウトマスタ] ([対象],[列名],[表示順],[幅]) VALUES ('list:Y:旧','P',1,80)")
     oc.commit(); oc.close()
     with connect(old, False) as c:
-        m.ensure_column_layout_table(c)
+        co.ensure_column_layout_table(c)
         got = m.column_layout_for(c, 'list:Y:旧')
         rec('古い行はそのまま共通の設定として読める',
             got['order'] == ['P'] and got['widths'] == {'P': 80}, str(got['order']))
@@ -148,8 +150,8 @@ try:
         rec('鍵が(対象,列名,所有者ID)へ張り直されている',
             'UX_列レイアウトマスタ_所有者' in idx and 'UX_列レイアウトマスタ' not in idx, str(idx))
         # 張り直しが効いていれば、同じ列の個人設定を足せる
-        m.column_layout_scope_set(c, 'list:Y:旧', 'satoshi', True)
-        m.set_column_layout(c, 'list:Y:旧', ['P'], {'P': 400}, 'satoshi', owner='satoshi',
+        co.column_layout_scope_set(c, 'list:Y:旧', 'satoshi', True)
+        co.set_column_layout(c, 'list:Y:旧', ['P'], {'P': 400}, 'satoshi', owner='satoshi',
                             fields={'order', 'widths'})
         rec('同じ列の個人設定を足せる（鍵が張り直されている証拠）',
             m.column_layout_for(c, 'list:Y:旧', 'satoshi')['widths'] == {'P': 400}
