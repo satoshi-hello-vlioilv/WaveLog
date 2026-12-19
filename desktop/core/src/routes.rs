@@ -59,6 +59,7 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/choice-link-master", mode: Mode::Serve, handler: crate::choice_link::register_post },
     Route { method: "POST", path: "/api/choice-link-master/update", mode: Mode::Serve, handler: crate::choice_link::update_post },
     Route { method: "POST", path: "/api/choice-link-master/delete", mode: Mode::Serve, handler: crate::choice_link::delete_post },
+    Route { method: "POST", path: "/api/measurement/choice-usage", mode: Mode::Serve, handler: crate::choice_usage::post },
     Route { method: "POST", path: "/api/schedule/row-style-master", mode: Mode::Serve, handler: crate::row_style::register_post },
     Route { method: "POST", path: "/api/schedule/row-style-master/update", mode: Mode::Serve, handler: crate::row_style::update_post },
     Route { method: "POST", path: "/api/schedule/row-style-master/delete", mode: Mode::Serve, handler: crate::row_style::delete_post },
