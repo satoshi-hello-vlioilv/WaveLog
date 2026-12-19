@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 25・書く関数 38（表の名前が式で決まる所 11）
+表 24・書く関数 37（表の名前が式で決まる所 11）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -13,7 +13,6 @@
 | オペレータ設備マスタ | `backend.repositories.master_repo:set_operator_equipment` DELETE・INSERT |
 | クエリ結合マスタ | `backend.repositories.master_repo:ensure_query_join_table` CREATE<br>`backend.repositories.master_repo:query_join_delete` DELETE<br>`backend.repositories.master_repo:query_join_save` INSERT・UPDATE |
 | ゴムリングマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
-| スケジュールメタ | `backend.schedule_sync:ensure_meta_table` CREATE・INSERT |
 | スペーサーマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | ダッシュボードマスタ | `backend.repositories.dashboard_repo:(モジュール)` TableDef |
 | データソースマスタ | `backend.db_access:ensure_data_source_table` CREATE・UPDATE<br>`backend.db_access:register_actual_folder` INSERT<br>`backend.db_access:seed_data_sources` INSERT<br>`backend.demo_seed:seed_master` UPDATE<br>`backend.lot_identity:write` UPDATE<br>`backend.routes.path_config:data_source_master_delete` UPDATE<br>`backend.routes.path_config:data_source_master_save` INSERT・UPDATE<br>`backend.routes.path_config:data_source_master_update` UPDATE |

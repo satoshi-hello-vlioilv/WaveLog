@@ -33,7 +33,10 @@ def main():
  share=tmp/'schedule.sqlite3';cache=tmp/'work'/'schedule.sqlite3'
  cache.parent.mkdir(parents=True,exist_ok=True)
  # 共有を1つ作る(改訂番号0)
- c=connect(share,False,'sqlite');ss.ensure_meta_table(c);c.close()
+ # 表を作る書き手は Rust（`schedule_cycle`）。ここは共有の見た目を作るだけなので、同じ形を試験側で用意する
+ c=connect(share,False,'sqlite')
+ c.cursor().execute('CREATE TABLE [スケジュールメタ] ([改訂番号] INTEGER, [最終更新者ID] TEXT, [最終更新日時] DATETIME)')
+ c.cursor().execute("INSERT INTO [スケジュールメタ] VALUES (0,'',Now())");c.commit();c.close()
  ss.SCHEDULE_SHARE_PATH=share
  ss.SCHEDULE_CACHE_PATH=cache
  conf={'schedule_watch_enabled':'auto','schedule_watch_interval_sec':'60',
