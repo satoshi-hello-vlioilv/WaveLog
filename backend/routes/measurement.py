@@ -5,7 +5,7 @@ app.pyから移設。ロジックは変更していない(移動のみ)。
 import json
 from flask import Blueprint, request, jsonify
 
-from ..db_access import DBS, cfg, MEAS_DB, qi, connect, cols, tables, ensure_backup_table, merged_backup_rows, fresh_backup_rows, records_path_for, records_paths_all, records_copy_report, records_paths_holding, note_records_written, records_shared, invalidate_backup_rows_cache, NotCopiedYet, mirror_post, QUALITY_DB_KEY, path_exists_safe
+from ..db_access import DBS, cfg, MEAS_DB, qi, connect, cols, tables, records_door, merged_backup_rows, fresh_backup_rows, records_path_for, records_paths_all, records_copy_report, records_paths_holding, note_records_written, records_shared, invalidate_backup_rows_cache, NotCopiedYet, mirror_post, QUALITY_DB_KEY, path_exists_safe
 from ..access_mode import request_user_id, request_pc_name
 from .body import body, any_
 from .common import api_guard
@@ -212,39 +212,23 @@ def backup():
   # 1台の測定端末が触るファイルは原則1つ——同じファイルを2台が変えることが
   # 無くなり、クラウド同期でも壊れない。置き場が未設定ならMEAS_DB(今までどおり)。
   target=records_path_for(x.get('equipment',''),create=True)
-  with connect(target) as c:
-   ensure_backup_table(c);cur=c.cursor()
-   # ---- 誰が・どの端末で入力を始めたか(§9.180) ----
-   # **入力を始めた人と端末は上書きしない。** 測定は別のPCで続きを開ける
-   # (§9.91)ので、保存のたびに書き換えると「誰が始めたか」が最後に保存した
-   # 端末で塗り潰される。1行を作り直す作りなので、**消す前に控えを取る**。
-   cur.execute('SELECT [登録者ID],[登録端末名],[登録日時] FROM [Web測定バックアップ] WHERE [記録ID]=?',[x['id']])
-   prev=cur.fetchone() or (None,None,None)
-   # 画面が送ってきた値(レコードが持つ「入力を始めた」情報)を最優先し、
-   # 次に既存行の値、最後にこの端末の値へ落とす。
-   created_by=x.text('created_by') or str(prev[0] or '').strip() or request_user_id(x)
-   created_pc=x.text('created_pc') or str(prev[1] or '').strip() or request_pc_name()
-   created_at=x.text('created_at') or (prev[2] if prev[2] else None)
-   cur.execute('DELETE FROM [Web測定バックアップ] WHERE [記録ID]=?',[x['id']])
-   # [更新時刻ISO]は**レコード自身の`updatedAt`**(§9.208 ⑤)。[更新日時]は
-   # サーバーが押す現地時刻で、画面が持つUTCのISOとは物差しが違う——
-   # 画面側の「新しい版あり」はこちらの列だけで判定する。
-   record_updated_at=x.text('updated_at_iso')[:40]
-   cur.execute('INSERT INTO [Web測定バックアップ] ([記録ID],[設備],[ロット番号],[検査番号],[鋳造番号],[状態],[更新日時],[圧縮形式],[ペイロード],[登録者ID],[登録端末名],[更新者ID],[更新端末名],[登録日時],[更新時刻ISO]) VALUES (?,?,?,?,?,?,Now(),?,?,?,?,?,?,?,?)',
-               [x['id'],x.get('equipment',''),x.get('lotNo',''),x.get('inspectionNo',''),x.get('castingNo',''),
-                x.get('status','編集中'),x.get('codec','delimiter-v1'),x['payload'],
-                # 更新側は**この端末**の名前(引数を渡さない)。画面が送る
-                # `pc_name`は「作った端末」の意味で使うので、混ぜない。
-                created_by,created_pc,request_user_id(x),request_pc_name(),created_at,record_updated_at])
-   c.commit()
+  # 書くのは Rust の`records_store.rs`の1か所（§9.776）。**書く先は上で決めた**（設備フォルダ・置き場が未設定なら手元の
+  # records.sqlite3）。入力を始めた人・端末は上書きしない(§9.180)——画面の値 → 前の行 → この端末、の順は口の中で決まる。
+  # 更新側は**この端末**の名前（画面が送る`pc_name`は「作った端末」の意味なので混ぜない）。
+  records_door('/__core/records/save',{
+   'path':str(target),'id':x['id'],'equipment':x.get('equipment',''),'lotNo':x.get('lotNo',''),
+   'inspectionNo':x.get('inspectionNo',''),'castingNo':x.get('castingNo',''),'status':x.get('status','編集中'),
+   'codec':x.get('codec','delimiter-v1'),'payload':x['payload'],
+   'created_by':x.text('created_by'),'created_pc':x.text('created_pc'),'created_at':x.text('created_at'),
+   # [更新時刻ISO]は**レコード自身の`updatedAt`**(§9.208 ⑤)。[更新日時]は口が押す現地時刻で、画面が持つUTCのISOとは物差しが違う。
+   'updated_at_iso':x.text('updated_at_iso')[:40],'user':request_user_id(x),'pc':request_pc_name()})
   # 設備を後から入れ直した記録は、**前の設備のファイルに置き去りになる**。
   # 結合は記録IDごとに新しい方を採るので画面は正しいが、消さないと古い行が
   # 残り続ける。移した先(target)以外に同じ記録IDがあれば片付ける。
   for path,ids in records_paths_holding([x['id']]).items():
    if str(path)==str(target):continue
    try:
-    with connect(path) as c2:
-     c2.cursor().execute('DELETE FROM [Web測定バックアップ] WHERE [記録ID]=?',[x['id']]);c2.commit()
+    records_door('/__core/records/delete',{'path':str(path),'ids':[x['id']]})
     # **書いた先は覚える**(§9.268)。写しから読むと、自分が消した行が
     # 写しの間隔ぶん残って見える。
     note_records_written(path)
@@ -284,12 +268,7 @@ def backup_delete():
   # 書いたことになる。置き場が未設定なら今までどおりMEAS_DB 1本。
   holders=records_paths_holding(ids)
   for path,hit in holders.items():
-   with connect(path) as c:
-    ensure_backup_table(c);cur=c.cursor()
-    for rid in hit:
-     cur.execute('DELETE FROM [Web測定バックアップ] WHERE [記録ID]=?',[rid])
-     deleted+=cur.rowcount or 0
-    c.commit()
+   deleted+=int(records_door('/__core/records/delete',{'path':str(path),'ids':list(hit)}).get('deleted') or 0)
    # **書いた先は覚える**(§9.268)。以後この端末はここを実物から読む。
    note_records_written(path)
   records_export.mark_dirty()
