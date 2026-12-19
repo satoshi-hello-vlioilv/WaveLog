@@ -17,7 +17,7 @@ from .common import api_guard
 from ..repositories.master_repo import (read_equipment_max_strips, read_equipment_kind,
                                         read_equipment_measure_items_off, MEASURE_ITEM_KEYS,
                                         STRIP_LIMIT, DEFAULT_MAX_STRIPS)
-from ..repositories.master_repo import choice_usage_for, choice_usage_bump
+from ..repositories.master_repo import choice_usage_for
 from ..repositories import operation_repo as op
 from .. import records_export
 from ..dashboard import sources as dash_sources
@@ -185,27 +185,7 @@ def measurement_context():
   return jsonify(result)
  except Exception as e:return jsonify(error=str(e)),500
 
-@bp.post('/api/measurement/choice-usage')
-def measurement_choice_usage():
- """準備で選んだ値の使用回数を1つ増やす(§9.133)。
-
- オペレータは実データで171人おり、五十音順のままだと「いつもの人」を毎回
- 探すことになる。設備ごとに数えて、よく使うものを上へ並べるための記録。
- **選ばれた瞬間に数える**(保存まで待たない)——同じ人を選び直しただけでも
- 使ったことに変わりはなく、待つと「今日はまだ上に来ない」が起きる。
-
- 画面は結果を待たないので、失敗しても測定は止めない(数が1つ増えないだけ)。
- """
- try:
-  x=body({'equipment': str, 'picks': any_})
-  equipment=x.text('equipment')
-  picks=x.get('picks') or {}
-  if not equipment:return jsonify(error='設備名を指定してください。'),400
-  if not isinstance(picks,dict):return jsonify(error='picksはオブジェクトで指定してください。'),400
-  with connect(DBS['MASTER']['path']) as c:
-   n=choice_usage_bump(c,equipment,picks,x.text('user_id'))
-  return jsonify(ok=True,counted=n)
- except Exception as e:return jsonify(error=str(e)),500
+# 選択履歴の数え上げ（POST /api/measurement/choice-usage）は Rust の`choice_usage.rs`が答える（§9.771・書き手はそこの1か所）。
 
 @bp.get('/api/measurement/master-diagnostics')
 def master_diagnostics():

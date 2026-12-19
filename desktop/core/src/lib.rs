@@ -23,6 +23,7 @@ pub mod bladeset_rules;
 pub mod bundle;
 pub mod changelog;
 pub mod choice_link;
+pub mod choice_usage;
 pub mod column_layout;
 pub mod column_prefs;
 pub mod config_master;
