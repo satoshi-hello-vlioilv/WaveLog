@@ -4,13 +4,12 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 24・書く関数 37（表の名前が式で決まる所 11）
+表 23・書く関数 36（表の名前が式で決まる所 11）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
 | Web測定バックアップ | `backend.db_access:ensure_backup_table` CREATE<br>`backend.routes.measurement:backup` DELETE・INSERT<br>`backend.routes.measurement:backup_delete` DELETE |
 | _更新情報 | `backend.rne_extract:write_sqlite` CREATE・INSERT |
-| オペレータ設備マスタ | `backend.repositories.master_repo:set_operator_equipment` DELETE・INSERT |
 | クエリ結合マスタ | `backend.repositories.master_repo:ensure_query_join_table` CREATE<br>`backend.repositories.master_repo:query_join_delete` DELETE<br>`backend.repositories.master_repo:query_join_save` INSERT・UPDATE |
 | ゴムリングマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | スペーサーマスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |

@@ -133,7 +133,7 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `backend/routes/path_config.py` | パス設定マスタとパス参照ダイアログのBlueprint（`masters.py`から分離）。データアクセスは例外的に`db_access.py`（起動時に接続先を確定させる都合、`master_repo.py`はdb_accessに依存する側のため） |
 | `backend/routes/rne.py` | RNE抽出の状態表示と手動実行のBlueprint（`masters.py`から分離）。手動実行は「読み直すだけのPOST」として`access_mode._READ_ONLY_POST_ENDPOINTS`に`rne.rne_extract_run`で登録 |
 | `backend/routes/logs.py` | ログ・診断のBlueprint（`/api/logs*`）。診断の側（接続を1段ずつ試す `/api/db-diagnose`）は`tables.py`が持ち、画面は同じ「ログ・診断」に同居する（§9.101）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。書き換えはロガーのハンドラを掴んでから行う（`_with_handlers`）。消す・区切るは`access_mode._WRITE_ALLOWED_MODES`に`'logs':{'edit'}`でeditへ限定 |
-| `backend/repositories/master_repo.py` | 各種マスタのデータアクセス層。テーブル定義(`ensure_*_table`)・正規化(`normalize_*_name`)・読み取り(`*_master_rows`/`read_*_names`)・書き込み補助(`set_operator_equipment`/`set_hidden_columns`)。Flaskに依存しない |
+| `backend/repositories/master_repo.py` | 各種マスタのデータアクセス層。テーブル定義(`ensure_*_table`)・正規化(`normalize_*_name`)・読み取り(`*_master_rows`/`read_*_names`)・書き込み補助(`set_hidden_columns`)。Flaskに依存しない |
 | `backend/repositories/table_def.py` | マスタ1表の列定義の器（§9.324 R1）。`TableDef(table,key,columns,order_by)`が`create`／`add_missing`（`db_access.add_missing_columns`を通す）／`fetch`（**在る列だけ**で読み、無い列は`None`・表が無ければ空）／`get`／`insert`／`update`（渡した鍵だけ書く・監査列はここが書く・知らない列は断る）を1つの`columns`から作る。帳票ブロック(`DEF`)・ロール(`DEF`)・操業データ項目(`ITEM_DEF`)・選択肢(`CHOICE_DEF`)が乗る。固定は`tests/test_tabledef.py` |
 | `backend/flags.py` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4）。`flag_of(v,off=OFF_WORDS)`／`text_or(x,key)`。`None`は`None`のまま（「送っていない」）。写しは`tests/test_flags.py`が数える |
 | `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（この1行を窓・CI・Python が読む）と更新履歴の本文（`changelog.json`・1版1行。リリースごとに更新・§9.645） |

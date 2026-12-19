@@ -2,7 +2,7 @@
 
 backend/masters.py から移設。テーブル定義(ensure_*_table)・正規化
 (normalize_*_name)・読み取り(*_master_rows/read_*_names)・書き込み補助
-(set_operator_equipment等)など、リクエスト処理(Flask)に
+など、リクエスト処理(Flask)に
 依存しないデータアクセスをここへ集める。CRUDのルート受付は
 backend/routes/masters.py が持つ。
 
@@ -483,22 +483,6 @@ def ensure_operator_equipment(path):
  with connect(path,False) as c:
   created=ensure_operator_equipment_table(c)
  return created
-
-def set_operator_equipment(c,oid,names,uid):
- # 指定オペレータの割当設備を names の内容に完全同期する（増分の追加・削除）。
- # **移行済みの表なので、無ければ何もしない**（§9.255 ①）。
- if OPERATOR_EQUIPMENT_TABLE not in tables(c):return
- ensure_operator_equipment_table(c)
- cur=c.cursor()
- wanted={str(n).strip() for n in (names or []) if str(n or '').strip()}
- cur.execute('SELECT [ID],[設備名] FROM [オペレータ設備マスタ] WHERE [オペレータID]=?',[oid])
- existing={str(r[1] or '').strip():r[0] for r in cur.fetchall()}
- for nm,rid in existing.items():
-  if nm not in wanted:cur.execute('DELETE FROM [オペレータ設備マスタ] WHERE [ID]=?',[rid])
- for nm in wanted:
-  if nm not in existing:
-   cur.execute('INSERT INTO [オペレータ設備マスタ] ([オペレータID],[設備名],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,Now(),Now())',[oid,nm,uid,uid])
- c.commit()
 
 # 設備名の改名連動（設備名を字で持つ内部マスタの書き換え）は Rust の`equipment_master.rs`の`rename_references()`が持つ（§9.754）。
 
