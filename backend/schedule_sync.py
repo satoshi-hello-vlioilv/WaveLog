@@ -316,13 +316,7 @@ def require_session(equipment,login_id,pc_name):
   raise SessionHeldError(equipment,status.get('holderLogin',''),status.get('holderPc',''))
 
 
-def ensure_meta_table(c):
- cur=c.cursor()
- cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?",[META_TABLE])
- if not cur.fetchone():
-  cur.execute(f'CREATE TABLE [{META_TABLE}] ([改訂番号] INTEGER, [最終更新者ID] TEXT, [最終更新日時] DATETIME)')
-  cur.execute(f"INSERT INTO [{META_TABLE}] ([改訂番号],[最終更新者ID],[最終更新日時]) VALUES (0,'',Now())")
-  c.commit()
+# スケジュールメタの表を作る・版を進めるのは Rust の`schedule_cycle`の1か所（§9.727）。ここは読むだけ。
 
 
 def _read_revision_only(c):
