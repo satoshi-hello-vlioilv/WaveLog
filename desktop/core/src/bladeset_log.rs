@@ -1,8 +1,8 @@
 //! 刃組の記録の3表（条設計マスタ・刃組履歴マスタ・台車マスタ）を書く側（P4・§9.755）。
 //!
-//! **この3表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `repositories/bladeset_repo.py` の
+//! **この3表を書くのはここの1か所**（読む側は `bladeset_read.rs`・§9.779）。消した Python の `repositories/bladeset_repo.py` の
 //! `design_upsert`／`design_delete`／`history_add`／`history_delete`／`carriage_upsert`／`seed_carriages`／表の用意（`_ensure`）と、
-//! `routes/masters/bladeset.py` の書く POST 4本の写し。部材（刃・スペーサー・ゴムリング・フィンガー）・基準値・判定表は次の群（まだ Python）。
+//! `routes/masters/bladeset.py` の書く POST 4本の写し。部材は `bladeset_parts.rs`・基準値と判定表は `bladeset_rules.rs`。
 //!
 //! 「掃除」（保存する値の整え方）もここが持つ: 設備は必須で「すべての設備」は断る・親ロット番号は必須・条の設計は空にできない・
 //! 数は空欄を未設定のままにする（0にしない）・渡していない設定は今の値のまま・履歴は1設備20件まで（古いものから捨てる）。
@@ -24,7 +24,7 @@ const HISTORY_KEEP: usize = 20;
 /// 初期セットで入れる台車（呼び名はここ1箇所）。
 const CARRIAGE_SEED: [&str; 2] = ["A台車", "B台車"];
 
-fn def(table: &str) -> TableDef {
+pub(crate) fn def(table: &str) -> TableDef {
     match table {
         DESIGN => TableDef::new(
             DESIGN,
@@ -316,42 +316,6 @@ fn delete_post(ask: &Ask, endpoint: &str, table: &str, done: &str, fail: &str) -
         .map(|_| json!({"ok": true, "message": done}))
     });
     reply(r, fail)
-}
-
-/// 口 `POST /__core/bladeset/op`（`{op: ensure|carriage_seed, …}`）。呼ぶのは Python の読む側（表の用意）と初期セットの台車だけ。
-/// `path`（別のマスタの置き場）も受ける（試験の一時の表）。
-pub fn op_post(ask: &Ask) -> Reply {
-    let x = match body_of(ask) {
-        Ok(m) => m,
-        Err(r) => return r,
-    };
-    let op = txt(x.get("op"));
-    let table = txt(x.get("table"));
-    let path = match x.get("path").filter(|v| crate::pyish::truthy(v)) {
-        Some(p) => std::path::PathBuf::from(crate::pyish::py_str(p)),
-        None => match crate::datasource::dbs().map(|d| d.master_path.clone()) {
-            Some(p) => p,
-            None => return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"),
-        },
-    };
-    let run = || -> Result<Value, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        if op == "ensure" && is_ready(&c, &table)? {
-            return Ok(json!({"ok": true, "created": false}));
-        }
-        tx(&c, || match op.as_str() {
-            "ensure" => ensure(&c, &table).map(|made| json!({"ok": true, "created": made})),
-            "carriage_seed" => carriage_seed(&c, &txt(x.get("uid")), &txt(x.get("equipment"))).map(|n| json!({"ok": true, "made": n})),
-            other => Err(Fail::Value(format!("知らない操作です: {other}"))),
-        })
-    };
-    match run() {
-        Ok(v) => Reply::json(200, &v),
-        Err(Fail::Value(m)) => Reply::json(400, &json!({"ok": false, "error": m})),
-        Err(e) => Reply::json(500, &json!({"ok": false, "error": e.to_string()})),
-    }
 }
 
 #[cfg(test)]

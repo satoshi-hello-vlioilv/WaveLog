@@ -10,7 +10,6 @@
      既定行は最後に1つ・答えの整え方・旧い決まりの行も消える・未登録へ戻せる・表の名前違い／行なしは断る
   3. 保持方式: 丸ごと置き換え・知らない保持方式はゴムリング・材質はフィンガーの行だけ・設備が空なら断る（「すべての設備」は断らない）・
      未登録へ戻せる
-  4. 表の用意の口: 3表も何度呼んでも同じ
 """
 import os, sys, json, sqlite3, tempfile, urllib.request, urllib.error
 from pathlib import Path
@@ -20,7 +19,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tests', 'lib'))
 from backend.db_access import connect                      # noqa: E402
 from backend.flags import text_or                          # noqa: E402
-from backend.repositories import bladeset_repo as bs       # noqa: E402
+import bladeset_oracle as bs                               # noqa: E402  読む側の Python 版の写し（§9.779）
 import bladestandard_oracle as ost                         # noqa: E402
 
 B = 'http://127.0.0.1:5029'
@@ -269,11 +268,6 @@ try:
     both('「すべての設備」は断らない（保持方式だけ・Python 版と同じ）', HD, x, hold_py(x), expect_ok=True)
     post(HD, {'equipment': '*', 'reset': True})
     hold_py({'equipment': '*', 'reset': True})(None)
-    # ---- 4 表の用意 ----
-    for t in ('刃組基準値マスタ', '刃選択マスタ', '保持方式マスタ'):
-        c1, r1 = post('/__core/bladeset/op', {'op': 'ensure', 'table': t})
-        c2, r2 = post('/__core/bladeset/op', {'op': 'ensure', 'table': t})
-        rec(f'表の用意の口: {t}は何度呼んでも同じ', c1 == 200 and c2 == 200 and r1.get('created') is False and r2.get('created') is False, (r1, r2))
 finally:
     try:
         with sqlite3.connect(master) as c:

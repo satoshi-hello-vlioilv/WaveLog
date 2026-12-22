@@ -1,6 +1,6 @@
 //! 刃組の基準値・判定表の3表（刃組基準値・刃選択・保持方式）を書く側（P4・§9.757）。
 //!
-//! **この3表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `repositories/bladeset_repo.py` の
+//! **この3表を書くのはここの1か所**（読む側は `bladeset_read.rs`・§9.779）。消した Python の `repositories/bladeset_repo.py` の
 //! `standard_upsert`／`standard_delete`／`pick_replace`／`pick_reset`／`hold_replace`／`hold_reset` と、
 //! `routes/masters/bladeset.py` の書く POST 5本の写し。条件・列の整え方は `rule_cells.rs`（停止の挿入条件と同じ部品）。
 //!
@@ -24,36 +24,57 @@ pub const STANDARD: &str = "刃組基準値マスタ";
 pub const PICK: &str = "刃選択マスタ";
 pub const HOLD: &str = "保持方式マスタ";
 
-const CAT_NORMAL: &str = "通常刃";
-const CAT_SPECIAL: &str = "専用刃";
-const PICK_CATEGORY: &str = "category";
-const PICK_THICKNESS: &str = "thickness";
+pub(crate) const CAT_NORMAL: &str = "通常刃";
+pub(crate) const CAT_SPECIAL: &str = "専用刃";
+pub(crate) const PICK_CATEGORY: &str = "category";
+pub(crate) const PICK_THICKNESS: &str = "thickness";
 /// 判定表の顔ぶれ（決める順）。`order` は「前の表の答え」を条件に使えるかを決める。
-const PICK_TABLES: [(&str, &str, i64); 3] = [("hold", "保持方式", 1), (PICK_CATEGORY, "刃のカテゴリ", 2), (PICK_THICKNESS, "刃厚", 3)];
-/// 条件に使える項目（鍵・その表の答えが決まる順）。`step` 未満の表でだけ使える（0＝材料）。
-const PICK_FIELDS: [(&str, i64); 11] = [
-    ("hold", 1),
-    ("fingerMaterial", 1),
-    ("category", 2),
-    ("thickness", 0),
-    ("coilWidth", 0),
-    ("strips", 0),
-    ("minWidth", 0),
-    ("maxWidth", 0),
-    ("material", 0),
-    ("temper", 0),
-    ("lotNo", 0),
+pub(crate) const PICK_TABLES: [(&str, &str, i64); 3] =
+    [("hold", "保持方式", 1), (PICK_CATEGORY, "刃のカテゴリ", 2), (PICK_THICKNESS, "刃厚", 3)];
+/// 条件に使える項目。`step` 未満の表でだけ使える（0＝材料）。呼び名・型・群・説明は画面の「列を足す」がそのまま出す。
+pub(crate) struct PickField {
+    pub key: &'static str,
+    pub label: &'static str,
+    pub kind: &'static str,
+    pub group: &'static str,
+    pub step: i64,
+    pub desc: &'static str,
+}
+
+const fn field(
+    key: &'static str,
+    label: &'static str,
+    kind: &'static str,
+    group: &'static str,
+    step: i64,
+    desc: &'static str,
+) -> PickField {
+    PickField { key, label, kind, group, step, desc }
+}
+
+pub(crate) const PICK_FIELDS: [PickField; 11] = [
+    field("hold", "板押さえ方式", "choice", "answer", 1, "「保持方式」の表の答え（フィンガー・ゴムリング・スペーサー一体型）"),
+    field("fingerMaterial", "フィンガー材質", "choice", "answer", 1, "「保持方式」の表で決まったフィンガーの材質"),
+    field("category", "刃のカテゴリ", "choice", "answer", 2, "「刃のカテゴリ」の表の答え（通常刃・専用刃）"),
+    field("thickness", "板厚", "num", "calc", 0, "材料の板厚（mm）"),
+    field("coilWidth", "元コイル幅", "num", "calc", 0, "1本目のコイルの元板巾（mm）"),
+    field("strips", "条数", "num", "calc", 0, "割り付けた条の数"),
+    field("minWidth", "条幅（いちばん狭い）", "num", "calc", 0, "いちばん狭い条の幅（mm）"),
+    field("maxWidth", "条幅（いちばん広い）", "num", "calc", 0, "いちばん広い条の幅（mm）"),
+    field("material", "材質", "text", "material", 0, "1本目のコイルの製造材質（無ければオーダー材質）"),
+    field("temper", "調質", "text", "material", 0, "1本目のコイルの製造調質（無ければオーダー調質）"),
+    field("lotNo", "ロット番号", "text", "material", 0, "1本目のコイルのロット番号"),
 ];
 const SOURCE_FIELD_PREFIX: &str = "source.";
 const HOLD_FINGER: &str = "フィンガー";
-const HOLD_RING: &str = "ゴムリング";
-const HOLD_METHODS: [&str; 3] = [HOLD_FINGER, HOLD_RING, "スペーサー一体型"];
-const HOLD_ORDER: i64 = 1;
-const FINGER_MATERIALS: [&str; 2] = ["ベークライト", "アルミニウム"];
+pub(crate) const HOLD_RING: &str = "ゴムリング";
+pub(crate) const HOLD_METHODS: [&str; 3] = [HOLD_FINGER, HOLD_RING, "スペーサー一体型"];
+pub(crate) const HOLD_ORDER: i64 = 1;
+pub(crate) const FINGER_MATERIALS: [&str; 2] = ["ベークライト", "アルミニウム"];
 const NOTE_MAX: usize = 200;
 
 #[derive(Clone, Copy, PartialEq)]
-enum Kind {
+pub(crate) enum Kind {
     Num,
     Int,
     Flag,
@@ -62,7 +83,7 @@ enum Kind {
 }
 
 /// DB の列 ↔ 画面の鍵。**対応はここだけ**。`フィンガー切替板厚` は読まない・書かない（列は古い版のために残す）。
-const STANDARD_MAP: &[(&str, &str, Kind)] = &[
+pub(crate) const STANDARD_MAP: &[(&str, &str, Kind)] = &[
     ("アーバー有効長", "arborLen", Kind::Num),
     ("板の中心", "centerFromDatum", Kind::Num),
     ("フローティングシート押さえ代", "floatSeatStroke", Kind::Num),
@@ -200,7 +221,7 @@ fn d(table: &str) -> TableDef {
 // ---- 刃組基準値 ----------------------------------------------------------------------------------------------------
 
 /// 図の基準原点の位置を '右'／'左' へ。読めなければ None。
-fn view_pos(v: Option<&Value>) -> Option<&'static str> {
+pub(crate) fn view_pos(v: Option<&Value>) -> Option<&'static str> {
     let t = txt(v);
     let t = match t.to_uppercase().as_str() {
         "RIGHT" => "右".to_string(),
@@ -276,13 +297,13 @@ pub fn standard_upsert(c: &Connection, uid: &str, x: &Map<String, Value>) -> Res
 // ---- 条件表の共通 --------------------------------------------------------------------------------------------------
 
 /// `order` より前の表の答えと材料・仕掛の列（`source.<列名>`）を受ける。
-fn field_ok(order: i64) -> impl Fn(&str) -> bool {
+pub(crate) fn field_ok(order: i64) -> impl Fn(&str) -> bool {
     move |f: &str| {
-        PICK_FIELDS.iter().any(|(k, step)| *k == f && *step < order) || crate::rule_cells::prefixed_field(&json!(f), SOURCE_FIELD_PREFIX)
+        PICK_FIELDS.iter().any(|x| x.key == f && x.step < order) || crate::rule_cells::prefixed_field(&json!(f), SOURCE_FIELD_PREFIX)
     }
 }
 
-fn conditions_of(raw: Option<&Value>, order: i64) -> Vec<Value> {
+pub(crate) fn conditions_of(raw: Option<&Value>, order: i64) -> Vec<Value> {
     normalize_conditions(raw.unwrap_or(&Value::Null), &field_ok(order))
 }
 
@@ -293,6 +314,18 @@ fn cols_json(stored: Option<&Value>, rows: &[Value], order: i64) -> String {
 
 /// 1行を整える（元の行・整えた条件 → 保存する形）。
 type MakeRow<'a> = dyn Fn(&Map<String, Value>, Vec<Value>) -> Value + 'a;
+
+/// 整えた行へ、元の行が持っていた鍵を移す（読む側の行は ID や入切を持つ）。
+fn keep(from: &Map<String, Value>, keys: &[&str], mut row: Value) -> Value {
+    if let Some(o) = row.as_object_mut() {
+        for k in keys {
+            if let Some(v) = from.get(*k) {
+                o.insert((*k).to_string(), v.clone());
+            }
+        }
+    }
+    row
+}
 
 /// 行の並び（条件あり→最後に既定行1つ）。条件のない行は最後の1つだけを既定として残す。
 fn tidy_rows(rows: &[Value], order: i64, make: &MakeRow, seed: Value) -> Vec<Value> {
@@ -313,7 +346,7 @@ fn tidy_rows(rows: &[Value], order: i64, make: &MakeRow, seed: Value) -> Vec<Val
 
 // ---- 刃選択（刃のカテゴリ・刃厚の2つの判定表） ---------------------------------------------------------------------
 
-fn pick_order(table: &str) -> i64 {
+pub(crate) fn pick_order(table: &str) -> i64 {
     PICK_TABLES.iter().find(|(k, _, _)| *k == table).map_or(9, |(_, _, o)| *o)
 }
 
@@ -331,14 +364,18 @@ fn pick_answer(table: &str, r: &Map<String, Value>) -> (String, String) {
     }
 }
 
-fn pick_seed(table: &str) -> Value {
+pub(crate) fn pick_seed(table: &str) -> Value {
     json!({"conditions": [], "answer": if table == PICK_CATEGORY { CAT_NORMAL } else { "" }, "group": "", "note": ""})
 }
 
-fn pick_tidy(table: &str, rows: &[Value]) -> Vec<Value> {
+pub(crate) fn pick_tidy(table: &str, rows: &[Value]) -> Vec<Value> {
     let make = |r: &Map<String, Value>, conds: Vec<Value>| {
         let (answer, group) = pick_answer(table, r);
-        json!({"conditions": conds, "answer": answer, "group": group, "note": take_chars(&txt(r.get("note")), NOTE_MAX)})
+        keep(
+            r,
+            &["id", "enabled", "legacy"],
+            json!({"conditions": conds, "answer": answer, "group": group, "note": take_chars(&txt(r.get("note")), NOTE_MAX)}),
+        )
     };
     tidy_rows(rows, pick_order(table), &make, pick_seed(table))
 }
@@ -396,7 +433,7 @@ pub fn pick_replace(c: &Connection, uid: &str, x: &Map<String, Value>, rows: &[V
 
 // ---- 保持方式 ------------------------------------------------------------------------------------------------------
 
-fn hold_material(hold: &str, material: Option<&Value>) -> String {
+pub(crate) fn hold_material(hold: &str, material: Option<&Value>) -> String {
     let m = txt(material);
     if hold == HOLD_FINGER && FINGER_MATERIALS.contains(&m.as_str()) {
         m
@@ -405,12 +442,13 @@ fn hold_material(hold: &str, material: Option<&Value>) -> String {
     }
 }
 
-fn hold_tidy(rows: &[Value]) -> Vec<Value> {
+pub(crate) fn hold_tidy(rows: &[Value]) -> Vec<Value> {
     let make = |r: &Map<String, Value>, conds: Vec<Value>| {
         let h = txt(r.get("hold"));
         let hold = if HOLD_METHODS.contains(&h.as_str()) { h } else { HOLD_RING.to_string() };
         let material = hold_material(&hold, r.get("material"));
-        json!({"conditions": conds, "hold": hold, "note": take_chars(&txt(r.get("note")), NOTE_MAX), "material": material})
+        let row = json!({"conditions": conds, "hold": hold, "note": take_chars(&txt(r.get("note")), NOTE_MAX), "material": material});
+        keep(r, &["id", "order", "enabled", "equipment"], row)
     };
     tidy_rows(rows, HOLD_ORDER, &make, json!({"conditions": [], "hold": HOLD_RING, "note": "", "material": ""}))
 }
@@ -452,31 +490,6 @@ pub fn hold_replace(c: &Connection, uid: &str, x: &Map<String, Value>, rows: &[V
         t.insert(c, &v, uid)?;
     }
     Ok(tidy.len())
-}
-
-/// 表の用意（口 `POST /__core/bladeset/op` が呼ぶ）。
-pub fn is_ready(c: &Connection, table: &str) -> Result<bool, Fail> {
-    let Some(t) = def(table) else {
-        return Err(Fail::Value(format!("知らない表です: {table}")));
-    };
-    if !t.exists(c)? {
-        return Ok(false);
-    }
-    let have = crate::master::columns(c, table)?;
-    Ok(t.all_names().iter().all(|n| have.contains(n)))
-}
-
-pub fn ensure(c: &Connection, table: &str) -> Result<bool, Fail> {
-    let Some(t) = def(table) else {
-        return Err(Fail::Value(format!("知らない表です: {table}")));
-    };
-    if t.exists(c)? {
-        t.add_missing(c)?;
-        Ok(false)
-    } else {
-        t.create(c)?;
-        Ok(true)
-    }
 }
 
 // ---- 口（HTTP） ----------------------------------------------------------------------------------------------------

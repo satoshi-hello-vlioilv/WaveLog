@@ -1,9 +1,9 @@
 //! 刃組の部材の5表（刃・刃セット・スペーサー・ゴムリング・フィンガー）を書く側（P4・§9.756）。
 //!
-//! **この5表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `repositories/bladeset_repo.py` の
+//! **この5表を書くのはここの1か所**（読む側は `bladeset_read.rs`・§9.779）。消した Python の `repositories/bladeset_repo.py` の
 //! `blade_upsert`／`spacer_upsert`／`finger_upsert`／`ring_upsert`（色そろえ・色の被り・同じ幅の2行目の断り）／`ring_color_save`／
 //! `blade_set_create|rename|delete|update|reset`／`seed_standard_parts`／各 `*_delete` と、`routes/masters/bladeset_parts.py`・
-//! `bladeset.py` の書く POST 15本の写し。基準値・判定表（刃選択・保持方式）は次の群（まだ Python）。
+//! `bladeset.py` の書く POST 15本の写し。基準値・判定表（刃選択・保持方式）は `bladeset_rules.rs`。
 //!
 //! 「掃除」（保存する値の整え方）もここが持つ: 設備は必須で「すべての設備」は断る・セット名は A〜Z の1字・刃厚と寸法は正の数・
 //! 数の空欄は未設定のまま（0にしない）・渡していない項目は今の値のまま・色コードは `#rrggbb` だけ・同じ設備の同じ色は外径・内径・
@@ -28,23 +28,23 @@ pub const RING: &str = "ゴムリングマスタ";
 pub const FINGER: &str = "フィンガーマスタ";
 const PICK: &str = "刃選択マスタ";
 
-const BLADE_GENERAL: &str = "一般";
-const BLADE_MAINT: &str = "メンテナンス中";
-const BLADE_SPECIAL: &str = "専用";
-const BLADE_CAT_NORMAL: &str = "通常刃";
-const BLADE_CAT_SPECIAL: &str = "専用刃";
-const BLADE_USE_ON: &str = "使用中";
-const BLADE_USE_GRIND: &str = "研磨中";
+pub(crate) const BLADE_GENERAL: &str = "一般";
+pub(crate) const BLADE_MAINT: &str = "メンテナンス中";
+pub(crate) const BLADE_SPECIAL: &str = "専用";
+pub(crate) const BLADE_CAT_NORMAL: &str = "通常刃";
+pub(crate) const BLADE_CAT_SPECIAL: &str = "専用刃";
+pub(crate) const BLADE_USE_ON: &str = "使用中";
+pub(crate) const BLADE_USE_GRIND: &str = "研磨中";
 const PICK_CATEGORY: &str = "category";
-const FINGER_MATERIALS: [&str; 2] = ["ベークライト", "アルミニウム"];
-const FINGER_MATERIAL_DEFAULT: &str = "ベークライト";
-const FINGER_SHAPE: (f64, f64, f64, f64) = (560.0, 20.0, 20.0, 6.0);
+pub(crate) const FINGER_MATERIALS: [&str; 2] = ["ベークライト", "アルミニウム"];
+pub(crate) const FINGER_MATERIAL_DEFAULT: &str = "ベークライト";
+pub(crate) const FINGER_SHAPE: (f64, f64, f64, f64) = (560.0, 20.0, 20.0, 6.0);
 const FINGER_MAX_THICK_SEED: f64 = 0.6;
-const RING_KINDS: [&str; 3] = ["ゴムリング", "潤滑リング", "スペーサー一体型"];
-const RING_LUBE_HEX: &str = "#7150c4";
-const RING_COLOR_TOP_OD: f64 = 322.0;
-const RING_BORE: f64 = 241.0;
-const RING_COLOR_CYCLE: [(&str, &str); 10] = [
+pub(crate) const RING_KINDS: [&str; 3] = ["ゴムリング", "潤滑リング", "スペーサー一体型"];
+pub(crate) const RING_LUBE_HEX: &str = "#7150c4";
+pub(crate) const RING_COLOR_TOP_OD: f64 = 322.0;
+pub(crate) const RING_BORE: f64 = 241.0;
+pub(crate) const RING_COLOR_CYCLE: [(&str, &str); 10] = [
     ("赤", "#d93a34"),
     ("青", "#1f6fc4"),
     ("黄", "#e8b400"),
@@ -268,7 +268,7 @@ fn blade_set_name(v: Option<&Value>) -> Result<String, Fail> {
     }
 }
 
-fn finger_material(v: Option<&Value>) -> String {
+pub(crate) fn finger_material(v: Option<&Value>) -> String {
     let t = txt(v);
     if FINGER_MATERIALS.contains(&t.as_str()) {
         t
@@ -277,14 +277,14 @@ fn finger_material(v: Option<&Value>) -> String {
     }
 }
 
-fn finger_label(material: &str, width: Option<f64>) -> String {
+pub(crate) fn finger_label(material: &str, width: Option<f64>) -> String {
     match width {
         Some(w) => format!("{material} {}", py_g(w)),
         None => material.to_string(),
     }
 }
 
-fn hex_norm(v: &str) -> String {
+pub(crate) fn hex_norm(v: &str) -> String {
     let t = v.trim().to_lowercase();
     let ok = t.len() == 7 && t.starts_with('#') && t[1..].chars().all(|c| c.is_ascii_hexdigit());
     if ok {
@@ -295,7 +295,7 @@ fn hex_norm(v: &str) -> String {
 }
 
 /// 外径から色名・色コードを引く（マスタに無い径でも必ず答える）。
-fn ring_color_of(od: Option<f64>) -> (String, String) {
+pub(crate) fn ring_color_of(od: Option<f64>) -> (String, String) {
     match od {
         None => (String::new(), "#8d97a6".into()),
         Some(n) => {
@@ -305,7 +305,7 @@ fn ring_color_of(od: Option<f64>) -> (String, String) {
     }
 }
 
-fn ring_tone(hex: &str, lube: bool) -> String {
+pub(crate) fn ring_tone(hex: &str, lube: bool) -> String {
     let h = hex_norm(hex);
     if !h.is_empty() {
         h
@@ -338,30 +338,6 @@ fn ensure_all(c: &Connection) -> Result<(), Fail> {
         d(t).ensure(c)?;
     }
     Ok(())
-}
-
-pub fn is_ready(c: &Connection, table: &str) -> Result<bool, Fail> {
-    let Some(t) = def(table) else {
-        return Err(Fail::Value(format!("知らない表です: {table}")));
-    };
-    if !t.exists(c)? {
-        return Ok(false);
-    }
-    let have = crate::master::columns(c, table)?;
-    Ok(t.all_names().iter().all(|n| have.contains(n)))
-}
-
-pub fn ensure(c: &Connection, table: &str) -> Result<bool, Fail> {
-    let Some(t) = def(table) else {
-        return Err(Fail::Value(format!("知らない表です: {table}")));
-    };
-    if t.exists(c)? {
-        t.add_missing(c)?;
-        Ok(false)
-    } else {
-        t.create(c)?;
-        Ok(true)
-    }
 }
 
 fn int_cell(v: Option<&Value>) -> Option<i64> {
@@ -547,18 +523,18 @@ pub fn finger_upsert(c: &Connection, uid: &str, x: &Map<String, Value>) -> Resul
 // ---- ゴムリング ----------------------------------------------------------------------------------------------------
 
 /// ゴムリング1行の見えている姿（色名・色コードは空なら外径から起こす）。
-struct RingView {
-    id: i64,
-    color: String,
-    hex: String,
-    lube: bool,
-    integ: bool,
-    od: Option<f64>,
-    bore: Option<f64>,
-    width: Option<f64>,
+pub(crate) struct RingView {
+    pub id: i64,
+    pub color: String,
+    pub hex: String,
+    pub lube: bool,
+    pub integ: bool,
+    pub od: Option<f64>,
+    pub bore: Option<f64>,
+    pub width: Option<f64>,
 }
 
-fn ring_view(r: &Row) -> RingView {
+pub(crate) fn ring_view(r: &Row) -> RingView {
     let od = num(r.get("外径"));
     let (auto_color, auto_hex) = ring_color_of(od);
     let lube = r.get("潤滑リング").is_some_and(truthy);
@@ -621,10 +597,10 @@ fn ring_groups(c: &Connection, equipment: &str) -> Result<Vec<ColorGroup>, Fail>
     Ok(groups)
 }
 
-struct Hard {
-    color: String,
-    why: &'static str,
-    od: Option<f64>,
+pub(crate) struct Hard {
+    pub color: String,
+    pub why: &'static str,
+    pub od: Option<f64>,
 }
 
 /// ほかの色との被り（断るもの）。同じ色名・同じ色コード・ゴムリングどうしで同じ外径。
@@ -657,7 +633,7 @@ fn ring_hard_conflicts(
     Ok(hard)
 }
 
-fn conflict_text(hard: &[Hard]) -> String {
+pub(crate) fn conflict_text(hard: &[Hard]) -> String {
     let parts: Vec<String> = hard
         .iter()
         .map(|h| {
@@ -1021,7 +997,7 @@ pub fn blade_set_create(c: &Connection, uid: &str, x: &Map<String, Value>) -> Re
     blade_set_of(c, &eq, &g)
 }
 
-/// 刃選択マスタ（まだ Python が書く）の行のうち、設備の中でその組を名指ししているもの（ID・表の種類）。表や列が無ければ空。
+/// 刃選択マスタ（書くのは `bladeset_rules.rs`）の行のうち、設備の中でその組を名指ししているもの（ID・表の種類）。表や列が無ければ空。
 fn pick_refs(c: &Connection, equipment: &str, group: &str) -> Result<Vec<(i64, String)>, Fail> {
     let have = crate::master::columns(c, PICK)?;
     if !["刃選択ID", "設備名", "刃の組"].iter().all(|n| have.iter().any(|h| h == n)) {
@@ -1589,7 +1565,7 @@ mod tests {
         assert!(blade_set_update(&c, "u", Some(&json!("LS4")), Some(&json!("K")), Some(&json!("一般")), None).is_err());
         assert_eq!(blade_set_rename(&c, "u", &body(json!({"equipment": "LS4", "group": "K", "rename": "m"}))).unwrap(), 2);
         assert!(blade_set_rename(&c, "u", &body(json!({"equipment": "LS4", "group": "M", "rename": "M"}))).unwrap() == 0);
-        // 刃選択（Python が書く表）が名指ししているセットは消さず、組の字も追従する
+        // 刃選択が名指ししているセットは消さず、組の字も追従する
         c.execute_batch(
             "CREATE TABLE [刃選択マスタ] ([刃選択ID] INTEGER PRIMARY KEY, [設備名] TEXT, [表] TEXT, [刃の組] TEXT, [有効] INTEGER, [更新者ID] TEXT, [更新日時] TEXT);
              INSERT INTO [刃選択マスタ] VALUES (1,'LS4','category','M',-1,NULL,NULL);",

@@ -81,6 +81,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("tableget", _) => tableget_call(&a[0], &a[1]),
         ("xlsxexport", _) => xlsxexport_call(&a[0]),
         ("mirror_targets", "targets") => targets_call(&a[0]),
+        ("bladeset_read", "queries") => bladeset_read_call(&a[0], &a[1]),
         ("presence", _) => presence_call(fun, a),
         ("presence_files", _) => presence_files_call(a),
         ("presence_write", _) => presence_write_call(&a[0]),
@@ -3462,4 +3463,56 @@ fn records_plan_call(fun: &str, a: &[Value]) -> Value {
     let plan = rp::read_plan(&paths, &targets, &mine, &|k, _| copies.get(k).cloned().flatten());
     let rows = rp::merged(&plan, spec["share"].as_str(), &|u| spec["tables"][u].as_array().cloned().unwrap_or_default());
     json!({"paths": paths, "plan": plan.iter().map(|(r, u)| json!([r, u])).collect::<Vec<_>>(), "rows": rows})
+}
+
+// ---- 刃組の読み出し（§9.779・凍結した表） -------------------------------------------------------------------------------
+
+/// 表の中身を持つ作業用の DB を作り、問いを順に答える。
+fn bladeset_read_call(db: &Value, queries: &Value) -> Value {
+    use wavelog_core::bladeset_read as br;
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    wavelog_core::sqlfn::register(&c).expect("SQL 関数");
+    for t in br::ALL_TABLES {
+        wavelog_core::bladeset_log::ensure(&c, t).expect("表");
+    }
+    for (table, rows) in db.as_object().expect("表の集まり") {
+        for r in rows.as_array().expect("行の並び") {
+            let r = r.as_object().expect("行");
+            let cols: Vec<String> = r.keys().map(|k| format!("[{k}]")).collect();
+            let vals: Vec<rusqlite::types::Value> = r
+                .values()
+                .map(|v| match v {
+                    Value::Null => rusqlite::types::Value::Null,
+                    Value::Number(n) if n.is_i64() => rusqlite::types::Value::Integer(n.as_i64().unwrap_or(0)),
+                    Value::Number(n) => rusqlite::types::Value::Real(n.as_f64().unwrap_or(0.0)),
+                    Value::String(t) => rusqlite::types::Value::Text(t.clone()),
+                    other => panic!("表の値 {other}"),
+                })
+                .collect();
+            let sql = format!("INSERT INTO [{table}] ({}) VALUES ({})", cols.join(","), vec!["?"; cols.len()].join(","));
+            c.execute(&sql, rusqlite::params_from_iter(vals)).expect("INSERT");
+        }
+    }
+    let ok = |r: Result<Value, wavelog_core::table_def::Fail>| r.unwrap_or_else(|e| json!({"失敗": e.to_string()}));
+    let maps = |v: Vec<serde_json::Map<String, Value>>| Value::Array(v.into_iter().map(Value::Object).collect());
+    let answers = queries.as_array().expect("問いの並び").iter().map(|q| {
+        let name = q[0].as_str().unwrap_or("");
+        let text = |i: usize| q[i].as_str().unwrap_or("").to_string();
+        ok(match name {
+            "context" => br::context(&c, &text(1)).map(Value::Object),
+            "equipments" => br::equipments(&c).map(|v| json!(v)),
+            "list" => br::list(&c, &text(1), q[2] == json!(true), q[3].as_str()).map(maps),
+            "pick_tables" => br::pick_tables(&c, &text(1)),
+            "hold_rows" => br::hold_rows(&c, &text(1)).map(|(rows, stored, cols)| json!({"rows": rows, "stored": stored, "cols": cols})),
+            "blade_sets" => br::blade_sets(&c, &text(1)).map(maps),
+            "wear" => br::blade_wear_scale(&c, &text(1)),
+            "carriage_state" => br::carriage_state(&c, q[1].as_str()).map(Value::Array),
+            "ring_colors" => br::ring_colors(&c, q[1].as_str()).map(|v| Value::Array(v.iter().map(br::Color::json).collect())),
+            "suggest" => br::ring_color_suggest(&c, &text(1)),
+            "check" => br::ring_color_check(&c, q[1].as_object().expect("本文")),
+            "fields" => Ok(br::pick_fields_for(q[1].as_i64().unwrap_or(9))),
+            other => panic!("知らない問い {other}"),
+        })
+    });
+    Value::Array(answers.collect())
 }

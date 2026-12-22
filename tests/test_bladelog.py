@@ -5,8 +5,7 @@
  1. 条の設計: 記録できる・同じ（設備,ロット）は上書き（行は増えない）・渡していない数は今の値のまま・
     設備なし／すべての設備／ロットなし／空の設計は400・消せる（IDなしは400）
  2. 刃組履歴: 記録できる・明細が辞書でなければ空・台車が空は400・1設備20件まで（古いものから捨てる）・消せる
- 3. 台車の初期セット（口）: A台車・B台車が入り、2度押しても増えない・設備ごと
- 4. 表の用意の口: 何度呼んでも同じ・知らない表は400（部材の5表も同じ口が用意する・§9.756）
+ 台車の初期セットは部材と同じ1回の操作なので`test_bladeparts.py`が見る（§9.779）
 """
 import os, sys, json, sqlite3, urllib.request, urllib.error
 
@@ -82,18 +81,6 @@ try:
         and len(get('/api/bladeset/history?equipment=' + quote(EQ2)).get('items', [])) == 1, (len(rows), rows[-1]['at']))
     code, d = post('/api/bladeset/history/delete', {'id': rows[0]['id']})
     rec('刃組履歴を消せる', code == 200 and len(get('/api/bladeset/history' + q).get('items', [])) == 19, (code, d))
-    # ---- 3 台車の初期セット ----
-    code, s = post('/__core/bladeset/op', {'op': 'carriage_seed', 'equipment': EQ, 'uid': 't'})
-    names = [x['name'] for x in get('/api/bladeset/context' + q).get('carriages', [])]
-    rec('台車の初期セット: A台車・B台車が入る', code == 200 and s.get('made') == 2 and names == ['A台車', 'B台車'], (code, s, names))
-    code, s = post('/__core/bladeset/op', {'op': 'carriage_seed', 'equipment': EQ, 'uid': 't'})
-    rec('2度押しても増えない・別の設備には入らない', s.get('made') == 0 and not get('/api/bladeset/context?equipment=' + quote(EQ2)).get('carriages'), (s,))
-    # ---- 4 表の用意 ----
-    code, r1 = post('/__core/bladeset/op', {'op': 'ensure', 'table': '台車マスタ'})
-    code2, r2 = post('/__core/bladeset/op', {'op': 'ensure', 'table': '台車マスタ'})
-    rec('表の用意は何度呼んでも同じ', code == 200 and code2 == 200 and r1.get('created') is False and r2.get('created') is False, (r1, r2))
-    code, e = post('/__core/bladeset/op', {'op': 'ensure', 'table': '知らない表'})
-    rec('知らない表は400', code == 400, (code, e))
 finally:
     try:
         with sqlite3.connect(master) as c:

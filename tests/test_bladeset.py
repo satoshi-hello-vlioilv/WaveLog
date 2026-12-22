@@ -26,9 +26,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from backend.db_access import connect, cols, tables            # noqa: E402
-from backend.repositories import bladeset_repo as bs           # noqa: E402
 from backend.repositories import schedule_repo as sr           # noqa: E402
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import bladeset_oracle as bs                                    # noqa: E402  読む側の Python 版の写し（製品は Rust・§9.779）
 import bladeparts_oracle as orc                                 # noqa: E402  部材の書き手の Python 版（凍結した答え・§9.756）
 import bladestandard_oracle as ost                              # noqa: E402  基準値・判定表の書き手の Python 版（凍結した答え・§9.757）
 
@@ -79,8 +79,6 @@ EQ = 'テスト設備A'
 # 1. 11枚の表
 # ---------------------------------------------------------------------------
 c = fresh()
-made = bs.ensure_tables(c)
-rec('11枚すべて Rust の口が作る表なので、読む側は1枚も作らない（§9.755・§9.756・§9.757）', made == [], str(made))
 have = set(tables(c))
 rec('表の名前が定義どおり',
     {d.table for d in (bs.BLADE_DEF, bs.SPACER_DEF, bs.RING_DEF, bs.FINGER_DEF,
@@ -92,7 +90,6 @@ for d in (bs.BLADE_DEF, bs.SPACER_DEF, bs.RING_DEF, bs.FINGER_DEF, bs.STANDARD_D
     got = set(cols(c, d.table, use_cache=False))
     rec(f'{d.table} は最初の1回から全列そろっている', set(d.all_names()) <= got,
         str(sorted(set(d.all_names()) - got)))
-rec('2度目の`ensure`は何も作らない', bs.ensure_tables(c) == [])
 
 # 往復（渡した鍵だけ書く・§9.212 ②）
 bid, created = orc.blade_upsert(c, 'u', equipment=EQ, group='A',

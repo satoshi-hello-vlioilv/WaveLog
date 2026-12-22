@@ -7,7 +7,7 @@ Python 側を消す段（P7）で、この写しも試験表へ畳んで消す�
 """
 import json
 
-from backend.repositories.bladeset_repo import (
+from bladeset_oracle import (
     BLADEPICK_DEF,
     BLADEPICK_TABLE,
     HOLDPICK_DEF,

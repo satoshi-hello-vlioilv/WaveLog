@@ -430,9 +430,8 @@ RULES = [
     # ロールマスタ（§9.239 ⑥）。マスタの4本セットと判定の両方に効く。
     ('backend/repositories/roll_repo.py', g('マスタ', '異常位置')),
     # 刃組（§9.377）。部材マスタ・ガイダンス・設備停止の連携。
-    ('backend/repositories/bladeset_repo.py', g('刃組', 'マスタ')),
-    ('backend/routes/masters/bladeset.py', g('刃組', 'test_crudroutes')),
-    ('backend/routes/masters/bladeset_parts.py', g('刃組', 'test_crudroutes')),
+    ('desktop/core/src/bladeset_read.rs', g('刃組', 'test_crudroutes', 'test_rustplan')),
+    ('tests/lib/bladeset_oracle.py', g('刃組')),
     # 設備停止の内訳・時間（§9.389）。設備停止マスタの隣なので「スケジュール」も回す。
     # §9.400: 停止内容の複製（`/duplicate`）もここ。画面は設備停止の一覧から呼ぶ。
     ('backend/routes/masters/filters.py', g('フィルタ', 'test_modeguard', 'test_crudroutes')),
