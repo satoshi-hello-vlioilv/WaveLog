@@ -87,6 +87,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("master_read", "scene") => master_read_scene(a),
         ("schedule_read", _) => schedule_read_call(fun, a),
         ("access_master", _) => access_master_call(fun, a),
+        ("cleanup", _) => cleanup_call(fun, a),
         ("presence_admin", "role_capabilities" | "registered_role") => roles_call(fun, a),
         ("presence_admin", _) => presence_admin_call(fun, a),
         ("source_read", _) => source_read_call(fun, a),
@@ -4013,6 +4014,71 @@ fn bladeset_read_call(db: &Value, queries: &Value) -> Value {
         })
     });
     Value::Array(answers.collect())
+}
+
+// ---- §9.789: 不要ファイルの掃除（一時の置き場に材料を並べ、答えと消えたファイルを比べる。時刻は「何十秒前か」に直す）----------------
+fn cleanup_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::cleanup as cl;
+    if fun == "failed_note" {
+        return json!(cl::failed_note(&a[0]));
+    }
+    let t = temp_dir("cleanup");
+    let now = std::time::SystemTime::now();
+    let sec = now.duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
+    let files = obj(&a[0]);
+    for d in ["local", "app"] {
+        std::fs::create_dir_all(t.join(d)).unwrap();
+    }
+    for (name, v) in &files {
+        let p = t.join(name);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        let body = v[0].as_str().map_or_else(|| vec![b'x'; v[0].as_u64().unwrap() as usize], |s| s.as_bytes().to_vec());
+        std::fs::write(&p, body).unwrap();
+        let at = now - std::time::Duration::from_secs(v[1].as_u64().unwrap());
+        std::fs::File::options().write(true).open(&p).and_then(|f| f.set_modified(at)).expect("更新時刻");
+    }
+    let at = cl::Places {
+        local: t.join("local"),
+        twins: vec![],
+        work: t.join(a[6].as_str().unwrap()),
+        db: t.join("app/db"),
+        app: t.join("app"),
+        visible: vec![t.join("vis")],
+    };
+    let pol = cl::policy_of(&obj(&a[1]));
+    let keys = a[3].as_array().map(|k| k.iter().map(|k| k.as_str().unwrap().to_string()).collect()).unwrap_or_default();
+    let want = cl::Want { keys, dry_run: a[4] == json!(true), auto_only: a[5] == json!(true) };
+    let (mut out, last) = if a[2] == json!("survey") {
+        (cl::survey(&at, &pol, sec, &cl::Last::default()), cl::Last::default())
+    } else {
+        let got = cl::run(&at, &pol, sec, &want);
+        let last = if want.dry_run { cl::Last::default() } else { cl::last_of(&got, sec) };
+        (got, last)
+    };
+    let age = |v: &Value| v.as_f64().map_or(Value::Null, |x| json!(((sec - x) / 10.0).round() as i64));
+    for c in out.get_mut("categories").and_then(Value::as_array_mut).into_iter().flatten() {
+        c["oldest"] = age(&c["oldest"]);
+        for e in c["examples"].as_array_mut().unwrap() {
+            e["mtime"] = age(&e["mtime"]);
+        }
+        for k in ["examples", "keptExamples"] {
+            c[k].as_array_mut().unwrap().sort_by_key(|e| e["name"].as_str().unwrap().to_string());
+        }
+        if c["kept"].as_u64() > Some(4) {
+            c["keptExamples"] = json!("many"); // 前の答えはフォルダの並び任せだった
+        }
+    }
+    if let Some(p) = out.get_mut("places").and_then(Value::as_object_mut) {
+        for v in p.values_mut() {
+            *v = json!(std::path::Path::new(v.as_str().unwrap()).strip_prefix(&t).unwrap().to_string_lossy().replace('\\', "/"));
+        }
+        out.as_object_mut().unwrap().remove("state");
+    }
+    let mut gone: Vec<&String> = files.keys().filter(|n| !t.join(n).exists()).collect();
+    gone.sort();
+    let r = json!([out, {"lastRemoved": last.removed, "lastFreed": last.freed, "lastError": last.error, "ran": last.at.is_some()}, gone]);
+    let _ = std::fs::remove_dir_all(&t);
+    r
 }
 
 // ---- §9.788: 接続状況の5本（置き場を一時に作り、「いま」を固定して、答えと残ったファイルを比べる）------------------------------

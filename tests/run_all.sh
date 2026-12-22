@@ -62,7 +62,7 @@ fi
 # **`--pure` はパス設定の差し替えも見せ方の戻しもしない**（差し替えが要る
 # 網は、そもそもここに載っていない）。
 PURE_TESTS="test_apiguard test_rustplan test_parity test_appupdate test_assetcache test_atomicio test_body test_browserdir test_bladeset \
-test_changelog test_cleanup test_csslint test_dblayer \
+test_changelog test_csslint test_dblayer \
 test_dbopen test_ddllint test_displayrule test_docindex test_dskeylint \
 test_error test_eslint test_faststart test_flags \
 test_globallint test_hintlint test_layers test_loadorder test_localwork test_logs \

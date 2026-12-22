@@ -313,9 +313,23 @@ def main():
         print('SKIP: /proc/self/fd が無い OS では開いている数を数えられない')
 
 
+def path_config_alone():
+    """10) `path_config`は`db_access`を読み込まずに設定を読める（§9.497。読み込むと共有マスタの写しを作り直す）。別プロセスで見る。"""
+    with tempfile.TemporaryDirectory(prefix='wl-pc-') as d:
+        db = pathlib.Path(d) / 'm.sqlite3'
+        with sqlite_io.connect(db) as c:
+            c.execute('CREATE TABLE [パス設定マスタ] ([設定キー] TEXT PRIMARY KEY, [設定値] TEXT)')
+            c.execute("INSERT INTO [パス設定マスタ] VALUES ('cleanup_keep_days','9')")
+        code = ('import sys\nsys.path.insert(0,%r)\nfrom backend import path_config\n'
+                'print(path_config.value("cleanup_keep_days",path=%r),"backend.db_access" in sys.modules)') % (str(ROOT), str(db))
+        out = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=120)
+        rec('設定だけを読む側は db_access を読み込まない', out.stdout.split() == ['9', 'False'], out.stdout or out.stderr[-300:])
+
+
 if __name__ == '__main__':
     try:
         main()
+        path_config_alone()
     except Exception as e:  # 途中で止まっても件数を偽らない（§9.244）
         rec('例外で止まらない', False, repr(e))
     n_ok = sum(1 for x in R if x)

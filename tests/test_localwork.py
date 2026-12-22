@@ -27,7 +27,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend import db_access, file_cleanup, paths  # noqa: E402
+from backend import db_access, paths  # noqa: E402
 
 R = []
 
@@ -119,13 +119,11 @@ try:
     finally:
         paths.is_network_path = _orig_is_network
 
-    # ---- 6) 写しの置き場は work_dir に従う。**本物のデータは動かない** ----
+    # ---- 6) **本物のデータは動かない**（写しの置き場が work_dir に従うことは Rust の試験が見る・§9.789） ----
     moved = tmp / 'elsewhere'
     moved.mkdir(parents=True, exist_ok=True)
     paths.work_dir = lambda: moved
     try:
-        rec('写しの置き場は work_dir に従う', file_cleanup._cache_dir() == moved / 'cache',
-            str(file_cleanup._cache_dir()))
         rec('マスタDBは work_dir へ動かさない',
             pathlib.Path(db_access._MASTER_PATH).parent != moved,
             str(db_access._MASTER_PATH))

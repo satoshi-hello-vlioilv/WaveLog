@@ -216,6 +216,11 @@ impl Share {
         r
     }
 
+    /// 共有へ届いていないマスタの変更を持つファイルの名前か（書き出せていない印・食い違って逃がした控え）。
+    pub fn is_unpushed(name: &str) -> bool {
+        name.contains(".unpushed.")
+    }
+
     fn pending_path(&self) -> PathBuf {
         let mut n = self.mirror.file_name().map(|s| s.to_os_string()).unwrap_or_default();
         n.push(".unpushed.json");

@@ -159,6 +159,9 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/equipment-master/delete", mode: Mode::Serve, handler: crate::equipment_master::delete_post },
     // アクセス権限マスタ（§9.787）
     // 接続状況の画面（§9.788）
+    // 不要ファイルの掃除（§9.789）
+    Route { method: "GET", path: "/api/cleanup", mode: Mode::Serve, handler: crate::cleanup::survey_get },
+    Route { method: "POST", path: "/api/cleanup/run", mode: Mode::Serve, handler: crate::cleanup::run_post },
     Route { method: "GET", path: "/api/presence", mode: Mode::Serve, handler: crate::presence_admin::list_get },
     Route { method: "GET", path: "/api/presence/release-spread", mode: Mode::Serve, handler: crate::presence_admin::spread_get },
     Route { method: "POST", path: "/api/presence/disconnect", mode: Mode::Serve, handler: crate::presence_admin::disconnect_post },

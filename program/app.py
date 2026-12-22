@@ -28,7 +28,7 @@ app=Flask(__name__,
           template_folder=str(APP_ROOT/'templates'),
           static_folder=str(APP_ROOT/'static'))
 
-from backend import watchdog, access_mode, rne_scheduler, errors, file_cleanup, db_access
+from backend import watchdog, access_mode, rne_scheduler, errors, db_access
 from backend.routes.core import bp as core_bp
 from backend.routes.measurement import bp as measurement_bp
 from backend.routes.masters import bp as masters_bp
@@ -37,7 +37,6 @@ from backend.routes.rne import bp as rne_bp
 from backend.routes.schedule import bp as schedule_bp
 from backend.routes.schedule_start import bp as schedule_start_bp
 from backend.routes.logs import bp as logs_bp
-from backend.routes.cleanup import bp as cleanup_bp
 
 app.register_blueprint(core_bp)
 app.register_blueprint(measurement_bp)
@@ -47,7 +46,6 @@ app.register_blueprint(rne_bp)
 app.register_blueprint(schedule_bp)
 app.register_blueprint(schedule_start_bp)
 app.register_blueprint(logs_bp)
-app.register_blueprint(cleanup_bp)
 
 # 読み込みでは起こさない書込（旧config/local.jsonの一度きりの移行）は、
 # **アプリの起動がここで1回だけ**行う（§9.329）。import に副作用を持たせると、
@@ -139,10 +137,6 @@ watchdog.install(app)
 access_mode.install(app)
 # 仕掛/品質データのローカル運用(sikalot_source=local)時のみRNE定期抽出を開始。
 rne_scheduler.start()
-# 不要ファイルの掃除(§9.249 ①)。作り直せるものだけを、決めた間隔で片付ける。
-# **自動で消すのは`auto=True`の種別だけ**(バイトコードのように「消すと次の
-# 起動が遅くなる」ものは押したときだけ)。入切・間隔はパス設定マスタ。
-file_cleanup.start()
 
 if __name__=='__main__':
  # **開発と網（テスト）のための HTTP の入口**（§9.548）。利用者はデスクトップ版（起動アイコン → WaveLog.exe）
