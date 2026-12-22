@@ -95,6 +95,19 @@ try:
         code == 200 and got.get('zea' + SFX) == NEW and got.get('zeb' + SFX) == 'LS3,' + NEW and got.get('zec' + SFX) == '*'
         and got.get('zed' + SFX) == 'ほかの設備' and u.get('renamedReferences') == 2, (code, u, got))
     # ---- 6 ----
+    # 消す前の確かめ（予定・停止・換算係数の件数は試験表`access_master`の`refs`）。現場段取りの対象は「A,B」の列挙でも数える
+    with sqlite3.connect(master) as c:
+        c.execute("INSERT INTO [アクセス権限マスタ] ([ログインID],[PC名],[編集可否],[有効],[現場段取り可否],[現場段取り対象設備]) VALUES (?,?,1,1,1,?)",
+                  ['zelist' + SFX, 'zepc' + SFX, '別の設備、' + NEW])
+    code, d = post('/api/equipment-master/delete', {'id': i1['id']})
+    with sqlite3.connect(master) as c:
+        c.execute('DELETE FROM [アクセス権限マスタ] WHERE [ログインID]=?', ['zelist' + SFX])
+    rec('使っているデータがあれば、消さずに内訳を返す（409）', code == 409 and d.get('code') == 'schedule_references_exist'
+        and d['references']['fieldReorderTerminals'] >= 1 and set(d['references']) == {'pendingPlans', 'inProgressPlans', 'completedPlans', 'calendarRows',
+                                                                                      'stopReasonRows', 'loadFactorOverrideRows', 'fieldReorderTerminals'}
+        and item(NEW) is not None, (code, d))
+    code, d = post('/api/equipment-master/delete', {})
+    rec('IDの無い削除は400', code == 400 and 'ID' in d.get('error', ''), (code, d))
     code, d = post('/api/equipment-master/delete', {'id': i1['id'], 'force': True})
     rec('削除は無効化（一覧から消える・行は残る）', code == 200 and item(NEW) is None, (code, d))
     code, e = post('/api/equipment-master', {'name': NEW})

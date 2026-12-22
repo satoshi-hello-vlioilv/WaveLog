@@ -731,7 +731,7 @@ RULES = [
     ('desktop/core/src/operation_layout.rs', ['test_opitemlayout', 'test_opdata', 'test_opui', 'test_oppad', 'test_tabledef', 'test_rustplan', 'test_modeguard']),
     ('tests/test_opitemlayout.py', ['test_opitemlayout']),
     ('tests/test_opitemensure.py', ['test_opitemensure']),
-    ('desktop/core/src/access_master.rs', ['test_accessmaster', 'test_roleperm', 'test_modeguard', 'test_rustplan', 'test_presence']),
+    ('desktop/core/src/access_master.rs', ['test_accessmaster', 'test_roleperm', 'test_roleui', 'test_parity', 'test_modeguard', 'test_rustplan', 'test_presence']),
     ('tests/test_accessmaster.py', ['test_accessmaster']),
     ('tests/lib/access_master_oracle.py', ['test_accessmaster', 'test_roleperm', 'test_presence']),
     ('desktop/core/src/list_prefs.rs', ['test_listprefs', 'test_colsort', 'test_modeguard', 'test_rustplan']),

@@ -688,7 +688,7 @@
    hint:'この共有のマスタへ繋いでいる端末の一覧です。**区分が開発者・メンテナンス者の端末だけが切断できます**（メンテナンス者は開発者を切断できません）。区分はアクセス権限マスタで決めます。切断された端末は**書き込みだけが止まり**、開いている画面はそのまま残ります（別のPCの操作を横から消さないため）。一定時間で自動的に戻ります。切断・記録を消すは、**行を押した先のメニュー**からです（確かめてから）。'},
   {group:'system',key:'accessPermission',label:'アクセス権限',endpoint:'/api/access-permission-master',hasDelete:true,
    /* 主役は端末の登録の一覧。補う面はタブ（見張り）と行の下に開く節（できること）——§9.538、
-      利用者の選択 D-6＋D-10。中身は`master-access.js`が登録表で名乗り、判定はサーバーの`permission_capabilities()`。 */
+      利用者の選択 D-6＋D-10。中身は`master-access.js`が登録表で名乗り、判定はサーバー（`access_master.rs`）。 */
    listTab:{label:'端末の登録',unit:'台'},listViews:['permWatch'],rowDetail:'permCaps',
    /* 詳細は設備と同じく決める順の番号付きの節（§9.598 1i）。欄の名前は一覧の列と同じ言葉（同じ値を別の名前で呼ばない）。 */
    fields:[{k:'loginId',label:'ログインID',key:true,fieldGroup:'① どの端末か'},{k:'pcName',label:'PC名',key:true,fieldGroup:'① どの端末か'},

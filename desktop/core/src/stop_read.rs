@@ -111,6 +111,11 @@ fn reasons(c: &Connection) -> Result<Vec<Vec<Value>>, Fail> {
     rows(c, stop::REASON, sql, 11, 7)
 }
 
+/// この設備を**名指しで**対象にした停止内容の数（設備を消す前の確かめ）。
+pub fn reasons_naming(c: &Connection, equipment: &Value) -> Result<usize, Fail> {
+    Ok(reasons(c)?.iter().filter(|r| crate::equipment_master::names_it(&stop_equipment_list(&r[1]), equipment)).count())
+}
+
 /// 内訳（サブカテゴリID,停止理由ID,名称,標準所要分,表示順,有効,更新日時,更新者ID,親サブカテゴリID,既定）。
 /// **並びは「親 → その子」**。親を失った子も落とさない（見えないと消せない）。
 fn subs(c: &Connection, reason: Option<i64>) -> Result<Vec<Vec<Value>>, Fail> {

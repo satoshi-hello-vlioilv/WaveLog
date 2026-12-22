@@ -86,6 +86,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("stop_read", "scene") => stop_read_scene(a),
         ("master_read", "scene") => master_read_scene(a),
         ("schedule_read", _) => schedule_read_call(fun, a),
+        ("access_master", _) => access_master_call(fun, a),
         ("source_read", _) => source_read_call(fun, a),
         ("join_master", _) => join_master_call(fun, a),
         ("operation_read", _) => operation_read_call(fun, a),
@@ -3681,9 +3682,61 @@ fn schedule_read_call(fun: &str, a: &[Value]) -> Value {
         }
         "overview" => schedule_read::overview(&env).expect("答え"),
         "history" => schedule_history::answer(&env, &args).expect("答え"),
+        "refs" => return schedule_read::references(&env, &args("equipment")).expect("答え").expect("読めた"),
         _ => return json!(format!("Rust に schedule_read.{fun} がありません")),
     };
     json!([out.0, out.1])
+}
+
+/// アクセス権限マスタの一覧・書く操作の並び（§9.787）。設備を消す前の確かめ（`refs`）は予定の材料なので `schedule_read_call` と同じ組み立て。
+fn access_master_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::access_master as am;
+    let named = |c: &rusqlite::Connection, sql: &str| -> Vec<Map<String, Value>> {
+        let mut st = c.prepare(sql).expect("SQL");
+        let names: Vec<String> = st.column_names().map(|s| s.to_string()).collect();
+        let row = |r: &rusqlite::Row| {
+            names
+                .iter()
+                .enumerate()
+                .map(|(i, n)| Ok((n.clone(), wavelog_core::sqlfn::json_of(r.get_ref(i)?))))
+                .collect::<rusqlite::Result<_>>()
+        };
+        let rows = st.query_map([], row).expect("行").collect::<Result<_, _>>();
+        rows.expect("行")
+    };
+    match fun {
+        "refs" => schedule_read_call(fun, a),
+        "list" => {
+            let c = spec_db(&a[0]);
+            json!([200, am::list(&c, a[0]["ddl"] == json!([]))])
+        }
+        "write" => {
+            let c = spec_db(&json!({"ddl": a[1], "tables": []}));
+            wavelog_core::sqlfn::register(&c).expect("SQL 関数");
+            let step = |s: &Value| {
+                let actor = am::Actor { login: s[1][0].clone(), pc: s[1][1].clone() };
+                if s[0] == json!("ensure") {
+                    return json!(am::ensure(&c).expect("表"));
+                }
+                let x = s[2].as_object().expect("本文");
+                let out = am::change(&c, s[0].as_str().unwrap_or(""), &actor, x, s[3].as_str().unwrap_or("")).expect("答え");
+                json!([out.0, out.1])
+            };
+            let got: Vec<Value> = a[0].as_array().expect("手順").iter().map(step).collect();
+            if named(&c, "SELECT 1 FROM sqlite_master WHERE name='アクセス権限マスタ'").is_empty() {
+                return json!([got, [], []]);
+            }
+            let mut cols: Vec<Value> =
+                named(&c, "PRAGMA table_info([アクセス権限マスタ])").into_iter().map(|m| m["name"].clone()).collect();
+            cols.sort_by_key(|v| v.as_str().unwrap_or("").to_string());
+            let rows = named(&c, "SELECT * FROM [アクセス権限マスタ] ORDER BY [権限ID]").into_iter().map(|mut m| {
+                m.retain(|k, _| k != "登録日時" && k != "更新日時");
+                Value::Object(m)
+            });
+            json!([got, cols, rows.collect::<Vec<_>>()])
+        }
+        _ => json!(format!("Rust に access_master.{fun} がありません")),
+    }
 }
 
 /// 頭の `\\?\` を外した道（`temp_dir` は Windows ではこの形で返す。利用者の設定に書かれる形にそろえる）。

@@ -151,6 +151,52 @@ pub fn overview(env: &dyn Env) -> Result<(u16, Value), Reply> {
     Ok((200, json!({"ok": true, "configured": true, "equipment": list, "generatedAt": iso(now), "stale": stale})))
 }
 
+// ---- 設備を消す前の確かめ -----------------------------------------------------------------------------------------------
+
+/// この設備に紐づくスケジュール側のデータの件数（設備マスタの削除の前に見せる内訳）。機能が未設定なら全部 0・共有を読めなければ `None`。
+/// 予定は**実績を突き合わせた後の状態**で数え、計画外の実績（共有に行が無い）は数えない。
+pub fn references(env: &dyn Env, equipment: &str) -> Result<Option<Value>, String> {
+    let answer = |n: [usize; 6]| {
+        json!({"pendingPlans": n[0], "inProgressPlans": n[1], "completedPlans": n[2], "calendarRows": n[3], "stopReasonRows": n[4],
+               "loadFactorOverrideRows": n[5]})
+    };
+    let Opened { shared, master, .. } = match open(env) {
+        Ok(Some(o)) => o,
+        Ok(None) => return Ok(Some(answer([0; 6]))),
+        Err(_) => return Ok(None),
+    };
+    let eq = json!(equipment);
+    let rows = env.backup_rows();
+    let model = lf_model::compute_model(&rows, &eq, &env.stamp())?;
+    let (conf, defs) = (env.conf(), env.finish_defs());
+    let lookup = |d: &Value, p: &Value| env.lookup(d, p, &defs);
+    let plan = read_expand(&Source {
+        shared: &shared,
+        master: &master,
+        equipment: &eq,
+        now: env.now(),
+        index: &schedule_actuals::build_actual_index(&rows),
+        conf: &conf,
+        lookup: &lookup,
+        model: model.as_ref(),
+        history: None,
+        history_hours: json!(crate::plan_response::DEFAULT_HISTORY_HOURS),
+        include_unplanned: false,
+        datetime_cols: true,
+    })?;
+    let entries = get(&plan, "entries").as_array().cloned().unwrap_or_default();
+    let state = |s: &str| entries.iter().filter(|e| get(e, "state").as_str() == Some(s)).count();
+    let want = normalize_equipment_name(&eq);
+    Ok(Some(answer([
+        state(PLAN_REORDERABLE_STATE),
+        state("着手"),
+        state("完了"),
+        sr::calendar_rows(&master, &eq).len(),
+        crate::stop_read::reasons_naming(&master, &eq).map_err(|e| e.to_string())?,
+        sr::load_factor_override_rows(&master).iter().filter(|r| normalize_equipment_name(&r[1]) == want).count(),
+    ])))
+}
+
 // ---- 口 --------------------------------------------------------------------------------------------------------------
 
 pub fn load_factors_get(ask: &Ask) -> Reply {

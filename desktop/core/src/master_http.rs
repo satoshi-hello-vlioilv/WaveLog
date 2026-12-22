@@ -84,14 +84,20 @@ pub fn write<T>(endpoint: &str, uid: &str, f: impl FnOnce(&Connection) -> Result
     write_in("masters", endpoint, uid, f)
 }
 
+/// この端末がその書込をしてよいか。断るなら答え（403・切断なら理由つき）。[`write`] は自分で確かめるので、書く前に長い確かめをする口だけが先に呼ぶ。
+pub fn denied(blueprint: &str, endpoint: &str) -> Option<Reply> {
+    let d = crate::master_guard::live("POST", blueprint, endpoint)?;
+    let mut v = json!({"error": d.error});
+    if !d.revoked.is_null() {
+        v["revoked"] = d.revoked;
+    }
+    Some(Reply::json(d.status, &v))
+}
+
 /// [`write`] の、ブループリントを指す版（設定系マスタは`schedule`の口・§9.748）。
 pub fn write_in<T>(blueprint: &str, endpoint: &str, uid: &str, f: impl FnOnce(&Connection) -> Result<T, Fail>) -> Result<Wrote<T>, Reply> {
-    if let Some(d) = crate::master_guard::live("POST", blueprint, endpoint) {
-        let mut v = json!({"error": d.error});
-        if !d.revoked.is_null() {
-            v["revoked"] = d.revoked;
-        }
-        return Err(Reply::json(d.status, &v));
+    if let Some(r) = denied(blueprint, endpoint) {
+        return Err(r);
     }
     let login = crate::pyish::py_str_or_empty(&crate::identity::current_login_id(None, &crate::plan_live::login_values));
     let info = crate::plan_live::names().resolve(false, &crate::plan_live::pc_candidates);

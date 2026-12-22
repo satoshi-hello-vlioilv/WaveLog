@@ -1,15 +1,11 @@
-//! アクセス権限マスタを書く側（登録・更新・削除と表の用意・§9.764）。
+//! アクセス権限マスタの一覧・登録・更新・削除（§9.764・§9.787）。
 //!
-//! **この表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `routes/masters/access.py` の書く3つの POST
-//! （`_permission_grant_error` の門まで）と `master_repo.ensure_access_permission_table` の写し。
-//!
-//! Flask のルートは**入口として残す**——書込ガード（切断・モード・マスタ編集の段）と、持ち主 PC へ中継されてきたときの
-//! 「頼んだ端末」の名乗り（`current_login_id()`）は Python が決めるので、**頼んだ端末のログインID・PC名を口へ渡す**。
-//! 約束（Python と同じ）:
+//! **この表を書くのも、画面へ答える一覧と「できること」もここの1か所**。
+//! 約束（前の Python と同じ）:
 //!   * ログインID・PC名はどちらか一方だけでもよい（両方空は断る）。同じ組み合わせ（表記ゆれは吸収）は登録で更新に倒れ、更新では 409
 //!   * 区分を変えるときの門（自分の区分は自分で変えない・同格以上は与えない）とマスタ編集の上限は**登録・更新・削除で同じ判定**
 //!   * 削除は物理削除でなく無効化（有効=0）・更新と登録は有効を戻す（-1）
-//!   * 区分とマスタ編集の保存値は知らない綴りを既定へ寄せる
+//!   * 区分とマスタ編集の保存値は知らない綴りを既定へ寄せる（一覧も。選択欄の候補と一致しないと選択が復元されない）
 
 use crate::pyish::{py_str, py_str_or_empty, py_strip, truthy};
 use crate::table_def::{Fail, TableDef};
@@ -95,10 +91,10 @@ fn fields(x: &Map<String, Value>) -> Fields {
     }
 }
 
-/// 頼んだ端末（中継なら依頼元・Python の `current_login_id()`／`current_pc_name()`）。
-struct Actor {
-    login: Value,
-    pc: Value,
+/// 操作している端末（この表の書込は中継しないので、いつもこの端末）。
+pub struct Actor {
+    pub login: Value,
+    pub pc: Value,
 }
 
 fn row_role(c: &Connection, id: &Value) -> Result<String, Fail> {
@@ -300,47 +296,160 @@ fn delete(c: &Connection, actor: &Actor, x: &Map<String, Value>, uid: &str) -> R
     Ok((200, json!({"ok": true, "id": aid, "updated_by": uid})))
 }
 
-/// Python が呼ぶ口（`/__core/access/permission`）。`op`＝`ensure`／`register`／`update`／`delete`。
-/// 頼んだ端末は `actor_login`・`actor_pc`（中継なら依頼元・Python が決める）、書いた人は `uid`、受けた本文は `x`。
-/// 戻りは `{"ok":true,"result":{"status":…,"body":…}}`（断りも口としては成功・状態コードは `status`）。
-pub fn op_post(ask: &Ask) -> Reply {
+/// 書く操作1つ（`register`／`update`／`delete`）。断りも答えとして状態コードつきで返す。
+pub fn change(c: &Connection, op: &str, actor: &Actor, x: &Map<String, Value>, uid: &str) -> Result<Done, Fail> {
+    match op {
+        "register" => register(c, actor, x, uid),
+        "update" => update(c, actor, x, uid),
+        _ => delete(c, actor, x, uid),
+    }
+}
+
+// ---- 一覧と「できること」 --------------------------------------------------------------------------------------------
+
+/// この端末ができること（§9.538）の並び（鍵・群・名前・短い名前）。**並びと群はここ1箇所**。
+const CAPS: [(&str, &str, &str, &str); 11] = [
+    ("master:open", "マスタ管理", "マスタ管理を開く", "マスタを開く"),
+    ("master:field", "マスタ管理", "現場のマスタを保存する（測定・帳票・設備・予定）", "現場のマスタ保存"),
+    ("master:admin", "マスタ管理", "管理のマスタを保存する（権限・共通設定・接続）", "管理のマスタ保存"),
+    ("role:grant", "マスタ管理", "他の端末の権限区分を変える", "区分を変える"),
+    ("presence:view", "接続状況", "接続状況を見る", "接続を見る"),
+    ("presence:disconnect", "接続状況", "他の端末を切断する", "切断する"),
+    ("measure:write", "作業", "測定の実績を登録する", "実績の登録"),
+    ("schedule:write", "作業", "作業スケジュールを動かす", "予定を動かす"),
+    ("field:reorder", "作業", "現場段取り（予定の並べ替え）", "現場段取り"),
+    ("columns:own", "一覧の見せ方", "表示列を変える（自分の分）", "表示列（自分）"),
+    ("columns:common", "一覧の見せ方", "表示列を変える（みんなの分）", "表示列（みんな）"),
+];
+
+/// 登録の1行（[`crate::access_repo::PERMISSION_COLUMNS`] の並び）から「できること」を答える。戻りは [`CAPS`] の順の `[{key,state,note}]`。
+/// 判定は既存の窓口（`role_can`・`master_edit_can`・`column_edit_can`・`field_reorder_equipment_list`）を掛け合わせるだけで、ここで新しい決まりを作らない。
+/// **マスタ・測定の書込は編集可能モードの端末だけ**なので、編集可否が「閲覧のみ」の端末はマスタ編集の段に関係なく書けない（現場段取りも同じ）。
+fn capabilities(r: &[Value]) -> Value {
+    use crate::edit_levels::{column_edit_can, master_edit_can, master_edit_effective, normalize_column_edit};
+    use crate::roles::{role_can, DEVELOPER, OPERATOR, USER};
+    let role = json!(crate::roles::normalize_role(&r[11]));
+    let level = json!(master_edit_effective(&role, &r[12]));
+    let columns = json!(normalize_column_edit(&r[13]));
+    let (write, developer) = (truthy(&r[3]), role == json!(DEVELOPER));
+    let can_write = |scope: &str| write && master_edit_can(&level, "write", &json!(scope));
+    let places = crate::line_ops::field_reorder_equipment_list(&r[10]);
+    let everywhere = places.first().is_some_and(|p| p == crate::line_ops::FIELD_REORDER_ALL);
+    let state = |key: &str| -> (bool, &str) {
+        match key {
+            "master:open" => (master_edit_can(&level, "open", &json!("field")), ""),
+            "master:field" => (can_write("field"), ""),
+            "master:admin" => (can_write("admin"), ""),
+            "role:grant" => {
+                (can_write("admin") && role_can(&role, "role:grant", &json!(OPERATOR)), if developer { "" } else { "下位の区分だけ" })
+            }
+            "presence:view" => (role_can(&role, key, &json!("")), ""),
+            "presence:disconnect" => {
+                (role_can(&role, key, &json!(USER)), if role_can(&role, key, &json!(DEVELOPER)) { "" } else { "開発者は切断できない" })
+            }
+            "measure:write" => (write, ""),
+            "schedule:write" => (truthy(&r[8]), ""),
+            "field:reorder" => (write && truthy(&r[9]) && !places.is_empty(), if everywhere { "" } else { "対象設備だけ" }),
+            "columns:own" => (column_edit_can(&columns, "own"), ""),
+            _ => (column_edit_can(&columns, "common"), ""),
+        }
+    };
+    let one = |(key, ..): &(&str, &str, &str, &str)| match state(key) {
+        (false, _) => json!({"key": key, "state": "no", "note": ""}),
+        (true, "") => json!({"key": key, "state": "yes", "note": ""}),
+        (true, note) => json!({"key": key, "state": "limited", "note": note}),
+    };
+    CAPS.iter().map(one).collect()
+}
+
+/// 登録した端末の「できること」から、**できる端末の台数**を数える（見張りのタブ）。1台以下は締め出しの手前なので名指しする。
+/// 登録の無い端末は数えない（どの端末が当たるかは表から分からない）。
+fn watch(items: &[Value]) -> Value {
+    let count = |i: usize| items.iter().filter(|it| it["caps"][i]["state"] != "no").count();
+    let counts: Vec<(&str, usize)> = CAPS.iter().enumerate().map(|(i, k)| (k.0, count(i))).collect();
+    let lone: Vec<&str> = counts.iter().filter(|(_, n)| *n <= 1).map(|(k, _)| *k).collect();
+    json!({"counts": counts.iter().map(|(k, n)| (k.to_string(), json!(n))).collect::<Map<_, _>>(), "lone": lone})
+}
+
+/// 登録の1行 → 画面の形。可否は選択欄の字（`編集可`／`可`）で返す——真偽だと編集を開いたとき選択が復元されない。
+fn item(r: &[Value]) -> Value {
+    use crate::edit_levels::{master_edit_effective, normalize_column_edit, normalize_master_edit};
+    let clean = |v: &Value| py_strip(&py_str_or_empty(v)).to_string();
+    let word = |v: &Value, yes: &str, no: &str| if truthy(v) { yes.to_string() } else { no.to_string() };
+    let role = crate::roles::normalize_role(&r[11]);
+    json!({
+        "id": r[0], "loginId": clean(&r[1]), "pcName": clean(&r[2]), "canEdit": word(&r[3], "編集可", "閲覧のみ"),
+        "order": if truthy(&r[4]) { r[4].clone() } else { json!(0) }, "active": true,
+        "updated_at": crate::list_read::iso(&r[6]), "updated_by": clean(&r[7]),
+        "canSchedule": word(&r[8], "可", "不可"), "canFieldReorder": word(&r[9], "可", "不可"), "fieldReorderEquipment": clean(&r[10]),
+        "role": role,
+        // 保存値と効いている段の両方（区分の上限で頭打ちの行は、画面が理由を書く）
+        "masterEdit": normalize_master_edit(&r[12]), "masterEditEffective": master_edit_effective(&json!(role), &r[12]),
+        "columnEdit": normalize_column_edit(&r[13]), "caps": capabilities(r),
+    })
+}
+
+/// 画面へ答える一覧と語彙。区分ごとに選べる段・できることの並びもここが答える（画面へ写さない）。
+pub fn list(c: &Connection, created: bool) -> Value {
+    use crate::edit_levels::{master_edit_options, COLUMN_LEVELS, MASTER_LEVELS};
+    use crate::roles::{has_admin_in_rows, ROLES};
+    let rows = crate::access_repo::permission_rows(c);
+    let items: Vec<Value> = rows.iter().map(|r| item(r)).collect();
+    let by_role: Map<String, Value> = ROLES.iter().map(|r| (r.to_string(), json!(master_edit_options(&json!(r))))).collect();
+    let defs: Vec<Value> = CAPS.iter().map(|(k, g, l, s)| json!({"key": k, "group": g, "label": l, "short": s})).collect();
+    json!({
+        "ok": true, "table": TABLE, "created": created, "empty": items.is_empty(), "capWatch": watch(&items), "items": items,
+        "roles": ROLES, "masterEditLevels": MASTER_LEVELS, "columnEditLevels": COLUMN_LEVELS, "masterEditByRole": by_role, "capDefs": defs,
+        // まだ管理者（一般ユーザーより上位）が1人も居ないか（画面は「最初の1人はいま作れます」と書ける）
+        "roleBootstrap": !has_admin_in_rows(&rows),
+    })
+}
+
+// ---- 口（HTTP） ----------------------------------------------------------------------------------------------------
+
+/// `GET /api/access-permission-master`。
+pub fn list_get(_ask: &Ask) -> Reply {
+    let run = || -> Result<Value, Fail> {
+        let c = crate::master_http::open_master()?;
+        let created = crate::master_http::ready(&c, &def(), ensure)?;
+        Ok(list(&c, created))
+    };
+    let (status, mut body) = match run() {
+        Ok(b) => (200, b),
+        Err(e) => (500, json!({"error": format!("アクセス権限マスタ読込失敗: {e}")})),
+    };
+    body["master_path"] = json!(crate::datasource::dbs().map(|d| d.master_path.to_string_lossy().into_owned()));
+    Reply::json(status, &body)
+}
+
+fn change_post(ask: &Ask, op: &str, endpoint: &str, fail: &str) -> Reply {
     let x = match crate::master_http::body_of(ask) {
         Ok(m) => m,
         Err(r) => return r,
     };
-    let path = match x.get("path").filter(|v| truthy(v)) {
-        Some(p) => std::path::PathBuf::from(py_str(p)),
-        None => match crate::datasource::dbs().map(|d| d.master_path.clone()) {
-            Some(p) => p,
-            None => return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"),
-        },
+    let uid = crate::master_http::user_id(&x);
+    let info = crate::plan_live::names().resolve(false, &crate::plan_live::pc_candidates);
+    let actor = Actor {
+        login: crate::identity::current_login_id(None, &crate::plan_live::login_values),
+        pc: info.get("name").cloned().unwrap_or(Value::Null),
     };
-    let op = py_str_or_empty(x.get("op").unwrap_or(&Value::Null));
-    let actor =
-        Actor { login: x.get("actor_login").cloned().unwrap_or(Value::Null), pc: x.get("actor_pc").cloned().unwrap_or(Value::Null) };
-    let uid = py_str_or_empty(x.get("uid").unwrap_or(&Value::Null));
-    let empty = Map::new();
-    let args = x.get("x").and_then(Value::as_object).unwrap_or(&empty);
-    let run = || -> Result<Value, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        crate::master_http::tx(&c, || match op.as_str() {
-            "ensure" => ensure(&c).map(|made| json!({"ok": true, "created": made})),
-            "register" | "update" | "delete" => {
-                let done = match op.as_str() {
-                    "register" => register(&c, &actor, args, &uid),
-                    "update" => update(&c, &actor, args, &uid),
-                    _ => delete(&c, &actor, args, &uid),
-                }?;
-                Ok(json!({"ok": true, "result": {"status": done.0, "body": done.1}}))
-            }
-            other => Err(Fail::Value(format!("操作が分かりません: {other}"))),
-        })
-    };
-    match run() {
-        Ok(v) => Reply::json(200, &v),
-        Err(Fail::Value(m)) => Reply::json(400, &json!({"ok": false, "error": m})),
-        Err(e) => Reply::json(500, &json!({"ok": false, "error": e.to_string()})),
-    }
+    let done = crate::master_http::write(endpoint, &uid, |c| {
+        crate::master_http::tx(c, || change(c, op, &actor, &x, &uid)).map(|(status, body)| crate::master_http::Out { status, body })
+    });
+    crate::master_http::reply_with(done, fail)
+}
+
+/// `POST /api/access-permission-master`（登録）。
+pub fn register_post(ask: &Ask) -> Reply {
+    change_post(ask, "register", "masters.access_permission_master_register", "アクセス権限マスタ登録失敗")
+}
+
+/// `POST /api/access-permission-master/update`（更新）。
+pub fn update_post(ask: &Ask) -> Reply {
+    change_post(ask, "update", "masters.access_permission_master_update", "アクセス権限マスタ更新失敗")
+}
+
+/// `POST /api/access-permission-master/delete`（無効化）。
+pub fn delete_post(ask: &Ask) -> Reply {
+    change_post(ask, "delete", "masters.access_permission_master_delete", "アクセス権限マスタ削除失敗")
 }

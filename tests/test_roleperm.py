@@ -23,7 +23,7 @@
  6. 網はBlueprintごと（＝新しいマスタを足しても**黙って穴が空かない**）
  7. 区分の変更は上位からだけ／**自分の行は触れない**／管理者が居ないうちは通す
  8. **消すことも区分の変更**——自分の行を消して制限を外す抜け道を塞ぐ
- 9. ルートが実際にこの判定を通っている（**判定関数だけを見る網は素通りする**）
+ 9. ルートが実際にこの判定を通っている（区分の門は`test_accessmaster.py`が動いているサーバーで見る・§9.787）
 10. **表示列の編集**（§9.512・変更不可／自分の分だけ／編集可）。既定は編集可、
     段はマスタ編集と別の軸、帳票の紙（`report:`）には掛けない、ルートが実際に断る
 11. **列が欠けた古いマスタでも、読み取り専用で権限を読める**（黙って既定へ倒れない）
@@ -66,16 +66,6 @@ def purge():
         conn.commit(); conn.close()
     except Exception:
         pass
-
-
-def actor(login, pc='PC-RT'):
-    am.current_login_id = lambda: login
-    am.current_pc_name = lambda: pc
-
-
-def rows():
-    r = client.get('/api/access-permission-master').get_json() or {}
-    return {x['loginId']: x for x in (r.get('items') or [])}, r
 
 
 def post(url, body):
@@ -168,110 +158,6 @@ try:
         rec('⑦ 管理者が1人でも居れば、その道は閉じる',
             mr.has_admin_role_row(tc) and not ok, why[:40])
 
-    # ==== 7. ルートが実際にこの判定を通っているか（9） ====================
-    # 区分の持ち主は**行で決まる**ので、確かめる側も行を用意する。
-    # **ルートを通さずSQLで置く**——ルートで作ろうとすると、まさにいま
-    # 確かめたい門に自分で引っかかる。
-    conn = sqlite3.connect(db_access.DBS['MASTER']['path'])
-    for login, pc, role in ((PREFIX + '管理', 'PC-ADMIN', D), (PREFIX + '保守', 'PC-MNT', M),
-                            (PREFIX + '一般', 'PC-GEN', U)):
-        conn.execute("INSERT INTO [アクセス権限マスタ] ([ログインID],[PC名],[編集可否],[有効],[権限区分],[マスタ編集]) VALUES (?,?,1,-1,?,?)",
-                     (login, pc, role, FULL))
-    conn.commit(); conn.close()
-
-    _, meta = rows()
-    rec('② 上限つきの候補はサーバーが答える（画面へ写さない）',
-        (meta.get('masterEditByRole') or {}).get(O) == [HIDE]
-        and len((meta.get('masterEditByRole') or {}).get(U) or []) == 4,
-        str(meta.get('masterEditByRole'))[:80])
-
-    actor(PREFIX + '保守', 'PC-MNT')
-    r = post('/api/access-permission-master',
-             {'loginId': PREFIX + 'C', 'pcName': 'PC-C', 'canEdit': '編集可', 'role': O,
-              'masterEdit': HIDE})
-    rec('⑨ メンテナンス者は設備作業者を作れる（自分より下位）', r.status_code == 200,
-        f'{r.status_code} {str(r.get_json())[:70]}')
-    r = post('/api/access-permission-master',
-             {'loginId': PREFIX + 'B', 'pcName': 'PC-B', 'canEdit': '編集可', 'role': D})
-    rec('⑨ メンテナンス者は開発者を作れない（ルートが断る）',
-        r.status_code == 403 and '与えられません' in str((r.get_json() or {}).get('error')),
-        f'{r.status_code} {str(r.get_json())[:80]}')
-    r = post('/api/access-permission-master',
-             {'loginId': PREFIX + 'D', 'pcName': 'PC-D', 'canEdit': '編集可', 'role': O,
-              'masterEdit': FULL})
-    rec('⑨ 上限を超えるマスタ編集はルートが断る',
-        r.status_code == 403 and '上限' in str((r.get_json() or {}).get('error')),
-        f'{r.status_code} {str(r.get_json())[:80]}')
-    r = post('/api/access-permission-master',
-             {'loginId': PREFIX + 'A', 'pcName': 'PC-A', 'canEdit': '編集可', 'role': U})
-    rec('⑨ 区分を変えない登録は今までどおり通る（既定の一般ユーザー）',
-        r.status_code == 200, f'{r.status_code} {str(r.get_json())[:70]}')
-
-    items, _ = rows()
-    rec('② 一覧は保存値と効いている段の両方を返す',
-        items.get(PREFIX + 'C', {}).get('masterEdit') == HIDE
-        and items.get(PREFIX + 'C', {}).get('masterEditEffective') == HIDE,
-        str(items.get(PREFIX + 'C'))[:90])
-    cid = items[PREFIX + 'C']['id']
-
-    # 一般ユーザーは設備作業者を引き上げられない（自分と同格へは与えられない）
-    actor(PREFIX + '一般', 'PC-GEN')
-    r = post('/api/access-permission-master/update',
-             {'id': cid, 'loginId': PREFIX + 'C', 'pcName': 'PC-C', 'canEdit': '編集可', 'role': U})
-    rec('⑨ 一般ユーザーは自分と同格へ引き上げられない',
-        r.status_code == 403, f'{r.status_code} {str(r.get_json())[:80]}')
-
-    # 自分の区分は自分で触れない（D）
-    # **マスタ編集が通る端末で見ること**——設備作業者の端末で試すと、手前の
-    # 「マスタは変更できません」で断られ、**自分の行の門を一度も通らない**
-    # （実際にそう書いて素通りした）。ここは一般ユーザー（編集可）の行で見る。
-    gid = items[PREFIX + '一般']['id']
-    actor(PREFIX + '一般', 'PC-GEN')
-    r = post('/api/access-permission-master/update',
-             {'id': gid, 'loginId': PREFIX + '一般', 'pcName': 'PC-GEN', 'canEdit': '編集可', 'role': O})
-    rec('⑦ 自分の区分は自分では変更できない（降格も含めて）',
-        r.status_code == 403 and '自分' in str((r.get_json() or {}).get('error')),
-        f'{r.status_code} {str(r.get_json())[:80]}')
-    # **消すことも区分の変更**（§9.322）。区分が既定と違う行を自分で消すと
-    # 既定（一般ユーザー）へ戻る＝自己昇格になるので、同じ門で断る。
-    mid = items[PREFIX + '保守']['id']
-    actor(PREFIX + '保守', 'PC-MNT')
-    r = post('/api/access-permission-master/delete', {'id': mid})
-    rec('⑧ 自分の行を消して区分を既定へ戻すことはできない',
-        r.status_code == 403 and '自分' in str((r.get_json() or {}).get('error')),
-        f'{r.status_code} {str(r.get_json())[:80]}')
-    # 上位からなら消せる（行き止まりにしない）
-    actor(PREFIX + '管理', 'PC-ADMIN')
-    r = post('/api/access-permission-master/delete', {'id': mid})
-    rec('⑧ 上位（開発者）からなら消せる', r.status_code == 200,
-        f'{r.status_code} {str(r.get_json())[:80]}')
-    actor(PREFIX + '一般', 'PC-GEN')
-    # 自分の行でも、区分に触らなければ今までどおり直せる
-    r = post('/api/access-permission-master/update',
-             {'id': gid, 'loginId': PREFIX + '一般', 'pcName': 'PC-GEN', 'canEdit': '編集可',
-              'role': U, 'masterEdit': FULL, 'canSchedule': '可'})
-    rec('⑦ 自分の行でも区分に触らない変更は通る', r.status_code == 200,
-        f'{r.status_code} {str(r.get_json())[:80]}')
-
-    # 上位の人からなら通る
-    actor(PREFIX + '管理', 'PC-ADMIN')
-    r = post('/api/access-permission-master/update',
-             {'id': cid, 'loginId': PREFIX + 'C', 'pcName': 'PC-C', 'canEdit': '編集可',
-              'role': U, 'masterEdit': PART})
-    rec('⑦ 上位（開発者）からの変更は通る', r.status_code == 200,
-        f'{r.status_code} {str(r.get_json())[:80]}')
-    items, _ = rows()
-    rec('② 変更後の段が保存されている', items.get(PREFIX + 'C', {}).get('masterEdit') == PART,
-        str(items.get(PREFIX + 'C'))[:90])
-
-    # 区分を触らない更新は下位からでも通る（巻き添えにしない）
-    actor(PREFIX + '一般', 'PC-GEN')
-    r = post('/api/access-permission-master/update',
-             {'id': cid, 'loginId': PREFIX + 'C', 'pcName': 'PC-C', 'canEdit': '閲覧のみ',
-              'role': U, 'masterEdit': PART})
-    rec('⑨ 区分に触らない更新は巻き添えにしない', r.status_code == 200,
-        f'{r.status_code} {str(r.get_json())[:80]}')
-
     # ==== 7. 書込ガードが実際に段を見ているか（9） ========================
     def flags(role, level):
         return dict(canEdit=True, canSchedule=False, canFieldReorder=False,
@@ -288,21 +174,16 @@ try:
     ok, why = mr.master_write_check(O, FULL, 'masters', 'masters.column_layout_master_save')
     rec('④ 見せ方（列レイアウト）は設備作業者でも保存できる', ok, str(why))
 
-    am._permission_flags = lambda: flags(U, PART)
-    r = post('/api/access-permission-master', {'loginId': PREFIX + 'X', 'pcName': 'PC-X',
-                                               'canEdit': '編集可', 'role': U})
-    rec('⑨ 部分的編集可は管理のマスタへ書けない',
-        r.status_code == 403 and '管理のマスタ' in str((r.get_json() or {}).get('error')),
-        f'{r.status_code} {str(r.get_json())[:80]}')
-
     am._permission_flags = lambda: flags(U, FULL)
-    r = post('/api/access-permission-master', {'loginId': PREFIX + 'Y', 'pcName': 'PC-Y',
-                                               'canEdit': '編集可', 'role': U})
-    rec('⑨ 編集可なら今までどおり通る（触っていない端末を巻き添えにしない）',
-        r.status_code == 200, f'{r.status_code} {str(r.get_json())[:70]}')
+    r = post('/api/query-join-master', {'name': PREFIX + 'IT'})
+    rec('⑨ 編集可なら書込ガードは通す（触っていない端末を巻き添えにしない）',
+        r.status_code != 403, f'{r.status_code} {str(r.get_json())[:70]}')
 
     # ==== 8. 列が足りない古いマスタでも読める ============================
-    with db_access.connect(db_access.DBS['MASTER']['path'], False) as c:
+    with db_access.connect(tdb, False) as c:
+        cid = c.execute("INSERT INTO [アクセス権限マスタ] ([ログインID],[PC名],[編集可否],[有効],[権限区分],[マスタ編集]) VALUES (?,'PC-C',1,-1,?,?)",
+                        [PREFIX + 'C', U, PART]).lastrowid
+        c.commit()
         f = mr.permission_flags(c, PREFIX + 'C', 'PC-C')
     rec('② 効いている段と、どの行が効いているかを返す',
         f['masterEdit'] == PART and f['role'] == U and f['matchedId'] == cid, str(f))
@@ -340,7 +221,7 @@ try:
             bad.append(f'{miss or "欠けなし"}→{got}')
     rec('⑪ 列が1つ欠けたマスタでも、読み取り専用で権限を読める（無い列だけが既定）',
         not bad, ' / '.join(bad)[:200])
-    # 読む側は列を足さない（§9.764）。足すのは書く口（Rust）——`ensure_access_permission_table()`が口へ頼む
+    # 読む側は列を足さない（§9.764）。足すのは書く側（Rust・試験表`access_master`の`ensure`が見る）
     m5 = tdir / 'old10.sqlite3'
     oc = sqlite3.connect(m5)
     oc.execute('CREATE TABLE [アクセス権限マスタ] ([権限ID] INTEGER PRIMARY KEY AUTOINCREMENT,[ログインID] TEXT,[PC名] TEXT,[編集可否] INTEGER,'
@@ -349,9 +230,7 @@ try:
     with db_access.connect(m5, False) as c:
         mr.access_permission_master_rows(c)
         not_by_reader = '表示列編集' not in db_access.cols(c, mr.ACCESS_PERMISSION_TABLE)
-        mr.ensure_access_permission_table(c)
-        added = '表示列編集' in db_access.cols(c, mr.ACCESS_PERMISSION_TABLE)
-    rec('⑪ 読む側は列を足さず、書く口が足りない列を足す', not_by_reader and added, f'{not_by_reader} {added}')
+    rec('⑪ 読む側は列を足さない', not_by_reader, str(not_by_reader))
     am._permission_flags = _orig[2]
     j = client.get('/api/access-mode').get_json() or {}
     rec('⑪ 権限を読めていれば permissionError は空（倒れた理由だけを運ぶ）',
@@ -374,7 +253,7 @@ try:
 
     # 段の判定の組合せは Rust の試験（`column_layout::tests`・試験表`list_read`）が見張る。ここは**動いている入口が、
     # マスタに置いたこの端末の段を読んで答える**こと（つなぎ）を、この端末の行の段を実際に変えて見る（§9.780）
-    (am.current_login_id, am.current_pc_name) = _orig[:2]   # `actor()`の名乗りでなく、本物のこの端末で引く
+    (am.current_login_id, am.current_pc_name) = _orig[:2]
     here = _orig[2]().get('matchedId')
 
     def set_level(level):
@@ -400,37 +279,6 @@ try:
         rec('⑩ 書く口は Rust が答える（Flask に口は無い）: ' + url, r.status_code in (404, 405), f'{r.status_code}')
     rec('⑩ 書く口の名前が Rust の担当に載っている',
         all('masters.' + n in am._SERVED_BY_RUST for n in ('column_layout_master_save', 'column_layout_master_scope', 'schedule_column_master_save')))
-
-    # ---- ⑪ この端末ができること（§9.538）: 既存の判定の窓口を掛け合わせた答え ----
-    cap = lambda *a: {x['key']: x['state'] for x in mr.permission_capabilities(*a)}
-    keys = [d['key'] for d in mr.permission_cap_defs()]
-    rec('⑪ できることは11項目・並びは PERMISSION_CAPS の1箇所',
-        len(keys) == 11 and keys == [k for k, *_ in mr.PERMISSION_CAPS], str(keys))
-    dev = cap(mr.ROLE_DEVELOPER, '編集可', '編集可', True, True, True, '*')
-    rec('⑪ 開発者・全部可は全部できる（現場段取りは「すべての設備」で条件なし）',
-        set(dev.values()) == {'yes'}, str(dev))
-    mnt = cap(mr.ROLE_MAINTAINER, '編集可', '自分の分だけ', True, False, False, '')
-    rec('⑪ メンテナンス者: 区分を変える・切断は条件つき、みんなの表示列はできない',
-        mnt['role:grant'] == 'limited' and mnt['presence:disconnect'] == 'limited'
-        and mnt['columns:common'] == 'no' and mnt['columns:own'] == 'yes', str(mnt))
-    op = cap(mr.ROLE_OPERATOR, '編集可', '変更不可', True, False, True, '設備A')
-    rec('⑪ 設備作業者はマスタ編集の保存値が編集可でも上限で開けない・接続状況も見られない',
-        op['master:open'] == 'no' and op['presence:view'] == 'no' and op['measure:write'] == 'yes'
-        and op['field:reorder'] == 'limited', str(op))
-    view = cap(mr.ROLE_USER, '編集可', '編集可', False, True, True, '*')
-    rec('⑪ 編集可否が閲覧のみなら、マスタ編集が編集可でもマスタ・実績は書けない（編集可能モードだけが書く）',
-        view['master:open'] == 'yes' and view['master:field'] == 'no' and view['measure:write'] == 'no'
-        and view['field:reorder'] == 'no' and view['schedule:write'] == 'yes', str(view))
-    w = mr.permission_watch([mr.permission_capabilities(*a) for a in (
-        (mr.ROLE_DEVELOPER, '編集可', '編集可', True, True, True, '*'),
-        (mr.ROLE_USER, '部分的編集可', '自分の分だけ', True, True, False, ''))])
-    rec('⑪ 見張り: できる端末の台数と、1台以下の「できること」',
-        w['counts']['columns:common'] == 1 and w['counts']['master:field'] == 2
-        and 'columns:common' in w['lone'] and 'master:field' not in w['lone'], str(w))
-    r = client.get('/api/access-permission-master').get_json()
-    rec('⑪ 一覧の応答に行ごとの caps と capDefs・capWatch が載る（画面は読むだけ）',
-        all(len(it.get('caps', [])) == 11 for it in r['items']) and len(r['capDefs']) == 11
-        and set(r['capWatch']) == {'counts', 'lone'}, str({k: r.get(k) for k in ('capWatch',)}))
 
 finally:
     try:
