@@ -122,13 +122,6 @@ def mirror_records_targets():
  if status!=200:return []
  return [(k,Path(p)) for k,p in doc.get('targets') or []]
 
-def mirror_items():
- """写す係の直近の結果（鍵 -> 結果）。控え（`_mirror_state.json`）を Rust が書く。まだ無ければ空。"""
- try:
-  status,doc=core_call.get_json('/api/db-mirror')
-  return dict(doc.get('items') or {}) if status==200 else {}
- except core_call.CoreUnavailable:return {}
-
 def cfg(k):
  """そのデータソースの設定。**読む場所は写し(あれば)を指す**(§9.89)。
 
@@ -1033,12 +1026,6 @@ def invalidate_records_dirs_cache():
  with _records_dirs_lock:
   _records_dirs_cache['paths']=None;_records_dirs_cache['ts']=0.0
 
-def records_shared():
- """一覧に**他の PC の測定データも入るか**（§9.616）。入るのは共有の置き場（設備ごとのフォルダ）を決めたときだけ
- ——未設定なら各 PC は自分の records.sqlite3 に書き、自分の分しか読まない。画面が「共有」と名乗るかを
- 決める答えはここ1箇所（一覧の見出し・閲覧モードの一覧が同じ答えを読む）。"""
- return RECORDS_SHARE_DIR is not None
-
 def records_share_files():
  """共有に置かれている設備ごとの測定データファイル。**この名前で公開する**
  のは写す係（Rust）が写す対象を作るため（§9.268）。"""
@@ -1147,26 +1134,8 @@ def records_read_plan():
  return records_plan.read_plan(records_paths_all(),mirror_records_targets(),records_written_here(),mirror_read_path)
 
 def records_copy_report():
- """共有の測定データの1ファイルごとの読み方と、写せない理由（§9.619・共通設定の「置き場」の行が出す）。
-
- `state`: `mine`＝この端末が書く（実物を読む）／`copied`＝写しを読む／`waiting`＝まだ写せていない（一覧に入らない）。
- `reason`は直近に写せなかった理由の元の字、`why`はその種類と人の言葉（`mirror::explain()`（Rust））。写しを読んでいても、
- 新しい版を写せていなければ言う。
- 以前は本数だけを言い、どのファイルがなぜ写せないかがどこにも出ていなかった。"""
- if RECORDS_SHARE_DIR is None:return []
- use=dict((str(r),u) for r,u in records_read_plan())
- keys={str(remote):key for key,remote in mirror_records_targets()}
- last=mirror_items()
- out=[]
- for real in _records_share_files():
-  key=keys.get(str(real))
-  s=(last.get(key) or {}) if key else {}
-  state='mine' if key is None else ('waiting' if use.get(str(real)) is None else 'copied')
-  why=(s.get('why') or None) if key else None
-  out.append({'equipment':real.parent.name,'path':str(real),'state':state,
-              'reason':why['detail'] if why else '','why':why,
-              'note':str(s.get('note') or ''),'at':s.get('at')})
- return out
+ """共有の測定データの1ファイルごとの読み方と、写せない理由（§9.619）。答えは Rust の`records_read::copy_report()`（§9.790）。"""
+ return core_call.get_json('/__core/records/copy-report')[1].get('files') or []
 
 def records_read_paths():
  """測定データを**読む**ときに実際に開くファイル（§9.268）。まだ写せていない置き場は入らない
@@ -1343,19 +1312,6 @@ def _merged_backup_rows_uncached():
  # 無い版は False——画面は「共有に届いていない」として送り直す（他の PC からは見えないため）。置き場が未設定なら全部 True。
  share=str(RECORDS_SHARE_DIR) if RECORDS_SHARE_DIR is not None else None
  return records_plan.merged(records_read_plan(),share,_backup_file_rows)
-
-def fresh_backup_rows():
- """**一覧を開いたとき**の読み（§9.618）。答える前に、ほかの端末が書く測定データの元が変わったかを確かめ、
- 変わったファイルだけその場で写し直す（Rust の`refresh_records`・変わっていなければ stat 1回）。
-
- 以前は`merged_backup_rows()`が裏の係を起こすだけで待たず、前の写しで答えていた——別の PC が完了した直後に
- 一覧を開くと「編集中」のまま出て、完了の一覧に出なかった（利用者の報告）。作業スケジュール・実績の集計は
- 今までどおり覚えと周回で読む（描くたびに共有へ確かめに行かない）。"""
- updated=0
- try:
-  updated=int(mirror_post('/__core/mirror/refresh-records',{}).get('n') or 0)
- except Exception as _e:quiet('写しを確かめられない（前の写しで答える）',_e)
- return merged_backup_rows(force=bool(updated))
 
 def merged_backup_rows(force=False):
  # MEAS_DB(書込端末のローカルrecords.sqlite3)とRECORDS_BACKUP_EXPORT_PATH

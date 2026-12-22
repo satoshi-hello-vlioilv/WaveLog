@@ -77,6 +77,7 @@ pub mod query;
 pub mod query_join;
 pub mod records_export;
 pub mod records_plan;
+pub mod records_read;
 pub mod records_store;
 pub mod report_block;
 pub mod report_block_read;

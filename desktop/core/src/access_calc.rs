@@ -90,8 +90,6 @@ const READ_ONLY_POST: &[&str] = &[
     "masters.dashboard_fields",
     "masters.dashboard_query",
     "masters.operation_choice_used",
-    "measurement.record_dates",
-    "measurement.records_recopy",
     "path_config.data_source_master_probe",
     "rne.rne_extract_run",
     "schedule.owner_probe",

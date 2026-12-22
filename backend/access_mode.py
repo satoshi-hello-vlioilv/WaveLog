@@ -327,10 +327,6 @@ _ENDPOINT_EXTRA_MODES={
 _READ_ONLY_POST_ENDPOINTS={'rne.rne_extract_run',
                            # ダッシュボードのパネルの数・列の札(§9.628)。数えるだけ（パネルの中身が長いので POST）。
                            'masters.dashboard_query','masters.dashboard_fields',
-                           # 測定データの写し直し(§9.619)。共有を手元へ写すだけ。
-                           'measurement.records_recopy',
-                           # 帳票の左の木の日付と直(§9.642)。記録の時刻から勤務形態マスタで引くだけ。
-                           'measurement.record_dates',
                            'path_config.data_source_master_probe',
                            # 共有スケジュールを手元へ取り込むだけ(§9.188)。
                            # 作業予定は書き換えないので全モードから通す。

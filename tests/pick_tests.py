@@ -606,6 +606,8 @@ RULES = [
     ('desktop/core/src/mirror_service.rs', g('test_dbopen', 'test_listcache', 'test_boxactual',
                                              'test_atomicio', 'test_srcread', 'test_rustplan')),
     # 不要ファイルの掃除（§9.249・§9.789）。消す道具なので、触ったら実物の置き場で確かめる網まで回す。
+    ('desktop/core/src/records_read.rs', ['test_recshare', 'test_parity', 'test_rustplan', 'test_recstore', 'test_reccopyui', 'test_recresend', 'test_recshareui',
+                                          'test_rptree', 'test_share', 'test_storageui', 'test_lfui']),
     ('desktop/core/src/cleanup.rs', ['test_cleanup', 'test_parity', 'test_rustplan', 'test_modeguard', 'test_mmset']),
     ('tests/fixtures/parity/cleanup.json', ['test_parity']),
     # 専用タブを持たないマスタの編集(§9.249 (2))。対応表がタブのキーを指すので、

@@ -1,7 +1,7 @@
 //! 測定データを読む順序と合わせ方（P5(ai)・§9.718）。
 //!
 //! `backend/records_plan.py` と同じ答え。設備フォルダの一覧・写しの場所・ファイルの読みは呼び手が渡す（ここは何も読まない）。
-//! 行の合わせ方は `schedule_repo::merge_backup_rows`。**まだ誰も呼ばない**。
+//! 行の合わせ方は `schedule_repo::merge_backup_rows`。呼ぶのは `records_read.rs`。
 
 use crate::schedule_repo::merge_backup_rows;
 use serde_json::Value;
@@ -39,9 +39,13 @@ pub fn read_plan(
 }
 
 /// 読み先ごとの行を記録IDごとに新しい版へ。`share`＝共有の置き場（無ければ `None`）。
-pub fn merged(plan: &[(String, Option<String>)], share: Option<&str>, rows_of: &dyn Fn(&str) -> Vec<Value>) -> Vec<Value> {
+pub fn merged<R: std::borrow::Borrow<Vec<Value>>>(
+    plan: &[(String, Option<String>)],
+    share: Option<&str>,
+    rows_of: &dyn Fn(&str) -> R,
+) -> Vec<Value> {
     let mut seen: HashSet<&str> = HashSet::new();
-    let mut sources: Vec<(bool, Vec<Value>)> = Vec::new();
+    let mut sources: Vec<(bool, R)> = Vec::new();
     for (real, used) in plan {
         let Some(used) = used else { continue };
         if !seen.insert(used.as_str()) {
