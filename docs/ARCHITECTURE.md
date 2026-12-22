@@ -125,14 +125,14 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 |---|---|
 | `program/app.py` | Flask本体の組み立て。Blueprint登録・キャッシュ無効化ヘッダ・ウォッチドッグ組み込みのみ |
 | `backend/routes/core.py` | トップページ・`/api/build`・`/api/whoami`・`/api/changelog` |
-| `backend/routes/tables.py` | 汎用DB一覧API(`/api/catalog`・`/api/tables`・`/api/table`・`/api/table-columns`・クエリ結合の引き当て`/api/query-join/keys`・`/api/query-join/resolve`) |
+| `desktop/core/src/source_read.rs` | データソースの下調べ（接続を1段ずつ試す`/api/db-diagnose`・クエリ結合の引き当て`/api/query-join/keys`・`/api/query-join/resolve`・§9.785）。一覧の行は`tableview.rs`、表と列の名前は`tables.rs` |
 | `backend/routes/measurement.py` | 測定コンテキスト・マスタ診断・バックアップAPI |
-| `backend/routes/quality.py` | 品質データ分析API(`/api/quality/analysis`) |
+| `desktop/core/src/quality_analysis.rs` | 品質データ分析（`/api/quality/analysis`・§9.785） |
 | `backend/routes/masters/` | 各種マスタCRUDのBlueprint（設備/操業データ項目/操業データ選択肢/フィルタプリセット/列レイアウト/アクセス権限ほか）。URLは分離前と同一。**段（`equipment`／`access`／`joins`／`dashboard`・ほかは Rust へ移した）に分かれ、Blueprintは`_base.py`の1つ**（§9.333。権限表の鍵は`Blueprint名.関数名`なので、段へ分けても1文字も変わらない）。リクエスト受付とレスポンス整形のみを行い、データアクセスは`repositories/master_repo.py`へ委譲。**オペレータ・機器・スプール種別・内径種別・バリ揃え・コイル止めは`操業データ選択肢マスタ`のまとまりへ統合した**（§9.221 ③。6つとも「名前の一覧」で、違いはオペレータのヨミガナと作業可能設備だけだった——`[よみ]`／`[対象設備]`として選択肢の側へ持たせてある）。読み口は`operation_repo.choice_values()`の1本、CRUDは`/api/operation-choice-master`の1組。 |
 | `backend/routes/common.py` | ルート層の共通部品。`api_guard(fail,bad=None,bad_status=400)`＝「失敗の受け方」の1箇所（§9.324 R2）。`Exception`→500 `f'{fail}: {e}'`、`bad`の型だけ`bad_status`で`str(e)`、`HTTPException`は素通し。`@bp.post(...)`の**下**に置く。写しが残っていないことは`tests/test_apiguard.py`が構文木で数える |
 | `backend/routes/path_config.py` | パス設定マスタとパス参照ダイアログのBlueprint（`masters.py`から分離）。データアクセスは例外的に`db_access.py`（起動時に接続先を確定させる都合、`master_repo.py`はdb_accessに依存する側のため） |
 | `backend/routes/rne.py` | RNE抽出の状態表示と手動実行のBlueprint（`masters.py`から分離）。手動実行は「読み直すだけのPOST」として`access_mode._READ_ONLY_POST_ENDPOINTS`に`rne.rne_extract_run`で登録 |
-| `backend/routes/logs.py` | ログ・診断のBlueprint（`/api/logs*`）。診断の側（接続を1段ずつ試す `/api/db-diagnose`）は`tables.py`が持ち、画面は同じ「ログ・診断」に同居する（§9.101）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。書き換えはロガーのハンドラを掴んでから行う（`_with_handlers`）。消す・区切るは`access_mode._WRITE_ALLOWED_MODES`に`'logs':{'edit'}`でeditへ限定 |
+| `backend/routes/logs.py` | ログ・診断のBlueprint（`/api/logs*`）。診断の側（接続を1段ずつ試す `/api/db-diagnose`）は Rust の`source_read.rs`が持ち、画面は同じ「ログ・診断」に同居する（§9.101）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。書き換えはロガーのハンドラを掴んでから行う（`_with_handlers`）。消す・区切るは`access_mode._WRITE_ALLOWED_MODES`に`'logs':{'edit'}`でeditへ限定 |
 | `backend/repositories/master_repo.py` | 各種マスタのデータアクセス層。テーブル定義(`ensure_*_table`)・正規化(`normalize_*_name`)・読み取り(`*_master_rows`/`read_*_names`)・書き込み補助(`set_hidden_columns`)。Flaskに依存しない |
 | `backend/repositories/table_def.py` | マスタ1表の列定義の器（§9.324 R1）。`TableDef(table,key,columns,order_by)`が`create`／`add_missing`（`db_access.add_missing_columns`を通す）／`fetch`（**在る列だけ**で読み、無い列は`None`・表が無ければ空）／`get`／`insert`／`update`（渡した鍵だけ書く・監査列はここが書く・知らない列は断る）を1つの`columns`から作る。帳票ブロック(`DEF`)・ロール(`DEF`)・操業データ項目(`ITEM_DEF`)・選択肢(`CHOICE_DEF`)が乗る。固定は`tests/test_tabledef.py` |
 | `backend/flags.py` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4）。`flag_of(v,off=OFF_WORDS)`／`text_or(x,key)`。`None`は`None`のまま（「送っていない」）。写しは`tests/test_flags.py`が数える |
@@ -148,7 +148,7 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 
 依存方向は `program/sidecar.py`（デスクトップ版）・`backend.launcher.server`（開発と網）→ `program/app.py` → backend.routes.* →
 backend.repositories.master_repo → backend.db_access`（逆参照なし）。
-`backend.routes.tables`/`backend.routes.measurement` は
+`backend.routes.measurement` は
 `backend.repositories.master_repo` の読み取り関数(`hidden_columns_for_db`/
 `read_*_names`/`ensure_*_master`)に依存する。`backend.config` は他へ
 依存せず、`backend.paths`/`logging_setup`/`watchdog` がこれを参照する。
@@ -1234,8 +1234,8 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
   いまは `app_logger().exception(...)` を残し、応答にも `hint`（WinError 別の
   対処）を添える。
 - **現地で1段ずつ確かめる口**として `/api/db-diagnose?db=SIKALOTNOW` がある
-  （`backend/routes/tables.py`）。親フォルダの存在確認 → ファイルの存在確認 →
-  `stat` → `resolve` → 1バイト読む → URI 組み立て → SQLite 接続、の順に試して
+  （`desktop/core/src/source_read.rs`）。親フォルダの存在確認 → ファイルの存在確認 →
+  `stat` → `resolve` → 1バイト読む → SQLite 接続、の順に試して
   結果を JSON で返す。読むだけで設定は変えない。
 - 固定は `tests/test_dbopen.py`（`Path.exists`/`stat`/`resolve` を WinError 59
   相当で失敗させても DB を開けること）。

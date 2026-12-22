@@ -20,6 +20,7 @@
  2. columns= は**返す量にだけ効く**（指定しなかった列で絞り込める）
  3. starts_any が複数の先頭にまたがって当たる（1件ずつと同じ結果になる）
  4. 壊れた指定で落ちない（空・実在しない列は素通し / 上限で頭打ち）
+ 5. 品質データ分析（§9.785）は一覧と同じ表を数え、読む先は共有でなく手元の写し
 ============================================================
 """
 import pathlib, sys, json
@@ -178,6 +179,20 @@ def main():
     # （同じ列名が2つ来ても一覧は1つに畳む防波堤は Rust の `query_join::unique_columns`。
     #  列名の写しは Rust 側の物なので、ここ（Python のキャッシュ）へは注入できない。
     #  単体の試験は `cargo test unique_columns_drops_duplicates_keeping_order`。）
+
+    # ---- 5. 品質データ分析と接続の診断（Rust・§9.785）----
+    q = db_access.QUALITY_DB_KEY
+    st, a = _http_get('/api/quality/analysis?max_rows=20000&dimension=time&bucket=year')
+    table = a.get('table', '')
+    _, lst = _http_get(f'/api/table?db={q}&table={table}&page_size=50&include_hidden=1')
+    rec('品質データ分析は一覧と同じ件数を数える',
+        st == 200 and a.get('total', 0) > 0 and a['total'] == lst.get('countAll') == sum(i['count'] for i in a['items']),
+        f"{st} 分析={a.get('total')} 一覧={lst.get('countAll')} {a.get('error', '')}")
+    st, g = _http_get(f'/api/db-diagnose?db={q}')
+    share = str(db_access.DBS[q]['path'])
+    rec('接続の診断は最後の段まで通り、読む先は共有の元ではなく手元の写し',
+        st == 200 and g.get('ok') is True and g.get('path') not in ('', None, share) and any(t['key'] == q for t in g.get('targets', [])),
+        f"{st} ok={g.get('ok')} 読む先={g.get('path')} 元={share}")
 
     ng = [x for x in R if not x[1]]
     print(f'\n== {len(R) - len(ng)}/{len(R)} PASS ==')

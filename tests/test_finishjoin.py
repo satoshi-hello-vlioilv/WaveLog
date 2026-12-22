@@ -57,7 +57,7 @@ class _Reply:
 
 
 def plan_get(path):
-    """予定の応答は Rust の入口が答える（§9.735・Python の側の同じルートは消した）。"""
+    """予定の応答・結合の下調べは Rust の入口が答える（§9.735・§9.785・Python の側の同じルートは消した）。"""
     import urllib.error, urllib.parse, urllib.request
     try:
         with urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + urllib.parse.quote(path, safe='/?=&'), timeout=60) as f:
@@ -311,10 +311,10 @@ def main():
     rec('「使わない」が保存される',
         bool(mine_row) and mine_row[0].get('useInSchedule') is False,
         str(mine_row and mine_row[0].get('useInSchedule')))
-    all_keys = (client.get('/api/query-join/keys?db=' + db_access.WORK_DB_KEY
-                           + '&builtin=0').get_json() or {})
-    sc_keys = (client.get('/api/query-join/keys?db=' + db_access.WORK_DB_KEY
-                          + '&builtin=0&for=schedule').get_json() or {})
+    all_keys = (plan_get('/api/query-join/keys?db=' + db_access.WORK_DB_KEY
+                         + '&builtin=0').get_json() or {})
+    sc_keys = (plan_get('/api/query-join/keys?db=' + db_access.WORK_DB_KEY
+                        + '&builtin=0&for=schedule').get_json() or {})
     names_all = [x.get('name') for x in (all_keys.get('joins') or [])]
     names_sc = [x.get('name') for x in (sc_keys.get('joins') or [])]
     rec('一覧には出るが、スケジュール表には出ない',

@@ -197,9 +197,10 @@ def direct(method, path, query='', body=b'', headers=None):
     return r.status_code, r.headers.get('Content-Type', ''), r.get_data(), r.headers.get('Cache-Control', '')
 
 
-def resolve_body():
-    rows = [{'ロット番号': f'試験{i:05d}', '品名': '日本語の品名・ｶﾅ・①', '設備': '条切1号'} for i in range(2000)]
-    return json.dumps({'rows': rows}, ensure_ascii=False).encode('utf-8')
+def big_body():
+    """本文も答えも大きい POST（帳票の左の木の日付・読むだけ・Python が答える口）。"""
+    items = [{'id': f'試験{i:05d}・日本語の記録・ｶﾅ・①', 'at': '2026-09-05T08:15:00', 'equipment': '条切1号'} for i in range(2000)]
+    return json.dumps({'items': items}, ensure_ascii=False).encode('utf-8')
 
 
 CASES = [
@@ -211,7 +212,7 @@ CASES = [
     ('400 の理由（日本語）', 'POST', '/api/measurement/backup', '', b'{}', {'Content-Type': 'application/json'}),
     ('日本語の問い合わせ文字', 'GET', '/api/measurement/backup/get',
      urllib.parse.urlencode({'id': '存在しない記録・日本語'}), b'', None),
-    ('約200KBの日本語の POST', 'POST', '/api/query-join/resolve', '', resolve_body(),
+    ('約200KBの日本語の POST', 'POST', '/api/measurement/record-dates', '', big_body(),
      {'Content-Type': 'application/json'}),
 ]
 
@@ -294,10 +295,10 @@ def check_core_gate():
 
 
 def check_hard_exit():
-    """§9.683: `os._exit`が返らなくても、見張りが外から終わらせる（終了が止まったままにならない）。"""
+    """§9.683: 最後の1手（`_terminate_now`）が返らなくても、見張りが外から終わらせる（終了が止まったままにならない）。"""
     code = ('import os, time, sys; sys.path.insert(0, %r); import backend.watchdog as w; '
             'w.TEARDOWN_BUDGET_SEC = 0.2; w.HARD_EXIT_GRACE_SEC = 0.3; '
-            'os._exit = lambda c: time.sleep(60); w._exit("hard-exit-test", 3)') % str(ROOT)
+            'w._terminate_now = lambda c: time.sleep(60); w._exit("hard-exit-test", 3)') % str(ROOT)
     t0 = time.monotonic()
     try:
         p = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, timeout=30,
@@ -309,24 +310,45 @@ def check_hard_exit():
 
 
 def check_terminate_now():
-    """Windows の最後の1手は`os._exit`でなく`TerminateProcess`（ExitProcess の後始末で止まらない・実機では測れないので偽の kernel32 で呼び先を見る）。"""
+    """最後の1手（§9.768・§9.785）。呼び先は偽の kernel32 で見る。**効いているか**は Windows で本物の子を終わらせて見る
+    ——偽だけだと、ハンドルの型が無くて黙って失敗していたことを見逃した（終了は`os._exit`へ落ちていた）。"""
     from types import SimpleNamespace
     import backend.watchdog as w
+
+    class Fn:
+        def __init__(self, f):
+            self.f, self.restype, self.argtypes = f, None, None
+
+        def __call__(self, *a):
+            return self.f(*a)
     calls, exits = [], []
-    k = SimpleNamespace(GetCurrentProcess=lambda: 'self', TerminateProcess=lambda h, c: calls.append((h, c)))
+    k = SimpleNamespace(GetCurrentProcess=Fn(lambda: 'self'), TerminateProcess=Fn(lambda h, c: calls.append((h, c))))
     saved = (w.ctypes, w.sys, w.os)
-    w.ctypes = SimpleNamespace(windll=SimpleNamespace(kernel32=k))
+    w.ctypes = SimpleNamespace(WinDLL=lambda name: k, c_void_p='ptr', c_uint='uint')
     w.sys = SimpleNamespace(platform='win32')
-    w.os = SimpleNamespace(_exit=lambda c: exits.append(c))
+    w.os = SimpleNamespace(_exit=lambda c: exits.append(c), kill=lambda pid, n: exits.append(('kill', n)), getpid=lambda: 1)
     try:
         w._terminate_now(7)
+        win, exits[:] = list(exits), []
         w.sys = SimpleNamespace(platform='linux')
         w._terminate_now(8)
     finally:
         w.ctypes, w.sys, w.os = saved
-    rec('Windows は TerminateProcess を直接呼ぶ（os._exit は呼べなかったときの倒し先）',
-        calls == [('self', 7)] and exits == [7, 8],  # 偽は返ってくるので7も倒し先へ落ちる（実物は返らない）
-        f'TerminateProcess={calls} os._exit={exits}')
+    rec('Windows は TerminateProcess を型つきのハンドルで直接呼び、返ってきたら os.kill へ倒す',
+        calls == [('self', 7)] and k.GetCurrentProcess.restype == 'ptr' and k.TerminateProcess.argtypes == ('ptr', 'uint')
+        and win[:1] == [('kill', 9)] and exits == [8], f'TerminateProcess={calls} 倒し先={win} ほか={exits}')
+    if sys.platform != 'win32':
+        note('TerminateProcess が本当に効くかは Windows（CI）でだけ測る')
+        return
+    code = ('import os, time, sys; sys.path.insert(0, %r); import backend.watchdog as w; '
+            'os._exit = os.kill = lambda *a: time.sleep(60); w._terminate_now(3)') % str(ROOT)
+    t0 = time.monotonic()
+    try:
+        rc = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, timeout=30,
+                            env=dict(os.environ, PYTHONIOENCODING='utf-8')).returncode
+    except subprocess.TimeoutExpired:
+        rc = None
+    rec('Windows: TerminateProcess だけで本物の子が終わる（終了コードは渡した番号）', rc == 3, f'終了コード {rc}・{time.monotonic() - t0:.1f}秒')
 
 
 def check_teardown(side):

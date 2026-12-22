@@ -125,13 +125,20 @@ def _terminate_now(code):
 
  `ExitProcess`は他の糸を先に止めてから DLL の後始末へ進むので、そこで錠待ちに入ると
  **見張りの糸も既に居らず**誰も終わらせられない（§9.768 の windows CI で「入力を閉じても終わらない」を観測）。
- `TerminateProcess`は後始末を通らず即座に終わる。呼べなければ`os._exit`へ倒す。"""
+ `TerminateProcess`は後始末を通らず即座に終わる。
+
+ **ハンドルの型を必ず付ける**: `GetCurrentProcess`の疑似ハンドル（-1）は、型を付けないと 32bit の整数として渡り、
+ 64bit の Windows では無効なハンドルになって**黙って失敗する**（§9.683・§9.785 で2度踏んだ）。
+ 返ってきたら失敗なので、実績のある`os.kill`の道（`_hard_exit`）へ倒す。"""
  if sys.platform=='win32':
   try:
-   k=ctypes.windll.kernel32
+   k=ctypes.WinDLL('kernel32')   # 自分だけの入口（共用の`ctypes.windll`に型を付けて他の呼び手を変えない）
+   k.GetCurrentProcess.restype=ctypes.c_void_p
+   k.TerminateProcess.argtypes=(ctypes.c_void_p,ctypes.c_uint)
    k.TerminateProcess(k.GetCurrentProcess(),code)
   except Exception as _e:
-   quiet('TerminateProcess を呼べない（os._exit に任せる）',_e)
+   quiet('TerminateProcess を呼べない（os.kill に任せる）',_e)
+  _hard_exit(code)
  os._exit(code)
 
 

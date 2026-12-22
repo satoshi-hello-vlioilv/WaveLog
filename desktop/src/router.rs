@@ -135,9 +135,10 @@ mod tests {
             assert_eq!(r.handle(&req("GET", &format!("wavelog://localhost{bad}"), b"")).status(), 404, "{bad}");
         }
 
-        let p = r.handle(&req("POST", "http://wavelog.localhost/api/query-join/resolve?a=1", "本文".as_bytes()));
+        // Rust の表に無い口は Python へ。**在る口の名前を借りない**（移したら行き先が変わり、この試験が落ちる）
+        let p = r.handle(&req("POST", "http://wavelog.localhost/api/not-in-rust?a=1", "本文".as_bytes()));
         assert_eq!((p.status().as_u16(), p.headers()["x-wavelog-by"].to_str().unwrap()), (201, "python"));
-        assert_eq!(r.backend.0.lock().unwrap().last().unwrap(), "POST /api/query-join/resolve?a=1 本文", "本文・問い合わせ文字はそのまま");
+        assert_eq!(r.backend.0.lock().unwrap().last().unwrap(), "POST /api/not-in-rust?a=1 本文", "本文・問い合わせ文字はそのまま");
 
         let n = r.handle(&req("GET", "wavelog://localhost/__desktop/info", b""));
         assert_eq!((n.status().as_u16(), n.headers()["x-wavelog-by"].to_str().unwrap()), (200, "shell"), "窓のことは Rust");

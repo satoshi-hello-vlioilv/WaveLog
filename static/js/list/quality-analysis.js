@@ -21,7 +21,7 @@
  // 明度/彩度帯・コントラスト)を通した固定順の8色。順序を変えると検証結果が変わるため変更不可。
  // 検証: node scripts/validate_palette.js "<このカンマ区切り>" --mode light --surface "#ffffff"
  const stackPalette=['#05a1b2','#dc2626','#f59e0b','#db2777','#2563eb','#16a34a','#7c3aed','#039580'];
- // stack_keysが8件を超えるとbackend側で超過分を「その他」へ集約するが(quality.py)、
+ // stack_keysが8件を超えるとbackend側で超過分を「その他」へ集約するが(quality_analysis.rs)、
  // 8色循環にそのまま巻き込むと9件目の色が1件目と衝突するため、専用の中立色で固定する。
  const OTHER_COLOR='#94a3b8';
  function seriesColor(key,i){return String(key)==='その他'?OTHER_COLOR:stackPalette[i%stackPalette.length]}

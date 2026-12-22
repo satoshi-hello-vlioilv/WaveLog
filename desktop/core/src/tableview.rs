@@ -41,7 +41,7 @@ fn fail(msg: String) -> Fail {
 }
 
 /// Python の `int(字)` の失敗の文（`'…'` で括る）。
-fn int_arg(raw: Option<String>, dflt: i64) -> Result<i64, Fail> {
+pub(crate) fn int_arg(raw: Option<String>, dflt: i64) -> Result<i64, Fail> {
     let Some(s) = raw else { return Ok(dflt) };
     py_int_str(&s).ok_or_else(|| fail(format!("invalid literal for int() with base 10: {}", py_repr(&s))))
 }

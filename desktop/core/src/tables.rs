@@ -286,7 +286,7 @@ pub fn sample_columns(cf: &Cf, limit: usize) -> Result<Vec<(String, String)>, Fa
     Ok(heads.into_iter().take(limit).enumerate().map(|(i, n)| (n, value(i))).collect())
 }
 
-fn qi(s: &str) -> String {
+pub(crate) fn qi(s: &str) -> String {
     format!("[{}]", s.replace(']', "]]"))
 }
 

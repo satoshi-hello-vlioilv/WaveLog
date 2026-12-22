@@ -38,6 +38,7 @@ from backend.dashboard import num_expr  # noqa: E402
 # 表は Python が作る（答えの正は Python）が、移し終えて Python の側を消した単位は作り直せない。その表は**そのまま正**として残し、
 # Rust だけが合わせ続ける（`test_parity.py` は在ることと中身が空でないことだけ見る）。
 FROZEN = {
+    'source_read': '§9.785: 品質データ分析・接続の診断・結合の下調べと引き直し（状態コードと本文）。消す前の routes/quality.py・routes/tables.py の答え',
     'schedule_read': '§9.784: 換算係数（1件ごとの点・要約）・全設備の俯瞰・過去履歴を読む GET 3本（本文ごと）。消す前の routes/schedule.py・routes/schedule_history.py・schedule_history.py・load_factor.points() の答え',
     'operation_read': '§9.783: 操業データ（項目・選択肢・入力フォーム）と帳票ブロック（一覧・見本のロット）を読む GET 5本・見本の値。消す前の routes/masters/operation.py・report_block.py の答え',
     'master_read': '§9.782: 設備・ロール（一覧と Excel の書き出し）・選択肢の親子を読む GET 4本（本文・シートの XML・保存名）。消す前の routes/masters/equipment.py・roll.py・choice_link.py の答え',
@@ -617,7 +618,7 @@ def _qj_files(spec, d):
 
 
 class _qj_ctx:
-    """spec どおりの DB 群を作り、`query_join`（と `routes.tables`）が読む `DBS`・`cfg` などを差し替える。"""
+    """spec どおりの DB 群を作り、`query_join`が読む `DBS`・`cfg` などを差し替える。"""
 
     def __init__(self, spec):
         self.spec = spec
@@ -627,7 +628,6 @@ class _qj_ctx:
         import tempfile
         from unittest import mock
         from backend import query_join as Q
-        from backend.routes import tables as T
         spec = self.spec
         self.stack = contextlib.ExitStack()
         d = pathlib.Path(self.stack.enter_context(tempfile.TemporaryDirectory(prefix='wl-parity-')))
@@ -654,9 +654,7 @@ class _qj_ctx:
         P = self.stack.enter_context
         P(mock.patch.dict(Q.DBS, table, clear=True))
         P(mock.patch.object(Q, 'cfg', fake_cfg))
-        P(mock.patch.object(T, 'cfg', fake_cfg))
         P(mock.patch.object(Q, 'WORK_DB_KEY', spec.get('work') or ''))
-        P(mock.patch.object(T, 'WORK_DB_KEY', spec.get('work') or ''))
         P(mock.patch.object(Q, 'QUALITY_DB_KEY', spec.get('quality') or ''))
         P(mock.patch.object(Q, 'path_config_value', fake_pcv))
         P(mock.patch.object(lot_identity, 'identity', lambda: lot_identity.parse(spec.get('lotconf'))))

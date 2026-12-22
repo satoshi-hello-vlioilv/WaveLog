@@ -86,6 +86,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("stop_read", "scene") => stop_read_scene(a),
         ("master_read", "scene") => master_read_scene(a),
         ("schedule_read", _) => schedule_read_call(fun, a),
+        ("source_read", _) => source_read_call(fun, a),
         ("operation_read", _) => operation_read_call(fun, a),
         ("presence", _) => presence_call(fun, a),
         ("presence_files", _) => presence_files_call(a),
@@ -2441,6 +2442,7 @@ fn sql_value(v: &Value) -> rusqlite::types::Value {
 
 fn write_tables(path: &std::path::Path, tables: &Value) {
     let c = rusqlite::Connection::open(path).unwrap();
+    c.execute_batch("PRAGMA synchronous=OFF").unwrap();
     for (name, t) in tables.as_object().cloned().unwrap_or_default() {
         let cols: Vec<String> = t["cols"].as_array().unwrap().iter().map(|c| format!("[{}]", c.as_str().unwrap())).collect();
         c.execute_batch(&format!("CREATE TABLE [{name}] ({})", cols.join(","))).unwrap();
@@ -3681,6 +3683,91 @@ fn schedule_read_call(fun: &str, a: &[Value]) -> Value {
         _ => return json!(format!("Rust に schedule_read.{fun} がありません")),
     };
     json!([out.0, out.1])
+}
+
+/// 頭の `\\?\` を外した道（`temp_dir` は Windows ではこの形で返す。利用者の設定に書かれる形にそろえる）。
+fn plain_dir(dir: PathBuf) -> PathBuf {
+    dir.to_str().and_then(|s| s.strip_prefix(r"\\?\")).map(PathBuf::from).unwrap_or(dir)
+}
+
+/// 値の中の `dir` を `<ROOT>` に、その下の区切りを `/` にそろえる（表は Linux で作った）。
+fn same_paths(v: Value, dir: &str) -> Value {
+    match v {
+        Value::String(s) if s.contains(dir) => json!(s.replace(dir, "<ROOT>").replace('\\', "/")),
+        Value::Array(a) => a.into_iter().map(|x| same_paths(x, dir)).collect(),
+        Value::Object(m) => Value::Object(m.into_iter().map(|(k, x)| (k, same_paths(x, dir))).collect()),
+        other => other,
+    }
+}
+
+/// 品質データ分析・接続の診断・結合の下調べ（§9.785）。状態コードと本文。
+fn source_read_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::tables::{Cf, Fail};
+    use wavelog_core::{quality_analysis, source_read};
+    let answer = |r: wavelog_core::Reply| json!([r.status, serde_json::from_slice::<Value>(&r.body).expect("本文")]);
+    match fun {
+        "quality" => {
+            let dir = temp_dir("quality");
+            let path = dir.join("Q.sqlite3");
+            let cf = (!a[0].is_null()).then(|| {
+                let c = rusqlite::Connection::open(&path).expect("DB");
+                c.execute_batch("PRAGMA synchronous=OFF").expect("速く書く");
+                for s in a[0]["ddl"].as_array().expect("ddl") {
+                    c.execute_batch(s.as_str().expect("字")).expect("表");
+                }
+                for (name, rows) in a[0]["rows"].as_object().expect("rows") {
+                    for r in rows.as_array().expect("行") {
+                        let v: Vec<_> = r.as_array().expect("値").iter().map(sql_value).collect();
+                        let marks = vec!["?"; v.len()].join(",");
+                        c.execute(&format!("INSERT INTO [{name}] VALUES ({marks})"), rusqlite::params_from_iter(v)).expect("行");
+                    }
+                }
+                Ok(Cf { path: path.clone(), preferred: a[0]["preferred"].as_str().unwrap_or("").into() })
+            });
+            answer(quality_analysis::analysis_with(&query_text(&a[1]), cf))
+        }
+        "diagnose" => {
+            let dir = plain_dir(temp_dir("diagnose"));
+            write_tables(
+                &dir.join("W.sqlite3"),
+                &json!({"a": {"cols": ["x"], "rows": []}, "b": {"cols": ["x"], "rows": []}, "c": {"cols": ["x"], "rows": []}}),
+            );
+            std::fs::write(dir.join("bad.sqlite3"), "not a database file....".repeat(60)).expect("書く");
+            let file = |k: &str| match k {
+                "W" | "MASTER" => Some(dir.join("W.sqlite3")),
+                "BAD" => Some(dir.join("bad.sqlite3")),
+                "GONE" => Some(dir.join("no").join("gone.sqlite3")),
+                _ => None,
+            };
+            let k = source_read::diagnose_key(&query_text(&a[1]), a[0].as_str());
+            let cf = file(&k).map(|path| Cf { path, preferred: String::new() }).ok_or_else(|| Fail {
+                status: 500,
+                copying: false,
+                msg: "指定が不正です".into(),
+                hint: String::new(),
+            });
+            let targets = json!([
+                {"key": "W", "label": "仕掛", "role": "readonly"}, {"key": "BAD", "label": "BAD", "role": "readonly"},
+                {"key": "GONE", "label": "無い", "role": "readonly"}, {"key": "MASTER", "label": "マスタ", "role": "rw"}]);
+            let mut out = source_read::diagnose_with(&k, cf, targets);
+            for s in out["steps"].as_array_mut().expect("段") {
+                // 失敗の文は言語で違うので「失敗した」だけを比べる。ファイルの大きさは作った DB で違うので数かだけを見る
+                if s.get("error").is_some() {
+                    s["error"] = json!(true);
+                }
+                if s.get("winerror").is_some() {
+                    s["winerror"] = Value::Null; // 番号が付くのは Windows だけ（表は Linux の Python が作った）
+                }
+                if s["name"].as_str().is_some_and(|n| n.starts_with("サイズ")) && s["ok"] == json!(true) {
+                    s["value"] = json!(s["value"].as_str().is_some_and(|v| v.parse::<u64>().is_ok_and(|n| n > 0)));
+                }
+            }
+            json!([200, same_paths(out, &dir.to_string_lossy())])
+        }
+        "join_keys" => json!([200, source_read::join_keys_with(&query_text(&a[1]), &query_join_scn(&a[0]))]),
+        "join_resolve" => answer(source_read::join_resolve_with(a[1].as_str().expect("本文").as_bytes(), &query_join_scn(&a[0]))),
+        _ => json!(format!("Rust に source_read.{fun} がありません")),
+    }
 }
 
 /// 設備停止・行表示・勤務体系・稼働カレンダーを読む GET（§9.781）。表の用意 → 行 → 問いの答え（状態コード・本文）。

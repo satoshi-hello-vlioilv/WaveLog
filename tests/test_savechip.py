@@ -42,7 +42,7 @@ for rule in appmod.app.url_map.iter_rules():
     if 'POST' in (rule.methods or set()):
         post_urls.setdefault(rule.endpoint, []).append(str(rule.rule))
 # Rust が答える読むだけの POST（Python のルートが無いので名前では引けない・宣言は desktop/core/src/routes.rs の表）
-read_only_urls = {'/api/db-mirror/refresh', '/api/operation-choice-master/used'}   # 後者は選択肢の使用回数（§9.759・Rust の`operation_choice.rs`）
+read_only_urls = {'/api/db-mirror/refresh', '/api/operation-choice-master/used', '/api/query-join/resolve'}   # 使用回数（§9.759・`operation_choice.rs`）・結合の引き直し（§9.785・`source_read.rs`）
 for e in READ_ONLY:
     for u in post_urls.get(e, []):
         read_only_urls.add(u)
