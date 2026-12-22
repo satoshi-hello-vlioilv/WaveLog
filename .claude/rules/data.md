@@ -1,4 +1,4 @@
-# データの置き場と共有（130件）
+# データの置き場と共有（131件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -81,10 +81,11 @@
 | 接続の記録は端末ごとに1ファイル（`presence/history/`）。書くのはその端末だけ・TTLより長く途切れたら新しい接続 | `test_presence.py` | [§9.513](../../docs/decisions/9.513.md) |
 | 運用中の最新版・最新でない端末・利用者ごとの合計は`fleet_summary()`の1箇所。版は数で比べ、版が空は要更新 | `test_presence.py`・`test_presenceui.js` | [§9.513](../../docs/decisions/9.513.md) |
 | 運用中の最新版は`presence.latest_version()`の1箇所。（接続状況の一覧が読む）。【§9.610】古い版の知らせ（裏で数えてハートビートで返す）は外した | `test_presence.py` | [§9.515](../../docs/decisions/9.515.md) |
-| 最新版の判定に**開発者の端末を数えない**（`counts_for_latest()`の1箇所）。区分はマスタの登録を`registered_roles()`で1回に引く | `test_presence.py`・`test_presenceui.js` | [§9.516](../../docs/decisions/9.516.md) |
+| 最新版の判定に**開発者の端末を数えない**（`counts_for_latest()`の1箇所）。区分はマスタの登録から引く（在席の自己申告を使わない） | `test_presence.py`・`test_presenceui.js` | [§9.516](../../docs/decisions/9.516.md) |
 | 在席は端末ごとに1ファイル。切断は「書き込みだけ」を止める | `test_presence.py`・`test_presenceui.js` | [§9.272](../../docs/decisions/9.272.md) |
-| 在席の純粋な計算（端末キー・版の並べ方・最新版・配布の集計）は Rust の`presence_calc.rs`にも在る（書き手・権限は Python）。試験表で見張る | `test_parity.py` | [§9.666](../../docs/decisions/9.666.md) |
-| 在席のファイルを読む側（一覧・記録・切断の指示）は Rust の`presence_files.rs`にも在る（書き手は Python）。試験表で見張る | `test_parity.py` | [§9.667](../../docs/decisions/9.667.md) |
+| 接続状況の画面の5本は Rust の`presence_admin.rs`の1か所。置き場に届かないときは「誰も居ない」と言わない・鍵に区切りを許さない | `test_presence.py`・`test_presenceui.js`・`test_parity.py` | [§9.788](../../docs/decisions/9.788.md) |
+| 在席の純粋な計算（端末キー・版の並べ方・最新版・配布の集計）は Rust の`presence_calc.rs`の1か所（試験表は凍結） | `test_parity.py` | [§9.666](../../docs/decisions/9.666.md) |
+| 在席のファイルを読む側（一覧・記録・切断の指示）は Rust の`presence_files.rs`の1か所（試験表は凍結） | `test_parity.py` | [§9.667](../../docs/decisions/9.667.md) |
 | 在席の書く側は Rust の`/__core/presence/*`（`presence.py`は呼び手）。窓の終了は`leave_remembered()`が閉じる | `test_presence.py`・`test_parity.py` | [§9.676](../../docs/decisions/9.676.md)・[§9.677](../../docs/decisions/9.677.md) |
 | 書込ガード・初期モード・PC名の純粋な判定は Rust の`access_calc.rs`にも在る（まだ呼ばない）。試験表で見張る | `test_parity.py` | [§9.678](../../docs/decisions/9.678.md) |
 | 端末の権限・区分変更の可否は`role_change_decide()`等の1箇所（Rust にも在る）。試験表で見張る | `test_parity.py`・`test_roleperm.py` | [§9.681](../../docs/decisions/9.681.md) |

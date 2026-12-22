@@ -66,6 +66,7 @@ pub mod plan_prep;
 pub mod plan_read;
 pub mod plan_response;
 pub mod plan_service;
+pub mod presence_admin;
 pub mod presence_calc;
 pub mod presence_files;
 pub mod presence_service;

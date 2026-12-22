@@ -5,7 +5,7 @@
 //! 同じ端末の中の同時書込を1本にする（ハートビートの`touch_async`）と権限の判定は呼び手が持つ。
 //! 本文の`now`（秒・省略可）は**網が時刻を固定するため**の指定（無ければ本物の「いま」）。
 
-use crate::presence_write::{self as pw, Clock, Me, Writer};
+use crate::presence_write::{Clock, Me, Writer};
 use crate::{Ask, Reply};
 use serde_json::{json, Value};
 use std::path::PathBuf;
@@ -34,8 +34,7 @@ fn last() -> std::sync::MutexGuard<'static, Option<Owner>> {
 /// Python の片付けは窓の入力が閉じた後で、もう口に届かない（§9.676）ので、窓の側がここで閉じる。
 pub fn leave_remembered() {
     let Some(o) = last().take() else { return };
-    let now = chrono::Local::now();
-    let clk = Clock { epoch: now.timestamp_micros() as f64 / 1e6, local: now.naive_local() };
+    let clk = now();
     let me = Me { login: &o.login, pc: &o.pc, mode: "", role: "", view: "", version: &o.version, shell: &o.shell };
     writer().leave(&o.dir, &me, &clk);
 }
@@ -48,6 +47,25 @@ fn text<'a>(v: &'a Value, k: &str) -> &'a str {
     v.get(k).and_then(Value::as_str).unwrap_or("")
 }
 
+/// 在席の置き場と、どこから決まったか（共有のマスタ → 共有の作業予定 → この端末の手元・`presence.presence_dir()` と同じ順）。
+/// 書く側（`touch`・`leave`）は Python が決めて渡す。ここは画面の口と書込ガードが使う。
+pub fn place() -> Option<(PathBuf, &'static str)> {
+    if let Some(sh) = crate::master_service::current_share() {
+        return sh.src.parent().map(|p| (p.join("presence"), "master"));
+    }
+    if let Some(shared) = crate::plan_prep::place().and_then(|p| p.shared) {
+        return shared.parent().map(|p| (p.join("presence"), "schedule"));
+    }
+    let root = crate::env::root()?;
+    Some((crate::paths::work_dir(root, &crate::paths::std_env).join("presence"), "local"))
+}
+
+/// 本物の「いま」。
+pub fn now() -> Clock {
+    let now = chrono::Local::now();
+    Clock { epoch: now.timestamp_micros() as f64 / 1e6, local: now.naive_local() }
+}
+
 /// 本物の「いま」（`now`があればその秒）。
 fn clock(b: &Value) -> Clock {
     match b.get("now").and_then(Value::as_f64) {
@@ -56,10 +74,7 @@ fn clock(b: &Value) -> Clock {
             local: chrono::DateTime::from_timestamp(t.floor() as i64, ((t - t.floor()) * 1e9) as u32)
                 .map_or_else(|| chrono::Local::now().naive_local(), |d| d.naive_utc()),
         },
-        None => {
-            let now = chrono::Local::now();
-            Clock { epoch: now.timestamp_micros() as f64 / 1e6, local: now.naive_local() }
-        }
+        None => now(),
     }
 }
 
@@ -99,30 +114,17 @@ pub fn leave_post(ask: &Ask) -> Reply {
     Reply::json(200, &json!({"ok": true}))
 }
 
-/// 対象の端末への切断の指示を書く。→ `{ok, wrote}`
-pub fn disconnect_post(ask: &Ask) -> Reply {
+/// その端末（`login`・`pc`）に効いている切断の指示。→ `{revoked}`（無ければ `null`）。Python の書込ガードが5秒に1回聞く。
+pub fn revocation_post(ask: &Ask) -> Reply {
     let b = body(ask);
-    let wrote = pw::disconnect(&dir(&b), text(&b, "key"), text(&b, "by"), text(&b, "byPc"), text(&b, "reason"), &clock(&b));
-    Reply::json(200, &json!({"ok": true, "wrote": wrote}))
-}
-
-/// 切断の指示を解く。
-pub fn clear_post(ask: &Ask) -> Reply {
-    let b = body(ask);
-    pw::clear_revocation(&dir(&b), text(&b, "key"));
-    Reply::json(200, &json!({"ok": true}))
-}
-
-/// 接続の記録を消す。→ `{ok, removed}`
-pub fn forget_post(ask: &Ask) -> Reply {
-    let b = body(ask);
-    let removed = pw::forget_history(&dir(&b), text(&b, "key"));
-    Reply::json(200, &json!({"ok": true, "removed": removed}))
+    let key = crate::presence_calc::terminal_key(&b["login"], &b["pc"]);
+    Reply::json(200, &json!({"revoked": crate::presence_files::revocation(&dir(&b), &key, clock(&b).local)}))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::presence_write as pw;
 
     fn post(h: fn(&Ask) -> Reply, v: Value) -> Value {
         let body = serde_json::to_vec(&v).unwrap();
@@ -145,13 +147,11 @@ mod tests {
         assert!(d.join("svc-pc@svc-u.json").exists());
         assert!(d.join("history").join("svc-pc@svc-u.json").exists());
         assert_eq!(post(touch_post, me(json!({"now": 1796000005.0})))["wrote"], json!(false), "20秒未満は書かない");
-        assert_eq!(
-            post(disconnect_post, json!({"dir": dir, "key": "x@y", "by": "a", "byPc": "p", "reason": "r", "now": 1796000010.0}))["wrote"],
-            json!(true)
-        );
-        assert!(d.join("x@y.revoke.json").exists());
-        post(clear_post, json!({"dir": dir, "key": "x@y"}));
-        assert!(!d.join("x@y.revoke.json").exists());
+        let ask = |t: f64| post(revocation_post, json!({"dir": dir, "login": "y", "pc": "x", "now": t}))["revoked"].clone();
+        assert_eq!(ask(1796000010.0), Value::Null);
+        assert!(pw::disconnect(&d, "x@y", "a", "p", "r", &clock(&json!({"now": 1796000010.0}))));
+        assert_eq!((&ask(1796000020.0)["by"], &ask(1796000020.0)["remainingSec"]), (&json!("a"), &json!(290)));
+        assert_eq!(ask(1796000999.0), Value::Null, "冷却が切れたら効かない");
         post(leave_post, me(json!({"now": 1796000020.0})));
         assert!(!d.join("svc-pc@svc-u.json").exists(), "閉じたら在席は消える");
         // 窓が終わるとき: 覚えた持ち主（本物の時計の touch だけ覚える）を閉じる
@@ -162,8 +162,6 @@ mod tests {
         leave_remembered();
         assert!(!d.join("svc-pc@svc-u.json").exists(), "窓が終わったら在席は消える");
         leave_remembered(); // 2回目は何もしない
-        assert_eq!(post(forget_post, json!({"dir": dir, "key": "svc-pc@svc-u"}))["removed"], json!(true));
-        assert!(!d.join("history").join("svc-pc@svc-u.json").exists());
         std::fs::remove_dir_all(&d).ok();
     }
 }

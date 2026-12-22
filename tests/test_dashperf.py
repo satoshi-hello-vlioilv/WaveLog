@@ -21,6 +21,7 @@ import pathlib
 import sys
 import time
 import os
+import urllib.request
 os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # 予定の読みが共有の予定の口（Rust・網が立てる入口）を呼ぶ（§9.732）
 from datetime import datetime
 
@@ -75,6 +76,8 @@ def main():
     sources.rec_rows, sources.plan_rows = _counting('rec', real_rec), _counting('plan', real_plan)
     rid = f'{TAG}-{int(time.time())}'
     try:
+        # 表の用意（最初の読み取りで1回だけ書く・マスタが変わるので正しく作り直す）を済ませてから、材料が変わらないあいだを測る
+        urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + '/api/report-block-master', timeout=30).read()
         sources.forget()
         n_rec_panels = sum(1 for p in home_panels() if p.get('source') == 'rec')
         n_plan_panels = sum(1 for p in home_panels() if p.get('source') == 'plan')

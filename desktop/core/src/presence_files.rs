@@ -1,8 +1,7 @@
 //! 在席（`backend/presence.py`）の**ファイルを読む側**（§9.667）: いま繋いでいる端末の一覧・接続の記録・切断の指示。
 //!
-//! Python の `entries()`・`history_entries()`・`revocation()` と同じ答えを返す。**置き場（在席フォルダ）と「いま」は引数**で受ける
-//! （置き場を決めるのは共有の設定＝`presence_dir()`の仕事・時計を持たないので試験で固定できる）。**まだ誰も呼ばない**
-//! （呼び手を替えて Python を消すのは次の段）。答えの正は Python で、試験表（`presence_files`）で突き合わせる。
+//! **置き場（在席フォルダ）と「いま」は引数**で受ける（置き場を決めるのは`presence_service::place()`・時計を持たないので試験で固定できる）。
+//! 呼び手は接続状況の口（`presence_admin.rs`・§9.788）と書込ガード。Python の側は消したので、試験表（`presence_files`）は凍結した。
 //!
 //! **日時の読み方**は WaveLog が書く形だけ（`isoformat()` の `YYYY-MM-DDTHH:MM:SS[.ffffff]`・空白区切り・日付だけ）。
 //! Python の `fromisoformat` が読む他の形（`YYYYMMDD`・週番号・区切りが別の字）は**読めない物として捨てる**——

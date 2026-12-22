@@ -68,20 +68,8 @@ pub fn live(method: &str, blueprint: &str, endpoint: &str) -> Option<Denied> {
     check(&Sources { mode: &mode, revoked: &revoked, flags: &crate::plan_live::live_flags }, method, blueprint, endpoint)
 }
 
-/// 在席ファイルの置き場（共有のマスタ → 共有の作業予定 → この端末の手元・`presence.presence_dir()` と同じ順）。
-fn presence_dir() -> Option<std::path::PathBuf> {
-    if let Some(sh) = crate::master_service::current_share() {
-        return sh.src.parent().map(|p| p.join("presence"));
-    }
-    if let Some(shared) = crate::plan_prep::place().and_then(|p| p.shared) {
-        return shared.parent().map(|p| p.join("presence"));
-    }
-    let root = crate::env::root()?;
-    Some(crate::paths::work_dir(root, &crate::paths::std_env).join("presence"))
-}
-
 fn live_revocation() -> Value {
-    let Some(dir) = presence_dir() else { return Value::Null };
+    let Some((dir, _)) = crate::presence_service::place() else { return Value::Null };
     let info = crate::plan_live::names().resolve(false, &crate::plan_live::pc_candidates);
     let pc = info.get("name").cloned().unwrap_or(Value::Null);
     let login = crate::identity::current_login_id(None, &crate::plan_live::login_values);

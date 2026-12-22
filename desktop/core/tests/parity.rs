@@ -87,6 +87,8 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("master_read", "scene") => master_read_scene(a),
         ("schedule_read", _) => schedule_read_call(fun, a),
         ("access_master", _) => access_master_call(fun, a),
+        ("presence_admin", "role_capabilities" | "registered_role") => roles_call(fun, a),
+        ("presence_admin", _) => presence_admin_call(fun, a),
         ("source_read", _) => source_read_call(fun, a),
         ("join_master", _) => join_master_call(fun, a),
         ("operation_read", _) => operation_read_call(fun, a),
@@ -4011,4 +4013,63 @@ fn bladeset_read_call(db: &Value, queries: &Value) -> Value {
         })
     });
     Value::Array(answers.collect())
+}
+
+// ---- §9.788: 接続状況の5本（置き場を一時に作り、「いま」を固定して、答えと残ったファイルを比べる）------------------------------
+fn presence_admin_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::presence_admin as pa;
+    let root = temp_dir("padmin").join("presence");
+    let files = obj(&a[0]);
+    for (name, text) in &files {
+        let p = root.join(name);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text.as_str().unwrap_or("")).unwrap();
+    }
+    let s = |v: &Value| v.as_str().unwrap_or("").to_string();
+    let rows = |v: &Value| v.as_array().map(|rs| rs.iter().map(|r| r.as_array().cloned().unwrap_or_default()).collect::<Vec<_>>());
+    let local = wavelog_core::presence_files::parse_naive("2026-12-08T13:00:45").unwrap();
+    let c = pa::Ctx {
+        dir: root.clone(),
+        source: match a[6].as_str().unwrap_or("") {
+            "master" => "master",
+            "schedule" => "schedule",
+            _ => "local",
+        },
+        clk: wavelog_core::presence_write::Clock { epoch: 0.0, local },
+        login: a[1]["login"].clone(),
+        pc: a[1]["pc"].clone(),
+        // 口は空の区分を既定へ直してから渡す（Python の`flags.get('role') or ROLE_DEFAULT`）
+        role: a[1]["role"].as_str().filter(|r| !r.is_empty()).unwrap_or(wavelog_core::roles::DEFAULT).to_string(),
+        mode: s(&a[1]["mode"]),
+        roles: if a[2] == json!("none") { Some((vec![], false)) } else { rows(&a[2]).map(|r| (r, true)) },
+        version: s(&a[4]),
+        placed: s(&a[5]),
+    };
+    let body = obj(&a[3]);
+    let r = match fun {
+        "list" => pa::list(&c),
+        "spread" => pa::spread(&c, &s(&a[3])),
+        "disconnect" => pa::disconnect(&c, &body),
+        "allow" => pa::allow(&c, &body),
+        "forget" => pa::forget(&c, &body),
+        _ => return json!(format!("Rust に presence_admin.{fun} がありません")),
+    };
+    let mut out: Value = serde_json::from_slice(&r.body).unwrap();
+    if out.get("dir").is_some() {
+        out["dir"] = json!("DIR");
+    }
+    let mut left: Vec<String> = Vec::new();
+    for (d, pre) in [(root.clone(), ""), (root.join("history"), "history/")] {
+        for e in std::fs::read_dir(d).into_iter().flatten().flatten().filter(|e| e.path().is_file()) {
+            left.push(format!("{pre}{}", e.file_name().to_string_lossy()));
+        }
+    }
+    left.sort();
+    let wrote: serde_json::Map<String, Value> = left
+        .iter()
+        .filter(|n| n.ends_with(".revoke.json") && !files.contains_key(*n))
+        .map(|n| (n.clone(), serde_json::from_str(&std::fs::read_to_string(root.join(n)).unwrap()).unwrap()))
+        .collect();
+    std::fs::remove_dir_all(root.parent().unwrap()).ok();
+    json!([r.status, out, left, wrote])
 }

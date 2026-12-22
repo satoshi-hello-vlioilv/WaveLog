@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_presence.py: 誰が繋いでいるかを見せ、切断する（§9.272）。
+"""test_presence.py: 誰が繋いでいるかを見せ、切断する（§9.272・§9.788）。
 
 ============================================================
 なぜ要るか
@@ -8,319 +8,201 @@
 「誰が触っているか」がまったく見えなかった。書込サイクル（§9.263）が塞いで
 いるのは**ファイルの壊れ方**で、**人と人の衝突**は別の話。
 
-ここで固定するのは次の8つ。
- 1. 権限区分の可否を**答えるのは`role_can()`の1箇所**（区分そのものは
-    §9.322で4つになった。この網が見るのは切断まわりの3区分）
- 2. **既定は一般ユーザー**（登録の無い端末に管理の権限を配らない）
- 3. 端末キーは**別の端末どうしがぶつからない**（落とすだけにしない）
- 4. 在席は**端末ごとに1ファイル**（1つのファイルを書くのはいつも1台）
- 5. 期限切れは一覧から消える／**読めなかったことを「誰も居ない」と言わない**
- 6. 切断されたら**書き込みだけ**が止まる（**読みは止まらない**）
- 7. メンテナンス者は**開発者を切断できない**／一般ユーザーは切断できない
- 8. 断る理由を言い分ける（権限が無い／相手が上位／もう居ない）
- 9. 接続の記録と版（§9.513）
-10. 古い版の端末への知らせ（§9.515）: 数える前は返さない・間隔ごとに数える・
-    読めなければ前の答え・物差しは接続状況と同じ・ハートビートに載る
-11. 最新版の判定から開発者を除く（§9.516）: 開発者の端末の版は数えず、要更新にも数えない・
-    自分が開発者なら自分の版も・区分が分からなければ数える・知らせも同じ・開発者は急かさない
+画面の5本の答えの中身（区分ごとの可否・期限・版の配布・開発者を除く最新版・残るファイル）は
+試験表`presence_admin`・`presence`・`presence_files`が見張る。ここが見るのは**つなぎ**——動いている
+サーバーが、本物のマスタの区分と本物の置き場を読んで実際に断り、書くこと:
+
+ 1. 権限区分の可否と既定（登録の無い端末に管理の権限を配らない）
+ 2. 一覧: 区分は在席ファイルの自己申告でなくマスタから引く・置き場・版・記録が載る
+ 3. 切断: 権限が無い／相手が上位／もう居ない／自分自身 を言い分ける・指示が残る・取り消せる
+ 4. 鍵に区切りの入った物は受け取らない（鍵はそのままファイル名になる）
+ 5. 記録を消せるのは開発者・メンテナンス者だけで、接続中は消さない
+ 6. 切断されたら**書き込みだけ**が止まる（Rust の口も Python の口も・読みと接続状況の口は止まらない）
+ 7. 在席と接続の記録を書く（同じ接続・新しい接続・閉じる）
+ 8. 窓（exe）の版の名乗りと、再起動の知らせ
+
+この端末の行の区分を SQL で置き換えて試し、最後に元へ戻す。置いたファイルも消す。
 ============================================================
 """
-import json, os, pathlib, shutil, sys, tempfile
+import json, os, pathlib, shutil, sqlite3, sys, tempfile, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # Rust の入口（網が立てる・書く側の口は§9.676）
+B = os.environ['WAVELOG_CORE_URL']
 
 from backend import presence  # noqa: E402
 from backend import access_mode as am  # noqa: E402
 from backend.repositories import master_repo as mr  # noqa: E402
-import access_master_oracle as ao  # noqa: E402（表を作るのは Rust の口へ移した・サーバー不要の網は凍結した Python 版で作る・§9.764）
-from backend.routes import presence as pr  # noqa: E402
 
 R = []
 def rec(n, ok, d=''):
     R.append((n, ok, d))
-    print(('PASS' if ok else 'FAIL') + ': ' + n + (' -- ' + str(d) if d else ''))
+    print(('PASS' if ok else 'FAIL') + ': ' + n + (' -- ' + str(d)[:240] if d else ''))
 
 
+def call(path, body=None):
+    req = urllib.request.Request(B + path, headers={'Content-Type': 'application/json'},
+                                 data=None if body is None else json.dumps(body, ensure_ascii=False).encode())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b'{}')
+
+
+D, M, U, O = mr.ROLE_DEVELOPER, mr.ROLE_MAINTAINER, mr.ROLE_USER, mr.ROLE_OPERATOR
+uniq = str(os.getpid())
 tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl-presence-'))
 box = tmp / 'presence'
-# **差し替えるのはルート側の名前**。`backend/routes/presence.py` は
-# `from ..access_mode import current_permission_flags` で**名前を束縛して
-# いる**ので、`access_mode`側だけ差し替えても効かない（最初にそう書いて、
-# 網が「一般ユーザーのまま」で通ってしまった）。
-_orig = (presence.presence_dir, presence.registered_roles, pr.current_permission_flags,
-         pr.current_login_id, pr.current_pc_name)
-_role = {'me': mr.ROLE_USER, 'targets': {}}
+_dir = presence.presence_dir
+live = master = None
+placed_files, ME, was = [], None, None
 
 
-def write_entry(key, login, pc, at=None, view='', mode='edit'):
-    box.mkdir(parents=True, exist_ok=True)
-    (box / f'{key}.json').write_text(json.dumps(
-        {'key': key, 'login': login, 'pc': pc, 'mode': mode, 'view': view,
-         'at': (at or datetime.now()).isoformat()}, ensure_ascii=False), encoding='utf-8')
+def sql(q, a=()):
+    with sqlite3.connect(master) as c:
+        return c.execute(q, a).fetchall()
+
+
+def be(role):
+    sql('UPDATE [アクセス権限マスタ] SET [権限区分]=? WHERE [権限ID]=?', (role, ME))
+
+
+def put(name, data):
+    """動いているサーバーの置き場へ、ほかの端末のファイルを1つ置く（最後に消す）。"""
+    p = live / name
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+    placed_files.append(p)
+    return p
+
+
+def online(key, login, pc, **k):
+    return put(f'{key}.json', dict({'key': key, 'login': login, 'pc': pc, 'mode': 'edit', 'view': 'master', 'at': datetime.now().isoformat()}, **k))
 
 
 try:
-    presence.presence_dir = lambda: (box, 'master')
-    # 区分を引く口は`presence.registered_roles()`の1箇所（一覧・切断・最新版の判定が同じ答え・§9.516）
-    presence.registered_roles = lambda items: {t['key']: _role['targets'].get(f"{t.get('pc')}@{t.get('login')}", mr.ROLE_USER)
-                                               for t in items if t.get('key')}
-    pr.current_permission_flags = lambda: {'canEdit': True, 'canSchedule': False,
-                                           'canFieldReorder': False, 'fieldReorderEquipment': '',
-                                           'role': _role['me']}
-    pr.current_login_id = lambda: 'me'
-    pr.current_pc_name = lambda: 'PC-ME'
-    am.current_login_id = lambda: 'me'
-    am.current_pc_name = lambda: 'PC-ME'
-
-    # ---- 1. 切断の可否。答えるのは role_can の1箇所 ---------------------
-    D, M, U = mr.ROLE_DEVELOPER, mr.ROLE_MAINTAINER, mr.ROLE_USER
-    rec('開発者・メンテナンス者・一般ユーザーは接続状況を見られる（利用者の指示）',
-        all(mr.role_can(r, 'presence:view') for r in (D, M, U)))
-    rec('開発者は制限なし', mr.role_can(D, 'presence:disconnect', D)
-        and mr.role_can(D, 'presence:disconnect', M) and mr.role_can(D, 'presence:disconnect', U))
-    rec('メンテナンス者は開発者を切断できない', mr.role_can(M, 'presence:disconnect', U)
-        and not mr.role_can(M, 'presence:disconnect', D))
-    rec('一般ユーザーは切断できない', not mr.role_can(U, 'presence:disconnect', U))
+    # ---- 1. 区分の可否と既定 ---------------------------------------------
+    rec('開発者・メンテナンス者・一般ユーザーは接続状況を見られる（利用者の指示）・設備作業者は見られない',
+        all(mr.role_can(r, 'presence:view') for r in (D, M, U)) and not mr.role_can(O, 'presence:view'))
     rec('知らない行為はできない扱い', not mr.role_can(D, 'presence:shutdown'))
+    rec('空欄・知らない綴り・登録の無い端末は一般ユーザー（編集可否の既定は互換のため「可」のまま）',
+        (mr.normalize_role(''), mr.normalize_role('管理者'), mr._DEFAULT_PERMISSION_FLAGS['role'], mr._DEFAULT_PERMISSION_FLAGS['canEdit']) == (U, U, U, True))
 
-    # ---- 2. 既定は一般ユーザー ------------------------------------------
-    rec('空欄は一般ユーザー', mr.normalize_role('') == U)
-    rec('知らない綴りも一般ユーザー', mr.normalize_role('管理者') == U, mr.normalize_role('管理者'))
-    rec('登録の無い端末の既定も一般ユーザー', mr._DEFAULT_PERMISSION_FLAGS['role'] == U,
-        mr._DEFAULT_PERMISSION_FLAGS['role'])
-    # **編集可否の既定（可）へ揃えないこと**——触れる範囲が広がる側は安全側。
-    rec('編集可否の既定とは別（そちらは互換のため「可」）',
-        mr._DEFAULT_PERMISSION_FLAGS['canEdit'] is True)
+    # ---- 前提: この端末の行と置き場 ---------------------------------------
+    first = call('/api/access-permission-master')[1]
+    master = first['master_path']
+    mode = call('/api/access-mode')[1]
+    mine = [x for x in first['items'] if x['loginId'] == mode.get('loginId') and x['pcName'] == mode.get('pcName')]
+    rec('前提: この端末の行がマスタに在る（名乗りはサーバーが答える）', len(mine) == 1, (mode.get('loginId'), mode.get('pcName')))
+    ME = mine[0]['id']
+    was = sql('SELECT [権限区分] FROM [アクセス権限マスタ] WHERE [権限ID]=?', (ME,))[0][0]
+    be(M)
+    s, d = call('/api/presence')
+    live = pathlib.Path(d['dir'])
+    rec('一覧が置き場と出どころを答え、読めている', s == 200 and d['readable'] and d['historyReadable'] and d['source'] in ('master', 'schedule', 'local'), (d['source'], d['dir']))
+    rec('置き場は書く側（Python が渡す`dir`）と同じ場所', live == pathlib.Path(presence.presence_dir()[0]), (str(live), str(presence.presence_dir()[0])))
+    rec('この端末の名乗りと区分が載る', (d['me']['login'], d['me']['pc'], d['me']['role']) == (mode.get('loginId'), mode.get('pcName'), M), d['me'])
+    from backend.changelog_data import APP_VERSION
+    rec('この端末の版は動いているアプリの版', d['fleet']['myVersion'] == APP_VERSION, d['fleet']['myVersion'])
 
-    # ---- 3. 端末キーはぶつからない --------------------------------------
-    rec('ふつうの名前はそのまま', presence.terminal_key('u1', 'PC-A') == 'PC-A@u1',
-        presence.terminal_key('u1', 'PC-A'))
-    a, b = presence.terminal_key('a/b', 'P'), presence.terminal_key('a:b', 'P')
-    rec('使えない文字を潰しても別の端末は別の鍵', a != b, f'{a} / {b}')
-    rec('使えない文字はファイル名に残らない',
-        not (set(a) & presence._BAD_CHARS), a)
+    # ---- 2. 区分はマスタが正 ----------------------------------------------
+    a, dev = f'PC-A{uniq}@u{uniq}', f'PC-D{uniq}@boss{uniq}'
+    sql('INSERT INTO [アクセス権限マスタ] ([ログインID],[PC名],[編集可否],[表示順],[有効],[権限区分]) VALUES (?,?,1,999,1,?)', (f'boss{uniq}', '', D))
+    online(a, f'u{uniq}', f'PC-A{uniq}', role=D)          # 自己申告は開発者
+    online(dev, f'boss{uniq}', f'PC-D{uniq}', role=U)      # 自己申告は一般ユーザー
+    online(f'PC-O{uniq}@o', 'o', f'PC-O{uniq}', at=(datetime.now() - timedelta(seconds=105)).isoformat())
+    d = call('/api/presence')[1]
+    by = {x['key']: x for x in d['items']}
+    rec('期限切れの在席は出ない・開いている画面も運ばれる', f'PC-O{uniq}@o' not in by and by[a]['view'] == 'master', sorted(by))
+    rec('区分は在席ファイルではなくマスタから引く', (by[a]['role'], by[dev]['role']) == (U, D), (by[a]['role'], by[dev]['role']))
+    rec('切断できる相手だけボタンが出る（自己申告で免れられない・開発者は切れない）', (by[a]['canDisconnect'], by[dev]['canDisconnect']) == (True, False))
+    rec('できることも答える', d['can']['canDisconnect'] is True and d['can']['canDisconnectDeveloper'] is False, d['can'])
+    rec('一覧に最新版・版の状態・利用者ごとの合計が載る（画面は並べるだけ）',
+        bool(d['fleet']['latestVersion']) and bool(d['fleet']['users']) and all('outdated' in x for x in d['items']), d['fleet']['counts'])
+    s, sp = call('/api/presence/release-spread?version=' + urllib.parse.quote(APP_VERSION))
+    rec('配る版と違う版の端末の数を答える（版が無ければ数えない）',
+        s == 200 and sp['spread']['total'] >= sp['spread']['behind'] >= 0 and call('/api/presence/release-spread')[1]['spread'] is None, sp)
 
-    # ---- 4/5. 在席は端末ごとに1ファイル ---------------------------------
-    write_entry('PC-A@u1', 'u1', 'PC-A', view='master')
-    write_entry('PC-B@u2', 'u2', 'PC-B', view='schedule')
-    got = presence.entries()
-    rec('在席が2件出る', got is not None and len(got) == 2, str(got and len(got)))
-    rec('端末ごとに1ファイル（書き手は常に1台）',
-        sorted(p.name for p in box.glob('*.json')) == ['PC-A@u1.json', 'PC-B@u2.json'],
-        str(sorted(p.name for p in box.glob('*.json'))))
-    # 期限切れ（TTLより古い）は一覧に出ない。**ファイルは消さない**（次の
-    # ハートビートで戻るかもしれない）。
-    write_entry('PC-C@u3', 'u3', 'PC-C', at=datetime.now() - timedelta(seconds=presence.TTL_SEC + 30))
-    got = presence.entries()
-    rec('期限切れの在席は出ない', [x['key'] for x in got] == ['PC-B@u2', 'PC-A@u1']
-        or sorted(x['key'] for x in got) == ['PC-A@u1', 'PC-B@u2'],
-        str([x['key'] for x in got]))
-    rec('開いている画面も運ばれる',
-        {x['key']: x['view'] for x in got}.get('PC-A@u1') == 'master')
-    # **読めなかったことを「誰も居ない」と言わない**（§9.107）。
-    presence.presence_dir = lambda: (tmp / 'nowhere' / 'x' / 'y', 'master')
-    unreadable = presence.entries()
-    presence.presence_dir = lambda: (box, 'master')
-    rec('置き場が無いときは空リストで、例外にしない', unreadable == [] or unreadable is None,
-        str(unreadable))
+    # ---- 3. 切断 ----------------------------------------------------------
+    be(U)
+    s, r = call('/api/presence/disconnect', {'key': a})
+    # **「開発者」の字は両方の文言に出る**ので、別の理由の403と取り違えない字で見る
+    rec('一般ユーザーは「権限が無い」と断られる（403）', s == 403 and 'だけができます' in r['error'] and U in r['error'], r)
+    be(O)
+    rec('設備作業者には一覧も数も出さない（403）', (call('/api/presence')[0], call('/api/presence/release-spread?version=1')[0]) == (403, 403))
+    be(M)
+    s, r = call('/api/presence/disconnect', {'key': dev})
+    rec('メンテナンス者は開発者を切れず、理由は「相手が上位だから」（403）', s == 403 and 'は切断できません' in r['error'] and D in r['error'] and 'だけができます' not in r['error'], r)
+    s, r = call('/api/presence/disconnect', {'key': a, 'reason': '保守のため'})
+    rev = live / f'{a}.revoke.json'
+    placed_files.append(rev)
+    got = json.loads(rev.read_text(encoding='utf-8')) if rev.exists() else {}
+    rec('切断の指示が残る（誰が・どの端末から・理由）', s == 200 and (got.get('by'), got.get('byPc'), got.get('reason')) == (mode.get('loginId'), mode.get('pcName'), '保守のため'), got)
+    x = next((x for x in call('/api/presence')[1]['items'] if x['key'] == a), {})
+    rec('一覧に切断中と出る', (x.get('revoked') or {}).get('reason') == '保守のため', x.get('revoked'))
+    rec('もう居ない相手は409・自分自身は400', (call('/api/presence/disconnect', {'key': f'PC-ZZ{uniq}@nobody'})[0], call('/api/presence/disconnect', {'key': d['me']['key']})[0]) == (409, 400))
+    s, r = call('/api/presence/allow', {'key': a})
+    rec('切断を取り消せる', s == 200 and not rev.exists(), s)
 
-    # ---- 6/7/8. 切断 -----------------------------------------------------
+    # ---- 4. 鍵はそのままファイル名になる -----------------------------------
+    victim = put(f'keep{uniq}.json', {'key': f'keep{uniq}', 'at': '2020-01-01T00:00:00'})
+    got = [call('/api/presence/forget', {'key': k})[0] for k in (f'../keep{uniq}', f'..\\keep{uniq}', f'C:keep{uniq}')]
+    rec('区切りの入った鍵は断り、記録の外のファイルを消さない', got == [400, 400, 400] and victim.exists(), got)
+
+    # ---- 5. 記録を消す -----------------------------------------------------
+    old = f'PC-H{uniq}@h'
+    ha, ho = put(f'history/{a}.json', {'key': a, 'login': f'u{uniq}', 'pc': f'PC-A{uniq}', 'sessions': 1}), put(f'history/{old}.json', {'key': old, 'login': 'h', 'pc': f'PC-H{uniq}', 'sessions': 2})
+    be(U)
+    rec('記録を消せるのは開発者・メンテナンス者だけ（403）', call('/api/presence/forget', {'key': old})[0] == 403 and ho.exists())
+    be(M)
+    rec('接続中の端末の記録は消さない（409）', call('/api/presence/forget', {'key': a})[0] == 409 and ha.exists())
+    rec('使わなくなった端末の記録は消せる', call('/api/presence/forget', {'key': old})[0] == 200 and not ho.exists())
+
+    # ---- 6. 切断されたら書き込みだけ止まる ---------------------------------
+    be(D)
+    put(f"{d['me']['key']}.revoke.json", {'key': d['me']['key'], 'by': 'boss', 'byPc': 'PC-BOSS', 'reason': '点検', 'at': datetime.now().isoformat()})
+    s, r = call('/api/access-permission-master/delete', {'id': -1})
+    rec('切断されると Rust の書く口は403で、切断した人と理由を言う', s == 403 and 'boss' in r['error'] and '点検' in r['error'], r)
+    am.forget_revocation()
     import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
     import app as appmod
     c = appmod.app.test_client()
-
-    _role['me'] = U
-    r = c.post('/api/presence/disconnect', json={'key': 'PC-A@u1'})
-    rec('一般ユーザーは断られる（403）', r.status_code == 403, str(r.status_code))
-    msg = r.get_json().get('error') or ''
-    # **「開発者」の字は両方の文言に出る**ので、substringだけで見ないこと
-    # （最初そう書いて、まったく別の理由の403でも通っていた）。
-    rec('理由は「権限が無い」と言う', 'だけができます' in msg and U in msg, msg[:60])
-
-    _role['me'] = M
-    _role['targets']['PC-A@u1'] = D
-    r = c.post('/api/presence/disconnect', json={'key': 'PC-A@u1'})
-    rec('メンテナンス者は開発者を切断できない（403）', r.status_code == 403, str(r.status_code))
-    msg = r.get_json().get('error') or ''
-    rec('理由は「相手が上位だから」と言う（権限が無い、ではない）',
-        'は切断できません' in msg and D in msg and 'だけができます' not in msg, msg[:60])
-
-    _role['targets']['PC-A@u1'] = U
-    r = c.post('/api/presence/disconnect', json={'key': 'PC-A@u1', 'reason': '保守のため'})
-    rec('メンテナンス者は一般ユーザーを切断できる', r.status_code == 200, str(r.status_code))
-    rev = presence.revocation('PC-A@u1')
-    rec('切断の指示が残る', bool(rev) and rev['by'] == 'me', str(rev))
-    rec('理由も運ばれる（相手の画面に出す）', (rev or {}).get('reason') == '保守のため')
-
-    # **居ない相手と、権限が無いのを言い分ける**（§4）。
-    r = c.post('/api/presence/disconnect', json={'key': 'PC-ZZ@nobody'})
-    rec('もう居ない相手は409で「接続していません」', r.status_code == 409, str(r.status_code))
-    r = c.post('/api/presence/disconnect', json={'key': presence.terminal_key('me', 'PC-ME')})
-    rec('自分自身は切断できない', r.status_code == 400, str(r.status_code))
-
-    # **自己申告の区分を信じない**——在席ファイルは端末が書くので、そこに
-    # 「開発者」と書けば切断を免れる、という形にしてはいけない。
-    box.mkdir(parents=True, exist_ok=True)
-    (box / 'PC-B@u2.json').write_text(json.dumps(
-        {'key': 'PC-B@u2', 'login': 'u2', 'pc': 'PC-B', 'mode': 'edit', 'view': 'schedule',
-         'role': mr.ROLE_DEVELOPER, 'at': datetime.now().isoformat()},
-        ensure_ascii=False), encoding='utf-8')
-    d0 = c.get('/api/presence').get_json()
-    b = {x['key']: x for x in d0['items']}.get('PC-B@u2', {})
-    rec('区分は在席ファイルではなくマスタから引く', b.get('role') == U, str(b.get('role')))
-    rec('自己申告で切断を免れられない', b.get('canDisconnect') is True, str(b.get('canDisconnect')))
-
-    # 一覧に「切断中」と「切断できるか」が出る。
-    d = c.get('/api/presence').get_json()
-    bykey = {x['key']: x for x in d['items']}
-    rec('一覧に切断中と出る', bool(bykey.get('PC-A@u1', {}).get('revoked')), str(bykey.get('PC-A@u1')))
-    rec('切断できる相手だけボタンが出る（判定はサーバー）',
-        bykey.get('PC-B@u2', {}).get('canDisconnect') is True)
-    rec('できることも答える', d['can']['canDisconnect'] is True
-        and d['can']['canDisconnectDeveloper'] is False, str(d['can']))
-
-    # 取り消せる。
-    r = c.post('/api/presence/allow', json={'key': 'PC-A@u1'})
-    rec('切断を取り消せる', r.status_code == 200 and presence.revocation('PC-A@u1') is None,
-        str(r.status_code))
-
-    # ---- 6. 切断されたら書き込みだけ止まる -------------------------------
-    presence.disconnect(presence.terminal_key('me', 'PC-ME'), 'boss', 'PC-BOSS', '点検')
-    am.forget_revocation()
-    rec('自分の切断が読める', am.revocation_now() is not None, str(am.revocation_now()))
-    r = c.get('/api/presence')
-    rec('切断されても読みは通る（GET）', r.status_code == 200, str(r.status_code))
     r = c.post('/api/path-config-master', json={'user_id': 'x'})
-    rec('切断されると書き込みは403', r.status_code == 403, str(r.status_code))
-    rec('403の理由に切断した人が入っている', 'boss' in (r.get_json().get('error') or ''),
-        (r.get_json().get('error') or '')[:70])
-    rec('403に理由（点検）も入っている', '点検' in (r.get_json().get('error') or ''))
-    # **接続状況そのものは触れる**（そこにしか状態が出ないので塞がない）。
-    r = c.post('/api/presence/allow', json={'key': 'PC-B@u2'})
-    rec('切断されていても接続状況の口は通る', r.status_code in (200, 403), str(r.status_code))
-    presence.clear_revocation(presence.terminal_key('me', 'PC-ME'))
+    rec('Python の書く口も同じ指示を読んで403', r.status_code == 403 and 'boss' in (r.get_json().get('error') or ''), r.get_json())
+    s, r = call('/api/presence')
+    rec('読みと接続状況の口は止まらない（そこにしか状態が出ない）', s == 200 and (r['revoked'] or {}).get('by') == 'boss', r.get('revoked'))
+    rec('自分への指示を取り消せば書けるようになる', call('/api/presence/allow', {'key': d['me']['key']})[0] == 200)
     am.forget_revocation()
-    rec('取り消せば書けるようになる', am.revocation_now() is None)
+    rec('取り消しは Python の書込ガードにも届く', am.revocation_now() is None)
 
-    # 冷却時間で自然に解ける。
-    key = 'PC-X@old'
-    (box / f'{key}.revoke.json').write_text(json.dumps(
-        {'key': key, 'by': 'x', 'byPc': 'y', 'reason': '',
-         'at': (datetime.now() - timedelta(seconds=presence.REVOKE_COOLDOWN_SEC + 10)).isoformat()},
-        ensure_ascii=False), encoding='utf-8')
-    rec('冷却が切れた切断は効かない（間違えても直せる）', presence.revocation(key) is None)
-
-    # ---- 9. 接続の記録と版（§9.513） ---------------------------------------
+    # ---- 7. 在席と接続の記録を書く（§9.513） -------------------------------
     # 在席は「いま」しか持たない。版の配布を決めるには**消えない記録**が要る。
-    # 書く側は Rust の口（§9.676）。時刻は本文の`now`で固定する（実時間を待たない・Rust の状態は網の外と共有なので端末名は実行ごとに一意）
-    uniq = f'{os.getpid()}'
-    hl, hpc = f'h1-{uniq}', f'PC-H-{uniq}'
-    T0 = 1796000000.0
+    # 時刻は本文の`now`で固定する（実時間を待たない・Rust の状態は網の外と共有なので端末名は実行ごとに一意）
+    presence.presence_dir = lambda: (box, 'master')
+    hl, hpc, T0, TTL = f'h1-{uniq}', f'PC-H-{uniq}', 1796000000.0, 75
+    hk = f'{hpc}@{hl}'
+    hp, ep = box / 'history' / f'{hk}.json', box / f'{hk}.json'
+    read = lambda p: json.loads(p.read_text(encoding='utf-8')) if p.exists() else {}
     presence.touch(hl, hpc, force=True, now=T0)
-    hk = presence.terminal_key(hl, hpc)
-    hp = box / presence.HISTORY_DIR / f'{hk}.json'
-    h = json.loads(hp.read_text(encoding='utf-8')) if hp.exists() else {}
-    ver = presence.app_version()
-    rec('接続すると記録ができる（端末ごとに1ファイル・在席の隣の history）',
-        hp.exists() and h.get('sessions') == 1 and h.get('version') == ver, str(h)[:120])
-    ent = json.loads((box / f'{hk}.json').read_text(encoding='utf-8'))
-    rec('在席にも版と接続した時刻が載る', ent.get('version') == ver and bool(ent.get('since')), str(ent)[:120])
-    # 70秒後（TTL内）の在席 → 接続時間が70秒ぶん進む（同じ接続・記録は60秒おきに書く）
+    h, e = read(hp), read(ep)
+    rec('接続すると在席と記録ができ、どちらにも版が載る（端末ごとに1ファイル・在席の隣の history）',
+        h.get('sessions') == 1 and h.get('version') == e.get('version') == APP_VERSION and bool(e.get('since')), str(h)[:120])
     presence.touch(hl, hpc, force=True, now=T0 + 70)
-    h = json.loads(hp.read_text(encoding='utf-8'))
-    rec('続けて繋いでいれば、同じ接続のまま接続時間が進む',
-        h.get('sessions') == 1 and h.get('totalSec') == 70, str(h.get('totalSec')))
-    # TTLより長く途切れた → 新しい接続（途切れていたあいだは時間に数えない）
-    presence.touch(hl, hpc, force=True, now=T0 + 70 + presence.TTL_SEC + 60)
-    h = json.loads(hp.read_text(encoding='utf-8'))
-    rec('TTLより長く途切れたら新しい接続として数える（途切れた時間は数えない）',
-        h.get('sessions') == 2 and h.get('totalSec') == 70, str({k: h.get(k) for k in ('sessions', 'totalSec')}))
-    presence.leave(hl, hpc, now=T0 + 70 + presence.TTL_SEC + 70)
-    rec('閉じても記録は残る（在席だけが消える）',
-        hp.exists() and not (box / f'{hk}.json').exists())
-    rec('期限切れの掃除は記録へ触らない（下の階層を辿らない）',
-        '*' + presence.SUFFIX == '*.json' and hp.parent != box)
-    # 最新版と「最新でない端末」の答えは fleet_summary の1箇所
-    hist = [{'key': 'A', 'login': 'u1', 'pc': 'PC-A', 'version': '2.9.3', 'lastAt': '2026-09-20T10:00:00',
-             'firstAt': '', 'sessions': 3, 'totalSec': 600, 'versions': {}},
-            {'key': 'B', 'login': 'u1', 'pc': 'PC-B', 'version': '2.10.0', 'lastAt': '2026-09-21T10:00:00',
-             'firstAt': '', 'sessions': 2, 'totalSec': 120, 'versions': {}}]
-    online = [{'key': 'C', 'login': 'u2', 'pc': 'PC-C', 'version': '', 'at': '2026-09-22T10:00:00', 'since': ''}]
-    f = presence.fleet_summary(online, hist, '2.10.0')
-    old = [t['key'] for t in f['terminals'] if t['outdated']]
-    rec('最新版は数として比べる（2.10.0 > 2.9.3・文字の順にしない）', f['latestVersion'] == '2.10.0', f['latestVersion'])
-    rec('最新でない端末を数える（版の無い古い版の端末も含む）',
-        sorted(old) == ['A', 'C'] and f['counts']['outdated'] == 2 and f['counts']['outdatedOnline'] == 1,
-        str(old) + ' ' + str(f['counts']))
-    rec('最新でない端末が先に並ぶ（配る相手から読める）',
-        [t['outdated'] for t in f['terminals']] == [True, True, False], str([t['key'] for t in f['terminals']]))
-    u1 = next((u for u in f['users'] if u['login'] == 'u1'), {})
-    rec('利用者ごとに合計する（端末数・回数・時間・使っている版）',
-        u1.get('terminals') == 2 and u1.get('sessions') == 5 and u1.get('totalSec') == 720
-        and u1.get('versions') == ['2.10.0', '2.9.3'] and u1.get('outdated') is True, str(u1))
-    # 画面の口: 版と記録が載る・記録を消せるのは開発者/メンテナンス者で、接続中は消さない
-    _role['me'] = mr.ROLE_USER
-    r = c.post('/api/presence/forget', json={'key': hk})
-    rec('記録を消せるのは開発者・メンテナンス者だけ（403）', r.status_code == 403, str(r.status_code))
-    _role['me'] = mr.ROLE_MAINTAINER
-    write_entry('PC-A@u1', 'u1', 'PC-A')
-    (box / presence.HISTORY_DIR / 'PC-A@u1.json').write_text('{"key":"PC-A@u1","login":"u1","pc":"PC-A","sessions":1}',
-                                                             encoding='utf-8')
-    r = c.post('/api/presence/forget', json={'key': 'PC-A@u1'})
-    rec('接続中の端末の記録は消さない（409）', r.status_code == 409, str(r.status_code))
-    r = c.post('/api/presence/forget', json={'key': hk})
-    rec('使わなくなった端末の記録は消せる', r.status_code == 200 and not hp.exists(), str(r.status_code))
-    d = c.get('/api/presence').get_json() or {}
-    rec('一覧に最新版・版の状態・利用者ごとの合計が載る（画面は並べるだけ）',
-        bool(d.get('fleet', {}).get('latestVersion')) and 'users' in d.get('fleet', {})
-        and all('outdated' in x for x in d.get('items') or []), str(d.get('fleet', {}).get('counts')))
-
-    # ---- 10. 【§9.610で外した】古い版の端末への知らせ（§9.515） ------------
-    # 通常の配布では知らせない。ハートビートは運用中の最新版を返さず、推奨の更新の席（update）だけ。
-    rec('運用中の最新版の知らせを数える口は無い（version_notice・refresh_newest を外した）',
-        not hasattr(presence, 'version_notice') and not hasattr(presence, 'refresh_newest'))
+    h = read(hp)
+    rec('続けて繋いでいれば、同じ接続のまま接続時間が進む', (h.get('sessions'), h.get('totalSec')) == (1, 70), h.get('totalSec'))
+    presence.touch(hl, hpc, force=True, now=T0 + 70 + TTL + 60)
+    h = read(hp)
+    rec('TTLより長く途切れたら新しい接続として数える（途切れた時間は数えない）', (h.get('sessions'), h.get('totalSec')) == (2, 70))
+    presence.leave(hl, hpc, now=T0 + 70 + TTL + 70)
+    rec('閉じても記録は残る（在席だけが消える）', hp.exists() and not ep.exists())
+    presence.presence_dir = _dir
     r = c.post('/api/heartbeat')
     hb = r.get_json() or {}
-    rec('ハートビートの応答は推奨の更新の席だけ（version を返さない）',
+    rec('ハートビートの応答は推奨の更新の席だけ（version を返さない・§9.610）',
         r.status_code == 200 and hb.get('ok') is True and 'update' in hb and 'version' not in hb, str(hb))
-
-    # ---- 11. 最新版の判定から開発者を除く（§9.516） -------------------------
-    # 開発者の端末は**まだ配っていない版**を動かす。数えると全端末へ「新しい版あり」が出る。
-    dev_hist = [{'key': 'D', 'login': 'dev', 'pc': 'PC-D', 'version': '99.0.0', 'lastAt': '2026-09-22T10:00:00',
-                 'firstAt': '', 'sessions': 1, 'totalSec': 60, 'versions': {}}] + hist
-    roles = {'D': mr.ROLE_DEVELOPER, 'A': mr.ROLE_USER, 'B': mr.ROLE_USER, 'C': mr.ROLE_USER}
-    f = presence.fleet_summary(online, dev_hist, '2.10.0', roles=roles, my_key='ME')
-    d_t = next((t for t in f['terminals'] if t['key'] == 'D'), {})
-    rec('開発者の端末の版は運用中の最新版に数えない',
-        f['latestVersion'] == '2.10.0', f['latestVersion'])
-    rec('開発者の端末は「要更新」にも数えない（counted=False・区分を添える）',
-        d_t.get('counted') is False and d_t.get('outdated') is False and d_t.get('role') == mr.ROLE_DEVELOPER
-        and f['counts']['outdated'] == 2, str({k: d_t.get(k) for k in ('counted', 'outdated', 'role')}) + str(f['counts']))
-    rec('除いた区分を画面へ渡す（出どころを言うため）', f.get('excludedRoles') == [mr.ROLE_DEVELOPER], str(f.get('excludedRoles')))
-    du = next((u for u in f['users'] if u['login'] == 'dev'), {})
-    rec('開発者の端末だけの利用者も数えない（counted=False）', du.get('counted') is False and du.get('outdated') is False, str(du))
-    f = presence.fleet_summary([], hist, '99.0.0', roles={'ME': mr.ROLE_DEVELOPER}, my_key='ME')
-    rec('この端末が開発者なら、この端末の版も数えない', f['latestVersion'] == '2.10.0', f['latestVersion'])
-    f = presence.fleet_summary([], dev_hist, '2.10.0', roles=None)
-    rec('区分が分からない（マスタを読めない）端末は数える（配った版まで消さない）',
-        f['latestVersion'] == '99.0.0', f['latestVersion'])
-    # 区分の読み方は permission_flags と同じ1箇所（_permission_row）
-    import sqlite3
-    mc = sqlite3.connect(':memory:')
-    ao.ensure_access_permission_table(mc)
-    for lg, pc, role in (('dev', 'PC-D', mr.ROLE_DEVELOPER), ('boss', '', mr.ROLE_MAINTAINER), ('', 'PC-X', mr.ROLE_OPERATOR)):
-        mc.execute('INSERT INTO [アクセス権限マスタ] ([ログインID],[PC名],[編集可否],[有効],[権限区分]) VALUES (?,?,1,1,?)', (lg, pc, role))
-    mc.commit()
-    pairs = [('dev', 'PC-D'), ('boss', 'PC-Q'), ('any', 'PC-X'), ('dev', 'PC-OTHER'), ('nobody', 'PC-Z')]
-    got = mr.registered_roles(mc, pairs)
-    want = {p: mr.permission_flags(mc, *p)['role'] for p in pairs}
-    mc.close()
-    rec('まとめて引く区分は1件ずつの答えと同じ（一致の読み方は1箇所）',
-        got == want and got[('dev', 'PC-D')] == mr.ROLE_DEVELOPER and got[('nobody', 'PC-Z')] == mr.ROLE_DEFAULT, str(got))
 
     # ---- 窓（exe）の版（§9.552、利用者の指示「1と2を進めて」の 1-C） ----------
     # 窓は Python が止まると起こし直すので、**窓だけ古い**ことが起こる（`.py`の更新時刻では
@@ -351,22 +233,6 @@ try:
                 os.environ[k] = v
     rec('在席へ書く窓の版: 窓の外は空・名乗らない古い窓は「?」・窓は短いコミット',
         (outside, unnamed, named) == ('', '?', '3e1b43e'), str((outside, unnamed, named)))
-    on = [{'key': 'A', 'login': 'a', 'pc': 'PC-A', 'version': '2.10.0', 'shell': '0123456'},
-          {'key': 'B', 'login': 'b', 'pc': 'PC-B', 'version': '2.10.0', 'shell': '3e1b43e'},
-          {'key': 'C', 'login': 'c', 'pc': 'PC-C', 'version': '2.10.0', 'shell': '?'},
-          {'key': 'D', 'login': 'd', 'pc': 'PC-D', 'version': '2.10.0', 'shell': ''}]
-    f = presence.fleet_summary(on, [], '2.10.0', placed_shell='3e1b43e')
-    by = {t['key']: t for t in f['terminals']}
-    rec('接続状況: 窓だけ違う端末も要更新（理由は shellOutdated）・分からない窓と窓の外は比べない',
-        [(by[k]['outdated'], by[k]['shellOutdated']) for k in 'ABCD'] == [(True, True), (False, False), (False, False), (False, False)]
-        and f['counts']['outdated'] == 1 and f.get('placedShell') == '3e1b43e',
-        str([(k, by[k]['outdated'], by[k]['shellOutdated']) for k in 'ABCD']))
-    f = presence.fleet_summary(on, [], '2.10.0', placed_shell='')
-    rec('接続状況: 配布の名乗りが無ければ窓は比べない', f['counts']['outdated'] == 0, str(f['counts']))
-    f = presence.fleet_summary(on[:1], [], '2.10.0', roles={'A': mr.ROLE_DEVELOPER}, placed_shell='3e1b43e')
-    rec('接続状況: 開発者の端末は窓が違っても要更新にしない（判定の外）',
-        f['terminals'][0]['outdated'] is False and f['terminals'][0]['shellOutdated'] is False)
-
     # 再起動の知らせ（§9.200）も窓だけ古いときに出す。理由は言い分ける（画面の字が変わる）
     from backend.routes import core as rc
     keep = (rc._python_changed, ds.stale)
@@ -391,20 +257,14 @@ try:
         am._WRITE_ALLOWED_MODES.get('presence') == {'edit', 'view', 'schedule'},
         str(am._WRITE_ALLOWED_MODES.get('presence')))
 finally:
-    (presence.presence_dir, presence.registered_roles, am.current_permission_flags,
-     am.current_login_id, am.current_pc_name) = _orig
+    presence.presence_dir = _dir
+    if ME is not None and was is not None:
+        be(was)
+        sql('DELETE FROM [アクセス権限マスタ] WHERE [ログインID]=?', (f'boss{uniq}',))
+    for p in placed_files:
+        p.unlink(missing_ok=True)
     am.forget_revocation()
     shutil.rmtree(tmp, ignore_errors=True)
-
-# ---- 推奨の更新の②「古い版の PC N台」（§9.609・`behind_release()`） ----
-_on = [{'key': 'A', 'version': '2.442.0'}]
-_hi = [{'key': 'A', 'version': '2.441.0'}, {'key': 'B', 'version': '2.441.0'}, {'key': 'C', 'version': '2.442.0'},
-       {'key': 'D', 'version': '2.443.0'}]
-_b = presence.behind_release('2.442.0', _on, _hi, {'D': mr.ROLE_DEVELOPER})
-rec('配る版と違う版の端末を数える（在席があれば在席の版で・開発者は数えない）', _b == {'behind': 1, 'total': 3}, str(_b))
-rec('配る版が決まっていなければ数えない', presence.behind_release('', _on, _hi) == {'behind': 0, 'total': 0})
-rec('戻した版を配っているときは、新しい版の端末も「違う版」に数える',
-    presence.behind_release('2.441.0', [], _hi, {}) == {'behind': 2, 'total': 4}, str(presence.behind_release('2.441.0', [], _hi, {})))
 
 ng = [x for x in R if not x[1]]
 print('\n=== SUMMARY ===')
