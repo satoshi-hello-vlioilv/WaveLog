@@ -197,9 +197,10 @@ def direct(method, path, query='', body=b'', headers=None):
     return r.status_code, r.headers.get('Content-Type', ''), r.get_data(), r.headers.get('Cache-Control', '')
 
 
-def resolve_body():
-    rows = [{'ロット番号': f'試験{i:05d}', '品名': '日本語の品名・ｶﾅ・①', '設備': '条切1号'} for i in range(2000)]
-    return json.dumps({'rows': rows}, ensure_ascii=False).encode('utf-8')
+def big_body():
+    """本文も答えも大きい POST（帳票の左の木の日付・読むだけ・Python が答える口）。"""
+    items = [{'id': f'試験{i:05d}・日本語の記録・ｶﾅ・①', 'at': '2026-09-05T08:15:00', 'equipment': '条切1号'} for i in range(2000)]
+    return json.dumps({'items': items}, ensure_ascii=False).encode('utf-8')
 
 
 CASES = [
@@ -211,7 +212,7 @@ CASES = [
     ('400 の理由（日本語）', 'POST', '/api/measurement/backup', '', b'{}', {'Content-Type': 'application/json'}),
     ('日本語の問い合わせ文字', 'GET', '/api/measurement/backup/get',
      urllib.parse.urlencode({'id': '存在しない記録・日本語'}), b'', None),
-    ('約200KBの日本語の POST', 'POST', '/api/query-join/resolve', '', resolve_body(),
+    ('約200KBの日本語の POST', 'POST', '/api/measurement/record-dates', '', big_body(),
      {'Content-Type': 'application/json'}),
 ]
 
