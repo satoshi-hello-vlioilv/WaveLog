@@ -608,6 +608,16 @@ pub(crate) fn mode_choices() -> Vec<Value> {
     RUN_MODES.iter().map(|(k, l, n)| json!({"key": k, "label": l, "note": n})).collect()
 }
 
+/// この機能で使う設備の名前（有効な行だけ・表示順）。表が無ければ空。知らない機能では絞らない。
+pub fn names_using(c: &Connection, feature: &str) -> Result<Vec<String>, Fail> {
+    if !crate::master::has_table(c, TABLE)? {
+        return Ok(Vec::new());
+    }
+    let rows = table().fetch(c, "", &[], None)?;
+    let uses = |r: &Map<String, Value>| !keys_of(&normalize_features(r.get("無効機能").filter(|v| !v.is_null()))).contains(&feature);
+    Ok(rows.iter().filter(|r| is_active(r) && uses(r)).map(|r| item_of(&r["設備名"])).filter(|n| !n.is_empty()).collect())
+}
+
 /// `GET /api/equipment-master` の本文。`created` は、読む前に表を作ったか。
 pub fn list(c: &Connection, created: bool) -> Result<Value, Fail> {
     let rows = table().fetch(c, "", &[], None)?;

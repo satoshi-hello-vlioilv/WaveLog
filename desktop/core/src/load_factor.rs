@@ -316,6 +316,62 @@ pub fn estimate_work(
     }))
 }
 
+/// 因子の呼び名と単位（§9.543・画面へ英字の鍵を出さない）。因子を足したら直すのはここだけ。
+pub const FACTOR_LABELS: [(&str, &str, &str); 9] = [
+    ("purposeName", "用途", ""),
+    ("mfgMaterial", "材質", ""),
+    ("mfgTemper", "調質", ""),
+    ("mfgThickness", "板厚", "mm"),
+    ("mfgWidth", "板幅", "mm"),
+    ("mfgLength", "板丈", "mm"),
+    ("boxHorizontalCount", "条数", "条"),
+    ("boxVerticalCount", "丈割数", "丈"),
+    ("crewSize", "作業人数", "人"),
+];
+/// 見積の帯（§9.543）。予測区間は対数の正規分布で、帯は真ん中の80%（±1.2816σ）。
+const BAND_Z: f64 = 1.2816;
+/// 1件ごとの点は新しい順にここまで（多すぎると図が塗り潰れ、応答も重くなる）。
+pub const POINTS_MAX: usize = 1000;
+
+/// 1件ごとの実績と見積、その要約（§9.543）。`rows` は `completed_training_rows` の1台ぶん、`estimate` は**予定と同じ見積**
+/// （明細・作業人数 → `estimate_work` の答え）。外れ値の判定は推定と同じ [`outlier_flags`]。
+/// 要約（±20%に入った割合・実績÷見積の中央値・帯に入った数）は点を切り詰める前の全件で数える。
+pub fn points(
+    model: &Value,
+    rows: &[Value],
+    estimate: &dyn Fn(&Value, &Value) -> Result<Value, String>,
+) -> Result<(Vec<Value>, Value), String> {
+    let of = |v: &Value, k: &str| v.get(k).cloned().unwrap_or(Value::Null);
+    let minutes: Vec<f64> = rows.iter().map(|r| of(r, "minutes").as_f64().unwrap_or(0.0)).collect();
+    let mut out = Vec::with_capacity(rows.len());
+    let (mut ratios, mut live) = (Vec::new(), 0usize);
+    for ((r, m), outlier) in rows.iter().zip(&minutes).zip(outlier_flags(&minutes)) {
+        let est = estimate(&of(r, "basic"), &of(r, "crewSize"))?;
+        let (actual, guess) = (round_to(*m, 1), est["minutes"].as_f64().unwrap_or(0.0));
+        if !outlier && guess != 0.0 {
+            live += 1;
+            ratios.push(actual / guess);
+        }
+        out.push(json!({"lot": r["lot"], "at": r["at"], "actual": actual, "estimate": est["minutes"], "base": est["base"]["T0"],
+                        "factors": est["factors"], "basis": est["basis"], "outlier": outlier}));
+    }
+    out.sort_by(|a, b| b["at"].as_str().cmp(&a["at"].as_str()));
+    let total = out.len();
+    out.truncate(POINTS_MAX);
+    let sigma = model.get("sigmaLog").and_then(Value::as_f64).unwrap_or(0.0);
+    let band = (sigma != 0.0).then(|| (BAND_Z * sigma).exp());
+    let logs: Vec<f64> = ratios.iter().map(|r| r.ln()).collect();
+    let near = ratios.iter().filter(|r| (*r - 1.0).abs() <= 0.2).count();
+    let summary = json!({
+        "n": live, "outliers": total - live, "shown": out.len(), "total": total,
+        "within20": (live > 0).then(|| round_to(near as f64 / live as f64, 4)),
+        "ratio": (!logs.is_empty()).then(|| round_to(median(&logs).exp(), 4)),
+        "band": band.map(|b| round_to(b, 4)),
+        "inBand": band.map(|b| logs.iter().filter(|x| x.abs() <= b.ln()).count()),
+    });
+    Ok((out, summary))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -331,5 +387,48 @@ mod tests {
         assert_eq!(bin_label(1.0, Some(&[2.0, 4.0, 6.0])), "〜2");
         assert_eq!(bin_label(9.0, Some(&[2.0, 4.0, 6.0])), "6〜");
         assert!(compute_bin_boundaries(&[1.0, 2.0, 3.0, 4.0]).is_none());
+    }
+
+    /// 因子の呼び名は因子を全部覆う（画面へ英字の鍵を出さない）。
+    #[test]
+    fn every_factor_has_a_name() {
+        assert_eq!(FACTOR_LABELS.map(|l| l.0), FACTOR_KEYS);
+        assert!(FACTOR_LABELS.iter().all(|l| !l.1.is_empty()));
+    }
+
+    /// 1件ごとの点（§9.543）: 外れ値は推定と同じ判定・見積は基準時間×係数の積（上書きも効く）・要約は全件で数える・新しい順。
+    #[test]
+    fn points_agree_with_the_model() {
+        let rows: Vec<Value> = (0..60)
+            .map(|i| {
+                let who = ["一般", "自動車", "電機"][i as usize % 3];
+                let slow = if i % 3 == 1 { 1.2 } else { 1.0 };
+                let m = 40.0 * slow * (1.0 + f64::from(i % 7) * 0.04) * if i % 17 == 5 { 4.0 } else { 1.0 };
+                json!({"minutes": m, "basic": {"purposeName": who}, "crewSize": "2",
+                       "lot": format!("L{i:03}"), "at": format!("2026-07-{:02}T08:00:00", 1 + i / 3)})
+            })
+            .collect();
+        let mut model = fit(&rows).unwrap();
+        model["basis"] = json!("equipment");
+        let run =
+            |ov: &BTreeMap<(String, String), f64>| points(&model, &rows, &|d, c| estimate_work(Some(&model), None, ov, d, c)).unwrap();
+        let (pts, sum) = run(&BTreeMap::new());
+        let f = |v: &Value| v.as_f64().unwrap();
+        let live: Vec<&Value> = pts.iter().filter(|p| p["outlier"] == json!(false)).collect();
+        assert!(model["excluded"].as_u64().unwrap() > 0);
+        assert_eq!(sum["outliers"], model["excluded"]);
+        assert_eq!((&sum["n"], &sum["total"]), (&json!(live.len()), &json!(60)));
+        for p in &pts {
+            let product: f64 = p["factors"].as_array().unwrap().iter().map(|x| f(&x["value"])).product();
+            assert!((f(&p["base"]) * product - f(&p["estimate"])).abs() <= 0.3, "{p}");
+        }
+        let near = live.iter().filter(|p| (f(&p["actual"]) / f(&p["estimate"]) - 1.0).abs() <= 0.2).count();
+        assert_eq!(f(&sum["within20"]), round_to(near as f64 / live.len() as f64, 4));
+        assert!(pts.windows(2).all(|w| w[0]["at"].as_str() >= w[1]["at"].as_str()));
+        // 上書きが点の見積にも効く
+        let (more, _) = run(&BTreeMap::from([(("purposeName".into(), "自動車".into()), 1.5)]));
+        let car = |ps: &[Value]| ps.iter().find(|p| p["lot"] == "L001").cloned().unwrap();
+        assert!(f(&car(&more)["estimate"]) > f(&car(&pts)["estimate"]) * 1.1);
+        assert!(car(&more)["factors"].as_array().unwrap().iter().any(|x| x["source"] == "override"));
     }
 }

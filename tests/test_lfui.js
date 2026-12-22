@@ -2,12 +2,13 @@
    ============================================================
    利用者の選択「H-1とH-5とH-2の組み合わせでお願いします。」
 
-   ここで固定すること（答えそのものは test_lfpoints.py。ここは画面がその答えを描いているか）:
+   ここで固定すること（答えそのものは`load_factor.rs`の単体の試験と試験表`schedule_read`。ここは画面がその答えを描いているか）:
     ① 散布図の点＝サーバーの1件ごとの点（ロット・実績・見積・外れ値）。要約の数＝サーバーの要約
     ② 因子は日本語の呼び名で出る（英字のキーを画面に出さない）
     ③ 点を押すと積み上げ（H-5）: 基準時間×係数の積＝見積。段を押すと右の図でその係数が選ばれる（H-5→H-2）
     ④ 係数を選んで値を打つと、保存の前に「効くロットの数・見積の変わり方」が正しく出て、散布図の点と図の◆が動く
     ⑤ 保存するとサーバーの上書きと点の見積が変わり、解除で戻る
+    ⑦ ⋯ の「再計算」は、あとから増えた実績で係数を作り直す（§9.784。前は編集可能モードで403だった）
     ⑥ 本物のマウスで点に乗せると、そのロットの実績と見積が浮く
    後片付けは finally（入れた実績を消す・上書きを外す・係数を作り直す）。
    ============================================================ */
@@ -42,7 +43,6 @@ run('test_lfui: 換算係数の画面——散布図・積み上げ・係数の�
    const x = await post('/api/measurement/backup', { id: r.id, lotNo: r.lot, equipment: EQ, status: '完了', codec: 'json-full-v32', payload: JSON.stringify(r.payload), user_id: 'test' });
    if (x.st !== 200) throw new Error('実績を入れられない ' + JSON.stringify(x.body));
   }
-  await post('/api/schedule/load-factors/recalc', { equipment: EQ, user_id: 'test' });
   const api0 = await lfApi();
   rec('前提: 入れた実績でこの設備の係数が作られる', api0.model && api0.model.basis === 'equipment' && api0.points.length >= recs.length, JSON.stringify(api0.model && { basis: api0.model.basis, n: api0.model.n }));
   await page.goto(B + '/', { waitUntil: 'domcontentloaded' });
@@ -103,11 +103,19 @@ run('test_lfui: 換算係数の画面——散布図・積み上げ・係数の�
   await W.until(page, l => ((document.querySelector('.wl-menu.lf-peek') || {}).textContent || '').includes(l), live[1].lot, { ms: 5000, what: '点の浮き出し' });
   rec('⑥ 本物のマウスで点に乗せると、そのロットの実績と見積が浮く', /実績.*見積/.test(await page.evaluate(() => document.querySelector('.wl-menu.lf-peek').textContent)));
   await page.mouse.move(5, 5);
+
+  /* ⑦ 再計算: 画面を開いたあとに増えた実績が、押すと係数と点に入る（編集可能モードのまま） */
+  const extra = records()[1]; extra.id += '-x'; extra.payload.id = extra.id; extra.payload.basic.lotNo = TAG + 'LX'; recs.push(extra);
+  await post('/api/measurement/backup', { id: extra.id, lotNo: TAG + 'LX', equipment: EQ, status: '完了', codec: 'json-full-v32', payload: JSON.stringify(extra.payload), user_id: 'test' });
+  const n0 = await page.evaluate(() => document.querySelectorAll('#lfPlot [data-lf-lot]').length);
+  await page.click('#masterMaintMore');
+  await page.click('.wl-menu [data-lf-more="recalc"]');
+  const said = await W.until(page, () => /再計算(しました|できません)|読み込みに失敗/.test(document.body.innerText) && document.querySelectorAll('#lfPlot [data-lf-lot]').length, null, { ms: 8000, what: '再計算の結果' }).then(() => page.evaluate(l => ({ n: document.querySelectorAll('#lfPlot [data-lf-lot]').length, has: !!document.querySelector(`#lfPlot [data-lf-lot="${l}"]`), ok: /再計算しました/.test(document.body.innerText) }), TAG + 'LX'));
+  rec('⑦ ⋯ の「再計算」で、あとから増えた実績が点に入る（編集可能モードで断られない）', said.ok && said.has && said.n === n0 + 1, JSON.stringify({ n0, ...said }));
   rec('コンソールに例外が出ない', errs.length === 0, errs.slice(0, 3).join(' / '));
  } finally {
   if (ov) await post('/api/schedule/load-factors/override', { equipment: EQ, factor: 'purposeName', level: '自動車', coefficient: null, user_id: 'test' });
   const d = await post('/api/measurement/backup/delete', { ids: recs.map(r => r.id) });
-  await post('/api/schedule/load-factors/recalc', { equipment: EQ, user_id: 'test' });
   const left = ((await lfApi()).points || []).filter(p => String(p.lot).startsWith(TAG)).length;
   rec('後片付け: 入れた実績が消え、点に残らない', d.body.deleted === recs.length && left === 0, `${d.body.deleted}/${recs.length}・残り${left}`);
  }

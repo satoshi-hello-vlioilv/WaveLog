@@ -85,6 +85,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("list_read", "scene") => list_read_scene(a),
         ("stop_read", "scene") => stop_read_scene(a),
         ("master_read", "scene") => master_read_scene(a),
+        ("schedule_read", _) => schedule_read_call(fun, a),
         ("operation_read", _) => operation_read_call(fun, a),
         ("presence", _) => presence_call(fun, a),
         ("presence_files", _) => presence_files_call(a),
@@ -536,7 +537,7 @@ fn every_case_matches_python() {
                 Ok(got)
                     if &got == want
                         || (area == "formula" && fun == "answer" && same_answer(&got, want))
-                        || (matches!(area.as_str(), "load_factor" | "lf_model") && close(&got, want)) => {}
+                        || (matches!(area.as_str(), "load_factor" | "lf_model" | "schedule_read") && close(&got, want)) => {}
                 Ok(got) => bad.push(format!("{area}.{fun}({}) → Rust {got} / Python {want}", Value::Array(args))),
                 Err(e) => bad.push(e),
             }
@@ -1304,7 +1305,7 @@ fn plan_read_call(fun: &str, a: &[Value]) -> Value {
         master: &master,
         equipment: &equipment,
         now,
-        backup_rows: &backup,
+        index: &wavelog_core::schedule_actuals::build_actual_index(&backup),
         conf: &conf,
         lookup: &lookup,
         model: if model.is_null() { None } else { Some(&model) },
@@ -3607,6 +3608,79 @@ fn master_read_scene(a: &[Value]) -> Value {
         }
     };
     Value::Array(a[2].as_array().expect("問いの並び").iter().map(ask).collect())
+}
+
+/// 換算係数・俯瞰・過去履歴の材料（§9.784）。引数は（問い・共有・マスタ・測定の行・いま・古い写しか・突合の答え・見分け方）。
+struct ReadScene<'a> {
+    a: &'a [Value],
+    rows: NoWorkRows,
+}
+struct NoWorkRows;
+impl wavelog_core::lot_equipment::Rows for NoWorkRows {
+    fn work_row(&self, _: &Value, _: &Value) -> Option<Map<String, Value>> {
+        None
+    }
+    fn lot_row(&self, _: &Value) -> Option<Map<String, Value>> {
+        None
+    }
+}
+impl wavelog_core::plan_service::Env for ReadScene<'_> {
+    fn shared(&self) -> Option<rusqlite::Connection> {
+        Some(spec_db(&self.a[1]))
+    }
+    fn master(&self) -> Option<rusqlite::Connection> {
+        Some(spec_db(&self.a[2]))
+    }
+    fn backup_rows(&self) -> Vec<Value> {
+        self.a[3].as_array().cloned().unwrap_or_default()
+    }
+    fn conf(&self) -> wavelog_core::lot_identity::Conf {
+        wavelog_core::lot_identity::parse(&self.a[7])
+    }
+    fn finish_defs(&self) -> Vec<Value> {
+        vec![]
+    }
+    fn lookup(&self, _: &Value, row: &Value, _: &[Value]) -> Value {
+        let blank = json!({"missing": null, "complete": false, "actual": null, "startedAt": "", "finishedAt": "", "joinName": "", "finishWhen": "", "code": "read", "reason": ""});
+        self.a[6].get(row["id"].to_string()).cloned().unwrap_or(blank)
+    }
+    fn lot_rows(&self) -> &dyn wavelog_core::lot_equipment::Rows {
+        &self.rows
+    }
+    fn now(&self) -> chrono::NaiveDateTime {
+        self.a[4].as_str().and_then(|t| t.parse().ok()).expect("試験表の時刻")
+    }
+    fn stamp(&self) -> String {
+        "X".into()
+    }
+    fn mode(&self) -> String {
+        "view".into()
+    }
+    fn flags(&self) -> Value {
+        json!({})
+    }
+    fn sync_raw(&self) -> Value {
+        json!("")
+    }
+    fn prepare(&self) -> wavelog_core::plan_prep::Prep {
+        wavelog_core::plan_prep::Prep::Ready { stale: self.a[5] == json!(true) }
+    }
+}
+
+fn schedule_read_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::plan_service::Env;
+    use wavelog_core::{schedule_history, schedule_read};
+    let env = ReadScene { a, rows: NoWorkRows };
+    let args = |k: &str| a[0][k].as_str().unwrap_or("").to_string();
+    let out = match fun {
+        "load-factors" => {
+            schedule_read::load_factors(&env.master().expect("マスタ"), &env.backup_rows(), &args("equipment"), "X").expect("答え")
+        }
+        "overview" => schedule_read::overview(&env).expect("答え"),
+        "history" => schedule_history::answer(&env, &args).expect("答え"),
+        _ => return json!(format!("Rust に schedule_read.{fun} がありません")),
+    };
+    json!([out.0, out.1])
 }
 
 /// 設備停止・行表示・勤務体系・稼働カレンダーを読む GET（§9.781）。表の用意 → 行 → 問いの答え（状態コード・本文）。

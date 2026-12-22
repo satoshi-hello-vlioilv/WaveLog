@@ -334,6 +334,10 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/roll-master/delete", mode: Mode::Serve, handler: crate::roll::delete_post },
     // 予定の応答（Python が答え、Rust も答えて違いだけ記録する・§9.722）
     Route { method: "GET", path: "/api/schedule/plan", mode: Mode::Serve, handler: crate::plan_live::plan_get },
+    // 予定を読む残り3つ（換算係数・俯瞰ボード・過去履歴・§9.784）
+    Route { method: "GET", path: "/api/schedule/load-factors", mode: Mode::Serve, handler: crate::schedule_read::load_factors_get },
+    Route { method: "GET", path: "/api/schedule/overview", mode: Mode::Serve, handler: crate::schedule_read::overview_get },
+    Route { method: "GET", path: "/api/schedule/history", mode: Mode::Serve, handler: crate::schedule_history::history_get },
     // データソースの一覧（`DBS` は起動時に1回だけ作る・§9.653）
     Route { method: "GET", path: "/api/catalog", mode: Mode::Serve, handler: crate::datasource::catalog_get },
     // 一覧の「表の名前」と「列の名前」（読むのは写し・§9.654）

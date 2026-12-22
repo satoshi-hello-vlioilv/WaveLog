@@ -21,15 +21,6 @@ from .quiet import quiet
 
 FACTOR_KEYS=('purposeName','mfgMaterial','mfgTemper','mfgThickness','mfgWidth','mfgLength','boxHorizontalCount','boxVerticalCount','crewSize')
 NUMERIC_FACTORS={'mfgThickness','mfgWidth','mfgLength','boxHorizontalCount','boxVerticalCount'}
-# 因子の呼び名と単位（§9.543）。**画面へ書き写さない**——因子を足したら直すのはここだけ。
-# 名前は元データの列名（`aliases`）に寄せ、測る物の名前で言う。
-FACTOR_LABELS={'purposeName':('用途',''),'mfgMaterial':('材質',''),'mfgTemper':('調質',''),
-               'mfgThickness':('板厚','mm'),'mfgWidth':('板幅','mm'),'mfgLength':('板丈','mm'),
-               'boxHorizontalCount':('条数','条'),'boxVerticalCount':('丈割数','丈'),'crewSize':('作業人数','人')}
-# 見積の帯（§9.543）。予測区間は対数の正規分布で、帯は真ん中の80%（±1.2816σ）。
-BAND_Z=1.2816
-# 1件ごとの点は新しい順にここまで（多すぎると図が塗り潰れ、応答も重くなる）。
-POINTS_MAX=1000
 K_SHRINK=5
 CLIP_LOW=math.log(0.5)
 CLIP_HIGH=math.log(2.0)
@@ -248,11 +239,6 @@ def get_model(equipment,force=False):
   _cache[key]={'model':model,'ts':now,'mtime':mtime}
  return model
 
-def invalidate_cache(equipment=None):
- with _cache_lock:
-  if equipment is None:_cache.clear()
-  else:_cache.pop(normalize_equipment_name(equipment),None)
-
 # ========================================================================
 # 予測(§6.7・§6.8)
 # ========================================================================
@@ -343,32 +329,3 @@ def estimate_work(c,equipment,detail,crew_size=None,memo=None):
  return {'minutes':round(minutes,1),'low':round(low,1),'high':round(high,1),
          'sigmaLog':round(sigma,3),'basis':model['basis'],
          'base':{'T0':round(t0,1),'n':model['n']},'factors':factors_out}
-
-def points(c,equipment):
- """1件ごとの実績と見積(§9.543、利用者の選択 H-1＋H-5＋H-2)。
-
- 見積は**予定と同じ`estimate_work()`**(手動上書きも効いた値・因子ごとの内訳つき)を、完了実績の
- 明細へ当てたもの——「いまの係数なら、このロットは何分と見積るか」。外れ値の判定は`outlier_flags()`。
- 要約(帯に入った数・±20%・実績÷見積の中央値)も**ここで数える**(画面は描くだけ)。
- 全設備をまとめたモデル(basis='pooled')では外れ値はこの設備の実績だけで判定する(推定とは数え方が違う)。"""
- model=get_model(equipment)
- if model is None:return {'points':[],'summary':None}
- rows=completed_training_rows(equipment)
- memo={};out=[]
- for r,flag in zip(rows,outlier_flags(rows)):
-  est=estimate_work(c,equipment,r['basic'],crew_size=r.get('crewSize'),memo=memo)
-  out.append({'lot':r.get('lot') or '','at':r.get('at') or '','actual':round(r['minutes'],1),
-              'estimate':est['minutes'],'base':(est.get('base') or {}).get('T0'),
-              'factors':est.get('factors') or [],'basis':est.get('basis'),'outlier':bool(flag)})
- out.sort(key=lambda p:p['at'],reverse=True)
- shown=out[:POINTS_MAX]
- live=[p for p in out if not p['outlier'] and p['estimate']]
- sigma=model.get('sigmaLog') or 0.0
- band=math.exp(BAND_Z*sigma) if sigma else None
- logs=[math.log(p['actual']/p['estimate']) for p in live]
- summary={'n':len(live),'outliers':len(out)-len(live),'shown':len(shown),'total':len(out),
-          'within20':round(sum(1 for p in live if abs(p['actual']/p['estimate']-1)<=0.2)/len(live),4) if live else None,
-          'ratio':round(math.exp(statistics.median(logs)),4) if logs else None,
-          'band':round(band,4) if band else None,
-          'inBand':sum(1 for x in logs if band and abs(x)<=math.log(band)) if band else None}
- return {'points':shown,'summary':summary}

@@ -7,7 +7,7 @@
      点を押す   … そのロットの見積がどう積み上がったか（基準時間×係数・H-5）を散布図の下に出す
      係数を押す … 下に上書きの欄。打つと保存の前に「効くロット・見積の変わり方」を字で言い、図の◆と点が動く
      積み上げの段を押す … その係数を右の図で選ぶ（H-5 → H-2）
-   答え（1件ごとの見積・外れ値・要約）は**サーバーの1箇所**（`load_factor.points()`）——ここは描くだけ。
+   答え（1件ごとの見積・外れ値・要約）は**サーバーの1箇所**（`load_factor.rs`の`points()`）——ここは描くだけ。
    因子の呼び名もサーバー（`FACTOR_LABELS`）。
    ============================================================ */
 (function(){
@@ -37,6 +37,7 @@
    st.points=(r&&r.points)||[];st.summary=(r&&r.accuracy)||null;st.labels=(r&&r.factorLabels)||{};
    if(!st.points.some(p=>p.lot===st.lot))st.lot='';
    renderList();
+   return true;
   }catch(e){list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
  }
  /* 盤の型（§9.602）: 帯（設備の欄・説明の1行・再計算）は持たない——説明は頭の ⓘ、再計算は ⋯、設備は主役の上の対象の札の行。 */
@@ -50,14 +51,10 @@
   return WL.mm.scopeBarHtml({label:'対象',cur:st.equipment,items:opts.map(eq=>({v:eq.name,label:eq.name}))});
  }
  function wireScope(list){WL.mm.wireScopeBar(list,v=>{st.equipment=v;st.lot='';st.sel=null;loadLoadFactorMaint(false)})}
+ /* サーバーは係数を控えず、読むたびに今の実績から作る（§9.784）。だから「再計算」は読み直すだけ（失敗の理由は一覧の場所に出る）。 */
  async function recalc(){
-  const uid=requireMaintUser();if(uid===null)return;
-  try{
-   setMaintLoading(true,'再計算しています…');
-   await api('/api/schedule/load-factors/recalc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({equipment:st.equipment,user_id:uid})});
-   await loadLoadFactorMaint(true);
-   showToast('再計算しました','完了した実績から係数を作り直しました。',3200);
-  }catch(e){showToast('再計算できませんでした',e.message,6500)}
+  setMaintLoading(true,'再計算しています…');
+  try{if(await loadLoadFactorMaint(true))showToast('再計算しました','完了した実績から係数を作り直しました。',3200)}
   finally{setMaintLoading(false)}
  }
 
