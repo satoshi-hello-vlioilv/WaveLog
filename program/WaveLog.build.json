@@ -1,8 +1,8 @@
 {
- "source": "desktop:70b039172d0a86ae70f9935a47600b5605da566b icon:b66ee6611c396339ea387cda28f53b5ceffc02fc",
- "commit": "184b0a24981bb33f5865cd0fab3fa92e2bdb0d39",
- "version": "2.677.0",
- "builtAt": "2026-12-22T20:49:52Z",
- "size": 23899648,
+ "source": "desktop:361753d969fab70b7651917d935e8a25b8471cfa icon:b66ee6611c396339ea387cda28f53b5ceffc02fc",
+ "commit": "cf3387dc58cc89b41d8e27ce5d31d22bd980ff48",
+ "version": "2.678.0",
+ "builtAt": "2026-12-22T21:19:57Z",
+ "size": 24198656,
  "selftest": "26/26"
 }
