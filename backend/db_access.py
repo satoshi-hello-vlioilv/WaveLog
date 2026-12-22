@@ -945,7 +945,7 @@ if not WORK_DB_KEY:
                       '測定・予定投入の対象一覧が決まらないため、一覧は閲覧のみになります。'
                       'マスタ管理 > データソースで役割を選んでください。',PURPOSE_WORK)
 # 閲覧用の追加複製先(パス設定マスタの"records_backup_export_path")。
-# 未設定ならNoneのままで、records_export.pyは複製を一切行わない(既定は現状維持)。
+# 未設定ならNoneのままで、複製を一切行わない(既定は現状維持)。複製は Rust の`records_export.rs`。
 _records_backup_export_override=_static_path_cfg('records_backup_export_path')
 RECORDS_BACKUP_EXPORT_PATH=Path(_records_backup_export_override) if _records_backup_export_override else None
 

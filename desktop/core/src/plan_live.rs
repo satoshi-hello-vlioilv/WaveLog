@@ -30,7 +30,8 @@ fn open_ro(p: &Path) -> Option<Connection> {
     p.exists().then(|| Connection::open_with_flags(p, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI).ok()).flatten()
 }
 
-fn meas_db(root: &Path) -> PathBuf {
+/// この端末の測定データ（`db_access.MEAS_DB` と同じ答え）。
+pub(crate) fn meas_db(root: &Path) -> PathBuf {
     paths::configured_path(root, "records_db_path", &paths::std_env)
         .and_then(|p| paths::resolve_db_file(&p.to_string_lossy(), "records.sqlite3"))
         .unwrap_or_else(|| {

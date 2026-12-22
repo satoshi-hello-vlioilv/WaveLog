@@ -69,6 +69,7 @@ pub mod presence_service;
 pub mod presence_write;
 pub mod query;
 pub mod query_join;
+pub mod records_export;
 pub mod records_plan;
 pub mod records_store;
 pub mod report_block;

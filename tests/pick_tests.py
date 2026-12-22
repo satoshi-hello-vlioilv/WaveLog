@@ -647,8 +647,8 @@ RULES = [
                                    'test_screorder', 'test_scdndhold', 'test_atomicio', 'test_scsession',
                                    'test_scwho', 'test_scowner')),
     ('backend/load_factor.py', g('test_scbalance', 'test_sccat', 'test_screport', 'test_eqstd', 'test_lfpoints', 'test_lfui')),
-    ('backend/records_export.py', g('test_share', 'test_flows', 'test_reccopyui',
-                                    'test_recsplit')),
+    ('desktop/core/src/records_export.rs', g('test_share', 'test_flows', 'test_reccopyui',
+                                             'test_recsplit', 'test_recstore')),
     ('backend/logging_setup.py', g('ログ')),
     ('backend/boot_status.py', g('起動')),
     # デスクトップの起動ショートカットとアイコン（§9.410）。設定の画面は

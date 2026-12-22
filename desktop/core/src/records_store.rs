@@ -190,7 +190,9 @@ pub fn save_post(ask: &Ask) -> Reply {
             return Err(Fail::Value("記録ID(id)がありません。".into()));
         }
         let c = open(&p)?;
-        save(&c, &s).map(|n| json!({"ok": true, "saved": n}))
+        let n = save(&c, &s)?;
+        crate::records_export::mark_dirty();
+        Ok(json!({"ok": true, "saved": n}))
     }))
 }
 
@@ -206,7 +208,9 @@ pub fn delete_post(ask: &Ask) -> Reply {
         let c = open(&p)?;
         // Python の削除は表が無ければ作ってから消した（`ensure_backup_table`）。同じにする
         ensure(&c)?;
-        delete(&c, &ids).map(|n| json!({"ok": true, "deleted": n}))
+        let n = delete(&c, &ids)?;
+        crate::records_export::mark_dirty();
+        Ok(json!({"ok": true, "deleted": n}))
     }))
 }
 

@@ -139,7 +139,7 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（この1行を窓・CI・Python が読む）と更新履歴の本文（`changelog.json`・1版1行。リリースごとに更新・§9.645） |
 | `backend/db_access.py` | `DBS`(接続先定義)・`APP_ROOT`/`DB_DIR`(パス基準)・`connect`/`cols`/`tables`/`qi`(SQLite専用。`.accdb`/`.mdb`は対処を添えて拒否)・監査列・バックアップテーブル整備・パス設定マスタ(`PATH_CONFIG_TABLE`、旧`config/local.json`。仕掛/品質データの読み込み先・共有パス・各種間隔設定を`db/master.sqlite3`側で管理し、`master_repo.py`と同じ形のCRUDヘルパを提供する) |
 | `backend/query_join.py` | データソース同士のクエリ結合(§9.193)。効く定義の絞り込み・行への適用・保存前の下見を1箇所で持つ。品質データ結合は**保存されない既定の1件の定義**としてここに乗る |
-| `backend/records_export.py` | 測定データバックアップ(`records.sqlite3`)の閲覧用複製(定期・差分あり時のみ) |
+| `desktop/core/src/records_export.rs` | 測定データバックアップ(`records.sqlite3`)の閲覧用複製(定期・差分あり時のみ・§9.777) |
 | `backend/access_mode.py` | 編集可能モード/閲覧モードの判定・切替API・書込系APIのガード(`before_request`) |
 | `backend/navigator_api.py` | SymfoNavi Navigator API(`SymNaviA.dll`)のctypesラッパー(Windows専用、SymfoNavi-Data-Hubから移植) |
 | `backend/rne_extract.py` | RNEから仕掛/品質データをSQLite3として抽出する1ジョブ分のロジック(CSV解析・SQLite書き込み・アトミック公開) |
@@ -224,7 +224,7 @@ API経由でRNE(Navigator問い合わせ定義)を実行し、ローカルSQLite
   ジョブ数と同じ数のスレッド(`rne_scheduler.run_batch`)がそれぞれ
   サブプロセスの完了をブロック待ちする単純な形にしてある。
 - `sikalot_source=local`のときだけ、`rne_scheduler.start()`が
-  `records_export.py`/`watchdog.py`と同じ`daemon=True`スレッドパターンで
+  `watchdog.py`と同じ`daemon=True`スレッドパターンで
   背景スレッドを起動し、起動直後に1回、以降は`rne_extract_interval_sec`
   (パス設定マスタ、既定900秒=15分、下限60秒にクランプ)ごとに
   抽出を繰り返す。間隔はループの毎周回で読み直すため、変更の反映に
@@ -516,22 +516,19 @@ API経由でRNE(Navigator問い合わせ定義)を実行し、ローカルSQLite
 Box等のクラウド同期フォルダへ複製し、他端末はそれを閲覧専用で見る、という
 使い方をサポートする。
 
-**バックアップの追加出力先（`records_export.py`）**
+**バックアップの追加出力先（`desktop/core/src/records_export.rs`・§9.777）**
 
 - パス設定マスタの`records_backup_export_path`（既定未設定＝複製しない、
-  保存後はサーバー再起動で反映）へ、`/api/measurement/backup`が成功する
-  たびに変化フラグを立て
-  （`mark_dirty()`）、`RECORDS_BACKUP_EXPORT_INTERVAL_SEC`（既定600秒、
-  `backend/config.py`）ごとに変化があれば複製する（`_loop`のバックグラウンド
-  スレッド、`watchdog.py`と同じ`daemon=True`スレッドパターン）。変化が無い
-  間隔は何もしない（負荷軽減）。
-- 複製は`sqlite3.Connection.backup()`（オンラインバックアップAPI）を使う。
-  単純なファイルコピーだと書き込み中のファイルを複製したときに壊れた
-  コピーになり得るため、書き込み中でも整合性の取れたコピーを作れる
-  このAPIを使う。
-- 複製先の書き込みが遅い/失敗しても、測定データのローカル保存自体は
-  絶対にブロックしない（`mark_dirty()`は成否を待たないfire-and-forget）。
-  失敗時は次回また複製を試みる。
+  保存後はサーバー再起動で反映）があるとき、測定記録の保存・削除
+  （`records_store`の口）が成功するたびに変化フラグを立て、
+  `records_backup_export_interval_sec`（既定600秒・下限30秒・毎回読み直す）
+  ごとに変化があれば複製する。変化が無い間隔は何もしない（負荷軽減）。
+- 複製は SQLite のオンラインバックアップAPIを使う。単純なファイルコピーだと
+  書き込み中のファイルを複製したときに壊れたコピーになり得るため。
+- 複製先の書き込みが遅い/失敗しても、測定データの保存はブロックしない
+  （背景の糸が写す）。失敗は`app.log`へ1行出し、次回また試みる。
+- 測定データを設備ごとに共有へ置く設定（`records_share_dir`・§9.258）が
+  あるときは写さない（理由は共通設定の置き場の行が言う）。
 
 **アクセス権限マスタ（`master_repo.py`のACCESS_PERMISSION_TABLE）**
 
