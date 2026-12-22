@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 10・書く関数 25（表の名前が式で決まる所 7）
+表 9・書く関数 24（表の名前が式で決まる所 7）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -13,7 +13,6 @@
 | ダッシュボードマスタ | `backend.repositories.dashboard_repo:(モジュール)` TableDef |
 | データソースマスタ | `backend.db_access:ensure_data_source_table` CREATE・UPDATE<br>`backend.db_access:register_actual_folder` INSERT<br>`backend.db_access:seed_data_sources` INSERT<br>`backend.demo_seed:seed_master` UPDATE<br>`backend.lot_identity:write` UPDATE<br>`backend.routes.path_config:data_source_master_delete` UPDATE<br>`backend.routes.path_config:data_source_master_save` INSERT・UPDATE<br>`backend.routes.path_config:data_source_master_update` UPDATE |
 | パス設定マスタ | `backend.db_access:ensure_path_config_table` CREATE<br>`backend.db_access:set_path_config` DELETE・INSERT・UPDATE |
-| ロールマスタ | `backend.repositories.roll_repo:(モジュール)` TableDef |
 | 帳票ブロックマスタ | `backend.repositories.report_block_repo:(モジュール)` TableDef |
 | 操業データ選択肢マスタ | `backend.repositories.operation_repo:(モジュール)` TableDef |
 | 操業データ項目マスタ | `backend.repositories.operation_repo:(モジュール)` TableDef<br>`backend.repositories.operation_repo:migrate_legacy_choice_masters` UPDATE |

@@ -90,7 +90,7 @@ def snapshot():
 def cleanup():
     """作った設備は必ず消す（残すと後続の俯瞰ボード・設備リストの件数が変わる）。"""
     try:
-        r = client.get('/api/equipment-master').get_json() or {}
+        r = core_get('/api/equipment-master') or {}
         for it in (r.get('items') or []):
             if str(it.get('name') or '').startswith(PREFIX):
                 client.post('/api/equipment-master/delete',
@@ -129,7 +129,7 @@ def main():
         rec('標準時間を付けて設備を登録できる', bool(r.get('ok')), str(r)[:120])
 
         def find():
-            items = (client.get('/api/equipment-master').get_json() or {}).get('items') or []
+            items = (core_get('/api/equipment-master') or {}).get('items') or []
             return next((x for x in items if x.get('name') == NAME), None)
 
         it = find()

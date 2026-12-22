@@ -428,7 +428,6 @@ RULES = [
     ('static/js/list/quality-analysis.js', g('test_uiux', 'test_headbar', 'test_fit', 'test_theme', 'test_flows', 'test_screenprint')),
     ('static/js/measure/defect-locator.js', g('モーダル', '異常位置')),
     # ロールマスタ（§9.239 ⑥）。マスタの4本セットと判定の両方に効く。
-    ('backend/repositories/roll_repo.py', g('マスタ', '異常位置')),
     # 刃組（§9.377）。部材マスタ・ガイダンス・設備停止の連携。
     ('desktop/core/src/bladeset_read.rs', g('刃組', 'test_crudroutes', 'test_rustplan')),
     ('tests/lib/bladeset_oracle.py', g('刃組')),
@@ -457,7 +456,6 @@ RULES = [
     ('static/js/bladeset/blade-view.js', g('刃組', 'test_scale', 'test_theme')),
     ('static/css/72-bladeset.css', g('刃組', 'test_scale', 'test_theme')),
     # Excelの読み書き（§9.240）。ロールマスタの入出力が唯一の使い手。
-    ('backend/xlsx_io.py', g('test_rollio', 'test_roll')),
     ('static/js/core/log-view.js', g('ログ')+['test_feedback']),
     # §9.373: 失敗を開発へ報告できる形で残す（土台なので、知らせを出す画面も見る）
     ('static/js/core/feedback.js', ['test_feedback', 'test_scfail', 'test_uiux']),
@@ -769,6 +767,7 @@ RULES = [
     ('tests/test_recstore.py', ['test_recstore']),
     ('tests/lib/records_store_oracle.py', ['test_recstore']),
     ('desktop/core/src/choice_usage.rs', ['test_choiceusage', 'test_rustplan', 'test_modeguard']),
+    ('tests/lib/xlsx_io.py', ['test_rollio', 'test_xlsxexport']),
     ('desktop/core/src/choice_link.rs', ['test_choicelink', 'test_choicelinkui', 'test_opparent', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/master_guard.rs', ['test_parity', 'test_rustplan', 'test_modeguard', 'test_roleperm']),
     ('desktop/core/src/master_sync.rs', ['test_parity', 'test_rustplan']),

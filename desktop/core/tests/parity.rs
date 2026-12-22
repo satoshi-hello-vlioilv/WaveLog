@@ -84,6 +84,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("bladeset_read", "queries") => bladeset_read_call(&a[0], &a[1]),
         ("list_read", "scene") => list_read_scene(a),
         ("stop_read", "scene") => stop_read_scene(a),
+        ("master_read", "scene") => master_read_scene(a),
         ("presence", _) => presence_call(fun, a),
         ("presence_files", _) => presence_files_call(a),
         ("presence_write", _) => presence_write_call(&a[0]),
@@ -3493,6 +3494,37 @@ fn fill(c: &rusqlite::Connection, db: &Value) {
             c.execute(&sql, rusqlite::params_from_iter(vals)).expect("INSERT");
         }
     }
+}
+
+/// 設備・ロール・選択肢の親子を読む GET（§9.782）。Excel は zip へ詰める前の部品と見出しで比べる（時刻は渡す）。
+fn master_read_scene(a: &[Value]) -> Value {
+    use wavelog_core::{choice_link, equipment_master, operation_choice, roll, xlsx};
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    wavelog_core::sqlfn::register(&c).expect("SQL 関数");
+    let full = a[0] == json!("full");
+    if full {
+        equipment_master::ensure(&c).expect("表");
+        operation_choice::ensure(&c).expect("表");
+        roll::ensure(&c).expect("表");
+        choice_link::ensure(&c).expect("表");
+        c.execute_batch("DELETE FROM [操業データ選択肢マスタ]; DELETE FROM sqlite_sequence").expect("種を外す");
+    }
+    fill(&c, &a[1]);
+    let ask = |q: &Value| {
+        let eq = q[1].as_str().unwrap_or("").trim();
+        match q[0].as_str().unwrap_or("") {
+            "/api/equipment-master" => json!([200, equipment_master::list(&c, !full).expect("設備")]),
+            "/api/choice-link-master" => json!([200, choice_link::list(&c).expect("親子")]),
+            "/api/roll-master" => json!([200, roll::list(&c, eq).expect("ロール")]),
+            _ => {
+                let (file, parts) = roll::export_parts(&c, eq, a[3].as_str().unwrap_or("")).expect("書き出し");
+                let part = |n: &str| parts.iter().find(|p| p.0 == n).expect("部品").1.clone();
+                let r = xlsx::download(&file, Vec::new());
+                json!([200, r.headers[0].1, r.headers[1].1, part("xl/worksheets/sheet1.xml"), part("xl/workbook.xml")])
+            }
+        }
+    };
+    Value::Array(a[2].as_array().expect("問いの並び").iter().map(ask).collect())
 }
 
 /// 設備停止・行表示・勤務体系・稼働カレンダーを読む GET（§9.781）。表の用意 → 行 → 問いの答え（状態コード・本文）。

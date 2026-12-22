@@ -34,7 +34,8 @@ import urllib.request
 import urllib.error
 import urllib.parse
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib')]
 B = 'http://127.0.0.1:5029'
 EQ, EQ2 = 'テスト設備A', 'テスト設備B'
 TAG = 'RX%d' % os.getpid()
@@ -111,7 +112,7 @@ try:
     post('/api/access-mode', {'mode': 'edit'})
 
     # ---- 0) モジュール単体: 往復と断り方 ----
-    from backend.xlsx_io import write_sheet, read_sheet, XlsxError, col_letter, col_index
+    from xlsx_io import write_sheet, read_sheet, XlsxError, col_letter, col_index   # 試験の側の読み書き（製品は Rust・§9.782）
     rec('列の記号と番号が往復する',
         col_letter(1) == 'A' and col_letter(27) == 'AA' and col_index('AA9') == 27,
         '%s/%s/%s' % (col_letter(1), col_letter(27), col_index('AA9')))
@@ -149,7 +150,7 @@ try:
         (_re.search(r'<c r="B2"[^>]*>', sheet_xml).group(0)
          if _re.search(r'<c r="B2"[^>]*>', sheet_xml) else sheet_xml[:120]))
     # 長すぎる値は**印を付けて**切る（切らないとExcelがファイルごと開けない）
-    from backend.xlsx_io import MAX_CELL_CHARS
+    from xlsx_io import MAX_CELL_CHARS
     longv = read_sheet(write_sheet(['x'], [['あ' * (MAX_CELL_CHARS + 500)]]))['rows'][1][0]
     rec('長すぎる値は上限まで切る（Excelが開けなくならない）',
         len(longv) == MAX_CELL_CHARS, str(len(longv)))
@@ -188,9 +189,9 @@ try:
         headers.get('Content-Disposition'))
     sheet = read_sheet(raw)
     head = sheet['rows'][0]
-    from backend.repositories import roll_repo as rr
-    rec('見出しはIO_COLUMNSの1箇所が持つ（書き写していない）',
-        head == list(rr.IO_HEADER), json.dumps(head, ensure_ascii=False))
+    # 見出しの綴りと並びは試験表（`master_read`）が見る。ここは取り込みに要る2つが在り、重ならないこと。
+    rec('取り込みに要る見出しが在り、重ならない',
+        {'設備名', 'ロール名'} <= set(head) and len(set(head)) == len(head) == 16, json.dumps(head, ensure_ascii=False))
     rec('IDの列は運ばない', not any('ID' in x for x in head),
         json.dumps(head, ensure_ascii=False))
     # **鍵は (設備名, ロール名)**。ロール名だけを鍵にすると、設備違いの同名が
@@ -687,9 +688,9 @@ try:
     from backend.db_access import connect, DBS
     with connect(DBS['MASTER']['path'], False) as _c:
         # 表は上の登録で Rust の書き手（§9.747）が作ってある（Python は表を作らない）
-        _c.execute('INSERT INTO [%s] ([設備名],[ロール名],[ロール径MAX],[有効],'
+        _c.execute('INSERT INTO [ロールマスタ] ([設備名],[ロール名],[ロール径MAX],[有効],'
                    '[登録者ID],[更新者ID],[登録日時],[更新日時]) '
-                   "VALUES ('',?,?,-1,'test','test',Now(),Now())" % rr.TABLE,
+                   "VALUES ('',?,?,-1,'test','test',Now(),Now())",
                    [W + 'NOEQ', 77.0])
         _c.commit()
     made.extend(x['id'] for x in mine() if x['name'] == W + 'NOEQ')

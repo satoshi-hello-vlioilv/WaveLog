@@ -1,6 +1,6 @@
-//! 設備マスタを書く側と、設備名の改名の連動（P4・§9.754）。
+//! 設備マスタの読み書きと、設備名の改名の連動（P4・§9.754・読む口は§9.782）。
 //!
-//! **この表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `master_repo.ensure_equipment_master_table`・
+//! **この表を書くのはここの1か所**（画面へ答える一覧と語彙もここ・§9.782）。Python の `master_repo.ensure_equipment_master_table`・
 //! `write_equipment_run_mode`・`rename_equipment_references` と、`routes/masters/equipment.py` の書く POST（登録・更新・削除）の写し。
 //!
 //! 「掃除」（保存する値の整え方）もここが持つ: 区分（コイル／板）・最大条数（1〜40・空は未設定）・標準時間（分）・最大ライン速度（m/min）・
@@ -28,11 +28,61 @@ const STRIP_LIMIT: i64 = 40;
 const STANDARD_MINUTES_MAX: f64 = 1440.0;
 const MAX_LINE_SPEED_MAX: f64 = 100000.0;
 const KINDS: [&str; 2] = ["コイル", "板"];
-/// （鍵, 呼び名）。保存は鍵で、通常は空欄。
-const RUN_MODES: [(&str, &str); 2] = [("normal", "通常"), ("strict", "厳密")];
-const FEATURE_KEYS: [&str; 3] = ["measure", "schedule", "report"];
+/// 運用モードの語彙（鍵, 呼び名, 一言）。保存は鍵で、通常は空欄。**予定の応答も同じ物を読む**。一言は短く（設備の窓の札に入る長さ）。
+pub(crate) const RUN_MODES: [(&str, &str, &str); 2] =
+    [("normal", "通常", "どのロットからでも開始できます"), ("strict", "厳密", "一番上のロットからだけ開始します")];
+
+/// 使える機能の1つ（外したら何が起き、何が残るかも）。**画面はこれを読むだけ**（機能を足すときはここへ1行）。
+struct Feature {
+    key: &'static str,
+    label: &'static str,
+    note: &'static str,
+    off: &'static str,
+    keep: &'static str,
+}
+
+/// 並びは決める順（測る → 予定を組む → 刷る）。鍵は保存値なので変えない。記録から出てくる設備は絞らない。
+const FEATURES: [Feature; 3] = [
+    Feature {
+        key: "measure",
+        label: "測定",
+        note: "測定画面の「使用設備」に選べます",
+        off: "測定画面の「使用設備」に選べなくなります",
+        keep: "これまでの測定データ・測定実績は読めます",
+    },
+    Feature {
+        key: "schedule",
+        label: "作業予定",
+        note: "作業スケジュールの設備に出ます",
+        off: "作業スケジュールの設備に出なくなります",
+        keep: "これまでの作業予定は消えません",
+    },
+    Feature {
+        key: "report",
+        label: "帳票",
+        note: "帳票の配置を編集する設備の候補に出ます",
+        off: "帳票の配置を編集する設備の候補から外れます",
+        keep: "記録のある設備は候補に残ります",
+    },
+];
 /// 画面の `WL.measureItem.ALL` と同じ綴り・同じ並び（保存値なので変えない）。
 const MEASURE_KEYS: [&str; 8] = ["全長", "寸法・外観", "板厚・板幅", "ラテラルボー", "バリ", "テレスコープ", "巻ずれ", "フラットネス"];
+/// 入力内容の添え書き（[`MEASURE_KEYS`] と同じ並び。札の字は鍵そのもの）。
+const MEASURE_NOTES: [&str; 8] = [
+    "母材（コイル1本ごと）の手入力。手計算・MIN/MAX・前後オフ",
+    "製品（丈ごと）の手入力。長さ・肉厚・外観・巻ズレ・エッジ形状・備考",
+    "板厚は丈位置ごとに3点（OS・CL・DS）、板幅は条ごと。マイクロメータ→板厚・ノギス→板幅",
+    "条ごと",
+    "条ごと",
+    "条ごと",
+    "条ごと",
+    "条ごと（〇/△/×）",
+];
+/// 入力内容が効くのは、この機能を使う設備だけ。
+const MEASURE_FEATURE: &str = "measure";
+/// 入力内容を外したら何が起き、何が残るか（どの項目も同じなので1組・§9.542）。
+const MEASURE_OFF: &str = "測定画面の入力内容に出ず、残り件数にも数えません。帳票の紙からも落ちます";
+const MEASURE_KEEP: &str = "値を入れてある項目は伏せません（測定画面にも紙にも出ます）";
 /// 旧綴り → いまの保存値。
 const MEASURE_ALIASES: [(&str, &str); 6] = [
     ("母材", "全長"),
@@ -124,7 +174,7 @@ pub fn normalize_max_line_speed(v: Option<&Value>) -> Option<f64> {
 /// 鍵でも呼び名でも受け、通常と知らない値は空欄。
 pub fn normalize_run_mode(v: Option<&Value>) -> String {
     let s = item_of(v.unwrap_or(&Value::Null));
-    for (k, l) in RUN_MODES {
+    for (k, l, _) in RUN_MODES {
         if s == k || s == l {
             return if k == "normal" { String::new() } else { k.to_string() };
         }
@@ -144,7 +194,7 @@ fn items_of(v: Option<&Value>) -> Vec<String> {
 /// 使わない機能（保存値はカンマ区切り・語彙の並び・知らない綴りは捨てる）。
 pub fn normalize_features(v: Option<&Value>) -> String {
     let got = items_of(v);
-    FEATURE_KEYS.iter().filter(|k| got.iter().any(|g| g == *k)).copied().collect::<Vec<_>>().join(",")
+    FEATURES.iter().map(|f| f.key).filter(|k| got.iter().any(|g| g == k)).collect::<Vec<_>>().join(",")
 }
 
 /// 使わない入力内容（旧綴りを読み替え・部分が全部外してあった「板厚・板幅」は1つへ・知らない綴りは捨てる）。
@@ -487,8 +537,8 @@ pub fn seed(c: &Connection, uid: &str, names: &[String]) -> Result<usize, Fail> 
 
 /// 運用モードを書く（作業スケジュールから切り替える口）。有効な行の正規化した設備名が一致する行だけ。戻りは書いた行数。
 pub fn set_run_mode(c: &Connection, uid: &str, equipment: &str, mode: &str) -> Result<usize, Fail> {
-    if !RUN_MODES.iter().any(|(k, _)| *k == mode) {
-        let labels: Vec<&str> = RUN_MODES.iter().map(|(_, l)| *l).collect();
+    if !RUN_MODES.iter().any(|(k, _, _)| *k == mode) {
+        let labels: Vec<&str> = RUN_MODES.iter().map(|(_, l, _)| *l).collect();
         return Err(Fail::Value(format!("運用モードは {} のどれかを選んでください。", labels.join("・"))));
     }
     ensure(c)?;
@@ -512,6 +562,83 @@ pub fn set_run_mode(c: &Connection, uid: &str, equipment: &str, mode: &str) -> R
         Ok(())
     })?;
     Ok(ids.len())
+}
+
+// ---- 画面へ答える（§9.782） ----------------------------------------------------------------------------------------
+
+/// カンマ区切りの保存値 → 並び。
+fn keys_of(stored: &str) -> Vec<&str> {
+    stored.split(',').filter(|s| !s.is_empty()).collect()
+}
+
+/// 未設定は空の字で渡す（0 と見せると「0分」「上限0」という設定に見える）。
+fn or_blank(v: Option<f64>) -> Value {
+    v.map_or(json!(""), |n| json!(n))
+}
+
+/// 1行を画面の形へ。機能は**効いている真偽値**で渡す（空欄＝すべて使える、という約束を画面へ書き写さない）。
+fn item(r: &Map<String, Value>) -> Value {
+    let v = |k: &str| r.get(k).filter(|v| !v.is_null());
+    let (off, items_off) = (normalize_features(v("無効機能")), normalize_measure_items(v("無効入力内容")));
+    let off = keys_of(&off);
+    let features: Map<String, Value> = FEATURES.iter().map(|f| (f.key.to_string(), json!(!off.contains(&f.key)))).collect();
+    let strips = v("最大条数").and_then(|v| crate::master_http::int_of(v).ok());
+    let mode = normalize_run_mode(v("運用モード"));
+    json!({
+        "id": r["設備ID"],
+        "name": item_of(&r["設備名"]),
+        "order": v("表示順").cloned().unwrap_or(json!(0)),
+        "active": true,
+        "updated_at": crate::list_read::iso(&r["更新日時"]),
+        "updated_by": item_of(&r["更新者ID"]),
+        "maxStrips": strips.map_or(json!(""), |n| json!(n)),
+        "maxStripsEffective": clamp_max_strips(v("最大条数")),
+        "kind": normalize_kind(v("区分")),
+        "standardMinutes": or_blank(normalize_standard_minutes(v("標準時間分"))),
+        "maxLineSpeed": or_blank(normalize_max_line_speed(v("最大ライン速度"))),
+        "features": features,
+        "disabledFeatures": off,
+        "disabledMeasureItems": keys_of(&items_off),
+        "runMode": if mode.is_empty() { RUN_MODES[0].0 } else { &mode },
+    })
+}
+
+/// 語彙（鍵・呼び名・一言）の1つを画面の形へ。
+pub(crate) fn mode_choices() -> Vec<Value> {
+    RUN_MODES.iter().map(|(k, l, n)| json!({"key": k, "label": l, "note": n})).collect()
+}
+
+/// `GET /api/equipment-master` の本文。`created` は、読む前に表を作ったか。
+pub fn list(c: &Connection, created: bool) -> Result<Value, Fail> {
+    let rows = table().fetch(c, "", &[], None)?;
+    let items: Vec<Value> = rows.iter().filter(|r| is_active(r) && !item_of(&r["設備名"]).is_empty()).map(item).collect();
+    let features: Vec<Value> =
+        FEATURES.iter().map(|f| json!({"key": f.key, "label": f.label, "note": f.note, "off": f.off, "keep": f.keep})).collect();
+    let measure: Vec<Value> = MEASURE_KEYS.iter().zip(MEASURE_NOTES).map(|(k, n)| json!({"key": k, "label": k, "note": n})).collect();
+    Ok(json!({
+        "ok": true, "table": TABLE, "created": created, "empty": items.is_empty(), "items": items,
+        "stripLimit": STRIP_LIMIT, "defaultMaxStrips": STRIP_LIMIT,
+        "standardMinutesMax": STANDARD_MINUTES_MAX, "maxLineSpeedMax": MAX_LINE_SPEED_MAX,
+        "equipmentKinds": KINDS, "equipmentFeatures": features, "measureItems": measure,
+        "measureItemEffect": {"feature": MEASURE_FEATURE, "off": MEASURE_OFF, "keep": MEASURE_KEEP},
+        "runModes": mode_choices(),
+    }))
+}
+
+/// `GET /api/equipment-master`。
+pub fn list_get(_ask: &Ask) -> Reply {
+    let at = crate::datasource::dbs().map(|d| d.master_path.to_string_lossy().into_owned());
+    let run = || -> Result<Value, Fail> {
+        let c = crate::master_http::open_master()?;
+        let created = crate::master_http::ready(&c, &table(), ensure)?;
+        list(&c, created)
+    };
+    let (status, mut body) = match run() {
+        Ok(b) => (200, b),
+        Err(e) => (500, json!({"error": format!("設備マスタ読込失敗: {e}")})),
+    };
+    body["master_path"] = json!(at);
+    Reply::json(status, &body)
 }
 
 // ---- 口（HTTP） ----------------------------------------------------------------------------------------------------

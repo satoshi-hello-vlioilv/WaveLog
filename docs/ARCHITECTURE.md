@@ -1579,7 +1579,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 
 設備が扱う材料の形をコイル（巻いたまま）／板（切板）で持つ。設備マスタの
 `[区分]`（TEXT1列、`master_repo.EQUIPMENT_KIND_COLUMN`）で、選択肢は
-`EQUIPMENT_KINDS=('コイル','板')`。
+`KINDS`（`equipment_master.rs`・コイル／板）。
 
 - **空欄（`''`）は「未設定」で、正常な状態。** 既に登録してある設備は
   区分が入っていないまま今までどおり動く（`最大条数` と同じ互換ポリシー、
@@ -1589,7 +1589,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 - **列は「無ければ `ALTER TABLE` で足す」。** `ensure_equipment_master_table()`
   が `最大条数` と同じループで追加する。`equipment_master_rows` は列名を
   明示して読むので、古いDBが書いた行（この列がNULL）もそのまま読める。
-- **正規化はサーバー側の1箇所だけ**（`normalize_equipment_kind()`）。選択肢に
+- **正規化はサーバー側の1箇所だけ**（`equipment_master.rs`の`normalize_kind()`）。選択肢に
   無い値は未設定へ丸める。画面はプルダウンなので普通は届かないが、APIは
   外から直接叩けるので、**保存する直前で必ず通す**（登録・更新の両方）。
 - **`/api/equipment-master/update` は送られた値で行を置き換える**（`最大条数`
