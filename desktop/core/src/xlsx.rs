@@ -173,13 +173,11 @@ fn sheet_name(name: &str) -> String {
 #[derive(Debug, PartialEq)]
 pub struct XlsxError(pub String);
 
+/// 部品の名前と中身（zip へ詰める前）。
+pub type Parts = Vec<(&'static str, String)>;
+
 /// 1枚のシートの6つの部品（名前と中身）。**zip へ詰める前の字**＝試験表が見る形。
-pub fn parts(
-    header: &[Value],
-    rows: &[Vec<Value>],
-    widths: Option<&[Option<f64>]>,
-    name: &str,
-) -> Result<Vec<(&'static str, String)>, XlsxError> {
+pub fn parts(header: &[Value], rows: &[Vec<Value>], widths: Option<&[Option<f64>]>, name: &str) -> Result<Parts, XlsxError> {
     let ncol = header.len().max(rows.iter().map(|r| r.len()).max().unwrap_or(0)).max(1);
     if ncol > MAX_COLS {
         return Err(XlsxError(format!("列が多すぎてExcelで開けません（{ncol}列）。")));
@@ -452,10 +450,15 @@ pub fn export_with(body: &[u8], stamp: &str) -> Reply {
         Err(XlsxError(msg)) => return Reply::json(400, &json!({"error": msg})),
     };
     let download = format!("{}_{stamp}.xlsx", stem_of(text_of(&m, "name")));
+    self::download(&download, data)
+}
+
+/// 出来た .xlsx を添付として答える（一覧とロールの書き出しが通る1か所）。
+pub fn download(file: &str, body: Vec<u8>) -> Reply {
     Reply {
         status: 200,
-        headers: vec![("Content-Disposition".into(), content_disposition(&download)), ("Content-Type".into(), MIME.into())],
-        body: data,
+        headers: vec![("Content-Disposition".into(), content_disposition(file)), ("Content-Type".into(), MIME.into())],
+        body,
     }
 }
 

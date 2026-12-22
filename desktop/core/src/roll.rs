@@ -1,6 +1,6 @@
-//! ロールマスタ（設備ごとのロールの諸元）を書く側（P4 の2つ目の群・§9.747）。
+//! ロールマスタ（設備ごとのロールの諸元）の読み書き（P4 の2つ目の群・§9.747・読む口と Excel の書き出しは§9.782）。
 //!
-//! **この表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `roll_repo.py` の書く側
+//! **この表を書くのはここの1か所**（画面へ答える一覧と Excel の書き出しもここ・§9.782）。Python の `roll_repo.py` の書く側
 //! （`roll_upsert`・`roll_delete`・`delete_all`・`import_rows`・表の作成と移行）と、`routes/masters/roll.py` の書く5つの POST
 //! の写し。約束は Python と同じ（`docs/decisions/9.747.md`）:
 //!
@@ -9,6 +9,9 @@
 //!     [`RollIndex`] の1箇所（下見が数えたものと保存で起きることを同じ規則に決めさせる）
 //!   * **渡していない項目は今の値のまま**。空欄は空欄という値（径を0で埋めない）
 //!   * 取り込みは既定が下見（`apply` のときだけ書く）。飛ばした行は理由つきで返す
+//!
+//!   * 読む側は表を作らない（表が無ければ空）。設備を渡した一覧は**その設備の有効なロールだけ**
+//!     （別の設備のロールが混ざると、欠陥のピッチからの判定が嘘になる）
 //!
 //! 読む側の道具（`roll_rows`・`equipments`）は、画面の形（camelCase）の行を返す。
 
@@ -460,6 +463,78 @@ pub fn roll_rows(c: &Connection, include_disabled: bool) -> Result<Vec<Map<Strin
     Ok(def().fetch(c, "", &[], None)?.iter().map(row_of).filter(|x| include_disabled || x["enabled"] == json!(true)).collect())
 }
 
+/// 入出位置・接触面・駆動方式の呼び名。**候補として出すだけ**（ここに無い値も保存できる。現場の呼び名は数え切れない）。
+const ENTRY_POSITIONS: [&str; 6] = ["入側", "出側", "中間", "ルーパー", "巻取", "巻出"];
+const CONTACT_FACES: [&str; 5] = ["上", "下", "上下", "端面", "非接触"];
+const DRIVE_KINDS: [&str; 4] = ["駆動", "従動", "フリー", "ブレーキ"];
+
+/// `GET /api/roll-master` の本文。設備を渡さなければ、無効の行も含めた全部（マスタ管理の一覧）。
+pub fn list(c: &Connection, equipment: &str) -> Result<Value, Fail> {
+    let all = roll_rows(c, true)?;
+    // 登録のある設備名（初めて出た順）。空の設備も隠さない（移行し損ねた行。隠すと直せない）
+    let mut equipments: Vec<&Value> = Vec::new();
+    for x in &all {
+        if !equipments.contains(&&x["equipment"]) {
+            equipments.push(&x["equipment"]);
+        }
+    }
+    let of = |x: &&Map<String, Value>| equipment.is_empty() || (x["enabled"] == json!(true) && same_eq(&str_of(x, "equipment"), equipment));
+    let items: Vec<&Map<String, Value>> = all.iter().filter(of).collect();
+    Ok(json!({
+        "ok": true, "equipment": equipment, "items": items, "equipments": equipments, "keyLabels": KEY_LABELS,
+        "entryPositions": ENTRY_POSITIONS, "contactFaces": CONTACT_FACES, "driveKinds": DRIVE_KINDS,
+    }))
+}
+
+/// `GET /api/roll-master`。
+pub fn list_get(ask: &Ask) -> Reply {
+    let eq = equipment_of(ask);
+    match crate::master_http::open_master().and_then(|c| list(&c, &eq)) {
+        Ok(b) => Reply::json(200, &b),
+        Err(e) => Reply::json(500, &json!({"error": format!("ロールマスタの読込に失敗しました: {e}")})),
+    }
+}
+
+fn equipment_of(ask: &Ask) -> String {
+    py_strip(&crate::query::get(ask.query, "equipment").unwrap_or_default()).to_string()
+}
+
+/// 書き出す .xlsx の部品（zip へ詰める前）と保存名。**無効の行も出す**（書き出して直して取り込む往復で消えないように）。
+pub fn export_parts(c: &Connection, equipment: &str, stamp: &str) -> Result<(String, crate::xlsx::Parts), Fail> {
+    let line = |x: Map<String, Value>| {
+        let cell = |k: &str| match k {
+            "enabledText" => json!(if x["enabled"] == json!(true) { "有効" } else { "無効" }),
+            _ if x[k].is_null() => json!(""),
+            _ => x[k].clone(),
+        };
+        IO_COLUMNS.iter().map(|(_, k, _, _)| cell(k)).collect::<Vec<Value>>()
+    };
+    let rows = roll_rows(c, true)?;
+    let rows = rows.into_iter().filter(|x| equipment.is_empty() || same_eq(&str_of(x, "equipment"), equipment)).map(line);
+    let header: Vec<Value> = IO_COLUMNS.iter().map(|(label, _, _, _)| json!(label)).collect();
+    let widths: Vec<Option<f64>> = IO_COLUMNS.iter().map(|(_, _, _, w)| Some(*w)).collect();
+    let (sheet, file) = match equipment {
+        "" => ("ロール".to_string(), format!("ロールマスタ_{stamp}.xlsx")),
+        eq => (format!("ロール_{eq}"), format!("ロールマスタ_{eq}_{stamp}.xlsx")),
+    };
+    let parts = crate::xlsx::parts(&header, &rows.collect::<Vec<_>>(), Some(&widths), &sheet).map_err(|e| Fail::Value(e.0))?;
+    Ok((file, parts))
+}
+
+/// `GET /api/roll-master/export`（読むだけなので、どのモードの端末でも出せる）。
+pub fn export_get(ask: &Ask) -> Reply {
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+    let run = || -> Result<(String, Vec<u8>), Fail> {
+        let (file, parts) = export_parts(&crate::master_http::open_master()?, &equipment_of(ask), &stamp)?;
+        let entries: Vec<(&str, Vec<u8>)> = parts.into_iter().map(|(n, t)| (n, t.into_bytes())).collect();
+        Ok((file, crate::xlsx::zip(&entries).map_err(|e| Fail::Value(e.0))?))
+    };
+    match run() {
+        Ok((file, data)) => crate::xlsx::download(&file, data),
+        Err(e) => Reply::json(500, &json!({"error": format!("ロールマスタの書き出しに失敗しました: {e}")})),
+    }
+}
+
 fn str_of(x: &Map<String, Value>, k: &str) -> String {
     py_str_or_empty(x.get(k).unwrap_or(&Value::Null))
 }
@@ -685,24 +760,25 @@ pub fn delete_all(c: &Connection, scope: &str, equipment: Option<&str>, dry_run:
 
 // ---------------------------------------------------------------- Excel の取り込み
 
-/// (見出し, 鍵, 型)。列の並びと見出しはここ1つが持つ。
-const IO_COLUMNS: [(&str, &str, &str); 16] = [
-    ("設備名", "equipment", "text"),
-    ("ロール名", "name", "text"),
-    ("入出位置", "entryPos", "text"),
-    ("接触面", "contactFace", "text"),
-    ("ロール径MAX", "diaMax", "num"),
-    ("ロール径MIN", "diaMin", "num"),
-    ("ロール面長", "faceLen", "num"),
-    ("材質", "material", "text"),
-    ("硬度", "hardness", "text"),
-    ("本数", "count", "int"),
-    ("ロール使用条件", "useCond", "text"),
-    ("駆動方式", "driveKind", "text"),
-    ("基準番号", "refNo", "text"),
-    ("備考", "note", "text"),
-    ("表示順", "order", "int"),
-    ("有効", "enabledText", "text"),
+/// (見出し, 鍵, 型, 列幅の目安)。**書き出しと取り込みが読む1つの表**（見出しで突き合わせるので、2つ持つと片方だけ空になる）。
+/// ID は運ばない（端末ごとの連番なので、別の PC で取り込むと無関係な行を書き換える）。
+const IO_COLUMNS: [(&str, &str, &str, f64); 16] = [
+    ("設備名", "equipment", "text", 18.0),
+    ("ロール名", "name", "text", 22.0),
+    ("入出位置", "entryPos", "text", 12.0),
+    ("接触面", "contactFace", "text", 10.0),
+    ("ロール径MAX", "diaMax", "num", 12.0),
+    ("ロール径MIN", "diaMin", "num", 12.0),
+    ("ロール面長", "faceLen", "num", 12.0),
+    ("材質", "material", "text", 12.0),
+    ("硬度", "hardness", "text", 10.0),
+    ("本数", "count", "int", 8.0),
+    ("ロール使用条件", "useCond", "text", 20.0),
+    ("駆動方式", "driveKind", "text", 10.0),
+    ("基準番号", "refNo", "text", 14.0),
+    ("備考", "note", "text", 30.0),
+    ("表示順", "order", "int", 8.0),
+    ("有効", "enabledText", "text", 8.0),
 ];
 
 const REPLACE_BLOCKED: &str = "取り込めない行があるうちは入れ替えられません。「入れ替える」は**このファイルが全部です**という意味なので、読めない行が1行でもあると、その行にあたるロールを**消してよいのか決められません**。下の理由を直してから、もう一度選んでください（いま取り込むだけなら「足す・上書きする」で進められます）。";
@@ -739,7 +815,7 @@ fn io_read_row(c: &Connection, r: &[String], i: usize, pos: &HashMap<&str, Optio
     let mut vals = Map::new();
     vals.insert("equipment".into(), json!(eq));
     vals.insert("name".into(), json!(name));
-    for (label, key, kind) in IO_COLUMNS {
+    for (label, key, kind, _) in IO_COLUMNS {
         if key == "equipment" || key == "name" {
             continue;
         }
@@ -889,9 +965,10 @@ pub fn import_rows(c: &Connection, uid: &str, data: &[u8], dry_run: bool, replac
     }
     // 見出しは名前で探す（列の順番を変えても取り込める）
     let head: Vec<String> = rows[0].iter().map(|x| py_strip(x).to_string()).collect();
-    let pos: HashMap<&str, Option<usize>> = IO_COLUMNS.iter().map(|(label, key, _)| (*key, head.iter().position(|h| h == label))).collect();
+    let pos: HashMap<&str, Option<usize>> =
+        IO_COLUMNS.iter().map(|(label, key, _, _)| (*key, head.iter().position(|h| h == label))).collect();
     let missing: Vec<&str> =
-        IO_COLUMNS.iter().filter(|(_, key, _)| (*key == "equipment" || *key == "name") && pos[key].is_none()).map(|x| x.0).collect();
+        IO_COLUMNS.iter().filter(|(_, key, _, _)| (*key == "equipment" || *key == "name") && pos[key].is_none()).map(|x| x.0).collect();
     if !missing.is_empty() {
         return Err(ImportError::Reason(format!(
             "見出しに {} がありません。1行目を見出しの行にしてください（書き出したファイルをそのまま直すのが確実です）。",

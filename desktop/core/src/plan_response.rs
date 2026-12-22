@@ -13,10 +13,6 @@ pub const TIMES_DENIED: &str = "この端末では実際の時刻を入れられ
 pub const DEFAULT_HISTORY_HOURS: f64 = 8.0;
 pub const MAX_HISTORY_HOURS: f64 = 24.0 * 90.0;
 
-/// 運用モードの語彙（鍵・呼び名・一言）。`master_repo.RUN_MODES` と同じ。
-const RUN_MODES: [(&str, &str, &str); 2] =
-    [("normal", "通常", "どのロットからでも開始できます"), ("strict", "厳密", "一番上のロットからだけ開始します")];
-
 const HISTORY_GROUPS: [(&str, &str); 5] =
     [("off", "出さない"), ("hours", "時間で"), ("days", "日で"), ("field", "現場の区切りで"), ("all", "すべて")];
 
@@ -131,7 +127,7 @@ pub fn payload(i: &Input) -> Result<Value, String> {
     timings.insert("rowCount".into(), json!(n));
     let times_ok = i.times_ok;
     let groups: Vec<Value> = HISTORY_GROUPS.iter().map(|(k, l)| json!({"key": k, "label": l})).collect();
-    let modes: Vec<Value> = RUN_MODES.iter().map(|(k, l, n)| json!({"key": k, "label": l, "note": n})).collect();
+    let modes = crate::equipment_master::mode_choices();
     Ok(json!({
         "ok": true, "configured": true, "equipment": i.equipment, "entries": entries, "anchor": get("anchor"),
         "anchorRounded": get("anchorRounded"), "revision": i.revision, "loadFactor": get("loadFactor"),

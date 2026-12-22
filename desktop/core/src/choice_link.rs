@@ -1,6 +1,6 @@
-//! 選択肢リンクマスタ（選択肢のまとまり同士の親子・1段だけ）を書く側（P4 の最初の群・§9.746）。
+//! 選択肢リンクマスタ（選択肢のまとまり同士の親子・1段だけ）の読み書き（P4 の最初の群・§9.746・読む口は§9.782）。
 //!
-//! **この表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `operation_repo.choice_link_upsert`・
+//! **この表を書くのはここの1か所**（画面へ答える一覧もここ・§9.782）。Python の `operation_repo.choice_link_upsert`・
 //! `choice_link_delete`・`routes/masters/choice_link.py` の書く3つの POST の写しで、土台の3つ（[`crate::table_def`]・
 //! [`crate::master_write`]・[`crate::master_guard`]・§9.742〜§9.745）を初めて使う。
 //!
@@ -9,12 +9,14 @@
 //!   * 親子は**1段だけ**（あるまとまりが親と子を兼ねられない）。断るときは**どのリンクを外せばよいか**まで言う
 //!   * 親と子は**実在する選択肢のまとまり**（`操業データ選択肢マスタ`）。無ければ断る
 //!   * リンクを外しても**値の`[親の値]`は消さない**
-//!   * 表は**ここだけが作る**（Python の読み手は表が無ければ空として読む）。選択肢の表の初期値は Python が作る（読む画面を開けば作る）
+//!   * 表は**ここだけが作る**（読む側は表が無ければ空として読む）。選択肢の表が無ければ、読む口が用意する（`operation_choice::ensure`）
 
+use crate::pyish::{py_str_or_empty, py_strip, truthy};
 use crate::table_def::Fail;
 use crate::{Ask, Reply};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
+use std::collections::{BTreeMap, BTreeSet};
 
 const TABLE: &str = "選択肢リンクマスタ";
 const CHOICES: &str = "操業データ選択肢マスタ";
@@ -41,6 +43,8 @@ pub struct Link {
     pub id: i64,
     pub parent: String,
     pub child: String,
+    pub note: String,
+    pub enabled: bool,
 }
 
 /// 親子の一覧（親・子が空の行は無いものとして飛ばす。無効の行は `include_disabled` のときだけ）。表が無ければ空。
@@ -48,50 +52,77 @@ pub fn links(c: &Connection, include_disabled: bool) -> Result<Vec<Link>, Fail> 
     if !crate::master::has_table(c, TABLE)? {
         return Ok(Vec::new());
     }
-    let mut st =
-        c.prepare("SELECT [リンクID],[親まとまり],[子まとまり],[有効] FROM [選択肢リンクマスタ] ORDER BY [親まとまり],[子まとまり]")?;
-    let rows = st.query_map([], |r| {
-        let text = |i: usize| -> rusqlite::Result<String> {
-            Ok(match r.get_ref(i)? {
-                rusqlite::types::ValueRef::Text(t) => String::from_utf8_lossy(t).trim().to_string(),
-                rusqlite::types::ValueRef::Null => String::new(),
-                other => crate::sqlfn::json_of(other).to_string().trim_matches('"').trim().to_string(),
-            })
-        };
-        let on: Option<i64> = r.get(3)?;
-        Ok((r.get::<_, i64>(0)?, text(1)?, text(2)?, on.is_none_or(|n| n != 0)))
-    })?;
-    let mut out = Vec::new();
-    for row in rows {
-        let (id, parent, child, on) = row?;
-        if (!on && !include_disabled) || parent.is_empty() || child.is_empty() {
+    let sql = "SELECT [リンクID],[親まとまり],[子まとまり],[説明],[有効] FROM [選択肢リンクマスタ] ORDER BY [親まとまり],[子まとまり]";
+    let word = |v: &Value| py_strip(&py_str_or_empty(v)).to_string();
+    let rows = crate::filter_preset::fetch(c, sql, vec![], 5)?;
+    Ok(rows
+        .iter()
+        .map(|r| Link {
+            id: r[0].as_i64().unwrap_or(0),
+            parent: word(&r[1]),
+            child: word(&r[2]),
+            note: py_str_or_empty(&r[3]),
+            enabled: r[4].is_null() || truthy(&r[4]),
+        })
+        .filter(|l| (l.enabled || include_disabled) && !l.parent.is_empty() && !l.child.is_empty())
+        .collect())
+}
+
+/// 選択肢のまとまりの名前（無効の行も数える・前後の空白を除く）。表が無ければ `None`（呼ぶ側が言う）。
+pub fn names(c: &Connection) -> Result<Option<BTreeSet<String>>, Fail> {
+    Ok(if crate::master::has_table(c, CHOICES)? { Some(groups(c)?.into_keys().collect()) } else { None })
+}
+
+/// まとまりの名前 → **選べる値**（有効で空でない値・大文字小文字のゆれは同じ値）。無効の行だけのまとまりも名前は出る。
+fn groups(c: &Connection) -> Result<BTreeMap<String, BTreeSet<String>>, Fail> {
+    let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for r in crate::operation_choice::def().fetch(c, "", &[], None)? {
+        let name = py_strip(&py_str_or_empty(&r["選択肢名"])).to_string();
+        if name.is_empty() {
             continue;
         }
-        out.push(Link { id, parent, child });
+        let values = out.entry(name).or_default();
+        let value = py_str_or_empty(&r["値"]);
+        if !value.is_empty() && (r["有効"].is_null() || truthy(&r["有効"])) {
+            // 大文字を経由するのは ß（＝SS）のような字まで同じと読むため（Python の casefold と同じ組になる）
+            values.insert(value.to_uppercase().to_lowercase());
+        }
     }
     Ok(out)
 }
 
-/// 選択肢のまとまりの名前（無効の行も数える・前後の空白を除く）。表が無ければ `None`（呼ぶ側が言う）。
-pub fn names(c: &Connection) -> Result<Option<std::collections::BTreeSet<String>>, Fail> {
-    if !crate::master::has_table(c, CHOICES)? {
-        return Ok(None);
-    }
-    let mut st = c.prepare("SELECT [選択肢名] FROM [操業データ選択肢マスタ]")?;
-    let rows = st.query_map([], |r| {
-        Ok(match r.get_ref(0)? {
-            rusqlite::types::ValueRef::Text(t) => String::from_utf8_lossy(t).trim().to_string(),
-            _ => String::new(),
+/// `GET /api/choice-link-master` の本文（親子・まとまりの一覧）。**件数も、親か子かも、ここが答える**（盤は数え直さない）。
+pub fn list(c: &Connection) -> Result<Value, Fail> {
+    let (links, groups) = (links(c, true)?, groups(c)?);
+    let count = |n: &str| groups.get(n).map_or(0, BTreeSet::len);
+    let items: Vec<Value> = links
+        .iter()
+        .map(|l| {
+            json!({"id": l.id, "parent": l.parent, "child": l.child, "note": l.note, "enabled": l.enabled,
+                   "parentCount": count(&l.parent), "childCount": count(&l.child)})
         })
-    })?;
-    let mut set = std::collections::BTreeSet::new();
-    for n in rows {
-        let n = n?;
-        if !n.is_empty() {
-            set.insert(n);
-        }
+        .collect();
+    let list: Vec<Value> = groups
+        .iter()
+        .map(|(n, values)| {
+            json!({"name": n, "isChild": links.iter().any(|l| &l.child == n), "isParent": links.iter().any(|l| &l.parent == n),
+                   "count": values.len()})
+        })
+        .collect();
+    Ok(json!({"ok": true, "items": items, "names": groups.keys().collect::<Vec<_>>(), "groups": list}))
+}
+
+/// `GET /api/choice-link-master`。
+pub fn list_get(_ask: &Ask) -> Reply {
+    let run = || -> Result<Value, Fail> {
+        let c = crate::master_http::open_master()?;
+        crate::master_http::ready(&c, &crate::operation_choice::def(), crate::operation_choice::ensure)?;
+        list(&c)
+    };
+    match run() {
+        Ok(b) => Reply::json(200, &b),
+        Err(e) => Reply::json(500, &json!({"error": format!("選択肢リンクマスタの読込に失敗しました: {e}")})),
     }
-    Ok(Some(set))
 }
 
 fn refuse<T>(text: String) -> Result<T, Fail> {
@@ -266,7 +297,10 @@ mod tests {
     fn 張る_直す_外す() {
         let c = conn();
         let id = upsert(&c, "親A", "子B", "u1", Some("説明"), None, None).unwrap();
-        assert_eq!(links(&c, false).unwrap(), vec![Link { id, parent: "親A".into(), child: "子B".into() }]);
+        assert_eq!(
+            links(&c, false).unwrap(),
+            vec![Link { id, parent: "親A".into(), child: "子B".into(), note: "説明".into(), enabled: true }]
+        );
         // 同じ子へ張り直すと同じ行を直す（子で一意）
         assert_eq!(upsert(&c, "親A", "子B", "u2", None, Some(false), None).unwrap(), id);
         assert!(links(&c, false).unwrap().is_empty(), "無効は一覧に出ない");

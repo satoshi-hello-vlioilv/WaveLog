@@ -16,9 +16,9 @@ import zipfile
 import io
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-from backend import xlsx_io  # noqa: E402 パスを通してから読む
+import xlsx_io  # noqa: E402 パスを通してから読む（試験の側の読み手・§9.782）
 
 B = 'http://127.0.0.1:5029'
 R = []
