@@ -85,6 +85,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("list_read", "scene") => list_read_scene(a),
         ("stop_read", "scene") => stop_read_scene(a),
         ("master_read", "scene") => master_read_scene(a),
+        ("operation_read", _) => operation_read_call(fun, a),
         ("presence", _) => presence_call(fun, a),
         ("presence_files", _) => presence_files_call(a),
         ("presence_write", _) => presence_write_call(&a[0]),
@@ -3494,6 +3495,87 @@ fn fill(c: &rusqlite::Connection, db: &Value) {
             c.execute(&sql, rusqlite::params_from_iter(vals)).expect("INSERT");
         }
     }
+}
+
+/// 場面で変わらない部分（語彙・見本の測定値・候補の決まった群）を本文から外して返す。正解表は1回だけ持つ。
+fn operation_static(kind: &str, body: &mut Value) -> Value {
+    let keys: Vec<&str> = match kind {
+        "item" => {
+            return wavelog_core::operation_read::vocabulary()
+                .into_iter()
+                .map(|(k, _)| (k.clone(), take(body, &k)))
+                .collect::<serde_json::Map<_, _>>()
+                .into()
+        }
+        "form" => "autoValues autoFormulaKey limitSources gridCols spanUnit widgets widgetFamilies places".split(' ').collect(),
+        "block" => "spans rows builtinKeys kinds repeats repeatDirs fulls pivotAxes axisLot factLabelPlaces factAligns contentColsMax \
+                    contentEditable defaultCells autoSeededCells cellKinds aligns formatKinds datePatterns decimalMax fields"
+            .split_whitespace()
+            .collect(),
+        "record" => return json!({"measurements": take(&mut body["record"], "measurements")}),
+        _ => Vec::new(),
+    };
+    let mut out: serde_json::Map<String, Value> = keys.iter().map(|k| (k.to_string(), take(body, k))).collect();
+    if kind == "block" {
+        let changes = |g: &Value| ["準備で", "操業データ", "仕掛の生"].iter().any(|h| g["group"].as_str().unwrap_or("").starts_with(h));
+        let all = body["catalog"].as_array().cloned().unwrap_or_default();
+        out.insert("catalogFixed".into(), all.iter().filter(|g| !changes(g)).cloned().collect());
+        body["catalog"] = all.iter().map(|g| if changes(g) { g.clone() } else { g["group"].clone() }).collect();
+    }
+    Value::Object(out)
+}
+
+fn take(v: &mut Value, k: &str) -> Value {
+    v.as_object_mut().and_then(|o| o.remove(k)).unwrap_or(Value::Null)
+}
+
+/// 操業データ・帳票ブロックを読む GET 5本（§9.783）。仕掛の列は場面が渡す。
+fn operation_read_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::{
+        choice_link, equipment_master, operation_choice, operation_item, operation_read, report_block, report_block_read, report_sample,
+    };
+    if fun == "sample" {
+        return json!(report_sample::sample_for(a[0].as_str().unwrap_or(""), a[1].as_object().map(|x| (x, None))));
+    }
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    wavelog_core::sqlfn::register(&c).expect("SQL 関数");
+    equipment_master::ensure(&c).expect("表");
+    choice_link::ensure(&c).expect("表");
+    for f in [operation_choice::ensure, operation_item::ensure, report_block::ensure] {
+        f(&c).expect("表");
+    }
+    c.execute_batch("DELETE FROM [操業データ選択肢マスタ]; DELETE FROM [操業データ項目マスタ]; DELETE FROM [帳票ブロックマスタ]; DELETE FROM sqlite_sequence")
+        .expect("種を外す");
+    let columns = |v: &Value| -> Vec<(String, String)> {
+        let word = |x: &Value| x.as_str().unwrap_or("").to_string();
+        v.as_array().into_iter().flatten().map(|x| (word(&x[0]), word(&x[1]))).collect()
+    };
+    let ask = |kind: &str, eq: &str, src: &Value| -> Value {
+        let src = columns(src);
+        match kind {
+            "item" => operation_read::item_list(&c, eq).expect("項目"),
+            "choice" => operation_read::choice_list(&c).expect("選択肢"),
+            "form" => operation_read::form(&c, eq).expect("フォーム"),
+            "block" => report_block_read::list(&c, eq, &src).expect("塊"),
+            _ => json!({"ok": true, "equipment": eq, "id": report_sample::RECORD_ID, "record": report_sample::sample_record(&c, eq, &src)}),
+        }
+    };
+    if fun == "static" {
+        let kinds = ["item", "choice", "form", "block", "record"];
+        return kinds
+            .iter()
+            .map(|k| (k.to_string(), operation_static(k, &mut ask(k, "", &json!([])))))
+            .collect::<serde_json::Map<_, _>>()
+            .into();
+    }
+    fill(&c, &a[1]);
+    let answers = a[2].as_array().expect("問いの並び").iter().map(|q| {
+        let kind = q[0].as_str().unwrap_or("");
+        let mut body = ask(kind, q[1].as_str().unwrap_or("").trim(), &a[3]);
+        operation_static(kind, &mut body);
+        json!([200, body])
+    });
+    answers.collect()
 }
 
 /// 設備・ロール・選択肢の親子を読む GET（§9.782）。Excel は zip へ詰める前の部品と見出しで比べる（時刻は渡す）。

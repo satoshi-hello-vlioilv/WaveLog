@@ -1,34 +1,15 @@
-# -*- coding: utf-8 -*-
-"""操業データ(§9.215): 設備ごとに「何を記録するか」を持つ2つのマスタ。
+"""operation_repo_oracle.py: 操業データ（項目・選択肢）を読む側の**Python 版の写し**（§9.783・凍結した答えの係）。
 
-利用者の指示:
-
-  「項目自体をマスタ化し他の設備でも使えるように設備ごとに持たせ、変更
-   できるようにする、設定値も必要に応じてマスタ化して関連付け。各項目ごと、
-   入力方式や入力上限値、入力データの型を選べるようにする」
-
-設備が変われば記録したいものが変わる。**コードへ項目名を書かない**
-——書くと、設備を1つ足すたびにこのファイルを直すことになる。
-
-  - `操業データ項目マスタ` … 1行＝1つの入力欄（設備・群・名前・型・上限…）
-  - `操業データ選択肢マスタ` … 1行＝1つの選択肢（名前でひとまとまり）
-
-**選択肢は「名前」で参照する**(`[選択肢名]`)。IDで結ぶと、別のPCへ持ち出した
-ときに連番が食い違って**無関係な選択肢が当たる**（フィルタの印で実際に
-起きた・§9.171）。名前が見つからないときは**選択肢なし**として扱い、
-項目そのものは残す（読み替えルールと同じ約束・§9.88）。
-
-**対象設備の書式は設備停止マスタと同じ**(`schedule_repo.stop_equipment_*`)
-——`'A'` / `'A,B,C'` / `'*'`(すべての設備)。判定を新しく書き起こさない。
-
-値そのものは**測定レコードの中**(`settings.opData`)に入る。マスタへは
-入れない——1ロット1枚の記録なので、レコードと一緒に運ばれるのが正しい
-（子ロットデータと同じ扱い・§9.91）。
+答えるのは Rust の`desktop/core/src/operation_read.rs`／`operation_choice.rs`の1か所へ移した（製品の Python からは消してある）。
+この写しは**Python 版が何と答えていたか**を残し、`operation_item_oracle.py`・`operation_choice_oracle.py`と純粋な網が使う。
+試験が呼ぶ分だけを残してある。Python 側を消す段（P7）で、この写しも試験表へ畳んで消す。
 """
-from .master_repo import tables, core_door
-from .table_def import TableDef
-from ..quiet import quiet
-from ..db_access import path_config_rows, set_path_config
+import unicodedata
+
+from backend.repositories.master_repo import tables
+from backend.repositories.table_def import TableDef
+from backend.repositories import schedule_repo as sr
+from backend.quiet import quiet
 
 ITEM_TABLE = '操業データ項目マスタ'
 CHOICE_TABLE = '操業データ選択肢マスタ'
@@ -42,9 +23,6 @@ CHOICE_TABLE = '操業データ選択肢マスタ'
 #   選択     … 選択肢マスタから選ぶ
 #   文字     … 自由記述
 ITEM_TYPES = ('整数', '正の整数', '数値', '正の数', '選択', '文字')
-NUMERIC_TYPES = ('整数', '正の整数', '数値', '正の数')
-POSITIVE_TYPES = ('正の整数', '正の数')
-INTEGER_TYPES = ('整数', '正の整数')
 
 
 # 入力欄をどこへ出すか(§9.216 ②、利用者の指示)。
@@ -189,45 +167,6 @@ WIDGETS = (WIDGET_SELECT, 'ラジオ', 'セグメント', 'タブ', 'ボタン�
            'ステッパー', 'スピナー', 'スライダー', 'キーパッド', '早見ボタン', 'メーター',
            'メモ', '1行', '定型文', 'サジェスト',
            '文字だけ', '強調')
-# ---------------------------------------------------------------------------
-# 選ばせ方のまとまり（§9.248 ①、利用者の指示）
-# ---------------------------------------------------------------------------
-# 「UIの選択自体もUIでもう少しグルーピングや階層を持たせて似たようなものを
-#  まとめわかりやすく選びやすく配置してほしいです。」
-#
-# 24種を平らに並べると、選ぶこと自体が「探す」作業になる（§2）。
-# **分けるのは「選ぶ状況」で、見た目の似ているもの同士ではない**——
-# 「開いて選ぶ」か「並べて見せる」かは**置き場所の広さ**で決まり、
-# 「2択・順番」は**選択肢の性質**で決まる。迷ったときに手掛かりになるのは
-# そちらなので、見た目（丸い・四角い）で束ねない。
-#
-# **並びと呼び名はここだけが持つ**（§9.163。画面へ書き写さない）。
-# ここに載っていない入力方法は画面が最後の「その他」へ落とすので、
-# 載せ忘れても盤から消えない（§4）。
-WIDGET_GROUPS = (
-    ('開いて選ぶ', '押すと選ぶ面が開く。置き場所が狭くても選択肢を増やせる',
-     (WIDGET_SELECT, 'メニュー', '一覧', 'パネル', '索引')),
-    ('並べて見せる', '選択肢が全部見えたまま選ぶ。数が少なく、迷わせたくないとき',
-     ('ラジオ', 'セグメント', 'タブ', 'ボタン群', 'カード')),
-    ('2択と順番', '対になっているもの・順番に意味があるもの',
-     ('トグル', '入切', '段階', '切替', 'ダイヤル')),
-    ('数を入れる', '打ち込む欄はそのまま。押して決める道具を添える',
-     ('ステッパー', 'スピナー', 'スライダー', 'キーパッド', '早見ボタン', 'メーター')),
-    ('文字を書く', '自由記述の欄',
-     ('メモ', '1行', '定型文', 'サジェスト')),
-    ('自動で入る値', '画面が値を入れる欄。選ぶ道具は要らず、見せ方だけを決める',
-     ('文字だけ', '強調')),
-)
-
-
-def widget_group_of(widget):
-    # その入力方法がどのまとまりか。**判定はここ1箇所**（画面へ写さない）。
-    # 載っていないものは空＝画面が「その他」へ落とす。
-    w = str(widget or '')
-    for label, _note, items in WIDGET_GROUPS:
-        if w in items:
-            return label
-    return ''
 
 
 # 選択肢を持つ型。判定はここ1箇所。
@@ -388,9 +327,6 @@ UNIT_PLACES = ('外上左', '外上中央', '外上右', UNIT_PLACE_IN,
 # 片方だけ直した状態が作れない）。
 UNIT_IN_NO_FACE = ('ラジオ', 'セグメント', 'タブ', 'ボタン群', 'カード',
                    'トグル', '段階', 'メモ')
-# `索引`は押す面が1つ（`一覧`・`パネル`と同じ）、`ダイヤル`も値の出る行が
-# 1つなので、どちらも重ねられる＝ここには足さない。`サジェスト`は素の欄。
-UNIT_IN_BLOCKED_WIDGETS = tuple(w for w in WIDGETS if w in UNIT_IN_NO_FACE)
 UNIT_IN_OK_WIDGETS = tuple(w for w in WIDGETS if w not in UNIT_IN_NO_FACE)
 
 
@@ -415,12 +351,6 @@ def unit_in_ok(widget, free_text=False):
     # 手打ちの席は面を減らさない（コンボの入力欄がその面そのもの）ので、
     # `free_text`はいまの規則では答えを変えない。
     return True
-
-
-# 手打ちを許すと重ねられなくなる入力方法。**規則から導く**（§9.163）
-# ——一覧を手で持つと、規則を直したときに片方だけ直った状態が作れる。
-UNIT_IN_FREE_TEXT_BLOCKED = tuple(w for w in UNIT_IN_OK_WIDGETS
-                                  if not unit_in_ok(w, True))
 
 
 # ---------------------------------------------------------------------------
@@ -450,10 +380,6 @@ def free_text_ok(widget):
     return str(widget or '') not in FREE_TEXT_NO_ROOM
 
 
-FREE_TEXT_BLOCKED_WIDGETS = tuple(w for w in WIDGET_FAMILIES['choice']
-                                  if not free_text_ok(w))
-
-
 # ---------------------------------------------------------------------------
 # 仕掛データ由来の初期値につく「出どころ」の添え書き（§9.233 ⑤、利用者の指示）
 # ---------------------------------------------------------------------------
@@ -470,8 +396,6 @@ SOURCE_NOTE_HIDE = '出さない'
 # **既定は今までの見え方**（欄の下）。既定を変えると、設定を触っていない
 # 現場の画面が黙って変わる。
 SOURCE_NOTE_PLACES = (SOURCE_NOTE_BELOW, SOURCE_NOTE_BESIDE, SOURCE_NOTE_HIDE)
-# 仕掛データから初期値が入る組み込みの欄（§9.204）。いまは内径だけ。
-SOURCE_NOTE_KEYS = ('innerDiameter',)
 
 # ---------------------------------------------------------------------------
 # 値が「この画面の外から」入る欄（§9.234 ⑦、利用者の指示「操業データ項目の
@@ -488,12 +412,6 @@ AUTO_PRESET = 'preset'       # 仕掛データから初期値が入る（選び�
 # **`SOURCE_NOTE_KEYS`と1つにまとめないこと**——あちらは「添え書きを出せる欄」で、
 # 縦割数・横割数は値だけ入って添え書きを持たない（役目が違う）。
 LOT_PRESET_KEYS = ('innerDiameter', 'verticalCount', 'horizontalCount')
-# 分類の呼び名と説明。**画面へ書き写さない**（増やしたときに2箇所直すことになる）。
-AUTO_FILLS = (
-    (AUTO_COMPUTED, '自動', '画面が値を入れます（前工程の実績・計算の結果）。打てません。'),
-    (AUTO_PRESET, '仕掛から', '仕掛データから初期値が入ります（選び直せます）。'),
-)
-AUTO_FILL_LABELS = {k: lb for k, lb, _n in AUTO_FILLS}
 
 
 def auto_fill_of(kind, builtin='', auto=''):
@@ -657,18 +575,10 @@ LOOK_COLORS = ('既定', '主色', '青', '水', '藍', '緑', '黄緑', '黄',
 # 同じカードの中で角の丸みが3通りになる。変えるのは丸みの深さだけ。
 LOOK_SHAPES = ('控えめ', '標準', '大きめ')
 LOOK_SIZES = ('小', '中', '大')
-# 画面のクラス名（`opf-c-*` / `opf-r-*` / `opf-z-*`）。**綴りはここが正**で、
-# 画面へ書き写さない（2箇所に持つと片方だけ直した状態が作れる）。
-LOOK_COLOR_SLUG = {'既定': '', '主色': 'teal', '青': 'blue', '水': 'cyan',
-                   '藍': 'indigo', '緑': 'green', '黄緑': 'lime', '黄': 'yellow',
-                   '橙': 'amber', '茶': 'brown', '赤': 'red', '桃': 'pink',
-                   '紫': 'violet', '灰': 'slate'}
-LOOK_SHAPE_SLUG = {'標準': '', '控えめ': 'tight', '大きめ': 'wide'}
 # **廃止した形の保存値は近い段へ寄せる**（§9.132の`UI_SIZE_ALIASES`と同じ
 # 作法）。無効値として既定へ落とすと、わざわざ選んでいた人ほど設定が黙って
 # 戻る——`角`はいちばん角に近い`控えめ`、`丸`はいちばん丸い`大きめ`。
 LOOK_SHAPE_ALIASES = {'角丸': '標準', '角': '控えめ', '丸': '大きめ'}
-LOOK_SIZE_SLUG = {'小': 'sm', '中': '', '大': 'lg'}
 LOOK_DEFAULT = {'color': '既定', 'shape': '標準', 'size': '中'}
 
 
@@ -822,7 +732,6 @@ BUILTIN_SEEDS = (
     ('motherFrontCard', 'オフセット', '前オフ（カード指示）', 3, False, PLACE_MOTHER, False, ''),
     ('motherRearCard', 'オフセット', '後オフ（カード指示）', 3, False, PLACE_MOTHER, False, ''),
 )
-BUILTIN_KEYS = tuple(x[0] for x in BUILTIN_SEEDS)
 
 # ---------------------------------------------------------------------------
 # 役割（§9.223 ①、利用者の指示）
@@ -860,8 +769,6 @@ ROLE_SEEDS = (
     ('widthDirection', '方向', '条を打つ向きを決めます。', False, ''),
 )
 ROLE_KEYS = tuple(x[0] for x in ROLE_SEEDS)
-ROLE_LABELS = {k: lb for k, lb, _n, _r, _g in ROLE_SEEDS}
-REQUIRED_ROLES = tuple(k for k, _lb, _n, req, _g in ROLE_SEEDS if req)
 
 
 def normalize_role(v):
@@ -903,71 +810,6 @@ def stored_role(role, builtin):
     r = normalize_role(role)
     b = str(builtin or '').strip()
     return '' if (r and b and r == b) else r
-
-
-def role_holders(items):
-    """役割ごとの担い手と、**役割を譲って下がった組み込みの欄**（§9.223 ①）。
-
-    **明示の`[役割]`が組み込みキーに勝つ。** 組み込みの欄は「その役割を
-    暫定で担っている」だけなので、利用者が別のカードへ同じ役割を与えたら
-    そちらが本役で、組み込みの欄は下がる——モーダルに「役割を別の項目へ
-    移すと、この欄は自動で下がります」と書いてあるとおりに動かすための
-    1箇所。**ここを2つに分けないこと**（構成チェックと測定画面で
-    「誰が担っているか」が食い違うと、片方だけ二重に見える）。
-    """
-    holders = {k: [] for k in ROLE_KEYS}
-    for it in items:
-        if not it.get('enabled', True):
-            continue
-        r = role_of(it)
-        if r:
-            holders[r].append({
-                'id': it.get('id'), 'name': it.get('name'),
-                'builtin': it.get('builtin') or '',
-                # 明示＝`[役割]`が入っている。組み込みキーから読んだだけの
-                # ものは暫定なので、明示の担い手が居れば譲る。
-                'explicit': bool(normalize_role(it.get('role'))),
-            })
-    stepped = []
-    for key in ROLE_KEYS:
-        hs = holders[key]
-        if len(hs) < 2:
-            continue
-        if not any(h['explicit'] for h in hs):
-            continue
-        for h in hs:
-            if not h['explicit']:
-                stepped.append(dict(h, role=key))
-        holders[key] = [h for h in hs if h['explicit']]
-    return holders, stepped
-
-
-def stepped_down_builtins(items):
-    # 役割を譲って下がった**組み込みの欄のキー**（画面から消す側が使う）。
-    _holders, stepped = role_holders(items)
-    return sorted({h['builtin'] for h in stepped if h['builtin']})
-
-
-def role_report(items):
-    # 構成として満たされているか（§9.223 ①）。**カードではなく全体を見る**
-    # ——「オペレータの欄が1つある」ことが要件なので、どのカードが担って
-    # いるかは問わない。担い手が2つ以上のときも言う（どちらの値が使われるのか
-    # 決められないので、放置すると「直したのに変わらない」になる）。
-    # **組み込みの欄が譲ったぶんは二重に数えない**（`role_holders()`が
-    # 落としている。数えると、正しく付け替えた構成が永久に赤いままになる）。
-    holders, stepped = role_holders(items)
-    out = []
-    for key, label, note, req, group in ROLE_SEEDS:
-        hs = holders[key]
-        out.append({'key': key, 'label': label, 'note': note, 'required': req,
-                    'choice': group, 'holders': hs,
-                    'steppedDown': [h for h in stepped if h.get('role') == key],
-                    'state': ('none' if not hs else ('dup' if len(hs) > 1 else 'ok'))})
-    missing = [r['key'] for r in out if r['required'] and r['state'] == 'none']
-    dup = [r['key'] for r in out if r['state'] == 'dup']
-    return {'roles': out, 'missing': missing, 'duplicated': dup,
-            'steppedDown': stepped, 'ok': not missing and not dup}
-
 
 
 # ---------------------------------------------------------------------------
@@ -1017,38 +859,8 @@ CHOICE_DEF = TableDef(CHOICE_TABLE, '選択肢ID', CHOICE_BASE_COLUMNS + _CHOICE
                       order_by='[選択肢名],[表示順],[選択肢ID]')
 
 
-
-
-def choice_door(c, body):
-    """選択肢マスタを書く口（`POST /__core/operation/choice`・書くのは Rust の`operation_choice.rs`の1か所・§9.759）。"""
-    return core_door(c, '/__core/operation/choice', body, '操業データ選択肢マスタ')
-
-
-def ensure_choice_table(c):
-    """表と列をそろえる。**作るのも種を入れるのも Rust の口**（§9.759）。戻りは「作ったか」。
-    すでにそろっていれば口を呼ばない（測定画面の読み出しが毎回通る）。口が届かなければ作らず、
-    読めるぶんだけ読む（表が無ければ空）。"""
-    if CHOICE_TABLE in tables(c) and not _choice_missing_columns(c):
-        return False
-    return bool((choice_door(c, {'op': 'ensure'}) or {}).get('created'))
-
-
-def _choice_missing_columns(c):
-    have = {r[1] for r in c.execute(f'PRAGMA table_info([{CHOICE_TABLE}])').fetchall()}
-    return [n for n in CHOICE_DEF.all_names() if n not in have]
-
-
-
-
 def choice_rows(c, include_disabled=False):
-    """**読み取り専用の接続からも呼べること**(§9.221 ③)。測定画面の
-    選択肢はここから引くが、あちらは`connect(path,True)`で開いている
-    ——`ensure`が通らないからといって読めないのでは、選択肢が丸ごと消える。
-    表が無ければ空、列が足りなければ在る列だけで読む（`TableDef.fetch`）。"""
-    try:
-        ensure_choice_table(c)
-    except Exception as _e:
-        quiet('表を用意できない（読み取り専用の接続では足せない・§9.221 ③）',_e)
+    """表が無ければ空、列が足りなければ在る列だけで読む（`TableDef.fetch`）。"""
     out = []
     for d in CHOICE_DEF.fetch(c):
         on = True if d['有効'] is None else bool(d['有効'])
@@ -1062,47 +874,6 @@ def choice_rows(c, include_disabled=False):
                     'used': int(d['使用回数'] or 0),
                     # §9.306 親のどの値のときに出るか。**無い列は空＝すべての親**。
                     'parentValue': str(d['親の値'] or '')})
-    return out
-
-
-def ensure_operation_choices(path):
-    """書ける接続で**表と列をそろえ、6つのマスタを1度だけ写す**(§9.221 ③)。
-    測定画面は読み取り専用で開くので、その前にここを1回通す
-    （スプール種別マスタ等の`ensure_*`と同じ置き方）。"""
-    from ..db_access import connect
-    with connect(path, False) as c:
-        created = ensure_choice_table(c)
-        moved = migrate_legacy_choice_masters(c)
-    return {'created': created, 'migrated': moved}
-
-
-def choice_notes(c, equipment=None):
-    """{選択肢名: {値: 説明}}。**説明のあるものだけ**——空を並べると、画面が
-    「説明が無い」のか「まだ読めていない」のか区別できない。
-    設備を渡したときの絞り方は`choice_map`と同じ（出ない値の説明を
-    渡しても使いようがない）。"""
-    out = {}
-    for r in choice_rows(c):
-        if not (r['name'] and r['note']):
-            continue
-        if equipment and not choice_matches_equipment(r['equipment'], equipment):
-            continue
-        out.setdefault(r['name'], {})[r['value']] = r['note']
-    return out
-
-
-def choice_readings(c, equipment=None):
-    """{選択肢名: {値: よみ}}。**よみのあるものだけ**（`choice_notes`と同じ
-    作法）。§9.288 ③の`索引`が頭文字で束ねるのに使う——漢字の名前は1文字目
-    からは行が決まらないので、**よみが無ければその値は「他」へ落ちる**。
-    そのことは窓に書く（§4）。"""
-    out = {}
-    for r in choice_rows(c):
-        if not (r['name'] and r['reading']):
-            continue
-        if equipment and not choice_matches_equipment(r['equipment'], equipment):
-            continue
-        out.setdefault(r['name'], {})[r['value']] = r['reading']
     return out
 
 
@@ -1121,11 +892,6 @@ def choice_readings(c, equipment=None):
 CHOICE_ORDER_DEFAULT = ''
 CHOICE_ORDER_USED = 'よく使う順'
 CHOICE_ORDERS = (CHOICE_ORDER_DEFAULT, CHOICE_ORDER_USED)
-# 並び順を選べる入力方法＝**開くと新しい面が出るもの**。
-# §9.288 ③ `索引`も窓が開く形なので「よく使う順」が効く。**`ダイヤル`は
-# 入れない**——`セグメント`や`ボタン群`と同じで、並びが画面の形そのもの
-# （前後が見えていること）なので、使うたびに順が変わると回す手が裏切られる。
-CHOICE_ORDER_WIDGETS = (WIDGET_SELECT, '一覧', 'メニュー', 'パネル', '索引')
 
 
 def normalize_choice_order(v):
@@ -1168,11 +934,6 @@ def normalize_blank_tint(v):
     return s if s in BLANK_TINTS else BLANK_TINT_DEFAULT
 
 
-def choice_order_usable(widget):
-    """その入力方法で「よく使う順」が効くか。**判定はここ1箇所**。"""
-    return str(widget or '') in CHOICE_ORDER_WIDGETS
-
-
 def inline_add_usable(family, free_text):
     """測定画面からその場で選択肢マスタへ足せる欄か（§9.323 ①）。
 
@@ -1185,41 +946,6 @@ def inline_add_usable(family, free_text):
     どれも`[型]='文字'`なので必ず偽になる（§9.244でまったく同じ罠を踏んだ）。
     """
     return str(family or '') == 'choice' and bool(free_text)
-
-
-def choice_map(c, equipment=None):
-    """{選択肢名: [値,...]}。**表示順で並べる**（選ぶ順番は現場が決める）。
-
-    **設備を渡したら`[対象設備]`で絞る**（§9.221 ③の追補）。絞らないと、
-    組み込みの欄（`choice_values`を通る）では出ないオペレータが、同じ
-    まとまりを参照する自由項目の欄には出る——同じ「オペレータ」という
-    選択肢が欄によって違う中身になる。判定は`choice_matches_equipment`の
-    1箇所を通す（空欄＝すべての設備）。"""
-    out = {}
-    for r in choice_rows(c):
-        if not r['name']:
-            continue
-        if equipment and not choice_matches_equipment(r['equipment'], equipment):
-            continue
-        # §9.248 ⑤ 使用回数も一緒に持つ——並べ替えるのは**項目ごと**なので、
-        # ここでは並べない（同じまとまりを「登録順」で使う欄と「よく使う順」で
-        # 使う欄が同時にありうる）。
-        out.setdefault(r['name'], []).append((r['value'], int(r.get('used') or 0)))
-    return {k: v for k, v in out.items()}
-
-
-def choice_list(cmap, name, order=CHOICE_ORDER_DEFAULT):
-    """`choice_map()`の1件を、頼まれた並びの**値の配列**にする（§9.248 ⑤）。
-    **同じ回数のときは表示順のまま**——回数が並ぶ値の場所が読むたびに
-    変わると「昨日と違う」になる（`sorted`は安定なのでそれで満たせる）。"""
-    rows = list(cmap.get(name) or [])
-    if order == CHOICE_ORDER_USED:
-        rows = sorted(rows, key=lambda t: -t[1])
-    return [v for v, _n in rows]
-
-
-def choice_names(c):
-    return sorted({r['name'] for r in choice_rows(c, True) if r['name']})
 
 
 def choice_usage(c):
@@ -1245,36 +971,6 @@ def choice_usage(c):
     return out
 
 
-def choice_hints(c):
-    """選択肢のまとまり名を勧めるための**事実**(§9.220 ④、利用者の指示
-    「選択肢のまとまり名については他の入力を見て、同じものを設定することも
-    多いです。入力の手間を省けるようにサジェスト機能を」)。
-
-    {選択肢名: {'items': [使っている項目名], 'groups': [その群], 'count': n}}
-
-    **並べる規則そのものは画面が持つ**——勧める順は「いま編集している項目の
-    名前・群」との近さで決まり、その2つは**まだ保存されていない画面の状態**
-    なので、サーバーからは見えない（1文字打つたびに問い合わせるのは論外）。
-    ここが答えるのは「誰がどの群でどれを使っているか」という事実だけで、
-    事実の出どころは1箇所のまま。"""
-    out = {}
-    try:
-        for it in item_rows(c, True):
-            nm = it['choice']
-            if not nm:
-                continue
-            slot = out.setdefault(nm, {'items': [], 'groups': [], 'count': 0})
-            slot['items'].append(it['name'])
-            g = it['group']
-            if g and g not in slot['groups']:
-                slot['groups'].append(g)
-            slot['count'] += 1
-    except Exception as _e:
-        quiet('項目を読めない（手掛かりを出さない）',_e)
-        return {}
-    return out
-
-
 # 入力値の丸めの向き（§9.307）。**単位は`[ステップ量]`**なので、ここは
 # 向きだけ。空欄＝丸めない（既定）。
 ROUND_MODES = ('切り上げ', '切り捨て', '四捨五入')
@@ -1289,16 +985,21 @@ def normalize_round_mode(value):
 
 
 def _norm_equipment(v):
-    """対象設備の保存形。**書式は設備停止マスタと同じ**（`schedule_repo`の
-    1箇所が答える）——ここで書き起こすと、同じ`'A,B'`の読み方が2通りになる。
-    空＝すべての設備（`'*'`と同じ扱い。行を作るたびに`*`を打たせない）。"""
-    from . import schedule_repo as sr
-    return sr.stop_equipment_text(v)
+    """対象設備の保存形（重複を落とし、`*`が1つでもあれば`*`・空＝すべての設備）。前は`schedule_repo.stop_equipment_text()`。"""
+    out, seen = [], set()
+    for x in (v if isinstance(v, (list, tuple)) else sr.stop_equipment_list(v)):
+        name = str(x or '').strip()
+        if name == sr.STOP_EQUIPMENT_ALL:
+            return name
+        key = sr.normalize_equipment_name(name)
+        if name and key not in seen:
+            seen.add(key)
+            out.append(name)
+    return ','.join(out)
 
 
 def choice_matches_equipment(stored, equipment):
     """その選択肢がこの設備で出るか。**空欄は「すべての設備」**。"""
-    from . import schedule_repo as sr
     if not str(stored or '').strip():
         return True
     return sr.stop_equipment_matches(stored, equipment)
@@ -1320,76 +1021,9 @@ def builtin_choice_name(c, key):
     return fallback
 
 
-# ---------------------------------------------------------------------------
-# 選択肢リンクマスタ（§9.306、利用者の指示）
-# ---------------------------------------------------------------------------
-# 「選択肢の値マスタ同士を親子関係として紐づけるためにリンクさせ、リンク
-#  させた場合、子となったマスタは登録内容毎、どの親か親マスタから選ぶことが
-#  できるようにしたい」
-#
-# **1行＝1つの親子**（親のまとまり → 子のまとまり）。**子で一意**——子の
-# まとまりに親が2つあると「どちらの欄で絞るのか」が決まらない（§9.239 ⑥の
-# 1ロール1設備と同じ理由で、索引で構造として止める）。
-#
-# **1段だけ**（利用者の指示）。あるまとまりが**親と子を兼ねられない**ように
-# 断ることで、孫が構造として作れなくなる——「1段だけ」を後から画面の判定で
-# 守ろうとすると、既に保存された2段を読んだときの振る舞いが決まらない。
-#
-# **どの値がどの親に属すかは選択肢の値の`[親の値]`**。空欄＝どの親でも出るので、
-# リンクを張っただけでは候補は1つも減らない（§9.132。絞りたい値にだけ
-# 親の値を入れていけば、途中の状態でも現場が止まらない）。
-CHOICE_LINK_TABLE = '選択肢リンクマスタ'
-
-
-def choice_links(c, include_disabled=False):
-    """**読み取り専用の接続からも読めること**（§9.221 ③）——測定画面は
-    `connect(path,True)`で開く。表が無ければ空。**表を作るのは Rust の書き手
-    （`choice_link.rs`・§9.746）だけ**——ここは読むだけ。"""
-    if CHOICE_LINK_TABLE not in tables(c):
-        return []
-    cur = c.cursor()
-    try:
-        cur.execute('SELECT [リンクID],[親まとまり],[子まとまり],[説明],[有効] '
-                    'FROM [選択肢リンクマスタ] ORDER BY [親まとまり],[子まとまり]')
-        raw = cur.fetchall()
-    except Exception as _e:
-        quiet('リンクを読めない（親子は無いものとして続ける）',_e)
-        return []
-    out = []
-    for r in raw:
-        on = True if r[4] is None else bool(r[4])
-        if not on and not include_disabled:
-            continue
-        parent = str(r[1] or '').strip()
-        child = str(r[2] or '').strip()
-        if not parent or not child:
-            continue
-        out.append({'id': r[0], 'parent': parent, 'child': child,
-                    'note': str(r[3] or ''), 'enabled': on})
-    return out
-
-
-def choice_parent_of(c, child_name):
-    """その子のまとまりの**親のまとまり名**（無ければ空）。
-    **判定はここ1箇所**（§9.163）——画面もサーバーもこの答えを見る。"""
-    n = str(child_name or '').strip()
-    if not n:
-        return ''
-    for link in choice_links(c):
-        if link['child'] == n:
-            return link['parent']
-    return ''
-
-
-def choice_children_of(c, parent_name):
-    n = str(parent_name or '').strip()
-    return [x['child'] for x in choice_links(c) if n and x['parent'] == n]
-
-
 def choice_matches_parent(stored, parent_value):
     """その値が**この親の値のときに出るか**。**空欄は「すべての親」**
     （`choice_matches_equipment`と同じ約束——同じ意味の判定を2通り書かない）。"""
-    from . import schedule_repo as sr
     if not str(stored or '').strip():
         return True
     return sr.stop_equipment_matches(stored, parent_value)
@@ -1458,13 +1092,40 @@ CHOICE_GROUP_OPERATOR = 'オペレータ'
 _LEGACY_MIGRATED_KEY = '__op_choice_legacy_migrated__'
 
 
+# 元の6マスタの読み口（前は`master_repo.py`・§9.783でここへ凍結した）。どれも表が無ければ空
+def _operator_equipment(c):
+    if 'オペレータ設備マスタ' not in tables(c):
+        return {}
+    out = {}
+    for oid, name in c.execute('SELECT [オペレータID],[設備名] FROM [オペレータ設備マスタ] ORDER BY [設備名]').fetchall():
+        if str(name or '').strip():
+            out.setdefault(oid, []).append(str(name).strip())
+    return out
+
+
+def _read_names(c, table, col, keep=lambda _kind: True, kind_col="''"):
+    if table not in tables(c):
+        return []
+    out, seen = [], set()
+    for name, kind, active in c.execute(f'SELECT [{col}],{kind_col},[有効] FROM [{table}] ORDER BY [表示順],[{col}]').fetchall():
+        nm = str(name or '').strip()
+        if (active is None or bool(active)) and nm and keep(kind) and nm.casefold() not in seen:
+            seen.add(nm.casefold())
+            out.append(nm)
+    return out
+
+
+def _read_devices(c, kind):
+    norm = lambda v: unicodedata.normalize('NFKC', str(v or '')).strip().upper()
+    return _read_names(c, '機器マスタ', '機器名', lambda k: norm(kind) in norm(k), '[測定区分]')
+
+
 def _legacy_source_rows(c):
     """元の6マスタから (まとまり名, 値, よみ, 対象設備, 表示順) を集める。
     戻りは (行, 読めなかった元表の名前) ——**読めなかった表は飛ばす**が、
     飛ばしたことは呼び出し元へ伝える（1つ無いだけで移行そのものが止まると
     残りの5つが永久に移らない。かといって黙って飛ばすと、その分は
     「移行済み」の目印の裏で永久に取り残される）。"""
-    from . import master_repo as mr
     rows = []
     failed = []
 
@@ -1479,14 +1140,13 @@ def _legacy_source_rows(c):
     # 消した端末・新規導入の端末では最初から無いので、無いことを`failed`へ
     # 数えると**目印が永久に立たず、開くたびに写しを試し続ける**（しかも
     # `ensure_*`が作り直していたので、消した表が毎回復活していた）。
-    from ..db_access import tables as _tables
-    have = set(_tables(c))
+    have = set(tables(c))
     try:
-        if mr.OPERATOR_MASTER_TABLE in have:
+        if 'オペレータマスタ' in have:
             cur = c.cursor()
             cur.execute('SELECT [オペレータID],[氏名],[ﾖﾐｶﾞﾅ],[表示順],[有効] '
                         'FROM [オペレータマスタ] ORDER BY [表示順],[氏名]')
-            eqmap = mr.operator_equipment_map(c)
+            eqmap = _operator_equipment(c)
             names, reading, equip = [], {}, {}
             for r in cur.fetchall():
                 if r[4] is not None and not bool(r[4]):
@@ -1502,52 +1162,16 @@ def _legacy_source_rows(c):
         failed.append(CHOICE_GROUP_OPERATOR)
     for group, kind in (('板厚測定器', '板厚'), ('板幅測定器', '板幅')):
         try:
-            add(group, mr.read_device_names(c, kind))
+            add(group, _read_devices(c, kind))
         except Exception:
             failed.append(group)
-    for group, fn in (('内径', 'read_inner_names'), ('スプール', 'read_spool_names'),
-                      ('バリ揃え', 'read_burr_names'), ('コイル止め', 'read_coil_stop_names')):
+    for group, table, col in (('内径', '内径種別マスタ', '内径種別'), ('スプール', 'スプール種別マスタ', '種別名'),
+                              ('バリ揃え', 'バリ揃えマスタ', 'バリ揃え'), ('コイル止め', 'コイル止めマスタ', 'コイル止め')):
         try:
-            add(group, getattr(mr, fn)(c))
+            add(group, _read_names(c, table, col))
         except Exception:
             failed.append(group)
     return rows, failed
-
-
-def migrate_legacy_choice_masters(c):
-    """1度だけ、6つのマスタを選択肢マスタへ写す。**目印はパス設定マスタ**
-    （データソースの種まきと同じ作法）——「行が無ければ写す」にすると、
-    利用者が全部消した瞬間に復活する消せないマスタになる。"""
-    ensure_choice_table(c)
-    if path_config_rows(c).get(_LEGACY_MIGRATED_KEY):
-        return False
-    rows, failed = _legacy_source_rows(c)
-    # 書くのは Rust の口（§9.759）。値の整え方・同じ値を2つ作らないことも口が持つ。
-    wrote = choice_door(c, {'op': 'upsert_many', 'uid': 'migrate:legacy',
-                    'rows': [{'name': group, 'value': value, 'reading': reading,
-                              'equipment': equipment, 'order': order}
-                             for group, value, reading, equipment, order in rows]})
-    # **口が届かなかったら目印を立てない**（写していないのに「移行済み」にすると二度と写されない）。
-    if rows and wrote is None:
-        return False
-    # 組み込みの欄へ**まとまり名を張る**。触っていない欄だけ（既に選ばれて
-    # いれば現場の設定が勝つ）。
-    ensure_item_table(c)
-    cur = c.cursor()
-    for group, key in LEGACY_CHOICE_GROUPS:
-        cur.execute(f"UPDATE [{ITEM_TABLE}] SET [選択肢名]=? "
-                    "WHERE [組み込みキー]=? AND ([選択肢名] IS NULL OR [選択肢名]='')",
-                    [group, key])
-    c.commit()
-    # **1つでも読めなかったら目印を立てない。** 立ててしまうと、読めなかった
-    # まとまり（列名のゆれ・古い版に無い列・共有越しの一時的な失敗——まさに
-    # 上の except が吸収している事象）が0件のまま「移行済み」になり、次に
-    # 開いたときには二度と写されない。写せたぶんは既に入っているので、
-    # 次回はそこから続き（choice_upsert は同じ値を二重に作らない）。
-    if failed:
-        return False
-    set_path_config(c, _LEGACY_MIGRATED_KEY, 'done', 'migrate:legacy')
-    return True
 
 
 # ---------------------------------------------------------------------------
@@ -1711,35 +1335,6 @@ LAYOUT_OVERRIDE_KEYS = ('place', 'group', 'order', 'span', 'groupSpan',
                         'fold', 'showWhen', 'dummy')
 
 
-def item_door(c, body):
-    """項目マスタを書く口（`POST /__core/operation/item`・書くのは Rust の`operation_item.rs`の1か所・§9.761）。"""
-    return core_door(c, '/__core/operation/item', body, '操業データ項目マスタ')
-
-
-_ITEM_ENSURED = set()    # この Python が「表・列・種をそろえた」と口に確かめさせたマスタのファイル
-
-
-def _item_missing_columns(c):
-    have = {r[1] for r in c.execute(f'PRAGMA table_info([{ITEM_TABLE}])').fetchall()}
-    return [n for n in ITEM_DEF.all_names() if n not in have]
-
-
-def ensure_item_table(c):
-    """表・列・種をそろえる。**作るのも種を入れるのも後から改めるのも Rust の口**（§9.763）。戻りは「作ったか」。
-    種の足し直し（母材・品質メモ・値の改め）は目印で1度きりなので、**ファイルごとにこの Python で1度だけ**口へ頼み、
-    以降は表と列が在れば口を呼ばない（測定画面の読み出しが毎回通る）。口が届かなければ覚えず、
-    読めるぶんだけ読む（表が無ければ空）。"""
-    row = c.execute('PRAGMA database_list').fetchone()
-    key = str(row[2]) if row and row[2] else ''
-    if key in _ITEM_ENSURED and ITEM_TABLE in tables(c) and not _item_missing_columns(c):
-        return False
-    out = item_door(c, {'op': 'ensure'})
-    if isinstance(out, dict):
-        _ITEM_ENSURED.add(key)
-    return bool((out or {}).get('created'))
-
-
-
 def _override_map(raw):
     """保存されている上書きを読む。**壊れていたら「上書きなし」**
     （設定1つで測定画面が開けなくならない。§9.187と同じ約束）。"""
@@ -1820,36 +1415,6 @@ LIMIT_SOURCE_KEYS = tuple(x[0] for x in LIMIT_SOURCES)
 def normalize_limit_source(v):
     k = str(v or '').strip()
     return k if k in LIMIT_SOURCE_KEYS else ''
-
-
-def limit_source_label(key):
-    for k, label, _u in LIMIT_SOURCES:
-        if k == key:
-            return label
-    return ''
-
-
-def resolve_limit(c, key, equipment):
-    """出どころの鍵から**いまの値**を引く。引けなければ`None`。
-
-    **引けなかったことを0にしないこと**——0にすると「上限0」という、
-    何を打っても弾かれる欄になる（§9.114「空欄は未設定であって0ではない」）。
-    読むだけなので、失敗しても例外は投げない（§9.163）。
-    """
-    key = normalize_limit_source(key)
-    if not key:
-        return None
-    try:
-        from . import master_repo as mr
-        if key == 'equipment.maxLineSpeed':
-            return mr.read_equipment_max_line_speed(c, equipment)
-        if key == 'equipment.maxStrips':
-            n = mr.read_equipment_max_strips(c, equipment)
-            return float(n) if n else None
-    except Exception as _e:
-        quiet('上下限をマスタから引けない（上限なしとして続ける・§9.231）',_e)
-        return None
-    return None
 
 
 def _widget_live(saved, fam):
@@ -2041,7 +1606,6 @@ def _row_to_item(d):
 
 
 def item_rows(c, include_disabled=False):
-    ensure_item_table(c)
     out = []
     for d in ITEM_DEF.fetch(c):
         item = _row_to_item(d)
@@ -2059,7 +1623,6 @@ def items_for_equipment(c, equipment, include_disabled=False):
     「測定画面に出す」を外した項目まで落とすと、設備を選んだ状態では盤から
     消えて**戻せなくなる**（消したのではなく隠しただけなのに、隠す操作が
     取り消せない）。測定画面（`form_for_equipment`）は今までどおり落とす。"""
-    from . import schedule_repo as sr
     eq = str(equipment or '').strip()
     out = []
     for item in item_rows(c, include_disabled):
@@ -2099,108 +1662,3 @@ def items_for_equipment(c, equipment, include_disabled=False):
     return out
 
 
-# ---------------------------------------------------------------------------
-# 画面へ渡す形
-# ---------------------------------------------------------------------------
-def form_for_equipment(c, equipment):
-    """その設備の入力欄の定義一式。**選択肢は名前で解決してから渡す**
-    ——画面が2度目の問い合わせをしなくて済む（測定画面は開いた瞬間に要る）。
-    **名前が見つからない選択肢は空のまま返し、項目は残す**（設定の途中でも
-    入力欄が丸ごと消えないように）。"""
-    items = items_for_equipment(c, equipment)
-    # **選択肢もこの設備のものだけ**（§9.221 ③の追補）。組み込みの欄は
-    # `choice_values(c,name,equipment)`で絞られているので、ここで絞らないと
-    # 同じまとまりが欄によって違う中身になる。
-    cmap = choice_map(c, equipment)
-    notes = choice_notes(c, equipment)
-    # ---------- 親子（§9.306、利用者の指示） ----------
-    # **「この親の値のときに出る値」はサーバーが先に解いて渡す**（§9.163）。
-    # 親の欄は打つたびに変わるので画面が絞ることになるが、カンマ区切り・
-    # `'*'`・空欄の読み方まで画面へ写すと、**同じ書式の読み方が2通りになる**
-    # （`[対象設備]`で一度そうしかけた形）。親の値ごとの答えを先に配れば、
-    # 画面は引くだけで済む。親の値は数個なので、配る量も知れている。
-    links = {x['child']: x['parent'] for x in choice_links(c)}
-    # どの欄が親の値を持つか。**同じまとまりを使う欄が複数あれば表示順で先の
-    # ものが親**——決めないと「どの欄で絞るのか」が端末ごとに変わる。
-    holder = {}
-    for it in items:
-        g = it.get('choice') or ''
-        if g and g not in holder:
-            holder[g] = {'name': it['name'], 'builtin': it.get('builtin') or ''}
-    # §9.288 ③ `索引`が頭文字で束ねるのに使う。**説明と同じ作法**——
-    # 有るものだけ渡す（無いのか読めていないのかを画面が区別できるように）。
-    readings = choice_readings(c, equipment)
-    out = []
-    for it in items:
-        row = dict(it)
-        # §9.248 ⑤ 並びは**項目の設定**で決まる（既定は表示順＝今までどおり）。
-        # **効かない入力方法では並べ替えない**（§4）——札を並べる形で順番が
-        # 変わると、同じ欄なのに押す場所が毎回動く。
-        row['choices'] = (choice_list(cmap, it['choice'],
-                                      it['choiceOrder'] if choice_order_usable(it['widgetLive'])
-                                      else CHOICE_ORDER_DEFAULT)
-                          if it['choice'] else [])
-        # 説明つきで選ばせるのに要る（§9.218 ②）。**説明のある値だけ**入れる。
-        row['choiceNotes'] = dict(notes.get(it['choice'], {})) if it['choice'] else {}
-        row['choiceReadings'] = dict(readings.get(it['choice'], {})) if it['choice'] else {}
-        row['choiceMissing'] = bool(it['choice']) and it['choice'] not in cmap
-        # --- §9.306 親子 ---
-        # `choiceParent`＝親のまとまり名／`parentField`＝その値を持つ欄／
-        # `choicesByParent`＝親の値ごとに出る値の並び。
-        # **親を選んでいないときは絞らない**（利用者の指示）ので、画面は
-        # 親が空なら`choices`をそのまま使う——ここには`''`の鍵を入れない。
-        pg = links.get(it['choice']) if it['choice'] else ''
-        row['choiceParent'] = pg or ''
-        row['parentField'] = holder.get(pg) if pg else None
-        row['choicesByParent'] = {}
-        if pg and it['choice']:
-            for pv in choice_list(cmap, pg, CHOICE_ORDER_DEFAULT):
-                row['choicesByParent'][pv] = choice_values(
-                    c, it['choice'], equipment,
-                    it['choiceOrder'] if choice_order_usable(it['widgetLive'])
-                    else CHOICE_ORDER_DEFAULT,
-                    parent_value=pv)
-        # --- §9.231 ② 上下限をマスタから引き直す ---
-        # **解決するのはここ1箇所**——測定画面は`min`/`max`をそのまま使うので、
-        # 画面側に「出どころを引く」処理を書かない（§9.163）。
-        # **引けなかったら上限を掛けない**（`None`のまま）。0にすると
-        # 「何を打っても弾かれる欄」になる。どこから来た値かは`*FromLabel`で
-        # 画面に出す（§6「出どころ・単位・根拠を画面に出す」）。
-        for side, col in (('min', 'minFrom'), ('max', 'maxFrom')):
-            key = row.get(col) or ''
-            if not key:
-                continue
-            v = resolve_limit(c, key, equipment)
-            row[side] = v
-            row[col + 'Label'] = limit_source_label(key)
-            row[col + 'Missing'] = v is None
-        out.append(row)
-    # **出さない組み込みの欄は名指しで返す**(§9.216 ②)。画面はマスタに載って
-    # いる欄しか差配しないので、「無効にした」「この設備では使わない」を
-    # 伝えないと**入力欄だけが今までどおり出たまま**になる（マスタで外した
-    # つもりの欄が消えない、という分かりにくい壊れ方）。
-    known = {x['builtin'] for x in item_rows(c, True) if x['builtin']}
-    live = {x['builtin'] for x in items if x['builtin']}
-    # **役割を譲った組み込みの欄も下ろす**（§9.223 ①）。設定画面には
-    # 「役割を別の項目へ移すと、この欄は自動で下がります」と書いてあるので、
-    # 下ろさないと**同じ役割の欄が2つ並ぶ**（どちらの値が使われるのか
-    # 決められない＝§4の「書いたのに起きない」）。
-    down = set(stepped_down_builtins(items))
-    if down:
-        out = [r for r in out if r.get('builtin') not in down]
-    return {'items': out, 'builtinOff': sorted((known - live) | down),
-            # §9.256。式が参照できる**取得データの呼び名**。**鍵ではなく
-            # 呼び名で書かせる**ので（§CLAUDE 2「思い出させない」）、
-            # 画面は`[ロット番号]`と`lot.lotNo`を結ぶこの表を要る。
-            # **語彙はサーバーが持つ**（§9.163）——画面へ写すと、値を1つ
-            # 足したときに2箇所直すことになる。
-            'autoValues': [{'key': k, 'label': lb, 'group': g, 'unit': u, 'note': n}
-                           for k, lb, g, u, n in AUTO_VALUES],
-            # **式で作る自動値の鍵も答える**——画面へ綴りを書き写さない
-            # （`tests/test_opauto.js`が機械で見張っている）。
-            'autoFormulaKey': AUTO_FORMULA_KEY,
-            'limitSources': [{'key': k, 'label': l, 'unit': u} for k, l, u in LIMIT_SOURCES],
-            'gridCols': GRID_COLS, 'spanUnit': SPAN_UNIT,
-            'widgets': list(WIDGETS),
-            'widgetFamilies': {k: list(v) for k, v in WIDGET_FAMILIES.items()},
-            'places': list(PLACES)}

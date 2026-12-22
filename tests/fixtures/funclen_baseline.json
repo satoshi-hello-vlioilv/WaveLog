@@ -3,14 +3,6 @@
   1,
   39
  ],
- "backend/repositories/operation_repo.py": [
-  1,
-  22
- ],
- "backend/repositories/report_block_repo.py": [
-  2,
-  114
- ],
  "backend/routes/path_config.py": [
   2,
   8

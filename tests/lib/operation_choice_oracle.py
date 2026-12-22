@@ -7,7 +7,7 @@
 from backend.db_access import path_config_rows, set_path_config
 from backend.repositories.master_repo import tables
 from backend.quiet import quiet
-from backend.repositories.operation_repo import (
+from operation_repo_oracle import (
     CHOICE_DEF,
     CHOICE_SEEDS,
     CHOICE_TABLE,

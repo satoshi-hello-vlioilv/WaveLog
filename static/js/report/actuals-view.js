@@ -40,7 +40,7 @@
                 items:[],total:0,truncated:false,limit:0,loading:false,error:'',showEmpty:false,emptyKeys:[],keys:[],autoW:new Map(),
                 lotFields:[],opKeys:[],opDefs:[],equipments:[],selected:new Set(),
                 /* 記録した値の候補（§9.288 ⑧）。**サーバーが答える**——
-                   帳票の候補と同じ1箇所（`report_block_repo.field_catalog()`）。 */
+                   帳票の候補と同じ1箇所（`report_block_read.rs の field_catalog()`）。 */
                 fieldCatalog:[],fieldNote:'',
                 /* 一覧の見せ方（§9.553）。'line'＝1行（表示列の設定）／'stack'＝2段組（操業データ表と
                    同じ配置の盤）。**読み方の好みなのでPCごと**に覚える。 */
@@ -157,7 +157,7 @@
      すべてを一覧に出せるように、さらに表示列の機能で扱えるようにしてください。」
 
     以前は**仕掛の23件（`lotFields`）と操業データの項目名**だけだった。
-    いまは**帳票と同じ候補**（`report_block_repo.field_catalog()`）をサーバーが
+    いまは**帳票と同じ候補**（`report_block_read.rs の field_catalog()`）をサーバーが
     返し、そこから列を作る——準備で決めた値・母材・揃い・品質等級・品質情報・
     仕掛の生の200列・作業時間・計算した値まで、記録に残っているものは全部
     選べる。**候補の一覧を画面へ写さない**（§9.163。操業データ項目を足せば

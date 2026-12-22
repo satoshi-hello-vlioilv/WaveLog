@@ -72,6 +72,11 @@ pub fn py_strip(s: &str) -> &str {
     s.trim_matches(is_py_space)
 }
 
+/// `str.casefold()`。
+pub fn casefold(s: &str) -> String {
+    caseless::default_case_fold_str(s)
+}
+
 /// 小数の `repr`（Python と同じ: 最短の桁、10^-5 未満と 10^16 以上は指数、指数は2桁以上）。
 pub fn py_float_repr(f: f64) -> String {
     if f.is_nan() {

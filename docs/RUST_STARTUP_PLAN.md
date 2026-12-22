@@ -23,7 +23,7 @@
 | 同 `bootstrap()` の旧 `config/local.json` 移行 | パス設定マスタ（`migrate:config/local.json`）・移行の目印 | 同上 |
 | `register_actual_folder`＋`adopt_data_source` | データソースマスタに実績の置き場1行・目印・読み先の追加 | `app.py` の import 時 |
 | `master_repo.migrate_finish_join`・`migrate_box_actual_join` | クエリ結合マスタ1行ずつ・目印 | 同上 |
-| `operation_repo.migrate_legacy_choice_masters`（目印 `_LEGACY_MIGRATED_KEY`） | 旧選択肢マスタ→操業データ選択肢マスタ | 操業データを最初に読むとき |
+| 【§9.783 で Rust へ移した】旧選択肢の移行（`operation_choice.rs`の`migrate_legacy()`） | 旧選択肢マスタ→操業データ選択肢マスタ | 操業データを最初に読むとき |
 | `schedule_repo`（`_CONFIG_MIGRATION_MARKER`） | schedule.sqlite3 の設定→パス設定マスタ | 予定の写しを最初に作るとき |
 | `demo_seed`（`set_path_config`） | デモの複製の中のパス設定 | デモを作るとき（複製の中だけ） |
 
@@ -73,7 +73,7 @@ Rust の書込のあとに Python が行を読み直すときだけにする（3
 
 - `migrate_finish_join`・`migrate_box_actual_join` は**クエリ結合マスタへ書く**ので、**結合マスタの書き手（Rust）と同じ段**で
   `startup.rs` の5・6へ移す（結合の「完了突合」「BOX実績」の行を作る・目印を書く）。結合の書き手を先に Rust にしないと移せない。
-- `operation_repo` の旧選択肢の移行・`schedule_repo` の旧設定の移行は、**呼ぶ時が遅い**（最初に読むとき）。この2つは
+- 【旧選択肢の移行は§9.783で済み】`schedule_repo` の旧設定の移行は、**呼ぶ時が遅い**（最初に読むとき）。この2つは
   `startup.rs` へ寄せず、**口を呼ぶ形**（目印を書く所だけ口）に替える。寄せられるなら後の段で寄せる。
 
 ## 4. 段（PR）の切り方
@@ -84,7 +84,7 @@ Rust の書込のあとに Python が行を読み直すときだけにする（3
 | ② | `routes/path_config.py` の POST（保存・読み先の上書き）を Rust へ | 検証の表（選択肢・整数の下限・未知の鍵）を突き合わせ | 共通設定の保存→再起動待ちの印 |
 | ③ | データソースマスタの書き手（登録・更新・削除・実績の置き場）を Rust へ（`startup.rs` の4を含む） | 同上 | データ接続の画面 |
 | ④ | クエリ結合マスタの書き手＋ `startup.rs` の5・6（突合の移行） | 同上 | 完了突合が起動直後から効く |
-| ⑤ | `operation_repo`・`schedule_repo`・`demo_seed` の呼び口を口へ | `test_demomode` ほか | デモの作成 |
+| ⑤ | `schedule_repo`・`demo_seed` の呼び口を口へ | `test_demomode` ほか | デモの作成 |
 
 各段は **PR を分け、Windows の CI が緑**になってから次へ進む。**①のあとに実機（窓）で初回起動と更新後の起動を確かめる**
 （Python が起きたときにマスタが空・半端でないこと）。

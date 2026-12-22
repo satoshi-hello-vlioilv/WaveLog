@@ -58,11 +58,16 @@ pub fn open_master() -> Result<Connection, Fail> {
 
 /// 読む前に表をそろえる（そろっていれば触らない）。作ったときだけ true。用意できなければログに残し、在るぶんだけ読む。
 pub fn ready(c: &Connection, table: &TableDef, ensure: impl FnOnce(&Connection) -> Result<bool, Fail>) -> Result<bool, Fail> {
-    if table.is_ready(c)? {
+    prepare(c, &table.table, table.is_ready(c)?, ensure)
+}
+
+/// [`ready`] の、そろっているかを呼び手が答える版（種・目印まで見る表のため）。
+pub fn prepare(c: &Connection, table: &str, done: bool, ensure: impl FnOnce(&Connection) -> Result<bool, Fail>) -> Result<bool, Fail> {
+    if done {
         return Ok(false);
     }
     Ok(tx(c, || ensure(c)).unwrap_or_else(|e| {
-        let text = format!("表を用意できません（在るぶんだけ読みます）: {}: {e}", table.table);
+        let text = format!("表を用意できません（在るぶんだけ読みます）: {table}: {e}");
         crate::mirror_service::app_log(crate::mirror_state::Level::Warning, &text);
         false
     }))

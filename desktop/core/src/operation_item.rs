@@ -1,16 +1,14 @@
 //! 操業データ項目マスタ（`操業データ項目マスタ`）の「項目の登録・更新・削除」を書く側（P4・§9.761）。
 //!
-//! **この3口（登録・更新・削除）を書くのはここの1か所**。Python の `repositories/operation_repo.py` の
-//! `item_upsert`／`item_delete`・値の整え方（`normalize_*`）と、`routes/masters/operation.py` の書く POST 3本の写し。
-//! 並び・群・記録配置を書く口（`layout`／`record-layout`／`group`）と、表の用意・最初の種はまだ Python（続きの単位で移す）。
+//! **この3口（登録・更新・削除）と、表の用意・最初の種（§9.763）を書くのはここの1か所**。並び・群・記録配置は`operation_layout.rs`、
+//! 読んで画面へ答えるのは`operation_read.rs`。
 //!
 //! 保存する値の整え方（「掃除」）はここが持つ: 語彙に無い値は既定へ丸める（置き場・列幅・入力方法・並べ方・単位位置・文字寄せ・
 //! 表示書式・意匠・役割・選択肢の並び・未入力配色・丸め方・上下限の出どころ・添え書きの置き場）・名前・群・単位・選択肢名は前後の空白を
 //! 落とす・渡していない欄（`_KEEP_WHEN_UNSENT` の12個）は今の行の値を残す・自然キーは（設備名，項目名）・
 //! 名前を変えたら帳票ブロックの `settings.opData.<項目名>` も付け替える。
 //!
-//! 表の用意（作る・種を入れる・列を足す）はまだ Python が持つので、ここは**表と全部の列が揃っているときだけ**書く
-//! （揃っていなければ画面を開き直すよう断る。画面は先に項目を読むので、その読みが揃える）。
+//! 登録・更新・削除は**表と全部の列が揃っているときだけ**書く（揃っていなければ画面を開き直すよう断る。項目を読む口が先に揃える）。
 
 use crate::flags::{flag_of, text_or, OFF_WORDS};
 use crate::master_http::{blank, body_of, reply, tx, user_id, write};
@@ -220,11 +218,24 @@ const MOTHER_SEEDED_KEY: &str = "__op_mother_seeded__";
 const QUALITY_NOTE_KEY: &str = "__op_quality_note_seeded__";
 const PLACE_MOTHER: &str = "母材";
 const PLACE_QUALITY: &str = "品質情報の下";
-const SPAN_UNIT: i64 = 2;
+pub(crate) const SPAN_UNIT: i64 = 2;
 
 /// 表と全部の列を揃える（書く前の用意）。
 pub(crate) fn ready(c: &Connection, _t: &TableDef) -> Result<(), Fail> {
     ensure(c).map(|_| ())
+}
+
+/// 読む前の用意。このプロセスで開いたマスタごとに**1度だけ**種と改訂まで当て、あとは列が足りないときだけ。
+pub(crate) fn ready_once(c: &Connection) -> Result<(), Fail> {
+    static DONE: std::sync::LazyLock<std::sync::Mutex<std::collections::HashSet<String>>> = std::sync::LazyLock::new(Default::default);
+    let path = c.path().unwrap_or("").to_string();
+    let done = || DONE.lock().unwrap_or_else(|e| e.into_inner());
+    let was = done().contains(&path) && def().is_ready(c)?;
+    crate::master_http::prepare(c, TABLE, was, ensure)?;
+    if def().is_ready(c)? {
+        done().insert(path);
+    }
+    Ok(())
 }
 
 /// 表が無ければ作って種を入れる（戻り値＝作ったか）。在れば足りない列を足し、種を当てる。
@@ -507,36 +518,37 @@ fn normalize_shape(v: &str) -> String {
     }
 }
 
+/// 意匠の保存形を読む（色・形・大きさ）。語彙に無い値は既定。
+pub fn normalize_look(text: &str) -> (String, String, String) {
+    let (mut color, mut shape, mut size) = (LOOK_DEFAULT.0.to_string(), LOOK_DEFAULT.1.to_string(), LOOK_DEFAULT.2.to_string());
+    for part in text.replace('、', "|").split('|') {
+        let Some((k, val)) = part.split_once(':') else { continue };
+        let (k, val) = (py_strip(k), py_strip(val));
+        if k == "色" && LOOK_COLORS.contains(&val) {
+            color = val.to_string();
+        } else if k == "形" && !val.is_empty() {
+            shape = normalize_shape(val);
+        } else if (k == "大きさ" || k == "大") && LOOK_SIZES.contains(&val) {
+            size = val.to_string();
+        }
+    }
+    (color, shape, size)
+}
+
 /// 意匠の保存形（既定なら空文字・そうでなければ `色:青|形:標準|大きさ:中`）。
 /// 文字は `色:…|形:…|大きさ:…` を読む。辞書（`{color,shape,size}`）も受ける。
 pub fn look_text(v: Option<&Value>) -> String {
-    let (mut color, mut shape, mut size) = (LOOK_DEFAULT.0.to_string(), LOOK_DEFAULT.1.to_string(), LOOK_DEFAULT.2.to_string());
-    match v {
+    let (color, shape, size) = match v {
         Some(Value::Object(o)) => {
-            // 辞書は `normalize_look` を通らず、各値を確かめるだけ（`look_text` の dict の道）
-            let g = |k: &str| o.get(k).map(py_str_or_empty);
-            if let Some(c) = g("color").filter(|c| LOOK_COLORS.contains(&c.as_str())) {
-                color = c;
-            }
-            shape = normalize_shape(&g("shape").unwrap_or_default());
-            if let Some(z) = g("size").filter(|z| LOOK_SIZES.contains(&z.as_str())) {
-                size = z;
-            }
+            // 辞書は各値を確かめるだけ
+            let known = |k: &str, words: &[&str], default: &str| {
+                o.get(k).map(py_str_or_empty).filter(|x| words.contains(&x.as_str())).unwrap_or(default.to_string())
+            };
+            let shape = normalize_shape(&o.get("shape").map(py_str_or_empty).unwrap_or_default());
+            (known("color", &LOOK_COLORS, LOOK_DEFAULT.0), shape, known("size", &LOOK_SIZES, LOOK_DEFAULT.2))
         }
-        other => {
-            for part in s(other).replace('、', "|").split('|') {
-                let Some((k, val)) = part.split_once(':') else { continue };
-                let (k, val) = (py_strip(k), py_strip(val));
-                if k == "色" && LOOK_COLORS.contains(&val) {
-                    color = val.to_string();
-                } else if k == "形" && !val.is_empty() {
-                    shape = normalize_shape(val);
-                } else if (k == "大きさ" || k == "大") && LOOK_SIZES.contains(&val) {
-                    size = val.to_string();
-                }
-            }
-        }
-    }
+        other => normalize_look(&s(other)),
+    };
     if (color.as_str(), shape.as_str(), size.as_str()) == LOOK_DEFAULT {
         String::new()
     } else {

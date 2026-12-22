@@ -637,7 +637,7 @@
     これが無いと共通の軸を持つ表が組めない。共通の軸で並べたときはラベルが
     見出しと二重になるので、**ラベルを出さない**も要る。
 
-    **読み方はサーバー（`report_block_repo.parse_content`／`dump_content`）と
+    **読み方はサーバー（`report_block_read.rs の parse_content`／`dump_content`）と
     同じ約束にすること**——2通りあると、盤で組んだ形と紙が食い違う（§9.245）。
     突き合わせは`tests/fixtures/report_cells.json`で両方を同じ例に通す。 */
  const FB_KIND_VALUE='value',FB_KIND_HEAD='head',FB_KIND_BLANK='blank';

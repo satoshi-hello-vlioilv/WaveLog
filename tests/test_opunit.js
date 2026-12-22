@@ -316,7 +316,7 @@ run('test_opunit: 自動で入る値の見せ方・単位の置き場・出ど�
      値の右端:Math.round(e.right-parseFloat(cs.paddingRight)-parseFloat(cs.borderRightWidth)),
      単位の左端:u?Math.round(u.left):null,帯の幅:s?Math.round(s.width*10)/10:null};
   },nm);
-  const NUMNAME='スリット 刃径';        /* 種は`operation_repo._SEED_ITEMS`（正の数） */
+  const NUMNAME='スリット 刃径';        /* 種は`operation_item.rs の ITEM_SEEDS`（正の数） */
   const setNum=p=>page.evaluate(([n,p])=>{
    const d=WL.opData.defs().find(x=>x.name===n);
    if(!d)return false;

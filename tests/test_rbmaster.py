@@ -8,9 +8,8 @@
  4. 既定の塊と同じ名前の自作は断る・名前が空・IDが無いは400
  5. 既定の塊は消せない・自作は消せる
  6. 項目名の付け替え（口 `rename`）は`settings.opData.<旧>`だけを書き換える・用意の口は何度呼んでも同じ
- 7. 種のJSON（Rust が読む）が Python の定義と同じ（`tests/lib/rb_seeds.py`）
 """
-import os, sys, json, subprocess, urllib.request, urllib.error
+import os, sys, json, urllib.request, urllib.error
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -109,10 +108,6 @@ finally:
     for i in made:
         if i is not None:
             post('/api/report-block-master/delete', {'id': i})
-
-# ---- 7 ----
-p = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'lib', 'rb_seeds.py')], capture_output=True, text=True)
-rec('種のJSON（Rust が読む）が Python の定義と同じ', p.returncode == 0, p.stdout.strip())
 
 print(f'\n合計 {sum(R)}/{len(R)} PASS')
 sys.exit(0 if all(R) else 1)

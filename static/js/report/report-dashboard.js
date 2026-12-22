@@ -580,7 +580,7 @@
  window.WL=window.WL||{};
  WL.report={bulkPrint:bulkPrintByIds};
  /* 測定した値の統計（§9.242 ⑨）。**引き口を1つ出す**——値の作り方は
-    ここが持ち、選べる綴りはサーバー（`report_block_repo.STAT_*`）が持つ。
+    ここが持ち、選べる綴りはサーバー（`report_block_vocab.json の statItems／statAggs`）が持つ。
     外へ出すのは「1つの道を引く」だけで、内部の表は渡さない。 */
  WL.reportStat=(x,path)=>rpValueAt(x,path);
  /* ロットごとの統計と、その表そのもの（§9.244）。**網はここを直に呼ぶ**
@@ -1457,7 +1457,7 @@
      板幅MIN、MAXや板丈MIN、MAXなど測定した項目の統計値なども含めて
      設計できるようにしたい」
 
-    **選べる綴りはサーバーが持つ**（`report_block_repo.STAT_ITEMS`／
+    **選べる綴りはサーバーが持つ**（`report_block_vocab.json の statItems`／
     `STAT_AGGS`）。ここが持つのは**値の作り方**だけ——測定値はレコードの
     中にあるので、サーバーからは引けない（§9.163と同じ分け方）。
 

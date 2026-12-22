@@ -16,8 +16,11 @@
 ============================================================
 """
 import json
+import os
 import pathlib
 import sys
+
+os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # 項目の候補は Rust の口が答える（§9.783）
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))

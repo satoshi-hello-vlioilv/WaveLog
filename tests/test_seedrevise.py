@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 
 from backend.db_access import connect                           # noqa: E402
-from backend.repositories import operation_repo as op           # noqa: E402
+import operation_repo_oracle as op           # noqa: E402
 import operation_item_oracle as oi                              # noqa: E402（種の改めは Rust へ移した・凍結した Python 版で確かめる・§9.763）
 
 R = []

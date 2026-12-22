@@ -107,7 +107,7 @@ def _alive(v):
 def _enabled_pair(v):
     """真偽と**呼び名**の両方。マスタ管理の汎用フォームは選択欄しか持たないので、
     `enabledText` を返さないと編集窓が必ず「有効」を選んだ姿で開く
-    （`report_block_repo` と同じ作法）。"""
+    （帳票ブロックと同じ作法）。"""
     on = _alive(v)
     return on, ('有効' if on else '無効')
 

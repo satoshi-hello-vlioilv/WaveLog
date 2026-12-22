@@ -97,14 +97,7 @@ rec('短い呼び名は1行に収まる長さ（10文字以内）',
 # 中身は§9.221 ③で選択肢マスタへ移したのに、`ensure_*_table()`が
 # **「無ければ作る」のまま**だった——測定画面を1回開くだけで7つとも空の表
 # として作り直され、マスタ管理の「移行済み」から消えなかった（＝消せない
-# マスタ）。**一覧は`master_repo.RETIRED_TABLES`の1箇所**（§9.163）。
-from backend.repositories import master_repo as mr  # noqa: E402
-from backend.repositories import operation_repo as op  # noqa: E402
-
-rec('「移行済み」の一覧が説明文と食い違っていない（§9.163）',
-    set(mr.RETIRED_TABLES) == set(RETIRED),
-    str(sorted(set(mr.RETIRED_TABLES) ^ set(RETIRED))))
-
+# マスタ）。**一覧は Rust の`master_tables.rs`の`RETIRED`の1箇所**（§9.783）。
 _master = ROOT / 'db/master.sqlite3'
 
 
@@ -112,7 +105,7 @@ def _retired_snapshot():
     """移行済みの表の作りと中身を控える（消して確かめたあと元へ戻すため）。"""
     out = {}
     con = sqlite3.connect(_master)
-    for t in mr.RETIRED_TABLES:
+    for t in RETIRED:
         row = con.execute('SELECT sql FROM sqlite_master WHERE type=? AND name=?',
                           ['table', t]).fetchone()
         if not row:
@@ -129,7 +122,7 @@ def _retired_snapshot():
 
 def _drop_retired():
     con = sqlite3.connect(_master)
-    for t in mr.RETIRED_TABLES:
+    for t in RETIRED:
         con.execute(f'DROP TABLE IF EXISTS [{t}]')
     con.commit()
     con.close()
@@ -154,28 +147,13 @@ def _present():
     con = sqlite3.connect(_master)
     have = {r[0] for r in con.execute('SELECT name FROM sqlite_master WHERE type=?', ['table'])}
     con.close()
-    return sorted(t for t in mr.RETIRED_TABLES if t in have)
+    return sorted(t for t in RETIRED if t in have)
 
 
 _snap = _retired_snapshot()
 try:
     _drop_retired()
     rec('前提: 移行済みの表を消せた', not _present(), str(_present()))
-    # 以前ここで作り直していた経路を**全部**通す。**1つでも作り直すと復活する**
-    # ので、まとめて通してから数える。
-    op.ensure_operation_choices(_master)
-    with sqlite3.connect(_master):
-        pass
-    from backend.db_access import connect as _connect  # noqa: E402
-    with _connect(_master, False) as _c:
-        mr.ensure_operator_master_table(_c)
-        mr.ensure_operator_equipment_table(_c)
-        mr.ensure_spool_master_table(_c)
-        mr.ensure_inner_master_table(_c)
-        mr.ensure_device_master_table(_c)
-        mr.ensure_burr_master_table(_c)
-        mr.ensure_coil_stop_master_table(_c)
-    rec('用意の口を通しても移行済みの表は戻らない', not _present(), str(_present()))
     # 実機の手順そのもの——**測定画面を開く**（`/api/measurement/context`）。
     try:
         with urllib.request.urlopen(API + '/api/measurement/context?lot=&equipment=',
@@ -188,13 +166,12 @@ try:
     # **画面にも出ない**——一覧は実在する表しか返さないので、消えたら消えたまま。
     _st, _cat = call('/api/master-table/catalog')
     _names = {x.get('table') for x in (_cat.get('tables') or [])}
-    rec('無い旧マスタは一覧に出ない', not (_names & set(mr.RETIRED_TABLES)),
-        str(sorted(_names & set(mr.RETIRED_TABLES))))
+    rec('無い旧マスタは一覧に出ない', not (_names & set(RETIRED)),
+        str(sorted(_names & set(RETIRED))))
     # 選択肢は**種**から入るので、旧マスタが無くても値は在る（新規導入と同じ）。
-    with _connect(_master, True) as _c2:
-        _burr = op.choice_values(_c2, 'バリ揃え')
+    _st2, _ctx = call('/api/measurement/context?lot=&equipment=')
     rec('旧マスタが無くても既定の選択肢は残る（種は選択肢マスタが持つ）',
-        len(_burr) >= 2, str(_burr))
+        _st2 == 200 and len(_ctx.get('burr_types') or []) >= 2, str((_st2, _ctx.get('burr_types'))))
 finally:
     _restore_retired(_snap)
 

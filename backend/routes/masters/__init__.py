@@ -1,7 +1,7 @@
 """masters: 各種マスタのCRUD API（Blueprint `masters`）。
 
 データアクセス（テーブル定義・読み取り・正規化）は
-`backend/repositories/master_repo.py`（と`operation_repo`等）が持ち、ここは
+`backend/repositories/master_repo.py`が持ち、ここは
 リクエストの受付とレスポンス整形だけを行う。保存先はすべて
 `db/master.sqlite3`で、表が無ければ初回アクセス時に自動で作る。
 
@@ -22,8 +22,6 @@ URLも関数名も1つも変えていない。
   `equipment`     設備マスタ（削除だけ・ほかは Rust の`equipment_master.rs`）
   `access`        アクセス権限マスタ
   `joins`         クエリ結合マスタ
-  `operation`     操業データ（項目・選択肢・入力フォーム）
-  `report_block`  帳票ブロックマスタ
   `dashboard`      ダッシュボードの組み・セット・パネルの数・設備グループ（§9.628）
 
 **段を1つ足したら、下の import へも1行足すこと**——import しないと
@@ -39,8 +37,8 @@ URLも関数名も1つも変えていない。
 「名前の一覧」でしかなく、違いはオペレータが持っていたヨミガナと作業可能
 設備だけだった——その2つは`[よみ]`／`[対象設備]`として選択肢の側へ持たせた
 ので、**まとまり名が違うだけの同じもの**になる。CRUDは
-`/api/operation-choice-master`の1組、読み口は`op.choice_values()`の1本、
-画面は「選択肢の値」の1枚。元の表は`migrate_legacy_choice_masters()`が
+`/api/operation-choice-master`の1組、読み口は Rust の`operation_read.rs`の1本、
+画面は「選択肢の値」の1枚。元の表は Rust の`operation_choice.rs`が
 1度だけ写す材料として残してあるが、アプリはもう読まない。
 
 「名前だけ」の単純マスタの**生成器も撤去した**（同）。使われていない生成器を
@@ -51,7 +49,6 @@ URLも関数名も1つも変えていない。
 from ._base import bp
 # 段の import そのものがルートの登録（`@bp.get`/`@bp.post`）を走らせる。
 from . import (equipment, access, joins,                        # noqa: F401 登録のためのimport
-               operation, report_block,                         # noqa: F401 登録のためのimport
                dashboard)  # noqa: F401 登録のためのimport
 
 __all__ = ['bp']
