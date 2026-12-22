@@ -19,7 +19,6 @@ from ..repositories.master_repo import (read_equipment_max_strips, read_equipmen
                                         STRIP_LIMIT, DEFAULT_MAX_STRIPS)
 from ..repositories.master_repo import choice_usage_for
 from ..repositories import operation_repo as op
-from .. import records_export
 from ..dashboard import sources as dash_sources
 from ..logging_setup import app_logger
 from .. import actuals as actuals_mod
@@ -234,7 +233,6 @@ def backup():
     note_records_written(path)
    except Exception as e:
     app_logger().warning('設備を移した測定データ(%s)の置き去りを消せませんでした: %s',path,e)
-  records_export.mark_dirty()
   # 実績バックアップのキャッシュ(§9.41)を捨てる。作業スケジュールの実績突合が
   # 保存直後の測定を必ず拾えるようにするため(署名でも変化は拾えるが、
   # 同一秒内の連続保存を取りこぼさないよう明示的に捨てる)。
@@ -271,7 +269,6 @@ def backup_delete():
    deleted+=int(records_door('/__core/records/delete',{'path':str(path),'ids':list(hit)}).get('deleted') or 0)
    # **書いた先は覚える**(§9.268)。以後この端末はここを実物から読む。
    note_records_written(path)
-  records_export.mark_dirty()
   # 実績突合が次の描画で必ず消えた状態を見るようにする(§9.41のキャッシュ)。
   invalidate_backup_rows_cache()
   return jsonify(ok=True,deleted=deleted,requested=len(ids))

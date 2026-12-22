@@ -31,7 +31,7 @@ LOCAL_DIR_NAME='WaveLog'
 # 起動時に不足していれば requirements.txt から導入を試みるパッケージ
 REQUIRED_PACKAGES=('flask',)
 
-# 測定データバックアップ(records.sqlite3)の閲覧用複製(records_export.py)を
+# 測定データバックアップ(records.sqlite3)の閲覧用複製(Rust の`records_export.rs`)を
 # チェックする間隔。変化があった場合のみ複製するため、間隔を短くしても
 # 無駄な複製は増えない(負荷軽減より鮮度を優先したい場合はここを短くする)。
 RECORDS_BACKUP_EXPORT_INTERVAL_SEC=600

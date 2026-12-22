@@ -1,4 +1,4 @@
-# データの置き場と共有（129件）
+# データの置き場と共有（130件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 測定データの閲覧用の複製は Rust の`records_export.rs`の1か所。汚れは書き手の口が立てる・共有の置き場があれば写さない | — | [§9.777](../../docs/decisions/9.777.md) |
 | デモ中の測定記録は別の入れ物（IndexedDB `-demo`・端末の控えの根`terminal_root()`）。実運用の共有を上書きしない | `test_demoisolate.js` | [§9.765](../../docs/decisions/9.765.md) |
 | デモに実データの写しで入るのは`demo_seed.import_from()`の1か所（手元の写しだけ読む・書くのはデモの置き場の中だけ・読み先は全部複製へ） | `test_demomode.py` | [§9.760](../../docs/decisions/9.760.md) |
 | デモの仮データ（仕掛・予定）は`demo_seed.build()`が**デモの置き場の中にだけ**作る。本物の共有へ向かう既定はデモで塞ぐ | `test_demomode.py` | [§9.737](../../docs/decisions/9.737.md)・[§9.739](../../docs/decisions/9.739.md) |

@@ -310,13 +310,24 @@ def items():
     群は3つ——「この端末の中」「みんなで使う」「読むだけ」。
     **群を増やすより、どの群に入るかを決めるほうが読む側は楽**（§9.264）。
     """
-    from . import records_export
-
     with _path_config_once():
-        return _items_inner(records_export)
+        return _items_inner()
 
 
-def _items_inner(records_export):
+def _export_retired_reason(share_dir):
+    """閲覧用の複製が役目を終えた理由（使っていれば空）。
+
+    測定データを設備ごとに共有へ置く運用（§9.258）では、閲覧端末が全設備のファイルを直接読むので写しが要らず、
+    しかも写しは全端末が同じ1ファイルへ書く形になる。**黙って止めない**——画面がこの理由をそのまま出す。
+    複製そのものは Rust の`records_export.rs`（同じ条件で写さない）。
+    """
+    if share_dir is None:
+        return ''
+    return ('測定データは設備ごとに共有へ置く設定になっているため、閲覧用の複製は使いません'
+            f'（{share_dir}）。閲覧端末はそちらを直接読みます。')
+
+
+def _items_inner():
     from . import master_share
     from .db_access import (DBS, MEAS_DB, RECORDS_SHARE_DIR,
                             RECORDS_BACKUP_EXPORT_PATH, SCHEDULE_SHARE_PATH,
@@ -378,12 +389,7 @@ def _items_inner(records_export):
               'まだこの端末の中だけです。置き場を決めると設備ごとに分けて置けます。')))
     out[-1]['from'] = 'パス設定' if rec_saved else '未設定'
 
-    retired = ''
-    try:
-        retired = records_export.retired_reason() or ''
-    except Exception as _e:
-        quiet('複製をやめた理由を引けない（理由を出さない）',_e)
-        retired = ''
+    retired = _export_retired_reason(RECORDS_SHARE_DIR)
     out.append(_row(
         'export', 'share', '閲覧用の複製',
         '測定データを丸ごと写す先（役目を終えました）',

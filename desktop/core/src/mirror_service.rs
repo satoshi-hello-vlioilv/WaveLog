@@ -98,7 +98,7 @@ fn sources() -> Vec<(String, Value)> {
 }
 
 // ---------------------------------------------------------------- ログ（app.log へ Python と同じ書式で足す）
-fn app_log(level: Level, text: &str) {
+pub(crate) fn app_log(level: Level, text: &str) {
     let name = if level == Level::Info { "INFO" } else { "WARNING" };
     let line = format!(
         "{},{:03} {:<7} [app] {text}\n",

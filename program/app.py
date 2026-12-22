@@ -28,7 +28,7 @@ app=Flask(__name__,
           template_folder=str(APP_ROOT/'templates'),
           static_folder=str(APP_ROOT/'static'))
 
-from backend import watchdog, records_export, access_mode, rne_scheduler, errors, file_cleanup, db_access
+from backend import watchdog, access_mode, rne_scheduler, errors, file_cleanup, db_access
 from backend.routes.core import bp as core_bp
 from backend.routes.tables import bp as tables_bp
 from backend.routes.measurement import bp as measurement_bp
@@ -145,8 +145,6 @@ errors.install(app)
 # プロセスの生存管理(ハートビート監視・明示停止)は backend/watchdog.py が
 # 所有する。業務機能の変更が起動・停止の挙動へ影響しないよう分離している。
 watchdog.install(app)
-# 測定データバックアップの閲覧用複製(records_backup_export_path未設定なら何もしない)。
-records_export.start()
 # 編集可能モード/閲覧モードの判定・切替・書込ガード。
 access_mode.install(app)
 # 仕掛/品質データのローカル運用(sikalot_source=local)時のみRNE定期抽出を開始。
