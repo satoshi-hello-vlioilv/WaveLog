@@ -320,11 +320,12 @@ mod tests {
         let l = echo();
         let (u, port) = (url(&l), l.port);
         drop(l);
-        let end = Instant::now() + C;
-        let mut got = call(&u, "GET", "/", None, b"", C, C);
+        // 聞いていないポートでも、Windows は約2秒かけ直してから「断られた」と言う。待ちがそれより短いと「時間切れ」に見える
+        let (long, end) = (Duration::from_secs(10), Instant::now() + Duration::from_secs(20));
+        let mut got = call(&u, "GET", "/", None, b"", long, C);
         while !matches!(got, Err(Miss::Refused(_))) && Instant::now() < end {
             std::thread::sleep(Duration::from_millis(10));
-            got = call(&u, "GET", "/", None, b"", C, C);
+            got = call(&u, "GET", "/", None, b"", long, C);
         }
         assert!(matches!(got, Err(Miss::Refused(_))), "{got:?}");
         assert!(listen(port, Arc::new(|_| (200, Value::Null))).is_ok(), "同じポートを掴み直せる");

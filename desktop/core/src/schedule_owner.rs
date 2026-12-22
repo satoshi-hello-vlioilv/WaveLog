@@ -27,7 +27,7 @@ const TTL_DEFAULT: i64 = 90;
 /// 名乗ってから読み直すまで。結果整合の共有では、書いた直後は他の端末の書込が見えていないことがある。
 const CLAIM_WAIT: Duration = Duration::from_millis(1500);
 /// 繋がるまでの上限。落ちている PC は数秒で分かる（前の版は答えの待ちと同じ12秒だった）。
-const CONNECT: Duration = Duration::from_millis(2500);
+const CONNECT: Duration = Duration::from_secs(3);
 /// 頼んでから答えを待つ上限（書込サイクルは共有の遅さで数秒かかる）。
 const ANSWER: Duration = Duration::from_secs(12);
 /// 届かなかった書込役を信じない長さ。目印の期限より短くする（相手が戻ったらまた頼めるように）。
