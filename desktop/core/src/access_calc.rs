@@ -14,7 +14,6 @@ const WRITE_ALLOWED: &[(&str, &[&str])] = &[
     ("path_config", &["edit"]),
     ("rne", &["edit"]),
     ("schedule", &["schedule"]),
-    ("tables", &["edit"]),
     ("logs", &["edit"]),
     ("cleanup", &["edit"]),
     ("master_tables", &["edit"]),
@@ -98,7 +97,6 @@ const READ_ONLY_POST: &[&str] = &[
     "rne.rne_extract_run",
     "schedule.owner_probe",
     "schedule.sync_now",
-    "tables.api_query_join_resolve",
 ];
 
 const LOCAL_ONLY: &[&str] = &["presence"];

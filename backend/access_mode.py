@@ -63,11 +63,6 @@ _WRITE_ALLOWED_MODES={
  'path_config':{'edit'},
  'rne':{'edit'},
  'schedule':{'schedule'},
- # 一覧系(tables)。**業務データを書くルートは1本も無い**が、宣言しないと
- # fail-openのまま「たまたま安全」な状態になる。ここに本物の書込を1本
- # 足した瞬間、閲覧モードから書けてしまう。唯一の非GETである
- # 共有DBの写し直しは_READ_ONLY_POST_ENDPOINTS側で全モードへ開けてある。
- 'tables':{'edit'},
  # ログ・診断(§9.99)。読み出し(GET)は全モードから通る(ガードはGETを見ない)。
  # **消す・区切るだけをeditへ絞る**——ログは端末ごとのローカルファイルで
  # 共有データではないが、消えると調査ができなくなる。
@@ -333,10 +328,7 @@ _READ_ONLY_POST_ENDPOINTS={'rne.rne_extract_run',
                            # 帳票の左の木の日付と直(§9.642)。記録の時刻から勤務形態マスタで引くだけ。
                            'measurement.record_dates',
                            'path_config.data_source_master_probe',
-                           # クエリ結合(§9.193)。**読むだけ**——渡された鍵の値に
-                           # 相手のデータを当てて返す。POSTなのはキーの組を
-                           # まとめて送るためで、URLに載せると長くなりすぎる。
-                           'tables.api_query_join_resolve',
+                           # クエリ結合の下見(§9.193)。いまのデータに当ててみるだけ。
                            'masters.query_join_master_probe',
                            # 共有スケジュールを手元へ取り込むだけ(§9.188)。
                            # 作業予定は書き換えないので全モードから通す。

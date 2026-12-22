@@ -550,8 +550,6 @@ RULES = [
     ('backend/datetext.py', g('test_dashpivot', 'test_formulaparity')),
     ('tests/lib/dash_fixture.py', g('test_dashpivot')),
     ('tests/lib/formula_parity.js', g('test_formulaparity')),
-    ('backend/routes/tables.py', g('一覧', '接続', '列', 'test_xlsxexport', 'test_lotident', 'test_filterbarui', 'test_filtersaved', 'test_colscache', 'test_colsripple',
-                                   'test_modeguard')),
     # §9.333で段（`equipment.py`/`operation.py`…）へ分けた。**末尾の`/`で丸ごと**
     # 見る——段ごとに書き分けると、段を1つ足したときだけ当たらずに全件へ倒れる。
     ('backend/routes/masters/', g('マスタ', '列', 'test_modeguard', 'test_apiguard',
@@ -569,8 +567,9 @@ RULES = [
     ('backend/routes/measurement.py', g('測定', 'test_modeguard', 'test_reccopyui',
                                         # §9.317: 参照データが読めなくても測定は始められる
                                         'test_recsplit', 'test_srcread', 'test_ctxfail')),
-    ('backend/routes/quality.py', g('test_uiux', 'test_headbar', 'test_tablequery',
-                                    'test_modeguard', 'test_srcread')),
+    # §9.785: 品質データ分析・接続の診断・結合の下調べ（Rust）
+    ('desktop/core/src/quality_analysis.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_uiux']),
+    ('desktop/core/src/source_read.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_qjoin', 'test_finishjoin', 'test_logview']),
     ('backend/routes/logs.py', g('ログ', 'test_modeguard') + ['test_parity']),
     ('desktop/core/src/logs.rs', ['test_parity', 'test_rustplan', 'test_logs', 'test_logview']),
     ('desktop/core/src/query.rs', ['test_rustplan']),

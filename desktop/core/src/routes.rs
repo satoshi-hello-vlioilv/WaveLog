@@ -347,6 +347,11 @@ pub static ROUTES: &[Route] = &[
     // 一覧の Excel 出力（渡された値を詰めて返すだけ＝読むだけ・§9.660）
     Route { method: "POST", path: "/api/table/export-xlsx", mode: Mode::Serve, handler: crate::xlsx::export_post },
     Route { method: "GET", path: "/api/table/slicer", mode: Mode::Serve, handler: crate::tabledata::slicer_get },
+    // 品質データ分析・接続の診断・結合の下調べ（どれも読むだけ・§9.785）
+    Route { method: "GET", path: "/api/quality/analysis", mode: Mode::Serve, handler: crate::quality_analysis::analysis_get },
+    Route { method: "GET", path: "/api/db-diagnose", mode: Mode::Serve, handler: crate::source_read::diagnose_get },
+    Route { method: "GET", path: "/api/query-join/keys", mode: Mode::Serve, handler: crate::source_read::join_keys_get },
+    Route { method: "POST", path: "/api/query-join/resolve", mode: Mode::Serve, handler: crate::source_read::join_resolve_post },
     // 共有 DB の写しの状態を読む2つ（控えは Python の写す係が書く・POST /refresh は Python のまま・§9.651）
     Route { method: "GET", path: "/api/db-mirror", mode: Mode::Serve, handler: crate::mirror::api_get },
     Route { method: "GET", path: "/api/db-mirror/source", mode: Mode::Serve, handler: crate::mirror::source_get },

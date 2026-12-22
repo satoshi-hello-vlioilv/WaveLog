@@ -34,6 +34,9 @@ import shutil
 import sqlite3
 import sys
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -81,23 +84,33 @@ def purge():
     shutil.rmtree(KIND_DIR, ignore_errors=True)
 
 
+def rust(path, body=None):
+    """Rust が答える口（一覧の行・§9.659／結合の下調べと引き直し・§9.785）は実サーバーの入口（5029）へ聞く。"""
+    url = 'http://127.0.0.1:5029' + urllib.parse.quote(path, safe='/?&=:,%[]{}"')
+    data = None if body is None else json.dumps(body).encode('utf-8')
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data=data, headers={'Content-Type': 'application/json'}), timeout=60) as r:
+            return r.status, json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read() or b'{}')
+        except ValueError:
+            return e.code, {}
+
+
+RUST_PATHS = ('/api/table?', '/api/query-join/')
+
+
 def post(path, body):
+    if path.startswith(RUST_PATHS):
+        return rust(path, body)
     r = client.post(path, json=body)
     return r.status_code, (r.get_json() or {})
 
 
 def get(path):
-    if path.startswith('/api/table?'):
-        # 一覧の行は Rust が答える（§9.659）ので実サーバーの入口（5029）へ聞く。
-        import urllib.request, urllib.error, urllib.parse
-        try:
-            with urllib.request.urlopen('http://127.0.0.1:5029' + urllib.parse.quote(path, safe='/?&=:,%[]{}"'), timeout=60) as r:
-                return r.status, json.loads(r.read() or b'{}')
-        except urllib.error.HTTPError as e:
-            try:
-                return e.code, json.loads(e.read() or b'{}')
-            except ValueError:
-                return e.code, {}
+    if path.startswith(RUST_PATHS):
+        return rust(path)
     r = client.get(path)
     return r.status_code, (r.get_json() or {})
 

@@ -1,4 +1,4 @@
-# 一覧と列（201件）
+# 一覧と列（202件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 品質データ分析・接続の診断・結合の下調べは Rust の`quality_analysis.rs`／`source_read.rs`。読む先は`tables::cfg()`の写し | `test_parity.py`・`test_tablequery.py` | [§9.785](../../docs/decisions/9.785.md) |
 | 列の見せ方・フィルタ・行間を読む GET 8本は Rust の`list_read.rs`の1か所。名前を付けて残す表だけ、読む前に用意する | `test_listread.py`・`test_parity.py` | [§9.780](../../docs/decisions/9.780.md) |
 | 列レイアウト2表を書くのは Rust の`column_layout.rs`の1か所。Flask の口は無い | `test_columnlayout.py`・`test_colscope.py` | [§9.770](../../docs/decisions/9.770.md) |
 | 作業スケジュールの表示の2表（列表示・内容表示）を書くのは Rust の`schedule_display.rs`の1か所。Flask の口は無い | `test_schedisplay.py`・`test_roleperm.py` | [§9.769](../../docs/decisions/9.769.md) |
@@ -172,7 +173,7 @@
 | データ一覧の表示列は仕掛一覧と同じパネルを流用する | `test_reccols.js` | [§9.162](../../docs/decisions/9.162.md) |
 | 「この設定でできること」はサーバーの1箇所が答える | `test_dscap.py` | [§9.163](../../docs/decisions/9.163.md) |
 | 見出しの操作（列幅・右クリック）は1つの道具を使い回す | — | [§9.164](../../docs/decisions/9.164.md) |
-| クエリ結合は`クエリ結合マスタ`の1行、実処理は`backend/query_join.py`の1箇所 | `test_qjoin.py`・`test_qjoinui.js` | [§9.193](../../docs/decisions/9.193.md) |
+| クエリ結合は`クエリ結合マスタ`の1行。当てるのは Rust の`query_join.rs`、保存前の下見だけ`backend/query_join.py` | `test_qjoin.py`・`test_qjoinui.js` | [§9.193](../../docs/decisions/9.193.md) |
 | 突合の定義は`クエリ結合マスタ`の1行。用途で使いみちを分ける | `test_finishjoin.py`・`test_qjoinui.js` | [§9.365](../../docs/decisions/9.365.md) |
 | 利用者が入れた設定を「保存されていない既定」にしない | `test_finishjoin.py`・`test_qjoinui.js` | [§9.367](../../docs/decisions/9.367.md) |
 | 完了突合は登録された行だけが効く。無ければ変換しない | `test_finishjoin.py`・`test_actualmatch.py` | [§9.367](../../docs/decisions/9.367.md) |

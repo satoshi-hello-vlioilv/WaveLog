@@ -18363,222 +18363,6 @@ null
 "fn": "write_decision",
 "args": [
 "POST",
-"tables.api_query_join_resolve",
-"tables",
-"edit",
-null,
-false,
-null,
-true
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
-"tables.api_query_join_resolve",
-"tables",
-"edit",
-null,
-false,
-"断り",
-true
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
-"tables.api_query_join_resolve",
-"tables",
-"edit",
-null,
-false,
-null,
-false
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
-"tables.api_query_join_resolve",
-"tables",
-"view",
-null,
-false,
-null,
-true
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
-"tables.api_query_join_resolve",
-"tables",
-"view",
-null,
-false,
-"断り",
-true
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
-"tables.api_query_join_resolve",
-"tables",
-"view",
-null,
-false,
-null,
-false
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
-"tables.api_query_join_resolve",
-"tables",
-"schedule",
-null,
-false,
-null,
-true
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
-"tables.api_query_join_resolve",
-"tables",
-"schedule",
-null,
-false,
-"断り",
-true
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
-"tables.api_query_join_resolve",
-"tables",
-"schedule",
-null,
-false,
-null,
-false
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
-"tables.api_query_join_resolve",
-"tables",
-"bogus",
-null,
-false,
-null,
-true
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
-"tables.api_query_join_resolve",
-"tables",
-"bogus",
-null,
-false,
-"断り",
-true
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
-"tables.api_query_join_resolve",
-"tables",
-"bogus",
-null,
-false,
-null,
-false
-],
-"want": [
-0,
-"",
-null
-]
-},
-{
-"fn": "write_decision",
-"args": [
-"POST",
 "tables.refresh",
 "tables",
 "edit",
@@ -18606,8 +18390,8 @@ false,
 true
 ],
 "want": [
-403,
-"断り",
+0,
+"",
 null
 ]
 },
@@ -18642,8 +18426,8 @@ null,
 true
 ],
 "want": [
-403,
-"現在のモードでは、この操作は実行できません。",
+0,
+"",
 null
 ]
 },
@@ -18660,8 +18444,8 @@ false,
 true
 ],
 "want": [
-403,
-"現在のモードでは、この操作は実行できません。",
+0,
+"",
 null
 ]
 },
@@ -18678,8 +18462,8 @@ null,
 false
 ],
 "want": [
-403,
-"現在のモードでは、この操作は実行できません。",
+0,
+"",
 null
 ]
 },
@@ -18696,8 +18480,8 @@ null,
 true
 ],
 "want": [
-403,
-"現在のモードでは、この操作は実行できません。",
+0,
+"",
 null
 ]
 },
@@ -18714,8 +18498,8 @@ false,
 true
 ],
 "want": [
-403,
-"現在のモードでは、この操作は実行できません。",
+0,
+"",
 null
 ]
 },
@@ -18732,8 +18516,8 @@ null,
 false
 ],
 "want": [
-403,
-"現在のモードでは、この操作は実行できません。",
+0,
+"",
 null
 ]
 },
@@ -18750,8 +18534,8 @@ null,
 true
 ],
 "want": [
-403,
-"現在のモードでは、この操作は実行できません。",
+0,
+"",
 null
 ]
 },
@@ -18768,8 +18552,8 @@ false,
 true
 ],
 "want": [
-403,
-"現在のモードでは、この操作は実行できません。",
+0,
+"",
 null
 ]
 },
@@ -18786,8 +18570,8 @@ null,
 false
 ],
 "want": [
-403,
-"現在のモードでは、この操作は実行できません。",
+0,
+"",
 null
 ]
 },

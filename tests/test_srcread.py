@@ -32,12 +32,12 @@
 ここで固定するのは次の6つ。
  1. 読み取り専用のデータソースを`DBS`から直に引かない（許可一覧の外で）
  2. 測定コンテキストは**写しから読む**（写しと実物の中身を食い違わせて見分ける）
- 3. 品質データ分析も**写しから読む**
+ 3. 【§9.785で移した】品質データ分析も写しから読む（test_tablequery.py）
  4. **存在確認で送出しない**——`Path.exists()`がWinError 5を投げても開ける
  5. **品質が読めなくても測定は続く**（200で返り、理由がdiagnosticsに載る）
  6. 読めなかったことを黙らない（理由とパスを返す）
 
-2・3は**中身をわざと食い違わせる**（§9.268）。「読む先を答える関数」だけを
+2は**中身をわざと食い違わせる**（§9.268）。「読む先を答える関数」だけを
 見る網は、呼ぶ側がその答えを使っていなくても通る。
 ============================================================
 """
@@ -72,7 +72,6 @@ ALLOWED = {
     # 設定そのものを見せる画面。**効いている値**を出すのが役目なので、
     # 写しではなく DBS が正しい。
     'backend/routes/path_config.py': '共通設定の「いま効いている値」',
-    'backend/routes/tables.py': 'データソース一覧・接続診断（設定を出す側）',
     'backend/routes/logs.py': '起動の状況（§9.316。見に行っている先を出す）',
     'backend/source_capability.py': '登録内容の下見（保存前の設定も見る）',
     'backend/query_join.py': 'cfg()へ委譲する窓口（source_cfg）',
@@ -170,15 +169,8 @@ try:
         r.status_code == 200 and got == ['写しから読んだ'],
         f'{r.status_code} {got} {j.get("diagnostics",{}).get("quality_error","")}')
 
-    # --- 3. 品質データ分析も写しから読む ---
-    r = client.get('/api/quality/analysis?table=品質情報&group_col=コメント'
-                   '&metric=count&dimension=category')
-    j = r.get_json() or {}
-    labels = [str(x.get('label') or x.get('name') or '') for x in (j.get('rows') or j.get('data') or [])]
-    txt = str(j)
-    rec('品質データ分析も写しから読む',
-        r.status_code == 200 and '写しから読んだ' in txt and '共有を直接読んだ' not in txt,
-        f'{r.status_code} {labels or txt[:80]}')
+    # --- 3. 品質データ分析 --- は Rust が答える（§9.785）。読む先は一覧と同じ`tables::cfg()`で、
+    #     写しを読んでいることは test_tablequery.py が動いているサーバーへ聞いて見る。
 
     # --- 4. Path.exists が WinError 5 を投げても開ける ---
     real_exists = pathlib.Path.exists

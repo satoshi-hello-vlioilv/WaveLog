@@ -1,6 +1,6 @@
 """app.py: Flask本体の組み立て。
 
-業務API自体は backend/routes/(core/tables/measurement/quality/masters) が持つ。
+業務API自体は backend/routes/(core/measurement/masters ほか) が持つ。
 データアクセス層は backend/db_access.py・backend/repositories/(master_repo)。
 ここではFlaskインスタンスの生成、Blueprintの登録、リクエスト共通処理
 (キャッシュ無効化)、ウォッチドッグの組み込みのみを行う(起動制御と業務
@@ -30,9 +30,7 @@ app=Flask(__name__,
 
 from backend import watchdog, access_mode, rne_scheduler, errors, file_cleanup, db_access
 from backend.routes.core import bp as core_bp
-from backend.routes.tables import bp as tables_bp
 from backend.routes.measurement import bp as measurement_bp
-from backend.routes.quality import bp as quality_bp
 from backend.routes.masters import bp as masters_bp
 from backend.routes.path_config import bp as path_config_bp
 from backend.routes.rne import bp as rne_bp
@@ -43,9 +41,7 @@ from backend.routes.cleanup import bp as cleanup_bp
 from backend.routes.presence import bp as presence_bp
 
 app.register_blueprint(core_bp)
-app.register_blueprint(tables_bp)
 app.register_blueprint(measurement_bp)
-app.register_blueprint(quality_bp)
 app.register_blueprint(masters_bp)
 app.register_blueprint(path_config_bp)
 app.register_blueprint(rne_bp)

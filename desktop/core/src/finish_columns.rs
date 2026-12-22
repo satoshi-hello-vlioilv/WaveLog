@@ -11,7 +11,8 @@ use crate::pyish::{py_str, py_str_or_empty, py_strip, truthy};
 use chrono::{DateTime, Datelike, FixedOffset, Local, NaiveDate, NaiveDateTime};
 use regex::Regex;
 use serde_json::{Map, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex};
 use unicode_normalization::UnicodeNormalization;
 
 /// 相手の全列を持ち帰るときの設備の印（行に紛れ込む内部の鍵・落とす）。
@@ -219,8 +220,16 @@ pub fn iso_raw(t: &str) -> Option<(NaiveDateTime, Option<i32>)> {
     Some((naive, offset))
 }
 
-/// `datetime.strptime(字, 書式)`（`%Y %m %d %H %M %S` と空白・区切りの字だけ。Python の正規表現と同じ優先順で、全部読み切れなければ読めない）。
-fn strptime(t: &str, fmt: &str) -> Option<NaiveDateTime> {
+/// 読み取りの正規表現と、出てくる項目（`%Y` なら `Y`）の順。
+type DatePattern = Arc<(Regex, Vec<char>)>;
+
+/// 書式 → 読み取りの正規表現と、出てくる項目の順。**組み立ては1回だけ**（行ごとに作ると、2万行の表で秒の単位になる）。
+fn strptime_pattern(fmt: &str) -> Option<DatePattern> {
+    static MADE: Mutex<BTreeMap<String, DatePattern>> = Mutex::new(BTreeMap::new());
+    let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(x) = made.get(fmt) {
+        return Some(x.clone());
+    }
     let mut pat = String::from("^");
     let mut order: Vec<char> = Vec::new();
     let mut chars = fmt.chars();
@@ -244,7 +253,15 @@ fn strptime(t: &str, fmt: &str) -> Option<NaiveDateTime> {
             _ => return None,
         }
     }
-    let re = Regex::new(&pat).ok()?;
+    let x = Arc::new((Regex::new(&pat).ok()?, order));
+    made.insert(fmt.to_string(), x.clone());
+    Some(x)
+}
+
+/// `datetime.strptime(字, 書式)`（`%Y %m %d %H %M %S` と空白・区切りの字だけ。Python の正規表現と同じ優先順で、全部読み切れなければ読めない）。
+pub(crate) fn strptime(t: &str, fmt: &str) -> Option<NaiveDateTime> {
+    let made = strptime_pattern(fmt)?;
+    let (re, order) = (&made.0, &made.1);
     let m = re.captures(t)?;
     if m.get(0)?.end() != t.len() {
         return None;
@@ -273,7 +290,7 @@ fn resolve_key_column(columns: &[String], name: &str) -> Option<String> {
     if columns.iter().any(|c| c == name) {
         return Some(name.to_string());
     }
-    let mut m: std::collections::BTreeMap<String, &String> = std::collections::BTreeMap::new();
+    let mut m: BTreeMap<String, &String> = BTreeMap::new();
     for c in columns {
         m.insert(norm_name(c), c);
     }

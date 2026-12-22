@@ -64,7 +64,7 @@ FEATURE_ALIASES = {
 # 分割(条割)の判定は別名表ではなく**列名の接頭辞**で行う(static/js/measure/lot-split.js)。
 SPLIT_PREFIXES = ('親子管理_子カード', '親子管理_子ｶｰﾄﾞ', 'KOCARD',
                   'コンマ5本分割_切断巾', 'ｺﾝﾏ5本分割_切断巾', 'K05W')
-# 品質データの結合に要る3つのキー(backend/routes/tables.py の _JOIN_KEY_ALIASES)。
+# 品質データの結合に要る3つのキー(名前のゆれの表)。
 JOIN_KEYS = ('lotNo', 'castingNo', 'mfgMaterial')
 _JOIN_KEY_LABEL = {'lotNo': 'ロット番号', 'castingNo': '鋳造番号', 'mfgMaterial': '製造材質'}
 
