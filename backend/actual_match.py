@@ -519,48 +519,7 @@ def lookup(entry_detail, plan_row, defs=None):
                        + (('（' + '／'.join(reasons) + '）') if reasons else '。'))
 
 
-# 下見の内訳の並び（画面が上から読む順＝直す手のある順）。
-TRIAL_ORDER = (CODE_HIT, CODE_IN_WORK, CODE_GONE, CODE_KEYS, CODE_NOFILE, CODE_AMBIGUOUS, CODE_READ)
-# 種類ごとの呼び名・色の調子（ok＝完了／mid＝動かない・人が入れる／warn＝直す手がある）・意味。**画面へ写さない**。
-TRIAL_KINDS = {
-    CODE_HIT: ('完了にする', 'ok', '実績に当たったロット。'),
-    CODE_IN_WORK: ('予定のまま', 'mid', 'まだ実績に無く、仕掛にある。'),
-    CODE_GONE: ('完了・時刻は人', 'mid', '仕掛から消えたが実績に無い（完了にし、時刻は人が入れる）。'),
-    CODE_KEYS: ('鍵が揃わない', 'warn', '予定にも仕掛にも突合キーの値が無い。'),
-    CODE_NOFILE: ('ファイルが無い', 'warn', 'その設備の実績のファイルが無い。'),
-    CODE_AMBIGUOUS: ('決められない', 'warn', '実績に同じキーの行が2件以上（「相手が2件以上あったら」＝空にする）。'),
-    CODE_READ: ('読めない', 'warn', '仕掛か実績を読めない。'),
-}
-TRIAL_EXAMPLES = 6
-
-
-def trial(d, plans):
-    """保存する前に、**いまの予定で**この定義を当ててみる（§9.596、利用者の指摘「完了突合の…違和感」）。
-
-    `plans`は (予定, 明細) の並び（まだ完了にしていない作業の親行）。戻り値: 種類ごとの件数・設備ごとの件数・
-    種類ごとの見本（ロット・設備・時刻）。判定は保存したあとと同じ`lookup()`を、この定義だけで呼ぶ。"""
-    out = {'plans': len(plans), 'counts': {c: 0 for c in TRIAL_ORDER}, 'timed': 0, 'lacking': {},
-           'equipments': {}, 'examples': {c: [] for c in TRIAL_ORDER}, 'order': list(TRIAL_ORDER),
-           'kinds': {c: {'label': v[0], 'tone': v[1], 'meaning': v[2]} for c, v in TRIAL_KINDS.items()}}
-    for entry, detail in plans:
-        r = lookup(detail, entry, [d])
-        code = r.get('code') or CODE_READ
-        out['counts'][code] = out['counts'].get(code, 0) + 1
-        for n in r.get('lacking') or []:
-            out['lacking'][n] = out['lacking'].get(n, 0) + 1
-        eq = str(entry.get('equipment') or '')
-        out['equipments'].setdefault(eq, {c: 0 for c in TRIAL_ORDER})[code] += 1
-        timed = bool(r.get('startedAt') and r.get('finishedAt') and r['finishedAt'] >= r['startedAt'])
-        out['timed'] += timed
-        ex = out['examples'].setdefault(code, [])
-        if len(ex) < TRIAL_EXAMPLES:
-            ex.append({'lot': str(entry.get('lotNo') or ''), 'equipment': eq,
-                       'startAt': r.get('startedAt') or '', 'endAt': r.get('finishedAt') or '',
-                       'timed': timed, 'reason': r.get('reason') or ''})
-    return out
-
-
 # **再公開**（§9.365）。突合の入口はここなので、`actual_match.take_columns()`
 # のような呼び方も通るようにしておく。実体は`query_join`の1つだけ。
 __all__ = ['norm_value', 'norm_name', 'plan_values', 'work_row', 'take_columns', 'finish_time_of',
-           'start_time_of', 'parse_finish_time', 'describe', 'lookup', 'trial', 'forget']
+           'start_time_of', 'parse_finish_time', 'describe', 'lookup', 'forget']

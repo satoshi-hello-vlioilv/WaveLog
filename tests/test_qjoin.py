@@ -30,10 +30,8 @@
 """
 import json
 import pathlib
-import shutil
 import sqlite3
 import sys
-import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -60,11 +58,6 @@ WORK = db_access.WORK_DB_KEY
 QUALITY = db_access.QUALITY_DB_KEY
 
 
-# 結合の仕方を確かめるための相手（この検証だけで作って消す）。
-KIND_DIR = tempfile.mkdtemp(prefix='qjkind-')
-KIND_DB = pathlib.Path(KIND_DIR) / 'qjkind.sqlite3'
-
-
 def purge():
     """検証で作った行を**物理的に**消す。マスタDBはフィクスチャ差し替えの
     対象外で実行をまたいで生き延びるため（§9.121）、前後で必ず片付ける。
@@ -80,12 +73,10 @@ def purge():
         conn.close()
     except Exception:
         pass
-    db_access.DBS.pop('QJKIND', None)
-    shutil.rmtree(KIND_DIR, ignore_errors=True)
 
 
 def rust(path, body=None):
-    """Rust が答える口（一覧の行・§9.659／結合の下調べと引き直し・§9.785）は実サーバーの入口（5029）へ聞く。"""
+    """Rust が答える口（一覧の行・§9.659／結合の下調べと引き直し・§9.785／結合の一覧と下見・§9.786）は実サーバーの入口（5029）へ聞く。"""
     url = 'http://127.0.0.1:5029' + urllib.parse.quote(path, safe='/?&=:,%[]{}"')
     data = None if body is None else json.dumps(body).encode('utf-8')
     try:
@@ -98,7 +89,7 @@ def rust(path, body=None):
             return e.code, {}
 
 
-RUST_PATHS = ('/api/table?', '/api/query-join/')
+RUST_PATHS = ('/api/table?', '/api/query-join/', '/api/query-join-master/probe')
 
 
 def post(path, body):
@@ -109,7 +100,7 @@ def post(path, body):
 
 
 def get(path):
-    if path.startswith(RUST_PATHS):
+    if path.startswith(RUST_PATHS) or path == '/api/query-join-master':
         return rust(path)
     r = client.get(path)
     return r.status_code, (r.get_json() or {})
@@ -224,9 +215,9 @@ try:
         'そんな列は無い' in (info.get('reason') or ''), (info.get('reason') or '')[:80])
 
     # ---- 6) 既定の品質データ結合 ----
-    b = query_join.builtin_quality_def()
+    b = get('/api/query-join-master')[1].get('builtin')
     rec('既定の品質データ結合は保存されない定義として名乗る',
-        bool(b) and b.get('builtin') and b['left'] == WORK and b['right'] == QUALITY,
+        bool(b) and b['left'] == WORK and b['right'] == QUALITY,
         json.dumps({'left': b.get('left'), 'right': b.get('right')} if b else {}, ensure_ascii=False))
     st, t = get(f'/api/table?db={WORK}&table=仕掛&page_size=50&join_quality=1')
     info = t.get('joinQuality') or {}
@@ -237,7 +228,7 @@ try:
     post('/api/query-join-master/update', {
         'user_id': UID, 'id': jid, 'name': NAME_PREFIX + 'A', 'left': WORK, 'right': QUALITY,
         'prefix': 'Q_', 'keys': [{'left': 'ロット番号', 'right': 'ロット番号'}]})
-    defs = query_join.definitions_for(WORK, '仕掛', include_builtin=True)
+    defs = get(f'/api/query-join/keys?db={WORK}&table=仕掛')[1].get('joins') or []
     rec('同じ相手への結合を登録したら、既定は当てない',
         not any(d.get('builtin') for d in defs) and len(defs) == 1,
         '/'.join(str(d.get('name')) for d in defs))
@@ -272,104 +263,8 @@ try:
     # ---- 9) 列名だけを引く ---- は Rust が答える（§9.654）。答えは凍結した試験表（tests/fixtures/parity/tables.json）と
     #      Rust の入口へ HTTP で聞く網（test_qjoinui.js）が見る。
 
-    # ---- 10) 結合の仕方（6通り）----
-    # **行がどう増減するかを確かめる。** 相手として、①この一覧の表示中の行に
-    # 当たるもの ②この一覧には居るが表示中のページには居ないもの ③この一覧に
-    # 居ないもの、の3種類を用意する。②が要るのは、「相手にしかない行」を
-    # **表示中のページだけで決めていないか**を見るため（ページで決めていると
-    # ②が「相手にしかない行」として増えてしまう）。
-    st, t = get(f'/api/table?db={WORK}&table=仕掛&page_size=200')
-    all_rows = t.get('rows') or []
-    all_cols = t.get('columns') or []
-    lots = [r.get('ロット番号') for r in all_rows if r.get('ロット番号')]
-    page_rows = all_rows[:5]
-    page_lots = [r.get('ロット番号') for r in page_rows]
-    far_lot = next((x for x in lots if x not in page_lots), None)
-    pathlib.Path(KIND_DIR).mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(KIND_DB))
-    conn.execute('CREATE TABLE [相手] ([ロット番号] TEXT, [等級] TEXT)')
-    conn.executemany('INSERT INTO [相手] VALUES (?,?)',
-                     [(page_lots[0], 'A'), (page_lots[1], 'B'), (page_lots[2], 'C'),
-                      (far_lot, 'D'), ('QJZZZ1', 'E'), ('QJZZZ2', 'F')])
-    # 当たらない相手と空の相手（利用者の報告「オーダー情報と結合できませんと出たとしても、
-    # 仕掛一覧のデータがあるのであれば表示すべき」）。
-    conn.execute('CREATE TABLE [外れ] ([ロット番号] TEXT, [等級] TEXT)')
-    conn.executemany('INSERT INTO [外れ] VALUES (?,?)', [('QJZZZ8', 'X'), ('QJZZZ9', 'Y')])
-    conn.execute('CREATE TABLE [空] ([ロット番号] TEXT, [等級] TEXT)')
-    conn.commit()
-    conn.close()
-    db_access.DBS['QJKIND'] = {'path': KIND_DB, 'role': 'readonly', 'label': '結合の仕方の検証',
-                               'preferred': '相手', 'purpose': '', 'listed': False}
-
-    def kind_case(kind, right_table='相手'):
-        d = {'id': 0, 'name': NAME_PREFIX + 'K', 'left': WORK, 'leftTable': '仕掛',
-             'right': 'QJKIND', 'rightTable': right_table, 'kind': kind,
-             'keys': [{'left': 'ロット番号', 'right': 'ロット番号'}],
-             'columns': [], 'prefix': 'K_', 'multi': 'first', 'active': True}
-        cs, rows, infos = query_join.apply_joins(
-            WORK, '仕掛', list(all_cols), [dict(x) for x in page_rows], [d])
-        return cs, rows, (infos[0] if infos else {})
-
-    rec('結合の仕方は6通り',
-        [k['key'] for k in query_join.JOIN_KINDS]
-        == ['left', 'inner', 'right', 'full', 'leftOnly', 'rightOnly']
-        and query_join.JOIN_KIND_DEFAULT == 'left',
-        '/'.join(k['key'] for k in query_join.JOIN_KINDS))
-    rec('結合方法が未設定なら左外部（保存済みの行の見え方を変えない）',
-        query_join.kind_of({})['key'] == 'left'
-        and query_join.kind_of({'kind': 'しらない'})['key'] == 'left')
-
-    cs, rows, info = kind_case('left')
-    rec('左外部: この一覧の行はすべて残る',
-        len(rows) == 5 and info.get('matched') == 3 and 'K_等級' in cs,
-        f"{len(rows)}行 matched={info.get('matched')}")
-    cs, rows, info = kind_case('inner')
-    rec('内部: 当たった行だけになる',
-        len(rows) == 3 and info.get('droppedRows') == 2,
-        f"{len(rows)}行 dropped={info.get('droppedRows')}")
-    cs, rows, info = kind_case('leftOnly')
-    rec('この一覧にしかない行: 当たらなかった行だけ・相手の列は足さない',
-        len(rows) == 2 and 'K_等級' not in cs and info.get('addedColumns') == 0,
-        f"{len(rows)}行 列={[c for c in cs if c.startswith('K_')]}")
-    cs, rows, info = kind_case('rightOnly')
-    rec('相手にしかない行: この一覧の全体と突き合わせる（ページだけで決めない）',
-        len(rows) == 2 and info.get('addedRows') == 2
-        and sorted(r.get('ロット番号') for r in rows) == ['QJZZZ1', 'QJZZZ2'],
-        f"{len(rows)}行 {[r.get('ロット番号') for r in rows]}")
-    rec('相手にしかない行にも突合キーの値は入る（どの行か分かる）',
-        all(r.get('K_等級') for r in rows) and all(r.get('ロット番号') for r in rows),
-        json.dumps(rows[0] if rows else {}, ensure_ascii=False)[:100])
-    cs, rows, info = kind_case('right')
-    rec('右外部: 当たった行＋相手にしかない行',
-        len(rows) == 5 and info.get('droppedRows') == 2 and info.get('addedRows') == 2,
-        f"{len(rows)}行 dropped={info.get('droppedRows')} added={info.get('addedRows')}")
-    cs, rows, info = kind_case('full')
-    rec('完全外部: どちらかにあれば残る',
-        len(rows) == 7 and info.get('droppedRows') == 0 and info.get('addedRows') == 2,
-        f"{len(rows)}行")
-    # **1行も当たらない結合は、行を落とさず失敗として返す**（内部・右外部も）。
-    for kind in ('inner', 'right'):
-        _cs, rows, info = kind_case(kind, '外れ')
-        sm = query_join.summarize([info])
-        rec(f'{kind}: 1行も当たらなければ一覧の行はそのまま出し、失敗として理由を返す',
-            len(rows) == 5 and sm.get('failed') == 1 and '一致する行' in (info.get('reason') or ''),
-            f"{len(rows)}行 failed={sm.get('failed')} {info.get('reason', '')[:40]}")
-    _cs, rows, info = kind_case('left', '空')
-    rec('相手の表が空なら「空」と名指しする（キーが一致しない、と取り違えない）',
-        len(rows) == 5 and '1行もありません' in (info.get('reason') or '')
-        and query_join.summarize([info]).get('failedReasons') == [info.get('reason')],
-        (info.get('reason') or '')[:60])
-    _cs, rows, info = kind_case('leftOnly', '外れ')
-    rec('「この一覧にしかない行」で一致0件なのは正常（失敗に数えない）',
-        len(rows) == 5 and query_join.summarize([info]).get('failed') == 0,
-        f"{len(rows)}行 reason={info.get('reason')!r}")
-    _cs, _rows, info = kind_case('inner')
-    summary = query_join.summarize([info])
-    rec('行が増減したことをまとめが伝える',
-        summary.get('rowsChanged') is True and summary.get('droppedRows') == 2,
-        json.dumps({k: summary.get(k) for k in ('rowsChanged', 'droppedRows', 'addedRows')},
-                   ensure_ascii=False))
-
+    # ---- 10) 結合の仕方（6通り）---- 行の増減・1行も当たらない／相手が空のときの返し方は、凍結した試験表
+    #       （tests/fixtures/parity/query_join.json・6通りの全部）が見る（§9.786）。ここは保存と語彙だけ。
     # 保存・読み出しでも結合方法が残ること（既定は左外部のまま）。
     st, r = post('/api/query-join-master/update', {
         'user_id': UID, 'id': jid, 'name': NAME_PREFIX + 'A', 'left': WORK, 'right': QUALITY,
@@ -389,25 +284,20 @@ try:
     # ---- 11) 既定の品質データ結合を解除できる ----
     st, r = post('/api/query-join-master/builtin', {'user_id': UID, 'enabled': False})
     rec('既定の結合を解除できる', st == 200 and r.get('enabled') is False, f"{st} {r.get('error','')}")
-    rec('解除は即座に効く（再起動を待たせない）',
-        query_join.builtin_quality_enabled() is False)
     st, t = get(f'/api/table?db={WORK}&table=仕掛&page_size=50&join_quality=1')
     rec('解除したら品質の列は出ない。**エラーにはしない**',
         st == 200 and len(t.get('rows') or []) > 0 and t.get('joinQuality') is None,
         f"{st} {len(t.get('rows') or [])}行 {t.get('joinQuality')}")
-    defs = query_join.definitions_for(WORK, '仕掛', include_builtin=True)
+    defs = get(f'/api/query-join/keys?db={WORK}&table=仕掛')[1].get('joins') or []
     rec('解除中は既定を当てない', not any(d.get('builtin') for d in defs),
         '/'.join(str(d.get('name')) for d in defs))
-    rec('解除しても既定の内容は見られる（真似できることが値打ち）',
-        bool(query_join.builtin_quality_def()),
-        json.dumps((query_join.builtin_quality_def() or {}).get('keys'), ensure_ascii=False))
     st, m = get('/api/query-join-master')
-    rec('画面へも「解除中」と内容の両方を返す',
+    rec('画面へも「解除中」と内容の両方を返す（即座に効く・内容は真似できるように残す）',
         m.get('builtinEnabled') is False and bool(m.get('builtin')),
         f"enabled={m.get('builtinEnabled')} builtin={bool(m.get('builtin'))}")
     st, r = post('/api/query-join-master/builtin', {'user_id': UID, 'enabled': True})
     rec('既定に戻せる',
-        st == 200 and r.get('enabled') is True and query_join.builtin_quality_enabled() is True)
+        st == 200 and r.get('enabled') is True and get('/api/query-join-master')[1].get('builtinEnabled') is True)
 
     # ---- 12) 突合キーを選ぶための見本 ---- も同じ（試験表の見本・名前のゆれ・test_qjoinui.js）。
 

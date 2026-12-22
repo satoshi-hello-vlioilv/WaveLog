@@ -328,8 +328,6 @@ _READ_ONLY_POST_ENDPOINTS={'rne.rne_extract_run',
                            # 帳票の左の木の日付と直(§9.642)。記録の時刻から勤務形態マスタで引くだけ。
                            'measurement.record_dates',
                            'path_config.data_source_master_probe',
-                           # クエリ結合の下見(§9.193)。いまのデータに当ててみるだけ。
-                           'masters.query_join_master_probe',
                            # 共有スケジュールを手元へ取り込むだけ(§9.188)。
                            # 作業予定は書き換えないので全モードから通す。
                            'schedule.sync_now',

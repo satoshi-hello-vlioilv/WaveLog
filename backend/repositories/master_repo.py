@@ -1133,7 +1133,7 @@ def choice_usage_for(c,equipment):
 # 「一覧として見る」以外に使い道が無かった。
 #
 # 1行＝1つの結合。左(対象)はどの一覧に足すか、右(相手)はどこから持ってくるか。
-# **保存するのは定義だけ**で、実際の突合は backend/query_join.py が
+# **保存するのは定義だけ**で、実際の突合は Rust の`query_join.rs`が
 # 1箇所で行う(画面もサーバーも同じ答えになるようにするため)。
 # ========================================================================
 QUERY_JOIN_TABLE='クエリ結合マスタ'
@@ -1173,28 +1173,21 @@ _QUERY_JOIN_EXTRA_COLUMNS=(('結合方法','TEXT'),('用途','TEXT'),
 # 完了突合を**いつ完了にするか**(§9.595、利用者の指示「実績に当たったら」)。
 # 保存値は鍵、空＝`gone`（今までどおり「仕掛から消えて、相手に当たったら」）。
 # `hit`は仕掛に残っていても相手に当たった時点で完了（実績が先に届く運用のため）。
-QUERY_JOIN_FINISH_WHEN=(('gone','仕掛から消えたら'),('hit','実績に当たったら'))
-# 画面の札が言う中身（どちらを選ぶと何が起きるか）。語彙と同じ所に持つ（画面へ写さない）。
-QUERY_JOIN_FINISH_WHEN_SUMMARY={
- 'gone':'仕掛から無くなったロットを相手で探します（仕掛に残っている間は予定のまま）。',
- 'hit':'仕掛に残っていても、相手に当たった時点で完了にします。'}
+# 呼び名と説明（画面の札）は Rust の`join_master.rs`が答える（§9.786）。
+QUERY_JOIN_FINISH_WHEN=('gone','hit')
 QUERY_JOIN_FINISH_WHEN_DEFAULT='gone'
 def finish_when_of(raw):
  v=str(raw or '').strip()
- return v if v in dict(QUERY_JOIN_FINISH_WHEN) else QUERY_JOIN_FINISH_WHEN_DEFAULT
+ return v if v in QUERY_JOIN_FINISH_WHEN else QUERY_JOIN_FINISH_WHEN_DEFAULT
 # 完了突合が**予定へ持ち帰る値**(§9.605、利用者の指示「完了突合せ自体は開始終了時刻をスケジュールに取り込みますが、
 # 仕掛情報にデータの結合する処理ではないので…選ばないという選択肢(もしくは自動処理に使う項目はチェックを外せない)」)。
 # `times`＝開始・終了の列だけ／`some`＝選んだ列（開始・終了の列はいつも入る）／`all`＝実績の全列。
 # 保存値は`times`だけを持ち、`some`と`all`は今までどおり[取り込む列JSON]が空かどうかで言う（古い行の意味を変えない）。
-QUERY_JOIN_TAKE=(('times','開始・終了の時刻だけ'),('some','選んだ列も残す'),('all','実績の列をすべて'))
-QUERY_JOIN_TAKE_SUMMARY={
- 'times':'作業時間に使う2列だけ',
- 'some':'内容欄に出す列も選ぶ',
- 'all':'実績の行を丸ごと残す'}
+QUERY_JOIN_TAKE=('times','some','all')
 def take_of(raw,columns=None):
  """持ち帰る値の鍵（`times`／`some`／`all`）。答えはここ1箇所（保存・読む・下見が同じ）。"""
  v=str(raw or '').strip()
- if v in dict(QUERY_JOIN_TAKE):
+ if v in QUERY_JOIN_TAKE:
   if v=='some' and not columns:return 'times'
   return v
  return 'some' if columns else 'all'

@@ -37,6 +37,7 @@ pub mod equipment_master;
 pub mod finish_columns;
 pub mod identity;
 pub mod index;
+pub mod join_master;
 pub mod lf_model;
 pub mod line_ops;
 pub mod load_factor;

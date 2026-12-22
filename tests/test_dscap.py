@@ -26,14 +26,14 @@
  4. できない理由が必ず文章で入ること（「できません」だけにしない）
 ============================================================
 """
-import pathlib, sqlite3, sys
+import pathlib, re, sqlite3, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                                    # noqa: E402
-from backend import db_access, query_join, source_capability  # noqa: E402
+from backend import db_access, source_capability  # noqa: E402
 
 R = []
 def rec(name, ok, detail=''):
@@ -61,12 +61,13 @@ def purge():
 purge()
 try:
     # ---- 1) 別名解決の定義は1箇所 ----
-    # 結合の実処理は backend/query_join.py へ移した（§9.193）。**別名解決の
-    # 定義が1箇所であること**は変わらない——2つ持つと「結合できると書いて
-    # あるのに結合されない」という食い違いになる。
-    rec('列名の別名解決は1箇所（クエリ結合も同じ関数を借りる）',
-        query_join.find_column is source_capability.find_column
-        and query_join.norm_name is source_capability.norm_name)
+    # 結合の計算は Rust（§9.786）、「できること」の判定はまだ Python。**同じ別名の表を見ていること**を突き合わせる
+    # ——食い違うと「結合できると書いてあるのに結合されない」になる。
+    src = (ROOT / 'desktop' / 'core' / 'src' / 'lot_identity.rs').read_text(encoding='utf-8')
+    body = re.search(r'pub const FEATURE_ALIASES[^=]*= \[\n(.*?)\n\];', src, re.S).group(1)
+    rust = {m.group(1): re.findall(r'"([^"]+)"', m.group(2)) for m in re.finditer(r'\("(\w+)", &\[(.*?)\]\)', body)}
+    rec('列の別名の表は「できること」の判定と結合（Rust）で同じ',
+        rust == {k: list(v) for k, v in source_capability.FEATURE_ALIASES.items()}, str(rust)[:200])
     rec('別名解決は全角/半角のゆれを吸収する',
         source_capability.find_column(['ﾛｯﾄ番号'], source_capability.FEATURE_ALIASES['lotNo']) == 'ﾛｯﾄ番号'
         and source_capability.find_column(['ロット番号'], source_capability.FEATURE_ALIASES['lotNo']) == 'ロット番号')

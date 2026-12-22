@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
 from datetime import datetime                               # noqa: E402
 
-from backend import db_access, load_factor, query_join, schedule_calc, schedule_owner  # noqa: E402
+from backend import load_factor, schedule_calc, schedule_owner  # noqa: E402
 
 R = []
 
@@ -38,68 +38,7 @@ def rec(name, ok, detail=''):
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
 
-# ---- 1) 相手は cfg()（＝写し）から読む -------------------------------
-# `cfg()`を差し替えて「そちらが返したパスで開くか」を見る。**DBSを直に
-# 見ていると差し替えが効かない**ので、この網はそのときだけ落ちる。
-work = db_access.WORK_DB_KEY
-qual = db_access.QUALITY_DB_KEY
-opened = []
-SQL = []
-real_connect = query_join.connect
-
-
-def _spy_connect(path, ro=True, *a, **kw):
-    """開いた先とSQLを記録する。**接続オブジェクトを包まないこと**——
-    `db_access.tables()`は`isinstance(c, sqlite3.Connection)`で分岐するので、
-    包むとpyodbc用の枝へ落ちて`'Cursor' object has no attribute 'tables'`で
-    黙って失敗する（実際にそうなった）。sqlite3のトレースを使う。"""
-    opened.append(str(path))
-    c = real_connect(path, ro, *a, **kw)
-    try:
-        c.set_trace_callback(SQL.append)
-    except Exception:
-        pass
-    return c
-
-
-MIRROR = str(ROOT / 'db' / 'test_fixture' / 'sikalotdef_test.sqlite3')
-real_cfg = query_join.cfg
-
-
-def _spy_cfg(k):
-    out = dict(real_cfg(k))
-    if k == qual:
-        out['path'] = pathlib.Path(MIRROR)      # 「写しはここ」と答える
-        out['mirrored'] = True
-    return out
-
-
-query_join.connect = _spy_connect
-query_join.cfg = _spy_cfg
-try:
-    d = query_join.builtin_quality_def()
-    if d:
-        base = db_access.cfg(work)
-        with real_connect(base['path'], True) as c:
-            cur = c.cursor()
-            cur.execute('SELECT * FROM [仕掛] LIMIT 20')
-            cols = [x[0] for x in cur.description]
-            rows = [dict(zip(cols, r)) for r in cur.fetchall()]
-        SQL.clear()
-        opened.clear()
-        query_join.apply_joins(work, '仕掛', cols, rows, [d])
-        rec('相手は cfg() が答えたパス（＝写し）から読む',
-            any(MIRROR in p for p in opened), '/'.join(opened)[:160])
-        rights = [s for s in SQL if ' FROM ' in s and 'IN (' in s]
-        rec('相手の行は SELECT * にしない（要る列だけ読む）',
-            bool(rights) and all(not s.startswith('SELECT *') for s in rights),
-            (rights[0][:90] if rights else 'キーで絞る問い合わせが無い'))
-    else:
-        rec('相手は cfg() が答えたパス（＝写し）から読む', False, '既定の品質データ結合が作れない')
-        rec('相手の行は SELECT * にしない（要る列だけ読む）', False, '同上')
-finally:
-    query_join.connect = real_connect
-    query_join.cfg = real_cfg
+# （1・2: 結合の相手を写しから読む・要る列だけ読む は Rust の`query_join.rs`（`Sources::cfg`・`read_right`）が持つ・§9.786）
 
 # ---- 3) 実績の索引は材料が同じなら作り直さない ------------------------
 rows = [{'id': 'x1', 'payload': '{"basic":{"lotNo":"L1","castingNo":"C1","mfgMaterial":"A"}}',

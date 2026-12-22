@@ -56,11 +56,12 @@ class _Reply:
         return self._body
 
 
-def plan_get(path):
-    """予定の応答・結合の下調べは Rust の入口が答える（§9.735・§9.785・Python の側の同じルートは消した）。"""
+def plan_get(path, body=None):
+    """予定の応答・結合の下調べ・結合の一覧と下見は Rust の入口が答える（§9.735・§9.785・§9.786・Python の側は消した）。"""
     import urllib.error, urllib.parse, urllib.request
+    data = None if body is None else json.dumps(body).encode('utf-8')
     try:
-        with urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + urllib.parse.quote(path, safe='/?=&'), timeout=60) as f:
+        with urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + urllib.parse.quote(path, safe='/?=&'), data, timeout=60) as f:
             return _Reply(f.status, json.loads(f.read().decode('utf-8')))
     except urllib.error.HTTPError as e:
         return _Reply(e.code, json.loads(e.read().decode('utf-8') or '{}'))
@@ -122,7 +123,7 @@ def find(lot):
 
 
 def joins_now():
-    return ((client.get('/api/query-join-master').get_json() or {}).get('items') or [])
+    return ((plan_get('/api/query-join-master').get_json() or {}).get('items') or [])
 
 
 def cleanup():
@@ -160,7 +161,7 @@ def cleanup():
 
 def main():
     mode('edit')
-    got = client.get('/api/query-join-master').get_json() or {}
+    got = plan_get('/api/query-join-master').get_json() or {}
 
     # ---- 1) 用途がある ----
     keys = [p.get('key') for p in (got.get('purposes') or [])]
@@ -280,16 +281,21 @@ def main():
 
     # ---- 7) 下見は相手の側を見る ----
     mode('edit')
-    pr = (client.post('/api/query-join-master/probe', json={
+    full = (plan_get('/api/query-join-master/probe', {
         'name': '(下見)', 'left': db_access.WORK_DB_KEY, 'right': db_access.ACTUAL_DB_KEY,
         'purpose': '完了突合', 'finishColumn': '前工程実績_作業終了_日時',
         'keys': [{'left': 'ロット番号', 'right': '材料ロット'}],
-        'columns': [], 'prefix': ''}).get_json() or {}).get('result') or {}
+        'columns': [], 'prefix': ''}).get_json() or {})
+    pr, tr = full.get('result') or {}, full.get('trial') or {}
+    rec('いまの予定で試した内訳は、数えた件数と合う（読めなければ理由・§9.596）',
+        not tr.get('error') and tr.get('plans', 0) > 0 and sum((tr.get('counts') or {}).values()) == tr['plans']
+        and list(tr.get('kinds') or {}) == tr.get('order'),
+        json.dumps({k: tr.get(k) for k in ('error', 'plans', 'counts', 'timed')}, ensure_ascii=False)[:200])
     rec('下見は相手の行数と「日時を読めた件数」で答える',
         pr.get('ok') is True and pr.get('matched') >= 3 and pr.get('finishReadable') >= 3,
         json.dumps({k: pr.get(k) for k in ('ok', 'matched', 'finishReadable', 'table', 'reason')},
                    ensure_ascii=False)[:200])
-    pr2 = (client.post('/api/query-join-master/probe', json={
+    pr2 = (plan_get('/api/query-join-master/probe', {
         'name': '(下見)', 'left': db_access.WORK_DB_KEY, 'right': db_access.ACTUAL_DB_KEY,
         'purpose': '完了突合', 'finishColumn': '',
         'keys': [{'left': 'ロット番号', 'right': '材料ロット'}]}).get_json() or {}).get('result') or {}

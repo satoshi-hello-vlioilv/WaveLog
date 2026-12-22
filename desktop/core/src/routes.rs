@@ -350,6 +350,9 @@ pub static ROUTES: &[Route] = &[
     // 品質データ分析・接続の診断・結合の下調べ（どれも読むだけ・§9.785）
     Route { method: "GET", path: "/api/quality/analysis", mode: Mode::Serve, handler: crate::quality_analysis::analysis_get },
     Route { method: "GET", path: "/api/db-diagnose", mode: Mode::Serve, handler: crate::source_read::diagnose_get },
+    // クエリ結合マスタの読む側（§9.786。登録・更新・削除・既定の切り替えはまだ Python）
+    Route { method: "GET", path: "/api/query-join-master", mode: Mode::Serve, handler: crate::join_master::list_get },
+    Route { method: "POST", path: "/api/query-join-master/probe", mode: Mode::Serve, handler: crate::join_master::probe_post },
     Route { method: "GET", path: "/api/query-join/keys", mode: Mode::Serve, handler: crate::source_read::join_keys_get },
     Route { method: "POST", path: "/api/query-join/resolve", mode: Mode::Serve, handler: crate::source_read::join_resolve_post },
     // 共有 DB の写しの状態を読む2つ（控えは Python の写す係が書く・POST /refresh は Python のまま・§9.651）
