@@ -5,7 +5,7 @@
 同じ操作を流して、答え（状態コード・本文）も表の中身も同じになる**こと:
   1. 断り（設備名が空・一覧が並びでない）・保存・同じ設備（全角・小文字）の入れ直し・空の名前を飛ばす・空の一覧で未設定へ戻る
   2. 別の設備の行は触らない・内容表示の表も同じ
-  3. 読む側（Flask の GET）が書いた順で返す
+  3. 読む側が書いた順で返す
 実機の共有マスタは動かさず、動いている入口のマスタの**写し**に流して比べる。
 """
 import os, sys, json, sqlite3, tempfile, urllib.request, urllib.error
@@ -109,9 +109,6 @@ try:
     from backend.access_mode import _SERVED_BY_RUST
     rec('Flask の書く口は無く、Rust が答える印がある',
         all('masters.' + n in _SERVED_BY_RUST for n in ('schedule_column_master_save', 'schedule_content_master_save')))
-    src = open(os.path.join(ROOT, 'backend', 'routes', 'masters', 'columns.py'), encoding='utf-8').read()
-    rec('columns.py にスケジュール列・内容の書く POST が残っていない',
-        "@bp.post('/api/schedule-column-master" not in src and "@bp.post('/api/schedule-content-master" not in src)
 finally:
     for kind, key in (('column', 'columns'), ('content', 'items')):
         for e in (TAG + 'ＳＬ１', TAG + 'SL2'):

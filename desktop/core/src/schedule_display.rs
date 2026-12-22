@@ -1,6 +1,6 @@
 //! 作業スケジュールの表示の2表——スケジュール列表示マスタ・スケジュール内容表示マスタを書く側（§9.769）。
 //!
-//! **この2表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `routes/masters/columns.py` の
+//! **この2表を書くのはここの1か所**（読む口は `list_read.rs`・§9.780）。Python の `routes/masters/columns.py` の
 //! `POST /api/schedule-column-master`・`POST /api/schedule-content-master` と `master_repo` の
 //! `ensure_schedule_column_table`・`set_schedule_columns`・`ensure_schedule_content_table`・`set_schedule_content_items` の写し。
 //!
@@ -8,7 +8,7 @@
 //!   * 設備ごとに**全置換**（設備名は NFKC＋大文字で比べ、同じ設備の行を全部消して入れ直す）。空の一覧＝未設定へ戻る
 //!   * 渡した順がそのまま表示順（1から）。空の名前は飛ばす
 //!   * 保存してよいかは端末の「表示列の編集」（`columnEdit`）。設備ごとの列はみんなで1つなので「自分の分だけ」でも断る（403）
-//!   * 表は**ここだけが作る**。読む側（Python）は表が無ければ空として読む
+//!   * 表は**ここだけが作る**。読む側は表が無ければ空として読む
 
 use crate::master_http::{body_of, reply_with, tx, user_id, write, Out};
 use crate::pyish::{py_str, py_str_or_empty, py_strip};
@@ -67,6 +67,43 @@ fn ensure(c: &Connection, k: &Kind) -> Result<bool, Fail> {
     d.create(c)?;
     c.execute_batch(&format!("CREATE INDEX [{}] ON [{}] ([設備名])", k.index, k.table))?;
     Ok(true)
+}
+
+/// 列の表を用意する（作ったときだけ true）。
+pub fn ensure_columns(c: &Connection) -> Result<bool, Fail> {
+    ensure(c, &COLUMN)
+}
+
+/// 内容の表を用意する（作ったときだけ true）。
+pub fn ensure_items(c: &Connection) -> Result<bool, Fail> {
+    ensure(c, &CONTENT)
+}
+
+/// 設備の名前の並び（表示順）。1件も無ければ空（未設定）。表が無ければ空として読む。
+fn names_for(c: &Connection, k: &Kind, equipment: &str) -> Result<Vec<String>, Fail> {
+    let target = normalize_equipment_name(&json!(equipment));
+    if target.is_empty() || !def(k).exists(c)? {
+        return Ok(Vec::new());
+    }
+    let mut st = c.prepare(&format!("SELECT [設備名],[{}] FROM [{}] ORDER BY [表示順],[ID]", k.name_col, k.table))?;
+    let mut rows = st.query([])?;
+    let mut out = Vec::new();
+    while let Some(r) = rows.next()? {
+        if normalize_equipment_name(&crate::sqlfn::json_of(r.get_ref(0)?)) == target {
+            out.push(py_str(&crate::sqlfn::json_of(r.get_ref(1)?)));
+        }
+    }
+    Ok(out)
+}
+
+/// 仕掛一覧に出す列（`スケジュール列表示マスタ`）。
+pub fn columns_for(c: &Connection, equipment: &str) -> Result<Vec<String>, Fail> {
+    names_for(c, &COLUMN, equipment)
+}
+
+/// タイムラインの「内容」欄の項目（`スケジュール内容表示マスタ`）。
+pub fn items_for(c: &Connection, equipment: &str) -> Result<Vec<String>, Fail> {
+    names_for(c, &CONTENT, equipment)
 }
 
 /// 設備の行を全置換する。入れた件数（空の名前は数えない）。

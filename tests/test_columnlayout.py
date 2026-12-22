@@ -125,9 +125,6 @@ try:
     from backend.access_mode import _SERVED_BY_RUST
     rec('Flask の書く口は無く、Rust が答える印がある',
         all('masters.' + n in _SERVED_BY_RUST for n in ('column_layout_master_save', 'column_layout_master_scope')))
-    src = open(os.path.join(ROOT, 'backend', 'routes', 'masters', 'columns.py'), encoding='utf-8').read()
-    rec('columns.py に列レイアウトの書く POST が残っていない',
-        "@bp.post('/api/column-layout-master" not in src)
     now = connect(snap(master), True, 'sqlite')
     for t in (LAYOUT, SCOPE):
         rec(f'{t}: 列の顔ぶれが写しと同じ', cols(oc, t) == cols(now, t), (cols(oc, t), cols(now, t)))

@@ -1,6 +1,6 @@
 //! 一覧の見せ方の2表——ソートプリセットマスタ・一覧表示設定マスタ（行間）を書く側（§9.766）。
 //!
-//! **この2表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `routes/masters/filters.py` の書く4つの POST
+//! **この2表を書くのはここの1か所**（読む口は `list_read.rs`・§9.780）。Python の `routes/masters/filters.py` の書く4つの POST
 //! （`/api/sort-presets`・`/use`・`/delete`・`/api/list-view-master`）と `master_repo` の `ensure_sort_preset_table`・
 //! `ensure_list_view_table`・`set_list_view_settings` の写し。書く口は Rust が直に答える（`row_style.rs` と同じ形・Flask には無い）。
 //!
@@ -9,7 +9,7 @@
 //!   * 登録は「名前（表記ゆれを吸収）×対象DB×対象テーブル×対象モード」が同じ行があれば更新に倒れる（有効を戻す）
 //!   * 削除は物理削除でなく無効化・使用回数は適用のたびに足す
 //!   * 行間は 1〜5 へ丸める（読めない値は既定の3）・対象は1行（一意の索引）
-//!   * 表は**ここだけが作る**（Python の読み手は `/__core/list-prefs/ensure` の口を呼ぶだけ）
+//!   * 表は**ここだけが作る**（読む口も、足りなければここを呼んで用意してから読む）
 
 use crate::master_http::{body_of, reply, tx, user_id, write};
 use crate::pyish::{py_dumps, py_float, py_str, py_str_or_empty, py_strip, truthy};
@@ -19,13 +19,13 @@ use crate::{Ask, Reply};
 use rusqlite::{params_from_iter, Connection};
 use serde_json::{json, Map, Value};
 
-const SORT: &str = "ソートプリセットマスタ";
+pub(crate) const SORT: &str = "ソートプリセットマスタ";
 const VIEW: &str = "一覧表示設定マスタ";
 const ROW_GAP_MIN: i64 = 1;
 const ROW_GAP_MAX: i64 = 5;
 const ROW_GAP_DEFAULT: i64 = 3;
 
-fn sort_def() -> TableDef {
+pub(crate) fn sort_def() -> TableDef {
     TableDef::new(
         SORT,
         "プリセットID",
@@ -155,6 +155,19 @@ fn row_gap(v: Option<&Value>) -> Result<i64, Fail> {
         return Err(Fail::Db("cannot convert float infinity to integer".into()));
     }
     Ok((f.trunc() as i64).clamp(ROW_GAP_MIN, ROW_GAP_MAX))
+}
+
+/// 対象の行間（行が無い・表が無いときは既定）。
+pub(crate) fn row_gap_for(c: &Connection, target: &str) -> Result<i64, Fail> {
+    if !view_def().exists(c)? {
+        return Ok(ROW_GAP_DEFAULT);
+    }
+    let mut st = c.prepare("SELECT [行間] FROM [一覧表示設定マスタ] WHERE [対象]=?")?;
+    let mut rows = st.query([target])?;
+    match rows.next()? {
+        Some(r) => row_gap(Some(&crate::sqlfn::json_of(r.get_ref(0)?))),
+        None => Ok(ROW_GAP_DEFAULT),
+    }
 }
 
 fn arg(x: &Map<String, Value>, k: &str) -> Value {
@@ -305,37 +318,6 @@ pub fn view_save_post(ask: &Ask) -> Reply {
         Ok(json!({"ok": true, "target": target, "rowGap": gap, "updated_by": uid, "message": "行間を保存しました。"}))
     });
     reply(r, "一覧表示設定保存失敗")
-}
-
-/// Python が呼ぶ口（`POST /__core/list-prefs/ensure`・`op`＝`sort`／`view`）。表と列を用意するだけ（読み手が使う）。
-pub fn ensure_post(ask: &Ask) -> Reply {
-    let x = match body_of(ask) {
-        Ok(m) => m,
-        Err(r) => return r,
-    };
-    let path = match x.get("path").filter(|v| truthy(v)) {
-        Some(p) => std::path::PathBuf::from(py_str(p)),
-        None => match crate::datasource::dbs().map(|d| d.master_path.clone()) {
-            Some(p) => p,
-            None => return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"),
-        },
-    };
-    let op = py_str_or_empty(x.get("op").unwrap_or(&Value::Null));
-    let run = || -> Result<Value, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        tx(&c, || match op.as_str() {
-            "sort" => ensure_sort(&c).map(|made| json!({"ok": true, "created": made})),
-            "view" => ensure_view(&c).map(|made| json!({"ok": true, "created": made})),
-            other => Err(Fail::Value(format!("操作が分かりません: {other}"))),
-        })
-    };
-    match run() {
-        Ok(v) => Reply::json(200, &v),
-        Err(Fail::Value(m)) => Reply::json(400, &json!({"ok": false, "error": m})),
-        Err(e) => Reply::json(500, &json!({"ok": false, "error": e.to_string()})),
-    }
 }
 
 #[cfg(test)]

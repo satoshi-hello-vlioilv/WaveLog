@@ -29,7 +29,7 @@
 11. **列が欠けた古いマスタでも、読み取り専用で権限を読める**（黙って既定へ倒れない）
 ============================================================
 """
-import os, pathlib, sqlite3, sys
+import json, os, pathlib, sqlite3, sys, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -285,10 +285,8 @@ try:
     rec('⑨ 設備作業者はマスタへ書けない（書込ガードが断る）',
         r.status_code == 403 and 'マスタは変更できません' in str((r.get_json() or {}).get('error')),
         f'{r.status_code} {str(r.get_json())[:80]}')
-    r = client.post('/api/column-layout-master',
-                    json={'target': 'list:RT:RT', 'widths': {}, 'user_id': 'test'})
-    rec('④ 見せ方（列レイアウト）は設備作業者でも保存できる', r.status_code != 403,
-        f'{r.status_code} {str(r.get_json())[:70]}')
+    ok, why = mr.master_write_check(O, FULL, 'masters', 'masters.column_layout_master_save')
+    rec('④ 見せ方（列レイアウト）は設備作業者でも保存できる', ok, str(why))
 
     am._permission_flags = lambda: flags(U, PART)
     r = post('/api/access-permission-master', {'loginId': PREFIX + 'X', 'pcName': 'PC-X',
@@ -374,21 +372,29 @@ try:
         mr._DEFAULT_PERMISSION_FLAGS['columnEdit'] == CF and am._FALLBACK_FLAGS['columnEdit'] == CF)
     T = 'list:RT:CE'
 
-    def cflags(level):
-        return dict(flags(U, FULL), columnEdit=level)
-    # 書く口（列レイアウトの保存・切り替え）は Rust（§9.770）。段の判定は Rust の単体の試験（`column_layout::tests`）が
-    # 変更不可／自分の分だけ／編集可 × 共通・個人・帳票の紙で見張る。ここは読む側と、Flask に口が無いことを見る
-    am._permission_flags = lambda: cflags(CN)
-    g = client.get('/api/column-layout-master?target=' + T + '&user=test').get_json() or {}
-    rec('⑩ 読むときに「何を保存してよいか」を返す（画面は受け取るだけ）',
-        g.get('columnEdit') == CN and g.get('canEditOwnColumns') is False, str({k: g.get(k) for k in ('columnEdit', 'canEditOwnColumns', 'canEditCommonColumns')}))
-    am._permission_flags = lambda: cflags(CS)
-    g = client.get('/api/column-layout-master?target=' + T + '&user=test').get_json() or {}
-    rec('⑩ 自分の分だけの端末は、自分の分だけ保存できると返る',
-        g.get('canEditOwnColumns') is True and g.get('canEditCommonColumns') is False, str({k: g.get(k) for k in ('columnEdit', 'canEditOwnColumns', 'canEditCommonColumns')}))
-    g = client.get('/api/column-layout-master?target=report:RT_CE&user=test').get_json() or {}
-    rec('⑩ 帳票の紙（report:）は段を掛けない（読むときも編集可と返る）',
-        g.get('canEditOwnColumns') is True and g.get('canEditCommonColumns') is True, str({k: g.get(k) for k in ('columnEdit', 'canEditOwnColumns', 'canEditCommonColumns')}))
+    # 段の判定の組合せは Rust の試験（`column_layout::tests`・試験表`list_read`）が見張る。ここは**動いている入口が、
+    # マスタに置いたこの端末の段を読んで答える**こと（つなぎ）を、この端末の行の段を実際に変えて見る（§9.780）
+    (am.current_login_id, am.current_pc_name) = _orig[:2]   # `actor()`の名乗りでなく、本物のこの端末で引く
+    here = _orig[2]().get('matchedId')
+
+    def set_level(level):
+        conn = sqlite3.connect(db_access.DBS['MASTER']['path'])
+        conn.execute('UPDATE [アクセス権限マスタ] SET [表示列編集]=? WHERE [権限ID]=?', (level, here)); conn.commit(); conn.close()
+
+    def can(target):
+        with urllib.request.urlopen('http://127.0.0.1:5029/api/column-layout-master?user=test&target=' + target, timeout=30) as r:
+            g = json.loads(r.read())
+        return g.get('columnEdit'), g.get('canEditOwnColumns'), g.get('canEditCommonColumns')
+    was = sqlite3.connect(db_access.DBS['MASTER']['path']).execute('SELECT [表示列編集] FROM [アクセス権限マスタ] WHERE [権限ID]=?', (here,)).fetchone()
+    rec('⑩ 前提: この端末の行がマスタに在る', was is not None, str(here))
+    try:
+        set_level(CN); none = can(T); paper = can('report:RT_CE')
+        set_level(CS); own = can(T)
+    finally:
+        set_level(was[0] if was else None)
+    rec('⑩ 読むときに「何を保存してよいか」を返す（画面は受け取るだけ）', none == (CN, False, False), str(none))
+    rec('⑩ 自分の分だけの端末は、自分の分だけ保存できると返る', own == (CS, True, False), str(own))
+    rec('⑩ 帳票の紙（report:）は段を掛けない（読むときも編集可と返る）', paper[1:] == (True, True), str(paper))
     for url in ('/api/column-layout-master', '/api/column-layout-master/scope', '/api/schedule-column-master'):
         r = client.post(url, json={'target': T, 'widths': {'A': 80}, 'user_id': 'test'})
         rec('⑩ 書く口は Rust が答える（Flask に口は無い）: ' + url, r.status_code in (404, 405), f'{r.status_code}')

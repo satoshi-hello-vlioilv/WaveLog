@@ -28,9 +28,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.db_access import connect  # noqa: E402
-from backend.repositories import master_repo as m  # noqa: E402
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
-import column_layout_oracle as co  # noqa: E402  書き手は Rust へ移した（§9.770）。ここは凍結した Python 版で読む側を固定する
+import column_layout_oracle as co  # noqa: E402  書き手も読む側も Rust へ移した（§9.770・§9.780）。ここは凍結した Python 版で約束を固定する
+import list_read_oracle as m  # noqa: E402
 
 R = []
 def rec(name, ok, detail=''):

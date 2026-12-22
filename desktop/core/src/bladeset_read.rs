@@ -8,7 +8,7 @@
 use crate::bladeset_log::{alive, int, num, same_eq, txt};
 use crate::bladeset_parts::{self as parts, finger_label, finger_material, hex_norm, ring_tone, ring_view};
 use crate::bladeset_rules::{self as rules, Kind, PICK_FIELDS, STANDARD_MAP};
-use crate::master_http::{body_of, tx};
+use crate::master_http::body_of;
 use crate::pyish::truthy;
 use crate::rule_cells::{table_cols, RULE_OPS, RULE_OPS_2};
 use crate::table_def::{Fail, TableDef};
@@ -768,19 +768,9 @@ pub fn context(c: &Connection, equipment: &str) -> Result<Row, Fail> {
 
 /// マスタを開き、無い表があれば用意する（用意できなくても、在るぶんだけ読む）。
 fn open_master() -> Result<Connection, Fail> {
-    let path = crate::datasource::dbs()
-        .map(|d| d.master_path.clone())
-        .ok_or_else(|| Fail::Value("マスタの置き場がまだ決まっていません。".into()))?;
-    let c = Connection::open(path)?;
-    c.busy_timeout(std::time::Duration::from_secs(10))?;
-    crate::sqlfn::register(&c)?;
+    let c = crate::master_http::open_master()?;
     for table in ALL_TABLES {
-        if !crate::bladeset_log::is_ready(&c, table)? {
-            if let Err(e) = tx(&c, || crate::bladeset_log::ensure(&c, table)) {
-                let text = format!("刃組の表を用意できません（在るぶんだけ読みます）: {table}: {e}");
-                crate::mirror_service::app_log(crate::mirror_state::Level::Warning, &text);
-            }
-        }
+        crate::master_http::ready(&c, &crate::bladeset_log::table_of(table)?, |c| crate::bladeset_log::ensure(c, table))?;
     }
     Ok(c)
 }

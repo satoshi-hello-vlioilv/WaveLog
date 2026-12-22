@@ -1,6 +1,6 @@
 //! 列の見せ方のうち「名前を付けて残す」2表——列プリセットマスタ・表示ルールマスタを書く側（§9.768）。
 //!
-//! **この2表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `routes/masters/columns.py` の書く5つの POST
+//! **この2表を書くのはここの1か所**（読む口は `list_read.rs`・§9.780）。Python の `routes/masters/columns.py` の書く5つの POST
 //! （`/api/column-preset-master`・`/update`・`/delete`・`/api/display-rule-master`・`/delete`）と `master_repo` の
 //! `ensure_column_preset_table`・`save_column_preset`・`delete_column_preset`・`ensure_display_rule_table`・`set_display_rule`・
 //! `delete_display_rule` の写し。書く口は Rust が直に答える（Flask には無い）。
@@ -9,7 +9,7 @@
 //!   * 列プリセットは「対象×名前」で一意（同じ名前で保存し直すと上書き・有効に戻す）。名前を変えるのは `/update`（ID 指定）だけ
 //!   * 列プリセットの中身は知っている鍵だけ（並び・幅・非表示・名前・書式・読み替え・計算式）へ整えて、入れた順のまま JSON にする
 //!   * 表示ルールはルール名でまとめて全置換（行の順がそのまま評価順）。空の行（条件も表示値も色も無い）は捨てる
-//!   * 表は**ここだけが作る**（Python の読み手は `/__core/column-prefs/ensure` の口を呼ぶだけ・表が無ければ空として読む）
+//!   * 表は**ここだけが作る**（読む口も、足りなければここを呼んで用意してから読む）
 
 use crate::master_http::{body_of, reply, reply_with, tx, user_id, write, Out};
 use crate::pyish::{py_dumps_ordered, py_float, py_int_str, py_str, py_str_or_empty, py_strip, take_chars, truthy};
@@ -28,7 +28,7 @@ const RULE_COLORS: [&str; 5] = ["", "ok", "ng", "warn", "muted"];
 const RULE_EXPR_MAX: usize = 2000;
 const PRESET_READ: &str = "[プリセットID],[対象],[名称],[説明],[内容JSON],[更新日時],[更新者ID]";
 
-fn preset_def() -> TableDef {
+pub(crate) fn preset_def() -> TableDef {
     TableDef::new(
         PRESET,
         "プリセットID",
@@ -221,7 +221,7 @@ pub fn normalize_preset(body: &Value) -> Result<Value, Fail> {
 }
 
 /// 対象の列プリセットの並び（Python の `column_presets`・読めない行は既定で続ける）。対象が空なら全部。
-fn presets(c: &Connection, target: &str) -> Result<Vec<Value>, Fail> {
+pub(crate) fn presets(c: &Connection, target: &str) -> Result<Vec<Value>, Fail> {
     ensure_preset(c)?;
     let sql = if target.is_empty() {
         format!("SELECT {PRESET_READ} FROM [{PRESET}] WHERE ([有効] IS NULL OR [有効]<>0) ORDER BY [対象],[表示順],[名称]")
@@ -464,6 +464,24 @@ fn rule_usage(c: &Connection, name: &str) -> Result<Vec<Value>, Fail> {
     Ok(out)
 }
 
+/// ルールの名前 → 参照している列（対象と列名）の並び。1回の検索でまとめて引く。
+pub(crate) fn rule_usage_all(c: &Connection) -> Result<Value, Fail> {
+    let mut out: std::collections::BTreeMap<String, Vec<Value>> = Default::default();
+    if crate::master::has_table(c, "列レイアウトマスタ")?
+        && crate::master::columns(c, "列レイアウトマスタ")?.iter().any(|n| n == "読み替えルール")
+    {
+        let mut st = c.prepare(
+            "SELECT [読み替えルール],[対象],[列名] FROM [列レイアウトマスタ] WHERE [読み替えルール] IS NOT NULL AND [読み替えルール]<>'' ORDER BY [対象],[表示順]",
+        )?;
+        let mut rows = st.query([])?;
+        while let Some(r) = rows.next()? {
+            let g = |i: usize| py_str_or_empty(&crate::sqlfn::json_of(r.get_ref(i).unwrap_or(rusqlite::types::ValueRef::Null)));
+            out.entry(g(0)).or_default().push(json!({"target": g(1), "column": g(2)}));
+        }
+    }
+    Ok(json!(out))
+}
+
 /// `POST /api/display-rule-master/delete`（ルールを丸ごと消す・どこで使っていたかは返す）。
 pub fn rule_delete_post(ask: &Ask) -> Reply {
     let x = match body_of(ask) {
@@ -494,37 +512,6 @@ pub fn rule_delete_post(ask: &Ask) -> Reply {
         }))
     });
     reply(r, "表示ルール削除失敗")
-}
-
-/// Python が呼ぶ口（`POST /__core/column-prefs/ensure`・`op`＝`preset`／`rule`）。表と列を用意するだけ（読み手が使う）。
-pub fn ensure_post(ask: &Ask) -> Reply {
-    let x = match body_of(ask) {
-        Ok(m) => m,
-        Err(r) => return r,
-    };
-    let path = match x.get("path").filter(|v| truthy(v)) {
-        Some(p) => std::path::PathBuf::from(py_str(p)),
-        None => match crate::datasource::dbs().map(|d| d.master_path.clone()) {
-            Some(p) => p,
-            None => return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"),
-        },
-    };
-    let op = py_str_or_empty(x.get("op").unwrap_or(&Value::Null));
-    let run = || -> Result<Value, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        tx(&c, || match op.as_str() {
-            "preset" => ensure_preset(&c).map(|made| json!({"ok": true, "created": made})),
-            "rule" => ensure_rule(&c).map(|made| json!({"ok": true, "created": made})),
-            other => Err(Fail::Value(format!("操作が分かりません: {other}"))),
-        })
-    };
-    match run() {
-        Ok(v) => Reply::json(200, &v),
-        Err(Fail::Value(m)) => Reply::json(400, &json!({"ok": false, "error": m})),
-        Err(e) => Reply::json(500, &json!({"ok": false, "error": e.to_string()})),
-    }
 }
 
 #[cfg(test)]

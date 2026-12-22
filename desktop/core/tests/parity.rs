@@ -82,6 +82,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("xlsxexport", _) => xlsxexport_call(&a[0]),
         ("mirror_targets", "targets") => targets_call(&a[0]),
         ("bladeset_read", "queries") => bladeset_read_call(&a[0], &a[1]),
+        ("list_read", "scene") => list_read_scene(a),
         ("presence", _) => presence_call(fun, a),
         ("presence_files", _) => presence_files_call(a),
         ("presence_write", _) => presence_write_call(&a[0]),
@@ -508,6 +509,10 @@ const PATH_AREAS: &[&str] =
 fn every_case_matches_python() {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir()).expect("試験表の置き場").filter_map(|e| e.ok().map(|e| e.path())).collect();
     files.retain(|p| p.extension().is_some_and(|x| x == "json"));
+    // 直しながら1領域だけ見るとき: `WAVELOG_PARITY=list_read cargo test …`（指定が無ければ全部）
+    if let Ok(only) = std::env::var("WAVELOG_PARITY") {
+        files.retain(|p| p.file_stem().is_some_and(|x| x.to_string_lossy() == only));
+    }
     files.sort();
     assert!(!files.is_empty(), "試験表が1つも無い");
     let (mut n, mut bad) = (0, Vec::new());
@@ -3467,14 +3472,8 @@ fn records_plan_call(fun: &str, a: &[Value]) -> Value {
 
 // ---- 刃組の読み出し（§9.779・凍結した表） -------------------------------------------------------------------------------
 
-/// 表の中身を持つ作業用の DB を作り、問いを順に答える。
-fn bladeset_read_call(db: &Value, queries: &Value) -> Value {
-    use wavelog_core::bladeset_read as br;
-    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
-    wavelog_core::sqlfn::register(&c).expect("SQL 関数");
-    for t in br::ALL_TABLES {
-        wavelog_core::bladeset_log::ensure(&c, t).expect("表");
-    }
+/// `{表: [行…]}` をそのまま入れる。
+fn fill(c: &rusqlite::Connection, db: &Value) {
     for (table, rows) in db.as_object().expect("表の集まり") {
         for r in rows.as_array().expect("行の並び") {
             let r = r.as_object().expect("行");
@@ -3493,6 +3492,80 @@ fn bladeset_read_call(db: &Value, queries: &Value) -> Value {
             c.execute(&sql, rusqlite::params_from_iter(vals)).expect("INSERT");
         }
     }
+}
+
+/// 一覧の見せ方・フィルタを読む GET（§9.780）。表の用意 → 行 → 問いの答え（状態コード・本文）→ 用意のあとの表の形。
+fn list_read_scene(a: &[Value]) -> Value {
+    use wavelog_core::{column_layout as cl, column_prefs as cp, filter_preset as fp, list_prefs as lp};
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    wavelog_core::sqlfn::register(&c).expect("SQL 関数");
+    match a[0].as_array() {
+        Some(sql) => sql.iter().for_each(|x| c.execute_batch(x.as_str().unwrap_or("")).expect("表")),
+        None => {
+            for f in [
+                cl::ensure_layout,
+                cl::ensure_scope,
+                cp::ensure_preset,
+                cp::ensure_rule,
+                fp::ensure_preset,
+                fp::ensure_personal,
+                lp::ensure_sort,
+                lp::ensure_view,
+                wavelog_core::schedule_display::ensure_columns,
+                wavelog_core::schedule_display::ensure_items,
+            ] {
+                f(&c).expect("表");
+            }
+        }
+    }
+    fill(&c, &a[1]);
+    let mut out: Vec<Value> = Vec::new();
+    for q in a[3].as_array().expect("問いの並び") {
+        let get = |k: &str| q[1][k].as_str().unwrap_or("").to_string();
+        let (status, mut body) = wavelog_core::list_read::answer(&c, q[0].as_str().unwrap_or(""), &get, &a[2]).expect("答え");
+        for x in body.get_mut("items").and_then(Value::as_array_mut).into_iter().flatten().filter_map(Value::as_object_mut) {
+            x.remove("updatedAt"); // 消す前は HTTP の日時の字だった（画面は読まない）
+            if x.get("updated_by") == Some(&json!("migrate")) {
+                x.insert("updated_at".into(), json!("T"));
+            }
+        }
+        out.push(json!([status, body]));
+    }
+    let mut shapes = serde_json::Map::new();
+    for t in [
+        "列プリセットマスタ",
+        "表示ルールマスタ",
+        "フィルタプリセットマスタ",
+        "フィルタ個人設定マスタ",
+        "ソートプリセットマスタ",
+        "一覧表示設定マスタ",
+        "列レイアウトマスタ",
+    ] {
+        let pairs = |sql: &str| -> Vec<(String, String)> {
+            let mut st = c.prepare(sql).expect("SQL");
+            let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).expect("行");
+            rows.map(|r| r.expect("行")).collect()
+        };
+        let cols: serde_json::Map<String, Value> =
+            pairs(&format!("SELECT name,type FROM pragma_table_info('{t}')")).into_iter().map(|(k, v)| (k, json!(v))).collect();
+        let idx = pairs(&format!(
+            "SELECT name,type FROM sqlite_master WHERE type='index' AND tbl_name='{t}' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+        ));
+        shapes.insert(t.into(), json!({"cols": cols, "index": idx.into_iter().map(|x| x.0).collect::<Vec<_>>()}));
+    }
+    out.push(Value::Object(shapes));
+    Value::Array(out)
+}
+
+/// 表の中身を持つ作業用の DB を作り、問いを順に答える。
+fn bladeset_read_call(db: &Value, queries: &Value) -> Value {
+    use wavelog_core::bladeset_read as br;
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    wavelog_core::sqlfn::register(&c).expect("SQL 関数");
+    for t in br::ALL_TABLES {
+        wavelog_core::bladeset_log::ensure(&c, t).expect("表");
+    }
+    fill(&c, db);
     let ok = |r: Result<Value, wavelog_core::table_def::Fail>| r.unwrap_or_else(|e| json!({"失敗": e.to_string()}));
     let maps = |v: Vec<serde_json::Map<String, Value>>| Value::Array(v.into_iter().map(Value::Object).collect());
     let answers = queries.as_array().expect("問いの並び").iter().map(|q| {
