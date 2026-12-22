@@ -93,7 +93,6 @@ const READ_ONLY_POST: &[&str] = &[
     "path_config.data_source_master_probe",
     "rne.rne_extract_run",
     "schedule.owner_probe",
-    "schedule.sync_now",
 ];
 
 const LOCAL_ONLY: &[&str] = &["presence"];

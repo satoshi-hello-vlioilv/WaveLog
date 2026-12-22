@@ -1,21 +1,30 @@
 //! 共有の予定の編集セッション（`backend/schedule_sync` の `acquire_session`・`take_over_session`・`release_session`・
 //! `release_my_sessions` の**書く側**・§9.728）。設備ごとに「いま誰が編集しているか」を `schedule.sessions.json` に置く助言的な錠。
 //!
-//! **このファイルの書き手はここの1か所**（読む側——状態・一覧・書込の入口の確かめ——は Python のまま）。データ本体の整合は
+//! **このファイルの書き手はここの1か所**。画面の口もここ（§9.791）で、Python に残るのは書込の入口の確かめ（読むだけ）。データ本体の整合は
 //! 書込サイクル（`schedule_cycle`・錠と改訂番号）が最後の防御で、これは「同じ設備を2人が同時にいじり始めない」ための UX の安全策。
-//! 共有の場所は呼び手が渡す。「いま」・合言葉・確かめの待ちは `Env` で受ける（試験で固定するため）。
+//! 画面の口は共有の場所と名乗りを自分で引く。`/__core/…`の口は呼び手が渡す。「いま」・合言葉・確かめの待ちは `Env` で受ける（試験で固定するため）。
 
+use crate::master_http::{body_of, denied};
 use crate::master_lock::isoformat;
 use crate::presence_files::parse_naive;
-use crate::{atomic_io, error_reply, Ask, Reply};
+use crate::pyish::{py_str_or_empty, py_strip};
+use crate::{atomic_io, env, error_reply, master, paths, plan_live, plan_prep, Ask, Reply};
 use chrono::{Duration as Span, Local, NaiveDateTime};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 pub const FILENAME: &str = "schedule.sessions.json";
 /// 奪う・新しく取るときに、書いたあと読み直すまでの待ち（延長では待たない）。
 pub const VERIFY_DELAY: Duration = Duration::from_millis(300);
+/// 編集セッションの長さ（秒）。画面は25秒ごとに延ばす。
+pub const TTL_SEC: i64 = 90;
+/// 終わるときに手放すのを待つ上限（越えたら期限で消えるのに任せる）。
+const EXIT_BUDGET: Duration = Duration::from_secs(2);
+/// ほかの端末が持っているとき、画面がもう一度試すまでの長さ（秒）。
+const RETRY_AFTER_SEC: i64 = 5;
 
 pub struct Env<'a> {
     pub now: NaiveDateTime,
@@ -68,8 +77,13 @@ fn read_live(path: &Path, now: NaiveDateTime) -> Sessions {
     prune(read_raw(path), now)
 }
 
+/// 自分のものか（**人と端末の組**・名乗れない端末どうしの空も一致とみる・§9.211）。
+fn mine(e: &Value, login: &str, pc: &str) -> bool {
+    s(e, "login") == login && s(e, "pc") == pc
+}
+
 fn own_or_free(entry: Option<&Value>, login: &str, pc: &str) -> bool {
-    entry.is_none_or(|e| s(e, "login") == login && s(e, "pc") == pc)
+    entry.is_none_or(|e| mine(e, login, pc))
 }
 
 /// 一時名へ書いてから置き換える（読まれている最中は粘る）。
@@ -148,7 +162,7 @@ pub fn take_over(path: &Path, equipment: &str, login: &str, pc: &str, ttl_sec: i
 /// 自分が持っている分だけ手放す（他の端末が上書きしていたら何もしない）。
 pub fn release(path: &Path, equipment: &str, login: &str, pc: &str, env: &Env) -> Result<(), Fail> {
     let mut sessions = read_live(path, env.now);
-    if sessions.get(equipment).is_some_and(|c| s(c, "login") == login && s(c, "pc") == pc) {
+    if sessions.get(equipment).is_some_and(|c| mine(c, login, pc)) {
         sessions.shift_remove(equipment);
         write(path, &sessions, &env.token)?;
     }
@@ -199,33 +213,210 @@ fn door(ask: &Ask, f: impl Fn(&Path, &Value, &Env) -> Result<Value, Fail>) -> Re
     }
 }
 
-fn ttl(b: &Value) -> i64 {
-    b.get("ttlSec").and_then(Value::as_i64).unwrap_or(90)
-}
-
-/// `POST /__core/schedule/session/acquire`（`{shared, equipment, login, pc, ttlSec}`）→ `{ok, expiresAt}`。
-pub fn acquire_post(ask: &Ask) -> Reply {
+/// `POST /__core/schedule/session/check`（`{shared, equipment, login, pc}`）→ `{ok}`（自分が持つ・誰も持たない）か、
+/// ほかの端末が持っていれば `{ok:false, kind:"held", …}`。予定を書く口（Python）の入口の確かめ。
+pub fn check_post(ask: &Ask) -> Reply {
     door(ask, |p, b, env| {
-        acquire(p, &s(b, "equipment"), &s(b, "login"), &s(b, "pc"), ttl(b), env).map(|e| json!({"ok": true, "expiresAt": e}))
+        let (eq, live) = (s(b, "equipment"), read_live(p, env.now));
+        match live.get(&eq) {
+            got if own_or_free(got, &s(b, "login"), &s(b, "pc")) => Ok(json!({"ok": true})),
+            got => Err(held(&eq, got)),
+        }
     })
-}
-
-/// `POST /__core/schedule/session/take-over`→ `{ok, expiresAt, takenFrom}`。
-pub fn take_over_post(ask: &Ask) -> Reply {
-    door(ask, |p, b, env| {
-        take_over(p, &s(b, "equipment"), &s(b, "login"), &s(b, "pc"), ttl(b), env)
-            .map(|(e, t)| json!({"ok": true, "expiresAt": e, "takenFrom": t}))
-    })
-}
-
-/// `POST /__core/schedule/session/release`→ `{ok}`。
-pub fn release_post(ask: &Ask) -> Reply {
-    door(ask, |p, b, env| release(p, &s(b, "equipment"), &s(b, "login"), &s(b, "pc"), env).map(|()| json!({"ok": true})))
 }
 
 /// `POST /__core/schedule/session/release-mine`→ `{ok, released:[設備名]}`。
 pub fn release_mine_post(ask: &Ask) -> Reply {
     door(ask, |p, b, env| release_mine(p, &s(b, "login"), &s(b, "pc"), env).map(|r| json!({"ok": true, "released": r})))
+}
+
+// ---- 画面の口（§9.791）--------------------------------------------------------------------------------
+
+/// 自分が取ったことがあるか（終わるときに手放しに行くかを、共有を開かずに決める）。
+static TOOK: AtomicBool = AtomicBool::new(false);
+
+/// 編集セッションで操作を止めるか（既定は止めない・§9.291）。呼ぶたびに読み直すので、設定を変えたら次の巡回で効く。
+fn blocking() -> bool {
+    let cfg = env::root().map(|r| master::path_config(r, &paths::std_env)).unwrap_or_default();
+    master::path_config_value(&cfg, "schedule_session_block").is_some_and(|v| v.trim().eq_ignore_ascii_case("on"))
+}
+
+fn no(status: u16, error: impl Into<String>) -> Reply {
+    Reply::json(status, &json!({"error": error.into()}))
+}
+
+fn shared_sessions() -> Option<PathBuf> {
+    plan_prep::place()?.shared.as_deref().map(path_of)
+}
+
+const WHICH: &str = "どの設備か指定してください(equipment)。";
+const NOT_CONFIGURED: &str = "schedule_share_pathが未設定のため、スケジュール機能は無効です。";
+
+/// 1件の答え（持ち主・期限・自分のものか）。
+fn seen(e: &Value, login: &str, pc: &str) -> Map<String, Value> {
+    let v = json!({"holderLogin": s(e, "login"), "holderPc": s(e, "pc"), "expiresAt": e["expires_at"], "mine": mine(e, login, pc)});
+    v.as_object().cloned().unwrap_or_default()
+}
+
+/// 設備1つの状態。`path`が無ければ共有の予定が未設定。
+pub fn status(path: Option<&Path>, equipment: &str, login: &str, pc: &str, now: NaiveDateTime) -> Value {
+    let Some(path) = path else { return json!({"ok": true, "configured": false}) };
+    match read_live(path, now).get(equipment) {
+        None => json!({"ok": true, "configured": true, "held": false}),
+        Some(e) => {
+            let mut m = seen(e, login, pc);
+            m.extend([("ok".into(), json!(true)), ("configured".into(), json!(true)), ("held".into(), json!(true))]);
+            Value::Object(m)
+        }
+    }
+}
+
+/// いま生きている編集セッションの全部（在席の帯が読む・設備の名前の順）。
+pub fn all(path: Option<&Path>, login: &str, pc: &str, blocking: bool, now: NaiveDateTime) -> Value {
+    let me = json!({"loginId": login, "pcName": pc});
+    let Some(path) = path else {
+        return json!({"ok": true, "blocking": blocking, "configured": false, "sessions": [], "me": me});
+    };
+    let live = read_live(path, now);
+    let mut names: Vec<&String> = live.keys().collect();
+    names.sort();
+    let row = |eq: &String| {
+        let e = &live[eq];
+        let mut m = seen(e, login, pc);
+        let from = Some(e["taken_from"].clone()).filter(crate::pyish::truthy).unwrap_or(Value::Null);
+        m.extend([("equipment".into(), json!(eq)), ("acquiredAt".into(), e["acquired_at"].clone()), ("takenFrom".into(), from)]);
+        Value::Object(m)
+    };
+    let rows: Vec<Value> = names.into_iter().map(row).collect();
+    json!({"ok": true, "blocking": blocking, "configured": true, "sessions": rows, "ttlSec": TTL_SEC, "me": me})
+}
+
+/// `GET /api/schedule/session-status?equipment=…`。
+pub fn status_get(ask: &Ask) -> Reply {
+    let eq = crate::query::get(ask.query, "equipment").unwrap_or_default();
+    let (login, pc) = plan_live::me();
+    match py_strip(&eq) {
+        "" => no(400, WHICH),
+        eq => Reply::json(200, &status(shared_sessions().as_deref(), eq, &login, &pc, Local::now().naive_local())),
+    }
+}
+
+/// `GET /api/schedule/sessions`。
+pub fn all_get(_ask: &Ask) -> Reply {
+    let (login, pc) = plan_live::me();
+    Reply::json(200, &all(shared_sessions().as_deref(), &login, &pc, blocking(), Local::now().naive_local()))
+}
+
+/// 書く口の共通: 書込ガード → 設備 → 共有の場所の順に確かめてから `f`。
+fn change(ask: &Ask, endpoint: &str, f: impl Fn(&Path, &str, &str, &str, &Env) -> Reply) -> Reply {
+    if let Some(r) = denied("schedule", endpoint) {
+        return r;
+    }
+    let x = match body_of(ask) {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
+    let eq = x.get("equipment").map(py_str_or_empty).unwrap_or_default();
+    let eq = py_strip(&eq);
+    if eq.is_empty() {
+        return no(400, WHICH);
+    }
+    let Some(path) = shared_sessions() else { return no(400, NOT_CONFIGURED) };
+    let (login, pc) = plan_live::me();
+    let sleep = || std::thread::sleep(VERIFY_DELAY);
+    f(&path, eq, &login, &pc, &Env { now: Local::now().naive_local(), token: crate::master_service::new_token(), wait: &sleep })
+}
+
+/// 断りの答え。持ち主が居れば名指す（423）。
+fn refused(e: Fail) -> (u16, Value) {
+    match e {
+        Fail::Error(t) => (500, json!({"error": t})),
+        Fail::Held { equipment, login, pc } => {
+            let or = |t: &str| if t.is_empty() { "?".to_string() } else { t.to_string() };
+            let text = format!("{equipment}は{}@{}が編集中です。", or(&login), or(&pc));
+            (423, json!({"error": text, "sessionLockedBy": {"loginId": login, "pcName": pc}}))
+        }
+    }
+}
+
+fn take(ask: &Ask, endpoint: &str) -> Reply {
+    change(ask, endpoint, |path, eq, login, pc, env| {
+        // 止めるかどうかも毎回答える（画面が既定を書き写さない）
+        let (status, mut v) = match acquire(path, eq, login, pc, TTL_SEC, env) {
+            Ok(until) => {
+                TOOK.store(true, Ordering::Relaxed);
+                (200, json!({"ok": true, "equipment": eq, "expiresAt": until}))
+            }
+            Err(e) => refused(e),
+        };
+        if status != 500 {
+            v["blocking"] = json!(blocking());
+        }
+        if status == 423 {
+            v["retryAfterSec"] = json!(RETRY_AFTER_SEC);
+        }
+        Reply::json(status, &v)
+    })
+}
+
+/// `POST /api/schedule/session/acquire`（自分が持っていれば延長）。
+pub fn take_post(ask: &Ask) -> Reply {
+    take(ask, "schedule.session_acquire")
+}
+
+/// `POST /api/schedule/session/heartbeat`（acquire と同じ）。
+pub fn heartbeat_post(ask: &Ask) -> Reply {
+    take(ask, "schedule.session_heartbeat")
+}
+
+/// `POST /api/schedule/session/take-over`（強制的に引き継ぐ。奪われた側は次の延長で 423 になり、読み取り専用へ落ちる）。
+pub fn seize_post(ask: &Ask) -> Reply {
+    change(ask, "schedule.session_take_over", |path, eq, login, pc, env| match take_over(path, eq, login, pc, TTL_SEC, env) {
+        Ok((until, from)) => {
+            TOOK.store(true, Ordering::Relaxed);
+            let text = format!("スケジュール編集権を引き継ぎました: {eq} <- {from} ({login}@{pc})");
+            crate::mirror_service::app_log(crate::mirror_state::Level::Info, &text);
+            Reply::json(200, &json!({"ok": true, "equipment": eq, "expiresAt": until, "takenFrom": from}))
+        }
+        Err(e) => {
+            let (status, v) = refused(e);
+            Reply::json(status, &v)
+        }
+    })
+}
+
+/// `POST /api/schedule/session/release`。**消せなくても断らない**（期限で消える）。
+pub fn drop_post(ask: &Ask) -> Reply {
+    let r = change(ask, "schedule.session_release", |path, eq, login, pc, env| {
+        if let Err(Fail::Error(e)) = release(path, eq, login, pc, env) {
+            let text = format!("スケジュール編集セッションの解放に失敗しました: {e}");
+            crate::mirror_service::app_log(crate::mirror_state::Level::Warning, &text);
+        }
+        Reply::json(200, &json!({"ok": true}))
+    });
+    // 設備も置き場も無いなら、手放す物が無いだけ
+    if r.status == 400 {
+        return Reply::json(200, &json!({"ok": true}));
+    }
+    r
+}
+
+/// 窓が終わるとき: この端末が取った編集セッションを全部手放す。ふだんは画面が閉じる前に自分で返すので、これは届かなかった
+/// ときの受け皿（Python の片付けは窓の入力が閉じた後で、もう口に届かない）。共有が遅くても閉じるのを待たせない。
+pub fn release_at_exit() {
+    if !TOOK.swap(false, Ordering::Relaxed) {
+        return;
+    }
+    let (done, wait) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        if let Some(path) = shared_sessions() {
+            let (login, pc) = plan_live::me();
+            let env = Env { now: Local::now().naive_local(), token: crate::master_service::new_token(), wait: &|| {} };
+            let _ = release_mine(&path, &login, &pc, &env);
+        }
+        let _ = done.send(());
+    });
+    let _ = wait.recv_timeout(EXIT_BUDGET);
 }
 
 #[cfg(test)]
@@ -335,6 +526,38 @@ mod tests {
         // 延長は待たない（取り合いが起きようがない）ので、待ちの間の書き換えは見に行かない
         let r = acquire(&p, "EQ1", "b", "PC-B", 90, &Env { now: at(n), token: "again".into(), wait: &|| panic!("延長で待った") });
         assert!(r.is_ok());
+        std::fs::remove_dir_all(p.parent().unwrap().parent().unwrap()).ok();
+    }
+
+    /// 画面の口の答え: 未設定・空き・自分の・ほかの端末の（奪った相手も）。
+    #[test]
+    fn the_answers_say_who_holds_it_and_whether_it_is_mine() {
+        let p = file("e");
+        let n = "2026-12-13T10:00:00";
+        assert_eq!(status(None, "EQ1", "a", "PC-A", at(n)), json!({"ok": true, "configured": false}));
+        assert_eq!(status(Some(&p), "EQ1", "a", "PC-A", at(n)), json!({"ok": true, "configured": true, "held": false}));
+        let none = all(None, "a", "PC-A", true, at(n));
+        assert_eq!((&none["configured"], &none["sessions"], &none["blocking"]), (&json!(false), &json!([]), &json!(true)));
+        acquire(&p, "EQ2", "a", "PC-A", 90, &env(n, "t1")).unwrap();
+        acquire(&p, "EQ1", "b", "PC-B", 90, &env(n, "t2")).unwrap();
+        take_over(&p, "EQ1", "c", "PC-C", 90, &env(n, "t3")).unwrap();
+        let st = |eq: &str, pc: &str| status(Some(&p), eq, "a", pc, at(n));
+        assert_eq!((&st("EQ2", "PC-A")["mine"], &st("EQ2", "PC-X")["mine"]), (&json!(true), &json!(false)), "持ち主は人と端末の組");
+        let v = all(Some(&p), "a", "PC-A", false, at("2026-12-13T10:01:00"));
+        let rows = v["sessions"].as_array().unwrap();
+        assert_eq!(rows.iter().map(|r| r["equipment"].as_str().unwrap()).collect::<Vec<_>>(), ["EQ1", "EQ2"], "名前の順");
+        assert_eq!(
+            (&rows[0]["holderLogin"], &rows[0]["mine"], &rows[0]["takenFrom"]),
+            (&json!("c"), &json!(false), &json!({"login": "b", "pc": "PC-B"}))
+        );
+        assert_eq!(
+            (&rows[1]["mine"], &rows[1]["takenFrom"], &rows[1]["expiresAt"]),
+            (&json!(true), &Value::Null, &json!("2026-12-13T10:01:30"))
+        );
+        assert_eq!((&v["ttlSec"], &v["me"]), (&json!(90), &json!({"loginId": "a", "pcName": "PC-A"})));
+        assert_eq!(all(Some(&p), "a", "PC-A", false, at("2026-12-13T10:01:30"))["sessions"], json!([]), "期限が切れたら出さない");
+        let (code, why) = refused(held("EQ1", None));
+        assert_eq!((code, &why["error"]), (423, &json!("EQ1は?@?が編集中です。")));
         std::fs::remove_dir_all(p.parent().unwrap().parent().unwrap()).ok();
     }
 }

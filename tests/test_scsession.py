@@ -1,169 +1,148 @@
 #!/usr/bin/env python3
-"""test_scsession.py: 作業スケジュールの編集権（編集セッション）§9.11 / §9.211 ②
+"""test_scsession.py: 作業スケジュールの編集権（編集セッション）§9.11 / §9.211 ② / §9.791
 
-**設備ごとに編集できるのは1人**という約束を機械で固定する。ここが崩れると
-2台が同時に同じ設備を並べ替え、あとから来た書込が黙って前の並びを踏む
-（データ本体は`with_write()`のロックが守るが、**利用者から見た結果**は
-「並べ替えたのに戻る」になる）。
+**設備ごとに編集できるのは1人**という約束を固定する。ここが崩れると2台が同時に同じ設備を並べ替え、あとから来た書込が
+黙って前の並びを踏む（データ本体は書込の錠が守るが、利用者から見た結果は「並べ替えたのに戻る」になる）。
 
-以前はこの仕組みを固定するテストが**1本も無かった**（`tests/test_sclock.py`は
-固定開始日時、`tests/test_scperm.js`は現場段取り権限の網で、どちらも
-セッションを見ていない）。
-
-ここで固定すること:
+**2台ぶんのアプリ**（本物の入口）に同じ共有のフォルダを指させ、画面が使う口で取り合わせる。固定すること:
  1. 誰も持っていなければ取れる／自分の分は延長できる
- 2. **他端末が持っていれば取れない**（SessionHeldError）
- 3. 期限(TTL)が切れたら別の端末が取れる
- 4. 返せば空く（返せるのは自分の分だけ）
- 5. `require_session` は「自分が持っている」「誰も持っていない」を通し、
-    **他端末が持っているときだけ**弾く
+ 2. **他端末が持っていれば取れない**（423・誰が持っているか・何秒後にもう一度か）
+ 3. 期限が切れたら別の端末が取れる
+ 4. 返せば空く（返せるのは自分の分だけ・置き場や設備が無くても断らない）
+ 5. 予定を書く口の入口（`require_session`）は、**他端末が持っているときだけ**弾く
  6. **在席一覧**は生きているセッションだけを返し、`mine`を正しく答える
- 7. **強制的に奪える**（§9.211 ②）。奪った側が持ち主になり、
-    **奪われた側は延長できなくなる**（＝次のハートビートで読み取り専用へ落ちる）
- 8. 素性を名乗れない端末（ログインIDもPC名も空）でも、自分の分は自分のものと
-    分かる（`mine`の判定が`acquire`と1つにそろっている）
-
-**専用の設備名を使い、finallyで必ず返すこと**——掴んだまま落ちると、
-後続のスケジュール系テストが全部「編集中です」で落ちる（§CLAUDE）。
+ 7. **強制的に奪える**。奪われた側は延長できなくなる（次の延長で読み取り専用へ落ちる）
+ 8. 許すのは予定を触れるモードだけ（返すのはどのモードからでも）・止めるか（`blocking`）は設定をその場で読む
 """
+import json
 import os
+import pathlib
+import shutil
 import sys
-import time
-from pathlib import Path
+import tempfile
+import urllib.parse
 
-ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT))
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
+os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')  # 予定を書く口の入口の確かめは Rust の口を呼ぶ
+from own_app import App  # noqa: E402 パスを通してから読む
+from backend import schedule_sync as ss  # noqa: E402 パスを通してから読む
 
-import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
-from backend import schedule_sync as ss
+R = []
 
-R=[]
-def rec(name,ok,detail=''):
- R.append(bool(ok))
- print(('PASS: ' if ok else 'FAIL: ')+name+((' -- '+str(detail)) if detail else ''))
 
-EQ='__編集権テスト設備__'
-A=('userA','PC-A')
-B=('userB','PC-B')
+def rec(name, ok, detail=''):
+    R.append(bool(ok))
+    print(('PASS: ' if ok else 'FAIL: ') + name + ((' -- ' + str(detail)) if detail else ''))
 
-def held(equipment,who):
- return ss.session_status(equipment,who[0],who[1])
 
-def main():
- # 共有スケジュールの置き場は**この場で決め直す**（test_scowner.pyと同じ理由。
- # db_accessはプロセス起動時に1回だけ決めるので、前のテストがパス設定マスタを
- # 書き換えていると未設定のまま入ってくる）。
- fixture=os.environ.get('WAVELOG_FIXTURE_SHARE') or ''
- if fixture:
-  ss.SCHEDULE_SHARE_PATH=Path(fixture)
- if not ss.SCHEDULE_SHARE_PATH:
-  rec('共有スケジュールの置き場が分かる',False,'WAVELOG_FIXTURE_SHARE も パス設定マスタ も空です')
-  print(f'\n0/{len(R)} PASS');return 1
- try:
-  ss.release_session(EQ,*A);ss.release_session(EQ,*B)
- except Exception:pass
+EQ = '編集権テスト設備'
+tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl-scsession-'))
+share = tmp / 'share'
+file = share / 'schedule.sessions.json'
+apps = []
 
- try:
-  # ---- 1) 取れる／延長できる ----
-  exp1=ss.acquire_session(EQ,*A)
-  st=held(EQ,A)
-  rec('誰も持っていなければ取れる',bool(exp1) and st.get('held') and st.get('mine') is True,st)
-  exp2=ss.acquire_session(EQ,*A)
-  rec('自分の分は延長できる（ハートビート）',bool(exp2),f'{exp1} -> {exp2}')
 
-  # ---- 2) 他端末は取れない ----
-  try:
-   ss.acquire_session(EQ,*B)
-   rec('他端末が持っていれば取れない',False,'例外が出ませんでした')
-  except ss.SessionHeldError as e:
-   rec('他端末が持っていれば取れない',
-       e.holder_login==A[0] and e.holder_pc==A[1],f'{e.holder_login}@{e.holder_pc}')
-  stB=held(EQ,B)
-  rec('他端末から見ると mine=False',stB.get('held') is True and stB.get('mine') is False,stB)
+def ask(app, op, eq=EQ):
+    return app.call(f'/api/schedule/session/{op}', {'equipment': eq})
 
-  # ---- 5) require_session の3態 ----
-  ok_self=True
-  try:ss.require_session(EQ,*A)
-  except Exception:ok_self=False
-  rec('自分が持っていれば書ける（require_session）',ok_self)
-  blocked=False
-  try:ss.require_session(EQ,*B)
-  except ss.SessionHeldError:blocked=True
-  rec('他端末が持っていれば書けない（require_session）',blocked)
 
-  # ---- 6) 在席一覧 ----
-  allA=ss.sessions_all(*A)
-  mineRow=[x for x in allA.get('sessions',[]) if x['equipment']==EQ]
-  rec('在席一覧に出る',len(mineRow)==1 and mineRow[0]['holderLogin']==A[0],mineRow)
-  rec('在席一覧の mine は見る人によって変わる',
-      mineRow[0]['mine'] is True
-      and [x for x in ss.sessions_all(*B).get('sessions',[]) if x['equipment']==EQ][0]['mine'] is False)
-  rec('在席一覧は自分が誰かも返す（画面が「自分」と書けるように）',
-      allA.get('me',{}).get('loginId')==A[0] and allA.get('me',{}).get('pcName')==A[1],
-      allA.get('me'))
+def status(app):
+    return app.call('/api/schedule/session-status?' + urllib.parse.urlencode({'equipment': EQ}))[1]
 
-  # ---- 7) 強制的に奪う（§9.211 ②） ----
-  took=ss.take_over_session(EQ,*B)
-  rec('編集権を奪える',bool(took.get('expiresAt')))
-  rec('誰から奪ったかを残す（黙って入れ替えない）',
-      (took.get('takenFrom') or {}).get('login')==A[0],took.get('takenFrom'))
-  rec('奪ったあとは奪った側が持ち主',held(EQ,B).get('mine') is True)
-  # **奪われた側は延長できない**＝次のハートビートで読み取り専用へ落ちる。
-  lost=False
-  try:ss.acquire_session(EQ,*A)
-  except ss.SessionHeldError:lost=True
-  rec('奪われた側は延長できなくなる（気づかないまま書き続けない）',lost)
-  denied=False
-  try:ss.require_session(EQ,*A)
-  except ss.SessionHeldError:denied=True
-  rec('奪われた側の書込は弾かれる',denied)
 
-  # ---- 4) 返せば空く／返せるのは自分の分だけ ----
-  ss.release_session(EQ,*A)          # 持っていないほうが返しても何も起きない
-  rec('他端末の分は返せない（横取りの解放をしない）',held(EQ,B).get('held') is True)
-  ss.release_session(EQ,*B)
-  rec('返せば空く',held(EQ,B).get('held') is False)
+def sessions(app):
+    return app.call('/api/schedule/sessions')[1]
 
-  # ---- 3) 期限切れなら別の端末が取れる ----
-  ss.acquire_session(EQ,*A,ttl_sec=1)
-  time.sleep(1.2)
-  after=held(EQ,A)
-  rec('期限が切れたら在席から消える',after.get('held') is False,after)
-  exp3=ss.acquire_session(EQ,*B)
-  rec('期限切れなら別の端末が取れる',bool(exp3))
-  ss.release_session(EQ,*B)
 
-  # ---- 8) 素性を名乗れない端末でも自分の分は自分のもの ----
-  # 以前は `mine` が「login も pc も空なら必ず False」で、**自分が取った
-  # セッションで自分の書込を423にしていた**（acquire は通るのに
-  # require_session だけが弾く、という分かりにくい形）。
-  ss.acquire_session(EQ,'','')
-  anon=ss.session_status(EQ,'','')
-  rec('素性が空の端末でも自分のセッションと分かる',anon.get('mine') is True,anon)
-  anon_ok=True
-  try:ss.require_session(EQ,'','')
-  except Exception:anon_ok=False
-  rec('素性が空の端末でも自分の書込は通る',anon_ok)
-  ss.release_session(EQ,'','')
+def may_write(who):
+    """予定を書く口の入口の確かめ（Python 側）が通るか。"""
+    try:
+        ss.require_session(EQ, *who)
+        return True
+    except ss.SessionHeldError as e:
+        return str(e)
 
-  # ---- 誰も居なければ素通し ----
-  free=True
-  try:ss.require_session(EQ,*A)
-  except Exception:free=False
-  rec('誰も持っていなければ書ける（fail-open）',free)
 
- except Exception as e:
-  rec('FATAL',False,f'{type(e).__name__}: {e}')
- finally:
-  # **掴んだまま終わらない**（§CLAUDE。残すと後続のスケジュール系テストが
-  # 全部「編集中です」で落ちる）。
-  for who in (A,B,('','')):
-   try:ss.release_session(EQ,*who)
-   except Exception:pass
+try:
+    share.mkdir()
+    a, b = (App(tmp / n, {'schedule_share_path': share, 'pc_name': n}) for n in ('PC-A', 'PC-B'))
+    apps += [a, b]
+    for x in apps:
+        x.mode('schedule')
+    me = sessions(a)['me']
+    A, B = (me['loginId'], 'PC-A'), (me['loginId'], 'PC-B')
+    ss.SCHEDULE_SHARE_PATH = share / 'schedule.sqlite3'
 
- ng=[i for i,ok in enumerate(R) if not ok]
- print(f'\n{len(R)-len(ng)}/{len(R)} PASS')
- return 1 if ng else 0
+    # ---- 1) 取れる／延長できる ----
+    rec('誰も持っていなければ「空き」', status(a) == {'ok': True, 'configured': True, 'held': False}, status(a))
+    rec('誰も持っていなければ書ける', may_write(A) is True)
+    code, got = ask(a, 'acquire')
+    rec('誰も持っていなければ取れる', code == 200 and got['equipment'] == EQ and got['blocking'] is False and status(a)['mine'] is True, got)
+    code, again = ask(a, 'heartbeat')
+    rec('自分の分は延長できる（期限が延びる）', code == 200 and again['expiresAt'] > got['expiresAt'], (got['expiresAt'], again))
 
-if __name__=='__main__':
- sys.exit(main())
+    # ---- 2) 他端末は取れない ----
+    code, no = ask(b, 'acquire')
+    rec('他端末が持っていれば取れず、誰が持っているかを言う',
+        code == 423 and no['sessionLockedBy'] == {'loginId': A[0], 'pcName': 'PC-A'} and no['retryAfterSec'] == 5 and no['blocking'] is False
+        and no['error'] == f'{EQ}は{A[0]}@PC-Aが編集中です。', (code, no))
+    rec('他端末から見ると「自分のものではない」', status(b)['held'] is True and status(b)['mine'] is False, status(b))
+
+    # ---- 5) 予定を書く口の入口 ----
+    rec('自分が持っていれば書ける', may_write(A) is True)
+    rec('他端末が持っていれば書けず、同じ言い方で断る', may_write(B) == no['error'], may_write(B))
+
+    # ---- 6) 在席一覧 ----
+    ask(b, 'acquire', 'あ設備')
+    sa, sb = sessions(a), sessions(b)
+    rec('在席一覧は全部の設備を名前の順に', [x['equipment'] for x in sa['sessions']] == ['あ設備', EQ], sa['sessions'])
+    rec('在席一覧の「自分のもの」は見る端末で変わる', [x['mine'] for x in sa['sessions']] == [False, True] and [x['mine'] for x in sb['sessions']] == [True, False])
+    rec('在席一覧は自分が誰か・持ち時間も返す', (sa['me']['pcName'], sb['me']['pcName'], sa['ttlSec']) == ('PC-A', 'PC-B', 90), sa['me'])
+    ask(b, 'release', 'あ設備')
+
+    # ---- 7) 強制的に奪う ----
+    code, took = ask(b, 'take-over')
+    rec('編集権を奪え、誰から奪ったかを答える', code == 200 and took['takenFrom'] == {'login': A[0], 'pc': 'PC-A'}, took)
+    rec('奪ったあとは奪った側が持ち主・在席一覧にも跡が残る', status(b)['mine'] is True and sessions(a)['sessions'][0]['takenFrom'] == took['takenFrom'])
+    rec('奪われた側は延長できない（気づかないまま書き続けない）', ask(a, 'heartbeat')[0] == 423)
+    rec('奪われた側の書込は弾かれ、奪った側は書ける', may_write(A) is not True and may_write(B) is True)
+
+    # ---- 4) 返す ----
+    rec('他端末の分は返せない', ask(a, 'release') == (200, {'ok': True}) and status(b)['held'] is True)
+    b.mode('view')
+    rec('閲覧モードでは取れない・奪えない', ask(b, 'acquire')[0] == 403 and ask(b, 'take-over')[0] == 403)
+    rec('返すのは閲覧モードからでも通り、返せば空く', ask(b, 'release') == (200, {'ok': True}) and status(a)['held'] is False)
+    b.mode('edit')
+    rec('編集モード（現場段取り）でも取れる', ask(b, 'acquire')[0] == 200)
+
+    # ---- 3) 期限切れ ----
+    held = json.loads(file.read_text(encoding='utf-8'))
+    held[EQ]['expires_at'] = '2020-01-01T00:00:00'
+    file.write_text(json.dumps(held), encoding='utf-8')
+    rec('期限が切れたら在席から消え、書ける', sessions(a)['sessions'] == [] and may_write(A) is True)
+    rec('期限切れなら別の端末が取れる', ask(a, 'acquire')[0] == 200)
+
+    # ---- 終わるときの片付け ----
+    rec('終わるときは自分の分だけ全部返す', ss.release_my_sessions(*B) == [] and ss.release_my_sessions(*A) == [EQ] and status(a)['held'] is False)
+
+    # ---- 8) 止めるかは設定をその場で読む ----
+    a.conf(schedule_session_block='on')
+    rec('止める設定にしたら次の問い合わせから「止める」と答える', sessions(a)['blocking'] is True and ask(a, 'acquire')[1]['blocking'] is True and ask(b, 'acquire')[1]['blocking'] is False)
+
+    # ---- 断りの言い方 ----
+    rec('設備を言わない問い合わせは断る', a.call('/api/schedule/session-status?equipment=%20')[0] == 400 and ask(a, 'acquire', ' ')[0] == 400)
+    rec('設備を言わずに返しても断らない', ask(a, 'release', '') == (200, {'ok': True}))
+    c = App(tmp / 'alone')
+    apps.append(c)
+    c.mode('schedule')
+    code, j = ask(c, 'acquire')
+    rec('置き場が未設定なら取れず、理由を言う', code == 400 and 'schedule_share_path' in j['error'], (code, j))
+    rec('置き場が未設定なら、返す・在席は空で通る', ask(c, 'release') == (200, {'ok': True}) and sessions(c)['sessions'] == [] and status(c) == {'ok': True, 'configured': False})
+finally:
+    for x in apps:
+        x.close()
+    shutil.rmtree(tmp, ignore_errors=True)
+
+print(f'\n{sum(R)}/{len(R)} PASS')
+sys.exit(0 if all(R) else 1)

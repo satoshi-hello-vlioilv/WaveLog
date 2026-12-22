@@ -6,9 +6,8 @@
 //! どこが共有でどこが手元の写しかは呼び手が渡す（設定の読み出しまで移すのは次の小段）。
 
 use crate::master_cycle::{copy_db, verify};
-use crate::{atomic_io, schedule_repo, Ask, Reply};
+use crate::{atomic_io, schedule_repo};
 use rusqlite::{Connection, OpenFlags};
-use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
 /// 手元の写しを置き換える粘りの予算（尽きたら中身を写し込むので、長く粘る意味は無い）。
@@ -30,7 +29,7 @@ pub enum Outcome {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Unavailable(pub String);
 
-fn open_ro(p: &Path) -> rusqlite::Result<Connection> {
+pub(crate) fn open_ro(p: &Path) -> rusqlite::Result<Connection> {
     Connection::open_with_flags(p, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI)
 }
 
@@ -95,7 +94,7 @@ pub fn fetch(shared: &Path, cache: &Path, tag: &str, now: &str) -> Result<Outcom
         let _ = atomic_io::unlink(&tmp, 1.0, true);
         match got {
             Ok(true) => return Ok(Outcome::Fresh { revision: local_revision(cache).unwrap_or(0) }),
-            Ok(false) => last_error = Some("取得結果が壊れていました(整合性チェック失敗)".into()),
+            Ok(false) => last_error = Some("取得結果が壊れていました(整合性チェック失敗・同期の途中かもしれません)".into()),
             Err(e) => last_error = Some(e),
         }
     } else {
@@ -119,33 +118,6 @@ pub fn fetch(shared: &Path, cache: &Path, tag: &str, now: &str) -> Result<Outcom
 fn tmp_name(cache: &Path, tag: &str) -> PathBuf {
     let stem = cache.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     cache.with_file_name(format!("{stem}.fetch.{tag}.tmp"))
-}
-
-fn body(ask: &Ask) -> Value {
-    serde_json::from_slice(ask.body).unwrap_or(Value::Null)
-}
-
-fn text(v: &Value, k: &str) -> String {
-    v.get(k).and_then(Value::as_str).unwrap_or("").to_string()
-}
-
-/// 口 `POST /__core/schedule/fetch`（`{shared, cache}`）。答え: `{ok:true, kind:"fresh"|"empty"|"stale", revision?, reason?}`
-/// か `{ok:false, kind:"unavailable", text}`。
-pub fn fetch_post(ask: &Ask) -> Reply {
-    let b = body(ask);
-    let (shared, cache) = (text(&b, "shared"), text(&b, "cache"));
-    if shared.is_empty() || cache.is_empty() {
-        return crate::error_reply(400, "bad_request", "shared と cache が要ります。");
-    }
-    let tag = crate::master_service::new_token();
-    let now = chrono::Local::now().naive_local().format("%Y-%m-%d %H:%M:%S%.6f").to_string();
-    let v = match fetch(Path::new(&shared), Path::new(&cache), &tag, &now) {
-        Ok(Outcome::Fresh { revision }) => json!({"ok": true, "kind": "fresh", "revision": revision}),
-        Ok(Outcome::Empty) => json!({"ok": true, "kind": "empty", "revision": 0}),
-        Ok(Outcome::Stale { reason }) => json!({"ok": true, "kind": "stale", "reason": reason}),
-        Err(Unavailable(t)) => json!({"ok": false, "kind": "unavailable", "text": t}),
-    };
-    Reply::json(200, &v)
 }
 
 #[cfg(test)]
@@ -202,6 +174,20 @@ mod tests {
     }
 
     /// 読んでいる最中で置き換えられない（Windows の WinError 5 相当）ときは、中身を写し込んで通る。本物の失敗は隠さない。
+    /// 0バイトの共有（同期・書き換えの途中）は SQLite には「空の正しい DB」に見える。写すと予定が全部消えて見え、
+    /// 次の書込が空の予定で共有を上書きする。
+    #[test]
+    fn a_shared_file_without_a_table_never_replaces_the_cache() {
+        let d = scratch("zero");
+        let (shared, cache) = (d.join("schedule.sqlite3"), d.join("cache.sqlite3"));
+        std::fs::write(&shared, b"").unwrap();
+        assert!(matches!(fetch(&shared, &cache, "t0", "now"), Err(Unavailable(_))), "前の写しも無ければ読めないと言う");
+        make_shared(&cache, 9);
+        assert!(matches!(fetch(&shared, &cache, "t1", "now"), Ok(Outcome::Stale { .. })));
+        assert_eq!(local_revision(&cache), Some(9), "前の写しを空で置き換えない");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
     #[test]
     fn a_cache_that_cannot_be_replaced_gets_the_contents_written_in() {
         let d = scratch("d");

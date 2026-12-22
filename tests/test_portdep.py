@@ -45,7 +45,7 @@ def rec(name, ok, detail=''):
 
 # 共有の基本部品。これ自身と、これを読むモジュールが「共有の層」。
 SHARED_PRIMITIVES = {'atomic_io', 'sqlite_io', 'master_share', 'schedule_sync', 'schedule_owner',
-                     'schedule_watch', 'presence'}
+                     'presence'}
 UI_NAMES = {'HOST', 'PORT'}
 REQUEST_ATTRS = {'host', 'host_url', 'url_root', 'remote_addr', 'origin'}
 LOOPBACK_WORDS = ('127.0.0.1', 'localhost')

@@ -469,6 +469,7 @@ fn start(app: AppHandle, slot: Arc<OnceLock<AppRouter>>, splash: Arc<Splash>, fr
     wavelog_core::mirror_service::start();
     // 不要ファイルの定期の掃除（作り直せる物だけ・§9.789）
     wavelog_core::cleanup::start();
+    wavelog_core::schedule_watcher::start();
     let sup = Supervisor::new(py, program.clone(), locate::local_root().join("logs"), progress);
     let t0 = Instant::now();
     let started = sup.get();

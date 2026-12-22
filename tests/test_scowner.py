@@ -227,7 +227,10 @@ def main():
   from backend import schedule_sync
   held=False
   try:
-   schedule_sync.acquire_session(eq,'別の人','OTHER-PC');held=True
+   # ほかの PC が取った形を共有の目印へ直に書く（口は「この PC の分」しか書かない）
+   sessions=Path(schedule_sync.SCHEDULE_SHARE_PATH).parent/'schedule.sessions.json'
+   before=sessions.read_text(encoding='utf-8') if sessions.exists() else None
+   sessions.write_text(json.dumps({eq:{'login':'別の人','pc':'OTHER-PC','token':'t','expires_at':'2099-01-01T00:00:00'}}),encoding='utf-8');held=True
   except Exception as e:
    print('（セッションを取れませんでした:',e,'）')
   if held:
@@ -263,8 +266,8 @@ def main():
         st2==423,f'status={st2} {sbody2}')
    finally:
     _set_block(None)
-   try:schedule_sync.release_session(eq,'別の人','OTHER-PC')
-   except Exception:pass
+    if before is None:sessions.unlink()
+    else:sessions.write_text(before,encoding='utf-8')
 
   # 6d) 合言葉が合わないときは**自分で書く道へ落とす**（画面へ「合言葉が
   #     違います」と出しても、利用者には打つ手が無い）。持ち主が入れ替わった
@@ -449,19 +452,17 @@ def main():
   _ss.SCHEDULE_SHARE_PATH=tmp/'schedule.sqlite3'
   try:
    from backend.access_mode import current_login_id,current_pc_name
-   _ss.acquire_session('片付け設備',current_login_id(),current_pc_name())
-   held=[x['equipment'] for x in (_ss.sessions_all(current_login_id(),current_pc_name())
-                                  .get('sessions') or []) if x.get('mine')]
-   rec('前提: 編集セッションを持っている','片付け設備' in held,str(held))
+   marks=tmp/'schedule.sessions.json'
+   marks.write_text(json.dumps({'片付け設備':{'login':current_login_id(),'pc':current_pc_name(),'token':'t','expires_at':'2099-01-01T00:00:00'},
+                                '人の設備':{'login':'別の人','pc':'OTHER-PC','token':'t','expires_at':'2099-01-01T00:00:00'}}),encoding='utf-8')
    done=watchdog.teardown()
    rec('終わる前に書込役をやめる（次のPCが期限を待たずに引き継げる）',
        done.get('owner') is True and not (so.read_marker() or {}).get('id'),
        json.dumps(done,ensure_ascii=False)[:160])
    rec('終わる前に編集セッションを手放す（他のPCを読み取り専用のままにしない）',
        '片付け設備' in (done.get('sessions') or []),str(done.get('sessions')))
-   left=[x['equipment'] for x in (_ss.sessions_all(current_login_id(),current_pc_name())
-                                  .get('sessions') or []) if x.get('mine')]
-   rec('手放したセッションは共有からも消えている','片付け設備' not in left,str(left))
+   left=list(json.loads(marks.read_text(encoding='utf-8')))
+   rec('手放したセッションは共有からも消え、人の分は残る',left==['人の設備'],str(left))
    rec('片付けの結果を返す（終了ボタンが何をしたか書ける・§4）',
        set(['owner','sessions','presence','errors'])<=set(done.keys()),str(sorted(done.keys())))
    # **`teardown()`を直に呼ぶ網では足りない**——`_exit()`が通していなくても

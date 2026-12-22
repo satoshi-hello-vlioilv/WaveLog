@@ -8,7 +8,7 @@
 use crate::master_cycle::{copy_db, verify};
 use crate::master_lock;
 use crate::schedule_fetch::{self, Outcome, Unavailable};
-use crate::{atomic_io, error_reply, schedule_repo, Ask, Reply};
+use crate::{atomic_io, error_reply, plan_prep, schedule_repo, schedule_watch, Ask, Reply};
 use chrono::{Local, NaiveDateTime};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Map, Value};
@@ -225,7 +225,8 @@ fn fail_json(e: &Fail) -> Value {
     }
 }
 
-/// `POST /__core/schedule/begin`（`{shared, cache, login, pc, ttlSec, verifyDelayMs}`）。取れたら `{ok, id, fetched, revision}`。
+/// `POST /__core/schedule/begin`（`{shared, cache, login, pc, ttlSec, verifyDelayMs}`）。取れたら `{ok, id}`。
+/// 取り直したので、見張りにも「写しは最新」と覚えさせる。
 pub fn begin_post(ask: &Ask) -> Reply {
     let b = body(ask);
     let (shared, cache) = (text(&b, "shared"), text(&b, "cache"));
@@ -240,18 +241,21 @@ pub fn begin_post(ask: &Ask) -> Reply {
         verify_delay: Duration::from_millis(n("verifyDelayMs", 300).max(0) as u64),
     };
     let token = crate::master_service::new_token();
+    let sig = plan_prep::sig_of(&place.shared); // **取り直す前に**取る（取り直しているあいだの他の端末の変更を見落とさない）
     match Cycle::begin(&place, &text(&b, "login"), &text(&b, "pc"), &token, Local::now().naive_local()) {
         Err(e) => Reply::json(200, &fail_json(&e)),
         Ok(cyc) => {
-            let (kind, revision) = match &cyc.fetched {
-                Outcome::Fresh { revision } => ("fresh", *revision),
-                _ => ("empty", 0),
+            let (revision, sig) = match &cyc.fetched {
+                Outcome::Fresh { revision } => (*revision, sig),
+                _ => (0, None),
             };
+            let pause = plan_prep::live_settings().pause_sec;
+            schedule_watch::with(|w| w.mark_verified(schedule_watch::clock(), Some(revision), true, sig, pause));
             let mut s = lock();
             let id = s.next_id;
             s.next_id += 1;
             s.cycles.insert(id, cyc);
-            Reply::json(200, &json!({"ok": true, "id": id, "fetched": kind, "revision": revision}))
+            Reply::json(200, &json!({"ok": true, "id": id}))
         }
     }
 }
@@ -264,16 +268,24 @@ fn take(b: &Value) -> Option<Cycle> {
 pub fn end_post(ask: &Ask) -> Reply {
     let b = body(ask);
     let Some(cyc) = take(&b) else { return error_reply(404, "no_cycle", "その書込サイクルはありません。") };
+    let shared = cyc.place.shared.clone();
     match cyc.end(&text(&b, "uid"), Local::now().naive_local()) {
-        Ok(rev) => Reply::json(200, &json!({"ok": true, "revision": rev})),
+        // 押し出したので**手元の写しが正**。次の読みで写し直さない（§9.188）
+        Ok(rev) => {
+            let sig = plan_prep::sig_of(&shared);
+            schedule_watch::with(|w| w.mark_verified(schedule_watch::clock(), Some(rev), false, sig, 0.0));
+            Reply::json(200, &json!({"ok": true, "revision": rev}))
+        }
         Err(e) => Reply::json(200, &fail_json(&e)),
     }
 }
 
-/// `POST /__core/schedule/abort`（`{id}`）。錠だけ返す。
+/// `POST /__core/schedule/abort`（`{id}`）。錠を返し、手元の写しを「確かめた」ことにしない。
 pub fn abort_post(ask: &Ask) -> Reply {
     if let Some(cyc) = take(&body(ask)) {
         cyc.abort();
+        // 予定の行を書く口は自分の取引で確定するので、途中で失敗すると一部だけ手元の写しへ入っている。次の読みで取り直す
+        schedule_watch::with(|w| w.invalidate());
     }
     Reply::json(200, &json!({"ok": true}))
 }

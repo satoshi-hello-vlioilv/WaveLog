@@ -6,7 +6,7 @@
 schedule_repo.py、§5)と、時刻展開・実績突合(backend/schedule_calc.py、
 §7)を配線する。**予定を画面へ答える読む側は Rust**（予定 `plan_service.rs`・
 換算係数と俯瞰 `schedule_read.rs`・過去履歴 `schedule_history.rs`）——ここは
-予定を書く口と、共有の見張り・書込役・編集セッションだけを持つ。
+予定を書く口と書込役だけを持つ（共有の見張り・編集セッションの口も Rust・§9.791）。
 
 非GETは `_WRITE_ALLOWED_MODES` によりscheduleモードのみ許可されるが、
 `plan_reorder` だけは `_ENDPOINT_EXTRA_MODES` によりeditモード(現場段取り
@@ -33,27 +33,6 @@ from ..logging_setup import app_logger
 from ..quiet import quiet
 
 bp=Blueprint('schedule',__name__)
-
-@bp.get('/api/schedule/lock-status')
-def lock_status():
- try:
-  return jsonify(ok=True,**schedule_sync.lock_status())
- except Exception as e:
-  return jsonify(error=str(e)),500
-
-# ========================================================================
-# 共有の見張り(§9.188)
-# ========================================================================
-# 「いつ取り込んだのか」「他のPCの変更を掴んでいるのか」を画面へ出すため。
-# **覚えていることは画面に書く**——黙って写しを見せると、他の端末の変更が
-# 来ていないように見える(実際に来ていないのか、まだ確かめていないのかを
-# 利用者が区別できない)。
-@bp.get('/api/schedule/sync-status')
-def sync_status():
- try:
-  return jsonify(ok=True,**schedule_sync.watch_status())
- except Exception as e:
-  return jsonify(error=str(e)),500
 
 @bp.get('/api/schedule/owner-status')
 def owner_status():
@@ -96,107 +75,6 @@ def owner_take():
   return jsonify(ok=True,probe=probe,**schedule_owner.status())
  except Exception as e:
   return jsonify(error=str(e)),500
-
-@bp.post('/api/schedule/sync-now')
-def sync_now():
- # いま取り込む。**読むだけ**なので閲覧モードからも通す
- # (access_mode._READ_ONLY_POST_ENDPOINTSへ登録済み)。
- try:
-  from .. import schedule_watch
-  result=schedule_watch.schedule_watch_once()
-  schedule_watch.wake()
-  return jsonify(ok=True,result=result,**schedule_sync.watch_status())
- except schedule_sync.ScheduleNotConfigured as e:
-  return jsonify(error=str(e)),400
- except Exception as e:
-  return jsonify(error=str(e)),500
-
-# ========================================================================
-# 編集セッション(§9.11新設): 設備単位の排他(schedule_sync.pyのSession系関数)
-# ========================================================================
-@bp.get('/api/schedule/session-status')
-def session_status_get():
- equipment=str(request.args.get('equipment') or '').strip()
- if not equipment:return jsonify(error='どの設備か指定してください(equipment)。'),400
- try:
-  return jsonify(ok=True,**schedule_sync.session_status(equipment,current_login_id(),current_pc_name()))
- except Exception as e:
-  return jsonify(error=str(e)),500
-
-@bp.post('/api/schedule/session/acquire')
-def session_acquire():
- # ハートビートも同じ実装(自分の分は延長、他端末保持中は弾く。§9.11)。
- x=body({'equipment': str})
- equipment=str(x.get('equipment') or '').strip()
- if not equipment:return jsonify(error='どの設備か指定してください(equipment)。'),400
- # **止めるかどうかはサーバーが答える**（§9.291 ③）——画面へ既定を書き写すと、
- # 設定を変えたときに片方だけ古くなる（§9.163）。取れた場合も取れなかった
- # 場合も返すので、画面は「主担当は誰か」と「止まるのか」を必ず知れる。
- blocking=_session_block_on()
- try:
-  expires_at=schedule_sync.acquire_session(equipment,current_login_id(),current_pc_name())
-  return jsonify(ok=True,equipment=equipment,expiresAt=expires_at,blocking=blocking)
- except schedule_sync.SessionHeldError as e:
-  return jsonify(error=str(e),sessionLockedBy={'loginId':e.holder_login,'pcName':e.holder_pc},
-                 retryAfterSec=e.retry_after_sec,blocking=blocking),423
- except schedule_sync.ScheduleNotConfigured as e:
-  return jsonify(error=str(e)),400
- except ValueError as e:
-  return jsonify(error=str(e)),400
- except Exception as e:
-  return jsonify(error=str(e)),500
-
-@bp.get('/api/schedule/sessions')
-def sessions_list():
- """いま誰が編集権を持っているか(§9.211 ②)。**読むだけ**。
-
- 画面の在席表示が読む。`session-status`は設備1つぶんしか答えられないので、
- 「誰が入っているか」を帯へ出すにはこちらが要る。
- """
- try:
-  # **止めるかどうかもここで答える**（§9.291 ③）。在席の巡回は10秒ごとなので、
-  # 設定を変えたら画面を開いたままでも次の巡回で効く（ハートビートの25秒を
-  # 待たない）。**画面へ既定を書き写さない**（§9.163）。
-  return jsonify(ok=True,blocking=_session_block_on(),
-                 **schedule_sync.sessions_all(current_login_id(),current_pc_name()))
- except Exception as e:
-  return jsonify(error=str(e)),500
-
-@bp.post('/api/schedule/session/take-over')
-def session_take_over():
- """編集権を**強制的に引き継ぐ**(§9.211 ②、利用者の指示)。
-
- TTL(90秒)を待てば自然に空くが、「抜けているのに残っている」あいだ
- その設備の予定を誰も直せない。奪われた側は次のハートビートで423になり、
- その場でREADONLYへ落ちる(書込APIもrequire_session()で二重に弾く)。
- """
- x=body({'equipment': str})
- equipment=str(x.get('equipment') or '').strip()
- if not equipment:return jsonify(error='どの設備か指定してください(equipment)。'),400
- try:
-  r=schedule_sync.take_over_session(equipment,current_login_id(),current_pc_name())
-  return jsonify(ok=True,equipment=equipment,**r)
- except schedule_sync.SessionHeldError as e:
-  # 同じ瞬間にもう1台が奪っていた。**黙って「取れた」ことにしない。**
-  return jsonify(error=str(e),sessionLockedBy={'loginId':e.holder_login,'pcName':e.holder_pc}),423
- except schedule_sync.ScheduleNotConfigured as e:
-  return jsonify(error=str(e)),400
- except ValueError as e:
-  return jsonify(error=str(e)),400
- except Exception as e:
-  return jsonify(error=str(e)),500
-
-@bp.post('/api/schedule/session/heartbeat')
-def session_heartbeat():
- return session_acquire()
-
-@bp.post('/api/schedule/session/release')
-def session_release():
- x=body({'equipment': str})
- equipment=str(x.get('equipment') or '').strip()
- if equipment:
-  schedule_sync.release_session(equipment,current_login_id(),current_pc_name())
- return jsonify(ok=True)
 
 # ------------------------------------------------------------------------
 # 予定に組み込んだロットの元データ（仕掛）が変わったときの扱い（§9.375）
@@ -296,7 +174,7 @@ def _relay_write(payload):
  競合・403の権限も、そのままの語彙で画面へ届く）。頼めなかったときだけ
  Noneを返して、呼び出し元が自分で書く道へ落ちる。"""
  try:
-  from .. import schedule_owner, schedule_watch
+  from .. import schedule_owner
  except Exception as _e:
   quiet('中継の仕組みを読み込めない（自分で書く）',_e)
   return None
@@ -320,9 +198,7 @@ def _relay_write(payload):
  # だけが古いままになる（他の端末は見張りが気づく）。
  if status<400:
   try:
-   # 書込役が答えた改訂番号へ写しが届くまでは、写した直後の休みを当てにしない（§9.613）。
-   schedule_sync.expect_revision((out or {}).get('revision'))
-   schedule_watch.schedule_watch_once();schedule_watch.wake()
+   schedule_sync.catch_up((out or {}).get('revision'))
   except Exception as _e:quiet('共有の取り込みを起こせない（次の巡回で取り込む）',_e)
  payload=dict(out or {})
  payload['relayedTo']=schedule_owner.status().get('ownerPc') or ''

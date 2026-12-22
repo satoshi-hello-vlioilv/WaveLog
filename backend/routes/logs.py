@@ -504,7 +504,7 @@ def _share_state():
  except Exception as e:
   out['master']={'error':f'{type(e).__name__}: {e}'}
  try:
-  out['schedule']={'lock':schedule_sync.lock_status(),'watch':schedule_sync.watch_status()}
+  out['schedule']=schedule_sync.share_state()
  except Exception as e:
   out['schedule']={'error':f'{type(e).__name__}: {e}'}
  return out

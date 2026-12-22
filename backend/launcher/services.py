@@ -35,17 +35,7 @@ def start(log):
    threading.Thread(target=master_share.startup,name='master-startup',daemon=True).start()
  except Exception as e:
   log.warning('共有マスタの取り込みを始められませんでした: %s',e)
- # 共有スケジュールの見張り(§9.188)。**読むたびに共有から写すのをやめ**、
- # 改訂番号だけを見て変わったときだけ写す。写せなくても画面は前の写しで
- # 動くので、ここでの失敗は起動を止めない。
- try:
-  from backend import schedule_sync, schedule_watch  # 遅延: 読めなくても起動は止めない（見張りが無くても前の写しで動く）
-  if schedule_sync.SCHEDULE_SHARE_PATH and schedule_sync.watch_enabled():
-   schedule_watch.start()
-   log.info('共有スケジュールの見張り: %d秒ごとに確かめ、取り込んだら%d秒休みます',
-            schedule_sync.watch_interval_sec(),schedule_sync.watch_pause_sec())
- except Exception as e:
-  log.warning('共有スケジュールの見張りを開始できませんでした: %s',e)
+ # 共有スケジュールの見張り(§9.188)は Rust が持つ（§9.791・窓と HTTP の入口が起動時に始める）。
  # 共有スケジュールの持ち主(§9.192→§9.269)。**既定は on**。持ち主になれた
  # 端末だけが小さな受け口をLANへ開く（画面の窓口とは別のポート。窓口が
  # パイプでも同じに開く）。切ってある現場は今までどおり各端末が自分で共有へ書く。

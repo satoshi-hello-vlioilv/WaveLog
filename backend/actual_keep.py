@@ -218,7 +218,7 @@ def _loop():
 
 
 def start():
-    """裏の見回りを始める。止める仕掛けは持たない（`schedule_watch`と同じデーモン1本）。"""
+    """裏の見回りを始める。止める仕掛けは持たない（デーモン1本）。"""
     global _thread
     with _start_lock:
         if _thread and _thread.is_alive():

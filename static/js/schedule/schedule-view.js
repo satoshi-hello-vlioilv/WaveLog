@@ -359,7 +359,7 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
  WL.scheduleLoadTimings=()=>(scLastTimings?Object.assign({},scLastTimings):null);
  /* ---------- 共有の見張り(§9.188) ----------
     共有(Box等)のschedule.sqlite3は他の端末も書く。サーバーは改訂番号だけを
-    見て**変わったときだけ**手元へ写す(backend/schedule_watch.py)ので、
+    見て**変わったときだけ**手元へ写す（Rust の schedule_watcher.rs）ので、
     画面はその状態を出し、変わったことに気づいたら読み直す。
 
     **勝手に読み直さない場面がある**——掴んで動かしている最中・選んでいる
@@ -2531,7 +2531,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
 
  /* ---------- 編集セッション(§9.11新設) ----------
     「設備単位で同時に1人しか編集作業に入れない」ための助言的ロック
-    (backend/schedule_sync.pyのacquire_session系)。1設備のタイムラインを
+    （Rust の schedule_sessions.rs）。1設備のタイムラインを
     開いている間だけ保持し、25秒おきに延長(サーバー側TTLは90秒、数回分の
     取りこぼしを許容する余裕を持たせてある)。他端末が保持中の場合は
     バナーを出し、追加・削除・並べ替え・設備停止投入を止める(下記
@@ -8261,7 +8261,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     いたが、これが「書込完了→再読込→再描画」という一往復を挟むため、
     ロック保持中(1人だけが編集している最中)でも表示が一瞬消える体感になって
     いた(読み込み中プレースホルダを一旦挟むため)。編集セッションは設備単位で
-    同時に1人しか入れない設計(schedule_sync.pyのacquire_session)のため、
+    同時に1人しか入れない設計（schedule_sessions.rs）のため、
     自分が保持している間は他端末とのデータ競合が起きようがない。そこで
     書込を一方通行にし、セッション対象(sessionApplicable())の間は自動再読込
     をしない。読み込みは編集モードに入るタイミング(openScheduleView/

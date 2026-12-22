@@ -99,9 +99,7 @@ pub fn write_in<T>(blueprint: &str, endpoint: &str, uid: &str, f: impl FnOnce(&C
     if let Some(r) = denied(blueprint, endpoint) {
         return Err(r);
     }
-    let login = crate::pyish::py_str_or_empty(&crate::identity::current_login_id(None, &crate::plan_live::login_values));
-    let info = crate::plan_live::names().resolve(false, &crate::plan_live::pc_candidates);
-    let pc = crate::pyish::py_str_or_empty(info.get("name").unwrap_or(&Value::Null));
+    let (login, pc) = crate::plan_live::me();
     let Some(path) = crate::datasource::dbs().map(|d| d.master_path.clone()) else {
         return Err(error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"));
     };

@@ -77,12 +77,18 @@ pub fn copy_db(src: &Path, dst: &Path) -> Result<(), Fail> {
     Err(Fail::Unavailable("マスタを写せませんでした（他が使っています）。".into()))
 }
 
-/// 整合性の検査（読めない・壊れているは false）。
+/// 使える中身か（読めない・壊れている・**表が1つも無い**は false）。
+///
+/// 0バイトのファイルは SQLite には「空の正しい DB」に見える（§9.791）。同期や書き換えの途中のそれを写すと、手元の写しが
+/// 空になり、次の書込が空のまま共有へ押し出す。こちらが作るファイルには必ず表があるので、無ければ途中と読む。
 pub fn verify(p: &Path) -> bool {
-    open_ro(p)
-        .and_then(|c| c.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0)))
-        .map(|s| s.to_lowercase() == "ok")
-        .unwrap_or(false)
+    let read = || -> rusqlite::Result<bool> {
+        let c = open_ro(p)?;
+        let said: String = c.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+        let tables: i64 = c.query_row("SELECT count(*) FROM sqlite_master WHERE type='table'", [], |r| r.get(0))?;
+        Ok(said.eq_ignore_ascii_case("ok") && tables > 0)
+    };
+    read().unwrap_or(false)
 }
 
 /// 改訂番号。読めなければ 0（厳密なら届かない）。

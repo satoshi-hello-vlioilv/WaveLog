@@ -165,7 +165,9 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           # スケジュール列表示・内容表示の2表（§9.769）
                           'masters.schedule_column_master_save','masters.schedule_content_master_save',
                           # 列レイアウト・個人設定の2表（§9.770）
-                          'masters.column_layout_master_save','masters.column_layout_master_scope'})
+                          'masters.column_layout_master_save','masters.column_layout_master_scope',
+                          # 編集セッション（§9.791）
+                          'schedule.session_acquire','schedule.session_heartbeat','schedule.session_take_over','schedule.session_release'})
 _ENDPOINT_EXTRA_MODES={
  'schedule.plan_reorder':{'edit'},
  # 運用モードの切り替え(§9.592)。段（schedule_start）の既定はeditだけなので、**scheduleモードへも開ける**。
@@ -198,8 +200,8 @@ _ENDPOINT_EXTRA_MODES={
  # 他の端末からはTTL(90秒)のあいだ「その端末が編集中」と見え続ける**
  # ——利用者の言う「抜けているのに残っていて編集権が映らない」そのもので、
  # 在席表示を出した今は全員の画面にその嘘が出る。
- # 解放は**権利を手放すだけ**で、`release_session()`が
- # `login`と`pc`の一致を見て**自分の分しか消さない**(schedule_sync.py:385)。
+ # 解放は**権利を手放すだけ**で、Rust の`schedule_sessions::release()`が
+ # `login`と`pc`の一致を見て**自分の分しか消さない**。
  # 塞いでも守るものが無く、塞ぐと幽霊の持ち主が残る。
  'schedule.session_release':{'edit','view'},
  'schedule.session_take_over':{'edit'},
@@ -328,9 +330,6 @@ _READ_ONLY_POST_ENDPOINTS={'rne.rne_extract_run',
                            # ダッシュボードのパネルの数・列の札(§9.628)。数えるだけ（パネルの中身が長いので POST）。
                            'masters.dashboard_query','masters.dashboard_fields',
                            'path_config.data_source_master_probe',
-                           # 共有スケジュールを手元へ取り込むだけ(§9.188)。
-                           # 作業予定は書き換えないので全モードから通す。
-                           'schedule.sync_now',
                            # 書込役が応答するかを**確かめるだけ**(§9.301 ①)。
                            # 共有には一切触らず、目印に書いてあるURLへ
                            # `/owner/ping`を投げて返事を見るだけ。POSTなのは
