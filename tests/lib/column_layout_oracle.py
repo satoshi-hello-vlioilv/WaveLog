@@ -2,8 +2,7 @@
 
 書き手は Rust の`desktop/core/src/column_layout.rs`の1か所へ移した（本番の Python からは消してある）。この写しは
 **Python 版が何と答えていたか**を残し、`test_columnlayout.py`（Rust の書き手との突き合わせ）と、書き手を道具に使う
-`test_colscope.py`・`test_displayrule.py`が使う。読む側（`column_layout_for`・`column_layout_owner`・正規化）は本番の
-`master_repo`のまま使う。Python 側を消す段（P7）で、この写しだけが残る。
+`test_colscope.py`・`test_displayrule.py`が使う。読む側（`column_layout_for`・`column_layout_owner`）も写し（`list_read_oracle.py`・§9.780）。Python 側を消す段（P7）で、この写しだけが残る。
 """
 import json
 
@@ -11,11 +10,12 @@ from backend import sort_order
 from backend.access_mode import request_user_id
 from backend.db_access import add_missing_columns, ensure_audit_columns, tables
 from backend.repositories.master_repo import (
-    COLUMN_LAYOUT_SCOPE_TABLE, COLUMN_LAYOUT_TABLE, column_edit_check, column_edit_for_target, column_layout_for,
-    column_layout_owner, normalize_align, normalize_column_width, normalize_format,
-    normalize_place,
+    column_edit_check, column_edit_for_target, normalize_align, normalize_format, normalize_place,
 )
 from backend.routes.body import Body, any_
+from list_read_oracle import (
+    COLUMN_LAYOUT_SCOPE_TABLE, COLUMN_LAYOUT_TABLE, column_layout_for, column_layout_owner, normalize_column_width,
+)
 
 def ensure_column_layout_table(c):
  names=tables(c);created=False

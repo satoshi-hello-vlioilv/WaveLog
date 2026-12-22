@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""列プリセット3口・表示ルール2口・2表の用意の書き手（Rust・§9.768）。
+"""列プリセット3口・表示ルール2口の書き手（Rust・§9.768）。
 
 書く口は Rust の入口が答える（Flask には無い）。固定するのは**凍結した Python 版（`tests/lib/column_prefs_oracle.py`）と
 同じ操作を流して、答え（状態コード・本文）も表の中身も同じになる**こと:
-  1. 表の用意: 新しい表・古い表（列の値が無い／監査列が無い）から、列の顔ぶれ・「作ったか」・索引が同じ
+  1. （表の用意と古い表の移し替えは、読む口の試験表（`list_read`・§9.780）が見る）
   2. 列プリセット: 保存（断り・新規・同じ名前は更新）・更新（名前の付け替え・内容は渡さなければ残す・無いIDは404）・削除
   3. 表示ルール: 保存（断り・全置換・空の行は捨てる・式・色・見る列の値）・削除（使っている列を返す）
 実機の共有マスタは動かさず、動いている入口のマスタの**写し**に流して比べる。
@@ -38,11 +38,6 @@ def http(method, path, body=None):
             return e.code, json.loads(e.read() or b'{}')
         except Exception:
             return e.code, {}
-
-
-def door(p, op):
-    code, j = http('POST', '/__core/column-prefs/ensure', {'op': op, 'path': str(p)})
-    return j
 
 
 def cols(c, t):
@@ -80,32 +75,9 @@ def fresh(name):
     return p, connect(p, False, 'sqlite')
 
 
-OLD_RULE = ('CREATE TABLE [表示ルールマスタ] ([ID] INTEGER PRIMARY KEY AUTOINCREMENT, [ルール名] TEXT, [表示順] INTEGER, [条件JSON] TEXT, '
-            '[表示値] TEXT, [色] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-OLD_PRESET = ('CREATE TABLE [列プリセットマスタ] ([プリセットID] INTEGER PRIMARY KEY AUTOINCREMENT, [対象] TEXT, [名称] TEXT, [説明] TEXT, '
-              '[内容JSON] TEXT, [表示順] INTEGER, [有効] INTEGER, [登録日時] DATETIME, [更新日時] DATETIME)')
 
 try:
     http('POST', '/api/access-mode', {'mode': 'edit'})
-
-    # ---- 1. 表の用意 ----
-    for op, tbl, fn in (('preset', PRESET, co.ensure_column_preset_table), ('rule', RULE, co.ensure_display_rule_table)):
-        pp, pc = fresh('p.sqlite3'); rp, rc = fresh('r.sqlite3')
-        a = fn(pc); b = door(rp, op)
-        rec(f'{tbl}: 新しい表を作ったかが同じ（True）', a is True and b.get('created') is True, (a, b))
-        rec(f'{tbl}: 列の顔ぶれが同じ', cols(pc, tbl) == cols(rc, tbl), (cols(pc, tbl), cols(rc, tbl)))
-        order = lambda c: [r[1] for r in c.cursor().execute('PRAGMA table_info([%s])' % tbl)]
-        rec(f'{tbl}: 列の並びが同じ', order(pc) == order(rc), (order(pc), order(rc)))
-        idx = lambda c: sorted(r[0] for r in c.cursor().execute("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name=? AND name LIKE 'IX_%'", [tbl]))
-        rec(f'{tbl}: 索引が同じ', idx(pc) == idx(rc), (idx(pc), idx(rc)))
-        rec(f'{tbl}: 2回目は作らない', door(rp, op).get('created') is False)
-    for op, tbl, ddl, fn in (('preset', PRESET, OLD_PRESET, co.ensure_column_preset_table), ('rule', RULE, OLD_RULE, co.ensure_display_rule_table)):
-        pairs = []
-        for nm in ('po.sqlite3', 'ro.sqlite3'):
-            p, c = fresh(nm); c.cursor().execute(ddl); c.commit(); pairs.append((p, c))
-        a = fn(pairs[0][1]); b = door(pairs[1][0], op)
-        rec(f'{tbl}: 古い表は作らず列を足す（同じ顔ぶれ）', a is False and b.get('created') is False and cols(pairs[0][1], tbl) == cols(pairs[1][1], tbl),
-            (a, b, cols(pairs[0][1], tbl), cols(pairs[1][1], tbl)))
 
     # ---- 2〜3. 同じ操作を写しと入口へ流す ----
     code, j = http('GET', '/api/filter-presets')
@@ -185,9 +157,6 @@ try:
     from backend.access_mode import _SERVED_BY_RUST
     ns = ('column_preset_master_save', 'column_preset_master_update', 'column_preset_master_delete', 'display_rule_master_save', 'display_rule_master_delete')
     rec('Flask の書く口は無く、Rust が答える印がある', all('masters.' + n in _SERVED_BY_RUST for n in ns))
-    src = open(os.path.join(ROOT, 'backend', 'routes', 'masters', 'columns.py'), encoding='utf-8').read()
-    rec('columns.py に列プリセット・表示ルールの書く POST が残っていない',
-        "@bp.post('/api/column-preset-master" not in src and "@bp.post('/api/display-rule-master" not in src)
 finally:
     try:
         code, j = http('GET', '/api/column-preset-master')

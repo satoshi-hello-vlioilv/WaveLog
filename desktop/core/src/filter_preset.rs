@@ -1,6 +1,6 @@
 //! 保存したフィルタ（フィルタプリセットマスタ）と、その人の印（フィルタ個人設定マスタ）を書く側（§9.767）。
 //!
-//! **この2表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `routes/masters/filters.py` の書く7つの POST
+//! **この2表を書くのはここの1か所**（読む口は `list_read.rs`・§9.780）。Python の `routes/masters/filters.py` の書く7つの POST
 //! （登録・`/update`・`/use`・`/delete`・`/marks`・`/owner`・`/combo`）と `master_repo` の `ensure_filter_preset_table`・`_migrate_groups_to_combos`・
 //! `ensure_filter_personal_table`・`filter_personal_set` の写し。書く口は Rust が直に答える（`list_prefs.rs` と同じ形・Flask には無い）。
 //!
@@ -9,7 +9,7 @@
 //!   * 登録は「名前（表記ゆれを吸収）×対象DB×対象テーブル×対象モード×持ち主」が同じ行があれば更新に倒れる（`onExists=error` は409）
 //!   * 組み合わせ（メンバーJSON）は条件のIDの並び。消えた・他人の・組み合わせ自身は入れずに数えて返す
 //!   * 削除は無効化・使用回数は適用のたびに足す・印は両方外れたら行ごと消す
-//!   * 表は**ここだけが作る**（Python の読み手は `/__core/filter-preset/ensure` の口を呼ぶだけ）。メンバーの列を初めて足したとき旧グループを組み合わせへ移す
+//!   * 表は**ここだけが作る**（読む口も、足りなければここを呼んで用意してから読む）。メンバーの列を初めて足したとき旧グループを組み合わせへ移す
 
 use crate::master_http::{body_of, reply_with, tx, user_id, write, Out};
 use crate::pyish::{py_dumps, py_dumps_ordered, py_int_str, py_str, py_str_or_empty, py_strip, take_chars, truthy};
@@ -19,10 +19,10 @@ use crate::{Ask, Reply};
 use rusqlite::{params_from_iter, Connection};
 use serde_json::{json, Map, Value};
 
-const PRESET: &str = "フィルタプリセットマスタ";
-const PERSONAL: &str = "フィルタ個人設定マスタ";
+pub(crate) const PRESET: &str = "フィルタプリセットマスタ";
+pub(crate) const PERSONAL: &str = "フィルタ個人設定マスタ";
 
-fn preset_def() -> TableDef {
+pub(crate) fn preset_def() -> TableDef {
     TableDef::new(
         PRESET,
         "プリセットID",
@@ -45,7 +45,7 @@ fn preset_def() -> TableDef {
     .expect("フィルタプリセットマスタの列")
 }
 
-fn personal_def() -> TableDef {
+pub(crate) fn personal_def() -> TableDef {
     TableDef::new(
         PERSONAL,
         "設定ID",
@@ -86,7 +86,7 @@ fn bind(vals: Vec<Value>) -> impl Iterator<Item = rusqlite::types::Value> {
 }
 
 /// 検索の結果を値の並びの並びで受ける。
-fn fetch(c: &Connection, sql: &str, args: Vec<Value>, n: usize) -> Result<Vec<Vec<Value>>, Fail> {
+pub(crate) fn fetch(c: &Connection, sql: &str, args: Vec<Value>, n: usize) -> Result<Vec<Vec<Value>>, Fail> {
     let mut st = c.prepare(sql)?;
     let rows = st
         .query_map(params_from_iter(bind(args)), |r| {
@@ -194,7 +194,7 @@ fn given<'a>(x: &'a Map<String, Value>, k: &str) -> Option<&'a Value> {
 }
 
 /// `int(値)`（失敗は None・`TypeError`／`ValueError` を拾って読み飛ばす書き方に使う）。
-fn int_like(v: &Value) -> Option<i64> {
+pub(crate) fn int_like(v: &Value) -> Option<i64> {
     match v {
         Value::Bool(b) => Some(i64::from(*b)),
         Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)),
@@ -214,7 +214,7 @@ fn user_of(x: &Map<String, Value>) -> String {
     String::new()
 }
 
-fn mode_of(v: Option<&Value>) -> &'static str {
+pub(crate) fn mode_of(v: Option<&Value>) -> &'static str {
     let t = v.map(py_str_or_empty).unwrap_or_default();
     if py_strip(&t) == "schedule" {
         "schedule"
@@ -224,13 +224,13 @@ fn mode_of(v: Option<&Value>) -> &'static str {
 }
 
 /// 見えるのは「みんなのもの（持ち主が空）」と「自分のもの」だけ。
-fn visible(owner: &Value, user: &str) -> bool {
+pub(crate) fn visible(owner: &Value, user: &str) -> bool {
     let own = py_strip(&s(owner)).to_string();
     own.is_empty() || own == py_strip(user)
 }
 
 /// `[メンバーJSON]` → プリセットIDの並び（壊れていれば空・重複は1つ）。
-fn members_of(raw: &Value) -> Vec<i64> {
+pub(crate) fn members_of(raw: &Value) -> Vec<i64> {
     let t = if truthy(raw) { py_str(raw) } else { "[]".into() };
     let Ok(Value::Array(a)) = serde_json::from_str::<Value>(&t) else {
         return Vec::new();
@@ -774,37 +774,6 @@ pub fn combo_post(ask: &Ask) -> Reply {
         })
     });
     reply_with(r, "組み合わせの保存に失敗")
-}
-
-/// Python が呼ぶ口（`POST /__core/filter-preset/ensure`・`op`＝`preset`／`personal`）。表と列をそろえるだけ（読み手が使う）。
-pub fn ensure_post(ask: &Ask) -> Reply {
-    let x = match body_of(ask) {
-        Ok(m) => m,
-        Err(r) => return r,
-    };
-    let path = match x.get("path").filter(|v| truthy(v)) {
-        Some(p) => std::path::PathBuf::from(py_str(p)),
-        None => match crate::datasource::dbs().map(|d| d.master_path.clone()) {
-            Some(p) => p,
-            None => return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"),
-        },
-    };
-    let op = py_str_or_empty(x.get("op").unwrap_or(&Value::Null));
-    let run = || -> Result<Value, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        tx(&c, || match op.as_str() {
-            "preset" => ensure_preset(&c).map(|made| json!({"ok": true, "created": made})),
-            "personal" => ensure_personal(&c).map(|made| json!({"ok": true, "created": made})),
-            other => Err(Fail::Value(format!("操作が分かりません: {other}"))),
-        })
-    };
-    match run() {
-        Ok(v) => Reply::json(200, &v),
-        Err(Fail::Value(m)) => Reply::json(400, &json!({"ok": false, "error": m})),
-        Err(e) => Reply::json(500, &json!({"ok": false, "error": e.to_string()})),
-    }
 }
 
 #[cfg(test)]

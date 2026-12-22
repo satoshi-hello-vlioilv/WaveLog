@@ -10,10 +10,9 @@ import json
 
 from backend.access_mode import request_user_id
 from backend.db_access import add_missing_columns, ensure_audit_columns, tables
-from backend.repositories.master_repo import (
-    FILTER_PRESET_TABLE, FILTER_PERSONAL_TABLE, filter_preset_members, normalize_equipment_name,
-)
+from backend.repositories.master_repo import normalize_equipment_name
 from backend.routes.body import Body, any_
+from list_read_oracle import FILTER_PRESET_TABLE, FILTER_PERSONAL_TABLE, filter_preset_members
 
 _MODE_COLUMN = ('対象モード', 'TEXT')
 _OWNER_COLUMN = ('所有者ID', 'TEXT')

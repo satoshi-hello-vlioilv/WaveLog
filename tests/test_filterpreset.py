@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""保存したフィルタ7口・その人の印・表の用意の書き手（Rust・§9.767）。
+"""保存したフィルタ7口・その人の印の書き手（Rust・§9.767）。
 
 書く口は Rust の入口が答える（Flask には無い）。固定するのは**凍結した Python 版（`tests/lib/filter_preset_oracle.py`）と
 同じ操作を流して、答え（状態コード・本文）も表の中身も同じになる**こと:
-  1. 表の用意: 新しい表・古い表（グループの名札だけ）から、列の顔ぶれ・「作ったか」・旧グループの組み合わせへの移し替えが同じ
+  1. （表の用意と古い表の移し替えは、読む口の試験表（`list_read`・§9.780）が見る）
   2. 登録: 断り・新規・同じ名前（表記ゆれ・持ち主つき）は更新に倒れる・`onExists=error`は409・群とメンバーの扱い
   3. 更新・使用回数・削除・持ち主: 他人の個人フィルタは403・名前の重なりは409・無いIDは404
   4. 印: 両方外れたら行ごと消す・読めないIDは読み飛ばす
@@ -42,11 +42,6 @@ def http(method, path, body=None):
             return e.code, {}
 
 
-def door(p, op):
-    code, j = http('POST', '/__core/filter-preset/ensure', {'op': op, 'path': str(p)})
-    return j
-
-
 def cols(c, t):
     return sorted(r[1] for r in c.cursor().execute('PRAGMA table_info([%s])' % t))
 
@@ -73,39 +68,9 @@ def fresh(name):
     return p, connect(p, False, 'sqlite')
 
 
-OLD_DDL = ('CREATE TABLE [フィルタプリセットマスタ] ([プリセットID] INTEGER PRIMARY KEY AUTOINCREMENT, [名称] TEXT, [対象DB] TEXT, [対象テーブル] TEXT, '
-           '[条件JSON] TEXT, [使用回数] INTEGER, [最終使用日時] DATETIME, [表示順] INTEGER, [有効] INTEGER, [グループ] TEXT, '
-           '[登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
 
 try:
     http('POST', '/api/access-mode', {'mode': 'edit'})
-
-    # ---- 1. 表の用意 ----
-    for op, tbl, fn, ix in (('preset', PRESET, fo.ensure_filter_preset_table, None),
-                            ('personal', PERSONAL, fo.ensure_filter_personal_table, 'UX_フィルタ個人設定マスタ')):
-        pp, pc = fresh('p.sqlite3'); rp, rc = fresh('r.sqlite3')
-        a = fn(pc); b = door(rp, op)
-        rec(f'{tbl}: 新しい表を作ったかが同じ（True）', a is True and b.get('created') is True, (a, b))
-        rec(f'{tbl}: 列の顔ぶれが同じ', cols(pc, tbl) == cols(rc, tbl), (cols(pc, tbl), cols(rc, tbl)))
-        if ix:
-            rec(f'{tbl}: 一意の索引がある', [r[0] for r in rc.cursor().execute("SELECT name FROM sqlite_master WHERE name=?", [ix])] == [ix])
-        rec(f'{tbl}: 2回目は作らない', door(rp, op).get('created') is False)
-    # 古い表: 旧グループが組み合わせの行へ移る（A・Bは同じ場面の群G、Cは別の持ち主の群G、Dは無効、Eは群なし）
-    seed = ["('a','G','d','t',-1,10)", "('b','G','d','t',-1,20)", "('c','G','d','t',-1,30)", "('e','',  'd','t',-1,40)", "('x','H','d','t',0,50)"]
-    pairs = []
-    for nm in ('po.sqlite3', 'ro.sqlite3'):
-        p, c = fresh(nm)
-        c.cursor().execute(OLD_DDL)
-        c.cursor().execute('INSERT INTO [フィルタプリセットマスタ] ([名称],[グループ],[対象DB],[対象テーブル],[有効],[表示順]) VALUES ' + ','.join(seed))
-        c.commit(); pairs.append((p, c))
-    fo.ensure_filter_preset_table(pairs[0][1])
-    b = door(pairs[1][0], 'preset')
-    rec('古い表: 作ったかは False・同じ列・旧グループが組み合わせへ移る',
-        b.get('created') is False and cols(pairs[0][1], PRESET) == cols(pairs[1][1], PRESET) and rows(pairs[0][1], PRESET) == rows(pairs[1][1], PRESET)
-        and any(r['名称'] == 'G' and r['メンバーJSON'] == '[1, 2, 3]' for r in rows(pairs[1][1], PRESET)),
-        (b, rows(pairs[0][1], PRESET)[-2:], rows(pairs[1][1], PRESET)[-2:]))
-    door(pairs[1][0], 'preset')
-    rec('古い表: 2回目は移し替えを繰り返さない', len(rows(pairs[1][1], PRESET)) == len(rows(pairs[0][1], PRESET)))
 
     # ---- 2〜5. 同じ操作を写しと入口へ流す ----
     code, j = http('GET', '/api/filter-presets')
@@ -191,8 +156,6 @@ try:
     from backend.access_mode import _SERVED_BY_RUST
     ns = ('register', 'update', 'use', 'delete', 'marks', 'owner', 'combo')
     rec('Flask の書く口は無く、Rust が答える印がある', all('masters.filter_preset_' + n in _SERVED_BY_RUST for n in ns))
-    src = open(os.path.join(ROOT, 'backend', 'routes', 'masters', 'filters.py'), encoding='utf-8').read()
-    rec('filters.py に保存したフィルタの書く POST が残っていない', "@bp.post('/api/filter-presets" not in src)
 finally:
     try:
         code, j = http('GET', '/api/filter-presets?user_id=%s' % TAG)

@@ -1,18 +1,18 @@
 //! 表示ルール（読み替え）の読む側（`backend/repositories/master_repo.py` の `display_rules`・`normalize_rule_conditions` の写し・§9.657）。
 //!
 //! 持つのは `表示ルールマスタ`（1行＝ルールの1行分・`[表示順]` の上から最初に当たった行を採る）。
-//! 判定そのものは `sort_order::rule_match`（列ごとの並べ替えが表示の値で並べるときに使う）。**書き手は Python のまま**。
+//! 判定そのものは `sort_order::rule_match`（列ごとの並べ替えが表示の値で並べるときに使う）。書き手は `column_prefs.rs`。
 
 use crate::pyish::{py_str, py_str_or_empty, py_strip};
 use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 
-const TABLE: &str = "表示ルールマスタ";
-const RULE_OPS: [&str; 14] =
+pub(crate) const TABLE: &str = "表示ルールマスタ";
+pub(crate) const RULE_OPS: [&str; 14] =
     ["eq", "ne", "contains", "startsWith", "endsWith", "empty", "notEmpty", "gt", "ge", "lt", "le", "between", "regex", "formula"];
 const RULE_OPS_NO_RIGHT: [&str; 3] = ["empty", "notEmpty", "formula"];
-const RULE_COLORS: [&str; 5] = ["", "ok", "ng", "warn", "muted"];
+pub(crate) const RULE_COLORS: [&str; 5] = ["", "ok", "ng", "warn", "muted"];
 const RULE_EXPR_MAX: usize = 2000;
 const RULE_GROUP_DEPTH: usize = 2;
 

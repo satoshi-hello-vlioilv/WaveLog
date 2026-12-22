@@ -21,9 +21,6 @@ URLも関数名も1つも変えていない。
 
   `equipment`     設備マスタ
   `access`        アクセス権限マスタ
-  `filters`       フィルタ／ソートのプリセット・一覧表示設定
-  `columns`       列の見せ方（スケジュール列・内容欄・列レイアウト・
-                  列プリセット・表示ルール）
   `joins`         クエリ結合マスタ
   `operation`     操業データ（項目・選択肢・入力フォーム）
   `report_block`  帳票ブロックマスタ
@@ -56,7 +53,7 @@ URLも関数名も1つも変えていない。
 """
 from ._base import bp
 # 段の import そのものがルートの登録（`@bp.get`/`@bp.post`）を走らせる。
-from . import (equipment, access, filters, columns, joins,      # noqa: F401 登録のためのimport
+from . import (equipment, access, joins,                        # noqa: F401 登録のためのimport
                operation, report_block, roll, choice_link,      # noqa: F401 登録のためのimport
                stop_detail, dashboard)  # noqa: F401 登録のためのimport
 

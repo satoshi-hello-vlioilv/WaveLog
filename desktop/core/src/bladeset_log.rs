@@ -108,23 +108,13 @@ pub(crate) fn check_equipment(v: Option<&Value>) -> Result<String, Fail> {
 
 // ---- 表を用意する --------------------------------------------------------------------------------------------------
 
-fn table_of(name: &str) -> Result<TableDef, Fail> {
+pub(crate) fn table_of(name: &str) -> Result<TableDef, Fail> {
     match name {
         DESIGN | HISTORY | CARRIAGE => Ok(def(name)),
         other => crate::bladeset_parts::def(other)
             .or_else(|| crate::bladeset_rules::def(other))
             .ok_or_else(|| Fail::Value(format!("知らない表です: {other}"))),
     }
-}
-
-/// 用意済みか（読み出しのたびに聞かれるので、錠を取らずに答える）。
-pub fn is_ready(c: &Connection, table: &str) -> Result<bool, Fail> {
-    let t = table_of(table)?;
-    if !t.exists(c)? {
-        return Ok(false);
-    }
-    let have = crate::master::columns(c, table)?;
-    Ok(t.all_names().iter().all(|n| have.contains(n)))
 }
 
 /// 表が無ければ作り、在れば足りない列を足す。作ったときだけ true。

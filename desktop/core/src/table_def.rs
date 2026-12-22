@@ -90,6 +90,15 @@ impl TableDef {
         Ok(crate::master::has_table(c, &self.table)?)
     }
 
+    /// 表が在り、列が全部そろっているか（読み出しのたびに聞かれるので、錠を取らずに答える）。
+    pub fn is_ready(&self, c: &Connection) -> Result<bool, Fail> {
+        if !self.exists(c)? {
+            return Ok(false);
+        }
+        let have = crate::master::columns(c, &self.table)?;
+        Ok(self.all_names().iter().all(|n| have.contains(n)))
+    }
+
     pub fn create(&self, c: &Connection) -> Result<(), Fail> {
         c.execute(&self.create_sql(), [])?;
         Ok(())

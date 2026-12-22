@@ -434,7 +434,10 @@ RULES = [
     ('tests/lib/bladeset_oracle.py', g('刃組')),
     # 設備停止の内訳・時間（§9.389）。設備停止マスタの隣なので「スケジュール」も回す。
     # §9.400: 停止内容の複製（`/duplicate`）もここ。画面は設備停止の一覧から呼ぶ。
-    ('backend/routes/masters/filters.py', g('フィルタ', 'test_modeguard', 'test_crudroutes')),
+    # 一覧の見せ方とフィルタを読む GET 8本（§9.780）
+    ('desktop/core/src/list_read.rs', g('フィルタ', 'test_listread', 'test_colscopeui', 'test_colsave', 'test_colrule', 'test_colpreset', 'test_rustplan')),
+    ('tests/lib/list_read_oracle.py', ['test_listread', 'test_colscope', 'test_displayrule', 'test_columnprefs', 'test_columnlayout', 'test_filterpreset', 'test_listprefs']),
+    ('tests/test_listread.py', ['test_listread']),
     ('backend/routes/masters/stop_detail.py', g('マスタ', 'スケジュール', 'test_crudroutes', 'test_scstop')),
     ('static/js/bladeset/blade-core.js', g('刃組')),
     ('static/js/bladeset/blade-pick.js', g('刃組', 'マスタ')),

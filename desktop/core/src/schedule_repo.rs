@@ -396,7 +396,7 @@ pub fn revision_of(c: &Connection) -> i64 {
 /// 時差つき・`YYYYMMDD` など WaveLog が書かない形は読めない物として `Err`（Python は読む・試験表には入れない）。
 /// 日時の字を Python の`datetime.fromisoformat(s).isoformat()`と同じに直す（時差つき＝`Z`・`+09:00`も読める）。
 /// 時差は`±HH:MM`で言い直す（`Z`は`+00:00`）。時差が無ければ今までどおり（`parse_naive`）。
-fn iso_with_offset(s: &str) -> Option<String> {
+pub(crate) fn iso_with_offset(s: &str) -> Option<String> {
     let (body, off) = split_offset(s);
     let t = crate::presence_files::parse_naive(body)?;
     Some(format!("{}{}", crate::master_lock::isoformat(t), off))

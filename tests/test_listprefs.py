@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""ソートプリセット3口・一覧表示設定の保存・表の用意の書き手（Rust・§9.766）。
+"""ソートプリセット3口・一覧表示設定の保存の書き手（Rust・§9.766）。
 
 書く口は Rust の入口が答える（Flask には無い）。固定するのは**凍結した Python 版（`tests/lib/list_prefs_oracle.py`）と
 同じ操作を流して、答え（状態コード・本文）も表の中身も同じになる**こと:
-  1. 表の用意: 新しい表・古い表（監査の列が無い）から、列の顔ぶれと「作ったか」が同じ
+  1. （表の用意と古い表の移し替えは、読む口の試験表（`list_read`・§9.780）が見る）
   2. ソートの登録・使用回数・削除: 断り・新規・同じ名前（表記ゆれ）は更新に倒れる・並びの整え方・モード違い
   3. 行間の保存: 断り・丸め・新規と更新（一意）・読めない値は既定・`inf`は500
   4. 書く口は Python の Flask に実体が無く、Rust の入口だけが答える
@@ -40,11 +40,6 @@ def http(method, path, body=None):
             return e.code, {}
 
 
-def door(p, op):
-    code, j = http('POST', '/__core/list-prefs/ensure', {'op': op, 'path': str(p)})
-    return j
-
-
 def cols(c, t):
     return sorted(r[1] for r in c.cursor().execute('PRAGMA table_info([%s])' % t))
 
@@ -74,28 +69,6 @@ def fresh(name):
 
 try:
     http('POST', '/api/access-mode', {'mode': 'edit'})
-
-    # ---- 1. 表の用意 ----
-    for op, tbl, fn, ix in (('sort', 'ソートプリセットマスタ', lo.ensure_sort_preset_table, None),
-                            ('view', '一覧表示設定マスタ', lo.ensure_list_view_table, 'UX_一覧表示設定マスタ')):
-        pp, pc = fresh('p.sqlite3'); rp, rc = fresh('r.sqlite3')
-        a = fn(pc); b = door(rp, op)
-        rec(f'{tbl}: 新しい表を作ったかが同じ（True）', a is True and b.get('created') is True, (a, b))
-        rec(f'{tbl}: 列の顔ぶれが同じ', cols(pc, tbl) == cols(rc, tbl), (cols(pc, tbl), cols(rc, tbl)))
-        if ix:
-            rec(f'{tbl}: 一意の索引がある', [r[0] for r in rc.cursor().execute("SELECT name FROM sqlite_master WHERE name=?", [ix])] == [ix])
-        rec(f'{tbl}: 2回目は作らない', door(rp, op).get('created') is False)
-    # 古い表（監査の列が無い）
-    for op, tbl, ddl in (('sort', 'ソートプリセットマスタ', 'CREATE TABLE [ソートプリセットマスタ] ([プリセットID] INTEGER PRIMARY KEY AUTOINCREMENT, [名称] TEXT, [対象DB] TEXT, [対象テーブル] TEXT, [対象モード] TEXT, [並びJSON] TEXT, [使用回数] INTEGER, [最終使用日時] DATETIME, [表示順] INTEGER, [有効] INTEGER, [登録日時] DATETIME, [更新日時] DATETIME)'),
-                         ('view', '一覧表示設定マスタ', 'CREATE TABLE [一覧表示設定マスタ] ([ID] INTEGER PRIMARY KEY AUTOINCREMENT, [対象] TEXT, [行間] INTEGER, [登録日時] DATETIME, [更新日時] DATETIME)')):
-        pairs = []
-        for nm in ('po.sqlite3', 'ro.sqlite3'):
-            p, c = fresh(nm); c.cursor().execute(ddl); c.commit(); pairs.append((p, c))
-        (lo.ensure_sort_preset_table if op == 'sort' else lo.ensure_list_view_table)(pairs[0][1])
-        b = door(pairs[1][0], op)
-        rec(f'{tbl}: 古い表は列を足して同じ顔ぶれ（作ったかは False）',
-            b.get('created') is False and cols(pairs[0][1], tbl) == cols(pairs[1][1], tbl) and '更新者ID' in cols(pairs[1][1], tbl),
-            (b, cols(pairs[0][1], tbl), cols(pairs[1][1], tbl)))
 
     # ---- 2・3. 同じ操作を写しと入口へ流す ----
     code, j = http('GET', '/api/sort-presets')
@@ -155,9 +128,6 @@ try:
     from backend.access_mode import _SERVED_BY_RUST
     names = ('masters.sort_preset_register', 'masters.sort_preset_use', 'masters.sort_preset_delete', 'masters.list_view_master_save')
     rec('Flask の書く口は無く、Rust が答える印がある', all(n in _SERVED_BY_RUST for n in names))
-    src = open(os.path.join(ROOT, 'backend', 'routes', 'masters', 'filters.py'), encoding='utf-8').read()
-    rec('filters.py にソート・行間の書く POST が残っていない',
-        not any(u in src for u in ("@bp.post('/api/sort-presets", "@bp.post('/api/list-view-master")))
 finally:
     try:
         # 後片付け: 作った並びは無効にする（読む一覧に出ないように）

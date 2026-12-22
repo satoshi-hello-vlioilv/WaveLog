@@ -4,7 +4,7 @@
 //! ガード（`master_guard::live`）→ 書込サイクル（`master_write::run`）→ マスタを開いて書く → 答える。
 //! 断り・失敗の形（403・409・503・400・500）と、共有へ書き出せなかったときの `X-WL-Master-Notice` もここの1箇所。
 
-use crate::table_def::Fail;
+use crate::table_def::{Fail, TableDef};
 use crate::{error_reply, sqlfn, Ask, Reply};
 use rusqlite::Connection;
 use serde_json::{json, Map, Value};
@@ -43,6 +43,29 @@ pub fn int_of(v: &Value) -> Result<i64, String> {
 
 pub fn blank(v: Option<&Value>) -> bool {
     matches!(v, None | Some(Value::Null)) || v.is_some_and(|v| v.as_str() == Some(""))
+}
+
+/// 読む口が使うマスタの接続（SQL 関数つき）。まだファイルが無ければ空の DB（作らない・表が無い物として読む）。
+pub fn open_master() -> Result<Connection, Fail> {
+    let path = crate::datasource::dbs()
+        .map(|d| d.master_path.clone())
+        .ok_or_else(|| Fail::Value("マスタの置き場がまだ決まっていません。".into()))?;
+    let c = if path.exists() { Connection::open(path)? } else { Connection::open_in_memory()? };
+    c.busy_timeout(std::time::Duration::from_secs(10))?;
+    sqlfn::register(&c)?;
+    Ok(c)
+}
+
+/// 読む前に表をそろえる（そろっていれば触らない）。作ったときだけ true。用意できなければログに残し、在るぶんだけ読む。
+pub fn ready(c: &Connection, table: &TableDef, ensure: impl FnOnce(&Connection) -> Result<bool, Fail>) -> Result<bool, Fail> {
+    if table.is_ready(c)? {
+        return Ok(false);
+    }
+    Ok(tx(c, || ensure(c)).unwrap_or_else(|e| {
+        let text = format!("表を用意できません（在るぶんだけ読みます）: {}: {e}", table.table);
+        crate::mirror_service::app_log(crate::mirror_state::Level::Warning, &text);
+        false
+    }))
 }
 
 /// 書込の結果。画面へ知らせる字（共有へ書き出せなかったとき）は`notice`で運ぶ。

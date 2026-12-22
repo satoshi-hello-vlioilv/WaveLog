@@ -1,6 +1,6 @@
 //! 列レイアウトマスタと列レイアウト個人設定マスタを書く側（§9.770）。
 //!
-//! **この2表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `routes/masters/columns.py` の
+//! **この2表を書くのはここの1か所**（読む口は `list_read.rs`・§9.780）。Python の `routes/masters/columns.py` の
 //! `POST /api/column-layout-master`・`POST /api/column-layout-master/scope` と `master_repo` の
 //! `ensure_column_layout_table`・`ensure_column_layout_scope_table`・`column_layout_scope_set`・`set_column_layout`・
 //! `_layout_column_maps` の写し。書く口は Rust が直に答える（Flask には無い）。
@@ -11,7 +11,7 @@
 //!   * 所有者（空＝みんなのもの）の行だけを書き直す。誰の行かは`owner_of()`の1箇所（読む側と同じ答え）
 //!   * 保存してよいかは端末の「表示列の編集」（`column_edit_check`）。切り替えは「自分の分」の操作
 //!   * 共通→個人に切り替えるときは、いま見えている共通の設定を写してから切り替える。個人→共通へ戻しても個人の行は消さない
-//!   * 表は**ここだけが作る**。読む側（Python）は表が無ければ空として読む
+//!   * 表は**ここだけが作る**。読む側は表が無ければ空として読む
 
 use crate::column_prefs::{column_format, column_width};
 use crate::master_http::{body_of, reply_with, tx, user_id, write, Out};
@@ -292,8 +292,27 @@ fn is_personal(c: &Connection, target: &str, uid: &str) -> Result<bool, Fail> {
 }
 
 /// その読み書きが**どの所有者の行**に当たるか（''＝みんなのもの）。読む側・書く側・切り替える側がすべてここを通る。
-fn owner_of(c: &Connection, target: &str, uid: &str) -> Result<String, Fail> {
+pub(crate) fn owner_of(c: &Connection, target: &str, uid: &str) -> Result<String, Fail> {
     Ok(if is_personal(c, target, uid)? { uid.trim().to_string() } else { String::new() })
+}
+
+/// 保存されている対象の並び（名前順・みんなのものだけ＝持ち出し用。誰かの好みを配らない）。
+pub fn targets(c: &Connection) -> Result<Vec<String>, Fail> {
+    if !has_table(c, LAYOUT)? {
+        return Ok(Vec::new());
+    }
+    let owned = crate::master::columns(c, LAYOUT)?.iter().any(|h| h == "所有者ID");
+    let filter = if owned { "WHERE [所有者ID]=''" } else { "" };
+    let mut st = c.prepare(&format!("SELECT DISTINCT [対象] FROM [{LAYOUT}] {filter} ORDER BY [対象]"))?;
+    let mut rows = st.query([])?;
+    let mut out = Vec::new();
+    while let Some(r) = rows.next()? {
+        let t = s(&cell(r, 0)?);
+        if !t.is_empty() {
+            out.push(t);
+        }
+    }
+    Ok(out)
 }
 
 fn personal_targets(c: &Connection, uid: &str) -> Result<Vec<Value>, Fail> {

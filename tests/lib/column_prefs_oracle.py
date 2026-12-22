@@ -9,13 +9,12 @@ import json
 
 from backend.access_mode import request_user_id
 from backend.db_access import add_missing_columns, ensure_audit_columns, tables
-from backend.repositories.master_repo import (
-    COLUMN_LAYOUT_TABLE, COLUMN_PRESET_TABLE, DISPLAY_RULE_TABLE, RULE_COLORS, RULE_EXPR_MAX,
-    column_presets, display_rule_options, display_rules,
-    normalize_column_preset, normalize_rule_conditions, rule_self_mode,
-)
 from backend.quiet import quiet
 from backend.routes.body import Body, any_
+from list_read_oracle import (
+    COLUMN_LAYOUT_TABLE, COLUMN_PRESET_TABLE, DISPLAY_RULE_TABLE, RULE_COLORS, RULE_EXPR_MAX, column_presets,
+    display_rule_options, display_rules, normalize_column_preset, normalize_rule_conditions, rule_self_mode,
+)
 
 def ensure_column_preset_table(c):
  names=tables(c);created=False
