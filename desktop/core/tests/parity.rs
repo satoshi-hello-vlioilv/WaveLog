@@ -3685,6 +3685,21 @@ fn schedule_read_call(fun: &str, a: &[Value]) -> Value {
     json!([out.0, out.1])
 }
 
+/// 頭の `\\?\` を外した道（`temp_dir` は Windows ではこの形で返す。利用者の設定に書かれる形にそろえる）。
+fn plain_dir(dir: PathBuf) -> PathBuf {
+    dir.to_str().and_then(|s| s.strip_prefix(r"\\?\")).map(PathBuf::from).unwrap_or(dir)
+}
+
+/// 値の中の `dir` を `<ROOT>` に、その下の区切りを `/` にそろえる（表は Linux で作った）。
+fn same_paths(v: Value, dir: &str) -> Value {
+    match v {
+        Value::String(s) if s.contains(dir) => json!(s.replace(dir, "<ROOT>").replace('\\', "/")),
+        Value::Array(a) => a.into_iter().map(|x| same_paths(x, dir)).collect(),
+        Value::Object(m) => Value::Object(m.into_iter().map(|(k, x)| (k, same_paths(x, dir))).collect()),
+        other => other,
+    }
+}
+
 /// 品質データ分析・接続の診断・結合の下調べ（§9.785）。状態コードと本文。
 fn source_read_call(fun: &str, a: &[Value]) -> Value {
     use wavelog_core::tables::{Cf, Fail};
@@ -3712,7 +3727,7 @@ fn source_read_call(fun: &str, a: &[Value]) -> Value {
             answer(quality_analysis::analysis_with(&query_text(&a[1]), cf))
         }
         "diagnose" => {
-            let dir = temp_dir("diagnose");
+            let dir = plain_dir(temp_dir("diagnose"));
             write_tables(
                 &dir.join("W.sqlite3"),
                 &json!({"a": {"cols": ["x"], "rows": []}, "b": {"cols": ["x"], "rows": []}, "c": {"cols": ["x"], "rows": []}}),
@@ -3740,12 +3755,14 @@ fn source_read_call(fun: &str, a: &[Value]) -> Value {
                 if s.get("error").is_some() {
                     s["error"] = json!(true);
                 }
+                if s.get("winerror").is_some() {
+                    s["winerror"] = Value::Null; // 番号が付くのは Windows だけ（表は Linux の Python が作った）
+                }
                 if s["name"].as_str().is_some_and(|n| n.starts_with("サイズ")) && s["ok"] == json!(true) {
                     s["value"] = json!(s["value"].as_str().is_some_and(|v| v.parse::<u64>().is_ok_and(|n| n > 0)));
                 }
             }
-            let text = out.to_string().replace(&*dir.to_string_lossy(), "<ROOT>");
-            json!([200, serde_json::from_str::<Value>(&text).expect("本文")])
+            json!([200, same_paths(out, &dir.to_string_lossy())])
         }
         "join_keys" => json!([200, source_read::join_keys_with(&query_text(&a[1]), &query_join_scn(&a[0]))]),
         "join_resolve" => answer(source_read::join_resolve_with(a[1].as_str().expect("本文").as_bytes(), &query_join_scn(&a[0]))),
