@@ -10,7 +10,7 @@
      潤滑リングの既定の名前・一体型・色ごとの保存（直す・作る・消す）
   4. 刃セット: 作る・字を変える（刃選択の組も追従）・消す（刃選択が名指していれば断る）・カテゴリ／使用状態・初期値へ戻す
   5. 初期セット: 足し算にならない・入れ替えられる・台車も入る
-  6. 表の用意の口: 部材の5表も何度呼んでも同じ
+  6. 読む側（Rust の`bladeset_read.rs`・§9.779）: GET 13本と色の被りの確認が、同じマスタの上で Python 版の写しと同じ答え
 """
 import os, sys, json, sqlite3, tempfile, urllib.request, urllib.error
 from pathlib import Path
@@ -20,7 +20,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tests', 'lib'))
 from backend.db_access import connect                      # noqa: E402
 from backend.flags import flag_of, text_or                 # noqa: E402
-from backend.repositories import bladeset_repo as bs       # noqa: E402
+import bladeset_oracle as bs                               # noqa: E402  読む側の Python 版の写し（§9.779）
 import bladeparts_oracle as orc                            # noqa: E402
 
 B = 'http://127.0.0.1:5029'
@@ -282,7 +282,6 @@ try:
     # 刃選択マスタ（まだ Python が書く表）の1行。両方の側へ同じ行を入れる。
     rc = connect(Path(master), False, 'sqlite')
     try:
-        bs._ensure(rc, bs.BLADEPICK_DEF)
         for conn in (rc, tmp):
             bs.BLADEPICK_DEF.insert(conn, {'設備名': EQ, '表': 'category', '答え': '専用刃', '刃の組': 'M', '条件JSON': '[]', '表示順': 1, '有効': -1}, 'u')
             conn.commit()
@@ -348,7 +347,39 @@ try:
     EQ_SAVE, EQ = EQ, EQ_SEED
     same_tables('初期セットのあと表の中身が Python 版と同じ')
     EQ = EQ_SAVE
-    # ---- 6 削除 ----
+    # ---- 6 読む側（Rust）が、同じマスタの上で Python 版の写しと同じ答え（§9.779） ----
+    from urllib.parse import quote
+    rc = connect(Path(master), False, 'sqlite')
+    try:
+        for eq in (EQ, EQ_SEED, '無い設備' + SFX):
+            q = '?equipment=' + quote(eq)
+            asks = [('/api/bladeset/context', bs.context(rc, eq)),
+                    ('/api/bladeset-standard-master', {'items': bs.standard_rows(rc, True, eq), 'standardDefaults': bs.STANDARD_DEFAULTS, 'equipments': bs.equipments(rc)}),
+                    ('/api/bladeset/strip-design', {'items': bs.design_rows(rc, False, eq)}),
+                    ('/api/bladeset/blade-pick', {'tables': bs.pick_tables(rc, eq)}),
+                    ('/api/bladeset/blade-sets', {'items': bs.blade_sets(rc, eq), 'wear': bs.blade_wear_scale(rc, eq), 'setNames': list(bs.BLADE_SET_NAMES)}),
+                    ('/api/bladeset/hold-pick', dict(bs.hold_rows(rc, eq), fields=bs.pick_fields_for(bs.HOLD_ORDER))),
+                    ('/api/bladeset/history', {'items': bs.history_rows(rc, False, eq)}),
+                    ('/api/bladeset/carriage-state', {'items': bs.carriage_state(rc, eq)}),
+                    ('/api/bladeset-blade-master', {'items': bs.blade_rows(rc, True, eq)}),
+                    ('/api/bladeset-spacer-master', {'items': bs.spacer_rows(rc, True, eq), 'spacerUses': list(bs.SPACER_USES)}),
+                    ('/api/bladeset-ring-master', {'items': bs.ring_rows(rc, True, eq)}),
+                    ('/api/bladeset/ring-colors', {'colors': bs.ring_colors(rc, eq), 'suggest': bs.ring_color_suggest(rc, eq), 'nearDe': bs.RING_NEAR_DE}),
+                    ('/api/bladeset-finger-master', {'items': bs.finger_rows(rc, True, eq), 'fingerMaterials': list(bs.FINGER_MATERIALS)})]
+            off = []
+            for path, want in asks:
+                got = get(path + q)
+                want = json.loads(json.dumps(want, ensure_ascii=False))
+                off += [(path, k, got.get(k), v) for k, v in want.items() if got.get(k) != v or got.get('ok') is not True or got.get('equipment') != eq]
+            rec(f'読む GET 13本の答えが Python 版と同じ（{eq}）', not off, off[:1] or len(asks))
+        x = {'equipment': EQ_SEED, 'color': '赤', 'hex': '#d93a35', 'od': 321}
+        cf = bs.ring_color_conflicts(rc, EQ_SEED, '赤', '#d93a35', 321, False)
+        code, a = post('/api/bladeset/ring-colors/check', x)
+        rec('色の被りの確認も同じ（断る理由の文つき）', code == 200 and cf['hard'] and (a.get('hard'), a.get('near'), a.get('text')) ==
+            (cf['hard'], cf['near'], bs.ring_conflict_text(cf['hard'])), (code, a, cf))
+    finally:
+        rc.close()
+    # ---- 7 削除 ----
     for lab, path, nm in (('刃', BL, 'b2'), ('スペーサー', SP, 's1'), ('ゴムリング', RG, 'r99'), ('フィンガー', FG, 'f2')):
         code, e = post(path + '/delete', {})
         rec(f'{lab}の削除: IDなしは400', code == 400 and e.get('error') == '削除対象IDがありません。', (code, e))
@@ -360,11 +391,6 @@ try:
     same_tables('削除のあと表の中身が Python 版と同じ')
     code, e = post(BL + '/update', {'group': 'A'})
     rec('更新でIDなしは400', code == 400 and e.get('error') == '更新対象IDがありません。', (code, e))
-    # ---- 7 表の用意 ----
-    for t in ('刃マスタ', '刃セットマスタ', 'スペーサーマスタ', 'ゴムリングマスタ', 'フィンガーマスタ'):
-        c1, r1 = post('/__core/bladeset/op', {'op': 'ensure', 'table': t})
-        c2, r2 = post('/__core/bladeset/op', {'op': 'ensure', 'table': t})
-        rec(f'表の用意の口: {t}は何度呼んでも同じ', c1 == 200 and c2 == 200 and r1.get('created') is False and r2.get('created') is False, (r1, r2))
 finally:
     try:
         with sqlite3.connect(master) as c:

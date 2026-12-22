@@ -6,8 +6,8 @@ Rust の書き手との突き合わせは`test_bladeparts.py`（同じ操作を�
 Python 側を消す段（P7）で、この写しも試験表へ畳んで消す。
 """
 from backend.flags import flag_of
-from backend.repositories import bladeset_repo as _bs
-from backend.repositories.bladeset_repo import (
+import bladeset_oracle as _bs
+from bladeset_oracle import (
     ALL_EQUIPMENTS,
     BLADEPICK_DEF,
     BLADESET_DEF,

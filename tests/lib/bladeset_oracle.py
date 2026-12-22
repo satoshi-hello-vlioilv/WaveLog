@@ -1,4 +1,9 @@
-"""bladeset_repo.py: 刃組（ナイフセット）の部材マスタと基準値（§9.377）。
+"""bladeset_oracle.py: 刃組の読み出しの**Python 版の写し**（§9.779・凍結した答えの係）。
+
+製品の側は Rust の`desktop/core/src/bladeset_read.rs`（本番の Python からは消してある）。書き手の写し
+（`bladeparts_oracle.py`・`bladestandard_oracle.py`）と、それを Rust と突き合わせる網が使う。P7 でまとめて消す。
+
+以下は元の説明（`repositories/bladeset_repo.py`・§9.377）。
 
 利用者の指示（要約）:
   「設備停止マスタに連携機能の欄を1つ増やし、そこに刃組ガイダンスを
@@ -51,11 +56,10 @@ import json
 import re
 import unicodedata
 
-from ..db_access import tables
-from .. import rule_cells
-from ..flags import flag_of, OFF_WORDS
-from .master_repo import normalize_equipment_name, core_door
-from .table_def import TableDef
+from backend import rule_cells
+from backend.flags import flag_of, OFF_WORDS
+from backend.repositories.table_def import TableDef
+from backend.textnorm import normalize_equipment_name
 
 # ---------------------------------------------------------------------------
 # 設備の照合（1行1設備。`roll_repo` と同じ約束）
@@ -813,39 +817,15 @@ _ALL_DEFS = (BLADE_DEF, SPACER_DEF, RING_DEF, FINGER_DEF, STANDARD_DEF,
              BLADESET_DEF)
 
 
-# 書くのを Rust の口が持つ表（§9.755 記録の3表・§9.756 部材の5表・§9.757 基準値と判定表の3表）。表の用意もその口（読む側はここから頼むだけ・届かなければ在るものだけ読む）。
-RUST_TABLES = ('条設計マスタ', '刃組履歴マスタ', '台車マスタ', '刃マスタ', '刃セットマスタ', 'スペーサーマスタ', 'ゴムリングマスタ', 'フィンガーマスタ',
-               '刃組基準値マスタ', '刃選択マスタ', '保持方式マスタ')
-
-
-def bladeset_door(c, body):
-    """刃組の記録の3表・部材の5表を書く口（`POST /__core/bladeset/op`・書くのは Rust の`bladeset_log.rs`・`bladeset_parts.rs`・`bladeset_rules.rs`）。"""
-    return core_door(c, '/__core/bladeset/op', body, '刃組の記録')
+def _ensure(c, d):
+    """表が無ければ作る（製品では Rust の仕事。ここは試しの DB へ素で作る）。"""
+    if not d.exists(c):
+        d.create(c)
 
 
 def ensure_tables(c):
-    """11枚をまとめて用意する。**足すのは `add_missing()` の1箇所**（§9.315）。11枚すべて Rust の口が用意する（記録3・部材5・基準値と判定表3）。"""
-    have = tables(c)
-    created = []
     for d in _ALL_DEFS:
-        if d.table in RUST_TABLES:
-            if (bladeset_door(c, {'op': 'ensure', 'table': d.table}) or {}).get('created'):
-                created.append(d.table)
-        elif d.table not in have:
-            d.create(c)
-            created.append(d.table)
-        else:
-            d.add_missing(c)
-    return created
-
-
-def _ensure(c, d):
-    if d.table in RUST_TABLES:
-        bladeset_door(c, {'op': 'ensure', 'table': d.table})
-    elif d.table not in tables(c):
-        d.create(c)
-    else:
-        d.add_missing(c)
+        _ensure(c, d)
 
 
 # ---------------------------------------------------------------------------
@@ -1001,7 +981,6 @@ def _design_row(d):
 
 
 def _rows(c, d, to_row, include_disabled=False, equipment=None):
-    _ensure(c, d)
     out = []
     for raw in d.fetch(c):
         x = to_row(raw)
@@ -1041,7 +1020,6 @@ def _legacy_set(blades):
 
 
 def _set_stored(c, equipment, group):
-    _ensure(c, BLADESET_DEF)
     for raw in BLADESET_DEF.fetch(c):
         if _same_eq(_txt(raw['設備名']), equipment) and _txt(raw['組']) == _txt(group):
             return raw

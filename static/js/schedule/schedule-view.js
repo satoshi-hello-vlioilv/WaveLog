@@ -2815,7 +2815,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     …台車で準備されているかどうかで作業スケジュール上に刃組待ちができるかどうかが
     決まるので、スケジュール上でもその設備で登録中の台車がどの刃のセット状態か
     わかるように、見られるように」。
-    **判定はサーバーの1箇所**（`bladeset_repo.carriage_state`）で、画面は履歴を
+    **判定はサーバーの1箇所**（`bladeset_read.rs`の`carriage_state()`）で、画面は履歴を
     数え直さない。設備が変わったときだけ取りに行く。 */
  let scCarState=null,scCarFor='';
  const scCondText=c=>c

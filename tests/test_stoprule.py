@@ -12,7 +12,7 @@
  3. 条件のある行を上から、条件の無い行は最後の1つだけ既定。既定が無ければ「0本（要らない）」を足す
  4. 保存→読み直しで同じ表・列の並び。未登録は既定の1行。未登録に戻せる。停止内容の複製で表も写る
  5. 見送り（今回は入れない）は「停止×前のロット」の組で1つ。外せる。読めない物は落とす
- 6. 刃組の表の整え方（`bladeset_repo`）は共通の部品へ移しても同じ答え
+ 6. 刃組の表の整え方（`bladeset_oracle`）は共通の部品へ移しても同じ答え
  7. 語彙（列の群・動作・上限）はサーバーが答える
  8. 行の条件は式でも持てる（§9.590）: 式のある行は条件の行・組み立ての形も残る・式の行はセルの条件を持たない
 
@@ -28,7 +28,8 @@ sys.path.insert(0, str(ROOT))
 
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
 from backend.repositories import stop_rule_repo as rr  # noqa: E402 パスを通してから読む
-from backend.repositories import bladeset_repo as bs  # noqa: E402 パスを通してから読む
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import bladeset_oracle as bs  # noqa: E402 パスを通してから読む
 from backend import schedule_calc as sc, rule_cells  # noqa: E402 パスを通してから読む
 
 R = []

@@ -19,6 +19,7 @@ pub mod actual_source;
 pub mod atomic_io;
 pub mod bladeset_log;
 pub mod bladeset_parts;
+pub mod bladeset_read;
 pub mod bladeset_rules;
 pub mod bundle;
 pub mod changelog;
