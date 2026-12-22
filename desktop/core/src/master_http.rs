@@ -19,15 +19,21 @@ pub fn body_of(ask: &Ask) -> Result<Map<String, Value>, Reply> {
 
 /// 更新者（本文の指定 → この端末のログイン ID・Python の `request_user_id`）。
 pub fn user_id(x: &Map<String, Value>) -> String {
-    for k in ["user_id", "userId", "updated_by", "更新者ID"] {
-        let v = x.get(k).map(crate::pyish::py_str_or_empty).unwrap_or_default();
-        let v = v.trim();
-        if !v.is_empty() {
-            return v.chars().take(50).collect();
-        }
-    }
-    let login = crate::identity::current_login_id(None, &crate::plan_live::login_values);
-    crate::pyish::py_str_or_empty(&login).chars().take(50).collect()
+    user_id_or(x, || crate::pyish::py_str_or_empty(&crate::identity::current_login_id(&crate::plan_live::login_values)))
+}
+
+/// [`user_id`] の、本文に無いときの名乗りを渡す版（書込役は頼んだ端末の人にする）。
+pub fn user_id_or(x: &Map<String, Value>, login: impl FnOnce() -> String) -> String {
+    said(x, &["user_id", "userId", "updated_by", "更新者ID"]).unwrap_or_else(login).chars().take(50).collect()
+}
+
+/// 操作した端末の名前（本文の指定 → 渡された PC 名・Python の `request_pc_name`）。
+pub fn pc_name_or(x: &Map<String, Value>, pc: &str) -> String {
+    said(x, &["pc_name", "pcName", "端末名"]).unwrap_or_else(|| pc.to_string()).chars().take(80).collect()
+}
+
+fn said(x: &Map<String, Value>, keys: &[&str]) -> Option<String> {
+    keys.iter().map(|k| x.get(*k).map(crate::pyish::py_str_or_empty).unwrap_or_default().trim().to_string()).find(|v| !v.is_empty())
 }
 
 pub fn int_of(v: &Value) -> Result<i64, String> {
@@ -86,12 +92,16 @@ pub fn write<T>(endpoint: &str, uid: &str, f: impl FnOnce(&Connection) -> Result
 
 /// この端末がその書込をしてよいか。断るなら答え（403・切断なら理由つき）。[`write`] は自分で確かめるので、書く前に長い確かめをする口だけが先に呼ぶ。
 pub fn denied(blueprint: &str, endpoint: &str) -> Option<Reply> {
-    let d = crate::master_guard::live("POST", blueprint, endpoint)?;
+    crate::master_guard::live("POST", blueprint, endpoint).map(refusal)
+}
+
+/// 門の断りを答えの形へ。
+pub fn refusal(d: crate::master_guard::Denied) -> Reply {
     let mut v = json!({"error": d.error});
     if !d.revoked.is_null() {
         v["revoked"] = d.revoked;
     }
-    Some(Reply::json(d.status, &v))
+    Reply::json(d.status, &v)
 }
 
 /// [`write`] の、ブループリントを指す版（設定系マスタは`schedule`の口・§9.748）。

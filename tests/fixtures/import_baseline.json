@@ -1,5 +1,5 @@
 {
- "backend/access_mode.py": 12,
+ "backend/access_mode.py": 9,
  "backend/errors.py": 1,
  "backend/launcher/ready.py": 1,
  "backend/launcher/server.py": 1,
@@ -8,7 +8,7 @@
  "backend/presence.py": 2,
  "backend/query_join.py": 1,
  "backend/repositories/master_repo.py": 3,
- "backend/repositories/schedule_repo.py": 7,
+ "backend/repositories/schedule_repo.py": 4,
  "backend/rne_extract.py": 1,
  "backend/rne_scheduler.py": 2,
  "backend/rne_worker.py": 1,
@@ -16,10 +16,8 @@
  "backend/routes/measurement.py": 1,
  "backend/routes/path_config.py": 19,
  "backend/routes/rne.py": 3,
- "backend/routes/schedule.py": 5,
  "backend/schedule_calc.py": 1,
- "backend/schedule_owner.py": 3,
  "backend/sort_order.py": 1,
  "backend/storage_layout.py": 12,
- "backend/watchdog.py": 6
+ "backend/watchdog.py": 5
 }

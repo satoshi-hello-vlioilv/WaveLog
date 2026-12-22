@@ -6,7 +6,7 @@
 ないようにエラー対策を実装してください」
 
 **答えはここ1箇所。** 予定へロットが入る道（1件の追加・まとめ書込の追加・子ロット）は
-`routes/schedule.py`の`_apply_plan_op()`の1本を通り、そこがこの`add_issue()`を聞く。
+Rust の`plan_change.rs`の`add_op()`の1本を通り、そこが同じ`add_issue()`（`lot_equipment.rs`）を聞く（§9.792）。
 予定の応答（`plan_list`）が「すでに入っているほかの設備のロット」を名指すのも同じ答え（`plan_warning()`）。
 
 決めごと:

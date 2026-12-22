@@ -283,7 +283,7 @@ def _guard_write():
 
 > **実装済み**: この章の排他制御そのもの(ロック・改訂番号・取得→適用→
 > 反映のサイクル)は `backend/schedule_sync.py` として実装済み。
-> `GET /api/schedule/lock-status`(`backend/routes/schedule.py`)でロック
+> `GET /api/schedule/lock-status`(いまは Rust・`schedule_watcher.rs`)でロック
 > 状態を参照できる。実サーバー・直接呼び出し双方で、ロック取得/競合/TTL
 > 失効/改訂番号による競合検出を検証済み。**予定データそのもの(§5の
 > 作業予定・稼働カレンダー等のテーブル、§8のCRUD API、§3のモード判定)は
@@ -1208,7 +1208,7 @@ for entry in 有効な予定(表示順):
 > 代用した粗い指標だったため、ロットごとに本当の見積（`estimate_work()`・上書き込み）と比べる
 > `load_factor.points()`へ置き換え、`GET /api/schedule/load-factors`の応答（`points`・`accuracy`）に載せた。
 
-Blueprint 名は `schedule`(`backend/routes/schedule.py`)。
+権限の表での名前は `schedule`。いまは全部 Rust が答える（予定を書く口は `plan_change.rs`・§9.792）。
 非GETは `_WRITE_ALLOWED_MODES` により `schedule` モードのみ許可(§3.3)。
 **すべての非GETエンドポイントは§4.2の「取得→適用→反映」サイクルを内側で
 踏む**ため、ロック競合時は423、改訂番号の競合時は409を返しうる
@@ -1343,7 +1343,7 @@ Blueprint 名は `schedule`(`backend/routes/schedule.py`)。
 
 | ファイル | 役割 |
 |---|---|
-| `backend/routes/schedule.py` | **実装済み**。Blueprint `schedule`。`lock-status`に加え`plan`(一覧/追加/更新/削除/並べ替え)・`calendar`(取得/完全同期保存)・`stop-reason-master`(一覧/登録/削除)・`load-factors`(取得)・`load-factors/override`(保存/解除)・`load-factors/recalc`(再計算)・`estimate`(単一ロットの見積内訳)・**`accuracy`(§6.9、フェーズ8で追加。`load_factor.accuracy()`の薄いラッパー)**・**`overview`(§9.9、フェーズ9で追加。有効設備分`expand_plan()`をループし俯瞰ボード用に圧縮)**を実装。**フェーズ13で追加**: §9.11の`session-status`/`session/acquire`/`session/heartbeat`/`session/release`、`plan_add`/`plan_update`/`plan_delete`/`plan_reorder`への`_check_session()`(scheduleモード時のみ`require_session()`を強制)。**フェーズ15で追加**: §9.20の`GET/POST /api/schedule/shift-master`・`POST /api/schedule/shift-master/delete`(勤務形態マスタ) |
+| （旧 `backend/routes/schedule.py`・§9.792 で Rust へ） | **実装済み**。Blueprint `schedule`。`lock-status`に加え`plan`(一覧/追加/更新/削除/並べ替え)・`calendar`(取得/完全同期保存)・`stop-reason-master`(一覧/登録/削除)・`load-factors`(取得)・`load-factors/override`(保存/解除)・`load-factors/recalc`(再計算)・`estimate`(単一ロットの見積内訳)・**`accuracy`(§6.9、フェーズ8で追加。`load_factor.accuracy()`の薄いラッパー)**・**`overview`(§9.9、フェーズ9で追加。有効設備分`expand_plan()`をループし俯瞰ボード用に圧縮)**を実装。**フェーズ13で追加**: §9.11の`session-status`/`session/acquire`/`session/heartbeat`/`session/release`、`plan_add`/`plan_update`/`plan_delete`/`plan_reorder`への`_check_session()`(scheduleモード時のみ`require_session()`を強制)。**フェーズ15で追加**: §9.20の`GET/POST /api/schedule/shift-master`・`POST /api/schedule/shift-master/delete`(勤務形態マスタ) |
 | `backend/repositories/schedule_repo.py` | **実装済み**。4テーブル(作業予定/稼働カレンダーマスタ/設備停止マスタ/換算係数上書きマスタ)の定義・CRUD(Flask非依存)。換算係数上書きマスタのCRUD(`load_factor_override_rows`/`_upsert`/`_delete`)もフェーズ5で追加済み。**フェーズ15で5テーブル目`SHIFT_TABLE`(勤務形態マスタ)を追加**(§9.20、`ensure_shift_table`/`shift_rows`/`shift_upsert`/`shift_delete`) |
 | `backend/load_factor.py` | **実装済み**。学習データ抽出・外れ値除去(中央値/MAD)・3反復の座標降下推定(収縮・クリップ)・数値因子の四分位ビン化・TTL+mtimeキャッシュ(`get_model`)・手動上書きの優先解決・見積の内訳(`estimate_work`)・精度検証の粗い代理指標(`accuracy`、**§9.8の換算係数管理画面からフェーズ8で表示に配線**) |
 | `backend/schedule_calc.py` | **実装済み**。**§9.41で変更**: `expand_plan()`へ`actual_index`引数(設備ごとに回す呼び出しは1回だけ作って渡す)。**§9.37で変更**: 着手中の予定終了を現在時刻に固定(`ongoing_ids`/`e['ongoing']`、`MIN_REMAIN_MINUTES`は廃止)。**§9.38で変更**: 固定開始日時を「押されても動かさない」挙動へ(`resume_from`)。**§9.33で追加**: `unplanned_entries()`(計画外実績の合成)、`build_actual_index()`へequipment/basic/keyを追加、`expand_plan()`の`history_hours`/`include_unplanned`引数。稼働カレンダー展開・アンカー決定・実績突合・並べ替え対象判定(§7.5)。見積分は`resolve_estimate()`が`load_factor.py`(§6)へ委譲する(種別='作業')。**フェーズ8で`equipment_reference_counts()`を追加**(§5.0.1の設備削除確認が使う、共有スケジュールDB側の参照件数集計)。**フェーズ15で`resolve_shift_label()`を追加**(§9.20、日またぎ対応の時間帯→勤務名称解決。`expand_plan()`が`plannedStart`確定時に呼び`entry.shift`へ設定) |

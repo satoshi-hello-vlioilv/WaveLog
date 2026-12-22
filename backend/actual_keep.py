@@ -20,7 +20,7 @@ import threading
 import time
 from datetime import datetime
 
-from . import query_join, schedule_calc, schedule_owner, schedule_sync
+from . import query_join, schedule_calc, schedule_sync
 from .access_mode import current_pc_name, get_mode
 from .db_access import connect, path_config_value
 from .logging_setup import app_logger
@@ -95,7 +95,7 @@ def writable():
     if get_mode() == 'view':
         return '閲覧モードです。'
     try:
-        if schedule_owner.should_relay():
+        if schedule_sync.relaying():
             return '共有スケジュールの持ち主が別の端末です（あちらが残します）。'
     except Exception as _e:
         quiet('書込役を確かめられない（保存は見送る）', _e)

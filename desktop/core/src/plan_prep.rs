@@ -49,7 +49,7 @@ pub struct Settings {
     pub pause_sec: f64,
 }
 
-fn int_of(cfg: &Map<String, Value>, key: &str, default: i64) -> i64 {
+pub(crate) fn int_of(cfg: &Map<String, Value>, key: &str, default: i64) -> i64 {
     match cfg.get(key) {
         Some(Value::Number(n)) => n.as_i64().unwrap_or(default),
         Some(Value::String(s)) if !s.trim().is_empty() => s.trim().parse().unwrap_or(default),
@@ -150,9 +150,14 @@ pub fn prepare_live(cfg: &Map<String, Value>) -> Prep {
     prepare_at(&place, settings_of(cfg))
 }
 
-/// いまの設定（呼ぶたびに読み直すので、変えたら次から効く）。
+/// いまのパス設定マスタ（呼ぶたびに読み直すので、変えたら次から効く）。
+pub fn live_config() -> Map<String, Value> {
+    env::root().map(|r| master::path_config(r, &paths::std_env)).unwrap_or_default()
+}
+
+/// いまの見張りの設定。
 pub fn live_settings() -> Settings {
-    settings_of(&env::root().map(|r| master::path_config(r, &paths::std_env)).unwrap_or_default())
+    settings_of(&live_config())
 }
 
 fn prepare_at(place: &Place, set: Settings) -> Prep {

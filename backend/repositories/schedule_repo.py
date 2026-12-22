@@ -6,9 +6,8 @@ schedule.sqlite3のローカル作業コピー。排他制御(ロック・改訂
 schedule_sync.pyが持つため、ここでは一切関知しない。各書込関数は
 with_write(login_id,pc_name,uid,apply_fn)のapply_fn内から
 `schedule_repo.plan_add(c,...)`のように呼ばれる想定で、
-渡された接続cへ直接書込むだけでよい(commitはwith_write側がまとめて行う
-ため、ここでの各関数はcommitしない。ensure_*_tableの新規作成コミットのみ
-例外的に行う。既存のmaster_repo.pyの各ensure_*_tableと同じ扱い)。
+**行を書くのは Rust**（`schedule_plan_write.rs`・§9.732）。画面から予定を書く口は丸ごと Rust が答え
+（`plan_change.rs`・§9.792）、ここに残る書く側は、実績を残す見回り（`actual_keep`）とデモの仮の予定が使う分だけ。
 
 5テーブル: 作業予定・稼働カレンダーマスタ・設備停止マスタ・換算係数上書き
 マスタ(DBテーブル名は既存互換のため`負荷率上書きマスタ`のまま)・勤務形態マスタ。
@@ -26,10 +25,9 @@ with_write(login_id,pc_name,uid,apply_fn)のapply_fn内から
 既存データはdb_access側の初回起動時マイグレーションでmaster.sqlite3へ移す。
 """
 import json as _json
-import re as _re
 
 from .. import core_call
-from ..db_access import cols, tables
+from ..db_access import DBS, cols, connect, tables
 from .master_repo import normalize_equipment_name
 from ..quiet import quiet
 
@@ -54,17 +52,6 @@ PLAN_UPDATED_PC_COLUMN='更新端末名'
 # ——実績データは次の抽出で消える（前工程が終わった行は落ちる）ので、
 # 突合できた事実をあちら任せにすると、あとから理由を辿れなくなる。
 PLAN_ACTUAL_JSON_COLUMN='実績JSON'
-# 追加操作そのものの身元(§9.438、利用者の報告「同じロットが2つ表示される」)。
-# **HTTPは「サーバーが書けたか」を答えない**——書けたのに応答だけ落ちると、
-# 画面には失敗としか見えず、書込キューが同じ`add`を投げ直す(通信不良は
-# 待てば通ることがあるので、再送そのものは正しい)。素のINSERTはそのたびに
-# 1行増やし、**どちらも本物の行**なので取り込み直しても消えない。
-# **操作に身元を持たせ、同じ身元は2回適用しない**——再送を止めるのではなく、
-# 2回目が1回目と同じ行を指すようにする(至上1回の配送はネットワーク越しには
-# 作れないが、「何度届いても結果は1つ」なら作れる)。
-# **行そのものが持つ**(別表にしない)。予定と同じ寿命で、共有DBを写しても
-# 一緒に付いていき、消える予定と一緒に消える。
-PLAN_OP_ID_COLUMN='操作ID'
 # 手で入れた実際の時刻（§9.514、利用者の指示「仕掛にないロットや時間的に完了したであろう
 # 設備停止は…開始時間だけ(登録済みの時間を適用する)もしくは開始時間と終了時間を入力」）。
 # **測定データの実績とは別の欄**——出どころの違う時刻を同じ欄に入れると、どちらが正か言えない。
@@ -76,9 +63,7 @@ PLAN_MANUAL_TIMES_COLUMN='手入力実績JSON'
 # まだ無くても、この行は着手として扱う（開始を押した時点で予定が動く）。書くのは開始の口だけ
 # （`plan_set_start_flag()`）、読むのは`schedule_calc.start_flag()`の1箇所。
 PLAN_START_FLAG_COLUMN='開始判定JSON'
-# 「今回は入れない」と決めた設備停止の提案（§9.588）。**後ろのロットの行**が持つ:
-# [{'stopId': 停止理由ID, 'prevId': 前のロットの予定ID}]。前のロットが変われば（並べ替えた）
-# 境目が別物になるので効かない。書くのは`plan_set_stop_skips()`の1箇所。
+# 「今回は入れない」と決めた設備停止の提案（§9.588）。**後ろのロットの行**が持つ（書くのは Rust・`plan_change.rs`）。
 PLAN_STOP_SKIP_COLUMN='停止見送りJSON'
 # 共有DBは既に現場で動いているため、作り直さず「無ければ足す」で移行する
 # (master_repo.ensure_audit_columns 等と同じ方式)。列が増えても
@@ -102,7 +87,6 @@ def _plan_select(c_share):
  で断る（実測。画面では作業スケジュールが500で開けず、完了の行だけ消えた）。
  列を足すのは書込サイクル（`with_write`の中の`plan_add`等）だけ。
  位置で読む側（`r[14]`等）を1つも変えないため、**並びは`_PLAN_COLUMNS`のまま**。"""
- from ..db_access import cols
  have=set(cols(c_share,PLAN_TABLE))
  return ('SELECT '+','.join(f'[{n}]' if n in have else f'NULL AS [{n}]' for n in _PLAN_COLUMNS)
          +' FROM [作業予定]')
@@ -114,7 +98,7 @@ def _plan_write(c_share,uid,pc,op):
  """予定の行を書く口（`/__core/schedule/plan/write`）へ1つ頼む。**書くのは Rust の`schedule_plan_write`の1か所**（§9.732）。
 
  手元の写しは別の接続で開いて書くので、**自分の接続で書いた分は先に確定する**（開いたままだと錠で待つ）。
- 利用者へ言える理由は`ValueError`、並べ替えの食い違いは`ReorderStaleError`、口が使えない・壊れていれば`PlanWriteUnavailable`。"""
+ 利用者へ言える理由は`ValueError`、口が使えない・壊れていれば`PlanWriteUnavailable`。"""
  c_share.commit()
  path=next((r[2] for r in c_share.execute('PRAGMA database_list') if r[1]=='main'),'')
  body=_json.dumps({'cache':path,'uid':uid,'pc':pc,'op':op},ensure_ascii=False).encode('utf-8')
@@ -127,27 +111,11 @@ def _plan_write(c_share,uid,pc,op):
  if out.get('ok'):return out
  kind=out.get('kind')
  if kind=='value':raise ValueError(str(out.get('text') or ''))
- if kind=='stale':raise ReorderStaleError(out.get('order') or [],out.get('uid') or '',out.get('pc') or '')
  raise PlanWriteUnavailable(str(out.get('text') or '予定を書けませんでした。'))
 
 def ensure_plan_table(c_share):
  """表が無ければ作り、後から足した列が無ければ足す（書くのは Rust・§9.732）。作ったら True。"""
  return bool(_plan_write(c_share,'','',{'op':'ensure'}).get('created'))
-def plan_by_op_id(c_share,op_id):
- """その操作IDで既に入れた予定のID（無ければNone）。**答えるのはここ1箇所**。
-
- 有効・無効は見ない——**消された予定も「その操作は適用済み」**なので、
- 再送で作り直してはいけない（外したはずの行が数秒後に戻る）。
- 列そのものが無い写し（古い版が作った共有DB）は、まだ1件も身元を持って
- いないので`None`でよい。"""
- op_id=str(op_id or '').strip()
- if not op_id:return None
- if PLAN_TABLE not in tables(c_share):return None
- if PLAN_OP_ID_COLUMN not in set(cols(c_share,PLAN_TABLE)):return None
- cur=c_share.cursor()
- cur.execute(f'SELECT [予定ID] FROM [作業予定] WHERE [{PLAN_OP_ID_COLUMN}]=?',[op_id])
- row=cur.fetchone()
- return row[0] if row else None
 
 def plan_rows(c_share,equipment=None,include_inactive=False):
  # **読むだけ**（§9.325）。表が無い写し（共有がまだ空）は0件。
@@ -171,16 +139,6 @@ def plan_row(c_share,plan_id):
  cur=c_share.cursor()
  cur.execute(_plan_select(c_share)+' WHERE [予定ID]=?',[plan_id])
  return cur.fetchone()
-
-def plan_child_rows(c_share,parent_id):
- """この親にぶら下がる子ロットの行(有効なものだけ、表示順)。"""
- if PLAN_TABLE not in tables(c_share):return []
- # 親予定IDの列そのものが無い写しでは子は1本も無い（`NULL AS`では絞れない）。
- from ..db_access import cols
- if PLAN_PARENT_COLUMN not in set(cols(c_share,PLAN_TABLE)):return []
- cur=c_share.cursor()
- cur.execute(_plan_select(c_share)+' WHERE [親予定ID]=? ORDER BY [表示順],[予定ID]',[parent_id])
- return [r for r in cur.fetchall() if r[14] is None or bool(r[14])]
 
 def plan_equipments_unsaved_actual(c_share):
  """完了突合の写しをまだ持たない作業の親行がある設備（§9.595 裏の保持が回る先）。
@@ -206,183 +164,11 @@ def plan_equipments_untimed_stops(c_share):
              f"AND ([状態] IS NULL OR [状態]<>'取消')",['設備停止'])
  return [str(r[0]) for r in cur.fetchall() if str(r[0] or '').strip()]
 
-def plan_add(c_share,equipment,kind,uid,pc='',position='end',lot_no='',inspection_no='',casting_no='',title='',detail=None,stop_reason_id=None,stop_sub_id=None,estimate_minutes=None,fixed_start=None,remark='',children=None,op_id=''):
- # §8.2。kind='作業'はdetail(仕掛行スナップショット、辞書)をそのままJSON化して持つ(サーバー側で仕掛を引き直さない)。
- # kind='設備停止'はstopReasonIdから設備停止マスタの[名称]をスナップショットし、マスタ行の[設備名]がリクエストのequipmentと
- # 一致しなければ拒否する(§5.3)。**マスタを引いて入れる値を決めるのはここ、確かめて行を足すのは Rust**（§9.732・位置の決め・子ロット込み）。
+def plan_add(c_share,equipment,kind,uid,pc='',**fields):
+ """予定へ1件足して予定IDを返す。**マスタを引いて入れる値を決めるのも、書くのも Rust**（`plan_spec.rs`・§9.792）。
+ `fields`は画面の口（`POST /api/schedule/plan/add`）と同じ鍵（`lotNo`・`detail`・`title`・`position`・`stopReasonId`…）。"""
  ensure_plan_table(c_share)
- # **同じ操作は2回適用しない**（§9.438）。身元が同じなら**1回目に作った行のIDをそのまま返す**。
- op_id=str(op_id or '').strip()
- done=plan_by_op_id(c_share,op_id)
- if done is not None:return done
- equipment=str(equipment or '').strip()
- title_snapshot=str(title or '').strip();detail_json='';est=estimate_minutes
- # 設備名が空・種別が違うときは、マスタを引かずに書く口へ渡す（口が理由を言う・前と同じ順）。
- if equipment and kind in ('作業','設備停止','コメント','枠'):
-  if kind=='設備停止':
-   if not stop_reason_id:raise ValueError('設備停止の予定には停止理由(stopReasonId)を指定してください。')
-   mc=config_master_conn()
-   try:
-    mcur=mc.cursor()
-    mcur.execute('SELECT [設備名],[名称],[標準所要分] FROM [設備停止マスタ] WHERE [停止理由ID]=?',[stop_reason_id])
-    row=mcur.fetchone()
-   finally:
-    mc.close()
-   if not row:raise ValueError('指定の設備停止理由が見つかりません。')
-   # [設備名]は対象設備(複数設備・全設備'*'を取り得る、§9.81)なので、「この設備を含むか」で判定する。
-   if not stop_equipment_matches(row[0],equipment):
-    raise ValueError('指定の停止理由は別の設備に登録されています。')
-   title_snapshot=str(row[1] or '').strip()
-   # 内訳(サブカテゴリ・§9.389)。**[予定名称]は親の名称のまま**にする（集計は名称で束ねたまま、内訳でだけ割れる）。置き場は[明細JSON]。
-   if stop_sub_id not in (None,''):
-    mc2=config_master_conn()
-    try:
-     sub=stop_sub_row(mc2,int(stop_sub_id))
-     up=stop_sub_parent_of(mc2,int(stop_sub_id)) if sub else None
-    finally:
-     mc2.close()
-    if not sub:raise ValueError(stop_sub_missing(stop_sub_id))
-    if int(sub[1] or 0)!=int(stop_reason_id):
-     raise ValueError('そのサブカテゴリは別の設備停止のものです。')
-    if not (True if sub[5] is None else bool(sub[5])):
-     raise ValueError('そのサブカテゴリは削除されています。')
-    detail_json=_json.dumps(stop_sub_detail(sub,up),ensure_ascii=False)
-   # [見積分]はestimate_minutes(明示上書き)が無ければNULLのまま(§5.1)。標準所要分はここで固定せず、展開時に(設備名,予定名称)で引き直す。
-   lot_no=inspection_no=casting_no=''
-  elif kind=='枠':
-   # 空の日付・直の枠(§9.238 ②)。**行が持つのは「いつまで飛ばすか」だけ**・**自分では時間を使わない**・[固定開始日時]は使わない。
-   frame=normalize_frame(detail)
-   if not frame.get('date'):
-    raise ValueError('枠には日付を指定してください。')
-   detail_json=_json.dumps(frame,ensure_ascii=False)
-   title_snapshot=(title_snapshot or frame_label(frame))[:200]
-   est=0
-   fixed_start=None
-   lot_no=inspection_no=casting_no=''
-  elif kind=='コメント':
-   # 中身は[予定名称]の文字だけ。**時間は必ず0**。**空のまま入れられる**(§9.191)。
-   title_snapshot=title_snapshot[:200]
-   est=0
-   lot_no=inspection_no=casting_no=''
-  else:
-   detail_json=_json.dumps(detail or {},ensure_ascii=False)
- kids=[{'lotNo':str(ch.get('lotNo') or ''),'inspectionNo':str(ch.get('inspectionNo') or ''),'castingNo':str(ch.get('castingNo') or ''),
-        'detail':ch.get('detail') or {}} for ch in (children or [])]
- return _plan_write(c_share,uid,pc,{'op':'insert','equipment':equipment,'kind':kind,'position':str(position or 'end'),'lotNo':lot_no,
-                                    'inspectionNo':inspection_no,'castingNo':casting_no,'title':title_snapshot,'detailJson':detail_json,
-                                    'fixedStart':fixed_start,'estimateMinutes':est,'remark':remark,'opId':op_id,'children':kids})['id']
-# ========================================================================
-# 空の日付・直の枠(§9.238 ②、利用者の指示)
-# ========================================================================
-# 「予定を少し飛ばして設定する場合に、何も予定がない領域にセットできる、
-#  空の日付や直の枠を登録できるようにしたいです。…日にちや直をいくつか
-#  飛ばして、先のスケジュールを先に決めることができるようになるので…
-#  スケジュールが押し出してくる際は連動してロットが自然にその設定枠に
-#  入るようにします」
-#
-# 決めごと:
-#  ・持つのは **日付(YYYY-MM-DD) と 直の名称** の2つだけ。実時刻は
-#    schedule_calc が勤務形態マスタから展開のたびに引き直す(スナップショット
-#    しない。§5.1と同じ理由——直の時間帯を直したら枠も追随してほしい)。
-#  ・**枠自身は時間を使わない**(見積0分)。効くのは「後続の起点を、その日・
-#    その直の開始まで**進める**」ことだけ。
-#  ・**進めるのは前へだけ**。前の予定が押してきて起点が枠の時刻を過ぎたら、
-#    枠は何もしない——これが利用者の言う「押し出してくる際は連動してロットが
-#    自然にその設定枠に入る」。飛ばした空き時間は、手前へ予定を入れるほど
-#    自然に埋まっていく。
-DATE_RE=_re.compile(r'^\d{4}-\d{2}-\d{2}$')
-
-def normalize_frame(detail):
- """画面から来た枠の中身を、保存する形へそろえる。
- **知らないキーは落とす**——明細JSONは何でも入る器なので、入口で形を決めて
- おかないと、読む側が「あるかもしれない」前提で書くことになる。"""
- d=detail if isinstance(detail,dict) else {}
- date_s=str(d.get('frameDate') or d.get('date') or '').strip()
- if not DATE_RE.match(date_s):date_s=''
- shift=str(d.get('frameShift') or d.get('shift') or '').strip()[:60]
- note=str(d.get('frameNote') or d.get('note') or '').strip()[:120]
- return {'frameDate':date_s,'frameShift':shift,'frameNote':note,
-         # 読む側が「枠の明細だ」と一目で分かるようにしておく。
-         'frame':True,'date':date_s,'shift':shift}
-
-def frame_label(frame):
- """[予定名称]へ入れる控えの文字。**画面はこれを表示に使わない**
- (画面は日付と直から組み立て直す)が、一覧・帳票・監査ログのように
- 明細JSONを開かない場所のために、読める形を1つ持たせておく。"""
- d=str((frame or {}).get('frameDate') or '').strip()
- sh=str((frame or {}).get('frameShift') or '').strip()
- if not d:return '枠'
- return f'{d} {sh}'.strip() if sh else d
-
-def plan_set_frame(c_share,plan_id,uid,detail,pc=''):
- """枠の行き先(日付・直)を入れ替える。**種別が枠の行だけ**。整えるのはここ、確かめて書くのは Rust（§9.732）。
- [予定名称]と[明細JSON]は必ず一緒に書く——片方だけ直すと、一覧に出る文字と実際に効く日付が食い違う。"""
- frame=normalize_frame(detail)
- return _plan_write(c_share,uid,pc,{'op':'frame','id':plan_id,'label':frame_label(frame),'frame':frame})['n']
-# 予定は「投入した時点の写し」(buildScheduleDetail)。**それでも動く値はある**
-# ——出荷日のように後から決まる項目は、写したあとに元データ(仕掛)の側で
-# 変わる(§9.375、利用者の指示)。そこだけを書き換える口を1つ持つ。
-def plan_merge_detail(c_share,plan_id,uid,changes,pc=''):
- """明細JSONへ**指定した鍵だけ**を重ねる（全置換にしない・作業の行だけ・書くのは Rust・§9.732）。
- 壊れた明細JSONは空の明細として続けるが、**壊れていたこと自体は残す**（§9.328）。"""
- if not isinstance(changes,dict) or not changes:return 0
- out=_plan_write(c_share,uid,pc,{'op':'merge_detail','id':plan_id,'changes':changes})
- if out.get('warn'):quiet('予定の明細JSONを読めない（空から組み直す）',ValueError(out['warn']))
- return out['n']
-def stop_sub_detail(sub,parent=None):
- """予定の[明細JSON]へ入れる内訳の写し（§9.390）。**1段目は`stopSub`のまま**
-    ——集計は今までどおり`stopSub`で束ねられ、2段目（`stopSub2`）でだけ割れる。
-    `sub`が2段目なら`parent`（1段目の行）を渡すこと。"""
- if not sub:return {}
- name=str(sub[2] or '').strip()
- if parent:
-  return {'stopSubId':int(sub[0]),'stopSub':str(parent[2] or '').strip(),
-          'stopSub2':name,'stopSubTopId':int(parent[0])}
- return {'stopSubId':int(sub[0]),'stopSub':name}
-
-def plan_set_stop_sub(c_share,plan_id,uid,sub_id,pc=''):
- """入れた設備停止の**内訳(サブカテゴリ)を後から直す**(§9.389)。`sub_id`が空なら内訳なしへ戻す。
- **種別が設備停止の行だけ**・**[予定名称]は動かさない**（名称は集計の軸）。
- マスタを引いて内訳の写しを決めるのはここ、確かめて書くのは Rust（§9.732。行が無い・種別が違うときは書く口が理由を言う）。"""
- ensure_plan_table(c_share)
- payload=''
- if sub_id not in (None,''):
-  cur=c_share.cursor()
-  cur.execute('SELECT [種別],[設備名],[予定名称] FROM [作業予定] WHERE [予定ID]=?',[plan_id])
-  row=cur.fetchone()
-  if row and str(row[0] or '')=='設備停止':
-   mc=config_master_conn()
-   try:
-    sub=stop_sub_row(mc,int(sub_id))
-    if not sub:raise ValueError(stop_sub_missing(sub_id))
-    up=stop_sub_parent_of(mc,int(sub_id))
-    parent=stop_reason_id_of(mc,row[1],row[2])
-   finally:
-    mc.close()
-   if parent is None:
-    raise ValueError('この行の設備停止が設備停止マスタに見つかりません。')
-   if int(sub[1] or 0)!=int(parent):
-    raise ValueError('そのサブカテゴリは別の設備停止のものです。')
-   payload=_json.dumps(stop_sub_detail(sub,up),ensure_ascii=False)
- return _plan_write(c_share,uid,pc,{'op':'detail_text','id':plan_id,'kind':'設備停止',
-                                    'kindError':'サブカテゴリを持てるのは設備停止の行だけです。','payload':payload})['n']
-def plan_add_child(c_share,parent_id,equipment,uid,lot_no='',inspection_no='',casting_no='',detail=None,order=None,pc=''):
- """子ロットの行を1件足す(§9.83・書くのは Rust・§9.732)。**[見積分]は0で固定**（タイムラインの長さを決めるのは親の見積だけ）・
- [表示順]は親と同じ（親のすぐ後ろに並び、並べ替えは親を動かせばまとまりで動く）。"""
- return _plan_write(c_share,uid,pc,{'op':'add_child','id':parent_id,'equipment':equipment,'lotNo':lot_no,'inspectionNo':inspection_no,
-                                    'castingNo':casting_no,'detail':detail or {},'order':order})['id']
-# title=[予定名称]。**申し送り(kind='コメント')の本文だけ**書き換えられる
-# (§9.191)。作業の予定名称は空、設備停止の予定名称は設備停止マスタの
-# スナップショットで、schedule_calc が (設備名,予定名称) で標準所要分を
-# 引いている——書き換えさせると見積の出どころが黙って変わる。
-_PLAN_UPDATE_FIELDS={'estimateMinutes':'見積分','fixedStart':'固定開始日時','remark':'備考',
-                     'state':'状態','title':'予定名称'}
-
-def plan_update(c_share,plan_id,uid,pc='',**fields):
- """見積・固定開始・備考・状態・名称を書く（書くのは Rust・§9.732）。名称は申し送りと設備停止だけ（作業の名称はロット番号から作られる表示）。"""
- return _plan_write(c_share,uid,pc,{'op':'update','id':plan_id,'fields':fields})['n']
-# 実際の時刻を手で入れてよい種別（§9.514）。作業（仕掛から消えたロット）と設備停止だけ。
-PLAN_MANUAL_TIMES_KINDS=('作業','設備停止')
+ return _plan_write(c_share,uid,pc,dict(fields,op='add',master=str(DBS['MASTER']['path']),equipment=equipment,kind=kind))['id']
 
 def plan_set_manual_times(c_share,plan_id,uid,payload,pc='',keep=False):
  """手で入れた実際の時刻を書き、**完了を確定する**（§9.514・書くのは Rust・§9.732）。
@@ -396,39 +182,7 @@ def plan_set_start_flag(c_share,plan_id,uid,payload,pc=''):
  """開始判定を書く（§9.588・§9.611・書くのは Rust・§9.732）。**親の作業と設備停止だけ**・**既に開始した行は書き直さない**
  （2台から同時に押しても、最初に開始した時刻が残る）。戻り値: 書いた行数。"""
  return _plan_write(c_share,uid,pc,{'op':'start_flag','id':plan_id,'payload':payload})['n']
-def plan_set_stop_skips(c_share,plan_id,uid,skips,pc=''):
- """後ろのロットの「今回は入れない」を丸ごと書き替える（§9.588・書くのは Rust・§9.732）。作業の親の行だけ。
- `skips`は`[{'stopId','prevId'}]`——形を整えるのは呼ぶ側（`schedule_calc.stop_skips()`）。"""
- return _plan_write(c_share,uid,pc,{'op':'stop_skips','id':plan_id,'skips':skips})['n']
-def plan_delete(c_share,plan_id,uid,pc=''):
- """予定を外す（有効を0へ・子ロットも一緒に・書くのは Rust・§9.732）。戻り値は親の行数。"""
- return _plan_write(c_share,uid,pc,{'op':'delete','id':plan_id})['n']
-class ReorderStaleError(Exception):
- """並べ替えの土台が古い（§9.291 ③）。**顔ぶれは同じだが並びが変わっている**
- ——他の端末が先に並べ替えたということ。
 
- 編集セッションで操作を止めるのをやめた（§9.291 ③）ので、同時に触れるように
- なった。データが壊れることは無い（書く役は1台・ロック＋改訂番号・全置換）が、
- **同じ顔ぶれのまま2人が並べ替えると、後から保存したほうの並びで丸ごと
- 上書きされる**——これだけは行ごとの書き込みでは受けられない唯一の衝突。
- **黙って上書きしない**で、呼び出し側が読み直せるように投げる（§4）。
-
- 顔ぶれが違う（他の端末が足した/消した）ときは、今までどおり
- 「並べ替え対象が現在の未着手予定と一致しません」で断る（そちらが先に当たる）。
- """
- def __init__(self,current_ids,by_login='',by_pc=''):
-  self.current_ids=list(current_ids or [])
-  self.by_login=str(by_login or '');self.by_pc=str(by_pc or '')
-  super().__init__('この設備の並び順は、ほかの端末が先に変更しています。'
-                   '最新の並びを読み直してから、もう一度お願いします。')
-
-def plan_reorder(c_share,equipment,ordered_ids,uid,reorderable_ids=None,pc='',base_ids=None):
- """未着手の予定の並べ替え（§5.1.1・§7.5・書くのは Rust・§9.732）。着手中・完了・取消は動かさない。
- `ordered_ids`は対象の全件と過不足なく一致すること。`reorderable_ids`は呼び出し元が実績突合込みで決めた「実質的に予定」のID
- （渡さなければDBの[状態]だけを見る）。`base_ids`＝掴む前に見ていた順（渡したときだけ、いまの並びと突き合わせて食い違えば`ReorderStaleError`）。"""
- return _plan_write(c_share,uid,pc,{'op':'reorder','equipment':equipment,'orderedIds':list(ordered_ids or []),
-                                    'reorderableIds':None if reorderable_ids is None else list(reorderable_ids),
-                                    'baseIds':None if base_ids is None else list(base_ids)})['n']
 # ========================================================================
 # 稼働カレンダーマスタ(§5.2)
 # ========================================================================
@@ -486,15 +240,6 @@ def stop_equipment_matches(stored,equipment):
  if not target:return False
  return any(normalize_equipment_name(x)==target for x in items)
 
-def stop_equipment_named(stored,equipment):
- """対象設備にこの設備名が**名指しで**書かれているか('*'は数えない)。
-    設備マスタの削除確認のように「その設備を消したら行き場を失う登録」だけを
-    数えたい場面で使う(全設備の行は1台消えても意味を失わないため)。"""
- items=stop_equipment_list(stored)
- if not items or items[0]==STOP_EQUIPMENT_ALL:return False
- target=normalize_equipment_name(equipment)
- return bool(target) and any(normalize_equipment_name(x)==target for x in items)
-
 def stop_reason_rows(c_master,equipment=None):
  # 表を作る・書くのは Rust（`desktop/core/src/stop_master.rs`・§9.750）。表がまだ無いあいだは空として読む。
  if STOP_REASON_TABLE not in tables(c_master):return []
@@ -509,20 +254,6 @@ def stop_reason_rows(c_master,equipment=None):
   if equipment and not stop_equipment_matches(r[1],equipment):continue
   rows.append(r)
  return rows
-
-def stop_reason_id_of(c_master,equipment,name):
- """(対象設備,名称)から[停止理由ID]を引く。予定の行はIDを持たず名称の写し
-    しか持たないので、**予定から内訳を足すときの親探しはここ1箇所**
-    (§9.163)。照合は`stop_reason_standard_minutes`と同じ方式。"""
- if STOP_REASON_TABLE not in tables(c_master):return None
- cur=c_master.cursor()
- cur.execute('SELECT [停止理由ID],[設備名],[名称],[有効] FROM [設備停止マスタ]')
- target=str(name or '').strip()
- for sid,eq,nm,active in cur.fetchall():
-  active=True if active is None else bool(active)
-  if active and str(nm or '').strip()==target and stop_equipment_matches(eq,equipment):
-   return sid
- return None
 
 def stop_reason_standard_minutes(c_master,equipment,name):
  # §5.1: 設備停止の予定は[見積分]がNULLなら、追加時点ではなく展開の都度
@@ -540,77 +271,6 @@ def stop_reason_standard_minutes(c_master,equipment,name):
   if active and str(nm or '').strip()==target_name and stop_equipment_matches(eq,equipment):
    return minutes
  return None
-
-# ========================================================================
-# 設備停止サブカテゴリマスタ(§9.389、利用者の指示)
-# ------------------------------------------------------------------------
-# 「設備停止マスタにサブカテゴリを登録できるようにしてください。例えば、
-#  刃組待ちだったら、ゴムリングとフィンガーと刃出しの3種類があります。
-#  そのような種類の違いも後でわかるようにしたいが同じ刃組というグループには
-#  入れておきたい」
-#
-# **3階層になる**: 分類(全設備共通) → 設備停止(設備ごと) → サブカテゴリ。
-# 集計の軸として見ると「刃組待ち」で束ねたまま、内訳でゴムリング/フィンガー/
-# 刃出しへ割れる——これが利用者の言う「同じグループには入れておきたい」。
-#
-# **親は設備停止マスタの1行**([停止理由ID])。分類のように全設備共通にしない
-# ——サブカテゴリは「その停止内容の内訳」で、停止内容そのものが設備ごとの
-# 登録だから、内訳だけを設備から切り離すと親の無い子が作れてしまう。
-#
-# **自然キーは(停止理由ID,名称)**。設備停止マスタの(設備名,名称)と違い
-# 親のIDで割る——別の停止内容が同じ名前の内訳を持つのは普通のこと
-# (「刃組待ち>刃出し」と「段取り待ち>刃出し」は別物)。
-#
-# [標準所要分]は**空にできる**。空＝親の標準所要分をそのまま使う
-# (§9.212 ②と同じ「触っていない」の表し方)。刃出しだけ時間が違う、という
-# ときにその1行だけ持てばよく、全部の内訳へ同じ数字を書き写さずに済む。
-# ========================================================================
-STOP_SUB_TABLE='設備停止サブカテゴリマスタ'
-# ------------------------------------------------------------------------
-# もう1階層（§9.390、利用者の指示「設備停止の内訳はもう1階層増やすことが
-# できるようにしてください」）
-# ------------------------------------------------------------------------
-# 内訳の下にもう1段だけ置ける（分類 → 停止内容 → 内訳 → 内訳の内訳）。
-# **親は同じ表の行**（`[親サブカテゴリID]`）で、**深さは2段まで**——
-# 底なしの木にすると、予定へ入れる手順が何段になるか決められない
-# （§CLAUDE 2「次にすることを常に1つだけ指す」）。
-#
-# **親なしは`0`で持つ。`NULL`にしない。** SQLiteのUNIQUE INDEXは
-# **NULL同士を別物として扱う**ので、親をNULLにすると
-# `(停止理由ID,親,名称)`の重複を1つも止められない（同じ名前の1段目が
-# いくつでも作れてしまう）。
-STOP_SUB_PARENT_COLUMN='親サブカテゴリID'
-STOP_SUB_ROOT=0
-# 名前の自然キー。**親まで入れる**——「刃組待ち>ゴムリング>交換」と
-# 「刃組待ち>フィンガー>交換」は別物で、親を入れないと2つ目が作れない。
-# 既定の内訳（§9.397、利用者の指示「内訳は1つしかない場合はそれを既定に。
-# 2つ以上あっても既定のものを設定して登録できるように」）。
-# **兄弟のうち1つだけ**が持つ印（同じ`[停止理由ID]`・同じ`[親サブカテゴリID]`
-# の中で1つ）。UNIQUEでは守れない（0が何行あってもよいので）ため、
-# `stop_sub_upsert()`が立てるときに兄弟を降ろす——**守るのは1箇所**。
-STOP_SUB_DEFAULT_COLUMN='既定'
-_STOP_SUB_COLS=('[サブカテゴリID],[停止理由ID],[名称],[標準所要分],[表示順],[有効],'
-                '[更新日時],[更新者ID],[親サブカテゴリID],[既定]')
-
-def stop_sub_missing(sub_id):
- """予定へ渡された内訳が設備停止マスタに無いときの断り（§9.576）。番号と次の一手まで言う
- ——画面の一覧がマスタと食い違っているだけのことが多い（画面は断られたら一覧を読み直す）。"""
- return (f'指定のサブカテゴリ（ID {sub_id}）が設備停止マスタに見つかりません。'
-         'マスタが変わった可能性があります。一覧を読み直したので、内訳を選び直してください。')
-
-def stop_sub_row(c_master,sub_id):
- """1件。**無効化済みも返す**(消えた内訳を参照している予定の名前を出すため)。"""
- if STOP_SUB_TABLE not in tables(c_master):return None
- cur=c_master.cursor()
- cur.execute(f'SELECT {_STOP_SUB_COLS} FROM [設備停止サブカテゴリマスタ] WHERE [サブカテゴリID]=?',[sub_id])
- return cur.fetchone()
-
-def stop_sub_parent_of(c_master,sub_id):
- """その内訳の親の行（1段目）。親なし・見つからないときは None。"""
- row=stop_sub_row(c_master,sub_id)
- if not row:return None
- p=int(row[8] or 0)
- return stop_sub_row(c_master,p) if p else None
 
 # ========================================================================
 # 換算係数上書きマスタ(§5.4、DBテーブル名は既存互換のため`負荷率上書きマスタ`のまま)
@@ -770,9 +430,7 @@ def ensure_schedule_tables(c_share):
 
 def config_master_conn():
  """設定系4マスタの保存先(master.sqlite3)への書込可能な接続。
- 呼び出し側は `with sr.config_master_conn() as mc:` で使う。
- 循環importを避けるため関数内でdb_accessを参照する。"""
- from ..db_access import DBS, connect
+ 呼び出し側は `with sr.config_master_conn() as mc:` で使う。"""
  return connect(DBS['MASTER']['path'],False)
 
 # ------------------------------------------------------------------------

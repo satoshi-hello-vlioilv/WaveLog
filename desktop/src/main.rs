@@ -10,7 +10,7 @@
 //!   - 画面（WebView2）: これまでと同じ HTML/JS/CSS。問い合わせは自前の仕組み（wavelog）で Rust が受ける
 //!
 //! ポートを開かないので、プロキシ・ポートの取り合い・古いサーバーの残り・ハートビートによる推し量りが無い。
-//! 書込役の LAN の受け口（PORT+1）は Python が今までどおり開く（画面のポートとは別・端末どうしの約束）。
+//! 書込役の LAN の受け口（PORT+1）は書込役になった端末だけが開く（`schedule_owner`・§9.792。画面のポートとは別・端末どうしの約束）。
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -470,6 +470,7 @@ fn start(app: AppHandle, slot: Arc<OnceLock<AppRouter>>, splash: Arc<Splash>, fr
     // 不要ファイルの定期の掃除（作り直せる物だけ・§9.789）
     wavelog_core::cleanup::start();
     wavelog_core::schedule_watcher::start();
+    wavelog_core::schedule_owner::start();
     let sup = Supervisor::new(py, program.clone(), locate::local_root().join("logs"), progress);
     let t0 = Instant::now();
     let started = sup.get();

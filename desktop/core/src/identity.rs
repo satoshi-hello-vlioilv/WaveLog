@@ -1,12 +1,11 @@
 //! この端末の名乗り（PC 名・ログイン ID）を決めて覚える側（P5(ag)・§9.716）。
 //!
 //! `backend/access_mode.py` の `resolve_pc_name`・`pc_name_info`・`current_pc_name`・`current_login_id` と同じ手順。
-//! 出どころの読み出し（ホスト名・環境変数・設定のPC名）と、中継されてきた依頼の名乗りは呼び手が渡す。
+//! 出どころの読み出し（ホスト名・環境変数・設定のPC名）は呼び手が渡す。
 //! 決めた PC 名は `PcNames` が1つだけ持つ（起動時に決めて持ち続け、設定で名乗り直したときだけ決め直す）。
-//! 判定そのもの（使える名前か・使えた最初の名前・食い違い）は `access_calc`。**まだ誰も呼ばない**。
+//! 判定そのもの（使える名前か・使えた最初の名前・食い違い）は `access_calc`。
 
 use crate::access_calc::{first_login_id, pc_name_stale, pick_pc_name};
-use crate::pyish::truthy;
 use serde_json::{json, Value};
 use std::sync::Mutex;
 
@@ -47,25 +46,12 @@ impl PcNames {
     }
 }
 
-/// 中継された依頼の名乗り（`(ログイン ID, PC 名)`）。
-pub type Relayed<'a> = Option<(&'a Value, &'a Value)>;
-
-/// この端末の PC 名。中継された依頼なら頼んだ端末の名乗りが先。
-pub fn current_pc_name(relayed: Relayed, info: &dyn Fn() -> Value) -> Value {
-    if let Some((_, pc)) = relayed {
-        if truthy(pc) {
-            return pc.clone();
-        }
-    }
+/// この端末の PC 名。
+pub fn current_pc_name(info: &dyn Fn() -> Value) -> Value {
     info().get("name").cloned().unwrap_or(Value::Null)
 }
 
-/// この端末のログイン ID。中継された依頼なら頼んだ端末の名乗りが先。
-pub fn current_login_id(relayed: Relayed, values: &dyn Fn() -> Vec<Value>) -> Value {
-    if let Some((login, _)) = relayed {
-        if truthy(login) {
-            return login.clone();
-        }
-    }
+/// この端末のログイン ID。頼まれた書込の名乗りは、書く口が持って回る（`plan_change::Caller`・§9.792）。
+pub fn current_login_id(values: &dyn Fn() -> Vec<Value>) -> Value {
     json!(first_login_id(&values()))
 }

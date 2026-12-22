@@ -6,11 +6,13 @@ import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:50
 from datetime import datetime,timedelta
 from backend import schedule_calc, schedule_sync
 from backend.db_access import connect as _c
-import backend.repositories.schedule_repo as sr
 
 R=[]
 def rec(n,ok,d=''):
     R.append(ok);print(('PASS' if ok else 'FAIL')+': '+n+((' -- '+str(d)) if d else ''))
+
+def fix(v):
+    c.execute('UPDATE [作業予定] SET [固定開始日時]=? WHERE [予定ID]=?',(v,target['id']));c.commit()
 
 local,_=schedule_sync.fetch_snapshot()
 c=_c(local,False,'sqlite')
@@ -18,7 +20,7 @@ t0=datetime.now()
 base=schedule_calc.expand_plan(c,'テスト設備A',now=t0)
 planned=[e for e in base['entries'] if e['state']=='予定' and e.get('plannedStart')]
 target=planned[2]
-sr.plan_update(c,target['id'],'test',fixedStart=target['plannedStart']);c.commit()
+fix(target['plannedStart'])
 try:
     snaps={}
     for h in (0,2,6):
@@ -62,7 +64,7 @@ try:
             bool(nxt) and nxt[0]['plannedStart']==o['plannedEnd'],
             '%s / %s'%(o['plannedEnd'],nxt[0]['plannedStart'] if nxt else '-'))
 finally:
-    sr.plan_update(c,target['id'],'test',fixedStart='');c.commit();c.close()
+    fix(None);c.close()
 
 print('\n=== SUMMARY ===')
 print('%d/%d passed'%(sum(R),len(R)))

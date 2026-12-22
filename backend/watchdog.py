@@ -58,21 +58,14 @@ def teardown():
  except Exception as e:
   login,pc='',''
   done['errors'].append(f'名乗り: {e}')
- # ① 書込役をやめる（いちばん効く。次の端末が期限を待たずに引き継げる）
- try:
-  from . import schedule_owner
-  if schedule_owner.is_owner():
-   schedule_owner.resign()
-   done['owner']=True
- except Exception as e:
-  done['errors'].append(f'書込役: {e}')
- # ② 編集セッションを手放す
+ # ① 書込役をやめ（いちばん効く。次の端末が期限を待たずに引き継げる）、編集セッションを手放す（Rust・§9.792）
  try:
   from . import schedule_sync
-  done['sessions']=schedule_sync.release_my_sessions(login,pc)
+  got=schedule_sync.leave()
+  done['owner']=bool(got.get('owner'));done['sessions']=got.get('sessions') or []
  except Exception as e:
-  done['errors'].append(f'編集セッション: {e}')
- # ③ 在席を消す
+  done['errors'].append(f'書込役・編集セッション: {e}')
+ # ② 在席を消す
  try:
   from . import presence
   presence.leave(login,pc)

@@ -32,6 +32,13 @@ pub(crate) fn is_active(v: &Value) -> bool {
     }
 }
 
+/// 行を値の並びで読む（読めなければその理由）。
+pub(crate) fn rows_of(c: &Connection, sql: &str, params: &[&dyn rusqlite::ToSql], n: usize) -> rusqlite::Result<Vec<Vec<Value>>> {
+    let mut st = c.prepare(sql)?;
+    let rows = st.query_map(params, |r| (0..n).map(|i| Ok(cell(r.get_ref(i)?))).collect::<rusqlite::Result<Vec<Value>>>())?;
+    rows.collect()
+}
+
 pub(crate) fn select(c: &Connection, sql: &str, n: usize) -> Vec<Vec<Value>> {
     let Ok(mut st) = c.prepare(sql) else { return Vec::new() };
     let Ok(rows) = st.query_map([], |r| (0..n).map(|i| Ok(cell(r.get_ref(i)?))).collect::<rusqlite::Result<Vec<Value>>>()) else {
@@ -301,6 +308,11 @@ pub fn plan_rows(c: &Connection, equipment: &Value, include_inactive: bool) -> V
         .into_iter()
         .filter(|r| (include_inactive || is_active(&r[14])) && (target.is_empty() || normalize_equipment_name(&r[1]) == target))
         .collect()
+}
+
+/// 予定の1行（無ければ `None`・無効な行も返す）。
+pub fn plan_row(c: &Connection, id: i64) -> Option<Vec<Value>> {
+    rows_of(c, &format!("{} WHERE [予定ID]=?", plan_select(c)?), &[&id], PLAN_COLUMNS.len()).ok()?.into_iter().next()
 }
 
 /// 設備マスタの1列の値（`_read_equipment_value`・読み方はここ1箇所）。有効な行のうち正規化した設備名が最初に合う行の値。

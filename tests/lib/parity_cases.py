@@ -3157,7 +3157,7 @@ def _td_cases():
 def _id_run(steps):
     """端末の名乗り（`access_mode`）の筋書き。出どころは筋書きの値で差し替え、覚えている名前は最初に空へ戻す。"""
     from backend import access_mode as am
-    saved = (am._pc_name_override, am._pc_name_candidates, am._relayed_identity, am._login_candidates)
+    saved = (am._pc_name_override, am._pc_name_candidates, am._login_candidates)
     am._pc_name_cache.update({'name': '', 'source': '', 'tried': []})
     out = []
     try:
@@ -3165,8 +3165,6 @@ def _id_run(steps):
             op = st['op']
             am._pc_name_override = lambda st=st: am._usable_pc_name(st.get('override'))
             am._pc_name_candidates = lambda st=st: [tuple(x) for x in st.get('cands', [])]
-            rel = st.get('relayed')
-            am._relayed_identity = lambda rel=rel: tuple(rel) if rel is not None else None
             am._login_candidates = lambda st=st: iter(st.get('logins', []))
             if op == 'resolve':
                 out.append(am.resolve_pc_name(bool(st.get('force'))))
@@ -3177,7 +3175,7 @@ def _id_run(steps):
             else:
                 out.append(am.current_login_id())
     finally:
-        am._pc_name_override, am._pc_name_candidates, am._relayed_identity, am._login_candidates = saved
+        am._pc_name_override, am._pc_name_candidates, am._login_candidates = saved
     return out
 
 
@@ -3232,18 +3230,16 @@ def _id_cases():
     out = []
     for cands in (c_ok, c_none, c_second, c_long, []):
         for ov in ('', 'MINE', ' mine ', 'localhost', None):
-            for relayed in (None, ['rl', 'rp'], ['rl', ''], ['', 'rp'], ['', '']):
-                steps = [{'op': 'info', 'cands': cands, 'override': ov, 'relayed': relayed},
-                         {'op': 'pc', 'cands': cands, 'override': ov, 'relayed': relayed},
-                         {'op': 'info', 'cands': c_second, 'override': ov, 'relayed': relayed},
-                         {'op': 'resolve', 'cands': c_ok, 'override': '', 'force': True},
-                         {'op': 'resolve', 'cands': c_second, 'override': '', 'force': False},
-                         {'op': 'info', 'cands': c_second, 'override': 'NEW', 'relayed': None},
-                         {'op': 'info', 'cands': c_second, 'override': '', 'relayed': None}]
-                out.append(('scenario', [steps], _id_run))
+            steps = [{'op': 'info', 'cands': cands, 'override': ov},
+                     {'op': 'pc', 'cands': cands, 'override': ov},
+                     {'op': 'info', 'cands': c_second, 'override': ov},
+                     {'op': 'resolve', 'cands': c_ok, 'override': '', 'force': True},
+                     {'op': 'resolve', 'cands': c_second, 'override': '', 'force': False},
+                     {'op': 'info', 'cands': c_second, 'override': 'NEW'},
+                     {'op': 'info', 'cands': c_second, 'override': ''}]
+            out.append(('scenario', [steps], _id_run))
     for logins in ([], [None, ''], [' a '], [None, ' b ', 'c'], ['', ' '], [12, 'x'], ['\u3000z\u3000']):
-        for relayed in (None, ['rl', 'rp'], ['', 'rp'], ['rl', ''], ['', '']):
-            out.append(('scenario', [[{'op': 'login', 'logins': logins, 'relayed': relayed}]], _id_run))
+        out.append(('scenario', [[{'op': 'login', 'logins': logins}]], _id_run))
     return out
 
 

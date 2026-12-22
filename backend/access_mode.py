@@ -87,7 +87,7 @@ _WRITE_ALLOWED_MODES={
 # scheduleモードにも開く(§9.18)。表示設定のみで測定データ・他マスタには
 # 触れないため、schedule運用の端末に許可しても実害が無い。
 # 新しい書込系エンドポイントをここへ追記する際は、権限の絞り込みを
-# ハンドラ側(_field_reorder_permitted等)で必ず二重に行うこと。
+# 口の側で必ず二重に行うこと（並べ替えは Rust の`plan_change.rs`）。
 # 設定系マスタ(稼働カレンダー・設備停止・勤務体系・換算係数上書き)は、
 # 保存先をmaster.sqlite3へ移して(docs/decisions/9.27.md)他のマスタと
 # 同列になったため、マスタ管理画面を持つeditモードからも書けるようにする。
@@ -167,19 +167,22 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           # 列レイアウト・個人設定の2表（§9.770）
                           'masters.column_layout_master_save','masters.column_layout_master_scope',
                           # 編集セッション（§9.791）
-                          'schedule.session_acquire','schedule.session_heartbeat','schedule.session_take_over','schedule.session_release'})
+                          'schedule.session_acquire','schedule.session_heartbeat','schedule.session_take_over','schedule.session_release',
+                          # 予定を書く口・運用モード・書込役（§9.792）
+                          'schedule.plan_update','schedule.plan_reorder','schedule_start.plan_progress',
+                          'schedule_start.run_mode_set','schedule.owner_probe'})
 _ENDPOINT_EXTRA_MODES={
  'schedule.plan_reorder':{'edit'},
  # 運用モードの切り替え(§9.592)。段（schedule_start）の既定はeditだけなので、**scheduleモードへも開ける**。
- # 切り替えてよい端末か（その設備を並べ替えられるか）はハンドラ側(`line_ops_allowed()`)で二重に絞る。
+ # 切り替えてよい端末か（その設備を並べ替えられるか）は Rust の`plan_change.rs`（`line_ops()`）で二重に絞る。
  'schedule_start.run_mode_set':{'schedule'},
- # 予定の行の「開始」「終了」(§9.611)。ラインで起きた事実なので scheduleモードへも開ける（端末はハンドラの`line_ops_allowed()`）。
+ # 予定の行の「開始」「終了」(§9.611)。ラインで起きた事実なので scheduleモードへも開ける（端末は同じ`line_ops()`）。
  'schedule_start.plan_progress':{'schedule'},
  # ロットの見分け方(§9.612)。作業スケジュールの仕掛一覧から変える（端末はハンドラの「管理のマスタを直せるか」で絞る）。
  'schedule_start.lot_identity_set':{'schedule'},
  # 実際の時刻の登録(§9.518、利用者の選択「その場で入れられる」)。**編集モードで通すのは
  # 実際の時刻だけ**で、入れてよい端末か（スケジュール可否／その設備の現場段取り）も
- # ハンドラ側(`routes/schedule.py`の`line_ops_allowed()`)で二重に絞る。
+ # 同じ`line_ops()`で二重に絞る。
  'schedule.plan_update':{'edit'},
  # 編集セッション(§9.211 ②、利用者の指示「スケジュール編集者が1名になる
  # まで、後から入った人は編集権を持たずREADONLY」)。現場段取り(edit)の
@@ -355,44 +358,6 @@ _FIELD_REORDER_ENDPOINTS={'schedule.plan_reorder'}
 # ここで外すのは切断の判定だけ。
 _SELF_LIFECYCLE_ENDPOINTS={'app_quit','shutdown'}
 
-def _relayed_identity():
- """持ち主へ中継されてきたリクエストか(§9.192)。そうなら、**頼んだ端末の**
- ログインIDと端末名を返す。
-
- **ここを通さないと、中継した瞬間に全員が持ち主の名前になる**——ロックの
- 保持者も編集セッションも「持ち主PCの誰か」になり、設備単位の排他が
- 全端末で自分扱いになって一切効かなくなる。ヘッダは誰でも付けられるので、
- **合言葉を確かめてから**信じること(schedule_owner側で照合する)。"""
- try:
-  from flask import request, has_request_context
-  if not has_request_context():return None
-  from . import schedule_owner
-  return schedule_owner.relayed_identity(request.headers)
- except Exception as _e:
-  quiet('中継の素性を読めない（この端末の素性で扱う）',_e)
-  return None
-
-def _relayed_write_ok():
- """持ち主の受け口から**入れ直された**書き込みか(§9.192)。
-
- 中継は「頼んだ端末のFlaskが自分のモードで判定を通したあと」に起きる
- ので、持ち主側でもう一度自分のモードで判定すると**二重に弾く**ことに
- なる（持ち主はたいていeditモードなので、scheduleモードの端末からの
- 予定の書き込みが全部403になる）。判定済みの依頼だけを通す。
-
- 通してよい根拠は3つ揃っていることで、どれか1つでも欠けたら通さない:
-   ①自分が持ち主である（受け口を開いているのは持ち主だけ）
-   ②合言葉が一致する（目印ファイルを読める端末しか知らない）
-   ③受け口が通したパスである（RELAY_PATHSのallowlist。受け口の側で判定済み）
- """
- try:
-  from . import schedule_owner
-  if not schedule_owner.is_owner():return False
-  return schedule_owner.relayed_identity(request.headers) is not None
- except Exception as _e:
-  quiet('中継の書込かを確かめられない（通さない側へ倒す）',_e)
-  return False
-
 def current_login_id():
  """この端末を動かしている人のログインID。**答えるのはここ1箇所**（§9.163）。
 
@@ -407,8 +372,6 @@ def current_login_id():
  **設定で名乗り直せるようにはしない**——PC名と違い、ここは権限の照合に
  使う値なので、自己申告できると区分（§9.272）を名乗れてしまう。
  """
- who=_relayed_identity()
- if who and who[0]:return who[0]
  return first_login_id(_login_candidates())
 
 def _login_candidates():
@@ -527,8 +490,6 @@ def pc_name_info():
  return info
 
 def current_pc_name():
- who=_relayed_identity()
- if who and who[1]:return who[1]
  return pc_name_info()['name']
 
 # マスタが読めない/未整備のときの既定。**区分とマスタ編集も必ず入れる**
@@ -563,9 +524,6 @@ def current_permission_flags():
 
 def _permitted():
  return _permission_flags()['canEdit']
-
-def _field_reorder_permitted():
- return _permission_flags()['canFieldReorder']
 
 def _initial_mode(flags):
  return access_state.initial_mode(flags)
@@ -785,8 +743,9 @@ def install(app):
   # 判定そのものは`write_decision()`の1箇所（Rust にも同じ物が在る・§9.678）。ここは Flask の請求から値を渡して答えを返すだけ。
   bp=request.blueprint
   endpoint=request.endpoint
-  status,error,rev=write_decision(request.method,endpoint,bp,get_mode,revocation_now,_relayed_write_ok,
-                                  lambda:_master_edit_error(bp,endpoint),_field_reorder_permitted)
+  # 書込役へ頼まれた書込（`relayed_ok`）と並べ替え（`field_ok`）は Rust の口だけの話（§9.792）なので、ここでは無い。
+  no=lambda:False
+  status,error,rev=write_decision(request.method,endpoint,bp,get_mode,revocation_now,no,lambda:_master_edit_error(bp,endpoint),no)
   if not status:return None
   if rev is not None:return jsonify(error=error,revoked=rev),status
   return jsonify(error=error),status

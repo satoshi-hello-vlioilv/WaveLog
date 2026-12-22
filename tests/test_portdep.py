@@ -44,16 +44,13 @@ def rec(name, ok, detail=''):
 
 
 # 共有の基本部品。これ自身と、これを読むモジュールが「共有の層」。
-SHARED_PRIMITIVES = {'atomic_io', 'sqlite_io', 'master_share', 'schedule_sync', 'schedule_owner',
-                     'presence'}
+SHARED_PRIMITIVES = {'atomic_io', 'sqlite_io', 'master_share', 'schedule_sync', 'presence'}
 UI_NAMES = {'HOST', 'PORT'}
 REQUEST_ATTRS = {'host', 'host_url', 'url_root', 'remote_addr', 'origin'}
 LOOPBACK_WORDS = ('127.0.0.1', 'localhost')
 
 # 当たってよい物（モジュール, 印）→ 理由。**理由が書けない当たりは置かない。**
 ALLOW = {
-    ('backend/schedule_owner.py', '127.0.0.1'):
-        '書込役の受け口（PORT+1・LAN）の予備のURL。名前もIPも引けない端末の最後の候補で、画面のポートではない',
     ('backend/access_mode.py', '127.0.0.1'):
         'PC名として使えない名前の除外表（_USELESS_PC_NAMES）。ループバックへ問い合わせてはいない',
     ('backend/access_mode.py', 'localhost'):
@@ -128,9 +125,8 @@ def main():
     rec('共有の層を構文木から集められる（基本部品を読むモジュール）', len(mods) >= len(SHARED_PRIMITIVES),
         f'{len(mods)}本')
     # 集め方が緩んでいないこと: 事前確認で数えた要のモジュールが入っている
-    for must in ('backend/schedule_sync.py', 'backend/master_share.py', 'backend/schedule_owner.py',
-                 'backend/presence.py', 'backend/routes/schedule.py',
-                 'backend/watchdog.py'):
+    for must in ('backend/schedule_sync.py', 'backend/master_share.py', 'backend/presence.py',
+                 'backend/actual_keep.py', 'backend/watchdog.py'):
         rec(f'共有の層に {must} が入っている', must in names)
 
     unexplained, used = [], set()

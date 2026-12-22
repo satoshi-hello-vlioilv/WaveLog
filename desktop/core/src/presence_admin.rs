@@ -240,7 +240,7 @@ fn live() -> Result<Ctx, Reply> {
         dir,
         source,
         clk: crate::presence_service::now(),
-        login: crate::identity::current_login_id(None, &crate::plan_live::login_values),
+        login: crate::identity::current_login_id(&crate::plan_live::login_values),
         pc: info.get("name").cloned().unwrap_or(Value::Null),
         role: flags["role"].as_str().filter(|s| !s.is_empty()).unwrap_or(DEFAULT).to_string(),
         mode: crate::plan_live::access_service_mode(&flags),

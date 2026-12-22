@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
 from datetime import datetime                               # noqa: E402
 
-from backend import load_factor, schedule_calc, schedule_owner  # noqa: E402
+from backend import load_factor, schedule_calc  # noqa: E402
 
 R = []
 
@@ -125,22 +125,6 @@ try:
 except Exception as e:                               # 共有が未設定の環境では飛ばさない
     rec('展開まで通しても起点が5分刻みになる', False, f'確かめられなかった: {e}')
     rec('丸める前の時刻も返す（黙って動かさない）', False, f'確かめられなかった: {e}')
-
-# ---- 6) 書込役がoffのときは名前解決へ行かない -------------------------
-hit = {'n': 0}
-real_urls = schedule_owner.local_urls
-schedule_owner.local_urls = lambda: (hit.__setitem__('n', hit['n'] + 1), real_urls())[1]
-real_enabled = schedule_owner.enabled
-try:
-    schedule_owner.enabled = lambda: False
-    st = schedule_owner.status()
-    rec('書込役がoffなら名前解決しない', hit['n'] == 0 and st['myUrls'] == [], str(hit['n']))
-    schedule_owner.enabled = lambda: True
-    schedule_owner.status()
-    rec('onなら今までどおり自分のURLを出す', hit['n'] == 1, str(hit['n']))
-finally:
-    schedule_owner.local_urls = real_urls
-    schedule_owner.enabled = real_enabled
 
 # ---- 7) 稼働カレンダーは足りなくなったら伸びる（§9.291 ②） --------------
 # 利用者の報告「枠いっぱいになったら、それ以上のロットを受け付けてくれない。

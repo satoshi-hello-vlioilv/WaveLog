@@ -39,12 +39,11 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
 # noqa: E402 は「ROOT を sys.path へ入れてから import する」ため（ほかの網と同じ作法）。
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                                    # noqa: E402 パスを通してから読む
+import http_client as client                               # noqa: E402 パスを通してから読む（口へは HTTP で聞く）
 from backend import db_access, actual_match, schedule_sync, schedule_calc as sc  # noqa: E402 パスを通してから読む
 from backend.repositories import schedule_repo as sr       # noqa: E402 パスを通してから読む
 
@@ -53,10 +52,7 @@ R = []
 
 def joins_now():
     """登録した結合（Rust の口・§9.786）。"""
-    import urllib.request
-    with urllib.request.urlopen(_os.environ['WAVELOG_CORE_URL'] + '/api/query-join-master', timeout=60) as f:
-        return json.loads(f.read().decode('utf-8')).get('items') or []
-
+    return client.get('/api/query-join-master').get_json().get('items') or []
 
 
 def rec(name, ok, detail=''):
@@ -64,25 +60,6 @@ def rec(name, ok, detail=''):
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
 
-client = flask_app.app.test_client()
-
-
-class _Reply:
-    def __init__(self, status, body):
-        self.status_code, self._body = status, body
-
-    def get_json(self):
-        return self._body
-
-
-def plan_get(path):
-    """Rust の入口が答える読み出し（予定の応答＝§9.735・設備停止のマスタ＝§9.781・過去履歴＝§9.784。Python の側の同じルートは消した）。"""
-    import urllib.error, urllib.parse, urllib.request
-    try:
-        with urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + urllib.parse.quote(path, safe='/?=&'), timeout=60) as f:
-            return _Reply(f.status, json.loads(f.read().decode('utf-8')))
-    except urllib.error.HTTPError as e:
-        return _Reply(e.code, json.loads(e.read().decode('utf-8') or '{}'))
 EQ = 'テスト設備A'
 TAG = 'AM' + str(os.getpid())
 made = []
@@ -117,7 +94,7 @@ def mode(m):
 
 
 def entries():
-    r = plan_get('/api/schedule/plan?equipment=' + EQ)
+    r = client.get('/api/schedule/plan?equipment=' + EQ)
     return (r.get_json() or {}).get('entries') or []
 
 
@@ -280,7 +257,7 @@ def main():
 
     # ---- 6) HITした実績は予定へ保存され、実績が消えても残る ----
     # 開いたときの保存は、応答が`keepPending`で言い、画面が見回りを起こす（§9.734・§9.735）。ここでは見回りを直に回す。
-    pend_n = (plan_get('/api/schedule/plan?equipment=' + EQ).get_json() or {}).get('keepPending')
+    pend_n = (client.get('/api/schedule/plan?equipment=' + EQ).get_json() or {}).get('keepPending')
     rec('未保存の実績があれば応答が keepPending で言う', bool(pend_n) and pend_n >= 1, str(pend_n))
     from backend import actual_keep  # noqa: E402 パスを通してから読む
     sweep = actual_keep.sweep_once()
@@ -288,7 +265,7 @@ def main():
     rec('見回りが HITした実績を予定へ保存する', bool(hit) and hit.get('actualSourceSaved') is True,
         '%s %s' % ((hit or {}).get('actualSourceSaved'), sweep))
     rec('保存したあとは keepPending が0（残すものが無い）',
-        (plan_get('/api/schedule/plan?equipment=' + EQ).get_json() or {}).get('keepPending') == 0, '')
+        (client.get('/api/schedule/plan?equipment=' + EQ).get_json() or {}).get('keepPending') == 0, '')
     saved = ''
     try:
         local, _stale = schedule_sync.fetch_snapshot(force=True)
@@ -364,7 +341,7 @@ def main():
 
 def add_stop(name):
     # 設備停止は停止理由（マスタの行）から入れる。**フィクスチャの行を1つ借りる**（網が作らない）。
-    items = (plan_get('/api/schedule/stop-reason-master?equipment=' + EQ).get_json() or {}).get('items') or []
+    items = (client.get('/api/schedule/stop-reason-master?equipment=' + EQ).get_json() or {}).get('items') or []
     rid = (items[0] or {}).get('id') if items else None
     r = client.post('/api/schedule/plan/add', json={
         'equipment': EQ, 'kind': '設備停止', 'title': TAG + name, 'stopReasonId': rid,
@@ -424,7 +401,7 @@ def times_section():
     rec('終わりが始まりより前なら断る（理由を言う）', st == 400 and '前' in str(j.get('error') or ''),
         json.dumps(j, ensure_ascii=False)[:120])
     # 段「履歴」にも時刻つきで出る
-    h = (plan_get('/api/schedule/history?equipment=' + EQ + '&from=2026-09-25&to=2026-09-26')
+    h = (client.get('/api/schedule/history?equipment=' + EQ + '&from=2026-09-25&to=2026-09-26')
          .get_json() or {})
     hb = {str(e.get('id')): e for e in (h.get('entries') or [])}
     hg, hs = hb.get(str(mine.get(TAG + 'GONE2'))), hb.get(str(mine.get('S1')))
@@ -439,7 +416,7 @@ def times_section():
         bool(hs) and hs.get('timesEditable') is True, json.dumps((hs or {}).get('timesEditable')))
     # 履歴から直す（同じ口）
     st, j = update(mine.get('S1'), actualStart='2026-09-26T07:35', actualEnd='2026-09-26T08:05')
-    h = (plan_get('/api/schedule/history?equipment=' + EQ + '&from=2026-09-25&to=2026-09-26')
+    h = (client.get('/api/schedule/history?equipment=' + EQ + '&from=2026-09-25&to=2026-09-26')
          .get_json() or {})
     hs = {str(e.get('id')): e for e in (h.get('entries') or [])}.get(str(mine.get('S1'))) or {}
     rec('履歴から時刻を直せる（直した時刻がそのまま出る）',

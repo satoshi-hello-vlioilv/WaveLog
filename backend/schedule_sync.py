@@ -39,7 +39,6 @@ from . import paths
 from .config import (SCHEDULE_LOCK_TTL_SEC_DEFAULT, SCHEDULE_LOCK_VERIFY_DELAY_MS_DEFAULT,
                      SCHEDULE_LOCK_VERIFY_DELAY_NETWORK_MS)
 from .db_access import SCHEDULE_SHARE_PATH, SCHEDULE_CACHE_PATH, connect, path_config_value
-from .logging_setup import app_logger
 from .quiet import quiet
 
 
@@ -96,49 +95,22 @@ class ScheduleUnavailableError(Exception):
  """共有ファイルの取得に失敗し、フォールバック用のローカルキャッシュも無い。"""
 
 
-class SessionHeldError(Exception):
- """他端末がこの設備の編集セッションを保持中(423想定)。"""
- def __init__(self,equipment,holder_login,holder_pc,retry_after_sec=5):
-  super().__init__(f'{equipment}は{holder_login or "?"}@{holder_pc or "?"}が編集中です。')
-  self.equipment=equipment;self.holder_login=holder_login;self.holder_pc=holder_pc;self.retry_after_sec=retry_after_sec
-
-
 def _require_configured():
  if SCHEDULE_SHARE_PATH is None:
   raise ScheduleNotConfigured('schedule_share_pathが未設定のため、スケジュール機能は無効です。')
  return SCHEDULE_SHARE_PATH
 
 
-# ------------------------------------------------------------------------
-# 編集セッション(§9.11): 「この設備のスケジュール画面を開いている間」の助言的な錠。データ本体の整合は with_write() の
-# 錠＋改訂番号が守り、こちらは「同じ設備を2人が同時にいじり始めない」ための安全策。画面の口（取る・延ばす・奪う・返す・
-# 在席）は Rust（`schedule_sessions.rs`・§9.791）。ここに残るのは、予定を書く口の入口の確かめと、終わるときの片付けだけ。
-def _session_door(op,login_id,pc_name,equipment=''):
- out=_door(f'/__core/schedule/session/{op}',{'shared':str(_require_configured()),'equipment':equipment,'login':login_id,'pc':pc_name})
- if out.get('ok'):return out
- if out.get('kind')=='held':raise SessionHeldError(out.get('equipment') or equipment,out.get('login',''),out.get('pc',''))
- raise ScheduleUnavailableError(str(out.get('text') or '編集セッションの口が失敗しました。'))
+def relaying():
+ """別の端末が書込役か（この端末は書かずに頼む側か）。書込役の見張りは Rust（`schedule_owner.rs`・§9.792）。"""
+ status,out=core_call.get_json('/__core/schedule/owner/relaying')
+ if status!=200:raise ScheduleUnavailableError(f'書込役の口の答えが読めません（{status}）')
+ return bool(out.get('relay'))
 
 
-def release_my_sessions(login_id,pc_name):
- """自分が持っている編集セッションを**全部**手放す（§9.301 ②）。終わるときの片付け用で、
- **1回の書き込みでまとめて消す**（終了は待たせたくない場面）。戻り値は手放した設備名。
- **ベストエフォート**——消せなくても期限で消える。"""
- if SCHEDULE_SHARE_PATH is None:return []
- try:return _session_door('release-mine',login_id,pc_name).get('released') or []
- except Exception as e:
-  app_logger().warning('編集セッションの一括解放に失敗しました: %s',e)
-  return []
-
-
-def require_session(equipment,login_id,pc_name):
- """書込系ハンドラの入口用: このequipmentの編集セッションを自分が保持して
- いる(または誰も保持していない)ことを確認する。他端末が保持中なら
- SessionHeldError。schedule_share_path未設定時は素通し(with_write()側の
- ScheduleNotConfiguredに任せる)。"""
- equipment=str(equipment or '').strip()
- if not equipment or SCHEDULE_SHARE_PATH is None:return
- _session_door('check',login_id,pc_name,equipment)
+def leave():
+ """終わるときの片付け: 書込役をやめ、編集セッションを手放す（§9.301 ②・Rust の口）。戻り値は`{owner, sessions}`。"""
+ return _door('/__core/schedule/leave',{})
 
 
 # ========================================================================
@@ -151,11 +123,6 @@ def require_session(equipment,login_id,pc_name):
 def share_state():
  """錠と見張りのいまの状態（失敗の報告に添える・§9.578）。画面が読む口と同じ答え。"""
  return {k:core_call.get_json(f'/api/schedule/{p}-status')[1] for k,p in (('lock','lock'),('watch','sync'))}
-
-
-def catch_up(rev):
- """書込役（§9.192）が「改訂番号 rev まで書いた」と答えた。写しがそこへ届くまで古いとみなし、すぐ取り込みに行く（§9.613）。"""
- _door('/__core/schedule/caught',{'rev':rev})
 
 
 def fetch_snapshot(force=False):
@@ -188,7 +155,7 @@ def _check(out):
  raise ScheduleUnavailableError(str(out.get('text') or '共有のスケジュールの口が失敗しました。'))
 
 
-def with_write(login_id,pc_name,uid,apply_fn,with_revision=False):
+def with_write(login_id,pc_name,uid,apply_fn):
  """§4.2の全サイクル。apply_fn(conn)はローカルの作業コピーへ変更を加えて
  良い(コミットは呼び出し側で行うため、apply_fn内でのcommitは不要)。
  戻り値はapply_fnの戻り値。
@@ -199,8 +166,7 @@ def with_write(login_id,pc_name,uid,apply_fn,with_revision=False):
 
  例外: ScheduleNotConfigured / LockHeldError(423想定) /
  RevisionConflictError(409想定) / ScheduleUnavailableError。
- with_revision=True なら (戻り値, 書いたあとの改訂番号) を返す（§9.613。画面が「この番号より古い
- 読みは書く前のもの」と見分けるため）。"""
+ **画面から予定を書く口は Rust の中で同じサイクルを回す**（`plan_change.rs`・§9.792）。ここを通るのは、裏で実績を残す見回りだけ。"""
  shared=_require_configured()
  # 書込は**必ず取り直す**(§9.188)。取り直した・押し出した・途中で失敗した、を見張りに覚えさせるのも口の側（§9.791）
  cid=_check(_door('/__core/schedule/begin',{'shared':str(shared),'cache':str(SCHEDULE_CACHE_PATH),'login':login_id,'pc':pc_name,
@@ -216,5 +182,5 @@ def with_write(login_id,pc_name,uid,apply_fn,with_revision=False):
   try:_door('/__core/schedule/abort',{'id':cid})
   except Exception as _e:quiet('錠を返す口を呼べない（期限で切れる）',_e)
   raise
- done=_check(_door('/__core/schedule/end',{'id':cid,'uid':uid}))
- return (result,done.get('revision')) if with_revision else result
+ _check(_door('/__core/schedule/end',{'id':cid,'uid':uid}))
+ return result
