@@ -624,14 +624,6 @@ def role_can(role,action,target_role=''):
   return True
  return False
 
-def role_capabilities(role,):
- """画面へ渡す「できること」。**判定を画面へ写さないための窓口**。"""
- r=normalize_role(role)
- return {'role':r,
-         'canView':role_can(r,'presence:view'),
-         'canDisconnect':role_can(r,'presence:disconnect'),
-         'canDisconnectDeveloper':role_can(r,'presence:disconnect',ROLE_DEVELOPER),
-         'canForget':role_can(r,'presence:forget')}
 # ------------------------------------------------------------------------
 # マスタ編集の段を「どの書き込みに掛けるか」（§9.322）
 #
@@ -811,7 +803,7 @@ def permission_flags_from_rows(rows,login_id,pc_name):
 
 def _permission_row(rows,login_id,pc_name):
  """その人・その端末に効く1行（無ければNone）。一致の読み方は**ここ1箇所**
- （`permission_flags()`と`registered_roles()`が同じ答えを使う）。"""
+ （端末ごとの登録上の区分を引くのは Rust の`roles::registered_role`・§9.788）。"""
  target_login=normalize_identity_part(login_id);target_pc=normalize_identity_part(pc_name)
  exact=login_only=pc_only=global_rule=None
  for r in rows:
@@ -825,19 +817,6 @@ def _permission_row(rows,login_id,pc_name):
   else:
    global_rule=r
  return exact or login_only or pc_only or global_rule
-
-def registered_roles(c,pairs):
- """(ログインID, PC名) の組ごとの**登録上の**区分（§9.516）。表は1回だけ読む
- ——接続状況は端末の数だけ引くので、1件ずつ開くと共有越しの往復がその数だけ要る。"""
- pairs=list(pairs)
- if ACCESS_PERMISSION_TABLE not in tables(c):
-  return {p:ROLE_DEFAULT for p in pairs}
- rows=access_permission_master_rows(c)
- out={}
- for p in pairs:
-  r=_permission_row(rows,p[0],p[1])
-  out[p]=normalize_role(r[11] if r is not None and len(r)>11 else '')
- return out
 
 # ------------------------------------------------------------------------
 # 権限区分・マスタ編集を「書き換えてよいか」（§9.322、利用者の指示

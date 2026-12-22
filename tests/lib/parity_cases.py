@@ -25,7 +25,6 @@ sys.path.insert(0, str(ROOT))
 import datetime  # noqa: E402
 
 from backend import access_mode, lot_identity  # noqa: E402
-from backend import presence  # noqa: E402
 from backend import storage_layout  # noqa: E402
 from backend import load_factor  # noqa: E402
 from backend import schedule_calc  # noqa: E402
@@ -38,6 +37,9 @@ from backend.dashboard import num_expr  # noqa: E402
 # 表は Python が作る（答えの正は Python）が、移し終えて Python の側を消した単位は作り直せない。その表は**そのまま正**として残し、
 # Rust だけが合わせ続ける（`test_parity.py` は在ることと中身が空でないことだけ見る）。
 FROZEN = {
+    'presence_admin': '§9.788: 接続状況の画面の5本（一覧・配る版と違う端末の数・切断・取り消し・記録を消す）の答えと、残ったファイル。消す前の routes/presence.py の答え',
+    'presence': '§9.666（凍結は§9.788）: 端末キー・版の並べ方・運用中の最新版・配布の集計。消す前の backend/presence.py の答え',
+    'presence_files': '§9.667（凍結は§9.788）: 在席・接続の記録・切断の指示を読む側。消す前の backend/presence.py の答え',
     'query_join': '§9.658（凍結は§9.786）: クエリ結合の定義を読む・どれが効くか・行に当てる・まとめ。消す前の query_join.apply_joins()・definitions_for()・summarize() と master_repo.query_joins() の答え',
     'join_master': '§9.786: クエリ結合マスタの一覧（本文ごと）と、保存する前の下見（一覧に列を足す・完了突合・いまの予定で試す）。消す前の routes/masters/joins.py・query_join.probe()・actual_match.trial() の答え',
     'access_master': '§9.787: アクセス権限マスタの一覧・書く操作の並びと、設備を消す前の件数。消す前の routes/masters/access.py・equipment.py の答え',
@@ -562,122 +564,6 @@ _LI_READS = [
 ]
 
 
-# ---- 在席の純粋な計算（§9.666）-----------------------------------------------------------------------------------------
-_PK = [('u', 'PC1'), ('u', 'a/b'), ('山田', '設備PC'), ('u', 'a.'), ('u', 'a '), ('u', 'a. .'), ('', ''), (None, None), (' u ', ' pc '),
-       ('u', 'x<y>z:"w|?*'), ('u', 'a\x01b'), ('u', 'あ' * 130), ('u', 'a' * 119 + '/'), (12, 3.5), ('u', '.'), ('u', ' '), ('a@b', 'c'),
-       ('u', '\\x'), ('\x1fu', 'p'), ('ＡＢ', 'ｐｃ'), (True, 0)]
-_VK = ['', '2.10.0', '2.9.3', '2.400.0', 'v2.5.1-b3', None, 0, '１２.３', '٢.٣', '1..2', 'abc', '2.5', '2.5.0', '10', '9', '0.0.1',
-       '2.556.0', '2.557.0']
-_PR = [None, '開発者', 'メンテナンス者', '一般ユーザー', '設備作業者', '']
-_PO = [{'key': 'a@u', 'login': 'u', 'pc': 'a', 'at': '2026-10-02T10:00:00', 'since': '2026-10-02T09:00:00', 'version': '2.557.0', 'shell': 'abc1234'},
-       {'key': 'b@v', 'login': 'v', 'pc': 'b', 'at': '2026-10-02T11:00:00', 'since': '', 'version': '2.9.0', 'shell': '?'},
-       {'key': 'c@v', 'login': 'v', 'pc': 'c', 'at': '2026-10-02T08:00:00', 'version': '', 'shell': ''},
-       {'key': 'new@w', 'login': 'w', 'pc': 'new', 'at': '2026-10-02T12:00:00', 'version': '3.0.0'}]
-_PH = [{'key': 'a@u', 'login': 'u', 'pc': 'a', 'version': '2.556.0', 'firstAt': '2026-09-01T09:00:00', 'lastAt': '2026-10-02T09:59:00', 'sessionAt': '2026-10-02T09:00:00',
-        'sessions': 4, 'totalSec': 1200, 'versions': {'2.556.0': 3}, 'shell': 'old0000'},
-       {'key': 'b@v', 'login': 'v', 'pc': 'b', 'version': '2.9.0', 'firstAt': '2026-09-02T09:00:00', 'lastAt': '2026-10-02T10:59:00', 'sessionAt': '', 'sessions': 2,
-        'totalSec': 300, 'versions': {}},
-       {'key': 'd@u', 'login': 'u', 'pc': 'd', 'version': '', 'firstAt': '', 'lastAt': '2026-10-02T09:59:00', 'sessions': 1, 'totalSec': 10, 'versions': {}},
-       {'key': 'e@x', 'login': 'x', 'pc': 'e', 'version': '2.557.0', 'lastAt': '2026-08-01T00:00:00', 'sessions': '3', 'totalSec': 2.9, 'versions': {}, 'extra': [1, 2]}]
-_PRL = [{}, {'a@u': '開発者'}, {'a@u': '開発者', 'new@w': '開発者'}, {'b@v': '一般ユーザー', 'd@u': '設備作業者', 'e@x': None}, {'c@v': '', 'a@u': 'メンテナンス者'}]
-
-
-def _pc_copy(f):
-    import copy
-
-    def run(*a):
-        return f(*copy.deepcopy(a))
-    return run
-
-
-def _pc_fleet(online, history, mine, roles, my_key, placed):
-    return presence.fleet_summary(online, history, mine, roles=roles, my_key=my_key, placed_shell=placed)
-
-
-def _pc_cases():
-    out = [('terminal_key', [lg, pc], presence.terminal_key) for lg, pc in _PK]
-    out += [('version_key', [v], presence.version_key) for v in _VK]
-    out += [('counts_for_latest', [r], presence.counts_for_latest) for r in _PR]
-    terms = [{'key': 'a@u', 'version': '3.0.0'}, {'key': 'b@v', 'version': '2.10.0'}, {'key': 'c', 'version': '2.9'}, {'key': 'd', 'version': ''},
-             {'key': 'e', 'version': None}, {'key': 'f', 'version': '2.10'}, {'key': 'g', 'version': '2.10.0'}]
-    out += [('latest_version', [terms, r], _pc_copy(presence.latest_version)) for r in _PRL + [None]]
-    out += [('latest_version', [[], {}], presence.latest_version), ('latest_version', [None, None], presence.latest_version)]
-    for want in ('', None, '2.557.0', '2.9.0', 3):
-        for rl in _PRL[:3]:
-            out.append(('behind_release', [want, _PO, _PH, rl], _pc_copy(presence.behind_release)))
-    out += [('behind_release', ['2.557.0', None, None, None], presence.behind_release)]
-    for rl in _PRL:
-        for mk, mv in (('a@u', '2.557.0'), ('zz', '1.0.0'), ('', '')):
-            for pl in ('', 'abc1234', 'new9999'):
-                out.append(('fleet_summary', [_PO, _PH, mv, rl, mk, pl], _pc_copy(_pc_fleet)))
-    out += [('fleet_summary', [[], [], '2.557.0', {}, 'me', ''], _pc_copy(_pc_fleet)), ('fleet_summary', [_PO, [], '2.557.0', {}, 'me', 'x'], _pc_copy(_pc_fleet)),
-            ('fleet_summary', [[], _PH, '', {}, '', ''], _pc_copy(_pc_fleet))]
-    return out
-
-
-_PF_NOW = '2026-12-08T13:00:45'
-_PF_FILES = {
-    'a.json': '{"key":"a@u","login":"u","pc":"a","mode":"edit","role":"開発者","view":"list","at":"2026-12-08T13:00:00","since":"2026-12-08T12:00:00","version":"2.5","shell":"abc"}',
-    'b.json': '{"login":"v","pc":"b","at":"2026-12-08T13:00:30"}',
-    'c.json': '{"key":"c@w","login":"w","pc":"c","at":"2026-12-08 13:00:40.5","since":"x"}',
-    'edge.json': '{"key":"","login":null,"pc":3,"at":"2026-12-08T12:59:30","since":5}',
-    'late.json': '{"key":"late","at":"2026-12-08T12:59:29"}',
-    'future.json': '{"key":"fut","at":"2099-01-01T00:00:00","since":"2099-01-01T00:00:00"}',
-    'old.json': '{"key":"old","at":"2026-12-08T12:00:00"}',
-    'tz.json': '{"key":"tz","at":"2026-12-08T13:00:30Z"}',
-    'noat.json': '{"key":"n"}',
-    'numat.json': '{"key":"n2","at":5}',
-    'broken.json': '{broken',
-    'list.json': '[1,2]',
-    'empty.json': '{}',
-    'a@u.revoke.json': '{"by":"m","byPc":"p","reason":"r","at":"2026-12-08T12:59:00"}',
-    'c@w.revoke.json': '{"by":"m","at":"2026-12-08T12:55:00"}',
-    'late.revoke.json': '{"by":"m","at":"2026-12-08T12:50:00"}',
-    'history/x@u.json': '{"login":"u","pc":"x","version":"2.5","firstAt":"f","lastAt":"l","sessionAt":"s","sessions":3,"totalSec":99,"versions":{"2.5":"t","2.4":"u"},"shell":"abc"}',
-    'history/y.json': '{"key":"yy","sessions":"7","totalSec":12.9,"versions":null}',
-    'history/z.json': '{"login":"z"}',
-    'history/broken.json': 'not json',
-    'history/empty.json': '{}',
-}
-
-
-def _pf_run(files, op, arg):
-    """在席の読む側（`entries`・`history_entries`・`revocation`）。一時の置き場へ files を作り、「いま」を固定して読ませる。"""
-    import datetime as _dt
-    import tempfile
-
-    class _Fixed(_dt.datetime):
-        @classmethod
-        def now(cls, tz=None):
-            return cls.fromisoformat(_PF_NOW)
-
-    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
-        root = pathlib.Path(d)
-        for name, text in files.items():
-            (root / name).parent.mkdir(parents=True, exist_ok=True)
-            (root / name).write_text(text, encoding='utf-8')
-        saved = (presence.presence_dir, presence.datetime)
-        presence.presence_dir = lambda: (root, 'local')
-        presence.datetime = _Fixed
-        try:
-            if op == 'entries':
-                return presence.entries()
-            if op == 'history_entries':
-                return presence.history_entries()
-            return presence.revocation(arg)
-        finally:
-            presence.presence_dir, presence.datetime = saved
-
-
-def _pf_cases():
-    out = [('entries', [_PF_FILES, 'entries', None], _pf_run), ('history_entries', [_PF_FILES, 'history_entries', None], _pf_run),
-           ('entries', [{}, 'entries', None], _pf_run), ('history_entries', [{}, 'history_entries', None], _pf_run)]
-    out += [('revocation', [_PF_FILES, 'revocation', k], _pf_run) for k in ('a@u', 'c@w', 'late', 'zz', '')]
-    return out
-
-
-
-
 # ---- 端末のモードと書込ガード（§9.678）--------------------------------------------------------------------------------
 def _ag_decision(method, endpoint, bp, mode, revoked, relayed, master_reason, field_ok):
     r = access_mode.write_decision(method, endpoint, bp, lambda: mode, lambda: revoked, lambda: relayed,
@@ -764,20 +650,11 @@ def _rl_permission_row(rows, login, pc):
     return None if r is None else r[0]
 
 
-def _rl_registered(rows, exists, login, pc):
-    import unittest.mock as mock
-    tabs = {master_repo.ACCESS_PERMISSION_TABLE} if exists else set()
-    with mock.patch.object(master_repo, 'tables', lambda c: tabs), mock.patch.object(master_repo, 'access_permission_master_rows', lambda c: rows):
-        return master_repo.registered_roles(None, [(login, pc)])[(login, pc)]
-
-
 def _rl_cases():
     out = [('normalize_role', [v], master_repo.normalize_role) for v in _RL_ROLES]
     out += [('role_rank', [v], master_repo.role_rank) for v in _RL_ROLES]
     out += [('role_can', [r, a, t], master_repo.role_can) for r in _RL_ROLES for a in _RL_ACTIONS for t in (None, '', '開発者', 'メンテナンス者', '一般ユーザー', '設備作業者')]
-    out += [('role_capabilities', [r], master_repo.role_capabilities) for r in _RL_ROLES]
     out += [('permission_row', [rows, lg, pc], _rl_permission_row) for rows in _RL_ROWS for lg, pc in _RL_WHO]
-    out += [('registered_role', [rows, ex, lg, pc], _rl_registered) for rows in _RL_ROWS for ex in (True, False) for lg, pc in _RL_WHO[:5]]
     return out
 
 
@@ -3752,7 +3629,7 @@ def cases():
          [('read', [sp], _li_read) for sp in _LI_READS]
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li,
-            'presence': _pc_cases(), 'presence_files': _pf_cases(), 'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'records_plan': _rp_cases(), 'finish_columns': _fc_cases(), 'schedule_snapshot': _sn_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases(), 'table_def': _td_cases(), 'master_guard': _mg_cases()}
+            'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'records_plan': _rp_cases(), 'finish_columns': _fc_cases(), 'schedule_snapshot': _sn_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases(), 'table_def': _td_cases(), 'master_guard': _mg_cases()}
 
 
 

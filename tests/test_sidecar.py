@@ -123,7 +123,7 @@ class Side:
             q = json.loads(req.decode('utf-8') or '{}')
             d = pathlib.Path(q['dir'])
             d.mkdir(parents=True, exist_ok=True)
-            (d / (presence.terminal_key(q.get('login'), q.get('pc')) + '.json')).write_text('{}', encoding='utf-8')
+            (d / f"{q.get('pc')}@{q.get('login')}.json").write_text('{}', encoding='utf-8')
             wrote = True
         body = json.dumps({'ok': True, 'wrote': wrote, 'targets': [], 'items': {}, 'results': [], 'n': 0}).encode('utf-8')
         out = {'cid': head['cid'], 'status': 200, 'headers': [['Content-Type', 'application/json']], 'len': len(body)}
@@ -354,7 +354,7 @@ def check_terminate_now():
 def check_teardown(side):
     """E4: 入力を閉じたら、同じ片付けを通って速やかに終わる。"""
     login, pc = current_login_id(), current_pc_name()
-    entry = presence._entry_path(presence.terminal_key(login, pc))
+    entry = presence.presence_dir()[0] / f'{pc}@{login}.json'
     side.call('POST', '/api/heartbeat', '')
     end = time.monotonic() + 10
     while not entry.exists() and time.monotonic() < end:

@@ -45,6 +45,7 @@ def reg(login, role, level=FULL, **k):
 
 
 mode = call('/api/access-mode')[1]
+call('/api/access-mode', {'mode': 'edit'})   # 書く口は編集モードだけ（スケジュール系の網の後に回っても同じ前提で始める）
 code, first = call(URL)
 master = first['master_path']
 
@@ -124,7 +125,7 @@ try:
     be(D)
     call('/api/access-mode', {'mode': 'view'})
     r = reg('F', U)
-    call('/api/access-mode', {'mode': mode['mode']})
+    call('/api/access-mode', {'mode': 'edit'})
     rec('閲覧モードでは登録できない', r[0] == 403 and PRE + 'F' not in items(), why(r))
     r = call(URL + '/delete', {'id': aid, 'user_id': 'test'})
     rec('開発者なら消せる（無効化・行は残る）', r[0] == 200 and PRE + 'A' not in items() and sql('SELECT [有効] FROM [アクセス権限マスタ] WHERE [権限ID]=?', (aid,)) == [(0,)], r)

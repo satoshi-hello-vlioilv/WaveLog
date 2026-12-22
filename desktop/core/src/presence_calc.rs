@@ -1,8 +1,7 @@
 //! 在席（`backend/presence.py`）の**純粋な計算**（§9.666）: 端末キー・版の並べ方・運用中の最新版・配布の集計。
 //!
-//! Python の `terminal_key()`・`version_key()`・`counts_for_latest()`・`latest_version()`・`behind_release()`・
-//! `fleet_summary()` と同じ答えを返す。**まだ誰も呼ばない**（在席のファイルを読み書きする側と、権限の判定は Python のまま）。
-//! 答えの正は Python で、試験表（`presence`・`tests/lib/parity_cases.py`）で突き合わせる。呼び手を替えて Python を消すのは次の段。
+//! 呼び手は接続状況の口（`presence_admin.rs`・§9.788）・書込ガード・在席を書く口。Python の側は消したので、消す前の答えを凍結した
+//! 試験表（`presence`）に合わせ続ける。
 
 use crate::pyish::{digit_value, py_str, py_str_or_empty, py_strip, take_chars, truthy};
 use serde_json::{json, Map, Value};

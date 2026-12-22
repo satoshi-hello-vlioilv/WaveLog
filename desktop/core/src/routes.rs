@@ -158,6 +158,12 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/equipment-master/update", mode: Mode::Serve, handler: crate::equipment_master::update_post },
     Route { method: "POST", path: "/api/equipment-master/delete", mode: Mode::Serve, handler: crate::equipment_master::delete_post },
     // アクセス権限マスタ（§9.787）
+    // 接続状況の画面（§9.788）
+    Route { method: "GET", path: "/api/presence", mode: Mode::Serve, handler: crate::presence_admin::list_get },
+    Route { method: "GET", path: "/api/presence/release-spread", mode: Mode::Serve, handler: crate::presence_admin::spread_get },
+    Route { method: "POST", path: "/api/presence/disconnect", mode: Mode::Serve, handler: crate::presence_admin::disconnect_post },
+    Route { method: "POST", path: "/api/presence/allow", mode: Mode::Serve, handler: crate::presence_admin::allow_post },
+    Route { method: "POST", path: "/api/presence/forget", mode: Mode::Serve, handler: crate::presence_admin::forget_post },
     Route { method: "GET", path: "/api/access-permission-master", mode: Mode::Serve, handler: crate::access_master::list_get },
     Route { method: "POST", path: "/api/access-permission-master", mode: Mode::Serve, handler: crate::access_master::register_post },
     Route { method: "POST", path: "/api/access-permission-master/update", mode: Mode::Serve, handler: crate::access_master::update_post },
@@ -417,16 +423,14 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/__core/schedule/watch/checked", mode: Mode::Serve, handler: crate::schedule_watch::checked_post },
     Route { method: "POST", path: "/__core/schedule/watch/note", mode: Mode::Serve, handler: crate::schedule_watch::note_post },
     Route { method: "POST", path: "/__core/schedule/watch/reset", mode: Mode::Serve, handler: crate::schedule_watch::reset_post },
-    // 在席のファイルを書く側（自分の在席・接続の記録・切断の指示。書き手は presence_write.rs の1か所・§9.676）
+    // 在席のファイルを書く側（自分の在席と接続の記録。書き手は presence_write.rs の1か所・§9.676）
     // 現在のアクセスモード（持つのはここの1か所・§9.717）
     Route { method: "GET", path: "/__core/access/mode", mode: Mode::Serve, handler: crate::access_service::mode_get },
     Route { method: "POST", path: "/__core/access/start", mode: Mode::Serve, handler: crate::access_service::start_post },
     Route { method: "POST", path: "/__core/access/set", mode: Mode::Serve, handler: crate::access_service::set_post },
     Route { method: "POST", path: "/__core/presence/touch", mode: Mode::Serve, handler: crate::presence_service::touch_post },
     Route { method: "POST", path: "/__core/presence/leave", mode: Mode::Serve, handler: crate::presence_service::leave_post },
-    Route { method: "POST", path: "/__core/presence/disconnect", mode: Mode::Serve, handler: crate::presence_service::disconnect_post },
-    Route { method: "POST", path: "/__core/presence/clear", mode: Mode::Serve, handler: crate::presence_service::clear_post },
-    Route { method: "POST", path: "/__core/presence/forget", mode: Mode::Serve, handler: crate::presence_service::forget_post },
+    Route { method: "POST", path: "/__core/presence/revocation", mode: Mode::Serve, handler: crate::presence_service::revocation_post },
 ];
 
 /// 書き手を Rust へ移した事実（SQLite の表・ファイル）。**1つの事実の書き手は1言語**（`data.md`）——

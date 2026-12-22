@@ -96,7 +96,7 @@ _WRITE_ALLOWED_MODES={
 # 共有スケジュールDBの排他制御(§4.2)には一切影響しない。
 # 接続の管理(§9.272)。**3モードとも許す**——区分(開発者/メンテナンス者/
 # 一般ユーザー)は「何を触れるか」とは別の軸で、閲覧モードの開発者でも
-# 切断はできる。実際に断るのは`master_repo.role_can()`の1箇所。
+# 切断はできる。実際に断るのは Rust の`presence_admin.rs`（区分の可否は`role_can`の1箇所）。
 _WRITE_ALLOWED_MODES['presence']={'edit','view','schedule'}
 # 切断しても書いてよい段(共有へは書かないもの)。端末の控え(§9.545)は Rust が答える(§9.665)ので、ここには無い。
 _LOCAL_ONLY_BLUEPRINTS={'presence'}
@@ -123,6 +123,8 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           # 設備マスタ（§9.754・削除は§9.787）とアクセス権限マスタ（§9.787）
                           'masters.equipment_master_register','masters.equipment_master_update','masters.equipment_master_delete',
                           'masters.access_permission_master_register','masters.access_permission_master_update','masters.access_permission_master_delete',
+                          # 接続の管理（§9.788）。Blueprint ごと Rust（許可モードの表は残す＝Rust のガードが同じ表を写している）
+                          'presence.presence_disconnect','presence.presence_allow','presence.presence_forget',
                           # 刃組の記録の3表（§9.755）
                           'masters.bladeset_design_save','masters.bladeset_design_delete',
                           'masters.bladeset_history_add','masters.bladeset_history_delete',
