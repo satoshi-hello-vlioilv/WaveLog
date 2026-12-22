@@ -1,300 +1,108 @@
 #!/usr/bin/env python3
-"""test_cleanup.py: 不要ファイルの掃除（§9.249 ①）。
+"""test_cleanup.py: 不要ファイルの掃除（§9.249・§9.789）を、画面と同じ口で実物の置き場に対して確かめる。
 
-============================================================
-なぜ要るか
-------------------------------------------------------------
-「掃除」は**消す道具**なので、網が守るのは「消えること」より先に
-**消してはいけないものが対象に入っていないこと**。
-
-固定するのは6つ。
- 1. 本物のデータ（master.sqlite3 / records.sqlite3 / 共有スケジュール）が
-    **どの種別にも1件も出てこない**
- 2. いま読んでいる写しの世代・いま書いているログは**残す理由つきで残る**
- 3. 一時ファイルは**若いうちは触らない**（書いている最中かもしれない）
- 4. `dry_run`は数えるだけで消さない（押す前の下見・§9.193）
- 5. 自動掃除の対象は`auto=True`の種別だけ（バイトコードを勝手に消さない）
- 6. 決まり（間隔・世代・日数）に下限が効く
-
-**材料は自分で注ぎ込む**——実行環境に古い世代やログが在る保証は無く、
-「無ければ素通り」の書き方だと**直す前でも通る**（CLAUDE.md の繰り返しの
-教訓）。ここでは置き場を丸ごと差し替えて、確かめたい形を自分で作る。
-============================================================
+判定（何を残すか・世代・日数・若い一時ファイル）は Rust の試験表`cleanup`と`cleanup.rs`の単体の試験が見る。
+ここは「消す道具」が**口のところで**守ること:
+ 1. 種別の並びと、画面が使う形が返る。置き場は実在の場所を指す
+ 2. 下見（`dryRun`）は消さない。押すと、置いた古い書きかけだけが消えて、隣の若い物・残す物は残る
+ 3. 綴り違い・知らない種別・形の違う指定は**消す前に**断る（黙って「全部」と読まない）
+ 4. 閲覧・スケジュールモードの端末からは消せない（見るのはできる）
+ 5. 決まり（日数・世代）は保存した値がその場で効く。本物のデータは1件も減らない
 """
 import json
 import os
 import pathlib
-import shutil
 import sys
-import tempfile
 import time
+import urllib.error
+import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend import file_cleanup  # noqa: E402
+from backend import paths  # noqa: E402
 
+B = os.environ.get('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')
+KEYS = ['mirror', 'tmp', 'logs', 'rneBackup', 'pending', 'work', 'runtime', 'pycache']
 R = []
 
 
 def rec(name, ok, detail=''):
     R.append((name, ok, detail))
-    print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + str(detail)) if detail else ''))
+    print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + str(detail)[:300]) if detail else ''))
 
 
-def touch(path, size=16, age_days=0.0):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(b'x' * size)
-    if age_days:
-        t = time.time() - age_days * 86400
-        os.utime(path, (t, t))
-    return path
-
-
-tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl_cleanup_'))
-cache = tmp / 'cache'
-logs = tmp / 'logs'
-backup = tmp / 'backup' / 'rne_extract'
-work = tmp / 'work'
-dbdir = tmp / 'db'
-for d in (cache, logs, backup, work, dbdir):
-    d.mkdir(parents=True, exist_ok=True)
-
-# ---- 材料を注ぎ込む -------------------------------------------------
-# 写し: 3世代。台帳が g3 を指しているので g3 だけが残るのが正しい。
-for gen in (1, 2, 3):
-    touch(cache / f'SIKALOTNOW.g{gen}.sqlite3', 1000 * gen, age_days=10 - gen)
-(cache / '_mirror.json').write_text(
-    json.dumps({'SIKALOTNOW': {'signature': {}, 'file': 'SIKALOTNOW.g3.sqlite3'}}),
-    encoding='utf-8')
-# 一時ファイル: 古いものと、たった今できたもの。
-touch(cache / 'SIKALOTNOW.sqlite3.tmp', 500, age_days=1)
-touch(cache / 'fresh.sqlite3.tmp', 500)
-# ログ: いま書いているものと、世代送りしたもの5本。
-touch(logs / 'app.log', 800)
-for i in range(1, 6):
-    touch(logs / f'app.log.{i}', 100 * i, age_days=i * 10)
-# RNE の控え: 5世代。
-for i in range(5):
-    touch(backup / 'sikalotnow' / f'sikalotnow_2026010{i}_000000.sqlite3', 300, age_days=30 + i)
-# 本物のデータ（**掃除の対象に出てはいけない**）。
-touch(dbdir / 'master.sqlite3', 4096)
-touch(dbdir / 'records.sqlite3', 4096)
-touch(dbdir / 'schedule.sqlite3', 4096)
-
-_real = {}
-
-
-def patch():
-    _real['cache'] = file_cleanup._cache_dir
-    _real['logs'] = file_cleanup._logs_dir
-    _real['backup'] = file_cleanup._rne_backup_dir
-    _real['work'] = file_cleanup._work_dir
-    _real['db'] = file_cleanup._db_dir
-    _real['pycache'] = file_cleanup._pycache_dir
-    _real['root'] = file_cleanup._local_root
-    _real['cfg'] = file_cleanup._cfg
-    file_cleanup._cache_dir = lambda: cache
-    file_cleanup._logs_dir = lambda: logs
-    file_cleanup._rne_backup_dir = lambda: backup
-    file_cleanup._work_dir = lambda: work
-    file_cleanup._db_dir = lambda: dbdir
-    file_cleanup._pycache_dir = lambda: tmp / 'pycache'
-    file_cleanup._local_root = lambda: tmp
-    # 決まりは既定のまま（保存済みの設定に左右されない網にする）。
-    file_cleanup._cfg = lambda key, default: default
-
-
-def unpatch():
-    file_cleanup._cache_dir = _real['cache']
-    file_cleanup._logs_dir = _real['logs']
-    file_cleanup._rne_backup_dir = _real['backup']
-    file_cleanup._work_dir = _real['work']
-    file_cleanup._db_dir = _real['db']
-    file_cleanup._pycache_dir = _real['pycache']
-    file_cleanup._local_root = _real['root']
-    file_cleanup._cfg = _real['cfg']
-
-
-try:
-    patch()
-    d = file_cleanup.survey()
-    by = {c['key']: c for c in d['categories']}
-
-    # ---- 1) 本物のデータが対象に出てこない ----
-    names = set()
-    for cat in file_cleanup.CATEGORIES:
-        for it in (cat['scan']() or []):
-            names.add(pathlib.Path(it['path']).name)
-    holy = {'master.sqlite3', 'records.sqlite3', 'schedule.sqlite3'}
-    rec('本物のデータ(master/records/共有スケジュール)がどの種別にも出てこない',
-        not (names & holy), f'見えたもの: {sorted(names & holy)}')
-
-    # ---- 2) いま読んでいる世代・いま書いているログは残る ----
-    mir = {pathlib.Path(i['path']).name: i for i in file_cleanup._scan_mirror()}
-    rec('いま読んでいる写しの世代は残す（理由つき）',
-        bool(mir.get('SIKALOTNOW.g3.sqlite3', {}).get('keep')),
-        str(mir.get('SIKALOTNOW.g3.sqlite3')))
-    rec('古い写しの世代は消す対象になる',
-        not mir.get('SIKALOTNOW.g1.sqlite3', {}).get('keep')
-        and not mir.get('SIKALOTNOW.g2.sqlite3', {}).get('keep'),
-        f"g1={mir.get('SIKALOTNOW.g1.sqlite3',{}).get('keep')!r}")
-    # **切り替えたばかりの世代には触らない**——台帳が次を指した後も、開いたまま
-    # 読み終えていない画面がある(§9.108)。若い世代を1つ注ぎ込んで確かめる。
-    touch(cache / 'SIKALOTNOW.g4.sqlite3', 900)
-    fresh = {pathlib.Path(i['path']).name: i for i in file_cleanup._scan_mirror()}
-    rec('切り替えたばかりの世代には触らない',
-        bool(fresh.get('SIKALOTNOW.g4.sqlite3', {}).get('keep')),
-        str(fresh.get('SIKALOTNOW.g4.sqlite3')))
-    lg = {pathlib.Path(i['path']).name: i for i in file_cleanup._scan_logs()}
-    rec('いま書いているログは残す', bool(lg.get('app.log', {}).get('keep')),
-        str(lg.get('app.log')))
-    rec('新しい3世代のログは残し、それより古い世代だけを消す',
-        bool(lg.get('app.log.1', {}).get('keep')) and not lg.get('app.log.5', {}).get('keep'),
-        f"1={lg.get('app.log.1',{}).get('keep')!r} 5={lg.get('app.log.5',{}).get('keep')!r}")
-
-    # ---- 3) 一時ファイルは若いうちは触らない ----
-    tm = {pathlib.Path(i['path']).name: i for i in file_cleanup._scan_tmp()}
-    rec('できたばかりの一時ファイルには触らない',
-        bool(tm.get('fresh.sqlite3.tmp', {}).get('keep')), str(tm.get('fresh.sqlite3.tmp')))
-    rec('古い一時ファイルは消す対象になる',
-        'SIKALOTNOW.sqlite3.tmp' in tm and not tm['SIKALOTNOW.sqlite3.tmp']['keep'])
-
-    # ---- 4) dry_run は数えるだけ ----
-    before = sorted(p.name for p in cache.iterdir())
-    dry = file_cleanup.run(keys=['mirror'], dry_run=True)
-    rec('下見(dry_run)は数えるだけで消さない',
-        dry['removed'] == 2 and sorted(p.name for p in cache.iterdir()) == before,
-        f"removed={dry['removed']}")
-
-    # ---- 5) 自動掃除は auto=True の種別だけ ----
-    auto_keys = {c['key'] for c in file_cleanup.CATEGORIES if c['auto']}
-    rec('バイトコードと古い作業フォルダは自動掃除の対象外',
-        'pycache' not in auto_keys and 'work' not in auto_keys, str(sorted(auto_keys)))
-    touch(tmp / 'pycache' / 'usr' / 'a.pyc', 999)
-    got = file_cleanup.run(dry_run=True, auto_only=True)
-    rec('自動掃除の下見にバイトコードが混ざらない',
-        all(r['key'] != 'pycache' for r in got['results']),
-        str([r['key'] for r in got['results']]))
-
-    # ---- 6) 実際に消える ----
-    real = file_cleanup.run(keys=['mirror', 'logs'])
-    left = sorted(p.name for p in cache.glob('*.sqlite3'))
-    rec('掃除すると古い世代だけが消える',
-        left == ['SIKALOTNOW.g3.sqlite3', 'SIKALOTNOW.g4.sqlite3'] and real['removed'] >= 2,
-        f'{left} removed={real["removed"]}')
-    rec('いま書いているログは掃除のあとも在る', (logs / 'app.log').exists())
-    rec('本物のデータは掃除のあとも在る',
-        all((dbdir / n).exists() for n in holy))
-
-    # ---- 7) 決まりの下限 ----
-    unpatch()
-    file_cleanup._cfg = lambda key, default: {'cleanup_interval_sec': '10',
-                                              'cleanup_keep_days': '0',
-                                              'cleanup_keep_generations': '0'}.get(key, default)
-    rec('掃除の間隔は下限(300秒)より短くならない', file_cleanup.interval_sec() == 300,
-        str(file_cleanup.interval_sec()))
-    rec('残す世代・日数は1を下回らない',
-        file_cleanup.keep_days() == 1 and file_cleanup.keep_generations() == 1)
-    file_cleanup._cfg = lambda key, default: 'off' if key == 'cleanup_auto_enabled' else default
-    rec('定期掃除は切にできる', file_cleanup.auto_enabled() is False)
-
-    # ---- 9) 起動の部品の書きかけを数える（§9.497。update.bat の「更新の片付け」は §9.559 で update.bat ごと外した） ----
-    # 「古いデータ(一時ファイルたち)をアップデートで一旦消して、作り直した方が良い」
-    # 「update.batでアップデートの版の表示追加と、古いデータの処理など」
-    rt, vis = tmp / 'runtime', tmp / 'visible'
-    for d0 in (rt, vis):
-        for n in ('a.json.tmp', 'x.html.tmp'):
-            touch(d0 / n, 64, age_days=2)
-        # **残す物**: 起動前確認の刻印・絵（デスクトップのショートカットが指している。作り直すのは
-        # 作るときだけなので、消すと白紙になる）。待機画面・進捗・起動中の印は§9.548で外した
-        # （片付けは setup_check.RETIRED_LOCAL）。
-        for n in ('ready.json', 'wavelog.ico'):
-            touch(d0 / n, 64, age_days=2)
-    touch(tmp / 'pycache' / 'cpython-312' / 'backend' / 'x.pyc', 64)
-    patch()   # **置き場を差し替えてから**（差し替えずに回すと本物の置き場を片付ける）
-    # バイトコードの見立てはアプリの置き場の`__pycache__`も拾う。リポジトリの分を消して
-    # 並列で回る他の網と競らないよう、アプリの置き場も一時的な置き場へ向ける。
-    from backend import paths as _paths
-    _real_root = _paths.APP_ROOT
-    _paths.APP_ROOT = tmp / 'app'
-    has_rt = hasattr(file_cleanup, '_runtime_dirs')
-    if has_rt:
-        _real['rt'] = file_cleanup._runtime_dirs
-        file_cleanup._runtime_dirs = lambda: [rt, vis]
+def call(path, body=None):
+    req = urllib.request.Request(B + path, headers={'Content-Type': 'application/json'},
+                                 data=None if body is None else json.dumps(body, ensure_ascii=False).encode())
     try:
-        cat = next((c for c in file_cleanup.survey()['categories'] if c['key'] == 'runtime'), None)
-        names = sorted({e['name'] for e in (cat or {}).get('examples', [])})
-        rec('起動の部品の書きかけを数える（§9.497）',
-            cat is not None and cat['removable'] == 4 and cat['auto'] is False,
-            f"{cat and cat['removable']}件 {names}")
-    finally:
-        if has_rt:
-            file_cleanup._runtime_dirs = _real['rt']
-        _paths.APP_ROOT = _real_root
-        unpatch()
-    # ---- 10) 更新の片付けは db_access を読み込まない（§9.497の追補3） ----
-    # 読み込むと共有マスタの写しを錠なしで作り直し（master_share.configure → _pull(force)）、
-    # アプリが起動中なら書込を上書きし得る。**別のプロセスで**確かめる（この網の中では既に読み込んでいる）。
-    # 設定（残す日数）は今までどおりパス設定マスタから読めることも同じプロセスで見る。
-    cfgdb = tmp / 'cfg_master.sqlite3'
-    import sqlite3 as _sq
-    _c = _sq.connect(str(cfgdb))
-    _c.execute('CREATE TABLE [パス設定マスタ] ([設定キー] TEXT PRIMARY KEY, [設定値] TEXT)')
-    _c.execute("INSERT INTO [パス設定マスタ] VALUES ('cleanup_keep_days','9')")
-    _c.commit()
-    _c.close()
-    def probe(shared):
-        """update.bat と同じく**新しいプロセス**で片付けを回す。`shared`なら共有に置いたマスタの形
-        （置き場の見立てだけ差し替える。取り込みは数えるだけで本当には行かない）。"""
-        code = (
-            'import sys,json,pathlib\n'
-            'sys.path.insert(0,%r)\n'
-            'from backend import paths, master_share\n'
-            'pulls=[]\n'
-            'from backend import core_call\n'
-            'core_call.call=lambda *a,**k:pulls.append(1)\n'
-            'master_share._looks_shared=lambda p:%r\n'
-            'if hasattr(paths,"master_db_file"):paths.master_db_file=lambda:pathlib.Path(%r)\n'
-            'from backend import file_cleanup\n'
-            'file_cleanup.run(dry_run=True,log=False)\n'
-            'days=file_cleanup.keep_days()\n'
-            'print("#PROBE "+json.dumps({"db_access":"backend.db_access" in sys.modules,"pulls":len(pulls),"keep_days":days}))\n'
-        ) % (str(ROOT), bool(shared), str(cfgdb))
-        import subprocess
-        pr = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=120)
-        line = next((x for x in pr.stdout.splitlines() if x.startswith('#PROBE ')), '')
-        return (json.loads(line[7:]) if line else {}), (line or pr.stderr[-400:])
-    sh_got, sh_line = probe(True)
-    lo_got, lo_line = probe(False)
-    print('#MEASURE ' + json.dumps({'shared': sh_got, 'local': lo_got}))
-    rec('更新の片付けは db_access を読み込まず、共有のマスタの口（Rust）を呼ばない（§9.497の追補3）',
-        sh_got.get('db_access') is False and sh_got.get('pulls') == 0 and lo_got.get('db_access') is False, sh_line)
-    rec('更新の片付けでも掃除の決まり（残す日数）はパス設定マスタから読む（§9.497の追補3）',
-        lo_got.get('keep_days') == 9, lo_line)
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b'{}')
 
-    # ---- 11) 消せなかった物の「次に何が起きるか」は種別の決まりどおりに言う（§9.497の追補3） ----
-    # 前は「次の掃除で消えます」と一律に言っていたが、作業フォルダ・起動の部品・バイトコードは定期の掃除では消さない。
-    fn = getattr(file_cleanup, 'failed_note', None)
-    auto_only = {'results': [{'key': 'logs', 'failed': 2}], 'failed': 2}
-    manual = {'results': [{'key': 'logs', 'failed': 1}, {'key': 'pycache', 'failed': 1}], 'failed': 2}
-    notes = (fn(auto_only), fn(manual)) if fn else (None, None)
-    print('#MEASURE ' + json.dumps({'failed_note': notes}, ensure_ascii=False))
-    rec('消せなかった物が定期の掃除で消える種別だけなら「次の掃除で消えます」と言う（§9.497の追補3）',
-        fn is not None and '次の掃除' in notes[0], str(notes[0]))
-    rec('定期の掃除では消さない種別を含むなら「次の掃除で消えます」と言わず、消す手を言う（§9.497の追補3・§9.559）',
-        fn is not None and '次の掃除で消えます' not in notes[1] and '選んだものを掃除する' in notes[1], str(notes[1]))
 
-    # ---- 8) 種別の作りが揃っている（画面はこの並びをそのまま出す） ----
-    need = {'key', 'label', 'icon', 'note', 'why', 'auto', 'scan'}
-    rec('どの種別も「呼び名・説明・消し方・自動可否」を持っている',
-        all(need <= set(c) for c in file_cleanup.CATEGORIES),
-        str([c['key'] for c in file_cleanup.CATEGORIES if not need <= set(c)]))
-    rec('survey() が総量と決まりと置き場を返す',
-        {'categories', 'total', 'policy', 'state', 'places'} <= set(d), str(sorted(d)))
+
+box = paths.runtime_dir()
+tag = f'wl-cleanup-{os.getpid()}'
+old, young, stay = box / f'{tag}-old.tmp', box / f'{tag}-young.tmp', box / f'{tag}-stay.json'
+master = pathlib.Path(paths.master_db_file())
+mode0 = call('/api/access-mode')[1].get('mode')
+saved = None
+try:
+    call('/api/access-mode', {'mode': 'edit'})
+    for p in (old, young, stay):
+        p.write_text('x', encoding='utf-8')
+    t = time.time() - 2 * 86400
+    for p in (old, stay):
+        os.utime(p, (t, t))
+
+    st, d = call('/api/cleanup')
+    rec('種別の並びは決まった8つ', st == 200 and [c['key'] for c in d['categories']] == KEYS, [c.get('key') for c in d.get('categories', [])])
+    rec('画面が使う形（合計・決まり・状態・置き場）を持つ', {'total', 'policy', 'state', 'places'} <= set(d)
+        and d['total']['files'] == sum(c['files'] for c in d['categories']), sorted(d))
+    rec('置き場はこのアプリの実在の場所', pathlib.Path(d['places']['logs']) == paths.logs_dir()
+        and pathlib.Path(d['places']['work']) == paths.work_dir(), d['places'])
+    names = {e['name'] for c in d['categories'] for e in c['examples']}
+    rec('本物のデータの名前が、消える物の例に出てこない', not names & {master.name, 'records.sqlite3', 'schedule.sqlite3'}, names)
+
+    st, dry = call('/api/cleanup/run', {'categories': ['runtime'], 'dryRun': True})
+    rec('下見は数えるだけで消さない', st == 200 and dry['dryRun'] is True and dry['removed'] >= 1 and old.exists(), dry)
+    bad = [call('/api/cleanup/run', b) for b in ({'categories': ['runtime'], 'dryrun': True}, {'categories': 'runtime'},
+                                                {'categories': ['runtime', 'nai']})]
+    rec('綴り違い・形の違う指定・知らない種別は、消す前に断る', all(s == 400 and x.get('error') for s, x in bad) and old.exists(), bad)
+
+    denied = {}
+    for m in ('view', 'schedule'):
+        call('/api/access-mode', {'mode': m})
+        denied[m] = (call('/api/cleanup/run', {'categories': ['runtime']})[0], call('/api/cleanup')[0])
+    call('/api/access-mode', {'mode': 'edit'})
+    rec('閲覧・スケジュールモードでは消せない（見るのはできる）', all(v == (403, 200) for v in denied.values()) and old.exists(), denied)
+
+    size = master.stat().st_size
+    st, got = call('/api/cleanup/run', {'categories': ['runtime']})
+    rec('押すと、古い書きかけだけが消える', st == 200 and got['removed'] == dry['removed'] and not old.exists()
+        and young.exists() and stay.exists(), got)
+    after = call('/api/cleanup')[1]
+    rec('最後の掃除の結果が、続けて読んだ答えに出る', after['state']['lastRemoved'] == got['removed']
+        and abs((after['state']['lastRunAt'] or 0) - time.time()) < 60, after['state'])
+    rec('マスタは減っていない', master.stat().st_size == size, (size, master.stat().st_size))
+
+    saved = {k: v for k, v in (call('/api/path-config-master')[1].get('values') or {}).items() if k.startswith('cleanup_')}
+    st, x = call('/api/path-config-master', {'cleanup_keep_days': '9', 'cleanup_keep_generations': '2', 'user_id': 'test'})
+    pol = call('/api/cleanup')[1]['policy']
+    rec('保存した決まりは、その場で効く', st == 200 and (pol['keepDays'], pol['keepGenerations']) == (9, 2), (st, x if st != 200 else '', pol))
+except Exception as e:
+    rec('途中で止まりました', False, repr(e))
 finally:
-    unpatch()
-    shutil.rmtree(tmp, ignore_errors=True)
+    if saved is not None:
+        call('/api/path-config-master', {**{'cleanup_keep_days': '', 'cleanup_keep_generations': ''},
+                                         **{k: v for k, v in saved.items() if k in ('cleanup_keep_days', 'cleanup_keep_generations')},
+                                         'user_id': 'test'})
+    for p in (old, young, stay):
+        p.unlink(missing_ok=True)
+    if mode0:
+        call('/api/access-mode', {'mode': mode0})
 
 ng = [x for x in R if not x[1]]
 print('\n=== SUMMARY ===')

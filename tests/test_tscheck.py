@@ -68,10 +68,10 @@ PROBES = [
      "await api('/api/whoami')",
      "await api('/api/whoam')",
      '当たる道が無い'),
-    # 境界: 並びと宣言した鍵へ字を送る（§9.205）
+    # 境界: 字と宣言した鍵へ並びを送る（§9.205 の逆向き。前の材料の不要ファイルの掃除は Rust へ移った・§9.789）
     ('static/js/master/master-data.js',
-     'body:JSON.stringify({categories:[...clPicked()]})',
-     "body:JSON.stringify({categories:'all'})",
+     "body:JSON.stringify({name:'',icon:'',overwrite:false})",
+     "body:JSON.stringify({name:[],icon:'',overwrite:false})",
      '値の種類が宣言と違う'),
 ]
 

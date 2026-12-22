@@ -59,9 +59,9 @@
 | 起動画面（`desktop/splash`）は`#appBoot`と同じトークン・同じ地。アイコンは`app_icon.py`が描く（`.ico`を置かない） | `test_boot.py` | [§9.546](../../docs/decisions/9.546.md) |
 | デスクトップ版の窓口は`program/sidecar.py`（標準入出力の枠・ポートなし）。標準出力は枠だけ。入力が閉じたら`watchdog._exit()`で終わる | `test_sidecar.py` | [§9.544](../../docs/decisions/9.544.md) |
 | 起動の背景処理（写し・見張り・書込役）は`services.start()`の1箇所（窓口と開発・網の入口が呼ぶ）。タブの見張りは持たない | `test_sidecar.py` | [§9.544](../../docs/decisions/9.544.md) |
-| 【§9.559で外した】update.bat は**版を最初に言う**（`ready.version_note()`の1箇所・前回の刻印と比べる） | `test_cleanup.py` | [§9.497](../../docs/decisions/9.497.md) |
-| 【§9.559で外した】update.bat は確かめる前に作り直せる物を片付ける（`file_cleanup.run_for_update()`）。ショートカットの絵は残す | `test_cleanup.py` | [§9.497](../../docs/decisions/9.497.md) |
-| アプリの外（別のプロセス）から設定を読むのは`path_config`。**`db_access`を読み込まない**（共有マスタの写しを作り直す） | `test_cleanup.py` | [§9.497](../../docs/decisions/9.497.md) |
+| 【§9.559で外した】update.bat は**版を最初に言う**（`ready.version_note()`の1箇所・前回の刻印と比べる） | — | [§9.497](../../docs/decisions/9.497.md) |
+| 【§9.559で外した】update.bat は確かめる前に作り直せる物を片付ける（`file_cleanup.run_for_update()`）。ショートカットの絵は残す | — | [§9.497](../../docs/decisions/9.497.md) |
+| アプリの外（別のプロセス）から設定を読むのは`path_config`。**`db_access`を読み込まない**（共有マスタの写しを作り直す） | `test_dblayer.py` | [§9.497](../../docs/decisions/9.497.md) |
 | ほかのプログラムが読むファイル（ショートカットの絵）の置き場は`paths.browser_dir()`の1箇所 | `test_shortcut.py` | [§9.496](../../docs/decisions/9.496.md) |
 | `say`の約束は`say(m, bad=False, quiet=False)`。`say=lambda`で渡すときも`quiet`を受ける | `test_faststart.py` | [§9.495](../../docs/decisions/9.495.md) |
 | 【§9.559で外した】`update.bat`の画面は「結果」と「次にすること」だけ（記録は`to_console=False`で`launcher.log`へ） | `test_faststart.py` | [§9.431](../../docs/decisions/9.431.md) |
@@ -88,7 +88,7 @@
 | 作業以外の行は「題名だけ」。内容の列を束ねて置く | `test_scprint.js` | [§9.294](../../docs/decisions/9.294.md) |
 | 起動できない端末のことは、その端末から言えるようにする | `test_bootreport.js` | [§9.163](../../docs/decisions/9.163.md) |
 | 説明文（docstring）にWindowsのパスをそのまま書かない | `test_pywarn.py` | [§9.275](../../docs/decisions/9.275.md) |
-| 掃除してよいのは「消えても取り直せるもの」だけ | `test_cleanup.py` | [§9.249](../../docs/decisions/9.249.md) |
+| 掃除してよいのは「消えても取り直せるもの」だけ。判定も定期の掃除も Rust の`cleanup.rs`の1か所（Store 版 Python の専用の写しの側も見る） | `test_cleanup.py`・`test_parity.py` | [§9.249](../../docs/decisions/9.249.md)・[§9.789](../../docs/decisions/9.789.md) |
 | テストをまとめる線引きは「同じ画面を見るために同じ起動を待っているか」 | — | [§9.249](../../docs/decisions/9.249.md) |
 | 設備停止の入口は`#scStopButtons`の1つ | `test_scstop.js` | [§9.181](../../docs/decisions/9.181.md) |
 | データソースは「名称」も再起動待ち | `test_dsrestart.js` | [§9.183](../../docs/decisions/9.183.md) |

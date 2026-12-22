@@ -604,19 +604,17 @@ RULES = [
                                        # §9.285 ④: 仕掛の生の列を帳票の候補へ
                                        'test_rbcatalog')),
     ('desktop/core/src/mirror_service.rs', g('test_dbopen', 'test_listcache', 'test_boxactual',
-                                             'test_atomicio', 'test_cleanup', 'test_srcread', 'test_rustplan')),
-    # 不要ファイルの掃除(§9.249 (1))。置き場の判定を触ると対象が変わるので、
-    # 写し・置き場の網も一緒に回す。
-    ('backend/file_cleanup.py', g('test_cleanup', 'test_localwork',
-                                  'test_modeguard')),
-    ('backend/routes/cleanup.py', g('test_cleanup', 'test_modeguard', 'test_crudroutes')),
+                                             'test_atomicio', 'test_srcread', 'test_rustplan')),
+    # 不要ファイルの掃除（§9.249・§9.789）。消す道具なので、触ったら実物の置き場で確かめる網まで回す。
+    ('desktop/core/src/cleanup.rs', ['test_cleanup', 'test_parity', 'test_rustplan', 'test_modeguard', 'test_mmset']),
+    ('tests/fixtures/parity/cleanup.json', ['test_parity']),
     # 専用タブを持たないマスタの編集(§9.249 (2))。対応表がタブのキーを指すので、
     # マスタ管理の画面(master-maint.js)を触ったときも回す。
     ('desktop/core/src/master_tables.rs', g('test_rawmaster', 'test_modeguard', 'test_eqstd', 'test_mmlist',
                                             'test_crudroutes', 'test_maint', 'test_mmtable')),
     # 置き換えの粘り(§9.108)は写し・共有JSON・RNE公開の全部が通る土台。
     ('backend/atomic_io.py', g('test_atomicio', 'test_sclock',
-                               'test_scsync', 'test_datasource', 'test_cleanup')),
+                               'test_scsync', 'test_datasource')),
     # 権限区分・マスタ編集の判定もここが持つ（§9.272/§9.322）ので「権限」ごと。
     ('backend/repositories/master_repo.py', g('マスタ', '列', '権限', 'test_workable', 'test_oplimit', 'test_strictstart', 'test_boxactual', 'test_filtersaved')),
     ('desktop/core/src/operation_read.rs', g('操業データ', 'test_parity', 'test_rustplan', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite', 'test_opitemwrite', 'test_opitemlayout', 'test_opitemensure')),
@@ -664,7 +662,7 @@ RULES = [
     ('backend/presence.py', g('権限')),
     ('backend/errors.py', g('test_error')),
     ('backend/paths.py', g('test_setpage', 'test_dbopen', 'test_datasource',
-                           'test_localwork', 'test_cleanup', '起動')),
+                           'test_localwork', '起動')),
     ('backend/paths.py', ['test_parity']),
     #   置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
     ('desktop/core/src/paths.rs', ['test_parity', 'test_rustplan']),
@@ -701,7 +699,7 @@ RULES = [
     ('tests/fixtures/parity/presence_admin.json', ['test_parity']),
     ('desktop/core/src/presence_calc.rs', ['test_parity', 'test_rustplan', 'test_presence', 'test_presenceui']),
     ('desktop/core/src/master_service.rs', ['test_parity', 'test_rustplan', 'test_mastershare']),
-    ('backend/master_share.py', ['test_mastershare', 'test_cleanup', 'test_storage', 'test_modeguard', 'test_parity']),
+    ('backend/master_share.py', ['test_mastershare', 'test_storage', 'test_modeguard', 'test_parity']),
     ('desktop/core/src/master_cycle.rs', ['test_parity', 'test_rustplan', 'test_mastershare']),
     ('desktop/core/src/table_def.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/master_write.rs', ['test_parity', 'test_rustplan', 'test_mastershare']),
