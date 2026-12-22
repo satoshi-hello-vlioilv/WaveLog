@@ -1,15 +1,14 @@
 //! 設備マスタの読み書きと、設備名の改名の連動（P4・§9.754・読む口は§9.782）。
 //!
 //! **この表を書くのはここの1か所**（画面へ答える一覧と語彙もここ・§9.782）。Python の `master_repo.ensure_equipment_master_table`・
-//! `write_equipment_run_mode`・`rename_equipment_references` と、`routes/masters/equipment.py` の書く POST（登録・更新・削除）の写し。
+//! `write_equipment_run_mode`・`rename_equipment_references` と、書く POST（登録・更新・削除）の写し。
 //!
 //! 「掃除」（保存する値の整え方）もここが持つ: 区分（コイル／板）・最大条数（1〜40・空は未設定）・標準時間（分）・最大ライン速度（m/min）・
 //! 使わない機能・使わない入力内容（旧い綴りの読み替えと、全部は外せない断り）・運用モード。読む側が使う同じ整え方は Python に残る
 //! （読む側の移行のとき移す）。
 //!
 //! 改名の連動は、設備名を字で持つ内部マスタ（オペレータ設備・ロール・操業データ選択肢・アクセス権限の現場段取り）の字を書き換える。
-//! 登録・更新は Rust が直に答える。削除だけは「共有の予定にその設備が残っていないか」を Python が確かめるので、Python が確かめてから
-//! 口（`/__core/equipment/op`）で書く。
+//! 削除は、その設備を使っているデータ（予定・設定・現場段取りの端末）が残っていれば、まず内訳を返して確かめてもらう（§9.787）。
 
 use crate::master_http::{body_of, reply_with, tx, user_id, write, Out};
 use crate::pyish::{py_float, py_int_str, py_str, py_str_or_empty, py_str_or_none_empty, py_strip, truthy};
@@ -500,7 +499,7 @@ pub fn update(c: &Connection, uid: &str, x: &Map<String, Value>) -> Result<(u16,
     Ok((200, json!({"ok": true, "id": eid, "name": name, "updated_by": uid, "renamedReferences": renamed, "message": msg})))
 }
 
-/// 削除（物理削除でなく無効化・オペレータの割当からも外す）。確かめ（共有の予定に残っていないか）は呼び手のもの。
+/// 削除（物理削除でなく無効化・オペレータの割当からも外す）。確かめ（共有の予定に残っていないか）は [`delete_post`] が先に済ませる。
 pub fn deactivate(c: &Connection, uid: &str, id: &Value) -> Result<Value, Fail> {
     ensure(c)?;
     let t = table();
@@ -695,8 +694,83 @@ pub fn update_post(ask: &Ask) -> Reply {
     reply_with(r, "設備マスタ更新失敗")
 }
 
-/// 口 `POST /__core/equipment/op`（`{op: ensure|delete|run_mode|seed, …}`）。呼ぶのは Python の読む側（表の用意）・削除の確かめを済ませた Python の削除・
-/// 作業スケジュールの運用モードの切り替えだけ。`ensure` は `path`（別のマスタの置き場）も受ける（デモの仮のマスタ・試験の一時の表）。
+/// `POST /api/equipment-master/delete`（無効化）。共有の予定・設定にその設備が残っていれば、まず 409 で内訳を返し、
+/// 利用者が確かめて `force` で送り直したときだけ消す。共有を読めないときは確かめられなかったと言って進む（消すことは止めない）。
+/// 確かめは**錠を取る前**に済ませる（共有の読み出しのあいだ、ほかの端末の書込を待たせない）。
+pub fn delete_post(ask: &Ask) -> Reply {
+    const ENDPOINT: &str = "masters.equipment_master_delete";
+    let x = match body_of(ask) {
+        Ok(m) => m,
+        Err(r) => return r,
+    };
+    let id = x.get("id").cloned().unwrap_or(Value::Null);
+    if id.is_null() {
+        return bad("削除対象IDがありません。");
+    }
+    // 書けない端末には、内訳より先に断りを返す
+    if let Some(denied) = crate::master_http::denied("masters", ENDPOINT) {
+        return denied;
+    }
+    let force = x.get("force").is_some_and(truthy);
+    let mut unchecked = false;
+    if !force {
+        match in_use(&id) {
+            Ok(InUse::Nothing) => {}
+            Ok(InUse::Unknown) => unchecked = true,
+            Ok(InUse::Some(refs)) => {
+                let error = "この設備には関連するスケジュールデータがあります。";
+                return Reply::json(409, &json!({"error": error, "code": "schedule_references_exist", "references": refs}));
+            }
+            Err(e) => return Reply::json(500, &json!({"error": format!("設備マスタ削除失敗: {e}")})),
+        }
+    }
+    let uid = user_id(&x);
+    let r = write(ENDPOINT, &uid, |c| {
+        tx(c, || deactivate(c, &uid, &id))?;
+        Ok(json!({"ok": true, "id": id, "updated_by": uid, "referencesCheckFailed": unchecked}))
+    });
+    crate::master_http::reply(r, "設備マスタ削除失敗")
+}
+
+/// 消そうとしている設備を使っているデータ。
+enum InUse {
+    /// 使っているデータが無い（その設備の行が無いときも）。
+    Nothing,
+    /// 共有を読めず、確かめられなかった。
+    Unknown,
+    /// 残っている（種類ごとの件数）。
+    Some(Value),
+}
+
+fn in_use(id: &Value) -> Result<InUse, String> {
+    let c = crate::master_http::open_master().map_err(|e| e.to_string())?;
+    let t = table();
+    if !t.exists(&c).map_err(|e| e.to_string())? {
+        return Ok(InUse::Nothing);
+    }
+    let name = t.get(&c, id).map_err(|e| e.to_string())?.map(|r| row_name(&r)).unwrap_or_default();
+    if name.is_empty() {
+        return Ok(InUse::Nothing);
+    }
+    let resolve = crate::match_io::DbsResolve;
+    let wk = crate::match_io::work_key();
+    let env = crate::plan_live::Live::new(&resolve, &wk);
+    let Some(mut refs) = crate::schedule_read::references(&env, &name)? else { return Ok(InUse::Unknown) };
+    let eq = json!(name);
+    let covers = |r: &&Vec<Value>| truthy(&r[9]) && names_it(&crate::line_ops::field_reorder_equipment_list(&r[10]), &eq);
+    refs["fieldReorderTerminals"] = json!(crate::access_repo::permission_rows(&c).iter().filter(covers).count());
+    let any = refs.as_object().is_some_and(|m| m.values().any(truthy));
+    Ok(if any { InUse::Some(refs) } else { InUse::Nothing })
+}
+
+/// 設備名の並びに、この設備が**名指しで**書かれているか。`*`（全部）は名前と一致しないので数えない——1台消えても意味を失わない。
+pub fn names_it(items: &[String], equipment: &Value) -> bool {
+    use crate::textnorm::normalize_equipment_name as norm;
+    let target = norm(equipment);
+    !target.is_empty() && items.iter().any(|x| norm(&json!(x)) == target)
+}
+
+/// 口 `POST /__core/equipment/op`（`{op: ensure|run_mode|seed, …}`）。呼ぶのは Python の読む側（表の用意）・作業スケジュールの運用モードの切り替えだけ。`ensure` は `path`（別のマスタの置き場）も受ける（デモの仮のマスタ・試験の一時の表）。
 pub fn op_post(ask: &Ask) -> Reply {
     let x = match body_of(ask) {
         Ok(m) => m,
@@ -720,7 +794,6 @@ pub fn op_post(ask: &Ask) -> Reply {
         }
         match op.as_str() {
             "ensure" => tx(&c, || ensure(&c)).map(|made| json!({"ok": true, "created": made})),
-            "delete" => tx(&c, || deactivate(&c, &uid, x.get("id").unwrap_or(&Value::Null))),
             "seed" => {
                 let names: Vec<String> =
                     x.get("names").and_then(Value::as_array).map(|a| a.iter().map(item_of).collect()).unwrap_or_default();

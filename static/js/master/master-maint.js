@@ -800,7 +800,7 @@
   }
   /* 現場段取りは**効いている答え**で言う（§9.606）。「可」でも編集可否が閲覧のみ・対象設備が未設定なら効かない
      ——「可」の印だけが並ぶと、段取り可にしたのに並べ替えできない理由が一覧から読めなかった（利用者の報告）。
-     答えはサーバーの`permission_capabilities()`（行の`caps`）。 */
+     答えはサーバー（`access_master.rs`）（行の`caps`）。 */
   if(col.format==='fieldReorder'){
    const cap=((col.row&&col.row.caps)||[]).find(c=>c.key==='field:reorder');
    if(v.trim()!=='可'||!cap||cap.state!=='no')return v;

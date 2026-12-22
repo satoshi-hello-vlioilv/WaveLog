@@ -51,6 +51,14 @@ from backend.repositories import schedule_repo as sr       # noqa: E402 パス�
 R = []
 
 
+def joins_now():
+    """登録した結合（Rust の口・§9.786）。"""
+    import urllib.request
+    with urllib.request.urlopen(_os.environ['WAVELOG_CORE_URL'] + '/api/query-join-master', timeout=60) as f:
+        return json.loads(f.read().decode('utf-8')).get('items') or []
+
+
+
 def rec(name, ok, detail=''):
     R.append(ok)
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
@@ -297,7 +305,7 @@ def main():
     # 一度突き合わせて保存したものは残る）。
     jid = one.get('id')
     row = None
-    for x in ((client.get('/api/query-join-master').get_json() or {}).get('items') or []):
+    for x in (joins_now()):
         if x.get('id') == jid:
             row = x
     body = {k: (row or {}).get(k) for k in
@@ -327,7 +335,7 @@ def main():
                     json=dict(body, id=jid, enabled='有効', user_id='tests'))
         actual_match.forget()
         mode('schedule')
-    back = [x for x in ((client.get('/api/query-join-master').get_json() or {}).get('items') or [])
+    back = [x for x in (joins_now())
             if x.get('id') == jid and x.get('active')]
     rec('止めた完了突合を有効へ戻せている', bool(back), str(bool(back)))
 

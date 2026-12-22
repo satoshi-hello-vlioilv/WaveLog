@@ -1,9 +1,9 @@
 //! データソース同士のクエリ結合の読む側（`backend/query_join.py` の `definitions_for`・`apply_joins`・`summarize` と
 //! `master_repo.query_joins` の写し・§9.658）。
 //!
-//! 持つのは `/api/table` が使う分だけ: **どの結合が効くか**（`definitions_for`）・**行へ当てる**（`apply_joins`）・
-//! **まとめの診断**（`summarize`）・**マスタの定義を読む**（`query_joins`）。下見（`probe`）と完了突合は別の道で、まだ Python。
-//! 書き手（`クエリ結合マスタ` を書く所）も Python のまま。
+//! 持つのは: **どの結合が効くか**（`definitions_for`）・**行へ当てる**（`apply_joins`）・
+//! **まとめの診断**（`summarize`）・**マスタの定義を読む**（`query_joins`）。画面の一覧と下見は [`crate::join_master`]。
+//! 書き手（`クエリ結合マスタ` を書く所）は Python のまま。
 //!
 //! 読む場所はすべて `Sources` が答える（本番は起動時の `DBS`＋`tables::cfg`、試験表は一時の DB）。判定はここ1箇所。
 //!
@@ -26,9 +26,9 @@ const IN_CHUNK: usize = 100;
 const MAX_RIGHT_ROWS: usize = 20000;
 const MAX_LEFT_KEYS: usize = 200000;
 
-const KIND_DEFAULT: &str = "left";
-const PURPOSE_LIST: &str = "";
-const PURPOSE_FINISH: &str = "完了突合";
+pub const KIND_DEFAULT: &str = "left";
+pub const PURPOSE_LIST: &str = "";
+pub const PURPOSE_FINISH: &str = "完了突合";
 const TABLE: &str = "クエリ結合マスタ";
 const BUILTIN_NAME: &str = "品質データ";
 const BUILTIN_SWITCH: &str = "builtin_quality_join";
@@ -38,30 +38,98 @@ const MAX_COLUMNS: usize = 400;
 
 pub type Row = Map<String, Value>;
 
-/// 結合の仕方（`JOIN_KINDS` の判定に要る3つの真偽値と呼び名）。
-struct Kind {
-    key: &'static str,
-    label: &'static str,
+/// 結合の仕方。判定は3つの真偽値（どの行を残すか）だけで、呼び名と説明は画面の札がそのまま並べる（画面へ写さない・§9.194）。
+pub struct Kind {
+    pub key: &'static str,
+    pub label: &'static str,
+    short: &'static str,
+    summary: &'static str,
+    when: &'static str,
     matched: bool,
     left_only: bool,
     right_only: bool,
 }
 
 const KINDS: [Kind; 6] = [
-    Kind { key: "left", label: "左外部結合", matched: true, left_only: true, right_only: false },
-    Kind { key: "inner", label: "内部結合", matched: true, left_only: false, right_only: false },
-    Kind { key: "right", label: "右外部結合", matched: true, left_only: false, right_only: true },
-    Kind { key: "full", label: "完全外部結合", matched: true, left_only: true, right_only: true },
-    Kind { key: "leftOnly", label: "この一覧にしかない行", matched: false, left_only: true, right_only: false },
-    Kind { key: "rightOnly", label: "相手にしかない行", matched: false, left_only: false, right_only: true },
+    Kind {
+        key: "left",
+        label: "左外部結合",
+        short: "この一覧は全部残す",
+        summary: "この一覧の行はすべて残し、相手に当たった行だけ列に値が入ります。当たらなかった行は空欄になります。",
+        when: "相手のデータを「参考として添える」ときはこれ。行が減らないので、一覧の件数も並び順も今までどおりです。",
+        matched: true,
+        left_only: true,
+        right_only: false,
+    },
+    Kind {
+        key: "inner",
+        label: "内部結合",
+        short: "両方にある行だけ",
+        summary: "相手に当たった行だけを残します。当たらなかった行は一覧から消えます。",
+        when: "「相手にも登録があるものだけ見たい」ときに。行が減ります。",
+        matched: true,
+        left_only: false,
+        right_only: false,
+    },
+    Kind {
+        key: "right",
+        label: "右外部結合",
+        short: "相手を全部残す",
+        summary: "相手の行をすべて残します。この一覧に当たらなかった相手の行は、突合キーだけが入った行として増えます。",
+        when: "「相手を主役にして、こちらの値を添える」ときに。行が増えることがあります。",
+        matched: true,
+        left_only: false,
+        right_only: true,
+    },
+    Kind {
+        key: "full",
+        label: "完全外部結合",
+        short: "どちらかにあれば残す",
+        summary: "この一覧の行も相手の行も、すべて残します。片方にしかない行はもう片方の列が空欄になります。",
+        when: "「両方を突き合わせて、抜けを洗い出す」ときに。行が増えることがあります。",
+        matched: true,
+        left_only: true,
+        right_only: true,
+    },
+    Kind {
+        key: "leftOnly",
+        label: "この一覧にしかない行",
+        short: "相手に無いものだけ",
+        summary: "相手に当たらなかった行だけを残します。**相手の列は足しません**（当たっていないので値がありません）。",
+        when: "「相手に登録し忘れているものを探す」ときに。行が減ります。",
+        matched: false,
+        left_only: true,
+        right_only: false,
+    },
+    Kind {
+        key: "rightOnly",
+        label: "相手にしかない行",
+        short: "この一覧に無いものだけ",
+        summary: "この一覧に当たらなかった相手の行だけを出します。この一覧の列は突合キー以外すべて空欄になります。",
+        when: "「相手にあるのにこちらに無いものを探す」ときに。この一覧の行は1件も残りません。",
+        matched: false,
+        left_only: false,
+        right_only: true,
+    },
 ];
+
+/// 画面が並べる結合の仕方（見本の図も同じ3つの真偽値から描く）。
+pub fn kinds_json() -> Vec<Value> {
+    KINDS
+        .iter()
+        .map(|k| {
+            json!({"key": k.key, "label": k.label, "short": k.short, "summary": k.summary, "when": k.when,
+                   "matched": k.matched, "leftOnly": k.left_only, "rightOnly": k.right_only})
+        })
+        .collect()
+}
 
 fn kind_by_key(k: &str) -> Option<&'static Kind> {
     KINDS.iter().find(|x| x.key == k)
 }
 
 /// 定義から結合の仕方を引く。知らない値・未設定は既定（左外部）。
-fn kind_of(d: &Value) -> &'static Kind {
+pub(crate) fn kind_of(d: &Value) -> &'static Kind {
     kind_by_key(&d_text(d, "kind")).unwrap_or_else(|| kind_by_key(KIND_DEFAULT).expect("既定の結合"))
 }
 
@@ -208,7 +276,7 @@ fn chars_to(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
 }
 
-fn normalize_keys(raw: &Value) -> Vec<Value> {
+pub(crate) fn normalize_keys(raw: &Value) -> Vec<Value> {
     let mut out: Vec<(String, String)> = Vec::new();
     for item in raw.as_array().map(Vec::as_slice).unwrap_or(&[]) {
         if !item.is_object() {
@@ -227,7 +295,7 @@ fn normalize_keys(raw: &Value) -> Vec<Value> {
     out.into_iter().map(|(l, r)| json!({"left": l, "right": r})).collect()
 }
 
-fn normalize_columns(raw: &Value) -> Vec<Value> {
+pub(crate) fn normalize_columns(raw: &Value) -> Vec<Value> {
     let mut out: Vec<String> = Vec::new();
     for x in raw.as_array().map(Vec::as_slice).unwrap_or(&[]) {
         let n = chars_to(py_strip(&py_str_or_empty(x)), 120);
@@ -241,7 +309,7 @@ fn normalize_columns(raw: &Value) -> Vec<Value> {
     out.into_iter().map(Value::String).collect()
 }
 
-fn finish_when_of(raw: &Value) -> &'static str {
+pub(crate) fn finish_when_of(raw: &Value) -> &'static str {
     match py_strip(&py_str_or_empty(raw)) {
         "hit" => "hit",
         _ => "gone",
@@ -457,7 +525,7 @@ fn no_right_reason(src: &dyn Sources, key: &str) -> String {
 }
 
 /// データソースの設定を**読む場所（写し）で**返す。無ければ None。
-fn source_cfg(src: &dyn Sources, key: &str) -> Option<Cf> {
+pub(crate) fn source_cfg(src: &dyn Sources, key: &str) -> Option<Cf> {
     if key.is_empty() {
         return None;
     }
@@ -522,7 +590,7 @@ fn right_table(d: &Value, c: &Connection, cf: &Cf) -> (Option<String>, Vec<Strin
 }
 
 /// 足す列の名前を決める。戻り値は (相手の列名, 一覧での名前) の並び。
-fn added_names(d: &Value, right_cols: &[String], left_cols: &[String], key_right: &HashSet<String>) -> Vec<(String, String)> {
+pub(crate) fn added_names(d: &Value, right_cols: &[String], left_cols: &[String], key_right: &HashSet<String>) -> Vec<(String, String)> {
     let want: Vec<String> = d.get("columns").and_then(Value::as_array).map(|a| a.iter().map(py_str).collect()).unwrap_or_default();
     let pref = d_text(d, "prefix");
     let left: HashSet<&String> = left_cols.iter().collect();

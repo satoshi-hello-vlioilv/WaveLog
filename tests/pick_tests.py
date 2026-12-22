@@ -569,6 +569,7 @@ RULES = [
                                         'test_recsplit', 'test_srcread', 'test_ctxfail')),
     # §9.785: 品質データ分析・接続の診断・結合の下調べ（Rust）
     ('desktop/core/src/quality_analysis.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_uiux']),
+    ('desktop/core/src/join_master.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_finishjoin']),   # クエリ結合の一覧と下見（§9.786）
     ('desktop/core/src/source_read.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_qjoin', 'test_finishjoin', 'test_logview']),
     ('backend/routes/logs.py', g('ログ', 'test_modeguard') + ['test_parity']),
     ('desktop/core/src/logs.rs', ['test_parity', 'test_rustplan', 'test_logs', 'test_logview']),
@@ -596,9 +597,8 @@ RULES = [
     ('backend/db_access.py', g('接続', '一覧', 'test_setpage', 'test_boxactual', 'test_parity')),
     # データソースの「できること」の判定(§9.163)。列名の別名解決も
     # ここが持つので、品質結合(/api/table)の網も回す。
-    # §9.365: 完了突合もこのエンジンに乗る（用途・完了日時列・スケジュール利用）。
-    ('backend/query_join.py', g('接続', '列', 'test_dsnav', 'test_sccontent',
-                                'test_finishjoin', 'test_actualmatch', 'test_boxactual')),
+    # 完了突合の定義と行の読み方だけ（結合の計算は Rust・§9.786）。
+    ('backend/query_join.py', ['test_finishjoin', 'test_actualmatch', 'test_boxactual', 'test_parity']),
     ('backend/source_capability.py', g('test_dscap', 'test_datasource', 'test_dsnav', 'test_boxactual',
                                        'test_tablequery', 'test_uiux',
                                        # §9.285 ④: 仕掛の生の列を帳票の候補へ
@@ -731,7 +731,7 @@ RULES = [
     ('desktop/core/src/operation_layout.rs', ['test_opitemlayout', 'test_opdata', 'test_opui', 'test_oppad', 'test_tabledef', 'test_rustplan', 'test_modeguard']),
     ('tests/test_opitemlayout.py', ['test_opitemlayout']),
     ('tests/test_opitemensure.py', ['test_opitemensure']),
-    ('desktop/core/src/access_master.rs', ['test_accessmaster', 'test_roleperm', 'test_modeguard', 'test_rustplan', 'test_presence']),
+    ('desktop/core/src/access_master.rs', ['test_accessmaster', 'test_roleperm', 'test_roleui', 'test_parity', 'test_modeguard', 'test_rustplan', 'test_presence']),
     ('tests/test_accessmaster.py', ['test_accessmaster']),
     ('tests/lib/access_master_oracle.py', ['test_accessmaster', 'test_roleperm', 'test_presence']),
     ('desktop/core/src/list_prefs.rs', ['test_listprefs', 'test_colsort', 'test_modeguard', 'test_rustplan']),

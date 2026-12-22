@@ -19,8 +19,6 @@
 （鍵を変えると、その瞬間にそのAPIだけ書込ガードを通らなくなる）。
 URLも関数名も1つも変えていない。
 
-  `equipment`     設備マスタ（削除だけ・ほかは Rust の`equipment_master.rs`）
-  `access`        アクセス権限マスタ
   `joins`         クエリ結合マスタ
   `dashboard`      ダッシュボードの組み・セット・パネルの数・設備グループ（§9.628）
 
@@ -48,7 +46,6 @@ URLも関数名も1つも変えていない。
 """
 from ._base import bp
 # 段の import そのものがルートの登録（`@bp.get`/`@bp.post`）を走らせる。
-from . import (equipment, access, joins,                        # noqa: F401 登録のためのimport
-               dashboard)  # noqa: F401 登録のためのimport
+from . import joins, dashboard  # noqa: F401 登録のためのimport
 
 __all__ = ['bp']

@@ -22,10 +22,9 @@ from datetime import date, datetime, time, timedelta
 from . import actual_match
 from . import lot_identity
 from . import load_factor
-from . import schedule_sync
 from .repositories import schedule_repo as sr
 from .repositories.master_repo import normalize_equipment_name, read_equipment_run_mode, RUN_MODE_STRICT
-from .db_access import merged_backup_rows, connect as _sqlite_connect
+from .db_access import merged_backup_rows
 from .quiet import quiet
 
 # 稼働カレンダーを**最初に**組み立てる日数。ここで足りなければ
@@ -1039,9 +1038,8 @@ def expand_plan(c,equipment,now=None,history_hours=DEFAULT_HISTORY_HOURS,include
  合成し、§8.1のentries形状(id/order/kind/estimate/plannedStart/plannedEnd/
  startsInMinutes/actual/reorderable等)を返す。DBへは一切書き戻さない。
  history_hours: 計画外実績(§9.33)の完了分をさかのぼる時間。Noneで完了分なし。
- include_unplanned: 計画外実績の合成そのものを行うか。設備削除の参照件数
- (equipment_reference_counts)のように「共有DBに実在する行数」を数えたい
- 呼び出しはFalseにする(合成分を数えると実在しない予定を数えてしまう)。
+ include_unplanned: 計画外実績の合成そのものを行うか。「共有DBに実在する行数」を数えたい
+ 呼び出し(設備を消す前の確かめ。いまは Rust の`schedule_read::references()`)はFalseにする(合成分を数えると実在しない予定を数えてしまう)。
  actual_index: build_actual_index()の結果。設備ごとにこの関数を回す
  呼び出し(俯瞰ボード)は、**必ず1回だけ作って渡すこと**(§9.41)。
  渡さないと設備数ぶん実績バックアップを読み直し、共有越しではそのまま
@@ -1454,18 +1452,6 @@ def _entry_of_row(r):
  return entry,detail
 
 
-def trial_plans(c):
- """完了突合の下見（§9.596）が当てる予定: **まだ完了にしていない作業の親行**（全設備）。
- 確定した完了／取消・保存済みの写しを持つ行は数えない（もう動かない）。戻り値: [(予定, 明細)]。"""
- out=[]
- for r in sr.plan_rows(c):
-  entry,detail=_entry_of_row(r)
-  if entry['kind']!='作業' or entry.get('parentId') is not None:continue
-  if entry['storedState'] in PLAN_TERMINAL_STATES or saved_actual_source(r[22]):continue
-  out.append((entry,detail))
- return out
-
-
 def _finish_join_missing_note(entries):
  """完了突合が無いことは全行に共通(§9.462)。**行ではなくここで1回**言う——
  無いと「仕掛から消えたロット」を完了にできず、測定データだけが頼りになる。"""
@@ -1800,47 +1786,3 @@ def _actual_view(e,actual,now):
    return None
  return None
 
-
-
-# ========================================================================
-# 設備削除時の参照件数(§5.0.1)
-# ========================================================================
-def equipment_reference_counts(equipment):
- """設備マスタの削除確認(§5.0.1)が使う、指定設備に紐づくスケジュール側
- データの参照件数。共有DBの読み取り専用スナップショットを使う(ロック不要、
- §4.2の「取得」のみ)。schedule_share_path未設定ならそもそもスケジュール
- 機能を使っていないため全件0を返す。共有ファイルの取得自体に失敗した
- 場合はNoneを返す(呼び出し側は「確認できませんでした」の警告付きで
- 削除をブロックしない、§5.0.1の方針どおり)。pendingPlans/inProgressPlans/
- completedPlansは実績突合込みの導出状態(expand_plan()、§7.4と同じ)で
- 数える(「状態が実質的に」の要件どおり、DBの生の[状態]列では数えない)。"""
- try:
-  local_path,_stale=schedule_sync.fetch_snapshot()
- except schedule_sync.ScheduleNotConfigured:
-  return {'pendingPlans':0,'inProgressPlans':0,'completedPlans':0,
-          'calendarRows':0,'stopReasonRows':0,'loadFactorOverrideRows':0}
- except schedule_sync.ScheduleUnavailableError:
-  return None
- c=_sqlite_connect(local_path,False,'sqlite')
- try:
-  # 合成した計画外実績(§9.33)は共有DBに行が無いため数えない。
-  expanded=expand_plan(c,equipment,include_unplanned=False)
-  pending=sum(1 for e in expanded['entries'] if e['state']==sr.PLAN_REORDERABLE_STATE)
-  in_progress=sum(1 for e in expanded['entries'] if e['state']=='着手')
-  completed=sum(1 for e in expanded['entries'] if e['state']=='完了')
- finally:
-  c.close()
- # 設定系マスタの参照件数はmaster.sqlite3側から数える。
- mc=sr.config_master_conn()
- try:
-  calendar_rows=len(sr.calendar_rows(mc,equipment))
-  # 設備停止マスタは1行が複数設備・全設備を指せる(§9.81)。ここで数えたいのは
-  # 「この設備を消したら宛先を失う登録」なので、名指しの行だけを数える
-  # (全設備('*')の行は1台消えても意味を失わないため対象外)。
-  stop_reason_rows=sum(1 for r in sr.stop_reason_rows(mc) if sr.stop_equipment_named(r[1],equipment))
-  target=normalize_equipment_name(equipment)
-  override_rows=sum(1 for r in sr.load_factor_override_rows(mc) if normalize_equipment_name(r[1])==target)
- finally:
-  mc.close()
- return {'pendingPlans':pending,'inProgressPlans':in_progress,'completedPlans':completed,
-         'calendarRows':calendar_rows,'stopReasonRows':stop_reason_rows,'loadFactorOverrideRows':override_rows}

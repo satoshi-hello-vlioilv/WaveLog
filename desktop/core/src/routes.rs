@@ -156,6 +156,12 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/api/roll-master/export", mode: Mode::Serve, handler: crate::roll::export_get },
     Route { method: "POST", path: "/api/equipment-master", mode: Mode::Serve, handler: crate::equipment_master::register_post },
     Route { method: "POST", path: "/api/equipment-master/update", mode: Mode::Serve, handler: crate::equipment_master::update_post },
+    Route { method: "POST", path: "/api/equipment-master/delete", mode: Mode::Serve, handler: crate::equipment_master::delete_post },
+    // アクセス権限マスタ（§9.787）
+    Route { method: "GET", path: "/api/access-permission-master", mode: Mode::Serve, handler: crate::access_master::list_get },
+    Route { method: "POST", path: "/api/access-permission-master", mode: Mode::Serve, handler: crate::access_master::register_post },
+    Route { method: "POST", path: "/api/access-permission-master/update", mode: Mode::Serve, handler: crate::access_master::update_post },
+    Route { method: "POST", path: "/api/access-permission-master/delete", mode: Mode::Serve, handler: crate::access_master::delete_post },
     Route { method: "GET", path: "/api/bladeset/context", mode: Mode::Serve, handler: crate::bladeset_read::context_get },
     Route { method: "GET", path: "/api/bladeset-standard-master", mode: Mode::Serve, handler: crate::bladeset_read::standard_list_get },
     Route { method: "GET", path: "/api/bladeset/strip-design", mode: Mode::Serve, handler: crate::bladeset_read::design_get },
@@ -276,7 +282,6 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/operation-item-master/update", mode: Mode::Serve, handler: crate::operation_item::update_post },
     Route { method: "POST", path: "/api/operation-item-master/delete", mode: Mode::Serve, handler: crate::operation_item::delete_post },
     Route { method: "POST", path: "/__core/operation/item", mode: Mode::Serve, handler: crate::operation_item::op_post },
-    Route { method: "POST", path: "/__core/access/permission", mode: Mode::Serve, handler: crate::access_master::op_post },
     Route { method: "GET", path: "/api/schedule-column-master", mode: Mode::Serve, handler: crate::list_read::get },
     Route { method: "GET", path: "/api/schedule-content-master", mode: Mode::Serve, handler: crate::list_read::get },
     Route { method: "GET", path: "/api/column-layout-master", mode: Mode::Serve, handler: crate::list_read::get },
@@ -350,6 +355,9 @@ pub static ROUTES: &[Route] = &[
     // 品質データ分析・接続の診断・結合の下調べ（どれも読むだけ・§9.785）
     Route { method: "GET", path: "/api/quality/analysis", mode: Mode::Serve, handler: crate::quality_analysis::analysis_get },
     Route { method: "GET", path: "/api/db-diagnose", mode: Mode::Serve, handler: crate::source_read::diagnose_get },
+    // クエリ結合マスタの読む側（§9.786。登録・更新・削除・既定の切り替えはまだ Python）
+    Route { method: "GET", path: "/api/query-join-master", mode: Mode::Serve, handler: crate::join_master::list_get },
+    Route { method: "POST", path: "/api/query-join-master/probe", mode: Mode::Serve, handler: crate::join_master::probe_post },
     Route { method: "GET", path: "/api/query-join/keys", mode: Mode::Serve, handler: crate::source_read::join_keys_get },
     Route { method: "POST", path: "/api/query-join/resolve", mode: Mode::Serve, handler: crate::source_read::join_resolve_post },
     // 共有 DB の写しの状態を読む2つ（控えは Python の写す係が書く・POST /refresh は Python のまま・§9.651）

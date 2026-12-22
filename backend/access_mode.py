@@ -120,8 +120,9 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'master_tables.master_table_drop','master_tables.master_table_delete',
                           # 帳票ブロックマスタ（§9.753）
                           'masters.report_block_register','masters.report_block_update','masters.report_block_delete',
-                          # 設備マスタの登録・更新（§9.754）。削除は確かめが Python なので Flask のまま（書くのは Rust の口）
-                          'masters.equipment_master_register','masters.equipment_master_update',
+                          # 設備マスタ（§9.754・削除は§9.787）とアクセス権限マスタ（§9.787）
+                          'masters.equipment_master_register','masters.equipment_master_update','masters.equipment_master_delete',
+                          'masters.access_permission_master_register','masters.access_permission_master_update','masters.access_permission_master_delete',
                           # 刃組の記録の3表（§9.755）
                           'masters.bladeset_design_save','masters.bladeset_design_delete',
                           'masters.bladeset_history_add','masters.bladeset_history_delete',
@@ -328,8 +329,6 @@ _READ_ONLY_POST_ENDPOINTS={'rne.rne_extract_run',
                            # 帳票の左の木の日付と直(§9.642)。記録の時刻から勤務形態マスタで引くだけ。
                            'measurement.record_dates',
                            'path_config.data_source_master_probe',
-                           # クエリ結合の下見(§9.193)。いまのデータに当ててみるだけ。
-                           'masters.query_join_master_probe',
                            # 共有スケジュールを手元へ取り込むだけ(§9.188)。
                            # 作業予定は書き換えないので全モードから通す。
                            'schedule.sync_now',

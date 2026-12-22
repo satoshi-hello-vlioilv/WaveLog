@@ -170,12 +170,6 @@ def main():
         extra = sorted({k for r in rows for k in r} - set(cs) - {ROW_KEY})
         rec(f'行のキーが列に無い、が起きない（{label}）', not extra, str(extra[:4]))
 
-    # 重複した列名を渡したら1つに畳むこと（この関数が実際の防波堤）。
-    from backend.query_join import unique_columns as _unique_columns
-    rec('unique_columns は重複を落として順序を保つ',
-        _unique_columns(['a', 'b', 'a', 'c', 'b']) == ['a', 'b', 'c'],
-        str(_unique_columns(['a', 'b', 'a', 'c', 'b'])))
-
     # （同じ列名が2つ来ても一覧は1つに畳む防波堤は Rust の `query_join::unique_columns`。
     #  列名の写しは Rust 側の物なので、ここ（Python のキャッシュ）へは注入できない。
     #  単体の試験は `cargo test unique_columns_drops_duplicates_keeping_order`。）

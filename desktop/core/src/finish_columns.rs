@@ -47,7 +47,7 @@ fn time_columns(d: &Value) -> Vec<Value> {
 }
 
 /// 持ち帰る列の名前（正規化した集合）。None＝全列。
-fn take_names(d: &Value) -> Option<BTreeSet<String>> {
+pub(crate) fn take_names(d: &Value) -> Option<BTreeSet<String>> {
     let cols = d.get("columns").cloned().unwrap_or(Value::Null);
     let list: Vec<Value> = cols.as_array().cloned().unwrap_or_default();
     let take = take_of(d.get("take").unwrap_or(&Value::Null), &cols);
@@ -286,7 +286,7 @@ pub(crate) fn strptime(t: &str, fmt: &str) -> Option<NaiveDateTime> {
 }
 
 /// 列名を引く（`_resolve_key_column`・完全一致 → ゆれ吸収）。
-fn resolve_key_column(columns: &[String], name: &str) -> Option<String> {
+pub(crate) fn resolve_key_column(columns: &[String], name: &str) -> Option<String> {
     if columns.iter().any(|c| c == name) {
         return Some(name.to_string());
     }

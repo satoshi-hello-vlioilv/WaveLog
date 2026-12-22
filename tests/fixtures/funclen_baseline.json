@@ -1,8 +1,4 @@
 {
- "backend/query_join.py": [
-  1,
-  39
- ],
  "backend/routes/path_config.py": [
   2,
   8

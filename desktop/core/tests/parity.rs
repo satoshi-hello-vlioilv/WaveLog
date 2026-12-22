@@ -86,7 +86,9 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("stop_read", "scene") => stop_read_scene(a),
         ("master_read", "scene") => master_read_scene(a),
         ("schedule_read", _) => schedule_read_call(fun, a),
+        ("access_master", _) => access_master_call(fun, a),
         ("source_read", _) => source_read_call(fun, a),
+        ("join_master", _) => join_master_call(fun, a),
         ("operation_read", _) => operation_read_call(fun, a),
         ("presence", _) => presence_call(fun, a),
         ("presence_files", _) => presence_files_call(a),
@@ -3680,9 +3682,61 @@ fn schedule_read_call(fun: &str, a: &[Value]) -> Value {
         }
         "overview" => schedule_read::overview(&env).expect("答え"),
         "history" => schedule_history::answer(&env, &args).expect("答え"),
+        "refs" => return schedule_read::references(&env, &args("equipment")).expect("答え").expect("読めた"),
         _ => return json!(format!("Rust に schedule_read.{fun} がありません")),
     };
     json!([out.0, out.1])
+}
+
+/// アクセス権限マスタの一覧・書く操作の並び（§9.787）。設備を消す前の確かめ（`refs`）は予定の材料なので `schedule_read_call` と同じ組み立て。
+fn access_master_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::access_master as am;
+    let named = |c: &rusqlite::Connection, sql: &str| -> Vec<Map<String, Value>> {
+        let mut st = c.prepare(sql).expect("SQL");
+        let names: Vec<String> = st.column_names().map(|s| s.to_string()).collect();
+        let row = |r: &rusqlite::Row| {
+            names
+                .iter()
+                .enumerate()
+                .map(|(i, n)| Ok((n.clone(), wavelog_core::sqlfn::json_of(r.get_ref(i)?))))
+                .collect::<rusqlite::Result<_>>()
+        };
+        let rows = st.query_map([], row).expect("行").collect::<Result<_, _>>();
+        rows.expect("行")
+    };
+    match fun {
+        "refs" => schedule_read_call(fun, a),
+        "list" => {
+            let c = spec_db(&a[0]);
+            json!([200, am::list(&c, a[0]["ddl"] == json!([]))])
+        }
+        "write" => {
+            let c = spec_db(&json!({"ddl": a[1], "tables": []}));
+            wavelog_core::sqlfn::register(&c).expect("SQL 関数");
+            let step = |s: &Value| {
+                let actor = am::Actor { login: s[1][0].clone(), pc: s[1][1].clone() };
+                if s[0] == json!("ensure") {
+                    return json!(am::ensure(&c).expect("表"));
+                }
+                let x = s[2].as_object().expect("本文");
+                let out = am::change(&c, s[0].as_str().unwrap_or(""), &actor, x, s[3].as_str().unwrap_or("")).expect("答え");
+                json!([out.0, out.1])
+            };
+            let got: Vec<Value> = a[0].as_array().expect("手順").iter().map(step).collect();
+            if named(&c, "SELECT 1 FROM sqlite_master WHERE name='アクセス権限マスタ'").is_empty() {
+                return json!([got, [], []]);
+            }
+            let mut cols: Vec<Value> =
+                named(&c, "PRAGMA table_info([アクセス権限マスタ])").into_iter().map(|m| m["name"].clone()).collect();
+            cols.sort_by_key(|v| v.as_str().unwrap_or("").to_string());
+            let rows = named(&c, "SELECT * FROM [アクセス権限マスタ] ORDER BY [権限ID]").into_iter().map(|mut m| {
+                m.retain(|k, _| k != "登録日時" && k != "更新日時");
+                Value::Object(m)
+            });
+            json!([got, cols, rows.collect::<Vec<_>>()])
+        }
+        _ => json!(format!("Rust に access_master.{fun} がありません")),
+    }
 }
 
 /// 頭の `\\?\` を外した道（`temp_dir` は Windows ではこの形で返す。利用者の設定に書かれる形にそろえる）。
@@ -3767,6 +3821,77 @@ fn source_read_call(fun: &str, a: &[Value]) -> Value {
         "join_keys" => json!([200, source_read::join_keys_with(&query_text(&a[1]), &query_join_scn(&a[0]))]),
         "join_resolve" => answer(source_read::join_resolve_with(a[1].as_str().expect("本文").as_bytes(), &query_join_scn(&a[0]))),
         _ => json!(format!("Rust に source_read.{fun} がありません")),
+    }
+}
+
+/// クエリ結合マスタの一覧と下見（§9.786）。下見の場面（DB の群）は大きいので表の先頭に2つだけ置き、最初の1回で作る。
+fn join_master_call(fun: &str, a: &[Value]) -> Value {
+    use std::sync::Mutex;
+    use wavelog_core::join_master::{self as jm, Side};
+    use wavelog_core::tables::Cf;
+    static SCENES: Mutex<Vec<(Value, Scn)>> = Mutex::new(Vec::new());
+    match fun {
+        "specs" => {
+            let mut g = SCENES.lock().expect("場面");
+            *g = a.iter().map(|spec| (spec.clone(), query_join_scn(spec))).collect();
+            json!(g.len())
+        }
+        "probe" => {
+            let g = SCENES.lock().expect("場面");
+            let (spec, scn) = &g[a[0].as_u64().expect("場面の番号") as usize];
+            let sides = |key: &str| -> Vec<Side> {
+                let Some(files) = spec["dbs"][key]["files"].as_array() else { return jm::sides(scn, key) };
+                if files.is_empty() {
+                    return vec![Side { equipment: String::new(), cf: Err("ファイルが無い".into()) }];
+                }
+                let one = |f: &Value| {
+                    let equipment = f[0].as_str().expect("設備").to_string();
+                    let path = scn.dir.join(format!("{key}_{equipment}.sqlite3"));
+                    if f[1] == json!("err") {
+                        return Side { equipment, cf: Err("写し中です".into()) };
+                    }
+                    if !path.exists() {
+                        write_tables(&path, &f[1]);
+                    }
+                    let preferred = spec["dbs"][key]["preferred"].as_str().unwrap_or("").to_string();
+                    Side { equipment, cf: Ok(Cf { path, preferred }) }
+                };
+                files.iter().map(one).collect()
+            };
+            jm::probe_with(a[1].as_object().expect("本文"), scn, &sides, &|d| json!({"called": d["name"]}))
+        }
+        "list" => {
+            let scn = query_join_scn(&a[0]);
+            let mut entries: Vec<(String, Value)> = Vec::new();
+            for (k, e) in a[0]["dbs"].as_object().expect("dbs") {
+                let role = if e.get("readonly") == Some(&json!(false)) { "" } else { "readonly" };
+                let pattern = if e["pattern"] == json!(true) { "x" } else { "" };
+                entries.push((k.clone(), json!({"label": e["label"], "preferred": e["preferred"], "pattern": pattern, "role": role})));
+            }
+            entries.push(("MASTER".into(), json!({"label": "マスタ", "role": "master"})));
+            match jm::list_with(&scn, &entries) {
+                Ok(v) => json!([200, v]),
+                Err(e) => json!([500, {"error": format!("クエリ結合マスタ読込失敗: {e}")}]),
+            }
+        }
+        "trial_plans" => {
+            let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+            c.execute_batch(a[0].as_str().expect("DDL")).expect("表");
+            let cols: Vec<String> = a[1].as_array().expect("列").iter().map(|x| format!("[{}]", x.as_str().expect("列"))).collect();
+            for r in a[2].as_array().expect("行") {
+                let v: Vec<_> = r.as_array().expect("値").iter().map(sql_value).collect();
+                let marks = vec!["?"; v.len()].join(",");
+                c.execute(&format!("INSERT INTO [作業予定] ({}) VALUES ({marks})", cols.join(",")), rusqlite::params_from_iter(v))
+                    .expect("行");
+            }
+            let out = jm::trial_plans(&c);
+            json!(out.iter().map(|(e, d)| json!([e["lotNo"], e["castingNo"], e["equipment"], d])).collect::<Vec<_>>())
+        }
+        "trial" => {
+            let plans: Vec<(Value, Value)> = a[0].as_array().expect("予定").iter().map(|p| (p[0].clone(), p[1].clone())).collect();
+            jm::trial(&plans, &|_, detail| a[1][detail["i"].as_u64().expect("番号") as usize].clone())
+        }
+        _ => json!(format!("Rust に join_master.{fun} がありません")),
     }
 }
 

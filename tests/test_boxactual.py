@@ -178,7 +178,7 @@ try:
     done = run_plan(*plan(9, 'L1', 'C1', 'B1', state='取消'))
     rec('計画者が確定した取消は動かさない', done['state'] == '取消' and not done['actualSource'])
 
-    # ---- 5b. 相手が2件以上（§9.596）・いまの予定で試す ---------------------
+    # ---- 5b. 相手が2件以上（§9.596） ---------------------
     DEF['multi'] = 'blank'
     actual_match.forget()
     pb = run_plan(*plan(1, 'L1', 'C1', 'B1'))
@@ -189,17 +189,7 @@ try:
     one = actual_match.lookup(plan(1, 'L1', 'C1', 'B1')[1], plan(1, 'L1', 'C1', 'B1')[0],
                               [dict(DEF, multi='blank')])
     rec('判定は種類を名乗る（字を読み比べない）', one['code'] == actual_match.CODE_AMBIGUOUS, one['code'])
-    plans = [plan(i, lot, cast, box)[::1] for i, lot, cast, box in
-             ((1, 'L1', 'C1', 'B1'), (2, 'L2', 'C2', 'B2'), (3, 'L3', 'C3', 'B3'),
-              (5, 'L5', 'C5', None), (7, 'L7', 'C7', 'B7'), (8, 'L8', 'C8', 'B8'), (9, 'L9', '', 'B9'))]
-    tr = actual_match.trial(dict(DEF), plans)
-    rec('いまの予定で試す: 当たる・仕掛にある・消えて当たらない・鍵が揃わない（どの鍵か）を数え、時刻つきを別に数える',
-        tr['plans'] == 7 and tr['counts']['hit'] == 4 and tr['counts']['inWork'] == 1
-        and tr['counts']['gone'] == 1 and tr['counts']['keys'] == 1 and tr['timed'] == 3
-        and tr['equipments'].get('LS4', {}).get('hit') == 4
-        and [e['lot'] for e in tr['examples']['hit']] == ['L1', 'L3', 'L5', 'L7']
-        and tr['lacking'] == {'鋳造番号': 1} and tr['kinds']['keys']['tone'] == 'warn',
-        json.dumps({k: tr[k] for k in ('plans', 'counts', 'timed')}, ensure_ascii=False))
+    # いまの予定で試す（内訳の数え方）は Rust（`join_master.rs`・試験表 join_master・§9.786）。
 
     # ---- 6. 残す形 ---------------------------------------------------------
     pay = actual_keep._payload(p1)
@@ -252,25 +242,15 @@ try:
             and box[0]['startColumn'] == START and box[0]['finishColumn'] == END
             and box[0]['finishWhen'] == 'hit', json.dumps(box, ensure_ascii=False)[:240])
 
-    # ---- 9. 下見・できること ------------------------------------------------
-    pr = query_join.probe_finish(dict(DEF))
-    rec('下見は設備ごとのファイルを全部読み、開始・終了を読めた数を言う',
-        pr['ok'] and sorted(f['equipment'] for f in pr['files']) == ['LS4', 'LS5']
-        and pr['startReadable'] == 5 and pr['finishReadable'] == 5,
-        json.dumps({k: pr.get(k) for k in ('files', 'matched', 'startReadable', 'finishReadable', 'note')},
-                   ensure_ascii=False))
-    rec('下見は作業時間の内訳（登録できる・逆転）と見本1件を言い、重なりは同じファイルの中だけ数える（LS5のL2は数えない）',
-        pr['timed'] == 4 and pr['inverted'] == 1 and pr['ambiguous'] == 1
-        and (pr['sample'] or {}).get('minutes') == 90.0 and (pr['sample'] or {}).get('equipment') == 'LS4'
-        and all('\0' not in k for ex in pr['examples'] for k in ex),
-        json.dumps({k: pr.get(k) for k in ('timed', 'inverted', 'ambiguous', 'sample')}, ensure_ascii=False))
+    # ---- 9. できること ------------------------------------------------
+    # 下見（全部の設備のファイルを読む・時刻の内訳・残す値の見本）は Rust（試験表 join_master・§9.786）。
     cap = source_capability.describe({'key': AK, 'label': '網', 'filePattern': PATTERN, 'active': True},
                                      path=FOLDER)
     rec('できることの判定はフォルダを一覧するだけ（一覧には使えない・完了突合に使える）',
         cap['files'] == ['LS4', 'LS5'] and not cap['features']['list']['ok'] and cap['features']['finish']['ok'],
         json.dumps(cap, ensure_ascii=False)[:240])
 
-    # ---- 10. 予定へ残す値・一覧の結合との整合（§9.605） ----------------------
+    # ---- 10. 予定へ残す値（§9.605） ----------------------
     actual_match.forget()
     query_join.finish_definitions = lambda: [dict(DEF, take='times')]
     pt = run_plan(*plan(3, 'L3', 'C3', 'B3'))
@@ -287,22 +267,7 @@ try:
         query_join.finish_column_names([dict(DEF, take='times')]) == [START, END]
         and query_join.finish_column_names([dict(DEF, take='some', columns=['BOX実績_重量'], prefix='実績_')])
         == ['実績_' + START, '実績_' + END, '実績_BOX実績_重量'] and query_join.finish_column_names([dict(DEF)]) == [])
-    pv = query_join.probe_finish(dict(DEF, take='times'))
-    rec('下見の「残す値の見本」も選んだ値に従う（時刻だけなら2列）',
-        pv['addedColumnNames'] == [START, END] and all(set(ex) <= {START, END} for ex in pv['examples']),
-        json.dumps(pv['addedColumnNames'], ensure_ascii=False))
-    LIST_BAD = dict(DEF, id=-2, name='実績を一覧へ（網）', purpose='')
-    saved_all = query_join.all_definitions
-    query_join.all_definitions = lambda include_disabled=False: [dict(DEF), LIST_BAD]
-    try:
-        defs = query_join.definitions_for(WK, '', include_builtin=False)
-        rec('仕掛一覧は完了突合の行も、相手が設備ごとのファイルの「一覧に足す」行も当てない（結合できないと言い続けない）',
-            defs == [], json.dumps([d['name'] for d in defs], ensure_ascii=False))
-        why = query_join.definition_issue(LIST_BAD)
-        rec('その行はクエリ結合の一覧で名指す（設備ごとのファイル・用途を完了突合へ）',
-            '設備ごとのファイル' in why and '完了突合' in why and query_join.definition_issue(dict(DEF)) == '', why)
-    finally:
-        query_join.all_definitions = saved_all
+    # 「一覧に足す」行の相手が設備ごとのファイルなら当てずに名指す も Rust（試験表 query_join・join_master）。
     with db_access.connect(TMP / 'master2.sqlite3', False) as c2:
         j2 = master_repo.query_join_save(c2, dict(DEF, name='残す値', take='times', columns=['BOX実績_重量'],
                                                  enabled='有効'), 'tests')

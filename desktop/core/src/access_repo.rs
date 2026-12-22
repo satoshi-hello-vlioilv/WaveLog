@@ -2,7 +2,7 @@
 //!
 //! `backend/repositories/master_repo.py` の `access_permission_master_rows`・`permission_flags` と同じ答えを、
 //! **読むだけ**で出す（Python は読むときに列を足しにいくが、足せなければ無い列を空として読む——
-//! ここは足さずに空として読む）。行から権限を決める判定は `roles`。端末の名乗りは呼び手が渡す。**まだ誰も呼ばない**。
+//! ここは足さずに空として読む）。行から権限を決める判定は `roles`。端末の名乗りは呼び手が渡す。
 
 use crate::roles::{default_permission_flags, permission_flags_from_rows};
 use crate::schedule_repo::{is_active, select};
