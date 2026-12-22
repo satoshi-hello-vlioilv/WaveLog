@@ -49,6 +49,7 @@ pub mod master_http;
 pub mod master_lock;
 pub mod master_service;
 pub mod master_sync;
+pub mod master_tables;
 pub mod master_write;
 pub mod match_io;
 pub mod mirror;

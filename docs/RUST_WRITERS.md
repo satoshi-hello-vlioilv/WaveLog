@@ -4,7 +4,7 @@
 （§9.633）。移す単位はこの表の「表ごとの書き手」で切る——**1つの事実の書き手は1言語**（`data.md`）。
 網 `test_rustplan.py` が「今のコードと同じか」と「Rust が書き手の表を Python が書いていないか」を見る。
 
-表 22・書く関数 33（表の名前が式で決まる所 11）
+表 22・書く関数 29（表の名前が式で決まる所 7）
 
 | 表 | 書く関数（モジュール:関数・文） |
 | --- | --- |
@@ -30,4 +30,4 @@
 | 条設計マスタ | `backend.repositories.bladeset_repo:(モジュール)` TableDef |
 | 設備グループマスタ | `backend.repositories.dashboard_repo:(モジュール)` TableDef |
 | 設備停止挿入条件マスタ | `backend.repositories.stop_rule_repo:ensure_table` CREATE<br>`backend.repositories.stop_rule_repo:rules_replace` DELETE・INSERT<br>`backend.repositories.stop_rule_repo:rules_reset` DELETE |
-| (式で決まる) | `backend.dashboard.sources:_write` CREATE・INSERT<br>`backend.demo_seed:_make` INSERT<br>`backend.repositories.table_def:TableDef.create_sql` CREATE<br>`backend.repositories.table_def:TableDef.insert` INSERT<br>`backend.repositories.table_def:TableDef.update` UPDATE<br>`backend.rne_extract:write_sqlite` CREATE・INSERT<br>`backend.routes.master_tables:master_table_delete` DELETE<br>`backend.routes.master_tables:master_table_drop` DROP<br>`backend.routes.master_tables:master_table_insert` INSERT<br>`backend.routes.master_tables:master_table_update` UPDATE<br>`backend.sqlite_io:add_missing_columns` ALTER |
+| (式で決まる) | `backend.dashboard.sources:_write` CREATE・INSERT<br>`backend.demo_seed:_make` INSERT<br>`backend.repositories.table_def:TableDef.create_sql` CREATE<br>`backend.repositories.table_def:TableDef.insert` INSERT<br>`backend.repositories.table_def:TableDef.update` UPDATE<br>`backend.rne_extract:write_sqlite` CREATE・INSERT<br>`backend.sqlite_io:add_missing_columns` ALTER |

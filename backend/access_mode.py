@@ -120,6 +120,9 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'schedule.stop_category_register','schedule.stop_category_update','schedule.stop_category_delete',
                           'masters.stop_sub_register','masters.stop_sub_update','masters.stop_sub_delete_route',
                           'masters.stop_reason_duplicate_route','masters.stop_rule_save',
+                          # テーブル生データ（§9.778）。Blueprint ごと Rust（許可モードの表は残す＝Rust のガードが同じ表を写している）
+                          'master_tables.master_table_insert','master_tables.master_table_update',
+                          'master_tables.master_table_drop','master_tables.master_table_delete',
                           # 帳票ブロックマスタ（§9.753）
                           'masters.report_block_register','masters.report_block_update','masters.report_block_delete',
                           # 設備マスタの登録・更新（§9.754）。削除は確かめが Python なので Flask のまま（書くのは Rust の口）

@@ -1,4 +1,4 @@
-# マスタ（サーバー側）（48件）
+# マスタ（サーバー側）（49件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| テーブル生データの6本と表の扱いの定数は Rust の`master_tables.rs`の1か所。消せる表は`RETIRED`だけ | `test_rawmaster.py`・`test_modeguard.py` | [§9.778](../../docs/decisions/9.778.md) |
 | アクセス権限マスタを書くのは Rust の`access_master.rs`の1か所。入口の Flask は頼んだ端末を渡すだけ・読む側は表も列も足さない | `test_accessmaster.py`・`test_roleperm.py` | [§9.764](../../docs/decisions/9.764.md) |
 | 設備マスタを書くのは Rust の`equipment_master.rs`の1か所（改名の連動・整え方も）。削除の確かめだけ Python | `test_eqmaster.py`・`test_strictstart.py` | [§9.754](../../docs/decisions/9.754.md) |
 | ダッシュボード・設備グループの2表を書くのは Rust の`dashboard_master.rs`の1か所。Python は読むのと口の呼び口だけ（掃除と権限は Python） | `test_dashapi.py`・`test_equipgroupui.js` | [§9.752](../../docs/decisions/9.752.md) |
@@ -21,7 +22,7 @@
 | 選択肢リンクマスタを書くのは Rust の`choice_link.rs`の1か所（Python は読むだけ・表を作らない）。1段だけ・子で一意 | `test_choicelink.py` | [§9.746](../../docs/decisions/9.746.md) |
 | マスタ1表の列定義は Rust の`table_def.rs`にも在る（まだ呼ばない・表ごとに SQL を手で書かない）。試験表で見張る | `test_parity.py` | [§9.742](../../docs/decisions/9.742.md) |
 | 現場段取りの対象設備も改名に追従する（`equipment_name_references()`）。画面の比べ方はサーバーと同じ NFKC＋大文字 | `test_fieldreorder.py`・`test_strictreorder.js` | [§9.606](../../docs/decisions/9.606.md) |
-| 専用の画面が持つ表は`COVERED_BY`へ（同じ呼び名を2つ出さない）。内部データの列の見せ方は`COLUMN_VIEWS`（対応表の`views`） | `test_mmlist.js` | [§9.599](../../docs/decisions/9.599.md) |
+| 専用の画面が持つ表は`COVERED_BY`へ（同じ呼び名を2つ出さない）。内部データの列の見せ方は`column_views()`（対応表の`views`） | `test_mmlist.js` | [§9.599](../../docs/decisions/9.599.md) |
 | 設備停止の挿入条件は`設備停止挿入条件マスタ`（停止内容ごとの判定表）。列の群は`STOP_RULE_SETS`の1箇所、整えるのは`rule_cells.py` | `test_stoprule.py` | [§9.588](../../docs/decisions/9.588.md) |
 | 挿入条件の行は式（`[式]`・`[前.列]`／`[後.列]`）と組み立て（`[組立JSON]`）を持てる。式の行はセルの条件を持たない | `test_stoprule.py` | [§9.590](../../docs/decisions/9.590.md) |
 | 運用モードは設備ごと（`[運用モード]`・空欄＝通常）。読むのは`read_equipment_run_mode()`、語彙は`RUN_MODES`の1箇所 | `test_strictstart.py`・`test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |

@@ -39,11 +39,21 @@ def rec(name, ok, detail=''):
 client = flask_app.app.test_client()
 
 
+def core_get(path):
+    """テーブル生データ（素の表）は Rust の入口が答える（§9.778）。"""
+    import json as _j
+    import urllib.parse as _p
+    import urllib.request as _u
+    with _u.urlopen('http://127.0.0.1:5029' + _p.quote(path, safe='/?=&'), timeout=30) as r:
+        return _j.loads(r.read())
+
+
 def core_post(path, body):
     """設備マスタの登録・更新は Rust の入口が受ける（§9.754）。読む・消すは Flask のクライアントのまま。"""
     import json as _j
     import urllib.request as _u
-    req = _u.Request('http://127.0.0.1:5029' + path, data=_j.dumps(body, ensure_ascii=False).encode(), headers={'Content-Type': 'application/json'})
+    import urllib.parse as _p
+    req = _u.Request('http://127.0.0.1:5029' + _p.quote(path), data=_j.dumps(body, ensure_ascii=False).encode(), headers={'Content-Type': 'application/json'})
     try:
         with _u.urlopen(req, timeout=30) as r:
             return _j.loads(r.read())
@@ -71,7 +81,7 @@ def snapshot():
     """
     global SNAP
     try:
-        r = client.get('/api/master-table/設備マスタ?limit=2000').get_json() or {}
+        r = core_get('/api/master-table/設備マスタ?limit=2000')
         SNAP = {it['id'] for it in (r.get('items') or [])}
     except Exception as e:
         print('  [snapshot]', e)
@@ -90,10 +100,10 @@ def cleanup():
     # 論理削除で残った行を素の表から片付ける。
     try:
         if SNAP:
-            r = client.get('/api/master-table/設備マスタ?limit=2000').get_json() or {}
+            r = core_get('/api/master-table/設備マスタ?limit=2000')
             for it in (r.get('items') or []):
                 if it['id'] not in SNAP:
-                    client.post('/api/master-table/設備マスタ/delete', json={'id': it['id']})
+                    core_post('/api/master-table/設備マスタ/delete', {'id': it['id']})
     except Exception as e:
         print('  [cleanup] 増えた行を消せませんでした:', e)
 
