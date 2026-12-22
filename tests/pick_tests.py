@@ -614,8 +614,8 @@ RULES = [
     ('backend/routes/cleanup.py', g('test_cleanup', 'test_modeguard', 'test_crudroutes')),
     # 専用タブを持たないマスタの編集(§9.249 (2))。対応表がタブのキーを指すので、
     # マスタ管理の画面(master-maint.js)を触ったときも回す。
-    ('backend/routes/master_tables.py', g('test_rawmaster', 'test_modeguard',
-                                          'test_crudroutes', 'test_maint', 'test_mmtable')),
+    ('desktop/core/src/master_tables.rs', g('test_rawmaster', 'test_modeguard', 'test_eqstd', 'test_mmlist',
+                                            'test_crudroutes', 'test_maint', 'test_mmtable')),
     # 置き換えの粘り(§9.108)は写し・共有JSON・RNE公開の全部が通る土台。
     ('backend/atomic_io.py', g('test_atomicio', 'test_sclock',
                                'test_scsync', 'test_datasource', 'test_cleanup')),

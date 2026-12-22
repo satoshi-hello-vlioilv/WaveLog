@@ -62,21 +62,33 @@ def call(path, body=None):
             return e.code, {}
 
 
-from backend.routes import master_tables as mt  # noqa: E402
+# 表の扱いを決める定数は Rust の`master_tables.rs`が持つ（§9.778）。字面から読む（写しを持たない）。
+RUST = (ROOT / 'desktop/core/src/master_tables.rs').read_text(encoding='utf-8')
+
+
+def rust_pairs(name):
+    block = re.search(r'const %s: &\[\(&str, &str\)\] = &\[(.*?)\n\];' % name, RUST, re.S)
+    return dict(re.findall(r'\("([^"]+)",\s*"([^"]*)"\)', block.group(1))) if block else {}
+
+
+COVERED_BY, EDITED_FROM = rust_pairs('COVERED_BY'), rust_pairs('EDITED_FROM')
+RETIRED, SHORT_LABELS = rust_pairs('RETIRED'), rust_pairs('SHORT_LABELS')
+rec('Rust の定数を読めている', all((COVERED_BY, EDITED_FROM, RETIRED, SHORT_LABELS)),
+    str([len(x) for x in (COVERED_BY, EDITED_FROM, RETIRED, SHORT_LABELS)]))
 
 # ---- 1) 対応表が腐っていない ----------------------------------------
 # §9.324 R3: 定義は master-defs.js（盤の master-maint.js とは別ファイル）
 js = (ROOT / 'static/js/master/master-defs.js').read_text(encoding='utf-8')
 def_keys = set(re.findall(r"\bkey:'([A-Za-z][\w]*)'", js))
-missing = sorted(v for v in set(mt.COVERED_BY.values()) if v not in def_keys)
+missing = sorted(v for v in set(COVERED_BY.values()) if v not in def_keys)
 rec('COVERED_BY が指すタブが master-defs.js に実在する', not missing, f'見つからない: {missing}')
 # 逆向き: 専用タブを持つのに対応表へ載っていない表は「内部データ」へ二重に出る。
 rec('対応表と移行済み・別画面の表が重なっていない',
-    not (set(mt.COVERED_BY) & set(mt.RETIRED)) and not (set(mt.COVERED_BY) & set(mt.EDITED_FROM)),
-    str(sorted((set(mt.COVERED_BY) & set(mt.RETIRED)) | (set(mt.COVERED_BY) & set(mt.EDITED_FROM)))))
+    not (set(COVERED_BY) & set(RETIRED)) and not (set(COVERED_BY) & set(EDITED_FROM)),
+    str(sorted((set(COVERED_BY) & set(RETIRED)) | (set(COVERED_BY) & set(EDITED_FROM)))))
 rec('短い呼び名は1行に収まる長さ（10文字以内）',
-    all(len(v) <= 10 for v in mt.SHORT_LABELS.values()),
-    str([v for v in mt.SHORT_LABELS.values() if len(v) > 10]))
+    all(len(v) <= 10 for v in SHORT_LABELS.values()),
+    str([v for v in SHORT_LABELS.values() if len(v) > 10]))
 
 # ---- 1b) 移行済みの表は「無ければ作らない」（§9.255 ①、利用者の報告） ----
 # 「移行済みデータをすべて消したはずが、復活しました。
@@ -90,8 +102,8 @@ from backend.repositories import master_repo as mr  # noqa: E402
 from backend.repositories import operation_repo as op  # noqa: E402
 
 rec('「移行済み」の一覧が説明文と食い違っていない（§9.163）',
-    set(mr.RETIRED_TABLES) == set(mt.RETIRED),
-    str(sorted(set(mr.RETIRED_TABLES) ^ set(mt.RETIRED))))
+    set(mr.RETIRED_TABLES) == set(RETIRED),
+    str(sorted(set(mr.RETIRED_TABLES) ^ set(RETIRED))))
 
 _master = ROOT / 'db/master.sqlite3'
 
@@ -187,10 +199,9 @@ finally:
     _restore_retired(_snap)
 
 # ---- 2) 触れるのはマスタDBだけ --------------------------------------
-src = (ROOT / 'backend/routes/master_tables.py').read_text(encoding='utf-8')
+product = RUST.split('#[cfg(test)]')[0]
 rec('マスタDB以外へ向いた口が無い',
-    "DBS['MASTER']" in src and not re.search(r"DBS\[\s*['\"](?!MASTER)", src)
-    and 'SCHEDULE' not in src)
+    'd.master_path' in product and not any(w in product for w in ('source_path', 'plan_prep', 'work_dir', 'schedule_')))
 
 # ---- 3) 材料を注ぎ込んで、実際の口で確かめる ------------------------
 master = ROOT / 'db/master.sqlite3'

@@ -213,9 +213,9 @@ def check_all_blueprints_declared():
         '; '.join(f'{bp}({len(writable[bp])}本, 例: {writable[bp][0]})' for bp in undeclared))
 
     # 逆向き: 宣言だけ残って実体が無いBlueprint(分割・改名の取り残し)
-    stale = sorted(bp for bp in am._WRITE_ALLOWED_MODES
-                   if bp not in {r.endpoint.split('.')[0]
-                                 for r in flask_app.app.url_map.iter_rules() if '.' in r.endpoint})
+    alive = ({r.endpoint.split('.')[0] for r in flask_app.app.url_map.iter_rules() if '.' in r.endpoint}
+             | {e.split('.')[0] for e in am._SERVED_BY_RUST})   # Blueprint ごと Rust へ移した段（§9.778）
+    stale = sorted(bp for bp in am._WRITE_ALLOWED_MODES if bp not in alive)
     rec('実体の無いBlueprintが許可表に残っていない', not stale, ', '.join(stale))
 
     # _ENDPOINT_EXTRA_MODES / _READ_ONLY_POST_ENDPOINTS のキーも実在を見る。

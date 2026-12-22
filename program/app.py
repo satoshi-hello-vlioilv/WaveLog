@@ -41,7 +41,6 @@ from backend.routes.schedule_history import bp as schedule_history_bp
 from backend.routes.schedule_start import bp as schedule_start_bp
 from backend.routes.logs import bp as logs_bp
 from backend.routes.cleanup import bp as cleanup_bp
-from backend.routes.master_tables import bp as master_tables_bp
 from backend.routes.presence import bp as presence_bp
 
 app.register_blueprint(core_bp)
@@ -56,7 +55,6 @@ app.register_blueprint(schedule_history_bp)
 app.register_blueprint(schedule_start_bp)
 app.register_blueprint(logs_bp)
 app.register_blueprint(cleanup_bp)
-app.register_blueprint(master_tables_bp)
 app.register_blueprint(presence_bp)
 
 # 読み込みでは起こさない書込（旧config/local.jsonの一度きりの移行）は、

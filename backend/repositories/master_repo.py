@@ -399,7 +399,7 @@ def equipment_master_rows(c,feature=None):
 # **無ければ作らない。** 在るときだけ監査列をそろえて読む（移行前の中身を
 # 見返すためだけに残す、という約束はそのまま）。消えていれば
 # `/api/master-table/catalog`は実在する表しか返さないので、画面からも消える。
-# **一覧はここ1箇所**——`backend/routes/master_tables.py`の`RETIRED`（説明文）
+# **一覧はここ1箇所**——`desktop/core/src/master_tables.rs`の`RETIRED`（説明文）
 # と食い違わないことを`tests/test_rawmaster.py`が機械で見る（§9.163）。
 RETIRED_TABLES = ('オペレータマスタ', 'オペレータ設備マスタ', '機器マスタ',
                   'スプール種別マスタ', '内径種別マスタ', 'バリ揃えマスタ',

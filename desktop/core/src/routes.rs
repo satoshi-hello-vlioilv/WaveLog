@@ -126,6 +126,13 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/report-block-master", mode: Mode::Serve, handler: crate::report_block::register_post },
     Route { method: "POST", path: "/api/report-block-master/update", mode: Mode::Serve, handler: crate::report_block::update_post },
     Route { method: "POST", path: "/api/report-block-master/delete", mode: Mode::Serve, handler: crate::report_block::delete_post },
+    // テーブル生データ（専用画面の無いマスタ・§9.778）。catalog は表の名前より先に置く
+    Route { method: "GET", path: "/api/master-table/catalog", mode: Mode::Serve, handler: crate::master_tables::catalog_get },
+    Route { method: "GET", path: "/api/master-table/{table}", mode: Mode::Serve, handler: crate::master_tables::rows_get },
+    Route { method: "POST", path: "/api/master-table/{table}", mode: Mode::Serve, handler: crate::master_tables::insert_post },
+    Route { method: "POST", path: "/api/master-table/{table}/update", mode: Mode::Serve, handler: crate::master_tables::update_post },
+    Route { method: "POST", path: "/api/master-table/{table}/drop", mode: Mode::Serve, handler: crate::master_tables::drop_post },
+    Route { method: "POST", path: "/api/master-table/{table}/delete", mode: Mode::Serve, handler: crate::master_tables::delete_post },
     Route { method: "POST", path: "/api/equipment-master", mode: Mode::Serve, handler: crate::equipment_master::register_post },
     Route { method: "POST", path: "/api/equipment-master/update", mode: Mode::Serve, handler: crate::equipment_master::update_post },
     Route { method: "POST", path: "/api/bladeset/strip-design", mode: Mode::Serve, handler: crate::bladeset_log::design_save_post },
