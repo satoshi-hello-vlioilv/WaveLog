@@ -276,6 +276,16 @@ pub fn table_names(c: &Connection) -> Result<Vec<String>, Fail> {
     Ok(v)
 }
 
+/// 既定の表（無ければ先頭の表）の列名と、先頭1件の値（字・空は空文字）。表が1つも無ければ空。
+pub fn sample_columns(cf: &Cf, limit: usize) -> Result<Vec<(String, String)>, Fail> {
+    let c = open_ro(&cf.path)?;
+    let names = table_names(&c)?;
+    let Some(table) = names.iter().find(|n| **n == cf.preferred).or(names.first()) else { return Ok(Vec::new()) };
+    let (heads, rows) = head_rows(&c, table, 1)?;
+    let value = |i: usize| rows.first().map_or_else(String::new, |r| pyish::py_str_or_none_empty(&r[i]));
+    Ok(heads.into_iter().take(limit).enumerate().map(|(i, n)| (n, value(i))).collect())
+}
+
 fn qi(s: &str) -> String {
     format!("[{}]", s.replace(']', "]]"))
 }

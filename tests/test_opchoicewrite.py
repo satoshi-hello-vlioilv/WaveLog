@@ -12,16 +12,18 @@
   5. 並べ替え: 渡した行だけ10刻みで書く（読めないIDは飛ばす）
   6. 使用回数: 在る値だけ数える（手打ちの値で行を作らない）
   7. 削除
-  8. 表の用意の口: 空の表を作ると種が入る（Python 版と同じ行）・何度呼んでも同じ・移行の書き込み（upsert_many）も同じ
+  8. 表の用意の口: 空の表を作ると種が入る（Python 版と同じ行）・何度呼んでも同じ
+  9. 測定画面の口（`measure`・§9.783）: 元の6マスタの1度だけの移行（読めない表があるあいだは印を立てない・利用者が消した物を
+     復活させない）と、欄ごとの選べる値が Python 版と同じ
 """
-import os, sys, json, sqlite3, tempfile, urllib.request, urllib.error
+import os, sys, json, shutil, sqlite3, tempfile, urllib.request, urllib.error
 from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tests', 'lib'))
 from backend.db_access import connect                      # noqa: E402
-from backend.repositories import operation_repo as op      # noqa: E402
+import operation_repo_oracle as op      # noqa: E402
 import operation_choice_oracle as oc                       # noqa: E402
 import operation_item_oracle as oi                         # noqa: E402
 
@@ -212,13 +214,46 @@ try:
     got = connect(seeded, False, 'sqlite')
     pick = lambda cn: sorted((d['選択肢名'], d['値'], d['表示順'], d['有効'], d['登録者ID']) for d in oc.CHOICE_DEF.fetch(cn))
     rec('種の行が Python 版と同じ', pick(got) == pick(ref) and len(pick(got)) == sum(len(v) for _, v in op.CHOICE_SEEDS), (len(pick(got)), len(pick(ref))))
-    rows = [{'name': G + 'M', 'value': 'v1', 'reading': 'よ', 'equipment': 'A', 'order': 10}, {'name': G + 'M', 'value': ' ', 'order': 20},
-            {'name': G + 'M', 'value': 'v1', 'reading': 'よみ2', 'order': 30}]
-    c3, r3 = post('/__core/operation/choice', {'op': 'upsert_many', 'uid': 'm', 'rows': rows, 'path': str(seeded)})
-    for x in rows:
-        py_call(lambda x=x: oc.choice_upsert(ref, x['name'], x['value'], 'm', order=x.get('order'), reading=x.get('reading'), equipment=x.get('equipment')))
-    mine = lambda cn: sorted((d['選択肢名'], d['値'], d['表示順'], d['よみ'], d['対象設備']) for d in oc.CHOICE_DEF.fetch(cn) if str(d['選択肢名']).startswith(G))
-    rec('移行の書き込み（upsert_many）: 読めない行は飛ばし同じ値は2つ作らない・Python 版と同じ', c3 == 200 and r3.get('saved') == 2 and mine(got) == mine(ref) and len(mine(got)) == 1, (c3, r3, mine(got), mine(ref)))
+    # ---- 9 測定画面の口（元の6マスタの1度だけの移行・欄ごとの選べる値） ----
+    old = seed_dir / 'old.sqlite3'
+    with sqlite3.connect(old) as o:
+        o.executescript("""
+CREATE TABLE [オペレータマスタ]([オペレータID] INTEGER PRIMARY KEY,[氏名] TEXT,[ﾖﾐｶﾞﾅ] TEXT,[表示順] INTEGER,[有効] INTEGER);
+INSERT INTO [オペレータマスタ] VALUES(1,'山田','やまだ',20,NULL),(2,' 佐藤 ',NULL,10,-1),(3,'やめた人','',5,0),(4,'  ','',1,-1),(5,'山田','二人目',30,-1);
+CREATE TABLE [オペレータ設備マスタ]([割当ID] INTEGER PRIMARY KEY,[オペレータID] INTEGER,[設備名] TEXT);
+INSERT INTO [オペレータ設備マスタ]([オペレータID],[設備名]) VALUES(1,'LS4'),(5,'LS3'),(5,'ＬＳ３'),(5,' '),(2,'LS4');
+CREATE TABLE [機器マスタ]([機器ID] INTEGER PRIMARY KEY,[機器名] TEXT,[測定区分] TEXT,[表示順] INTEGER,[有効] INTEGER);
+INSERT INTO [機器マスタ] VALUES(1,'MIC-1','板厚',10,-1),(2,'mic-1','板厚用',20,-1),(3,'NOGI','板幅 ',5,NULL),(4,'両用','板厚・板幅',1,-1),(5,'古い','板厚',1,0);
+CREATE TABLE [内径種別マスタ]([内径ID] INTEGER PRIMARY KEY,[内径種別] TEXT,[表示順] INTEGER,[有効] INTEGER);
+INSERT INTO [内径種別マスタ] VALUES(1,'508',10,-1),(2,'406',5,-1);
+CREATE TABLE [バリ揃えマスタ]([バリ揃えID] INTEGER PRIMARY KEY,[バリ揃え] TEXT,[表示順] INTEGER,[有効] INTEGER);
+INSERT INTO [バリ揃えマスタ] VALUES(1,'上',10,-1),(2,'独自',20,-1);
+CREATE TABLE [スプール種別マスタ]([スプールID] INTEGER PRIMARY KEY,[別の名前] TEXT);
+""")
+    shutil.copy(old, seed_dir / 'old_py.sqlite3')
+    py = connect(seed_dir / 'old_py.sqlite3', False, 'sqlite')
+    moved_py = oc.migrate_legacy_choice_masters(py)
+    fields = lambda cn: (sorted((d['選択肢名'], d['値'], d['表示順'], d['よみ'], d['対象設備'], d['登録者ID']) for d in oc.CHOICE_DEF.fetch(cn)),
+                         sorted((d['組み込みキー'], d['選択肢名'] or '') for d in op.ITEM_DEF.fetch(cn) if d['組み込みキー']))
+    measure = lambda eq='': post('/__core/operation/choice', {'op': 'measure', 'equipment': eq, 'path': str(old)})
+    c3, r3 = measure('LS4')
+    rs_db = connect(old, False, 'sqlite')
+    rec('移行: 読めない元表（列が違う）があるあいだは印を立てず、在るぶんは写す・Python 版と同じ', c3 == 200 and r3['migrated'] is False
+        and moved_py is False and fields(rs_db) == fields(py) and any(x[1] == '独自' for x in fields(py)[0]), (c3, r3.get('error'), fields(rs_db)[0][:4], fields(py)[0][:4]))
+    for cn in (rs_db, py):
+        cn.executescript('DROP TABLE [スプール種別マスタ]; CREATE TABLE [スプール種別マスタ]([種別名] TEXT,[表示順] INTEGER,[有効] INTEGER);'
+                         "INSERT INTO [スプール種別マスタ] VALUES('紙管',1,-1);")
+    c5, r5 = measure('LS4')
+    rec('移行: 直ったら続きから写して印を立てる・表の中身が Python 版と同じ', oc.migrate_legacy_choice_masters(py) and r5['migrated'] is True
+        and fields(rs_db) == fields(py), (r5.get('error'), fields(rs_db)[0][:4], fields(py)[0][:4]))
+    want = {k: op.choice_values(py, op.builtin_choice_name(py, k)) for _g, k in op.LEGACY_CHOICE_GROUPS}
+    want['operatorForEquipment'] = op.choice_values(py, op.builtin_choice_name(py, 'operator'), equipment='LS4')
+    rec('欄ごとの選べる値が Python 版と同じ（オペレータは設備で絞った顔ぶれも）', r5['choices'] == want and want['operatorForEquipment'] != want['operator']
+        and all(want.values()), (r5['choices'], want))
+    for cn in (rs_db, py):
+        cn.execute("DELETE FROM [操業データ選択肢マスタ] WHERE [選択肢名]='オペレータ'"); cn.commit()
+    c6, r6 = measure()
+    rec('移行は1度だけ（利用者が全部消した選択肢を復活させない）', r6['migrated'] is False and r6['choices']['operator'] == [], r6)
     c4, r4 = post('/__core/operation/choice', {'op': 'zzz', 'path': str(seeded)})
     rec('知らない操作は断る', c4 == 400, (c4, r4))
 finally:

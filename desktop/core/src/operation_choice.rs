@@ -1,15 +1,13 @@
-//! 操業データ選択肢マスタ（`操業データ選択肢マスタ`）を書く側（P4・§9.759）。
+//! 操業データ選択肢マスタ（`操業データ選択肢マスタ`）を書く側（P4・§9.759）と、測定画面を開くときの口（`measure`・§9.783）。
 //!
-//! **この表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `repositories/operation_repo.py` の
-//! `choice_upsert`／`choice_rename_group`／`choice_delete_group`／`choice_reorder`／`choice_delete`／`choice_used_bump`・表の用意（最初の種）と、
-//! `routes/masters/operation.py` の書く POST 7本の写し。
+//! **この表を書くのはここの1か所**（読んで画面へ答えるのは`operation_read.rs`）。
 //!
 //! 「掃除」（保存する値の整え方）もここが持つ: 名前・値は前後の空白を落として必須・対象設備と親の値は設備停止と同じ書式
 //! （重複を落とし `*` が1つでもあれば `*`）・渡していない欄は今の値を残す（`有効` は新規のときだけ「出す」）・
 //! 自然キーは（選択肢名，値）で同じ値の2行目は作らない・並び順の既定はまとまりの最大＋10。
 //!
-//! 項目マスタ（`操業データ項目マスタ`）はまだ Python が書く。改名は参照している項目の `選択肢名` も書き換える
-//! （表が無ければ書き換える相手が無い）。消すときの「使っている項目」は項目の生の行から数える（読めなければ断る）。
+//! 改名は参照している項目の `選択肢名` も書き換える（表が無ければ書き換える相手が無い）。消すときの「使っている項目」は項目の生の行から
+//! 数える（読めなければ断る）。元の6マスタ（オペレータ・機器・内径・スプール・バリ揃え・コイル止め）からの1度だけの移行もここ。
 
 use crate::flags::{flag_of, text_or, OFF_WORDS};
 use crate::master_http::{blank, body_of, int_of, reply, reply_with, tx, user_id, write, Out};
@@ -23,7 +21,7 @@ use serde_json::{json, Map, Value};
 pub const TABLE: &str = "操業データ選択肢マスタ";
 const ITEM_TABLE: &str = "操業データ項目マスタ";
 
-/// 初めて表を作るときだけ入れる既定の選択肢（Python の `operation_repo.CHOICE_SEEDS` と同じ）。
+/// 初めて表を作るときだけ入れる既定の選択肢。
 pub const SEEDS: [(&str, &[&str]); 15] = [
     ("運転方式", &["D", "SD"]),
     ("MDライナー主", &["28.4", "28.8", "29.2", "29.5"]),
@@ -256,7 +254,7 @@ pub fn rename_group(c: &Connection, uid: &str, src: &str, dst: &str) -> Result<i
 }
 
 /// {選択肢名: [使っている項目名]}。項目の表を読めなければ None（「誰も使っていない」とは別）。
-fn usage(c: &Connection) -> Option<std::collections::BTreeMap<String, Vec<String>>> {
+pub(crate) fn usage(c: &Connection) -> Option<std::collections::BTreeMap<String, Vec<String>>> {
     let cols = crate::master::columns(c, ITEM_TABLE).ok()?;
     if !["項目ID", "項目名", "選択肢名", "表示順"].iter().all(|n| cols.iter().any(|m| m == n)) {
         return None;
@@ -446,8 +444,127 @@ pub fn delete_post(ask: &Ask) -> Reply {
     reply(r, "操業データ選択肢マスタの削除に失敗しました")
 }
 
-/// 口 `POST /__core/operation/choice`（`{op: ensure|upsert_many, …}`）。呼ぶのは Python の読む側（表の用意）と
-/// 元の6マスタからの移行（`rows`＝{name,value,reading,equipment,order}・読めない行は飛ばす）だけ。
+// ---- 元の6マスタからの移行 --------------------------------------------------------------------------------------------
+
+/// 移し終えた印（パス設定マスタ）。**全部を読めたときだけ**立てる（読めなかったまとまりは、次に開いたとき続きから写す）。
+const LEGACY_KEY: &str = "__op_choice_legacy_migrated__";
+const LEGACY_BY: &str = "migrate:legacy";
+
+/// 元のマスタが担っていたまとまり → 測定画面の組み込みの欄。
+pub fn legacy_groups() -> Vec<(&'static str, &'static str)> {
+    let list = crate::operation_read::VOCAB["legacyGroups"].as_array().map_or(&[][..], Vec::as_slice);
+    list.iter().filter_map(|x| Some((x[0].as_str()?, x[1].as_str()?))).collect()
+}
+
+/// 元のマスタの1行（値・よみ・対象設備）。
+type Old = (String, String, String);
+
+/// 名前だけの元のマスタの、有効な名前（表示順・同じ字は1つ）。表が無ければ空（移行済みの表は作り直さない）。
+fn old_names(c: &Connection, table: &str, column: &str, keep: impl Fn(&str) -> bool, kind_column: &str) -> Result<Vec<Old>, Fail> {
+    if !crate::master::has_table(c, table)? {
+        return Ok(Vec::new());
+    }
+    let kind = if kind_column.is_empty() { "''".to_string() } else { format!("[{kind_column}]") };
+    let sql = format!("SELECT [{column}],{kind},[有効] FROM [{table}] ORDER BY [表示順],[{column}]");
+    let mut seen = std::collections::HashSet::new();
+    Ok(crate::filter_preset::fetch(c, &sql, vec![], 3)?
+        .iter()
+        .filter(|r| (r[2].is_null() || truthy(&r[2])) && keep(&or_str(Some(&r[1]))))
+        .map(|r| py_strip(&or_str(Some(&r[0]))).to_string())
+        .filter(|n| !n.is_empty() && seen.insert(crate::pyish::casefold(n)))
+        .map(|n| (n, String::new(), String::new()))
+        .collect())
+}
+
+/// 測定区分が合う機器の名前（区分が「板厚用」のように長く書いてある行も拾う）。
+fn old_devices(c: &Connection, kind: &str) -> Result<Vec<Old>, Fail> {
+    use unicode_normalization::UnicodeNormalization;
+    let fold = |t: &str| py_strip(&t.nfkc().collect::<String>()).to_uppercase();
+    let want = fold(kind);
+    old_names(c, "機器マスタ", "機器名", |k| fold(k).contains(&want), "測定区分")
+}
+
+/// オペレータ（よみと、割り当てられた設備つき。割当の無い人は全設備）。
+fn old_operators(c: &Connection) -> Result<Vec<Old>, Fail> {
+    if !crate::master::has_table(c, "オペレータマスタ")? {
+        return Ok(Vec::new());
+    }
+    let word = |v: &Value| py_strip(&or_str(Some(v))).to_string();
+    let mut lines: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
+    if crate::master::has_table(c, "オペレータ設備マスタ")? {
+        let sql = "SELECT [オペレータID],[設備名] FROM [オペレータ設備マスタ] ORDER BY [設備名]";
+        for r in crate::filter_preset::fetch(c, sql, vec![], 2)? {
+            if !word(&r[1]).is_empty() {
+                lines.entry(r[0].to_string()).or_default().push(word(&r[1]));
+            }
+        }
+    }
+    let sql = "SELECT [オペレータID],[氏名],[ﾖﾐｶﾞﾅ],[有効] FROM [オペレータマスタ] ORDER BY [表示順],[氏名]";
+    let rows = crate::filter_preset::fetch(c, sql, vec![], 4)?;
+    let mut last: std::collections::HashMap<String, (String, String)> = std::collections::HashMap::new();
+    let mut names = Vec::new();
+    for r in rows.iter().filter(|r| (r[3].is_null() || truthy(&r[3])) && !word(&r[1]).is_empty()) {
+        // 同じ名前が2人いたら、よみと設備は後の行の物（1つの値に2つは持てない）
+        let of = equipment_text(lines.get(&r[0].to_string()).map_or(&[][..], Vec::as_slice));
+        last.insert(word(&r[1]), (or_str(Some(&r[2])), of));
+        names.push(word(&r[1]));
+    }
+    Ok(names.into_iter().map(|n| (n.clone(), last[&n].0.clone(), last[&n].1.clone())).collect())
+}
+
+/// 元の6マスタを**1度だけ**選択肢マスタへ写し、組み込みの欄へまとまり名を張る（触っていない欄だけ）。
+/// 戻り値は、全部を写して印を立てたか。目印で判断する（「行が無ければ写す」だと、全部消した瞬間に復活する）。
+pub fn migrate_legacy(c: &Connection) -> Result<bool, Fail> {
+    if crate::master::path_config_rows(c)?.contains_key(LEGACY_KEY) {
+        return Ok(false);
+    }
+    tx(c, || {
+        ensure(c)?;
+        let any = |_: &str| true;
+        let mut failed = false;
+        for (group, rows) in [
+            ("オペレータ", old_operators(c)),
+            ("板厚測定器", old_devices(c, "板厚")),
+            ("板幅測定器", old_devices(c, "板幅")),
+            ("内径", old_names(c, "内径種別マスタ", "内径種別", any, "")),
+            ("スプール", old_names(c, "スプール種別マスタ", "種別名", any, "")),
+            ("バリ揃え", old_names(c, "バリ揃えマスタ", "バリ揃え", any, "")),
+            ("コイル止め", old_names(c, "コイル止めマスタ", "コイル止め", any, "")),
+        ] {
+            let Ok(rows) = rows else {
+                failed = true;
+                continue;
+            };
+            for (i, (value, reading, equipment)) in rows.into_iter().enumerate() {
+                let x = json!({"name": group, "value": value, "reading": reading, "equipment": equipment, "order": (i + 1) * 10});
+                upsert(c, LEGACY_BY, x.as_object().expect("辞書"))?;
+            }
+        }
+        crate::operation_item::ensure(c)?;
+        for (group, key) in legacy_groups() {
+            c.execute(
+                &format!("UPDATE [{ITEM_TABLE}] SET [選択肢名]=? WHERE [組み込みキー]=? AND ([選択肢名] IS NULL OR [選択肢名]='')"),
+                [group, key],
+            )?;
+        }
+        if !failed {
+            crate::report_block::set_path_config(c, LEGACY_KEY, "done", LEGACY_BY)?;
+        }
+        Ok(!failed)
+    })
+}
+
+/// [`migrate_legacy`] を試す。できなければログに残して、在るぶんで続ける（印は立たないので次に開いたとき続きから）。
+pub fn migrate_quietly(c: &Connection) -> bool {
+    migrate_legacy(c).unwrap_or_else(|e| {
+        let text = format!("元のマスタから選択肢を写せません（在るぶんで続けます）: {e}");
+        crate::mirror_service::app_log(crate::mirror_state::Level::Warning, &text);
+        false
+    })
+}
+
+/// 口 `POST /__core/operation/choice`（`{op: ensure|measure, …}`）。`measure`は測定画面を開くときの一式:
+/// 表と移行をそろえてから、組み込みの欄ごとの選べる値を答える（[`crate::operation_read::measure_choices`]）。
 pub fn op_post(ask: &Ask) -> Reply {
     let x = match body_of(ask) {
         Ok(m) => m,
@@ -465,23 +582,17 @@ pub fn op_post(ask: &Ask) -> Reply {
         let c = Connection::open(&path)?;
         c.busy_timeout(std::time::Duration::from_secs(10))?;
         crate::sqlfn::register(&c)?;
-        tx(&c, || match op.as_str() {
-            "ensure" => ensure(&c).map(|made| json!({"ok": true, "created": made})),
-            "upsert_many" => {
-                let uid = crate::bladeset_log::txt(x.get("uid"));
-                let mut n = 0;
-                for row in x.get("rows").and_then(Value::as_array).cloned().unwrap_or_default() {
-                    let Some(m) = row.as_object() else { continue };
-                    match upsert(&c, &uid, m) {
-                        Ok(_) => n += 1,
-                        Err(Fail::Value(_)) => continue,
-                        Err(e) => return Err(e),
-                    }
-                }
-                Ok(json!({"ok": true, "saved": n}))
+        match op.as_str() {
+            "ensure" => tx(&c, || ensure(&c)).map(|made| json!({"ok": true, "created": made})),
+            "measure" => {
+                let created = crate::master_http::ready(&c, &def(), ensure)?;
+                crate::operation_item::ready_once(&c)?;
+                let migrated = migrate_quietly(&c);
+                let choices = crate::operation_read::measure_choices(&c, py_strip(&or_str(x.get("equipment"))))?;
+                Ok(json!({"ok": true, "created": created, "migrated": migrated, "choices": choices}))
             }
             other => Err(Fail::Value(format!("知らない操作です: {other}"))),
-        })
+        }
     };
     match run() {
         Ok(v) => Reply::json(200, &v),

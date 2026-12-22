@@ -5,15 +5,12 @@
 `no such column: 繰返`（帳票ブロック）／`役割`（操業データ項目）で落ちていた
 （2回目は「無ければ足す」が足すので通る＝「リロードすると直る」）。
 
-固定するのは4つ:
+固定するのは3つ:
   1. `TableDef`の契約——CREATEに全列が入る／`fetch`は在る列だけで読んで無い列は
      `None`／`insert`・`update`は渡した鍵だけ書き監査列はここが書く／知らない列は断る
-  2. **新しいDB**で3つのマスタ（帳票ブロック・ロール・操業データ項目／選択肢）が
-     最初の1回から読めて、部分更新が他の列を消さない
+  2. **新しいDB**で操業データ項目／選択肢（凍結した Python 版）が最初の1回から読めて、部分更新が他の列を消さない
   3. **読み取り専用**の古い表（列が足りない）でも選択肢が読める（§9.221 ③）
-  4. `_row`／`_row_to_item`が**位置（`r[N]`）で読んでいない**こと（機械で数える・§9.96）
 """
-import ast
 import sqlite3
 import sys
 import tempfile
@@ -25,10 +22,9 @@ sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 
 from backend.db_access import connect, cols  # noqa: E402
 from backend.repositories.table_def import TableDef, AUDIT  # noqa: E402
-from backend.repositories import report_block_repo as rb  # noqa: E402
 import operation_choice_oracle as oc  # noqa: E402
 import operation_item_oracle as oi  # noqa: E402
-from backend.repositories import operation_repo as op  # noqa: E402
+import operation_repo_oracle as op  # noqa: E402
 
 R = []
 
@@ -103,13 +99,6 @@ with connect(p_old) as c:
 p = fresh()
 with connect(p) as c:
     try:
-        # 表を作って種をまくのは書く口（Rust・§9.753）。表が無い新しいDBでも読み出しは落ちずに空を返す
-        n = len(rb.block_rows(c))
-        rec('帳票ブロック: 表が無い新しいDBでも読み出しは落ちない（作るのは Rust の口）', n == 0, n)
-        rb.DEF.create(c)
-    except Exception as e:
-        rec('帳票ブロック: 表が無い新しいDBでも読み出しは落ちない（作るのは Rust の口）', False, repr(e))
-    try:
         # 表と種を作るのは書く口（Rust・§9.763）。表が無い新しいDBでも読み出しは落ちずに空を返す。種の入った表は凍結した Python 版で作る
         rec('操業データ項目: 表が無い新しいDBでも読み出しは落ちない（作るのは Rust の口）', op.item_rows(c) == [])
         oi.ensure_item_table(c)
@@ -122,8 +111,7 @@ with connect(p) as c:
         rec('操業データ項目: 新しいDBの最初の1回で読める', False, repr(e))
     # **CREATEに全列が入っていること**を直接見る——`fetch`は在る列だけで読むので
     # 「読める」だけを見る網は、CREATEが古くても通る（実際に素通りした）。
-    for label, d in (('帳票ブロック', rb.DEF), ('操業データ項目', op.ITEM_DEF),
-                     ('操業データ選択肢', op.CHOICE_DEF)):
+    for label, d in (('操業データ項目', op.ITEM_DEF), ('操業データ選択肢', op.CHOICE_DEF)):
         missing = [n for n in d.all_names() if n not in set(cols(c, d.table))]
         rec(f'{label}: 新しいDBの表に全列が入っている（CREATEが古くない）', not missing, missing)
 
@@ -179,32 +167,6 @@ with connect(p_old, True) as c:
             and rows[0]['parentValue'] == '' and rows[0]['equipment'] == '', rows)
     except Exception as e:
         rec('読み取り専用の古い表でも選択肢が読める（無い列は既定）', False, repr(e))
-
-# ---- 4. 位置で読んでいない（機械で数える） ----
-def _positional(path, fn_name, arg):
-    tree = ast.parse(Path(path).read_text(encoding='utf-8'))
-    hits = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and node.name == fn_name:
-            for sub in ast.walk(node):
-                if (isinstance(sub, ast.Subscript) and isinstance(sub.value, ast.Name)
-                        and sub.value.id == arg and isinstance(sub.slice, ast.Constant)
-                        and isinstance(sub.slice.value, int)):
-                    hits.append(sub.lineno)
-    return hits
-
-
-for path, fn, arg in (('backend/repositories/report_block_repo.py', '_row', 'r'),
-                      ('backend/repositories/operation_repo.py', '_row_to_item', 'r'),
-                      ('backend/repositories/operation_repo.py', 'choice_rows', 'r')):
-    h = _positional(ROOT / path, fn, arg)
-    rec(f'{path}:{fn} は位置（{arg}[N]）で読まない', not h, h[:5])
-
-# 自己確認: 位置で読む形を注ぐと数える（網が素通りしていないこと）
-src = 'def _row(r):\n    return {"a": r[0], "b": r[3]}\n'
-tmp = Path(tempfile.mkdtemp()) / 'x.py'
-tmp.write_text(src, encoding='utf-8')
-rec('自己確認: r[N] を注ぐと数える', len(_positional(tmp, '_row', 'r')) == 2)
 
 ng = [n for n, ok in R if not ok]
 print(f'\n== {len(R) - len(ng)}/{len(R)} PASS ==')

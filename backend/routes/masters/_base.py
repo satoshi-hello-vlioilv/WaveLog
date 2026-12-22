@@ -1,4 +1,4 @@
-"""masters/_base.py: この段たちが共有する Blueprint と、マスタDBの開き方。
+"""masters/_base.py: この段たちが共有する Blueprint 。
 
 **なぜ`__init__.py`ではなくここか**——`__init__.py`が`bp`を作って末尾で段を
 import する形にすると、段の側は「まだ作りかけのパッケージ」から`bp`を引く
@@ -12,12 +12,6 @@ import する形にすると、段の側は「まだ作りかけのパッケー�
 権限表を触らずに済む（`tests/test_modeguard.py`が固定）。
 """
 from flask import Blueprint
-from ...db_access import DBS, connect
 
 bp = Blueprint('masters', __name__)
 
-
-def _op_read(fn):
- path=DBS['MASTER']['path']
- with connect(path,False) as c:
-  return fn(c)

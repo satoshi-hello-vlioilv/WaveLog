@@ -1,10 +1,9 @@
 //! 操業データ項目マスタの「並び・群・記録配置」を書く側（P4・§9.762）。
 //!
 //! 書く口は3つ: 並び・群・列幅・置き場・必須・出す/出さない（`/layout`）・③「記録した値」の配置（`/record-layout`）・
-//! 群のふるまい（`/group`）。Python の `operation_repo.item_layout_save`／`record_layout_save`／`group_flags_save`／`_override_write`／
-//! `_override_map`／`_same_as_common` と、`routes/masters/operation.py` の書く POST 3本の写し。**書くのはここの1か所**。
+//! 群のふるまい（`/group`）。**書くのはここの1か所**。
 //!
-//! 約束（Python と同じ）: 渡された行だけを書く・並びは「席の入れ替え」（いま在る席を昇順に均し、新しい並びでその席へ座らせる）・
+//! 約束: 渡された行だけを書く・並びは「席の入れ替え」（いま在る席を昇順に均し、新しい並びでその席へ座らせる）・
 //! 設備を選んでいるときは共通の行でなく「設備別レイアウト」へ書き、**共通と同じ値になった鍵は落とす**・
 //! 群の設定は渡した欄だけ書く（群幅・ダミーは渡したときだけ）・記録配置は`follow`なら`[記録順]`を空へ戻す。
 
@@ -16,10 +15,11 @@ use crate::{Ask, Reply};
 use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 
-const KEYS: [&str; 8] = ["place", "group", "order", "span", "groupSpan", "fold", "showWhen", "dummy"];
+/// 設備ごとに持てる設定。
+pub(crate) const KEYS: [&str; 8] = ["place", "group", "order", "span", "groupSpan", "fold", "showWhen", "dummy"];
 
 /// 設備別レイアウトの保存値を読む。**壊れていたら「上書きなし」**。
-fn override_map(raw: Option<&Value>) -> Map<String, Value> {
+pub(crate) fn override_map(raw: Option<&Value>) -> Map<String, Value> {
     let Some(Value::String(t)) = raw.filter(|v| truthy(v)) else { return Map::new() };
     let Ok(Value::Object(src)) = serde_json::from_str::<Value>(t) else { return Map::new() };
     let mut out = Map::new();
@@ -331,29 +331,8 @@ pub fn group_flags_save(
 
 /// その設備で使う項目に、設備ごとの上書きを重ねたもの（`items_for_equipment(c, eq, True)`）。
 fn items_for_equipment(rows: &[Item], eq: &str) -> Vec<Item> {
-    let eqv = json!(eq);
-    let mut out: Vec<&Item> = Vec::new();
-    for it in rows {
-        if it.equipment.is_empty() || it.equipment == "*" || crate::schedule_repo::stop_equipment_matches(&json!(it.equipment), &eqv) {
-            out.push(it);
-        }
-    }
-    // 同じ名前を2つ並べない。名指しの行が勝つ。
-    let named: std::collections::HashSet<&str> =
-        out.iter().filter(|x| !x.equipment.is_empty() && x.equipment != "*").map(|x| x.name.as_str()).collect();
-    let mut seen = std::collections::HashSet::new();
-    let mut uniq = Vec::new();
-    for x in out {
-        if seen.contains(x.name.as_str()) {
-            continue;
-        }
-        if named.contains(x.name.as_str()) && (x.equipment.is_empty() || x.equipment == "*") {
-            continue;
-        }
-        seen.insert(x.name.as_str());
-        uniq.push(x);
-    }
-    uniq.into_iter().map(|x| apply_override(x, eq)).collect()
+    let mine = crate::operation_read::pick_for_equipment(rows.iter().collect(), eq, |x: &&Item| (x.equipment.clone(), x.name.clone()));
+    mine.into_iter().map(|x| apply_override(x, eq)).collect()
 }
 
 fn apply_override(x: &Item, eq: &str) -> Item {

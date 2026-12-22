@@ -9,7 +9,7 @@
 
 並び・群・記録配置の3口（`item_layout_save`／`record_layout_save`／`group_flags_save`・§9.762）もここへ凍結した。
 """
-from backend.repositories.operation_repo import (
+from operation_repo_oracle import (
     ITEM_DEF, ITEM_TABLE, PLACE_PREP, LAYOUT_OVERRIDE_KEYS, _override_map, item_rows, items_for_equipment,
     normalize_item_type, normalize_place, normalize_span, normalize_widget,
     normalize_step, normalize_unit_place, normalize_align, normalize_value_format, normalize_digits,

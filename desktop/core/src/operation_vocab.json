@@ -1,0 +1,97 @@
+{
+ "layoutWidgets": ["ラジオ", "セグメント", "ボタン群", "カード", "段階", "早見ボタン", "定型文", "パネル", "索引"],
+ "choiceOrderWidgets": ["プルダウン", "一覧", "メニュー", "パネル", "索引"],
+ "unitInNoFace": ["ラジオ", "セグメント", "タブ", "ボタン群", "カード", "トグル", "段階", "メモ"],
+ "freeTextNoRoom": ["入切", "切替", "ダイヤル"],
+ "widgetFamilies": {
+  "choice": ["プルダウン", "ラジオ", "セグメント", "タブ", "ボタン群", "一覧", "カード", "トグル", "段階", "入切", "メニュー", "切替", "パネル", "索引", "ダイヤル"],
+  "number": ["プルダウン", "ステッパー", "スピナー", "スライダー", "キーパッド", "早見ボタン", "メーター"],
+  "text": ["プルダウン", "メモ", "1行", "定型文", "サジェスト"],
+  "output": ["プルダウン", "文字だけ", "強調"]
+ },
+ "widgetGroups": [
+  {"label": "開いて選ぶ", "note": "押すと選ぶ面が開く。置き場所が狭くても選択肢を増やせる", "items": ["プルダウン", "メニュー", "一覧", "パネル", "索引"]},
+  {"label": "並べて見せる", "note": "選択肢が全部見えたまま選ぶ。数が少なく、迷わせたくないとき", "items": ["ラジオ", "セグメント", "タブ", "ボタン群", "カード"]},
+  {"label": "2択と順番", "note": "対になっているもの・順番に意味があるもの", "items": ["トグル", "入切", "段階", "切替", "ダイヤル"]},
+  {"label": "数を入れる", "note": "打ち込む欄はそのまま。押して決める道具を添える", "items": ["ステッパー", "スピナー", "スライダー", "キーパッド", "早見ボタン", "メーター"]},
+  {"label": "文字を書く", "note": "自由記述の欄", "items": ["メモ", "1行", "定型文", "サジェスト"]},
+  {"label": "自動で入る値", "note": "画面が値を入れる欄。選ぶ道具は要らず、見せ方だけを決める", "items": ["文字だけ", "強調"]}
+ ],
+ "builtinFamilies": {
+  "verticalCount": "number",
+  "horizontalCount": "number",
+  "motherManual": "number",
+  "motherFullLength": "number",
+  "motherMinCard": "number",
+  "motherMaxCard": "number",
+  "motherFront": "number",
+  "motherRear": "number",
+  "motherFrontCard": "number",
+  "motherRearCard": "number",
+  "motherOriginalWidth": "output",
+  "motherScrapWidth": "output",
+  "motherCalcLength": "output"
+ },
+ "lookSlugs": {"color": {"既定": "", "主色": "teal", "青": "blue", "水": "cyan", "藍": "indigo", "緑": "green", "黄緑": "lime", "黄": "yellow", "橙": "amber", "茶": "brown", "赤": "red", "桃": "pink", "紫": "violet", "灰": "slate"}, "shape": {"標準": "", "控えめ": "tight", "大きめ": "wide"}, "size": {"小": "sm", "中": "", "大": "lg"}},
+ "sourceNoteKeys": ["innerDiameter"],
+ "lotPresetKeys": ["innerDiameter", "verticalCount", "horizontalCount"],
+ "autoFills": [
+  {"key": "computed", "label": "自動", "note": "画面が値を入れます（前工程の実績・計算の結果）。打てません。"},
+  {"key": "preset", "label": "仕掛から", "note": "仕掛データから初期値が入ります（選び直せます）。"}
+ ],
+ "autoFormulaKey": "式",
+ "autoValues": [
+  {"key": "lot.lotNo", "label": "ロット番号", "group": "仕掛（ロットの情報）", "unit": "", "note": "測定を始めたときに仕掛データから写したロット番号です。"},
+  {"key": "lot.inspectionNo", "label": "検査番号", "group": "仕掛（ロットの情報）", "unit": "", "note": "仕掛データの検査番号です。"},
+  {"key": "lot.castingNo", "label": "鋳造番号", "group": "仕掛（ロットの情報）", "unit": "", "note": "仕掛データの鋳造番号です。"},
+  {"key": "lot.orderNo", "label": "オーダー番号", "group": "仕掛（ロットの情報）", "unit": "", "note": "仕掛データのオーダー番号です。"},
+  {"key": "lot.purposeName", "label": "用途名", "group": "仕掛（ロットの情報）", "unit": "", "note": "仕掛データの用途名です。"},
+  {"key": "lot.customer", "label": "取引先", "group": "仕掛（ロットの情報）", "unit": "", "note": "仕掛データの取引先です。"},
+  {"key": "lot.delivery", "label": "納入先", "group": "仕掛（ロットの情報）", "unit": "", "note": "仕掛データの納入先です。"},
+  {"key": "lot.mfgMaterial", "label": "製造材質", "group": "仕掛（ロットの情報）", "unit": "", "note": "仕掛データの製造材質です。"},
+  {"key": "lot.mfgTemper", "label": "製造調質", "group": "仕掛（ロットの情報）", "unit": "", "note": "仕掛データの製造調質です。"},
+  {"key": "lot.mfgThickness", "label": "製造板厚", "group": "仕掛（ロットの情報）", "unit": "mm", "note": "仕掛データの製造板厚です。"},
+  {"key": "lot.mfgWidth", "label": "製造板幅", "group": "仕掛（ロットの情報）", "unit": "mm", "note": "仕掛データの製造板幅です。"},
+  {"key": "lot.mfgLength", "label": "製造板丈", "group": "仕掛（ロットの情報）", "unit": "m", "note": "仕掛データの製造板丈です。"},
+  {"key": "lot.originalWidth", "label": "元板幅（BOX実績）", "group": "仕掛（ロットの情報）", "unit": "mm", "note": "BOX実績の板幅です（母材の「元幅」と同じ値）。"},
+  {"key": "lot.equipment", "label": "設計設備", "group": "仕掛（ロットの情報）", "unit": "", "note": "仕掛データのBOX設計の設備名です。"},
+  {"key": "meas.equipment", "label": "登録設備", "group": "測定の記録", "unit": "", "note": "測定を開いたときの設備名です。"},
+  {"key": "meas.measureType", "label": "入力内容", "group": "測定の記録", "unit": "", "note": "いま選んでいる測定項目です。"},
+  {"key": "meas.lengthPos", "label": "丈位置", "group": "測定の記録", "unit": "", "note": "いま選んでいる丈位置です。"},
+  {"key": "meas.startAt", "label": "作業開始時刻", "group": "測定の記録", "unit": "", "note": "測定を始めた時刻です。"},
+  {"key": "meas.endAt", "label": "作業終了時刻", "group": "測定の記録", "unit": "", "note": "測定を終えた時刻です。"},
+  {"key": "calc.workDuration", "label": "実働時間", "group": "計算した値", "unit": "分", "note": "開始から終了までの分です（終了していなければ空欄）。"},
+  {"key": "calc.stripCount", "label": "条数", "group": "計算した値", "unit": "条", "note": "条の設計で決まっている条の本数です（分割ありなら子ロットの合計）。"},
+  {"key": "calc.slitWidth", "label": "製品幅合計", "group": "計算した値", "unit": "mm", "note": "条幅の合計です（屑幅は含みません）。"},
+  {"key": "式", "label": "式で作る", "group": "自分で組み立てる", "unit": "", "note": "上の値や同じ設備の他の項目を、計算式・条件式で組み合わせて作ります。"}
+ ],
+ "limitSources": [
+  {"key": "equipment.maxLineSpeed", "label": "設備マスタ 最大ライン速度", "unit": "m/min"},
+  {"key": "equipment.maxStrips", "label": "設備マスタ 最大条数", "unit": "条"}
+ ],
+ "roles": [
+  {"key": "operator", "label": "オペレータ", "note": "記録と帳票に「誰が測ったか」として出ます。", "required": true, "choice": "オペレータ"},
+  {"key": "inspector", "label": "検査員", "note": "記録と帳票に「誰が確かめたか」として出ます。", "required": false, "choice": "検査員"},
+  {"key": "crewSize", "label": "作業人数", "note": "作業時間の見積と実績に使います。", "required": false, "choice": ""},
+  {"key": "verticalCount", "label": "縦割数", "note": "測定表の丈の本数を決めます。", "required": true, "choice": ""},
+  {"key": "horizontalCount", "label": "横割数", "note": "測定表の条の本数を決めます（屑幅の上限もここから）。", "required": true, "choice": ""},
+  {"key": "innerDiameter", "label": "内径", "note": "仕掛データの内径目標をそのまま入れておきます。", "required": false, "choice": "内径種別"},
+  {"key": "spool", "label": "スプール", "note": "使った巻取り具を記録します。", "required": false, "choice": "スプール種別"},
+  {"key": "thicknessGauge", "label": "板厚測定器", "note": "板厚をどの測定器で測ったかを記録します。", "required": false, "choice": "板厚測定器"},
+  {"key": "widthGauge", "label": "板幅測定器", "note": "板幅をどの測定器で測ったかを記録します。", "required": false, "choice": "板幅測定器"},
+  {"key": "unwind", "label": "巻出方向", "note": "条の並びの向きを決めます。", "required": false, "choice": ""},
+  {"key": "burr", "label": "バリ揃え", "note": "バリの向きを記録します。", "required": false, "choice": "バリ揃え"},
+  {"key": "coilStop", "label": "コイル止め", "note": "コイル止めの種類を記録します。", "required": false, "choice": "コイル止め"},
+  {"key": "widthOrder", "label": "条入力順", "note": "条を打つ順番を決めます。", "required": false, "choice": ""},
+  {"key": "widthDirection", "label": "方向", "note": "条を打つ向きを決めます。", "required": false, "choice": ""}
+ ],
+ "legacyGroups": [
+  ["オペレータ", "operator"],
+  ["板厚測定器", "thicknessGauge"],
+  ["板幅測定器", "widthGauge"],
+  ["内径", "innerDiameter"],
+  ["スプール", "spool"],
+  ["バリ揃え", "burr"],
+  ["コイル止め", "coilStop"]
+ ]
+}

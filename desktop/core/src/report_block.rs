@@ -1,14 +1,12 @@
 //! 帳票ブロックマスタ（帳票へ足す「自分で作った塊」と、既定の塊の設定）を書く側（P4・§9.753）。
 //!
-//! **この表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `repositories/report_block_repo.py` の
-//! 書く関数（`ensure_table`・`_seed_builtins`・`seed_default_cells`・`block_upsert`・`block_delete`）と、`routes/masters/report_block.py`
-//! の書く POST 3本、`operation_repo.item_rename_references`（項目名の変更を`[内容]`へ追従させる書き）の写し。
+//! **この表を書くのはここの1か所**（表の用意・種・登録・更新・削除と、項目名の変更を`[内容]`へ追従させる書き）。
 //!
 //! 「掃除」（保存する値の整え方）もここが持つ: 幅・行数を規格の数へ寄せる・種別／繰り返し／向き／最大表示／欄のラベル位置／欄の揃えを
 //! 呼び名でも受けて知らない値は既定へ倒す・列数を 0〜12 へ丸める・渡していない設定は今の値のまま・既定の塊と同じ名前の自作を断る。
-//! 読む側が使う整え方（`_row`・`parse_content`）は Python に残る（読む側の移行のとき移す）。
+//! 読んで画面へ答える側は[`crate::report_block_read`]。
 //!
-//! 種（組み込みの塊・既定セル）は`report_block_seeds.json`（Python の定義から`tests/lib/rb_seeds.py`が起こす）を読み込む。
+//! 種（組み込みの塊・既定セル）は`report_block_seeds.json`を読み込む。
 
 use crate::flags::{flag_of, text_or, OFF_WORDS};
 use crate::master_http::{blank, body_of, int_of, reply, tx, user_id, write};
@@ -18,11 +16,11 @@ use crate::{Ask, Reply};
 use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
 
-const TABLE: &str = "帳票ブロックマスタ";
-const SPANS: [i64; 5] = [3, 4, 6, 8, 12];
-const ROWS: [i64; 7] = [2, 3, 4, 5, 6, 8, 12];
-const CONTENT_COLS_MAX: i64 = 12;
-const AREA_KIND: &str = "エリア";
+pub(crate) const TABLE: &str = "帳票ブロックマスタ";
+pub(crate) const SPANS: [i64; 5] = [3, 4, 6, 8, 12];
+pub(crate) const ROWS: [i64; 7] = [2, 3, 4, 5, 6, 8, 12];
+pub(crate) const CONTENT_COLS_MAX: i64 = 12;
+pub(crate) const AREA_KIND: &str = "エリア";
 const REPEAT_CHILD: &str = "子ロット";
 const REPEAT_DIR_ROW: &str = "横";
 const FULL_MAX: &str = "最大";
@@ -33,14 +31,15 @@ const SEEDED_KEY: &str = "__rb_default_cells_seeded__";
 const SEEDS_JSON: &str = include_str!("report_block_seeds.json");
 
 /// 呼び名 → 保存形（画面の汎用フォームは文字列の選択欄しか持たないので、呼び名でも受ける）。
-const KIND_LABELS: [(&str, &str); 2] = [("項目の並び", ""), ("エリア（枠と文字）", AREA_KIND)];
-const REPEAT_LABELS: [(&str, &str); 2] = [("このロット全体（1回だけ）", ""), ("分割後の子ロットごと", REPEAT_CHILD)];
-const REPEAT_DIR_LABELS: [(&str, &str); 2] = [("縦に積む（既定）", ""), ("横に並べる", REPEAT_DIR_ROW)];
-const FULL_LABELS: [(&str, &str); 3] =
+pub(crate) const KIND_LABELS: [(&str, &str); 2] = [("項目の並び", ""), ("エリア（枠と文字）", AREA_KIND)];
+pub(crate) const REPEAT_LABELS: [(&str, &str); 2] = [("このロット全体（1回だけ）", ""), ("分割後の子ロットごと", REPEAT_CHILD)];
+pub(crate) const REPEAT_DIR_LABELS: [(&str, &str); 2] = [("縦に積む（既定）", ""), ("横に並べる", REPEAT_DIR_ROW)];
+pub(crate) const FULL_LABELS: [(&str, &str); 3] =
     [("この塊のふつうの出し方（既定）", ""), ("いつも最大数で出す（足りないぶんは空欄）", FULL_MAX), ("記録された数だけ出す", FULL_ACTUAL)];
-const FACT_LABELS: [(&str, &str); 3] = [("器の幅に合わせる（既定）", ""), ("ラベルは左・値は右", SIDE), ("ラベルは上・値は下", STACK)];
-const ALIGN_LABELS: [(&str, &str); 4] = [("自動", ""), ("左", "left"), ("中央", "center"), ("右", "right")];
-const ALIGNS: [&str; 3] = ["left", "center", "right"];
+pub(crate) const FACT_LABELS: [(&str, &str); 3] =
+    [("器の幅に合わせる（既定）", ""), ("ラベルは左・値は右", SIDE), ("ラベルは上・値は下", STACK)];
+pub(crate) const ALIGN_LABELS: [(&str, &str); 4] = [("自動", ""), ("左", "left"), ("中央", "center"), ("右", "right")];
+pub(crate) const ALIGNS: [&str; 3] = ["left", "center", "right"];
 
 pub fn table() -> TableDef {
     TableDef::new(
@@ -145,23 +144,23 @@ pub fn normalize_fact_align(v: Option<&Value>) -> String {
 
 // ---- 種 --------------------------------------------------------------------------------------------------------------
 
-struct Seed {
-    key: String,
+pub(crate) struct Seed {
+    pub key: String,
     span: i64,
     rows: i64,
     cols: i64,
-    content: String,
+    pub content: String,
     kind: String,
     text: String,
 }
 
-struct Seeds {
-    builtins: Vec<Seed>,
-    cells: Map<String, Value>,
-    auto: Vec<String>,
+pub(crate) struct Seeds {
+    pub builtins: Vec<Seed>,
+    pub cells: Map<String, Value>,
+    pub auto: Vec<String>,
 }
 
-fn seeds() -> Seeds {
+pub(crate) fn seeds() -> Seeds {
     let v: Value = serde_json::from_str(SEEDS_JSON).expect("report_block_seeds.json");
     let text = |a: &Value, i: usize| a.get(i).map(py_str_or_empty).unwrap_or_default();
     let num = |a: &Value, i: usize| a.get(i).and_then(Value::as_i64).unwrap_or(0);
@@ -280,7 +279,7 @@ fn seed_default_cells(c: &Connection) -> Result<i64, Fail> {
 }
 
 /// 用意が要らないか（表も列も既定の塊も既定セルの目印も揃っている）。**読むだけ**なので、読み出しのたびに呼んでも錠を取らない。
-fn is_ready(c: &Connection) -> Result<bool, Fail> {
+pub(crate) fn is_ready(c: &Connection) -> Result<bool, Fail> {
     let t = table();
     if !t.exists(c)? {
         return Ok(false);
@@ -511,7 +510,8 @@ pub fn rename_references(c: &Connection, old: &str, new: &str, uid: &str) -> Res
 
 // ---- 口と POST ---------------------------------------------------------------------------------------------------------
 
-/// 口 `POST /__core/report-block/op`（`{op: ensure|rename, …}`）。呼ぶのは Python の読む側（表の用意）と操業データ項目の名前変更だけ。
+/// 口 `POST /__core/report-block/op`（`{op: ensure|rename|catalog, …}`）。`catalog`は帳票に出せる項目の候補（Python の測定実績の一覧・
+/// ダッシュボードが読む・[`crate::report_block_read::catalog_doc`]）。
 pub fn op_post(ask: &Ask) -> Reply {
     let x = match body_of(ask) {
         Ok(m) => m,
@@ -521,6 +521,9 @@ pub fn op_post(ask: &Ask) -> Reply {
         return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。");
     };
     let run = || -> Result<Value, Fail> {
+        if s(&x, "op") == "catalog" {
+            return crate::report_block_read::catalog_doc(py_strip(&s(&x, "equipment")));
+        }
         let c = Connection::open(&path)?;
         c.busy_timeout(std::time::Duration::from_secs(10))?;
         crate::sqlfn::register(&c)?;

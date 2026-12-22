@@ -477,21 +477,6 @@ def stop_equipment_list(stored):
  if s==STOP_EQUIPMENT_ALL:return [STOP_EQUIPMENT_ALL]
  return [p.strip() for p in s.replace('、',',').split(',') if p.strip()]
 
-def stop_equipment_text(value):
- """入力(文字列 or 設備名のリスト)を保存用の1列へ。表記ゆれの重複を落とす。
-    '*'が1つでも含まれていれば全設備の意味に丸める(併記しても意味が同じで、
-    残しておくと「Aと全設備」のような読めない値になるため)。"""
- items=value if isinstance(value,(list,tuple)) else stop_equipment_list(value)
- out=[];seen=set()
- for x in items:
-  name=str(x or '').strip()
-  if not name:continue
-  if name==STOP_EQUIPMENT_ALL:return STOP_EQUIPMENT_ALL
-  key=normalize_equipment_name(name)
-  if key in seen:continue
-  seen.add(key);out.append(name)
- return ','.join(out)
-
 def stop_equipment_matches(stored,equipment):
  """この対象設備に、指定の設備が含まれるか。"""
  items=stop_equipment_list(stored)

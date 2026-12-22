@@ -520,7 +520,7 @@ RULES = [
                                    # §9.274: 見出しのマス・ラベル無しのマス・紙への入口
                                    'test_rbcells')),
     ('static/css/62-actuals.css', g('見た目', '実績')),
-    ('backend/repositories/report_block_repo.py', g('test_rpmaster', 'test_rpblocks', 'test_rbmodal',
+    ('desktop/core/src/report_block_read.rs', g('test_rpmaster', 'test_rpblocks', 'test_rbmodal',
                                                     'test_rplayout', 'test_crudroutes',
                                                     # §9.320-E: 半自動の塊にも既定セルを持たせる
                                                     'test_rptext',
@@ -623,7 +623,7 @@ RULES = [
                                'test_scsync', 'test_datasource', 'test_cleanup')),
     # 権限区分・マスタ編集の判定もここが持つ（§9.272/§9.322）ので「権限」ごと。
     ('backend/repositories/master_repo.py', g('マスタ', '列', '権限', 'test_workable', 'test_oplimit', 'test_strictstart', 'test_boxactual', 'test_filtersaved')),
-    ('backend/repositories/operation_repo.py', g('操業データ', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite', 'test_opitemwrite', 'test_opitemlayout', 'test_opitemensure')),
+    ('desktop/core/src/operation_read.rs', g('操業データ', 'test_parity', 'test_rustplan', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite', 'test_opitemwrite', 'test_opitemlayout', 'test_opitemensure')),
     # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
     ('static/js/measure/measure-opdata.js', g('操業データ', '測定', '見た目', 'モーダル', '操業意匠')),
     # §9.325: 読む側は写しに書かない（1秒未満のサーバー側の網）
@@ -718,7 +718,10 @@ RULES = [
     ('tests/test_stopmaster.py', ['test_stopmaster']),
     ('desktop/core/src/report_block.rs', ['test_rbmaster', 'test_rbcells', 'test_tabledef', 'test_rpmaster', 'test_rbmodal', 'test_opdata', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/report_block_seeds.json', ['test_rbmaster']),
-    ('tests/lib/rb_seeds.py', ['test_rbmaster']),
+    ('desktop/core/src/report_block_vocab.json', ['test_parity', 'test_rbcells', 'test_rbmaster']),
+    ('desktop/core/src/report_sample.rs', ['test_parity', 'test_rbsample', 'test_rbcells', 'test_opdata']),
+    ('desktop/core/src/operation_vocab.json', ['test_parity', 'test_opdata', 'test_opitemwrite', 'test_opui']),
+    ('tests/lib/operation_repo_oracle.py', ['test_opchoicewrite', 'test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_seedrevise', 'test_tabledef']),
     ('tests/test_rbmaster.py', ['test_rbmaster']),
     ('desktop/core/src/equipment_master.rs', ['test_eqmaster', 'test_eqsetup', 'test_eqfeature', 'test_equse', 'test_measitems', 'test_strictstart', 'test_fieldreorder', 'test_demomode', 'test_tabledef', 'test_rustplan', 'test_modeguard']),
     ('tests/test_eqmaster.py', ['test_eqmaster']),
@@ -728,7 +731,7 @@ RULES = [
     ('desktop/core/src/bladeset_rules.rs', ['test_bladerules', 'test_bladeset', 'test_bladeparts', 'test_bladelog', 'test_bladeui', 'test_bladepick', 'test_holdpick', 'test_partboards', 'test_bladeboard', 'test_bladesets', 'test_rustplan', 'test_modeguard']),
     ('tests/test_bladerules.py', ['test_bladerules']),
     ('tests/lib/bladestandard_oracle.py', ['test_bladerules', 'test_bladeset']),
-    ('desktop/core/src/operation_choice.rs', ['test_opchoicewrite', 'test_opdata', 'test_opchoice', 'test_tabledef', 'test_rustplan', 'test_modeguard']),
+    ('desktop/core/src/operation_choice.rs', ['test_opchoicewrite', 'test_rawmaster', 'test_mcore', 'test_opdata', 'test_opchoice', 'test_tabledef', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/operation_layout.rs', ['test_opitemlayout', 'test_opdata', 'test_opui', 'test_oppad', 'test_tabledef', 'test_rustplan', 'test_modeguard']),
     ('tests/test_opitemlayout.py', ['test_opitemlayout']),
     ('tests/test_opitemensure.py', ['test_opitemensure']),

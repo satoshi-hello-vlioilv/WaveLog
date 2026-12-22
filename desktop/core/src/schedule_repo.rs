@@ -305,7 +305,7 @@ pub fn plan_rows(c: &Connection, equipment: &Value, include_inactive: bool) -> V
 
 /// 設備マスタの1列の値（`_read_equipment_value`・読み方はここ1箇所）。有効な行のうち正規化した設備名が最初に合う行の値。
 /// 表・列が無い・設備名が空・合う行が無い・読めないは `None`（呼び手が既定を当てる）。
-fn equipment_value(c: &Connection, equipment: &Value, column: &str) -> Option<Value> {
+pub(crate) fn equipment_value(c: &Connection, equipment: &Value, column: &str) -> Option<Value> {
     let name = normalize_equipment_name(equipment);
     if name.is_empty() {
         return None;

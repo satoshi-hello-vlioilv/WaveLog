@@ -20,6 +20,7 @@
 テストが書き換えないため作り直さない。
 """
 from __future__ import annotations
+import json
 import os
 import sqlite3
 import sys
@@ -213,7 +214,7 @@ def _builtin_item_groups() -> dict:
     `(組み込みキー, 群, 項目名, 列幅, 必須, 置き場, 群折りたたみ, 表示条件)`で、
     要るのは0・1番目（どちらも素の文字列）。**形が変わったら読み飛ばす**。"""
     import ast
-    src_path = ROOT / 'backend' / 'repositories' / 'operation_repo.py'
+    src_path = ROOT / 'tests' / 'lib' / 'operation_repo_oracle.py'
     try:
         tree = ast.parse(src_path.read_text(encoding='utf-8'))
     except Exception:
@@ -240,47 +241,13 @@ def _builtin_item_groups() -> dict:
 
 
 def _builtin_block_seeds() -> dict:
-    """既定の帳票ブロックの種（組み込みキー → (`[内容]`, `[内訳列数]`)）。
+    """既定の帳票ブロックの種（組み込みキー → (`[内容]`, `[内訳列数]`)）。Rust の書き手が読む JSON と同じ1つを読む。
 
-    **`backend`をimportしないこと**（§9.285 の追補）——`backend.db_access`は
-    **import しただけで**`config/local.json`の移行や接続先の解決といった
-    処理を走らせる（モジュールの一番下で`_migrate_legacy_path_config()`を
-    呼んでいる）。`fix_master()`は**マスタDBへの書き込みトランザクションを
-    開いたまま**走るので、そこへ別の接続が割り込むと**検証用の設定が
-    中途半端な状態になり、左メニューから仕掛のボタンが消える**（実測:
-    `test_maint`が`[data-db-key="SIKALOTNOW"]`を30秒待って落ちた）。
-
-    そこで**ソースの`BUILTIN_SEEDS`を構文木で読む**。種は
-    `(組み込みキー, 幅, 行数, 内訳列数, 内容, 種別, 文字)`の並びで、
-    ここで要るのは0・3・4番目——どれも素のリテラルなので`ast`で取れる
-    （5番目の`AREA_KIND`は名前なので`literal_eval`では読めない。**要る所だけ**
-    読むこと）。**形が変わったら黙って読み飛ばす**——間違った位置を読んで
-    別の値を書き戻すより、何もしないほうが安全。"""
-    import ast
-    src_path = ROOT / 'backend' / 'repositories' / 'report_block_repo.py'
-    try:
-        tree = ast.parse(src_path.read_text(encoding='utf-8'))
-    except Exception:
-        return {}
-    out = {}
-    for node in tree.body:
-        if not isinstance(node, ast.Assign):
-            continue
-        if not any(getattr(t, 'id', '') == 'BUILTIN_SEEDS' for t in node.targets):
-            continue
-        for row in getattr(node.value, 'elts', []):
-            elts = getattr(row, 'elts', [])
-            if len(elts) != 7:
-                continue
-            try:
-                key = ast.literal_eval(elts[0])
-                cols = ast.literal_eval(elts[3])
-                content = ast.literal_eval(elts[4])
-            except Exception:
-                continue
-            if isinstance(key, str) and isinstance(cols, int) and isinstance(content, str):
-                out[key] = (content, cols)
-    return out
+    **`backend`をimportしないこと**（§9.285 の追補）——`backend.db_access`は import しただけで`config/local.json`の移行や
+    接続先の解決を走らせ、`fix_master()`の書込の最中へ別の接続が割り込む（左メニューから仕掛のボタンが消えた・実測）。
+    種は`(組み込みキー, 幅, 行数, 内訳列数, 内容, 種別, 文字)`の並び。"""
+    src = ROOT / 'desktop' / 'core' / 'src' / 'report_block_seeds.json'
+    return {x[0]: (x[4], x[3]) for x in json.loads(src.read_text(encoding='utf-8'))['seeds']}
 
 
 def _fix_permission(c, note) -> None:
@@ -626,15 +593,13 @@ def fix_master(quiet: bool = False) -> None:
         # 母材実績。`BUILTIN_SEEDS`では`content=''`）は毎回**空へ**戻る
         # ——これは意図どおり（§9.121。テストが組んだ中身を次回へ持ち越さない）。
         # だが空にするだけでは足りない——アプリ側の一度きりの移行
-        # （`report_block_repo.seed_default_cells()`）は`__rb_default_cells_
+        # （Rust の`report_block.rs`の`seed_default_cells()`）は`__rb_default_cells_
         # 　seeded__`という**パス設定マスタの目印**で「もう済んだ」と判断して
         # おり、フィクスチャがマスタを戻しても目印は残ったまま。目印が残ると
         # 空にした4塊へ**二度と種が入らず**、`列数を変えると紙の列が実際に
         # 変わる`ようなテストが「読み込む前から空」で落ちる。
-        # **ここではAPI経由の再種まきを呼ばない**——`report_block_repo`は
-        # `db_access`をimportしているだけで設定移行が走り、`fix_master()`が
-        # 書き込みトランザクションを開いたまま別の接続が割り込むことになる
-        # （`_builtin_block_seeds()`の注記と同じ理由・実際に踏んだ罠）。
+        # **ここではAPI経由の再種まきを呼ばない**——`fix_master()`が書き込み
+        # トランザクションを開いたまま別の接続が割り込むことになる。
         # **目印だけ消す**——次にサーバー自身が`/api/report-block-master`を
         # 読んだ瞬間、`ensure_table()`がサーバー自身の安全な接続で種をまき
         # 直す（`block_rows()`は呼ばれるたびに`ensure_table()`を通るので、

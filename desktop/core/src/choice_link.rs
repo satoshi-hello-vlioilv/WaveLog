@@ -84,8 +84,7 @@ fn groups(c: &Connection) -> Result<BTreeMap<String, BTreeSet<String>>, Fail> {
         let values = out.entry(name).or_default();
         let value = py_str_or_empty(&r["値"]);
         if !value.is_empty() && (r["有効"].is_null() || truthy(&r["有効"])) {
-            // 大文字を経由するのは ß（＝SS）のような字まで同じと読むため（Python の casefold と同じ組になる）
-            values.insert(value.to_uppercase().to_lowercase());
+            values.insert(crate::pyish::casefold(&value));
         }
     }
     Ok(out)

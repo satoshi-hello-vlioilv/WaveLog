@@ -9,16 +9,11 @@ from ..db_access import DBS, cfg, MEAS_DB, qi, connect, cols, tables, records_do
 from ..access_mode import request_user_id, request_pc_name
 from .body import body, any_
 from .common import api_guard
-# 選択肢の読み取りは §9.221 ③ で op.choice_values() の1本になった。
-# **読み取り関数と表名の定数は import ごと外す**——残すと grep で
-# read_operator_names が今もここに当たり、廃止した経路が現役だと誤読される
-# (§9.87 で「同じ判定が2箇所に散って実際に壊れた」のと同じ入口)。
-# ensure_* は /api/measurement/diagnose が今も表の作成を確かめるので残る。
 from ..repositories.master_repo import (read_equipment_max_strips, read_equipment_kind,
                                         read_equipment_measure_items_off, MEASURE_ITEM_KEYS,
                                         STRIP_LIMIT, DEFAULT_MAX_STRIPS)
 from ..repositories.master_repo import choice_usage_for
-from ..repositories import operation_repo as op
+from ..core_call import CoreUnavailable, core_op
 from ..dashboard import sources as dash_sources
 from ..logging_setup import app_logger
 from .. import actuals as actuals_mod
@@ -90,42 +85,29 @@ def _read_quality(lot,result):
    result['diagnostics']['quality_path']=str(qpath)
    app_logger().warning('品質情報を読めませんでした（測定は続けます）: %s (%s)',qpath,qe)
 
-def _read_choices(c,equipment,result):
- """準備で選ぶ選択肢（オペレータ・測定器・内径・スプール・バリ揃え・コイル止め）。"""
- # 読み取りはオペレータマスタ（有効・表示順）から行う。
- # オペレータ欄のみ、対象設備（equipment）で作業可能設備によるフィルタをかける。
- # 割当が1件もないオペレータは常に表示対象（互換ポリシー）。検査員・梱包員は従来通り全件。
- # ---------- 選択肢は「まとまり名」で引く(§9.221 ③) ----------
- # 以前はオペレータ／機器／内径／スプール／バリ揃え／コイル止めの6つが
- # それぞれ専用の表と専用の読み取り関数を持っていた（同じことを6箇所）。
- # いまは`操業データ選択肢マスタ`の**まとまり名が違うだけ**で、読み口は
- # `op.choice_values()`の1本。設備の絞り込み（オペレータの作業可能設備）は
- # `[対象設備]`が空＝すべて、という約束でそのまま引き継いでいる。
- # **どのまとまりを見るかもマスタが決める**(§9.221 ③)。組み込みの欄の
- # `[選択肢名]`が答えるので、現場が別のまとまりへ向け替えられる。
- gname=lambda key:op.builtin_choice_name(c,key)
- people=op.choice_values(c,gname('operator'))
- people_for_equipment=(op.choice_values(c,gname('operator'),equipment=equipment)
-                       if equipment else people)
+# 測定画面の選択肢の欄 → Rust の口が返す鍵（組み込みの欄のキー）。検査員・梱包員は設備で絞らない（今までどおり全員）。
+_CHOICE_KEYS=(('operators','operatorForEquipment'),('inspectors','operator'),('packers','operator'),
+              ('thickness_gauges','thicknessGauge'),('width_gauges','widthGauge'),('inner_diameters','innerDiameter'),
+              ('spools','spool'),('burr_types','burr'),('coil_stops','coilStop'))
+
+def _read_choices(equipment,result):
+ """準備で選ぶ選択肢（オペレータ・測定器・内径・スプール・バリ揃え・コイル止め）。
+
+ **答えるのは Rust の`operation_choice.rs`の口`measure`の1か所**（§9.783）——選択肢マスタの用意・元の6マスタの1度だけの移行・
+ どのまとまりを見るか（組み込みの欄の`[選択肢名]`）まで、口の中で決まる。読めなくても測定は続ける（理由を診断へ残す）。
+ """
+ try:doc=core_op('/__core/operation/choice',{'op':'measure','equipment':equipment})
+ except (CoreUnavailable,ValueError) as _e:
+  result['diagnostics']['operation_choices_error']=str(_e)
+  app_logger().warning('測定画面の選択肢を読めませんでした（選択肢は空で開きます）: %s',_e);return
+ lists=doc['choices']
+ for key,src in _CHOICE_KEYS:result[key]=lists[src]
+ result['diagnostics']['operation_choices']={'created':doc['created'],'migrated':doc['migrated']}
  result['diagnostics']['matches']['操業データ選択肢マスタ']={
-   'table':op.CHOICE_TABLE,'オペレータ':len(people),
-   'filtered_by_equipment':equipment or '','filtered_count':len(people_for_equipment)}
- result['operators']=people_for_equipment
- # **検査員は設備で絞らない**（今までどおり全員）。
- result['inspectors']=people;result['packers']=people
- thickness_gauges=op.choice_values(c,gname('thicknessGauge'))
- width_gauges=op.choice_values(c,gname('widthGauge'))
- result['thickness_gauges']=thickness_gauges;result['width_gauges']=width_gauges
- inners=op.choice_values(c,gname('innerDiameter'))
- result['inner_diameters']=inners
- spools=op.choice_values(c,gname('spool'))
- result['spools']=spools
- burrs=op.choice_values(c,gname('burr'));coil_stops=op.choice_values(c,gname('coilStop'))
- result['diagnostics']['matches']['操業データ選択肢マスタ'].update({
-   '板厚測定器':len(thickness_gauges),'板幅測定器':len(width_gauges),
-   '内径':len(inners),'スプール':len(spools),
-   'バリ揃え':len(burrs),'コイル止め':len(coil_stops)})
- result['burr_types']=burrs;result['coil_stops']=coil_stops
+   'オペレータ':len(lists['operator']),'filtered_by_equipment':equipment,'filtered_count':len(lists['operatorForEquipment']),
+   '板厚測定器':len(lists['thicknessGauge']),'板幅測定器':len(lists['widthGauge']),
+   '内径':len(lists['innerDiameter']),'スプール':len(lists['spool']),
+   'バリ揃え':len(lists['burr']),'コイル止め':len(lists['coilStop'])}
 
 def _read_equipment_facts(c,equipment,result):
  """設備マスタが答える事実（最大条数・区分・使わない入力内容）と、選択肢の使用回数。"""
@@ -156,30 +138,11 @@ def measurement_context():
   _read_quality(lot,result)
   master=DBS['MASTER']['path']
   if path_exists_safe(master) is not False:
-   # ---------- 移行済みの6マスタはもう用意しない（§9.255 ①、利用者の報告） ----------
-   # 「移行済みデータをすべて消したはずが、復活しました。
-   #   旧マスタは無ければ表示しない形にしたいです」
-   #
-   # ここには`ensure_operator_master`ほか**7つの「無ければ作る」**が並んで
-   # いた。中身は§9.221 ③で`操業データ選択肢マスタ`へ移したのに用意だけが
-   # 残っていたので、**測定画面を1回開くだけで7つとも空の表として作り直され**、
-   # マスタ管理の「移行済み」から消えなかった（＝消せないマスタ）。
-   # 既定の選択肢（バリ揃え・コイル止め）は`operation_repo.CHOICE_SEEDS`が
-   # 持つので、まっさらな端末でも選べる値は在る。
-   # **`ensure_*`をここへ戻さないこと。** 移行元として読むのは
-   # `migrate_legacy_choice_masters()`の1回だけで、あちらは表が無ければ
-   # 「写すものが無い」として素通りする。
-   # ---------- 選択肢は操業データ選択肢マスタの1本から引く(§9.221 ③) ----------
-   # 利用者の指示「オペレータ、機器、スプール種別、内径種別、バリ揃え、
-   # コイル止めについても汎用化した操業データ項目マスタに移行させて」。
-   # **読むのは下の読み取り専用ブロック**なので、表と列をそろえ、6つの
-   # マスタを1度だけ写すのはここ（上の`ensure_*`と同じ置き方）。
-   try:
-    result['diagnostics']['operation_choices']=op.ensure_operation_choices(master)
-   except Exception as _e:result['diagnostics']['operation_choices_error']=str(_e)
+   # **元の6マスタの`ensure_*`をここへ戻さないこと**（§9.255 ①）——測定画面を1回開くだけで、移行済みの表が
+   # 空のまま作り直され、マスタ管理の「移行済み」から消えなかった（＝消せないマスタ）。
+   _read_choices(equipment,result)
    with connect(master,True) as c:
     result['diagnostics']['tables']=tables(c)
-    _read_choices(c,equipment,result)
     _read_equipment_facts(c,equipment,result)
   return jsonify(result)
  except Exception as e:return jsonify(error=str(e)),500
@@ -348,7 +311,7 @@ def measurement_actuals():
                  truncated=truncated,limit=limit,basis=basis,
                  # **列の呼び名はサーバーが答える**(§9.163)。画面が英字キーへ
                  # 日本語を当てる表を持つと、項目が増えたときに2箇所直すことになる。
-                 lotFields=actuals.lot_fields(),
+                 lotFields=cat.get('lotFields') or [],
                  # 記録した値の候補(§9.288 ⑧)。**帳票と同じ1箇所**から作り、
                  # 派生値の群(統計・子ロット)だけ落として理由を添える。
                  fieldCatalog=cat.get('groups') or [],

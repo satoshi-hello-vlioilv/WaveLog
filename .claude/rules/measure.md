@@ -1,4 +1,4 @@
-# 測定画面（126件）
+# 測定画面（128件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,12 +10,14 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 操業データ（項目・選択肢・フォーム）を画面へ答えるのは Rust の`operation_read.rs`の1か所。「この設備で使う項目」もここ | `test_opdata.py`・`test_parity.py` | [§9.783](../../docs/decisions/9.783.md) |
+| 測定画面の選択肢は口`measure`が1回で答える（用意・元の6マスタの1度だけの移行も中で）。読めなくても測定は止めない | `test_opchoicewrite.py`・`test_rawmaster.py` | [§9.783](../../docs/decisions/9.783.md) |
 | 測定記録（`Web測定バックアップ`）の行を書くのは Rust の`records_store.rs`の1か所。書く先は Python が決めて口へ渡す | `test_recstore.py` | [§9.776](../../docs/decisions/9.776.md) |
 | 選択履歴マスタ（使用回数）を書くのは Rust の`choice_usage.rs`の1か所。Python は読むだけ・`-`と空は数えない | `test_choiceusage.py` | [§9.771](../../docs/decisions/9.771.md) |
 | 操業データ項目マスタの表・種・列は Rust の`operation_item.rs`の1か所が用意する。Python は口へ頼むだけ | `test_opitemensure.py`・`test_seedrevise.py` | [§9.763](../../docs/decisions/9.763.md) |
 | 操業データ項目の並び・群・記録配置を書くのは Rust の`operation_layout.rs`の1か所。設備を選んだ書込は共通と同じ値を上書きに残さない | `test_opitemlayout.py` | [§9.762](../../docs/decisions/9.762.md) |
-| 操業データ項目の登録・更新・削除を書くのは Rust の`operation_item.rs`の1か所。Python は読むだけ・語彙は`vocab`で突き合わせる | `test_opitemwrite.py`・`test_tabledef.py` | [§9.761](../../docs/decisions/9.761.md) |
-| 操業データ選択肢マスタを書くのは Rust の`operation_choice.rs`の1か所。Python は読むのと口の呼び口だけ | `test_opchoicewrite.py`・`test_tabledef.py` | [§9.759](../../docs/decisions/9.759.md) |
+| 操業データ項目の登録・更新・削除を書くのは Rust の`operation_item.rs`の1か所。語彙は`vocab`で突き合わせる | `test_opitemwrite.py`・`test_tabledef.py` | [§9.761](../../docs/decisions/9.761.md) |
+| 操業データ選択肢マスタを書くのは Rust の`operation_choice.rs`の1か所 | `test_opchoicewrite.py`・`test_tabledef.py` | [§9.759](../../docs/decisions/9.759.md) |
 | 設計値（丈数・条数・元幅）は記録に控え（`designBase`）、変えた値だけ`designFix`。答えは`WL.designFix`の1箇所 | `test_designfix.js` | [§9.637](../../docs/decisions/9.637.md) |
 | 仕掛の行の取り直しは`WL.designFix.fromSource()`。人が変えた値を設計値へ戻さない | `test_designfix.js` | [§9.637](../../docs/decisions/9.637.md) |
 | 元幅を超える条数は待たせて元幅の欄へ案内する（行き止まりにしない）。屑の数は条の設計の札の1か所 | `test_designfix.js` | [§9.637](../../docs/decisions/9.637.md) |

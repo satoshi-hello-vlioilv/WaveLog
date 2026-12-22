@@ -291,32 +291,7 @@ try:
                          'place': base_place, 'span': base_span,
                          'required': False, 'enabled': True}]})
 
-    # ---- 3c) 上書きに持てる設定は「全部ちゃんと効く」（§9.239 ②の追補） ----
-    # **死んだ設定を作らない**（§CLAUDE 4「できないことは、できないと書く」）。
-    # `LAYOUT_OVERRIDE_KEYS`に`enabled`（出す/出さない）を入れていたが、
-    # 有効/無効は`item_rows()`が**上書きを重ねる前に**落とすので、設備ごとに
-    # 保存しても誰も読まなかった——**盤では保存できるのに測定画面は変わらない**
-    # という一番分かりにくい形になる（設備ごとの出し分けは`[設備名]`が担う）。
-    # ここは「語彙に載っている鍵は、重ねたときに実際に値が変わること」を
-    # 機械で数える網。**目で数えないこと**（鍵を1つ足すたびに増える）。
-    from backend.repositories import operation_repo as _op
-    _base = {'place': '準備', 'group': 'g', 'order': 1, 'span': 2,
-             'groupSpan': 0, 'fold': False, 'showWhen': [], 'dummy': False,
-             'enabled': True, 'overrides': {}}
-    _alt = {'place': '入力内容', 'group': 'ちがう群', 'order': 99, 'span': 12,
-            'groupSpan': 6, 'fold': True, 'showWhen': ['板厚'], 'dummy': True}
-    _dead = []
-    for _k in _op.LAYOUT_OVERRIDE_KEYS:
-        if _k not in _alt:
-            _dead.append(_k + '（この網が試す値を持っていない）')
-            continue
-        _got = _op.apply_layout_override(dict(_base, overrides={EQ: {_k: _alt[_k]}}), EQ)
-        if _got.get(_k) == _base.get(_k):
-            _dead.append(_k)
-    rec('上書きに持てる設定はすべて実際に効く（死んだ設定を作らない）',
-        not _dead, '効かない鍵: ' + '、'.join(_dead) if _dead else '')
-    rec('「出す/出さない」は設備ごとに持たない（[設備名]が担う）',
-        'enabled' not in _op.LAYOUT_OVERRIDE_KEYS, str(_op.LAYOUT_OVERRIDE_KEYS))
+    # 上書きに持てる設定が1つ残らず効くこと（§9.239 ②の追補）は Rust の`operation_read.rs`の単体試験が見る（§9.783）。
 
     # ---- 4) 知らない型は文字へ倒す（入力を塞がない） ----
     code, res = post('/api/operation-item-master',

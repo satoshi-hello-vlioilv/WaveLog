@@ -38,6 +38,7 @@ from datetime import timedelta
 from . import schedule_calc
 from .db_access import merged_backup_rows
 from .repositories import schedule_repo as sr
+from .core_call import CoreUnavailable, core_op
 from .quiet import quiet
 
 # 解いた抜粋の覚え。{記録ID: (署名, 抜粋)}。署名は「更新日時＋レコード自身の
@@ -123,7 +124,7 @@ def _extract(row):
         # ---- 記録に残っている値ぜんぶ（§9.288 ⑧、利用者の指示「実績として
         # 記録したすべてを一覧に出せるように、さらに表示列の機能で扱える
         # ようにしてください」）。**候補の一覧は帳票と同じ1箇所**
-        # （`report_block_repo.field_catalog()`）なので、ここは**その道が
+        # （`report_block_read.rs`の`field_catalog()`）なので、ここは**その道が
         # 指す入れ物**を抜粋へ足すだけ。
         # **測定値の本体（`measurements`）は持たない**——1件で数百KBになり、
         # 一覧の全件ぶんを端末のメモリへ載せることになる（§9.91）。
@@ -343,19 +344,6 @@ def equipments(force=False):
     return [{'name': k, 'count': v} for k, v in sorted(seen.items())]
 
 
-def lot_fields():
-    """仕掛（ロットの情報）の列の**呼び名**。語彙はサーバーだけが持つ（§9.163）
-    ——`operation_repo.AUTO_VALUES` の `lot.*` をそのまま使う。画面へ写すと、
-    項目を足したときに2箇所直すことになる。"""
-    from .repositories import operation_repo as op
-    out = []
-    for key, label, _group, unit, _note in op.AUTO_VALUES:
-        if not key.startswith('lot.'):
-            continue
-        out.append({'key': key[4:], 'label': label, 'unit': unit or ''})
-    return out
-
-
 # ---------------------------------------------------------------------------
 # 記録した値の候補と、その値（§9.288 ⑧、利用者の指示）
 # ---------------------------------------------------------------------------
@@ -363,7 +351,7 @@ def lot_fields():
 #  したいです。表示列についても対応できるように、実績として記録したすべてを
 #  一覧に出せるように、さらに表示列の機能で扱えるようにしてください。」
 #
-# **候補の一覧は帳票と同じ1箇所**（`report_block_repo.field_catalog()`）。
+# **候補の一覧は帳票と同じ1箇所**（Rust の`report_block_read.rs`の`field_catalog()`）。
 # 「何を記録したか」の答えを2つ持たない（§9.163）——操業データ項目を足せば
 # 帳票にも一覧にも同時に増える。
 #
@@ -386,32 +374,21 @@ def group_use(name):
 
 
 def catalog(equipment=''):
-    """実績の一覧に出せる項目の候補（群ごと）。**帳票の候補と同じ1箇所**から
-    作り、派生値の群だけ落として理由を添える。"""
-    from .repositories import report_block_repo as rb
-    from .repositories import schedule_repo as sr2
-    groups = []
-    conn = None
+    """実績の一覧に出せる項目の候補（群ごと）と、仕掛の列の呼び名（`lotFields`）。**帳票の候補と同じ1箇所**
+    （Rust の`report_block_read.rs`・§9.783）から作り、派生値の群だけ落として理由を添える。"""
     try:
-        conn = sr2.config_master_conn()
-        groups = rb.field_catalog(conn, equipment)
-    except Exception as _e:
+        doc = core_op('/__core/report-block/op', {'op': 'catalog', 'equipment': str(equipment or '')})
+    except (CoreUnavailable, ValueError) as _e:
         quiet('帳票の候補を取れない（列の候補が減るだけ）',_e)
-        groups = []
-    finally:
-        if conn is not None:
-            try:
-                conn.close()
-            except Exception as _e:
-                quiet('接続を閉じられない（この要求のあいだだけの接続なので後で片付く）',_e)
+        doc = {}
     out, dropped = [], []
-    for g in groups:
+    for g in doc.get('groups') or []:
         name = str(g.get('group') or '')
         if any(m in name for m in _DERIVED_GROUP_MARKS):
             dropped.append(name)
             continue
         out.append({**g, 'use': group_use(name)})
-    return {'groups': out, 'dropped': dropped,
+    return {'groups': out, 'dropped': dropped, 'lotFields': doc.get('lotFields') or [],
             'droppedNote': ('・'.join(dropped) + ' は測定値そのものから'
                             '**その場で計算する値**なので、一覧では扱いません'
                             '（帳票では出せます）。') if dropped else ''}
