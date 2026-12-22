@@ -260,13 +260,29 @@ def check_frames(side):
         and b'child-noise' in p.stderr, f'標準出力 {p.stdout[:80]!r}')
 
 
-def _err_tail(side, n=1500):
+def _err_tail(side, n=6000):
     """終わらなかったとき、子の標準エラーの末尾を見せる（原因を次の実行で読めるように）。"""
     try:
         side.err.flush()
         return side.err_path.read_bytes()[-n:].decode('utf-8', 'replace')
     except OSError as e:
         return f'読めません: {e}'
+
+
+def _why_alive(p):
+    """終わらない子は「終わる命令に届いていない」のか「命令は出たが OS の後始末が済まない」のか。
+    Windows は終わりかけのプロセスにも終了コードを返すので、259（STILL_ACTIVE）なら前者・ほかの値なら後者。"""
+    if sys.platform != 'win32':
+        return f'pid {p.pid}'
+    import _winapi
+    code = _winapi.GetExitCodeProcess(int(p._handle))
+    ps = f'(Get-Process -Id {p.pid}).Threads | ForEach-Object {{ "$($_.Id) $($_.ThreadState) $($_.WaitReason)" }}'
+    try:
+        r = subprocess.run(['powershell', '-NoProfile', '-Command', ps], capture_output=True, text=True, timeout=20)
+        threads = ' / '.join((r.stdout or r.stderr).split('\n'))[:900]
+    except (OSError, subprocess.TimeoutExpired) as e:
+        threads = f'糸を読めません: {e}'
+    return f'終了コード {code}（259＝命令に届いていない）・糸: {threads}'
 
 
 def check_core_gate():
@@ -304,6 +320,22 @@ def check_hard_exit():
     except subprocess.TimeoutExpired:
         rc, secs = None, 30.0
     rec('終わる処理が止まっても、見張りが数秒で外から終わらせる', rc is not None and secs < 15, f'終了コード {rc}・{secs:.1f}秒')
+
+
+def check_frozen_exit():
+    """Python の実行権を握ったまま固まっても（Python の見張りは動けない）、C の見張りが止まった場所を書いて終わらせる。"""
+    code = ('import ctypes, sys; sys.path.insert(0, %r); import backend.watchdog as w; w._arm_hard_exit(0, delay=0.3); '
+            "win = sys.platform == 'win32'; "
+            "ctypes.PyDLL('kernel32').Sleep(60000) if win else ctypes.PyDLL(None).sleep(60)") % str(ROOT)
+    t0 = time.monotonic()
+    try:
+        r = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, timeout=30,
+                           env=dict(os.environ, PYTHONIOENCODING='utf-8'))
+        rc, err = r.returncode, r.stderr.decode('utf-8', 'replace')
+    except subprocess.TimeoutExpired:
+        rc, err = None, ''
+    rec('Python の糸が1つも動けなくても、C の見張りが止まった場所を書いて終わらせる', rc == 1 and 'most recent call first' in err,
+        f'終了コード {rc}・{time.monotonic() - t0:.1f}秒・{err[:120]!r}')
 
 
 def check_terminate_now():
@@ -360,8 +392,8 @@ def check_teardown(side):
     secs = side.close()
     rec(f'入力を閉じたら終わる（片付けの持ち時間 {TEARDOWN_BUDGET_SEC}秒＋0.5秒以内）',
         secs is not None and secs <= TEARDOWN_BUDGET_SEC + 0.5,
-        ('終わらない。標準エラーの末尾: ' + _err_tail(side)) if secs is None
-        else f'{secs:.2f}秒（ブラウザ版はタブを閉じてから約8秒）')
+        f'終わらない。{_why_alive(side.p)}。標準エラーの末尾: {_err_tail(side)}' if secs is None
+        else f'{secs:.2f}秒（ブラウザ版はタブを閉じてから約8秒）' + (_err_tail(side) if secs > TEARDOWN_BUDGET_SEC + 0.5 else ''))
     # 窓が終わったあとは Rust の口に届かない（答えを読む糸も終わっている）。在席のファイルは、本物の窓なら窓の Rust が閉じ（§9.677）、この網の代役では TTL で一覧から消える（§9.676）。
     # 大事なのは、来ない答えを待って片付けの持ち時間を使い切らないこと（上の「終わる」と「片付けを通った記録」が見る）
     # 書込役と編集セッションの片付けは Rust（窓は`schedule_owner::leave()`・§9.792）。`test_scowner`が見る。
@@ -389,6 +421,7 @@ def main():
         check_frames(side)
         check_teardown(side)
         check_hard_exit()
+        check_frozen_exit()
         check_terminate_now()
         err = side.err_path.read_text(encoding='utf-8', errors='replace')
         rec('標準エラーに未処理の例外が出ていない', 'Traceback' not in err, err[-300:] if 'Traceback' in err else '')

@@ -18,6 +18,7 @@ os._exit()を使うのは、別スレッドからsys.exit()を呼んでもその
 """
 from flask import jsonify, request
 import ctypes
+import faulthandler
 import os
 import sys
 import threading
@@ -143,6 +144,12 @@ def _arm_hard_exit(code,delay=None):
   _hard_exit(code)
  t=threading.Thread(target=guard,name='hard-exit',daemon=True)
  t.start()
+ # 上の見張りも Python の糸なので、実行権（GIL）を握ったまま固まられると動けない。もう1段は C の糸で待ち、
+ # **全部の糸がどこで止まっているかを標準エラーへ書いてから**終わらせる（§9.792 の追補・windows CI で3回目の「終わらない」）
+ try:
+  faulthandler.dump_traceback_later(wait+1.0,exit=True)
+ except Exception as _e:
+  quiet('C の見張りを立てられない（標準エラーが無い等。Python の見張りだけで続ける）',_e)
  return t
 
 
