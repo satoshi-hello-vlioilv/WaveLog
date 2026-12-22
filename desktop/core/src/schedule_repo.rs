@@ -465,12 +465,12 @@ pub fn backup_file_rows(c: &Connection) -> Result<Vec<Value>, String> {
 /// 測定バックアップを元ごとに集めて記録IDごとに1件へ（`_merged_backup_rows_uncached` の合わせ方）。
 /// `sources` は（共有の置き場にあるか・その元の行）を読む順に。更新日時が新しい版を残し（置き場所は最初の出た位置のまま）、
 /// 同じ日時なら共有にある側の印（`inShare`）を立てる。IDが空の行は捨てる。
-pub fn merge_backup_rows(sources: &[(bool, Vec<Value>)]) -> Vec<Value> {
+pub fn merge_backup_rows<R: std::borrow::Borrow<Vec<Value>>>(sources: &[(bool, R)]) -> Vec<Value> {
     let mut merged: Vec<Value> = Vec::new();
     let mut at: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     let upd = |v: &Value| v.get("updated_at").and_then(Value::as_str).unwrap_or("").to_string();
     for (in_share, rows) in sources {
-        for row in rows {
+        for row in rows.borrow() {
             let rid = row.get("id").and_then(Value::as_str).unwrap_or("").to_string();
             if rid.is_empty() {
                 continue;

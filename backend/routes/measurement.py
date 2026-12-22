@@ -1,14 +1,13 @@
-"""measurement.py: 測定コンテキスト・マスタ診断・バックアップAPI。
+"""measurement.py: 測定コンテキスト・測定記録の保存と削除・測定実績の一覧。
 
-app.pyから移設。ロジックは変更していない(移動のみ)。
+記録を読む口（一覧の見出し・1件・全部・閲覧モード・設備・日付と直・写し直す）は Rust の`records_read.rs`（§9.790）。
 """
 import json
 from flask import Blueprint, request, jsonify
 
-from ..db_access import DBS, cfg, MEAS_DB, qi, connect, cols, tables, records_door, merged_backup_rows, fresh_backup_rows, records_path_for, records_paths_all, records_copy_report, records_paths_holding, note_records_written, records_shared, invalidate_backup_rows_cache, NotCopiedYet, mirror_post, QUALITY_DB_KEY, path_exists_safe
+from ..db_access import DBS, cfg, qi, connect, cols, tables, records_door, records_path_for, records_paths_holding, note_records_written, invalidate_backup_rows_cache, NotCopiedYet, QUALITY_DB_KEY, path_exists_safe
 from ..access_mode import request_user_id, request_pc_name
 from .body import body, any_
-from .common import api_guard
 from ..repositories.master_repo import (read_equipment_max_strips, read_equipment_kind,
                                         read_equipment_measure_items_off, MEASURE_ITEM_KEYS,
                                         STRIP_LIMIT, DEFAULT_MAX_STRIPS)
@@ -16,7 +15,6 @@ from ..repositories.master_repo import choice_usage_for
 from ..core_call import CoreUnavailable, core_op
 from ..dashboard import sources as dash_sources
 from ..logging_setup import app_logger
-from .. import actuals as actuals_mod
 from ..quiet import quiet
 
 bp=Blueprint('measurement',__name__)
@@ -149,19 +147,6 @@ def measurement_context():
 
 # 選択履歴の数え上げ（POST /api/measurement/choice-usage）は Rust の`choice_usage.rs`が答える（§9.771・書き手はそこの1か所）。
 
-@bp.get('/api/measurement/master-diagnostics')
-def master_diagnostics():
- try:
-  p=DBS['MASTER']['path'];found=path_exists_safe(p)
-  out={'path':str(p),'exists':found,'size':0,'tables':{}}
-  try:out['size']=p.stat().st_size
-  except OSError:pass
-  if found is not False:
-   with connect(p,True) as c:
-    for t in tables(c):out['tables'][t]=cols(c,t)
-  return jsonify(out)
- except Exception as e:return jsonify(error=str(e)),500
-
 @bp.post('/api/measurement/backup')
 def backup():
  try:
@@ -237,32 +222,6 @@ def backup_delete():
   return jsonify(ok=True,deleted=deleted,requested=len(ids))
  except Exception as e:return jsonify(error=str(e)),500
 
-@bp.get('/api/measurement/backup/summary')
-def backup_summary():
- """データ一覧に**他のPCで保存された測定データ**を出すための軽い一覧(§9.91)。
-
- 従来、途中経過は端末内(IndexedDB+localStorage)にしか無く、データ一覧も
- そこだけを読んでいたため、**別のPCからは同じロットの続きが見えなかった**
- (子ロットデータもレコードの中(settings.splitSourcesCache)にあるので同じ)。
- ここは records.sqlite3 の行を**ペイロード抜き**で返す。一覧に出すのに
- 必要なのは見出しだけで、中身は開くときに1件だけ取ればよい
- (全件のペイロードを毎回運ぶと、共有越しでは一覧を開くたびに数MBになる)。
-
- 読み取り専用。書き込みは一切しない。
- """
- try:
-  # **読むのは全設備ぶん**(§9.258。閲覧は全設備の測定データが見られること)。
-  # 結合(記録IDごとに新しい方)はmerged_backup_rows()の1箇所が持つ。**開いたその時の写しで答える**(§9.618)。
-  items=fresh_backup_rows()
-  paths=[str(p) for p in records_paths_all()]
-  slim=[{k:v for k,v in r.items() if k!='payload'} for r in items]
-  return jsonify(ok=True,items=slim,count=len(slim),table_exists=bool(items),
-                 meas_path=str(MEAS_DB),meas_paths=paths,shared=records_shared())
- except Exception as e:
-  # 一覧そのものは端末内のデータで出せるので、ここで500にしても画面は壊さない。
-  app_logger().warning('/api/measurement/backup/summary で失敗: %s',e)
-  return jsonify(error=f'共有データの一覧を読めませんでした: {e}',meas_path=str(MEAS_DB)),500
-
 # ---------------------------------------------------------------------------
 # 実績データリスト(§9.241 ③、利用者の指示)
 # ---------------------------------------------------------------------------
@@ -320,74 +279,3 @@ def measurement_actuals():
  except Exception as e:
   app_logger().warning('/api/measurement/actuals で失敗: %s',e)
   return jsonify(error=f'実績データを読めませんでした: {e}'),500
-
-@bp.post('/api/measurement/record-dates')
-@api_guard('記録の日付と直を引けませんでした')
-def record_dates():
- """帳票の左の木（§9.642）: 記録の代表時刻 → 太陽暦の日・現場歴の日・直。**読むだけ**（POSTは記録の数が多いため）。
- 直の判定は勤務形態マスタ＝サーバーの1箇所（`actuals.date_shift()`）。画面へ写さない（§9.163）。"""
- x=body({'items': any_})
- items=x['items'] if isinstance(x['items'],list) else []
- return jsonify(ok=True,dates=actuals_mod.record_dates(items[:20000]))
-
-@bp.get('/api/measurement/actuals/equipments')
-def measurement_actuals_equipments():
- """実績が1件でもある設備。**設備マスタと突き合わせない**——マスタから消した
- 設備の実績も見られる必要がある(履歴なので)。"""
- from .. import actuals
- try:
-  return jsonify(ok=True,items=actuals.equipments())
- except Exception as e:
-  app_logger().warning('/api/measurement/actuals/equipments で失敗: %s',e)
-  return jsonify(error=f'設備の一覧を読めませんでした: {e}'),500
-
-@bp.get('/api/measurement/backup/get')
-def backup_get():
- """1件だけペイロード込みで返す(§9.91)。他のPCで保存された続きを開くとき、
- その1件だけを取り込むために使う。"""
- rid=str(request.args.get('id') or '').strip()
- if not rid:return jsonify(error='記録IDがありません。'),400
- try:
-  items=fresh_backup_rows()
-  hit=next((r for r in items if r.get('id')==rid),None)
-  return jsonify(ok=True,item=hit,table_exists=bool(items),meas_path=str(MEAS_DB))
- except Exception as e:return jsonify(error=str(e)),500
-
-@bp.get('/api/measurement/backup/list')
-def backup_list():
- # PC引継ぎ等でIndexedDBが空の端末へ、db/records.sqlite3(Web測定バックアップ)から
- # インポートするための読み取り専用API。書き込みはせず、行をそのまま返す。
- # 実際のIndexedDBへの反映(JSON解凍・idbPut)はブラウザ側で行う。
- try:
-  items=merged_backup_rows()
-  return jsonify(ok=True,items=items,count=len(items),table_exists=bool(items),
-                 meas_path=str(MEAS_DB),meas_paths=[str(p) for p in records_paths_all()])
- except Exception as e:return jsonify(error=f'測定データ読込失敗: {e}',meas_path=str(MEAS_DB)),500
-
-@bp.post('/api/measurement/records/recopy')
-@api_guard('写し直せませんでした')
-def records_recopy():
- """共通設定の「置き場」の「写し直す」（§9.619）。ほかの PC が書く測定データを、いま確かめて写し直す。
-
- **読むだけのPOST**（共有は写すだけ・業務データは1行も書かない）。手動の設定でも写す（押したことが合図）。
- 答えは1ファイルごとの読み方と理由（`records_copy_report()`）——押した結果を行で返す。"""
- n=int(mirror_post('/__core/mirror/refresh-records',{'manual':True}).get('n') or 0)
- if n:invalidate_backup_rows_cache()
- return jsonify(ok=True,updated=n,files=records_copy_report())
-
-@bp.get('/api/measurement/backup/list-view')
-def backup_list_view():
- """閲覧・スケジュールモードのデータ一覧（§9.616）。**編集モードの一覧と同じ読み先**——全設備の共有の測定
- データ（写し）・この端末の分・閲覧用の複製を`merged_backup_rows()`の1箇所で結ぶ。
-
- 以前は閲覧用の複製（records_backup_export_path）1本だけを読んでいた。共有の置き場（§9.258）を決めると複製は
- 役目を終えて止まるので、**他の PC で完了した記録がこの一覧に届かなかった**（利用者の報告「測定したPCでしか
- 閲覧できない」）。`configured`は「この端末の分のほかに読む先があるか」（無ければ画面が置き場の案内を出す）。
- """
- try:
-  items=fresh_backup_rows()
-  paths=[str(p) for p in records_paths_all()]
-  configured=records_shared() or len(paths)>1
-  return jsonify(ok=True,configured=configured,shared=records_shared(),items=items,count=len(items),
-                 table_exists=bool(items),meas_path=str(MEAS_DB),meas_paths=paths)
- except Exception as e:return jsonify(error=f'測定データの一覧を読めませんでした: {e}',meas_path=str(MEAS_DB)),500

@@ -159,6 +159,14 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/equipment-master/delete", mode: Mode::Serve, handler: crate::equipment_master::delete_post },
     // アクセス権限マスタ（§9.787）
     // 接続状況の画面（§9.788）
+    // 測定記録を読む（§9.790）
+    Route { method: "GET", path: "/api/measurement/backup/summary", mode: Mode::Serve, handler: crate::records_read::summary_get },
+    Route { method: "GET", path: "/api/measurement/backup/get", mode: Mode::Serve, handler: crate::records_read::one_get },
+    Route { method: "GET", path: "/api/measurement/backup/list", mode: Mode::Serve, handler: crate::records_read::list_get },
+    Route { method: "GET", path: "/api/measurement/backup/list-view", mode: Mode::Serve, handler: crate::records_read::list_view_get },
+    Route { method: "GET", path: "/api/measurement/actuals/equipments", mode: Mode::Serve, handler: crate::records_read::equipments_get },
+    Route { method: "POST", path: "/api/measurement/records/recopy", mode: Mode::Serve, handler: crate::records_read::recopy_post },
+    Route { method: "POST", path: "/api/measurement/record-dates", mode: Mode::Serve, handler: crate::records_read::dates_post },
     // 不要ファイルの掃除（§9.789）
     Route { method: "GET", path: "/api/cleanup", mode: Mode::Serve, handler: crate::cleanup::survey_get },
     Route { method: "POST", path: "/api/cleanup/run", mode: Mode::Serve, handler: crate::cleanup::run_post },
@@ -328,6 +336,7 @@ pub static ROUTES: &[Route] = &[
     },
     Route { method: "POST", path: "/api/operation-item-master/group", mode: Mode::Serve, handler: crate::operation_layout::group_post },
     Route { method: "POST", path: "/__core/equipment/op", mode: Mode::Serve, handler: crate::equipment_master::op_post },
+    Route { method: "GET", path: "/__core/records/copy-report", mode: Mode::Serve, handler: crate::records_read::copy_report_get },
     Route { method: "POST", path: "/__core/records/save", mode: Mode::Serve, handler: crate::records_store::save_post },
     Route { method: "POST", path: "/__core/records/delete", mode: Mode::Serve, handler: crate::records_store::delete_post },
     Route { method: "POST", path: "/__core/report-block/op", mode: Mode::Serve, handler: crate::report_block::op_post },

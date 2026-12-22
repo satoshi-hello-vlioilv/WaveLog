@@ -20,11 +20,11 @@
 | 手元の記録で共有に届いていない物は一覧を開いたとき未送信へ戻して送る（`markUnshared()`・サーバーが答えたときだけ） | `test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |
 | サーバーの一覧の行は`inShare`（その版が共有の置き場にあるか）を持つ。`withdrawn`は送り直さない | `test_recshare.py`・`test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |
 | 測定データの設備のフォルダは records.sqlite3 を持つものだけ（`_holds_records()`・無いと分かったら外す・確かめられないなら残す） | `test_parity.py` | [§9.620](../../docs/decisions/9.620.md) |
-| 写せない理由は`mirror::explain()`の1箇所（種類・人の言葉・次の一手）。設備ごとの読み方は`records_copy_report()` | `test_parity.py`・`test_reccopyui.js` | [§9.619](../../docs/decisions/9.619.md) |
+| 写せない理由は`mirror::explain()`の1箇所（種類・人の言葉・次の一手）。設備ごとの読み方は`records_read::copy_report()` | `test_parity.py`・`test_reccopyui.js` | [§9.619](../../docs/decisions/9.619.md) |
 | 測定データの`-journal`が元ごと同じ形で60秒残ったら写す（`_stale_marks()`）。`-wal`等は見送る・R8は変えない | `test_parity.py` | [§9.619](../../docs/decisions/9.619.md) |
 | 写せない理由のログは変わったときと写せるようになったときに1行ずつ（`_log_change()`の1箇所） | `test_parity.py` | [§9.619](../../docs/decisions/9.619.md) |
-| 一覧を開く口は`fresh_backup_rows()`の1箇所（答える前にほかの端末の元を確かめ、変わったファイルだけ写し直す・届かない元は待たない） | `test_recshare.py`・`test_listcache.js` | [§9.618](../../docs/decisions/9.618.md) |
-| 閲覧・スケジュールモードの一覧も`merged_backup_rows()`を読む。他の PC の分が入るかは`records_shared()`、副題が言う | `test_recshare.py` | [§9.616](../../docs/decisions/9.616.md) |
+| 測定記録を読む口（一覧・1件・設備・日付と直）は Rust の`records_read.rs`の1か所。答える前にほかの端末の元を確かめ、変わったファイルだけ写し直す | `test_recshare.py`・`test_listcache.js`・`test_parity.py` | [§9.618](../../docs/decisions/9.618.md)・[§9.790](../../docs/decisions/9.790.md) |
+| 閲覧・スケジュールモードの一覧も同じ`rows_of()`を読む。他の PC の分が入るかは答えの`shared`、副題が言う | `test_recshare.py` | [§9.616](../../docs/decisions/9.616.md) |
 | 測定を開くときは同じ記録IDの新しいほう（手元・共有・`latestRecordFor()`）。完了なら聞く。空は無いときだけ | `test_recshareui.js` | [§9.616](../../docs/decisions/9.616.md) |
 | 一覧は共有が新しければ状態も共有側で見せる（一覧の写しだけ・中身は開くときに取り込む） | `test_recshareui.js` | [§9.616](../../docs/decisions/9.616.md) |
 | 「ファイル名の型」（`{設備}`）で設備ごとのファイル。設備で引くのは`cfg_for()`の1箇所。フォルダは1つの表として開かない | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |

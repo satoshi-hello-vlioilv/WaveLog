@@ -198,9 +198,8 @@ def direct(method, path, query='', body=b'', headers=None):
 
 
 def big_body():
-    """本文も答えも大きい POST（帳票の左の木の日付・読むだけ・Python が答える口）。"""
-    items = [{'id': f'試験{i:05d}・日本語の記録・ｶﾅ・①', 'at': '2026-09-05T08:15:00', 'equipment': '条切1号'} for i in range(2000)]
-    return json.dumps({'items': items}, ensure_ascii=False).encode('utf-8')
+    """本文の大きい POST（読むだけ・Python が答える口）。見分けになる字を**最後に**置く（途中で欠ければ答えが変わる）。"""
+    return json.dumps({'equips': [f'試験{i:05d}・日本語の設備・ｶﾅ・①' for i in range(4000)], 'source': '無い元・日本語'}, ensure_ascii=False).encode('utf-8')
 
 
 CASES = [
@@ -210,9 +209,9 @@ CASES = [
     ('いまのモード', 'GET', '/api/access-mode', '', b'', None),
     ('無いところ（404）', 'GET', '/api/no-such-route', '', b'', None),
     ('400 の理由（日本語）', 'POST', '/api/measurement/backup', '', b'{}', {'Content-Type': 'application/json'}),
-    ('日本語の問い合わせ文字', 'GET', '/api/measurement/backup/get',
-     urllib.parse.urlencode({'id': '存在しない記録・日本語'}), b'', None),
-    ('約200KBの日本語の POST', 'POST', '/api/measurement/record-dates', '', big_body(),
+    ('日本語の問い合わせ文字', 'GET', '/api/browse-path',
+     urllib.parse.urlencode({'path': '/無いフォルダ・日本語'}), b'', None),
+    ('約200KBの日本語の POST', 'POST', '/api/dashboard/fields', '', big_body(),
      {'Content-Type': 'application/json'}),
 ]
 

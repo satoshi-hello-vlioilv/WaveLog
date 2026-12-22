@@ -13,7 +13,7 @@
  "backend/rne_scheduler.py": 2,
  "backend/rne_worker.py": 1,
  "backend/routes/logs.py": 11,
- "backend/routes/measurement.py": 2,
+ "backend/routes/measurement.py": 1,
  "backend/routes/path_config.py": 19,
  "backend/routes/rne.py": 3,
  "backend/routes/schedule.py": 6,

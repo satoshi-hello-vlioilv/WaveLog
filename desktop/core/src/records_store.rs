@@ -191,6 +191,7 @@ pub fn save_post(ask: &Ask) -> Reply {
         }
         let c = open(&p)?;
         let n = save(&c, &s)?;
+        crate::records_read::forget(&p);
         crate::records_export::mark_dirty();
         Ok(json!({"ok": true, "saved": n}))
     }))
@@ -209,6 +210,7 @@ pub fn delete_post(ask: &Ask) -> Reply {
         // Python の削除は表が無ければ作ってから消した（`ensure_backup_table`）。同じにする
         ensure(&c)?;
         let n = delete(&c, &ids)?;
+        crate::records_read::forget(&p);
         crate::records_export::mark_dirty();
         Ok(json!({"ok": true, "deleted": n}))
     }))

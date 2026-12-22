@@ -169,7 +169,7 @@ def _shift_rows_for(conn, equipment, memo):
 def date_shift(conn, memo, global_rows, equipment, ref):
     """代表時刻 `ref` から太陽暦の日・現場歴の日・直を答える（**1箇所**・§9.195）。
 
-    実績の一覧（`_with_shift`）と帳票の左の木（`record_dates`）が同じ答えを読む。
+    実績の一覧（`_with_shift`）が読む。帳票の左の木は Rust の`records_read::date_shift()`（試験表`date_shift`で見張る・§9.790）。
     読めない時刻は全部空（日付を0や今日で埋めない）。直の並びは勤務形態マスタの表示順（`shiftOrder`）。"""
     dt = None
     if ref:
@@ -187,36 +187,6 @@ def date_shift(conn, memo, global_rows, equipment, ref):
     return {'calDate': dt.date().isoformat(),
             'workDate': (dt + timedelta(days=int(off or 0))).date().isoformat(),
             'shift': name or '', 'shiftDayOffset': int(off or 0), 'shiftOrder': order}
-
-
-def record_dates(items):
-    """帳票の左の木（§9.642）: 記録ごとの {id, equipment, at} → {id: 日付と直}。
-
-    記録はこの端末の保存（IndexedDB）にもあるので、時刻は画面が送る（サーバーの写しに無い記録も木に入る）。
-    代表時刻の決め方（作業開始→作業終了→更新時刻）は画面の`rpRefAt()`が持ち、ここは答えを出すだけ。"""
-    out = {}
-    conn = None
-    memo = {}
-    global_rows = []
-    try:
-        try:
-            conn = sr.config_master_conn()
-            global_rows = sr.shift_rows(conn, '')
-        except Exception as _e:
-            quiet('マスタへつなげない（直の割り当て無しで続ける）',_e)
-            conn = None
-        for it in items or []:
-            rid = str((it or {}).get('id') or '')
-            if not rid:
-                continue
-            out[rid] = date_shift(conn, memo, global_rows, str(it.get('equipment') or ''), str(it.get('at') or ''))
-    finally:
-        if conn is not None:
-            try:
-                conn.close()
-            except Exception as _e:
-                quiet('接続を閉じられない（この要求のあいだだけの接続なので後で片付く）',_e)
-    return out
 
 
 def _with_shift(item, conn, memo, global_rows):
@@ -330,18 +300,6 @@ def rows(equipment=None, date_from=None, date_to=None, basis='work', force=False
     # ここは1本だけ持つ。
     out.sort(key=lambda x: (x.get('refAt') or '', x.get('id') or ''), reverse=True)
     return out
-
-
-def equipments(force=False):
-    """実績が1件でもある設備の一覧。**設備マスタと突き合わせない**——
-    マスタから消した設備の実績も見られる必要がある（履歴なので）。"""
-    seen = {}
-    for row in (merged_backup_rows(force=force) or []):
-        name = str(row.get('equipment') or '').strip()
-        if not name:
-            continue
-        seen[name] = seen.get(name, 0) + 1
-    return [{'name': k, 'count': v} for k, v in sorted(seen.items())]
 
 
 # ---------------------------------------------------------------------------

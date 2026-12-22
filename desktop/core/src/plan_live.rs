@@ -7,7 +7,7 @@ use crate::lot_equipment::Rows;
 use crate::lot_identity::Conf;
 use crate::match_io::{work_key, DbsResolve, Matcher};
 use crate::plan_service::Env;
-use crate::{access_repo, access_state, datasource, env, master, mirror, mirror_service, paths, query_join, records_plan, schedule_repo};
+use crate::{access_repo, access_state, datasource, env, master, paths, query_join};
 use chrono::{Local, NaiveDateTime};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
@@ -87,25 +87,7 @@ impl Env for Live<'_> {
         master::open(&datasource::dbs()?.master_path).ok()
     }
     fn backup_rows(&self) -> Vec<Value> {
-        let Some(root) = env::root() else { return vec![] };
-        let (share, export) = mirror_service::records_paths();
-        let (files, targets, written) = mirror_service::service().records_inputs();
-        let s = |p: &Path| p.to_string_lossy().into_owned();
-        let files: Vec<String> = files.iter().map(|p| s(p)).collect();
-        let paths_all = records_plan::paths_all(&files, Some(&s(&meas_db(root))), export.as_deref().map(s).as_deref());
-        let targets: Vec<(String, String)> = targets.iter().map(|(k, p)| (k.clone(), s(p))).collect();
-        let view = mirror_service::read_view();
-        let read = |key: &str, remote: &str| -> Option<String> {
-            match &view {
-                Some((cache, true)) => mirror::copied(cache, key, remote).map(|p| s(&p)),
-                _ => Some(remote.to_string()),
-            }
-        };
-        let plan = records_plan::read_plan(&paths_all, &targets, &written, &read);
-        let rows_of = |path: &str| -> Vec<Value> {
-            open_ro(Path::new(path)).and_then(|c| schedule_repo::backup_file_rows(&c).ok()).unwrap_or_default()
-        };
-        records_plan::merged(&plan, share.as_deref().map(s).as_deref(), &rows_of)
+        crate::records_read::merged_rows()
     }
     fn conf(&self) -> Conf {
         crate::lot_identity::identity()

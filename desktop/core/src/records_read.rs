@@ -1,0 +1,362 @@
+//! 測定記録（`[Web測定バックアップ]`）を読んで画面へ答える（§9.790）: 一覧の見出し・1件・全部・閲覧モードの一覧・実績のある設備・
+//! ファイルごとの読み方・「写し直す」・帳票の左の木の日付と直。
+//!
+//! 約束:
+//!   * **どのファイルを読むか**は[`crate::records_plan`]、行の読み方と合わせ方は[`crate::schedule_repo`]。ここは「いま」の材料を渡して答えの形にするだけ
+//!   * 作業スケジュール（[`crate::plan_live`]）もここの[`merged_rows`]を読む。実績の答えを2つ持たない
+//!   * 一覧を開く口は、答える前にほかの端末の元を確かめる（変わったファイルだけ写し直す・§9.618）
+//!   * 変わっていないファイルは読み直さない（1件に測定値の全部が入っていて重い）。覚えるのは**いま読んでいるファイルの分だけ**
+
+use crate::master_http::body_of;
+use crate::pyish::{py_str_or_empty, py_strip};
+use crate::schedule_calendar::{resolve_shift_info, Row};
+use crate::{env, master, mirror, mirror_service, paths, records_plan, schedule_repo, Ask, Reply};
+use rusqlite::{Connection, OpenFlags};
+use serde_json::{json, Map, Value};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+/// 1回の問い合わせで日付を引く記録の数の上限。
+const DATES_MAX: usize = 20_000;
+
+// ---------------------------------------------------------------- どこに在るか
+/// 測定データの置き場（道は字のまま。比べるのも答えるのも字なので）。
+#[derive(Clone, Debug, Default)]
+pub struct Where {
+    /// 共有の置き場（設備ごとのフォルダの親）。決めていなければ `None`。
+    pub share: Option<String>,
+    /// 共有の設備ごとのファイル（置き場を決めていなければ空）。
+    pub files: Vec<String>,
+    /// この端末の測定データと、閲覧用の複製。
+    pub meas: String,
+    pub export: Option<String>,
+    /// 写す対象（鍵・元）と、この端末が書いた（写さない）ファイル。
+    pub targets: Vec<(String, String)>,
+    pub written: HashSet<String>,
+}
+
+/// 鍵と元 → 読む写し（まだ無ければ `None`）。
+pub type ReadCopy<'a> = &'a dyn Fn(&str, &str) -> Option<String>;
+
+impl Where {
+    pub fn paths(&self) -> Vec<String> {
+        records_plan::paths_all(&self.files, Some(&self.meas), self.export.as_deref())
+    }
+
+    pub fn plan(&self, read: ReadCopy) -> Vec<(String, Option<String>)> {
+        records_plan::read_plan(&self.paths(), &self.targets, &self.written, read)
+    }
+}
+
+fn text(p: &Path) -> String {
+    p.to_string_lossy().into_owned()
+}
+
+fn live() -> Option<Where> {
+    let root = env::root()?;
+    let (share, export) = mirror_service::records_paths();
+    let (files, targets, written) = mirror_service::service().records_inputs();
+    Some(Where {
+        share: share.as_deref().map(text),
+        files: files.iter().map(|p| text(p)).collect(),
+        meas: text(&crate::plan_live::meas_db(root)),
+        export: export.as_deref().map(text),
+        targets: targets.iter().map(|(k, p)| (k.clone(), text(p))).collect(),
+        written,
+    })
+}
+
+fn live_copy() -> impl Fn(&str, &str) -> Option<String> {
+    let view = mirror_service::read_view();
+    move |key, remote| match &view {
+        Some((cache, true)) => mirror::copied(cache, key, remote).map(|p| text(&p)),
+        _ => Some(remote.to_string()),
+    }
+}
+
+// ---------------------------------------------------------------- 行
+type Rows = Arc<Vec<Value>>;
+type Mark = (std::time::SystemTime, u64);
+
+static SEEN: Mutex<Option<HashMap<String, (Mark, Rows)>>> = Mutex::new(None);
+
+/// 覚えを捨てる。書いた直後は見かけ（更新時刻・大きさ）が同じことがあるので、書き手が呼ぶ。
+pub fn forget(path: &Path) {
+    if let Some(m) = SEEN.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        m.remove(&text(path));
+    }
+}
+
+fn read_file(path: &str) -> Vec<Value> {
+    let p = Path::new(path);
+    if !p.exists() {
+        return Vec::new();
+    }
+    Connection::open_with_flags(p, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI)
+        .ok()
+        .and_then(|c| schedule_repo::backup_file_rows(&c).ok())
+        .unwrap_or_default()
+}
+
+/// 1ファイルの行。見かけが前と同じなら読み直さない（見かけが取れないときは覚えない）。
+fn file_rows(path: &str) -> Rows {
+    let mark = std::fs::metadata(path).ok().and_then(|m| m.modified().ok().map(|t| (t, m.len())));
+    let lock = || SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    if let (Some(k), Some(seen)) = (&mark, lock().as_ref()) {
+        if let Some((_, rows)) = seen.get(path).filter(|(old, _)| old == k) {
+            return rows.clone();
+        }
+    }
+    let rows = Arc::new(read_file(path));
+    if let Some(k) = mark {
+        lock().get_or_insert_with(HashMap::new).insert(path.to_string(), (k, rows.clone()));
+    }
+    rows
+}
+
+/// 記録IDごとに新しい版を1件ずつ。
+pub fn rows_of(w: &Where, read: ReadCopy) -> Vec<Value> {
+    let plan = w.plan(read);
+    let rows = records_plan::merged(&plan, w.share.as_deref(), &file_rows);
+    // 写しは写すたびに名前が変わる。読まなくなったファイルの分を抱え続けない
+    let using: HashSet<&str> = plan.iter().filter_map(|(_, u)| u.as_deref()).collect();
+    if let Some(m) = SEEN.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        m.retain(|k, _| using.contains(k.as_str()));
+    }
+    rows
+}
+
+/// この端末から見える測定記録の全部（作業スケジュール・換算係数もこれを読む）。
+pub fn merged_rows() -> Vec<Value> {
+    live().map(|w| rows_of(&w, &live_copy())).unwrap_or_default()
+}
+
+// ---------------------------------------------------------------- 答えの形
+/// 一覧に添える「どこを読んだか」。
+fn about(w: &Where, items: &[Value]) -> Map<String, Value> {
+    let v = json!({"ok": true, "count": items.len(), "table_exists": !items.is_empty(), "meas_path": w.meas, "meas_paths": w.paths()});
+    v.as_object().cloned().unwrap_or_default()
+}
+
+fn with_items(mut m: Map<String, Value>, items: Vec<Value>) -> Value {
+    m.insert("items".into(), Value::Array(items));
+    Value::Object(m)
+}
+
+/// 見出しだけの一覧（中身は開くときに1件ずつ取る。全件の中身を毎回運ぶと数MBになる）。
+pub fn summary(w: &Where, mut items: Vec<Value>) -> Value {
+    for r in &mut items {
+        r.as_object_mut().map(|m| m.shift_remove("payload"));
+    }
+    let mut m = about(w, &items);
+    m.insert("shared".into(), json!(w.share.is_some()));
+    with_items(m, items)
+}
+
+pub fn list(w: &Where, items: Vec<Value>) -> Value {
+    with_items(about(w, &items), items)
+}
+
+/// 閲覧・スケジュールモードの一覧。`configured`＝この端末の分のほかに読む先があるか（無ければ画面が置き場の案内を出す）。
+pub fn list_view(w: &Where, items: Vec<Value>) -> Value {
+    let mut m = about(w, &items);
+    m.insert("shared".into(), json!(w.share.is_some()));
+    m.insert("configured".into(), json!(w.share.is_some() || w.paths().len() > 1));
+    with_items(m, items)
+}
+
+pub fn one(w: &Where, items: Vec<Value>, id: &str) -> Value {
+    let any = !items.is_empty();
+    let hit = items.into_iter().find(|r| r["id"] == id);
+    json!({"ok": true, "item": hit, "table_exists": any, "meas_path": w.meas})
+}
+
+/// 実績が1件でもある設備と件数。**設備マスタと突き合わせない**——消した設備の実績も見られる必要がある。
+pub fn equipments(items: &[Value]) -> Value {
+    let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
+    for name in items.iter().filter_map(|r| r["equipment"].as_str()).map(py_strip).filter(|n| !n.is_empty()) {
+        *seen.entry(name).or_default() += 1;
+    }
+    json!({"ok": true, "items": seen.iter().map(|(n, c)| json!({"name": n, "count": c})).collect::<Vec<_>>()})
+}
+
+/// 共有の測定データの1ファイルごとの読み方（§9.619・共通設定の「置き場」の行）。`last`＝写す係の直近の結果（鍵→結果）。
+/// `mine`＝この端末が書く（実物を読む）／`copied`＝写しを読む／`waiting`＝まだ写せていない（一覧に入らない）。
+pub fn copy_report(w: &Where, read: ReadCopy, last: &Map<String, Value>) -> Vec<Value> {
+    let plan: HashMap<String, Option<String>> = w.plan(read).into_iter().collect();
+    let keys: HashMap<&str, &str> = w.targets.iter().map(|(k, p)| (p.as_str(), k.as_str())).collect();
+    let row = |real: &String| {
+        let s = keys.get(real.as_str()).and_then(|k| last.get(*k)).cloned().unwrap_or(Value::Null);
+        let state = match keys.get(real.as_str()) {
+            None => "mine",
+            Some(_) if plan.get(real).is_none_or(Option::is_none) => "waiting",
+            Some(_) => "copied",
+        };
+        let why = s.get("why").filter(|v| crate::pyish::truthy(v)).cloned().unwrap_or(Value::Null);
+        let folder = Path::new(real).parent().and_then(Path::file_name).map(|n| n.to_string_lossy().into_owned());
+        json!({"equipment": folder.unwrap_or_default(), "path": real, "state": state, "why": why,
+               "reason": why.get("detail").cloned().unwrap_or(json!("")), "note": py_str_or_empty(&s["note"]), "at": s["at"]})
+    };
+    w.files.iter().map(row).collect()
+}
+
+// ---------------------------------------------------------------- 日付と直
+/// 代表時刻 → 太陽暦の日・現場歴の日・直（勤務形態マスタが決める・§9.195）。読めない時刻は全部空（今日で埋めない）。
+pub fn date_shift(specific: &[Row], global: &[Row], at: &str) -> Result<Value, String> {
+    let Some(t) = crate::schedule_state::parse_dt(at).ok().flatten() else {
+        return Ok(json!({"calDate": null, "workDate": null, "shift": "", "shiftDayOffset": 0, "shiftOrder": null}));
+    };
+    let (name, off) = resolve_shift_info(specific, global, Some(t))?;
+    let name = name.map(|n| py_str_or_empty(&n)).unwrap_or_default();
+    let rows = if specific.is_empty() { global } else { specific };
+    let order = rows.iter().position(|r| !name.is_empty() && r.get(2).is_some_and(|n| *n == name));
+    Ok(json!({"calDate": t.date().to_string(), "workDate": (t + chrono::Duration::days(off)).date().to_string(),
+              "shift": name, "shiftDayOffset": off, "shiftOrder": order}))
+}
+
+/// 帳票の左の木（§9.642）: 記録ごとの `{id, equipment, at}` → `{id: 日付と直}`。記録は端末の中（IndexedDB）にもあるので時刻は画面が送る。
+fn dates(items: &[Value], shifts: &dyn Fn(&str) -> Vec<Row>) -> Result<Map<String, Value>, String> {
+    let global = shifts("");
+    let mut memo: HashMap<String, Vec<Row>> = HashMap::new();
+    let mut out = Map::new();
+    for it in items.iter().take(DATES_MAX) {
+        let of = |k: &str| it.get(k).map(py_str_or_empty).unwrap_or_default();
+        let (id, eq) = (of("id"), of("equipment"));
+        if !id.is_empty() {
+            let own = memo.entry(eq.clone()).or_insert_with(|| shifts(&eq));
+            out.insert(id, date_shift(own, &global, &of("at"))?);
+        }
+    }
+    Ok(out)
+}
+
+// ---------------------------------------------------------------- 口
+fn no(status: u16, error: impl Into<String>) -> Reply {
+    Reply::json(status, &json!({"error": error.into()}))
+}
+
+/// 材料を読んで答える。**開いたその時の写しで答える**（ほかの端末の元が変わっていれば、そのファイルだけ写し直してから）。
+fn answer(f: impl FnOnce(&Where, Vec<Value>) -> Value) -> Reply {
+    if live().is_none() {
+        return no(503, "アプリの置き場がまだ決まっていません。");
+    }
+    mirror_service::service().refresh_records(false);
+    let w = live().unwrap_or_default();
+    let items = rows_of(&w, &live_copy());
+    Reply::json(200, &f(&w, items))
+}
+
+/// `GET /api/measurement/backup/summary`。
+pub fn summary_get(_ask: &Ask) -> Reply {
+    answer(summary)
+}
+
+/// `GET /api/measurement/backup/list`（IndexedDB が空の端末へ取り込む）。
+pub fn list_get(_ask: &Ask) -> Reply {
+    answer(list)
+}
+
+/// `GET /api/measurement/backup/list-view`。
+pub fn list_view_get(_ask: &Ask) -> Reply {
+    answer(list_view)
+}
+
+/// `GET /api/measurement/backup/get?id=…`。
+pub fn one_get(ask: &Ask) -> Reply {
+    let id = crate::query::get(ask.query, "id").unwrap_or_default();
+    match py_strip(&id) {
+        "" => no(400, "記録IDがありません。"),
+        id => answer(|w, items| one(w, items, id)),
+    }
+}
+
+/// `GET /api/measurement/actuals/equipments`。
+pub fn equipments_get(_ask: &Ask) -> Reply {
+    answer(|_, items| equipments(&items))
+}
+
+fn live_report() -> Vec<Value> {
+    let last = env::root()
+        .and_then(|r| mirror::load_state(&mirror::cache_dir(&paths::work_dir(r, &paths::std_env))))
+        .and_then(|s| s.get("items").and_then(Value::as_object).cloned())
+        .unwrap_or_default();
+    live().map(|w| copy_report(&w, &live_copy(), &last)).unwrap_or_default()
+}
+
+/// `POST /api/measurement/records/recopy`（「写し直す」）。**業務データは1行も書かない**のでどのモードからも通す。手動の設定でも写す。
+pub fn recopy_post(_ask: &Ask) -> Reply {
+    let n = mirror_service::service().refresh_records(true);
+    Reply::json(200, &json!({"ok": true, "updated": n, "files": live_report()}))
+}
+
+/// 口 `GET /__core/records/copy-report`（共通設定の「置き場」を組み立てる Python が聞く）。
+pub fn copy_report_get(_ask: &Ask) -> Reply {
+    Reply::json(200, &json!({"files": live_report()}))
+}
+
+/// `POST /api/measurement/record-dates`。**読むだけ**（記録の数が多いので POST）。
+pub fn dates_post(ask: &Ask) -> Reply {
+    let x = match body_of(ask) {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
+    let c = crate::datasource::dbs().and_then(|d| master::open(&d.master_path).ok());
+    // 勤務体系を引けないときは直を当てずに日付だけ答える
+    let shifts = |eq: &str| c.as_ref().and_then(|c| schedule_repo::shift_rows(c, &json!(eq)).ok()).unwrap_or_default();
+    match dates(x.get("items").and_then(Value::as_array).map_or(&[], Vec::as_slice), &shifts) {
+        Ok(d) => Reply::json(200, &json!({"ok": true, "dates": d})),
+        Err(e) => no(500, format!("記録の日付と直を引けませんでした: {e}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 変わっていないファイルは読み直さず_読まなくなった分は手放す() {
+        let d = std::env::temp_dir().join(format!("wl-recread-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let (a, b) = (d.join("a.sqlite3"), d.join("b.sqlite3"));
+        let put = |p: &Path, id: &str| {
+            let c = Connection::open(p).unwrap();
+            crate::records_store::ensure(&c).unwrap();
+            c.execute("INSERT INTO [Web測定バックアップ] ([記録ID],[設備],[更新日時]) VALUES (?1,'LS4','2026-10-01 08:00:00')", [id])
+                .unwrap();
+        };
+        put(&a, "1");
+        put(&b, "2");
+        let at = |export: Option<&Path>| Where { meas: text(&a), export: export.map(text), ..Where::default() };
+        let raw = |_: &str, _: &str| None;
+        assert_eq!(rows_of(&at(Some(&b)), &raw).len(), 2);
+        let (first, again) = (file_rows(&text(&a)), file_rows(&text(&a)));
+        assert!(Arc::ptr_eq(&first, &again), "同じ見かけなら同じ物を返す");
+        put(&a, "3");
+        assert_eq!(rows_of(&at(None), &raw).len(), 2, "変わったら読み直す（1と3・b は読まない）");
+        assert!(!SEEN.lock().unwrap().as_ref().unwrap().contains_key(&text(&b)), "読まなくなったファイルの分は持たない");
+        let held = file_rows(&text(&a));
+        forget(&a);
+        assert!(!Arc::ptr_eq(&held, &file_rows(&text(&a))), "書き手が知らせたら読み直す");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn 勤務体系は設備ごとに1回だけ引く() {
+        let calls = std::cell::RefCell::new(Vec::new());
+        let shifts = |eq: &str| {
+            calls.borrow_mut().push(eq.to_string());
+            Vec::new()
+        };
+        let items: Vec<Value> = ["a", "b", "", "c"]
+            .iter()
+            .map(|i| json!({"id": i, "equipment": if *i == "c" { "LS5" } else { "LS4" }, "at": "2026-10-01T08:00:00"}))
+            .chain([json!("字"), Value::Null])
+            .collect();
+        let got = dates(&items, &shifts).unwrap();
+        assert_eq!(got.keys().collect::<Vec<_>>(), ["a", "b", "c"], "IDの無い物・形の違う物は飛ばす");
+        assert_eq!(*calls.borrow(), ["", "LS4", "LS5"]);
+        assert_eq!(got["a"]["calDate"], "2026-10-01");
+    }
+}

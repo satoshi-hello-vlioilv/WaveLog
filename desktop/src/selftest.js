@@ -47,8 +47,8 @@
     await get("/api/terminal/settings", json("POST", { values: { wlSelftestBigV1: null } }));
 
     // 5) 日本語の問い合わせ文字
-    const q = await get("/api/measurement/backup/get?id=" + encodeURIComponent("存在しない記録・日本語"));
-    ok("日本語の問い合わせ文字（Python のアプリが答える）", q.by === "python" && q.r.ok && JSON.parse(q.text).item === null, q.text.slice(0, 80));
+    const q = await get("/api/browse-path?path=" + encodeURIComponent("/無いフォルダ・日本語"));
+    ok("日本語の問い合わせ文字（Python のアプリが答える）", q.by === "python" && q.r.ok && JSON.parse(q.text).error.includes("無いフォルダ・日本語"), q.text.slice(0, 80));
 
     // 6) 同時の問い合わせが混ざらない
     const paths = Array.from({ length: 40 }, (_, i) => (i % 2 ? "/api/build" : "/static/js/core/base.js?t=p" + i));

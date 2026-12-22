@@ -88,6 +88,8 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_read", _) => schedule_read_call(fun, a),
         ("access_master", _) => access_master_call(fun, a),
         ("cleanup", _) => cleanup_call(fun, a),
+        ("records_read", _) => records_read_call(a),
+        ("date_shift", _) => date_shift_call(a),
         ("presence_admin", "role_capabilities" | "registered_role") => roles_call(fun, a),
         ("presence_admin", _) => presence_admin_call(fun, a),
         ("source_read", _) => source_read_call(fun, a),
@@ -4138,4 +4140,84 @@ fn presence_admin_call(fun: &str, a: &[Value]) -> Value {
         .collect();
     std::fs::remove_dir_all(root.parent().unwrap()).ok();
     json!([r.status, out, left, wrote])
+}
+
+/// 測定記録を読む口（§9.790）: 置いたファイル・読む先・鍵ごとの写し・写す係の直近の結果 → 口の答え。道は一時の置き場を `T` に畳んで比べる。
+fn records_read_call(a: &[Value]) -> Value {
+    use std::collections::HashSet;
+    use wavelog_core::records_read as rr;
+    let t = temp_dir("records-read");
+    let at = |f: &str| f.split('/').fold(t.clone(), |p, x| p.join(x)).to_string_lossy().into_owned();
+    const COLS: [&str; 15] = [
+        "記録ID",
+        "設備",
+        "ロット番号",
+        "検査番号",
+        "鋳造番号",
+        "状態",
+        "更新日時",
+        "圧縮形式",
+        "ペイロード",
+        "登録者ID",
+        "登録端末名",
+        "更新者ID",
+        "更新端末名",
+        "登録日時",
+        "更新時刻ISO",
+    ];
+    for (f, rows) in &obj(&a[0]) {
+        let p = std::path::PathBuf::from(at(f));
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        let c = rusqlite::Connection::open(&p).unwrap();
+        let old = rows == "legacy";
+        let cols = if old { &COLS[..9] } else { &COLS[..] };
+        if rows == "none" {
+            c.execute_batch("VACUUM").unwrap();
+            continue;
+        }
+        let ty = |n: &str| if matches!(n, "更新日時" | "登録日時") { "DATETIME" } else { "TEXT" };
+        let ddl: Vec<String> = cols.iter().map(|n| format!("[{n}] {}", ty(n))).collect();
+        c.execute_batch(&format!("CREATE TABLE [Web測定バックアップ] ({})", ddl.join(","))).unwrap();
+        let one = json!([["OLD", "LS4", "L1", "K1", "C1", "完了", "2026-10-21 09:00:00", "json-full-v32", "{\"a\":1}"]]);
+        for r in (if old { &one } else { rows }).as_array().unwrap() {
+            let v = r.as_array().unwrap().iter().map(|x| x.as_str().map(str::to_string));
+            let marks = vec!["?"; cols.len()].join(",");
+            c.execute(&format!("INSERT INTO [Web測定バックアップ] VALUES ({marks})"), rusqlite::params_from_iter(v)).unwrap();
+        }
+    }
+    let conf = &a[1];
+    let list = |k: &str| -> Vec<String> { conf[k].as_array().unwrap().iter().map(|f| at(f.as_str().unwrap())).collect() };
+    let w = rr::Where {
+        share: (conf["share"] == true).then(|| at("share")),
+        files: list("files"),
+        meas: at("db/records.sqlite3"),
+        export: conf["export"].as_str().map(at),
+        targets: conf["targets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| (t[0].as_str().unwrap().to_string(), at(t[1].as_str().unwrap())))
+            .collect(),
+        written: list("written").into_iter().collect::<HashSet<_>>(),
+    };
+    let read = |key: &str, _: &str| conf["copies"][key].as_str().map(at);
+    let items = rr::rows_of(&w, &read);
+    let out = match a[2].as_str().unwrap() {
+        "summary" => rr::summary(&w, items),
+        "list" => rr::list(&w, items),
+        "list-view" => rr::list_view(&w, items),
+        "equipments" => rr::equipments(&items),
+        "get" => rr::one(&w, items, a[3].as_str().unwrap()),
+        _ => json!(rr::copy_report(&w, &read, &obj(&conf["items"]))),
+    };
+    let _ = std::fs::remove_dir_all(&t);
+    // 道の区切りと一時の置き場をそろえる（Windows は `\\`）
+    let root = json!(t.to_string_lossy()).to_string();
+    let text = out.to_string().replace(root.trim_matches('"'), "T");
+    serde_json::from_str(&text.replace("\\\\", "/")).unwrap()
+}
+
+fn date_shift_call(a: &[Value]) -> Value {
+    let rows = |i: usize| -> Vec<Vec<Value>> { a[i].as_array().unwrap().iter().map(|r| r.as_array().unwrap().clone()).collect() };
+    wavelog_core::records_read::date_shift(&rows(0), &rows(1), a[2].as_str().unwrap()).unwrap_or_else(|e| json!(e))
 }
