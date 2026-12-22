@@ -61,6 +61,15 @@ impl<'c> Kit<'c> {
         }
     }
 
+    /// 作業1本の見積（明細・作業人数 → 内訳つき）。上書きは要るときだけ引く。
+    pub fn work(&self, detail: &Value, crew_size: &Value) -> Result<Value, String> {
+        let std = self.std();
+        let needs_overrides = !(self.model.is_none()
+            || (std.is_some() && self.model.as_ref().is_some_and(|m| m.get("basis").and_then(Value::as_str) != Some("equipment"))));
+        let ov = if needs_overrides { self.overrides()? } else { BTreeMap::new() };
+        crate::load_factor::estimate_work(self.model.as_ref(), std, &ov, detail, crew_size)
+    }
+
     /// 予定の行（`kind`・`title`・`estimateMinutes`・`detail`）の見積。
     pub fn resolve(&self, row: &Value) -> Result<Value, String> {
         let failed: RefCell<Option<String>> = RefCell::new(None);
@@ -80,14 +89,7 @@ impl<'c> Kit<'c> {
             }
         };
         let work = |detail: &Value| -> Value {
-            let run = || -> Result<Value, String> {
-                let std = self.std();
-                let needs_overrides = !(self.model.is_none()
-                    || (std.is_some() && self.model.as_ref().is_some_and(|m| m.get("basis").and_then(Value::as_str) != Some("equipment"))));
-                let ov = if needs_overrides { self.overrides()? } else { BTreeMap::new() };
-                crate::load_factor::estimate_work(self.model.as_ref(), std, &ov, detail, &Value::Null)
-            };
-            run().unwrap_or_else(|e| {
+            self.work(detail, &Value::Null).unwrap_or_else(|e| {
                 failed.borrow_mut().get_or_insert(e);
                 Value::Null
             })

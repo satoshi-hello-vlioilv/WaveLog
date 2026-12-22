@@ -68,7 +68,7 @@ class _Reply:
 
 
 def plan_get(path):
-    """Rust の入口が答える読み出し（予定の応答＝§9.735・設備停止のマスタ＝§9.781。Python の側の同じルートは消した）。"""
+    """Rust の入口が答える読み出し（予定の応答＝§9.735・設備停止のマスタ＝§9.781・過去履歴＝§9.784。Python の側の同じルートは消した）。"""
     import urllib.error, urllib.parse, urllib.request
     try:
         with urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + urllib.parse.quote(path, safe='/?=&'), timeout=60) as f:
@@ -416,7 +416,7 @@ def times_section():
     rec('終わりが始まりより前なら断る（理由を言う）', st == 400 and '前' in str(j.get('error') or ''),
         json.dumps(j, ensure_ascii=False)[:120])
     # 段「履歴」にも時刻つきで出る
-    h = (client.get('/api/schedule/history?equipment=' + EQ + '&from=2026-09-25&to=2026-09-26')
+    h = (plan_get('/api/schedule/history?equipment=' + EQ + '&from=2026-09-25&to=2026-09-26')
          .get_json() or {})
     hb = {str(e.get('id')): e for e in (h.get('entries') or [])}
     hg, hs = hb.get(str(mine.get(TAG + 'GONE2'))), hb.get(str(mine.get('S1')))
@@ -431,7 +431,7 @@ def times_section():
         bool(hs) and hs.get('timesEditable') is True, json.dumps((hs or {}).get('timesEditable')))
     # 履歴から直す（同じ口）
     st, j = update(mine.get('S1'), actualStart='2026-09-26T07:35', actualEnd='2026-09-26T08:05')
-    h = (client.get('/api/schedule/history?equipment=' + EQ + '&from=2026-09-25&to=2026-09-26')
+    h = (plan_get('/api/schedule/history?equipment=' + EQ + '&from=2026-09-25&to=2026-09-26')
          .get_json() or {})
     hs = {str(e.get('id')): e for e in (h.get('entries') or [])}.get(str(mine.get('S1'))) or {}
     rec('履歴から時刻を直せる（直した時刻がそのまま出る）',

@@ -1,4 +1,4 @@
-# 作業スケジュール（193件）
+# 作業スケジュール（194件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 換算係数・全設備の俯瞰・過去履歴を画面へ答えるのは Rust の`schedule_read.rs`／`schedule_history.rs`。モデルは控えない（読むたびに作る） | `test_parity.py`・`test_lfui.js` | [§9.784](../../docs/decisions/9.784.md) |
 | スケジュールメタ（共有の改訂番号）の表を作り版を進めるのは Rust の`schedule_cycle`の1か所。Python は読むだけ | `test_scwatch.py` | [§9.772](../../docs/decisions/9.772.md) |
 | ロットの見分け方（`lot_identity`）の読む側は Rust にも在る（`lot_identity.rs`・書き手は Python）。試験表で見張る | `test_parity.py` | [§9.656](../../docs/decisions/9.656.md) |
 | 読んで先頭への判定は`WL.lotScan.decide()`の1箇所。動かすのはドラッグ・仕掛一覧と同じ道（`commitPlanOrder()`） | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
@@ -105,8 +106,8 @@
 | 測定の記録の索引と予定の行への配り方（`assign_actuals`・鍵3項目・時刻順の履歴）は Rust にも在る（`schedule_actuals.rs`）。試験表で見張る | `test_parity.py` | [§9.685](../../docs/decisions/9.685.md) |
 | 作業カレンダーの時刻計算（稼働帯・勤務・繰り上げ・消費）は Rust にも在る（`schedule_calendar.rs`）。試験表で見張る | `test_parity.py` | [§9.684](../../docs/decisions/9.684.md) |
 | 換算係数の推定の計算（ビン化・外れ値・`_fit`）は Rust の`load_factor.rs`にも在る。試験表で見張る | `test_parity.py` | [§9.682](../../docs/decisions/9.682.md) |
-| 換算係数の1件ごとの実績と見積・要約は`load_factor.points()`の1箇所（見積は予定と同じ`estimate_work()`） | `test_lfpoints.py`・`test_lfui.js` | [§9.543](../../docs/decisions/9.543.md) |
-| 外れ値の判定は`outlier_flags()`の1箇所（推定と散布図の点が同じ答えを読む） | `test_lfpoints.py` | [§9.543](../../docs/decisions/9.543.md) |
+| 換算係数の1件ごとの実績と見積・要約は Rust の`load_factor.rs`の`points()`の1箇所（見積は予定と同じ`estimate_work()`） | `test_parity.py`・`test_lfui.js` | [§9.543](../../docs/decisions/9.543.md) |
+| 外れ値の判定は`outlier_flags()`の1箇所（推定と散布図の点が同じ答えを読む） | `test_parity.py` | [§9.543](../../docs/decisions/9.543.md) |
 | 予定を時刻へ置くのは`_Placer`の1箇所。`cursor`が空（稼働帯が尽きた）なら以降は`_unplaced()`——**例外で止めない** | `test_scload.py` | [§9.522](../../docs/decisions/9.522.md) |
 | 実際の時刻を入れてよいかは`line_ops_allowed()`の1箇所（編集モードは時刻の鍵だけ）。画面は`canEnterTimes`を読む。「時刻入力」は操作の列に必ず出す | `test_sctimesedit.js` | [§9.518](../../docs/decisions/9.518.md) |
 | 区分の列を外しているときは操作の列が「✓完了」「作業中」を字で言う（字は`categoryOf()`）。区分の列があれば出さない | `test_sctimesedit.js` | [§9.518](../../docs/decisions/9.518.md) |
@@ -117,10 +118,10 @@
 | 表の見せ方の**いまの設定の要約は帯に書かない**（説明の1行目と`data-state`）。空いた幅で「追加」の4つに字を添える | `test_scbar.js`・`test_scsubtotal.js` | [§9.506](../../docs/decisions/9.506.md) |
 | 帯の字を落とすしきい値は**字を全部出して要る幅を測って**決める（111.5em＝追加の字／96.7em＝全部の字） | `test_scbar.js` | [§9.506](../../docs/decisions/9.506.md) |
 | 読込のチップは「読込 23:14」（一覧の「元データ 9/17 10:14」と同じ「名前 値」）。絵は段・操作と重ねない（↺＝履歴・電卓＝再計算） | `test_scbar.js` | [§9.506](../../docs/decisions/9.506.md) |
-| 過去履歴は段「履歴」（見るだけ）。材料は予定の表そのもの・組み立ては`schedule_history.history()`の1箇所 | `test_schedhist.py`・`test_schistui.js` | [§9.502](../../docs/decisions/9.502.md) |
-| 履歴の時刻は出どころつき。設備停止は「入れた→外した」と「見積」を字で書き分ける（止まった時間とは言わない） | `test_schedhist.py` | [§9.502](../../docs/decisions/9.502.md) |
-| 履歴の既定の日は現場歴の今日（サーバーが答える・単位「期間」でも）。探す規則は`matches()`の1箇所、字の畳み方は`search_fold()`（画面へ写さない） | `test_schedhist.py` | [§9.502](../../docs/decisions/9.502.md) |
-| 実績1件は予定の行1本にだけ当たる。有効な行が先に取り、外した行は「外す前に始まった・この設備の実績」のときだけ（`_removed_owns()`） | `test_schedhist.py` | [§9.502](../../docs/decisions/9.502.md) |
+| 過去履歴は段「履歴」（見るだけ）。材料は予定の表そのもの・組み立ては Rust の`schedule_history.rs`の1箇所 | `test_parity.py`・`test_schistui.js` | [§9.502](../../docs/decisions/9.502.md) |
+| 履歴の時刻は出どころつき。設備停止は「入れた→外した」と「見積」を字で書き分ける（止まった時間とは言わない） | `test_parity.py` | [§9.502](../../docs/decisions/9.502.md) |
+| 履歴の既定の日は現場歴の今日（サーバーが答える・単位「期間」でも）。探す規則は`matches()`の1箇所、字の畳み方は`search_fold()`（画面へ写さない） | `test_parity.py` | [§9.502](../../docs/decisions/9.502.md) |
+| 実績1件は予定の行1本にだけ当たる。有効な行が先に取り、外した行は「外す前に始まった・この設備の実績」のときだけ（`_removed_owns()`） | `test_parity.py` | [§9.502](../../docs/decisions/9.502.md) |
 | 段「履歴」も**いまの設備の**内容の列で出す（`switchToHistory()`が控えを揃えてから出す） | `test_schistui.js` | [§9.502](../../docs/decisions/9.502.md) |
 | 表示列の候補の土台は仕掛の元データの列名（`scLoadWorkColumns()`の1箇所）。`S.columns`（画面がいま持つ表）に頼らない | `test_sccolpanel.js` | [§9.501](../../docs/decisions/9.501.md) |
 | 候補は材料が変わったときだけ作る（`scMemo()`）。予定の`detail`／`joined`をその場で書き換えたら`touchContentCandidates()` | `test_sccolpanel.js` | [§9.501](../../docs/decisions/9.501.md) |

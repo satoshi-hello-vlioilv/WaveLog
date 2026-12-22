@@ -9,6 +9,7 @@ use crate::lot_equipment::{self, Rows};
 use crate::lot_identity::Conf;
 use crate::plan_read::{read_expand, Source};
 use crate::plan_response::{self, conf_json, history_hours_arg, Input};
+use crate::schedule_actuals::build_actual_index;
 use crate::{finish_columns, lf_model, line_ops, query, schedule_repo as sr, Ask, Reply};
 use chrono::NaiveDateTime;
 use rusqlite::Connection;
@@ -49,6 +50,24 @@ fn unconfigured(equipment: &str) -> Value {
     json!({"ok": true, "configured": false, "equipment": equipment, "entries": [], "anchor": null, "warnings": []})
 }
 
+/// 読める状態の共有の写しとマスタ。`stale` は共有を取り直せず直前の写しで答えるとき。
+pub struct Opened {
+    pub shared: Connection,
+    pub master: Connection,
+    pub stale: bool,
+}
+
+/// 写しを確かめて開く（予定・俯瞰・過去履歴が同じ道を通る）。機能が設定されていなければ `None`、取り直せず写しも無ければ 503。
+pub fn open(env: &dyn Env) -> Result<Option<Opened>, Reply> {
+    let stale = match env.prepare() {
+        crate::plan_prep::Prep::Ready { stale } => stale,
+        crate::plan_prep::Prep::NotConfigured => return Ok(None),
+        crate::plan_prep::Prep::Unavailable(text) => return Err(Reply::json(503, &json!({"error": text}))),
+    };
+    let (Some(shared), Some(master)) = (env.shared(), env.master()) else { return Ok(None) };
+    Ok(Some(Opened { shared, master, stale }))
+}
+
 pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
     let t_all = Instant::now();
     let equipment = crate::pyish::py_strip(&query::get(ask.query, "equipment").unwrap_or_default()).to_string();
@@ -59,13 +78,10 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
     let history = query::get(ask.query, "history");
     let history_val = history.as_deref().map(|h| json!(h));
     let t = Instant::now();
-    let stale = match env.prepare() {
-        crate::plan_prep::Prep::Ready { stale } => stale,
-        crate::plan_prep::Prep::NotConfigured => return Reply::json(200, &unconfigured(&equipment)),
-        crate::plan_prep::Prep::Unavailable(text) => return Reply::json(503, &json!({"error": text})),
-    };
-    let (Some(shared), Some(master)) = (env.shared(), env.master()) else {
-        return Reply::json(200, &unconfigured(&equipment));
+    let Opened { shared, master, stale } = match open(env) {
+        Ok(Some(o)) => o,
+        Ok(None) => return Reply::json(200, &unconfigured(&equipment)),
+        Err(r) => return r,
     };
     let mut timings = Map::new();
     timings.insert("snapshot".into(), json!(ms(t)));
@@ -81,7 +97,7 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
         master: &master,
         equipment: &eq_val,
         now: env.now(),
-        backup_rows: &rows,
+        index: &build_actual_index(&rows),
         conf: &conf,
         lookup: &lookup,
         model: model.as_ref(),

@@ -2,7 +2,7 @@
 //!
 //! `backend/load_factor.py` の `completed_training_rows`（完了した測定の記録から学習に使う行を集める）と
 //! `_compute_model`（設備ごと → 全設備まとめ の順で `_fit`）を、測定バックアップの行（`merge_backup_rows` の答え）から作る。
-//! 推定の計算そのもの（`load_factor::fit`）は §9.682。**読むだけ・キャッシュは持たない・まだ誰も呼ばない**。
+//! 推定の計算そのもの（`load_factor::fit`）は §9.682。**読むだけ・キャッシュは持たない**（いつも今の記録から作る）。
 
 use crate::finish_columns::iso_raw;
 use crate::load_factor::fit;
@@ -102,29 +102,78 @@ pub fn completed_training_rows(rows: &[Value], equipment: &Value) -> Result<Vec<
     Ok(out)
 }
 
-/// 換算係数のモデル（`_compute_model`）。その設備の実績が `MIN_SAMPLES` 以上ならその設備、足りなければ全設備まとめ
-/// （係数はまとめ・基準 `T0` はその設備に実績があればその設備の物）。作れなければ `None`。`calculated_at` は呼び手が渡す。
-pub fn compute_model(rows: &[Value], equipment: &Value, calculated_at: &str) -> Result<Option<Value>, String> {
-    let stamp = |m: Option<Value>| {
-        m.map(|mut m| {
-            m["calculatedAt"] = json!(calculated_at);
-            m
-        })
-    };
-    let own = stamp(fit(&completed_training_rows(rows, equipment)?));
-    if let Some(o) = &own {
-        if o["n"].as_u64().unwrap_or(0) as usize >= MIN_SAMPLES {
-            let mut m = o.clone();
-            m["basis"] = json!("equipment");
-            m["equipment"] = equipment.clone();
-            return Ok(Some(m));
+/// 設備の実績だけのモデル（`own`）と全設備まとめ（`pooled`・要るときだけ作る）から、使うモデルを決める（`_compute_model`）。
+/// その設備の実績が `MIN_SAMPLES` 以上ならその設備、足りなければ全設備まとめ（係数はまとめ・基準 `T0` はその設備に実績があればその設備の物）。
+fn choose(
+    own: Option<Value>,
+    pooled: impl FnOnce() -> Result<Option<Value>, String>,
+    equipment: &Value,
+    calculated_at: &str,
+) -> Result<Option<Value>, String> {
+    let count = |m: &Value| m["n"].as_u64().unwrap_or(0) as usize;
+    let (mut model, basis) = match own {
+        Some(o) if count(&o) >= MIN_SAMPLES => (o, "equipment"),
+        own => {
+            let Some(mut all) = pooled()? else { return Ok(None) };
+            if let Some(o) = own.filter(|o| count(o) > 0) {
+                all["T0"] = o["T0"].clone();
+            }
+            (all, "pooled")
         }
-    }
-    let Some(mut model) = stamp(fit(&completed_training_rows(rows, &Value::Null)?)) else { return Ok(None) };
+    };
+    model["calculatedAt"] = json!(calculated_at);
     model["equipment"] = equipment.clone();
-    if let Some(o) = own.filter(|o| o["n"].as_u64().unwrap_or(0) > 0) {
-        model["T0"] = o["T0"].clone();
-    }
-    model["basis"] = json!("pooled");
+    model["basis"] = json!(basis);
     Ok(Some(model))
+}
+
+/// 1つの設備の換算係数のモデル。作れなければ `None`。`calculated_at` は呼び手が渡す。
+pub fn compute_model(rows: &[Value], equipment: &Value, calculated_at: &str) -> Result<Option<Value>, String> {
+    let own = fit(&completed_training_rows(rows, equipment)?);
+    choose(own, || Ok(fit(&completed_training_rows(rows, &Value::Null)?)), equipment, calculated_at)
+}
+
+/// 何台もの設備のモデルを、記録を1回だけ読んで作る（俯瞰ボード）。答えは1台ずつの [`compute_model`] と同じ。
+pub struct Models<'a> {
+    all: Vec<Value>,
+    pooled: std::cell::OnceCell<Option<Value>>,
+    calculated_at: &'a str,
+}
+
+impl<'a> Models<'a> {
+    pub fn new(rows: &[Value], calculated_at: &'a str) -> Result<Self, String> {
+        Ok(Models { all: completed_training_rows(rows, &Value::Null)?, pooled: Default::default(), calculated_at })
+    }
+
+    pub fn of(&self, equipment: &Value) -> Option<Value> {
+        let want = normalize_equipment_name(equipment);
+        let own: Vec<Value> = self.all.iter().filter(|r| normalize_equipment_name(&r["equipment"]) == want).cloned().collect();
+        let pooled = || Ok(self.pooled.get_or_init(|| fit(&self.all)).clone());
+        choose(fit(&own), pooled, equipment, self.calculated_at).unwrap_or(None)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 何台もまとめて作る道と1台ずつ作る道が同じ答え（実績の足りる・足りない・無い設備）。
+    #[test]
+    fn many_at_once_equals_one_by_one() {
+        let row = |i: usize| {
+            let eq = if i.is_multiple_of(4) { "設備Ｂ" } else { "設備A" };
+            let p = json!({"status": "完了", "workTime": {"startAt": "2026-12-01T08:00:00", "endAt": format!("2026-12-01T09:{:02}:00", i % 50)},
+                           "basic": {"purposeName": if i.is_multiple_of(2) { "x" } else { "y" }}, "settings": {"registeredEquipment": eq}});
+            json!({"payload": p.to_string()})
+        };
+        let rows: Vec<Value> = (0..40).map(row).collect();
+        let models = Models::new(&rows, "T").unwrap();
+        for eq in ["設備A", "設備B", "設備C"] {
+            let eq = json!(eq);
+            let one = compute_model(&rows, &eq, "T").unwrap();
+            assert!(one.is_some());
+            assert_eq!(models.of(&eq), one);
+        }
+        assert_eq!(Models::new(&[], "T").unwrap().of(&json!("設備A")), None);
+    }
 }

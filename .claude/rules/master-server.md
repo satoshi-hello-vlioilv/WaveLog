@@ -28,7 +28,7 @@
 | 設備停止の挿入条件は`設備停止挿入条件マスタ`（停止内容ごとの判定表）。列の群は`stop_rules.rs`の1箇所、整えるのは`rule_cells.rs` | `test_stoprule.py` | [§9.588](../../docs/decisions/9.588.md) |
 | 挿入条件の行は式（`[式]`・`[前.列]`／`[後.列]`）と組み立て（`[組立JSON]`）を持てる。式の行はセルの条件を持たない | `test_stoprule.py` | [§9.590](../../docs/decisions/9.590.md) |
 | 運用モードは設備ごと（`[運用モード]`・空欄＝通常）。読むのは`read_equipment_run_mode()`、語彙は`RUN_MODES`の1箇所 | `test_strictstart.py`・`test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
-| 換算係数の因子の呼び名と単位は`FACTOR_LABELS`の1箇所（画面へ英字のキーを出さない） | `test_lfpoints.py` | [§9.543](../../docs/decisions/9.543.md) |
+| 換算係数の因子の呼び名と単位は Rust の`load_factor.rs`の`FACTOR_LABELS`の1箇所（英字のキーを出さない） | `test_lfui.js` | [§9.543](../../docs/decisions/9.543.md) |
 | 外したら何が起き何が残るかはサーバーの語彙（`equipment_master.rs`の`FEATURES`・`MEASURE_OFF`）。画面へ写さない | `test_equse.js` | [§9.542](../../docs/decisions/9.542.md) |
 | 端末ができることは`permission_capabilities()`の1箇所（既存の判定を掛け合わせるだけ）。書込は編集可能モードだけ | `test_roleperm.py` | [§9.538](../../docs/decisions/9.538.md) |
 | 見張りは`permission_watch()`（できる端末の台数・1台以下を名指し）。登録の無い端末は数えない | `test_roleperm.py` | [§9.538](../../docs/decisions/9.538.md) |

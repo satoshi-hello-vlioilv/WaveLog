@@ -7,7 +7,7 @@
 
 use crate::lot_identity::Conf;
 use crate::plan_estimate::Kit;
-use crate::schedule_actuals::build_actual_index;
+use crate::schedule_actuals::Index;
 use crate::schedule_expand::{expand_plan, Inputs};
 use crate::schedule_plan::Lookup;
 use crate::schedule_repo as sr;
@@ -24,8 +24,8 @@ pub struct Source<'a> {
     pub master: &'a Connection,
     pub equipment: &'a Value,
     pub now: NaiveDateTime,
-    /// 測定バックアップの行（`merge_backup_rows` の答え）。
-    pub backup_rows: &'a [Value],
+    /// 実績の索引（`build_actual_index`）。設備によらず同じなので、何台も展開する呼び手は1回だけ作る。
+    pub index: &'a Index,
     pub conf: &'a Conf,
     pub lookup: Lookup<'a>,
     pub model: Option<&'a Value>,
@@ -46,7 +46,6 @@ pub fn read_expand(s: &Source) -> Result<Value, String> {
             }
         }
     }
-    let index = build_actual_index(s.backup_rows);
     let blank = json!("");
     let specific_cal = sr::calendar_rows(s.master, s.equipment);
     let global_cal = sr::calendar_rows(s.master, &blank);
@@ -63,7 +62,7 @@ pub fn read_expand(s: &Source) -> Result<Value, String> {
     };
     let out = expand_plan(&Inputs {
         rows: &rows,
-        index: &index,
+        index: s.index,
         conf: s.conf,
         lookup: s.lookup,
         estimate: &estimate,

@@ -820,8 +820,8 @@ CREATE UNIQUE INDEX [UX_負荷率上書き] ON [負荷率上書きマスタ] ([�
 > 種別='作業'の見積分をこのモデルへ委譲し(`source='model'`)、
 > `GET /api/schedule/plan`の応答へ`loadFactor`(§6.6の基準情報)・
 > `entries[].estimate.factors`(§6.8の内訳)として反映される。API
-> (`load-factors`/`load-factors/override`/`load-factors/recalc`/`estimate`)は
-> `backend/routes/schedule.py`に実装済み。HTTP検証(合成実績30件・
+> (`load-factors`/`load-factors/override`)は
+> Rust の`schedule_read.rs`・`config_master.rs`が答える（§9.784・§9.751）。HTTP検証(合成実績30件・
 > `POST /override`での上書き保存/解除・`BASE`上書きでのT0置換・
 > `POST /recalc`でのキャッシュ再計算・schedule以外のモードでの403)・
 > Playwright検証(タイムラインカードの「見積の内訳」開閉、基準時間/予測区間/
@@ -959,7 +959,8 @@ MAD(中央絶対偏差)を求め、`|y - m| > 3 × 1.4826 × MAD` の実績を�
 
 **キャッシュ**: 算出結果はプロセス内にキャッシュし、
 `LOAD_FACTOR_CACHE_TTL_SEC`(既定600秒) または元ファイルの mtime 変化で無効化。
-`POST /api/schedule/load-factors/recalc` で明示的に破棄もできる。
+画面へ答える Rust の側は控えを持たず、読むたびに今の実績から作る（§9.784。「再計算」は読み直すだけで、
+`POST /api/schedule/load-factors/recalc` は消した）。
 
 ### 6.7 予測(1件の見積)
 
@@ -983,7 +984,8 @@ MAD(中央絶対偏差)を求め、`|y - m| > 3 × 1.4826 × MAD` の実績を�
 
 ### 6.8 見積の内訳を必ず返す
 
-`/api/schedule/estimate` は数値だけでなく内訳を返す。ブラックボックスの
+見積は数値だけでなく内訳を返す（予定の応答の `entries[].estimate`。どこからも呼ばれていなかった
+`GET /api/schedule/estimate` は§9.784で消した）。ブラックボックスの
 時間を現場は信用しないため、画面に「なぜこの時間か」を出せる形にしておく。
 
 ```json
@@ -1227,8 +1229,8 @@ Blueprint 名は `schedule`(`backend/routes/schedule.py`)。
 | POST | `/api/schedule/stop-reason-master/delete` | 設備停止理由の論理削除 | schedule |
 | GET | `/api/schedule/load-factors?equipment=SL-1` | 係数・N数・σ・ビン境界・除外件数 | 全モード |
 | POST | `/api/schedule/load-factors/override` | 手動上書きの保存/解除 | schedule |
-| POST | `/api/schedule/load-factors/recalc` | キャッシュ破棄・再計算 | schedule |
-| GET | `/api/schedule/estimate?equipment=&lot=` | 単一ロットの見積(内訳付き) | 全モード |
+| POST | ~~`/api/schedule/load-factors/recalc`~~ | 【§9.784で撤回】`load-factors` がいつも作り直す | — |
+| GET | ~~`/api/schedule/estimate?equipment=&lot=`~~ | 【§9.784で撤回】予定の応答の `estimate` が内訳を持つ | — |
 | GET | ~~`/api/schedule/accuracy?equipment=SL-1`~~ | 【§9.543で撤回】`load-factors`の`points`・`accuracy`へ | — |
 
 ### 8.0 排他制御のエラー応答

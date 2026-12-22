@@ -10,7 +10,7 @@
      左 … 期間の送り（日・週・月・期間）／探す（この期間・全期間）／区分の札（件数つき）／
           現場歴の日付と直ごとに束ねた表
      右 … 月の暦（日ごとの記録の数）と、期間の時間の合計（出どころつき）
-   **材料と規則はサーバーが持つ**（`backend/schedule_history.py`）——区分・時刻の出どころ・
+   **材料と規則はサーバーが持つ**（Rust の`schedule_history.rs`）——区分・時刻の出どころ・
    現場歴・探す規則を画面へ写さない。画面は返ってきた記録を並べ、区分の札で見せる／隠すだけ。
    スケジュール画面とは`WL.scheduleHistory.show(host, ctx)`の1つの口でつながる（`ctx`が
    設備・内容の列・表示名・値の取り出しを答える）。 */
@@ -25,7 +25,7 @@
 
  let host=null,ctx=null;
  /* `anchor`が`null`＝「現場歴の今日」をサーバーに聞く（暦の今日ではない——3直の0時〜7時は
-    前の日に入る。答えるのは`schedule_history.history()`の1箇所）。`today`はその答えの控え。 */
+    前の日に入る。答えるのは`schedule_history.rs`の`period()`の1箇所）。`today`はその答えの控え。 */
  const st={unit:'day',anchor:null,today:'',from:'',to:'',q:'',scope:'period',off:new Set(),
            data:null,error:'',seq:0,loading:false,cal:null,timer:0};
 

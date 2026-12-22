@@ -4,10 +4,9 @@
 マスタ・設備停止マスタ・換算係数上書きマスタ(DBテーブル名は既存互換の
 ため`負荷率上書きマスタ`のまま)のCRUD(backend/repositories/
 schedule_repo.py、§5)と、時刻展開・実績突合(backend/schedule_calc.py、
-§7)・換算係数モデル(backend/load_factor.py、§6)を配線する。
-`GET /api/schedule/plan` は展開済み(estimate/plannedStart/plannedEnd/
-actual等を含む)のentriesを返す。種別='作業'の見積分は換算係数モデル
-(§6)による対数線形推定(フェーズ5)。
+§7)を配線する。**予定を画面へ答える読む側は Rust**（予定 `plan_service.rs`・
+換算係数と俯瞰 `schedule_read.rs`・過去履歴 `schedule_history.rs`）——ここは
+予定を書く口と、共有の見張り・書込役・編集セッションだけを持つ。
 
 非GETは `_WRITE_ALLOWED_MODES` によりscheduleモードのみ許可されるが、
 `plan_reorder` だけは `_ENDPOINT_EXTRA_MODES` によりeditモード(現場段取り
@@ -17,8 +16,6 @@ before_requestでは判定できない(設備名はリクエストボディの�
 ハンドラ内で追加チェックする。
 """
 import json
-import time
-from datetime import datetime, timedelta
 
 from flask import Blueprint, request, jsonify, g
 
@@ -26,13 +23,11 @@ from .. import schedule_sync
 from .. import schedule_calc
 from .. import lot_equipment
 from .. import plan_response
-from .. import load_factor
 from ..repositories import schedule_repo as sr
-from ..repositories.master_repo import normalize_equipment_name, equipment_master_rows, field_reorder_equipment_allows, line_ops_decide
+from ..repositories.master_repo import field_reorder_equipment_allows, line_ops_decide
 from ..db_access import connect, path_config_value, DBS
 from ..access_mode import request_user_id, request_pc_name
 from .body import body, any_
-from .common import cfg_read
 from ..access_mode import current_login_id, current_pc_name, get_mode, current_permission_flags
 from ..logging_setup import app_logger
 from ..quiet import quiet
@@ -224,30 +219,22 @@ def source_sync_mode():
  """いまの扱い。**知らない値は既定へ倒す**（設定が壊れても画面は動く）。"""
  return plan_response.sync_mode_of(path_config_value(SOURCE_SYNC_KEY,''))
 
-def _read(fn,timings=None):
+def _read(fn):
  """GET系共通。ロックを取らず、共有ファイルをローカルへ取得して読むだけ
  (§4.2の「取得」のみを行い、適用・反映はしない)。
- 戻り値: (fn(c)の結果 or None, stale:bool, エラー種別 or None)
- timings: 渡すと「共有の取り込みに何ms掛かったか」を入れる(§9.198)。"""
- t0=time.perf_counter()
+ 戻り値: (fn(c)の結果 or None, stale:bool, エラー種別 or None)"""
  try:
   local_path,stale=schedule_sync.fetch_snapshot()
  except schedule_sync.ScheduleNotConfigured:
   return None,False,'not_configured'
  except schedule_sync.ScheduleUnavailableError as e:
   return None,False,str(e)
- if timings is not None:timings['snapshot']=round((time.perf_counter()-t0)*1000,1)
  c=connect(local_path,False,'sqlite')
  try:
   result=fn(c)
  finally:
   c.close()
  return result,stale,None
-
-# 設定系マスタの読み書きは`routes/common.py`の1箇所（§9.389）。設備停止の
-# 内訳・時間のCRUDが`routes/masters/`（別のBlueprint）に居るので、写しを
-# 作らずそちらから同じ関数を呼ぶ。ここは呼び名だけ今までどおりにしてある。
-_cfg_read=cfg_read
 
 def _write_response(apply_fn):
  """POST系共通。schedule_sync.with_write()の例外を§8.0のエラー応答形式へ
@@ -687,154 +674,5 @@ def plan_reorder():
 
 # 稼働カレンダー・設備停止（分類・停止内容）・行表示・勤務体系は、読み書きとも Rust（`stop_read.rs`・§9.781）。
 
-# ========================================================================
-# 換算係数モデル(§6、フェーズ5)
-# ========================================================================
-def _override_entry(r):
- # r: 上書きID,設備名,因子,水準,係数,理由,有効,更新日時,更新者ID
- return {'id':r[0],'equipment':r[1],'factor':r[2],'level':r[3],'coefficient':r[4],'reason':str(r[5] or ''),
-         'updatedAt':r[7].isoformat() if r[7] else None,'updatedBy':str(r[8] or '')}
-
-def _load_factor_summary(model,overrides_rows):
- # モデル辞書(backend/load_factor.py `_fit`/`_compute_model`の戻り値)を
- # §6.6「係数・N数・σ・ビン境界・除外件数」のAPI応答形へ整形する。
- if model is None:return None
- factors=[]
- counts=model.get('counts') or {}
- for key,levels in (model.get('factors') or {}).items():
-  for level,value in levels.items():
-   factors.append({'key':key,'level':level,'value':round(value,3),'n':counts.get(key,{}).get(level,0)})
- boundaries={k:(list(v) if v else None) for k,v in (model.get('boundaries') or {}).items()}
- return {'basis':model.get('basis'),'equipment':model.get('equipment'),'n':model.get('n'),
-         'excluded':model.get('excluded'),'T0':round(model.get('T0') or 0.0,1),
-         'sigmaLog':round(model.get('sigmaLog') or 0.0,3),'calculatedAt':model.get('calculatedAt'),
-         'boundaries':boundaries,'factors':factors,
-         'overrides':[_override_entry(r) for r in overrides_rows]}
-
-@bp.get('/api/schedule/load-factors')
-def load_factor_list():
- # §6.6・§8.3。係数・N数・σ・ビン境界・除外件数と、この設備+全設備共通の
- # 手動上書き一覧を返す。モデル自体はload_factor.py側でプロセス内キャッシュ
- # 済み(§6.6)。上書き一覧だけスケジュール共有DBから都度取得する。
- equipment=str(request.args.get('equipment') or '').strip()
- if not equipment:return jsonify(error='どの設備の換算係数か指定してください(equipment)。'),400
- def fn(mc):
-  rows=sr.load_factor_override_rows(mc)
-  return [r for r in rows if not r[1] or normalize_equipment_name(r[1])==normalize_equipment_name(equipment)]
- overrides_rows=_cfg_read(fn)
- model=load_factor.get_model(equipment)
- # §9.543 1件ごとの実績と見積（散布図・積み上げ）と、その要約。見積は予定と同じ
- # estimate_work()（上書き込み）なので、上書きを保存し直せば点も動く。
- pts=_cfg_read(lambda mc:load_factor.points(mc,equipment)) if model else {'points':[],'summary':None}
- return jsonify(ok=True,configured=True,equipment=equipment,
-                model=_load_factor_summary(model,overrides_rows),
-                points=pts['points'],accuracy=pts['summary'],
-                factorLabels={k:{'label':l,'unit':u} for k,(l,u) in load_factor.FACTOR_LABELS.items()},
-                stale=False)
-
+# 換算係数・全設備の俯瞰・過去履歴を読む口は Rust（`schedule_read.rs`・`schedule_history.rs`・§9.784）。
 # 上書きの保存・解除（POST）は Rust の`config_master.rs`（§9.751）。
-
-@bp.post('/api/schedule/load-factors/recalc')
-def load_factor_recalc():
- # §6.6「POST /api/schedule/load-factors/recalc でキャッシュ破棄・再計算」。
- # 実績データ(共有測定バックアップ)はこのアプリの書込対象外のため、
- # 共有スケジュールDBのロック/改訂番号は使わない(プロセス内キャッシュの
- # 破棄のみ)。
- x=body({'equipment': str})
- equipment=str(x.get('equipment') or '').strip()
- if not equipment:return jsonify(error='どの設備を再計算するか指定してください(equipment)。'),400
- load_factor.invalidate_cache(equipment)
- model=load_factor.get_model(equipment,force=True)
- return jsonify(ok=True,equipment=equipment,model=_load_factor_summary(model,[]) if model else None)
-
-@bp.get('/api/schedule/estimate')
-def estimate_preview():
- # §6.7・§6.8・§8「単一ロットの見積(内訳付き)」。明細(detail)はフロントが
- # 仕掛一覧の行からaliases(static/js/core/base.js)で作って渡す
- # (§5.1と同じ規約。サーバー側でSIKALOTNOWのエイリアス解決を再実装しない)。
- equipment=str(request.args.get('equipment') or '').strip()
- if not equipment:return jsonify(error='どの設備の見積か指定してください(equipment)。'),400
- detail_raw=request.args.get('detail') or '{}'
- try:
-  detail=json.loads(detail_raw)
-  if not isinstance(detail,dict):detail=None
- except Exception as _e:
-  quiet('保存された値を読めない（既定で続ける）',_e)
-  detail=None
- if detail is None:return jsonify(error='detail(明細JSON)の形式が不正です。'),400
- # 見積は換算係数上書きマスタ(master.sqlite3)しか読まないため、共有DBの
- # スナップショット取得は不要。
- result=_cfg_read(lambda mc:load_factor.estimate_work(mc,equipment,detail))
- return jsonify(ok=True,configured=True,equipment=equipment,lot=str(request.args.get('lot') or ''),
-                estimate=result,stale=False)
-
-# ========================================================================
-# 全設備横断の俯瞰ボード(§9.9、フェーズ9)
-# ========================================================================
-# 俯瞰ボードのミニタイムラインに表示する予定は直近何時間分か。あまり長いと
-# 1本の帯の中で各予定が細くなり読めなくなるため、フロント側の既定表示幅
-# (24時間)より少し長めに持たせておき、48時間ボタンでも取り直し不要にする。
-OVERVIEW_WINDOW_HOURS=48
-
-def _overview_row(equipment,expanded,now):
- # expand_plan()の結果(§7、schedule_calc.py)を1設備1行分の俯瞰情報へ圧縮する。
- # 独自の時刻計算はしない(展開はexpand_plan()に一本化、CLAUDE.mdの
- # 「関数の定義は1箇所」)。ここでは表示用に必要な項目だけを抜き出すのみ。
- entries=expanded['entries']
- window_end=now+timedelta(hours=OVERVIEW_WINDOW_HOURS)
- blocks=[]
- pending_minutes=0.0
- pending_count=0
- active=None
- max_overdue=0.0
- for e in entries:
-  if e['state']=='着手':
-   active={'id':e['id'],'lotNo':e.get('lotNo'),'title':e.get('title'),
-           'elapsedMinutes':(e.get('actual') or {}).get('elapsedMinutes')}
-  elif e['state']==sr.PLAN_REORDERABLE_STATE:
-   pending_count+=1
-   pending_minutes+=(e.get('estimate') or {}).get('minutes') or 0.0
-  if e.get('overdueMinutes'):max_overdue=max(max_overdue,e['overdueMinutes'])
-  if e['state'] in ('着手',sr.PLAN_REORDERABLE_STATE) and e.get('plannedStart') and e.get('plannedEnd'):
-   try:
-    start=datetime.fromisoformat(e['plannedStart']);end=datetime.fromisoformat(e['plannedEnd'])
-   except Exception as _e:
-    quiet('日時として読めない（無いものとして続ける）',_e)
-    continue
-   if end<now or start>window_end:continue
-   blocks.append({'id':e['id'],'kind':e['kind'],'state':e['state'],
-                   'plannedStart':e['plannedStart'],'plannedEnd':e['plannedEnd'],
-                   'lotNo':e.get('lotNo'),'title':e.get('title'),
-                   'overdueMinutes':e.get('overdueMinutes') or 0})
-   if len(blocks)>=40:break
- return {'equipment':equipment,'anchor':expanded.get('anchor'),'active':active,
-         'pendingCount':pending_count,'pendingMinutes':round(pending_minutes,1),
-         'maxOverdueMinutes':round(max_overdue,1),'blocks':blocks,
-         'warningCount':len(expanded.get('warnings') or [])}
-
-@bp.get('/api/schedule/overview')
-def overview():
- # §9.9「全設備横断の俯瞰ボード」。共有スケジュールDBの取得は1回だけ行い
- # (_read()、§4.2の「取得」のみ)、設備マスタから取れる有効設備の数だけ
- # expand_plan()をメモリ上で繰り返し呼ぶ(設備ごとにファイルを取り直さない)。
- with connect(DBS['MASTER']['path'],False) as mc:
-  # **「作業予定」で使う設備だけ**（§9.302）。予定を組まなくなったラインを
-  # 俯瞰ボードに並べ続けると、いつまでも「0件・稼働なし」の行が居座る。
-  # 過去のデータを見る・刷るほうは切っていないので、そちらには出続ける。
-  equipment_names=[str(r[1]).strip() for r in equipment_master_rows(mc,feature='schedule')
-                   if str(r[1] or '').strip()]
- now=datetime.now()
- # 実績突合の索引は設備によらず同じ。設備ごとに作り直すと、実績バックアップ
- # (共有上の閲覧用複製を含む)を設備数ぶん読み直すことになる(§9.41)。
- actual_index=schedule_calc.build_actual_index()
- def fn(c):
-  # 俯瞰ボードは「今どこが動いているか/残りどれだけか」だけを見るため、
-  # 計画外実績(§9.33)の完了分は合成しない(history_hours=None)。実施中の
-  # 分は合成されるので、予定を立てずに始めた作業も「● 稼働中」に出る。
-  return [_overview_row(eq,schedule_calc.expand_plan(c,eq,now=now,history_hours=None,
-                                                     actual_index=actual_index),now)
-          for eq in equipment_names]
- result,stale,err=_read(fn)
- if err=='not_configured':return jsonify(ok=True,configured=False,equipment=[],generatedAt=now.isoformat())
- if err:return jsonify(error=err),503
- return jsonify(ok=True,configured=True,equipment=result,generatedAt=now.isoformat(),stale=stale)

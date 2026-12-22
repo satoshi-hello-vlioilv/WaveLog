@@ -391,7 +391,7 @@ RULES = [
     ('static/js/master/master-roll.js', g('test_roll', 'test_rollio', 'test_rollwipe')),
     # §9.538: アクセス権限マスタの見張りのタブと行の「できること」。
     ('static/js/master/master-access.js', g('test_roleui', 'test_roleperm')),
-    ('static/js/master/master-loadfactor.js', g('test_lfui', 'test_lfpoints', 'test_mmboard')),
+    ('static/js/master/master-loadfactor.js', g('test_lfui', 'test_mmboard')),
     ('static/js/master/master-equse.js', g('test_equse', 'test_eqfeature', 'test_measitems')),
     ('static/js/schedule/calendar-view.js', g('test_uisize', 'test_histdel', 'test_headbar')),
     # 帳票の塊の組み換え(§9.169)は列レイアウトマスタに載るので列の網も回す。
@@ -562,13 +562,10 @@ RULES = [
                                               'test_rpblocks', 'test_rbmodal', 'test_rollio')),
     ('backend/routes/schedule.py', g('スケジュール', 'test_modeguard', 'test_crudroutes', 'test_lfui', 'test_lotequip')),
     ('backend/lot_equipment.py', g('test_lotequip', 'test_plandup', 'test_scbar')),
-    # §9.502: 作業スケジュールの過去履歴（読むだけの口・組み立て）
-    ('backend/routes/schedule_history.py', g('test_schedhist', 'test_schistui', 'test_routesplit')),
     # §9.588: 設備停止の挿入条件（判定表の保存・見送り）と、判定表の共通の部品
     ('backend/rule_cells.py', g('test_stoprule', 'test_bladeset', 'test_holdpick', 'test_bladepick')),
     # §9.588: 厳密モードの開始の口（一番上のロット・上の設備停止の時刻）
     ('backend/routes/schedule_start.py', g('test_strictstart', 'test_modeguard', 'test_routesplit', 'test_doneflow')),
-    ('backend/schedule_history.py', g('test_schedhist', 'test_schistui')),
     ('backend/routes/measurement.py', g('測定', 'test_modeguard', 'test_reccopyui',
                                         # §9.317: 参照データが読めなくても測定は始められる
                                         'test_recsplit', 'test_srcread', 'test_ctxfail')),
@@ -648,7 +645,7 @@ RULES = [
     ('backend/schedule_sync.py', g('test_scwriteback', 'test_sclock', 'test_scsync', 'test_scwritespeed',
                                    'test_screorder', 'test_scdndhold', 'test_atomicio', 'test_scsession',
                                    'test_scwho', 'test_scowner')),
-    ('backend/load_factor.py', g('test_scbalance', 'test_sccat', 'test_screport', 'test_eqstd', 'test_lfpoints', 'test_lfui')),
+    ('backend/load_factor.py', g('test_scbalance', 'test_sccat', 'test_screport', 'test_eqstd', 'test_lfui')),
     ('desktop/core/src/records_export.rs', g('test_share', 'test_flows', 'test_reccopyui',
                                              'test_recsplit', 'test_recstore')),
     ('backend/logging_setup.py', g('ログ')),
@@ -761,9 +758,9 @@ RULES = [
     ('tests/test_bladeparts.py', ['test_bladeparts']),
     ('tests/lib/bladeparts_oracle.py', ['test_bladeparts', 'test_bladeset']),
     ('desktop/core/src/dashboard_master.rs', ['test_dashapi', 'test_equipgroupui', 'test_dashboard', 'test_rustplan', 'test_modeguard']),
-    ('desktop/core/src/config_master.rs', ['test_cfgmaster', 'test_stopmaster', 'test_scload', 'test_schedhist', 'test_workdate', 'test_rustplan', 'test_modeguard']),
+    ('desktop/core/src/config_master.rs', ['test_cfgmaster', 'test_stopmaster', 'test_scload', 'test_workdate', 'test_rustplan', 'test_modeguard']),
     ('tests/test_cfgmaster.py', ['test_cfgmaster']),
-    ('tests/lib/cfg_tables.py', ['test_cfgmaster', 'test_scload', 'test_schedhist', 'test_parity']),
+    ('tests/lib/cfg_tables.py', ['test_cfgmaster', 'test_scload', 'test_parity']),
     ('tests/test_choiceusage.py', ['test_choiceusage']),
     ('tests/lib/choice_usage_oracle.py', ['test_choiceusage']),
     ('desktop/core/src/records_store.rs', ['test_recstore', 'test_rustplan', 'test_share', 'test_recshare', 'test_modeguard']),
@@ -776,7 +773,9 @@ RULES = [
     ('desktop/core/src/master_sync.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/master_lock.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/presence_files.rs', ['test_parity', 'test_rustplan']),
-    ('desktop/core/src/load_factor.rs', ['test_parity', 'test_rustplan', 'test_lfpoints']),
+    ('desktop/core/src/schedule_read.rs', ['test_parity', 'test_rustplan', 'test_lfui', 'test_scperf', 'test_scwarm']),
+    ('desktop/core/src/schedule_history.rs', ['test_parity', 'test_rustplan', 'test_schistui', 'test_actualmatch']),
+    ('desktop/core/src/load_factor.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/schedule_unplanned.rs', ['test_parity', 'test_rustplan', 'test_actualmatch']),
     ('desktop/core/src/schedule_settle.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_doneflow', 'test_donestops']),
     ('desktop/core/src/schedule_strict.rs', ['test_parity', 'test_rustplan', 'test_strictstart', 'test_doneflow']),
@@ -811,7 +810,7 @@ RULES = [
     ('backend/records_plan.py', ['test_parity', 'test_rustplan', 'test_recshare']),
     ('backend/plan_response.py', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/lot_equipment.rs', ['test_parity', 'test_rustplan', 'test_lotequip']),
-    ('desktop/core/src/lf_model.rs', ['test_parity', 'test_rustplan', 'test_lfpoints', 'test_scload']),
+    ('desktop/core/src/lf_model.rs', ['test_parity', 'test_rustplan', 'test_scload']),
     ('desktop/core/src/plan_read.rs', ['test_parity', 'test_rustplan', 'test_scload', 'test_scwriteback']),
     ('desktop/core/src/plan_estimate.rs', ['test_parity', 'test_rustplan', 'test_scload', 'test_eqstd']),
     ('desktop/core/src/actual_source.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_boxactual']),
