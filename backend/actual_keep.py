@@ -150,6 +150,9 @@ def sweep_once():
     写しをまだ持たない行がある設備だけを、画面と同じ`expand_plan()`で突き合わせて残す
     （画面と同じ答えにするため、判定を別に書かない）。"""
     out = {'saved': 0, 'equipments': 0, 'skip': '', 'error': ''}
+    # 昔は共有の予定 DB に在った設定系マスタの一度きりの引き継ぎ（§9.751）。画面の読み出しは Rust へ移り（§9.781）、
+    # ここを通らないと「開いた画面によって引き継がれない」が起きるので、見回りのたびに確かめる（済んでいれば何もしない）。
+    sr.migrate_config_masters_from_shared()
     if not query_join.finish_definitions():
         out['skip'] = '完了突合の設定がありません。'
         return _note(out)

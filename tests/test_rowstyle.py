@@ -7,9 +7,9 @@
  3. **送らなかった題名の項目は今の値を残す**（§9.212 ②）／空で送れば既定へ
  4. 色キーの形・区分キーの空・同じ区分キーの二重・無いIDを断る（400）
  5. 既定へ戻すのは行ごと消す（消した区分はまた作れる）
- 6. 題名の語彙（Rust の値）が Python の `ROW_TITLE_*`（画面へ返す側）と同じ
+ 6. 題名の選択肢（画面へ渡す側）は、どれもそのまま保存できる（語彙は1か所）
 """
-import os, re, sys, json, urllib.request, urllib.error
+import os, sys, json, urllib.request, urllib.error
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -78,15 +78,16 @@ try:
     if j.get('id'): made.append(j['id'])
     rec('消した区分はまた作れる', code == 200 and j.get('created') is True, j)
 
-    # 語彙: Rust の値＝Python の画面へ返す側
-    from backend.repositories import schedule_repo as sr
-    src = open(os.path.join(ROOT, 'desktop/core/src/row_style.rs'), encoding='utf-8').read()
-    def rust(name):
-        m = re.search(r'const %s: \[&str; \d\] = \[(.*?)\];' % name, src)
-        return [s for s in re.findall(r'"([^"]*)"', m.group(1))]
-    for name, table in (('LOOKS', sr.ROW_TITLE_LOOKS), ('PLACES', sr.ROW_TITLE_PLACES),
-                        ('ALIGNS', sr.ROW_TITLE_ALIGNS), ('TIMES', sr.ROW_TITLE_TIMES)):
-        rec('題名の語彙が Rust と同じ: ' + name, rust(name) == [k for k, _l, _n in table], (rust(name), [k for k, *_ in table]))
+    # 語彙: 保存できる値と、画面へ渡す選択肢は同じ1つ（Rust の`row_style.rs`・§9.781）。選択肢の先頭は既定（空）
+    j = get(U)
+    looks = {k: [x['key'] for x in j[k]] for k in ('titleLooks', 'titlePlaces', 'titleAligns', 'titleTimes')}
+    rec('題名の選択肢は先頭が既定で、呼び名を持つ', all(v and v[0] == '' for v in looks.values()) and all(x['label'] for k in looks for x in j[k]), looks)
+    ok = []
+    for field, key in (('titleLook', 'titleLooks'), ('titlePlace', 'titlePlaces'), ('titleAlign', 'titleAligns'), ('titleTime', 'titleTimes')):
+        for v in looks[key]:
+            post(U + '/update', {'id': made[-1], 'key': 'cat:' + TAG, field: v})
+            ok.append((mine() or {}).get(field) == v)
+    rec('画面へ渡した選択肢は、どれもそのまま保存できる', ok and all(ok), ok)
 finally:
     for i in made:
         try: post(U + '/delete', {'id': i})

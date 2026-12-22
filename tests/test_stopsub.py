@@ -41,6 +41,8 @@ import os as _os  # noqa: E402
 _os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')  # 予定の行を書く口は Rust（§9.732）
 from backend.db_access import connect, cols                    # noqa: E402
 from backend.repositories import schedule_repo as sr           # noqa: E402
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import stop_read_oracle as so                                  # noqa: E402  画面へ答える読み方の凍結した Python 版（製品は Rust・§9.781）
 
 R = []
 
@@ -101,10 +103,10 @@ def setf(c, table, key, kid, col, val):
 
 c = fresh()
 rec('表が無いあいだ読む側は空で答える（作らない・§9.750）',
-    sr.stop_sub_rows(c) == [] and sr.stop_reason_rows(c) == [] and sr.stop_sub_counts(c) == {}
-    and sr.stop_default_sub(c, 1) is None and sr.stop_default_minutes(c, 1) is None)
-rec('分類は種の行を返す（IDは無い）', [r[1] for r in sr.stop_category_rows(c)][:4] == ['保全', '段取り', '待ち', '突発']
-    and all(r[0] is None for r in sr.stop_category_rows(c)), [r[1] for r in sr.stop_category_rows(c)])
+    so.stop_sub_rows(c) == [] and sr.stop_reason_rows(c) == [] and so.stop_sub_counts(c) == {}
+    and so.stop_default_sub(c, 1) is None and so.stop_default_minutes(c, 1) is None)
+rec('分類は種の行を返す（IDは無い）', [r[1] for r in so.stop_category_rows(c)][:4] == ['保全', '段取り', '待ち', '突発']
+    and all(r[0] is None for r in so.stop_category_rows(c)), [r[1] for r in so.stop_category_rows(c)])
 make_tables(c)
 have = set(cols(c, '設備停止サブカテゴリマスタ'))
 rec('サブカテゴリの表に必要な列がある',
@@ -118,17 +120,17 @@ s_out = sub(c, blade, '刃出し', 90)
 s_out2 = sub(c, setup, '刃出し')
 
 rec('同じ親の3件が並ぶ（刃組待ちの内訳）',
-    [r[2] for r in sr.stop_sub_rows(c, blade)] == ['ゴムリング', 'フィンガー', '刃出し'], [r[2] for r in sr.stop_sub_rows(c, blade)])
-rec('親が違えば同じ名前が両立する（刃出しが2件・別ID）', s_out != s_out2 and len(sr.stop_sub_rows(c)) == 4)
-rec('内訳の件数を親ごとに数えられる（一覧が1度で見分けられる）', sr.stop_sub_counts(c) == {blade: 3, setup: 1}, sr.stop_sub_counts(c))
+    [r[2] for r in so.stop_sub_rows(c, blade)] == ['ゴムリング', 'フィンガー', '刃出し'], [r[2] for r in so.stop_sub_rows(c, blade)])
+rec('親が違えば同じ名前が両立する（刃出しが2件・別ID）', s_out != s_out2 and len(so.stop_sub_rows(c)) == 4)
+rec('内訳の件数を親ごとに数えられる（一覧が1度で見分けられる）', so.stop_sub_counts(c) == {blade: 3, setup: 1}, so.stop_sub_counts(c))
 
 # 2段目（§9.390）
 k_ring = sub(c, blade, '交換', parent=s_ring)
 k_fing = sub(c, blade, '交換', parent=s_fing)
-order = [(r[2], int(r[8] or 0)) for r in sr.stop_sub_rows(c, blade)]
+order = [(r[2], int(r[8] or 0)) for r in so.stop_sub_rows(c, blade)]
 rec('並びは「親 → その子」（画面が木を組み直さずに描ける）',
     order.index(('交換', s_ring)) == order.index(('ゴムリング', 0)) + 1, order)
-rec('1段目だけを数える（3件のまま。2段目を足しても増えない）', sr.stop_sub_counts(c) == {blade: 3, setup: 1}, sr.stop_sub_counts(c))
+rec('1段目だけを数える（3件のまま。2段目を足しても増えない）', so.stop_sub_counts(c) == {blade: 3, setup: 1}, so.stop_sub_counts(c))
 rec('親をたどれる', (sr.stop_sub_parent_of(c, k_ring) or [None] * 3)[2] == 'ゴムリング')
 rec('1段目の親は None', sr.stop_sub_parent_of(c, s_ring) is None)
 d1 = sr.stop_sub_detail(sr.stop_sub_row(c, s_ring))
@@ -139,24 +141,24 @@ rec('2段目の写しは stopSub＝親／stopSub2＝自分', d2.get('stopSub') =
 # 消した行（論理削除＝有効0）は一覧から外れるが、読めば出る（予定が指している名前を出すため）
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_fing, '有効', 0)
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', k_fing, '有効', 0)
-rec('消したサブは一覧から外れる', [r[2] for r in sr.stop_sub_rows(c, blade)] == ['ゴムリング', '交換', '刃出し'],
-    [r[2] for r in sr.stop_sub_rows(c, blade)])
+rec('消したサブは一覧から外れる', [r[2] for r in so.stop_sub_rows(c, blade)] == ['ゴムリング', '交換', '刃出し'],
+    [r[2] for r in so.stop_sub_rows(c, blade)])
 rec('消した行も stop_sub_row では読める', (sr.stop_sub_row(c, s_fing) or [None] * 6)[2] == 'フィンガー')
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_fing, '有効', -1)
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', k_ring, '有効', 0)
 
 # 既定の内訳（§9.397）
-rec('2件以上あって印が無ければ既定なし（推測で選ばない）', sr.stop_default_sub(c, blade) is None, sr.stop_default_sub(c, blade))
-rec('1件しかなければ印が無くてもそれが既定', sr.stop_default_sub(c, setup) == s_out2, sr.stop_default_sub(c, setup))
+rec('2件以上あって印が無ければ既定なし（推測で選ばない）', so.stop_default_sub(c, blade) is None, so.stop_default_sub(c, blade))
+rec('1件しかなければ印が無くてもそれが既定', so.stop_default_sub(c, setup) == s_out2, so.stop_default_sub(c, setup))
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_out, '既定', 1)
-rec('印を付ければ2件以上でもそれが既定', sr.stop_default_sub(c, blade) == s_out, sr.stop_default_sub(c, blade))
+rec('印を付ければ2件以上でもそれが既定', so.stop_default_sub(c, blade) == s_out, so.stop_default_sub(c, blade))
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_out, '既定', 0)
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_ring, '既定', 1)
-rec('印は1つ（読む側はその行を返す）', sr.stop_default_sub(c, blade) == s_ring, sr.stop_default_sub(c, blade))
+rec('印は1つ（読む側はその行を返す）', so.stop_default_sub(c, blade) == s_ring, so.stop_default_sub(c, blade))
 kid_a = sub(c, blade, '交換2', parent=s_ring)
 kid_b = sub(c, blade, '増し締め', parent=s_ring, default=1)
-rec('2段目の既定は親ごとに持てる', sr.stop_default_sub(c, blade, s_ring) == kid_b, sr.stop_default_sub(c, blade, s_ring))
-m = sr.stop_default_sub_map(c)
+rec('2段目の既定は親ごとに持てる', so.stop_default_sub(c, blade, s_ring) == kid_b, so.stop_default_sub(c, blade, s_ring))
+m = so.stop_default_sub_map(c)
 rec('まとめて答える表も同じ答えを返す（画面が数え直さない）',
     m.get('%d:%d' % (blade, s_ring)) == kid_b and m.get('%d:0' % blade) == s_ring and m.get('%d:0' % setup) == s_out2, m)
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_ring, '既定', 0)
@@ -166,31 +168,31 @@ setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', kid_b
 # ---------------------------------------------------------------------------
 # 3. 既定の分は「サブ → 親 → 無し」の3段
 # ---------------------------------------------------------------------------
-rec('サブに標準所要分があればそれ', sr.stop_default_minutes(c, blade, s_out) == 90.0, sr.stop_default_minutes(c, blade, s_out))
+rec('サブに標準所要分があればそれ', so.stop_default_minutes(c, blade, s_out) == 90.0, so.stop_default_minutes(c, blade, s_out))
 deep_a = sub(c, blade, '粗出し', 45, parent=s_out)
 deep_b = sub(c, blade, '仕上げ', parent=s_out)
-rec('2段目に値があればそれ', sr.stop_default_minutes(c, blade, deep_a) == 45.0)
-rec('2段目が空なら1段目（90分）', sr.stop_default_minutes(c, blade, deep_b) == 90.0)
-rec('サブが空欄なら親の標準所要分', sr.stop_default_minutes(c, blade, s_ring) == 60.0)
-rec('サブを選んでいなければ親の標準所要分', sr.stop_default_minutes(c, blade) == 60.0)
+rec('2段目に値があればそれ', so.stop_default_minutes(c, blade, deep_a) == 45.0)
+rec('2段目が空なら1段目（90分）', so.stop_default_minutes(c, blade, deep_b) == 90.0)
+rec('サブが空欄なら親の標準所要分', so.stop_default_minutes(c, blade, s_ring) == 60.0)
+rec('サブを選んでいなければ親の標準所要分', so.stop_default_minutes(c, blade) == 60.0)
 none_id = reason(c, 'テスト設備A', '未設定の停止')
-rec('どちらも空なら None（0にしない）', sr.stop_default_minutes(c, none_id) is None)
+rec('どちらも空なら None（0にしない）', so.stop_default_minutes(c, none_id) is None)
 
 # ---------------------------------------------------------------------------
 # 4-5. 時間マスタとスライダー
 # ---------------------------------------------------------------------------
-vals = sr.stop_minutes_values(c)
-rec('種が入っている（よくある刻み）', vals == [float(m) for m in sr.STOP_MINUTES_SEEDS], vals)
+vals = so.stop_minutes_values(c)
+rec('種が入っている（よくある刻み）', vals == [float(m) for m in so.STOP_MINUTES_SEEDS], vals)
 
 # 表を作る・書くのは Rust（§9.749）。書く側（0以下と重複を断る・論理削除）は HTTP を通す`test_stopmin`が見張る。
 # ここは**読む側**——表がまだ無いあいだも種の値を（読み取り専用で）返し、分の小さい順で、スライダーは選択肢から作る。
-rec('表が無いあいだも種を返す（IDは無い・書込で本物になる）', all(r[0] is None for r in sr.stop_minutes_rows(c)))
-sl = sr.stop_minutes_slider(c)
+rec('表が無いあいだも種を返す（IDは無い・書込で本物になる）', all(r[0] is None for r in so.stop_minutes_rows(c)))
+sl = so.stop_minutes_slider(c)
 rec('スライダーの範囲は選択肢そのもの（最小〜最大）',
-    sl and sl['min'] == min(sr.stop_minutes_values(c)) and sl['max'] == max(sr.stop_minutes_values(c))
-    and sl['step'] == float(sr.STOP_MINUTES_STEP), sl)
+    sl and sl['min'] == min(so.stop_minutes_values(c)) and sl['max'] == max(so.stop_minutes_values(c))
+    and sl['step'] == float(so.STOP_MINUTES_STEP), sl)
 rec('分の小さい順に返る（表示順で並べ替えさせない）',
-    sr.stop_minutes_values(c) == sorted(sr.stop_minutes_values(c)), sr.stop_minutes_values(c))
+    so.stop_minutes_values(c) == sorted(so.stop_minutes_values(c)), so.stop_minutes_values(c))
 
 # ---------------------------------------------------------------------------
 # 6. 親探しは (対象設備,名称) の1箇所

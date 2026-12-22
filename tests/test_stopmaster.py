@@ -12,7 +12,7 @@
 import os, re, sys, json, time, urllib.request, urllib.error
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)
+sys.path[:0] = [ROOT, os.path.join(ROOT, 'tests', 'lib')]
 B = 'http://127.0.0.1:5029'
 R = []
 def rec(n, ok, d=''):
@@ -135,7 +135,7 @@ try:
             {'conditions': [], 'count': 0, 'minutes': [], 'action': 'warn'}]
     code, j = post('/api/schedule/stop-rule', dict(U, stopId=blade, rows=rows, cols=['next.製造板厚']))
     got = [x for x in reasons() if x['id'] == blade][0]['insertRule']
-    from backend.repositories import stop_rule_repo as srr
+    import stop_rule_oracle as srr  # 凍結した Python 版（§9.781）
     want = srr._tidy(rows)
     rec('条件を保存できる（登録済みの印）', code == 200 and got['stored'] is True and j.get('rows') == len(want), (code, j))
     rec('読み出しが Python の整え方と同じ（行の中身）',
@@ -155,11 +155,11 @@ try:
     rec('停止理由IDが無ければ断る', code == 400, j)
 
     # ---- 6. 種 ----
-    from backend.repositories import schedule_repo as sr
+    import stop_read_oracle as so  # 凍結した Python 版（§9.781）
     src = open(os.path.join(ROOT, 'desktop/core/src/stop_master.rs'), encoding='utf-8').read()
     m = re.search(r'const CATEGORY_SEEDS: \[&str; \d+\] = \[(.*?)\];', src)
     rust = re.findall(r'"([^"]+)"', m.group(1))
-    rec('分類の種が Rust と Python で同じ', rust == list(sr.STOP_CATEGORY_SEEDS), (rust, sr.STOP_CATEGORY_SEEDS))
+    rec('分類の種が Rust と Python で同じ', rust == list(so.STOP_CATEGORY_SEEDS), (rust, so.STOP_CATEGORY_SEEDS))
 finally:
     for i in made_reason:
         if i:

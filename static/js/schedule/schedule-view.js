@@ -5362,7 +5362,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   return (hit&&String(hit.linkKey||'').trim())?hit:null;
  }
  /* 行き先の**開き方**だけは画面が持つ（§9.352「拡張は登録表へ」）。
-    鍵を増やすのはサーバーの`STOP_LINK_FEATURES`で、ここに無い鍵は
+    鍵を増やすのはサーバーの`stop_master.rs`の`LINKS`で、ここに無い鍵は
     「押せるが何も起きない」を作らないよう**チップごと出さない**（§CLAUDE 4）。 */
  const SC_LINK_TARGETS={
   bladeset:{
@@ -9713,7 +9713,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  /* 最初から選ばれている分。**効く順はサーバーと同じ**「サブ → 停止内容 →
     選択肢の真ん中」（§9.389 の`stop_default_minutes`）——画面が別の順で
     決めると、出ている数字と入る数字が食い違う。 */
- /* 効く順はサーバーの`stop_default_minutes`と同じ（§9.390）——
+ /* 効く順は（§9.390・答えるのは下の`stopDefaultMinutesInfo()`の1箇所）——
     **2段目 → 1段目 → 停止内容 → 選択肢の真ん中**。画面が別の順で決めると、
     出ている数字と入る数字が食い違う。 */
  function stopPickDefaultMinutes(reasonId,subId,subId2){
@@ -9722,7 +9722,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  /* **どこから来た分なのかも一緒に答える**（§CLAUDE 6「出どころ・単位・根拠を
     画面に出す」）。同じ「30分」でも、内訳の標準所要分と選択肢の真ん中では
     当たる見込みが違う——出どころが読めれば、直すかどうかを判断できる。
-    段の順は`stop_default_minutes()`（サーバー）と同じ4段。 */
+    段の順は「2段目 → 1段目 → 停止内容 → 選択肢の真ん中」の4段。 */
  function stopDefaultMinutesInfo(reasonId,subId,subId2){
   const n=v=>{const x=Number(v);return Number.isFinite(x)&&x>0?x:null};
   const find=id=>id?stopSubsOf(reasonId).find(s=>Number(s.id)===Number(id)):null;

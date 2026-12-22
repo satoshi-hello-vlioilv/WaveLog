@@ -1,7 +1,7 @@
 //! 設定系マスタのうち、稼働カレンダー・換算係数の上書き（`負荷率上書きマスタ`）・勤務体系（体系・区分・設備割当）を書く側
 //! （P4 の6つ目の群・§9.751）。**あわせて、設定系マスタの表を用意する口と、共有からの一度きりの引き継ぎもここが持つ**。
 //!
-//! **これらの表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `schedule_repo` の
+//! **これらの表を書くのはここの1か所**（読む口は `stop_read.rs`・§9.781）。Python の `schedule_repo` の
 //! `calendar_sync`・`load_factor_override_*`・`shift_*`・`ensure_*`・`migrate_shift_patterns` と、`routes/schedule.py` の書く4つの POST の写し。
 //!
 //! 約束（Python と同じ）:
@@ -19,11 +19,11 @@ use rusqlite::types::Value as Sql;
 use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
 
-const CALENDAR: &str = "稼働カレンダーマスタ";
+pub(crate) const CALENDAR: &str = "稼働カレンダーマスタ";
 const OVERRIDE: &str = "負荷率上書きマスタ";
-const PATTERN: &str = "勤務体系マスタ";
-const SEGMENT: &str = "勤務区分マスタ";
-const ASSIGN: &str = "勤務体系設備マスタ";
+pub(crate) const PATTERN: &str = "勤務体系マスタ";
+pub(crate) const SEGMENT: &str = "勤務区分マスタ";
+pub(crate) const ASSIGN: &str = "勤務体系設備マスタ";
 /// 旧いフラットな勤務形態マスタ（移行元として読むだけ・作らない）。
 const FLAT: &str = "勤務形態マスタ";
 const DAYOFF_LIMIT: i64 = 7;
@@ -197,6 +197,29 @@ pub fn ensure_all(c: &Connection) -> Result<(), Fail> {
     shift_legacy(c)
 }
 
+/// 足りない表・後から足した列があるときだけ [`ensure_all`] を通す（画面が読む前に呼ぶ・そろっていれば錠を取らない）。通したら true。
+pub(crate) fn prepare_missing(c: &Connection) -> Result<bool, Fail> {
+    use crate::stop_master as stop;
+    let need: [(&str, &[&str]); 8] = [
+        (CALENDAR, &[]),
+        (OVERRIDE, &[]),
+        (PATTERN, &[]),
+        (SEGMENT, &["日付補正"]),
+        (ASSIGN, &[]),
+        (stop::REASON, &["連携機能"]),
+        (stop::CATEGORY, &[]),
+        (stop::SUB, &["親サブカテゴリID", "既定"]),
+    ];
+    for (table, cols) in need {
+        let have = crate::master::columns(c, table).unwrap_or_default();
+        if have.is_empty() || cols.iter().any(|n| !have.iter().any(|h| h == n)) {
+            tx(c, || ensure_all(c))?;
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 // ---- 共有 DB からの一度きりの引き継ぎ（Python の目印つき一度きりの移行が頼む）--------------------------------------------
 
 /// 引き継ぐ表（Python の`CONFIG_MASTER_TABLES`と同じ並び）。
@@ -244,7 +267,7 @@ pub fn migrate(master: &Connection, snapshot: &std::path::Path) -> Result<Map<St
 }
 
 /// 口 `POST /__core/config/prepare`（`{snapshot}`・省けば表の用意だけ）。答え: `{ok:true, moved:{表: 行数}}`。
-/// 呼ぶのは Python の移行だけ（書込サイクルの外・Python が直に master へ書いていたのと同じ）。
+/// 呼ぶのは Python の移行（裏の見回り・`actual_keep.sweep_once()`）だけ（書込サイクルの外・Python が直に master へ書いていたのと同じ）。
 pub fn prepare_post(ask: &Ask) -> Reply {
     let x = match body_of(ask) {
         Ok(m) => m,
@@ -448,7 +471,7 @@ fn valid_hm(v: &str) -> bool {
 }
 
 /// `8:15` → `08:15`
-fn pad_hm(v: &str) -> String {
+pub(crate) fn pad_hm(v: &str) -> String {
     let s = trim(v);
     let t: Vec<&str> = s.split(':').collect();
     match (t.first().and_then(|a| crate::pyish::py_int(a)), t.get(1).and_then(|b| crate::pyish::py_int(b))) {

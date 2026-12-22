@@ -113,6 +113,17 @@ try:
     code, j = post('/api/schedule/shift-pattern-master/delete', dict(U, id=pid))
     rec('消せる（一覧から外れる）', code == 200 and pid not in [x['id'] for x in get('/api/schedule/shift-pattern-master?scope=all')['items']], j)
 
+    # ---- 読む口（§9.781）: 7本とも答え、読めない番号は断る ----
+    for path, key in (('calendar', 'entries'), ('stop-category-master', 'items'), ('stop-reason-master', 'items'), ('stop-sub-master', 'items'),
+                      ('stop-minutes-master', 'items'), ('row-style-master', 'items'), ('shift-pattern-master', 'items')):
+        j = get('/api/schedule/' + path)
+        rec('読む口が答える: ' + path, j.get('ok') is True and j.get('configured') is True and j.get('stale') is False and isinstance(j.get(key), list), list(j))
+    try:
+        get('/api/schedule/stop-sub-master?stopReasonId=abc'); bad = 200
+    except urllib.error.HTTPError as e:
+        bad = e.code
+    rec('読めない停止理由IDは400で断る', bad == 400, bad)
+
     # ---- 5. 換算係数の上書き ----
     from backend.repositories import schedule_repo as sr
     def rows():

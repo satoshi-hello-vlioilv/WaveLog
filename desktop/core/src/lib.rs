@@ -105,6 +105,7 @@ pub mod sqlfn;
 pub mod statics;
 pub mod stop_master;
 pub mod stop_minutes;
+pub mod stop_read;
 pub mod stop_rules;
 pub mod storage_calc;
 pub mod table_def;

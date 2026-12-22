@@ -438,7 +438,10 @@ RULES = [
     ('desktop/core/src/list_read.rs', g('フィルタ', 'test_listread', 'test_colscopeui', 'test_colsave', 'test_colrule', 'test_colpreset', 'test_rustplan')),
     ('tests/lib/list_read_oracle.py', ['test_listread', 'test_colscope', 'test_displayrule', 'test_columnprefs', 'test_columnlayout', 'test_filterpreset', 'test_listprefs']),
     ('tests/test_listread.py', ['test_listread']),
-    ('backend/routes/masters/stop_detail.py', g('マスタ', 'スケジュール', 'test_crudroutes', 'test_scstop')),
+    # 設備停止・行表示・勤務体系・稼働カレンダーを読む GET 7本（§9.781）
+    ('desktop/core/src/stop_read.rs', g('マスタ', 'スケジュール', 'test_crudroutes', 'test_scstop', 'test_stopmaster', 'test_stopmin', 'test_rowstyle', 'test_cfgmaster', 'test_rustplan')),
+    ('tests/lib/stop_read_oracle.py', ['test_stopsub', 'test_bladeset', 'test_stopmaster']),
+    ('tests/lib/stop_rule_oracle.py', ['test_stoprule', 'test_stopmaster']),
     ('static/js/bladeset/blade-core.js', g('刃組')),
     ('static/js/bladeset/blade-pick.js', g('刃組', 'マスタ')),
     ('static/js/bladeset/hold-pick.js', g('刃組', 'マスタ')),
@@ -564,7 +567,6 @@ RULES = [
     # §9.502: 作業スケジュールの過去履歴（読むだけの口・組み立て）
     ('backend/routes/schedule_history.py', g('test_schedhist', 'test_schistui', 'test_routesplit')),
     # §9.588: 設備停止の挿入条件（判定表の保存・見送り）と、判定表の共通の部品
-    ('backend/repositories/stop_rule_repo.py', g('test_stoprule')),
     ('backend/rule_cells.py', g('test_stoprule', 'test_bladeset', 'test_holdpick', 'test_bladepick')),
     # §9.588: 厳密モードの開始の口（一番上のロット・上の設備停止の時刻）
     ('backend/routes/schedule_start.py', g('test_strictstart', 'test_modeguard', 'test_routesplit', 'test_doneflow')),
