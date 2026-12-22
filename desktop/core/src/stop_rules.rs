@@ -1,41 +1,28 @@
-//! 設備停止の挿入条件（停止内容ごとの判定表）を書く側（§9.750・`stop_master`と同じ塊）。
+//! 設備停止の挿入条件（停止内容ごとの判定表）の読み書き（§9.750・§9.781）。
 //!
-//! Python の `repositories/stop_rule_repo.py`（書く側）と `rule_cells.py` の整え方の写し。**この表を書くのはここの1か所**。
-//! 判定そのものは画面（`WL.ruleCells.firstRule()`）の1本で、ここは**保存の前に整える**だけ。読む側（`rules_all`）は Python のまま。
+//! 整え方は判定表の共通の部品（`rule_cells`）。**この表を書くのはここの1か所**。
+//! 判定そのものは画面（`WL.ruleCells.firstRule()`）の1本で、ここは**保存の前に整える**だけ。読む口は `stop_read`（[`all`] を呼ぶ）。
 
 use crate::master_http::{blank, body_of, int_of, reply, tx, user_id, write};
 use crate::pyish::{py_float, py_str, py_str_or_empty, truthy};
+use crate::rule_cells;
 use crate::table_def::Fail;
 use crate::{Ask, Reply};
 use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
+use std::collections::BTreeMap;
 
 pub const TABLE: &str = "設備停止挿入条件マスタ";
-/// 列（データ）の接頭辞。**Python の`STOP_RULE_SETS`と同じ**（`tests/test_stopmaster.py`が見張る）。
-const PREFIXES: [&str; 4] = ["prev.", "next.", "chg.", "diff."];
-/// 比べ方。**Python の`rule_cells.RULE_OPS`と同じ**。
-const OPS: [&str; 16] = [
-    "eq",
-    "ne",
-    "ge",
-    "gt",
-    "le",
-    "lt",
-    "between",
-    "contains",
-    "startsWith",
-    "endsWith",
-    "notContains",
-    "notStartsWith",
-    "notEndsWith",
-    "empty",
-    "notEmpty",
-    "regex",
+/// 列の群（鍵・接頭辞・呼び名・説明・型・選択肢）。**顔ぶれはここ1箇所**（画面は [`vocab`] を読むだけ）。
+type Set = (&'static str, &'static str, &'static str, &'static str, &'static str, &'static [&'static str]);
+const SETS: [Set; 4] = [
+    ("prev", "prev.", "前のロット", "境目の前（先に流す）ロットの値", "auto", &[]),
+    ("next", "next.", "後ろのロット", "境目の後ろ（次に流す）ロットの値", "auto", &[]),
+    ("chg", "chg.", "変わったか", "前のロットと後ろのロットで値が「変わる」か「同じ」か", "choice", &["変わる", "同じ"]),
+    ("diff", "diff.", "差（後ろ−前）", "後ろのロットの値から前のロットの値を引いた数（どちらかが数でなければ空）", "num", &[]),
 ];
-const OPS_NO_VALUE: [&str; 2] = ["empty", "notEmpty"];
-const COLS_MAX: usize = 40;
-const VALUE_MAX: usize = 120;
-const PREFIXED_MAX: usize = 80;
+/// 式（§9.590）の名前の頭。
+const FORMULA_PREFIXES: [(&str, &str); 2] = [("前.", "前のロット"), ("後.", "後ろのロット")];
 const COUNT_MAX: i64 = 9;
 const MINUTES_MAX: i64 = 1440;
 const FORMULA_MAX: usize = 2000;
@@ -58,71 +45,20 @@ fn take(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
 }
 
-fn prefixed_field(f: &str, prefix: &str) -> bool {
-    let f = trim(f);
-    f.starts_with(prefix)
-        && f.chars().count() > prefix.chars().count()
-        && f.chars().count() <= PREFIXED_MAX
-        && !f.chars().any(|ch| "[]\r\n\t".contains(ch))
-}
-
+/// この表が受ける列か（4つの群＋仕掛の列名）。
 fn field_ok(f: &str) -> bool {
-    PREFIXES.iter().any(|p| prefixed_field(f, p))
+    SETS.iter().any(|set| rule_cells::prefixed_field(&json!(f), set.1))
 }
 
-/// 保存できる条件の配列へ整える（壊れた条件は1件だけ落とす）。
-fn normalize_conditions(raw: Option<&Value>) -> Vec<Value> {
-    let Some(Value::Array(items)) = raw else { return Vec::new() };
-    let mut out: Vec<Map<String, Value>> = Vec::new();
-    for item in items {
-        let Value::Object(m) = item else { continue };
-        let field = txt(m.get("field"));
-        let op = txt(m.get("op"));
-        if !OPS.contains(&op.as_str()) || !field_ok(&field) {
-            continue;
-        }
-        let mut cond = Map::new();
-        cond.insert("field".into(), json!(field));
-        cond.insert("op".into(), json!(op));
-        cond.insert(
-            "value".into(),
-            json!(if OPS_NO_VALUE.contains(&op.as_str()) { String::new() } else { take(&txt(m.get("value")), VALUE_MAX) }),
-        );
-        if op == "between" {
-            cond.insert("value2".into(), json!(take(&txt(m.get("value2")), VALUE_MAX)));
-        }
-        // 1つのセルの中の「または」。同じ列の前の条件があるときだけ（列の頭の`or`は意味を持たない）
-        if m.get("or") == Some(&Value::Bool(true)) && out.iter().any(|c| c.get("field").and_then(Value::as_str) == Some(field.as_str())) {
-            cond.insert("or".into(), json!(true));
-        }
-        out.push(cond);
-    }
-    out.into_iter().map(Value::Object).collect()
-}
-
-/// 表の列の並び。保存した並びを先に、条件にあるのに並びに無い列を後ろへ足す。
-fn table_cols(stored: Option<&Value>, rows: &[Map<String, Value>]) -> Vec<String> {
-    let mut cols: Vec<String> = Vec::new();
-    if let Some(Value::Array(a)) = stored {
-        for f in a {
-            let f = txt(Some(f));
-            if field_ok(&f) && !cols.contains(&f) {
-                cols.push(f);
-            }
-        }
-    }
-    cols.truncate(COLS_MAX);
-    for r in rows {
-        if let Some(Value::Array(cs)) = r.get("conditions") {
-            for c in cs {
-                let f = c.get("field").and_then(Value::as_str).unwrap_or("").to_string();
-                if !cols.contains(&f) {
-                    cols.push(f);
-                }
-            }
-        }
-    }
-    cols
+/// 画面へ渡す語彙（列の群・答えの選び方・比べ方・上限・式の名前の頭）。
+pub(crate) fn vocab() -> Value {
+    let sets: Vec<Value> =
+        SETS.iter().map(|(k, p, l, d, t, o)| json!({"key": k, "prefix": p, "label": l, "desc": d, "kind": t, "options": o})).collect();
+    let ops: Vec<Value> =
+        rule_cells::RULE_OPS.iter().map(|(o, l)| json!({"op": o, "label": l, "two": rule_cells::RULE_OPS_2.contains(o)})).collect();
+    let heads: Vec<Value> = FORMULA_PREFIXES.iter().map(|(p, l)| json!({"prefix": p, "label": l})).collect();
+    json!({"sets": sets, "actions": [{"key": "warn", "label": "知らせる"}, {"key": "auto", "label": "自動で入れる"}], "ops": ops,
+           "countMax": COUNT_MAX, "minutesMax": MINUTES_MAX, "formulaPrefixes": heads})
 }
 
 /// `int(float(str(v).strip()))` を範囲へ寄せる（読めなければ`None`）。
@@ -207,7 +143,11 @@ fn tidy(rows: &Value) -> Vec<Map<String, Value>> {
         let mut row = Map::new();
         row.insert(
             "conditions".into(),
-            Value::Array(if formula.is_empty() { normalize_conditions(r.get("conditions")) } else { Vec::new() }),
+            Value::Array(if formula.is_empty() {
+                rule_cells::normalize_conditions(r.get("conditions").unwrap_or(&Value::Null), &field_ok)
+            } else {
+                Vec::new()
+            }),
         );
         row.insert("build".into(), if formula.is_empty() { Value::Null } else { normalize_build(r.get("build")) });
         row.insert("formula".into(), json!(formula));
@@ -255,11 +195,16 @@ pub fn ensure(c: &Connection) -> Result<(), Fail> {
     Ok(())
 }
 
+/// 表の列の並び（保存した並び＋条件にあるのに並びに無い列）。
+fn cols_of(stored: &Value, rows: &[Map<String, Value>]) -> Vec<String> {
+    rule_cells::table_cols(stored, &Value::Array(rows.iter().cloned().map(Value::Object).collect()), &field_ok)
+}
+
 /// 1つの停止内容の表を丸ごと置き換える。戻り値は行数。
 pub fn replace(c: &Connection, stop_id: i64, rows: &Value, cols: Option<&Value>, uid: &str) -> Result<usize, Fail> {
     ensure(c)?;
     let t = tidy(rows);
-    let cj = serde_json::to_string(&table_cols(cols, &t)).unwrap_or_else(|_| "[]".into());
+    let cj = serde_json::to_string(&cols_of(cols.unwrap_or(&Value::Null), &t)).unwrap_or_else(|_| "[]".into());
     c.execute(&format!("DELETE FROM [{TABLE}] WHERE [停止理由ID]=?"), params![stop_id])?;
     for (i, r) in t.iter().enumerate() {
         let build = if r["build"].is_null() { String::new() } else { serde_json::to_string(&r["build"]).unwrap_or_default() };
@@ -308,47 +253,48 @@ fn loads(v: &Value, want_array: bool) -> Value {
     }
 }
 
-/// 1つの停止内容の保存済みの表（行と列）。登録が無ければ`None`。
-fn stored(c: &Connection, stop_id: i64) -> Result<Option<(Value, Value)>, Fail> {
+/// 停止内容ごとの保存済みの表（行と列・まだ整えていない）。登録が無い停止内容は入らない。
+fn stored(c: &Connection) -> Result<BTreeMap<i64, (Vec<Value>, Value)>, Fail> {
+    let mut out: BTreeMap<i64, (Vec<Value>, Value)> = BTreeMap::new();
     if !crate::master::has_table(c, TABLE)? {
-        return Ok(None);
+        return Ok(out);
     }
+    // 後から足した列（列の並び・式）は、無ければ空として読む
     let have = crate::master::columns(c, TABLE)?;
-    let fx = if have.iter().any(|h| h == "式") { "[式]" } else { "''" };
-    let bj = if have.iter().any(|h| h == "組立JSON") { "[組立JSON]" } else { "''" };
-    let cj = if have.iter().any(|h| h == "列JSON") { "[列JSON]" } else { "''" };
+    let col = |n: &str| if have.iter().any(|h| h == n) { format!("[{n}]") } else { "''".into() };
     let sql = format!(
-        "SELECT [条件JSON],[挿入数],[時間JSON],[動作],[備考],{cj},{fx},{bj} FROM [{TABLE}] WHERE ([有効] IS NULL OR [有効]<>0) AND [停止理由ID]=? ORDER BY [表示順],[条件ID]"
+        "SELECT [停止理由ID],[条件JSON],[挿入数],[時間JSON],[動作],[備考],{},{},{} FROM [{TABLE}] WHERE [有効] IS NULL OR [有効]<>0 ORDER BY [停止理由ID],[表示順],[条件ID]",
+        col("列JSON"),
+        col("式"),
+        col("組立JSON")
     );
-    let mut st = c.prepare(&sql)?;
-    let got = st
-        .query_map(params![stop_id], |r| {
-            let g = |i: usize| crate::sqlfn::json_of(r.get_ref(i).unwrap_or(rusqlite::types::ValueRef::Null));
-            Ok((g(0), g(1), g(2), g(3), g(4), g(5), g(6), g(7)))
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    if got.is_empty() {
-        return Ok(None);
+    for r in crate::filter_preset::fetch(c, &sql, vec![], 9)? {
+        let Some(id) = r[0].as_i64() else { continue };
+        let build = loads(&r[8], false);
+        // 列の並びは表の最初の行が持つ
+        out.entry(id).or_insert_with(|| (Vec::new(), loads(&r[6], true))).0.push(json!({
+            "conditions": loads(&r[1], true), "formula": py_str_or_empty(&r[7]),
+            "build": if build.as_object().is_some_and(|o| !o.is_empty()) { build } else { Value::Null },
+            "count": r[2], "minutes": loads(&r[3], true), "action": r[4], "note": py_str_or_empty(&r[5]),
+        }));
     }
-    let cols = loads(&got[0].5, true);
-    let rows: Vec<Value> = got
-        .iter()
-        .map(|(cj, n, mj, act, note, _c, fv, bv)| {
-            let build = loads(bv, false);
-            json!({"conditions": loads(cj, true), "formula": if truthy(fv) { py_str(fv) } else { String::new() },
-                   "build": if build.as_object().is_some_and(|o| !o.is_empty()) { build } else { Value::Null },
-                   "count": n, "minutes": loads(mj, true), "action": act, "note": if truthy(note) { py_str(note) } else { String::new() }})
-        })
-        .collect();
-    Ok(Some((Value::Array(rows), cols)))
+    Ok(out)
+}
+
+/// 停止理由ID → 画面へ渡す表（`{rows, cols, stored:true}`・整えた形）。
+pub(crate) fn all(c: &Connection) -> Result<BTreeMap<i64, Value>, Fail> {
+    let one = |(id, (rows, cols)): (i64, (Vec<Value>, Value))| {
+        let t = tidy(&Value::Array(rows));
+        let cols = cols_of(&cols, &t);
+        (id, json!({"rows": t, "cols": cols, "stored": true}))
+    };
+    Ok(stored(c)?.into_iter().map(one).collect())
 }
 
 /// 停止内容を複製したときに表も写す（「持っているもの全部」）。登録が無ければ何もしない。
 pub fn copy(c: &Connection, src: i64, dst: i64, uid: &str) -> Result<(), Fail> {
-    if let Some((rows, cols)) = stored(c, src)? {
-        // 読むときも整える（保存済みの行を`tidy`に通した形が、画面が見ている表）
-        let t = Value::Array(tidy(&rows).into_iter().map(Value::Object).collect());
-        replace(c, dst, &t, Some(&cols), uid)?;
+    if let Some((rows, cols)) = stored(c)?.remove(&src) {
+        replace(c, dst, &Value::Array(rows), Some(&cols), uid)?;
     }
     Ok(())
 }
@@ -413,12 +359,12 @@ mod tests {
         let rows =
             json!([{"conditions": [{"field": "chg.製造材質", "op": "eq", "value": "1"}], "count": 1, "minutes": [30], "action": "auto"}]);
         assert_eq!(replace(&c, 7, &rows, None, "u").unwrap(), 2);
-        assert!(stored(&c, 7).unwrap().is_some());
+        assert!(stored(&c).unwrap().contains_key(&7));
         copy(&c, 7, 8, "u").unwrap();
-        assert!(stored(&c, 8).unwrap().is_some(), "複製で表も写る");
+        assert!(stored(&c).unwrap().contains_key(&8), "複製で表も写る");
         copy(&c, 99, 100, "u").unwrap();
-        assert!(stored(&c, 100).unwrap().is_none(), "登録が無ければ何も作らない");
+        assert!(!stored(&c).unwrap().contains_key(&100), "登録が無ければ何も作らない");
         reset(&c, 7).unwrap();
-        assert!(stored(&c, 7).unwrap().is_none());
+        assert!(!stored(&c).unwrap().contains_key(&7));
     }
 }

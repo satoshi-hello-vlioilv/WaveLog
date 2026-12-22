@@ -1,4 +1,5 @@
-"""stop_rule_repo.py: 設備停止の挿入条件（§9.588）——停止内容ごとの判定表。
+"""設備停止の挿入条件（§9.588）の**凍結した Python 版**（消す前の`repositories/stop_rule_repo.py`・§9.781）。
+製品では Rust の`stop_rules.rs`が読み書きする。ここは試験の「正」で、直さない（P7 で一緒に消す）。
 
 利用者の指示:
   「設備停止項目に、できたスケジュールに設備停止の自動挿入もしくはそれに近い内容で、スケジュールを評価して
@@ -24,8 +25,8 @@
 """
 import json
 
-from ..db_access import add_missing_columns, cols, ensure_audit_columns, tables
-from .. import rule_cells
+from backend.db_access import add_missing_columns, cols, ensure_audit_columns, tables
+from backend import rule_cells
 
 TABLE = '設備停止挿入条件マスタ'
 # (群の鍵, 接頭辞, 呼び名, 説明, 型, 選択肢)。**列の顔ぶれはここ1箇所**（画面は`vocab()`を読むだけ）。
@@ -119,9 +120,6 @@ def _tidy(rows):
     return out + [default or _seed()[0]]
 
 
-# **ここから`rules_copy`までの書く関数は、本番では呼ばない。** 書き手は Rust の`stop_rules.rs`（§9.750・
-# `POST /api/schedule/stop-rule`と停止内容の複製）の1か所。残してあるのは**試験表の正（Python の答え）**として、
-# `tests/test_stoprule.py`が整え方を突き合わせるため。Python の書き手を消す日にここも消す。
 def ensure_table(c):
     if TABLE not in tables(c):
         c.execute(f'CREATE TABLE [{TABLE}] ([条件ID] INTEGER PRIMARY KEY AUTOINCREMENT, [停止理由ID] INTEGER, '

@@ -7,9 +7,9 @@
  3. 別の行を在る分へ直すのは断る・無いIDは断る
  4. 消すのは論理削除（一覧から消え、同じ分を入れ直すと元の行が戻る）
  5. 一覧は分の小さい順で、スライダーは選択肢そのもの（最小〜最大）から作る
- 6. 種（Rust）が Python の`STOP_MINUTES_SEEDS`と同じ
+ （種の値は試験表`stop_read`の「表の無い DB」の場面が見る・§9.781）
 """
-import os, re, sys, json, urllib.request, urllib.error
+import os, sys, json, urllib.request, urllib.error
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -69,12 +69,6 @@ try:
     rec('消せる（論理削除）', code == 200 and 7.4 not in mins(), j)
     code, j = post(U, {'minutes': 7.4})
     rec('同じ分を入れ直すと元の行が戻る', code == 200 and j.get('id') == made[0] and 7.4 in mins(), j)
-
-    from backend.repositories import schedule_repo as sr
-    src = open(os.path.join(ROOT, 'desktop/core/src/stop_minutes.rs'), encoding='utf-8').read()
-    m = re.search(r'const SEEDS: \[i64; \d+\] = \[(.*?)\];', src)
-    rust = [int(x) for x in re.findall(r'\d+', m.group(1))]
-    rec('種が Rust と Python で同じ', rust == list(sr.STOP_MINUTES_SEEDS), (rust, sr.STOP_MINUTES_SEEDS))
 finally:
     for i in made:
         try: post(U + '/delete', {'id': i})

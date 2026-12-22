@@ -1,6 +1,6 @@
 //! 行表示マスタ（タイムラインの行の見せ方＝配色・アイコン・題名の見せ方）を書く側（P4 の3つ目の群・§9.748）。
 //!
-//! **この表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `schedule_repo.row_style_upsert`・
+//! **この表を書くのはここの1か所**（読む口は `stop_read.rs`・§9.781）。Python の `schedule_repo.row_style_upsert`・
 //! `row_style_delete`・`ensure_row_style_table` と `routes/schedule.py` の書く3つの POST の写し。
 //!
 //! 約束（Python と同じ）:
@@ -15,14 +15,23 @@ use crate::{Ask, Reply};
 use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
 
-const TABLE: &str = "行表示マスタ";
+pub(crate) const TABLE: &str = "行表示マスタ";
 /// 題名の4項目の列。**並びは「見せ方・位置・揃え・時間」**（Python の `row_style_rows` と同じ）。
 const TITLE_COLUMNS: [&str; 4] = ["題名の見せ方", "題名の位置", "題名の揃え", "題名に時間"];
-/// 題名の選べる値（空＝既定）。語彙は Python の `ROW_TITLE_*`（画面へ返す側）が持つので、同じ値を `tests/test_rowstyle.py` が見張る。
-const LOOKS: [&str; 3] = ["", "バッジ", "帯"];
-const PLACES: [&str; 2] = ["", "全幅"];
-const ALIGNS: [&str; 3] = ["", "中央", "右"];
-const TIMES: [&str; 2] = ["", "なし"];
+/// 題名の選べる値の語彙（綴り・呼び名・説明。空＝既定＝今の見え方）。
+pub(crate) type Choice = (&'static str, &'static str, &'static str);
+pub(crate) const LOOKS: [Choice; 3] = [
+    ("", "文字だけ", "いまの見え方。色は行の地に出ます（既定）"),
+    ("バッジ", "バッジ", "名前を札にして、色を札に乗せます。行の地は塗りません"),
+    ("帯", "帯", "束ねたマスぜんぶを色の面にします。いちばん目立ちます"),
+];
+pub(crate) const PLACES: [Choice; 2] = [
+    ("", "内容の列", "日付・時刻・区分はそのまま残ります（既定）"),
+    ("全幅", "行いっぱい", "操作の列を除いて、行の左端から端まで使います"),
+];
+pub(crate) const ALIGNS: [Choice; 3] = [("", "左", "既定"), ("中央", "中央", "紙で目立たせたいとき"), ("右", "右", "")];
+pub(crate) const TIMES: [Choice; 2] =
+    [("", "出す", "所要時間を（ ）で名前の横に添えます（既定）"), ("なし", "出さない", "名前だけにします")];
 const FAIL: &str = "";
 
 /// 表を作る（無ければ）・題名の4列を足す（在る表にも）。列・索引は Python の `ensure_row_style_table` と同じ。
@@ -52,10 +61,10 @@ pub fn ensure(c: &Connection) -> Result<(), Fail> {
 }
 
 /// 選べる値だけ通す（外れた値・空は既定の空）。Python の `_norm_choice`。
-fn norm(v: &Value, allowed: &[&str]) -> String {
+pub(crate) fn norm(v: &Value, allowed: &[Choice]) -> String {
     let s = crate::pyish::py_str_or_empty(v);
     let s = s.trim();
-    if allowed.contains(&s) {
+    if allowed.iter().any(|a| a.0 == s) {
         s.to_string()
     } else {
         String::new()

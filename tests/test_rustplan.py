@@ -16,7 +16,8 @@ Rust に移したのに Python の側が残る（同じ役目を2つ持つ）、
  * Rust が書き手の事実（`OWNS`）を、Python が**書いていない**（1つの事実の書き手は1言語・`data.md`）。
  * 書き手の対応表（`docs/RUST_WRITERS.md`）は今のコードから作った物と同じ（作り直しは
    `python3 tests/lib/rust_progress.py --write`）。移す単位はこの表で切るので、古い表で切らせない。
- * 物差しの数が読める（ルート数・業務の行数・書き手の表の数が 0 でない）。
+ * 物差しの数が読める（ルート数・業務の行数・書き手の表の数が 0 でない）。Python の数は移すほど減るので下限を決め打ちせず、
+   数え損ねはルートの合計（Python＋Rust・移しても変わらない）で見る。
  * 網そのものが素通りしないこと: 欠陥（Serve なのに Python に残る・OWNS を Python が書く・表が古い）を
    **記憶の中で**注ぎ、それぞれ落ちる（本物の置き場へは書かない・§9.504）。
 ============================================================
@@ -71,7 +72,7 @@ def main():
 
     m = rp.measure()
     print('  物差し: ' + '・'.join(f'{k}={v}' for k, v in m.items()))
-    rec('物差しの数が読める', m['python_routes'] > 100 and m['python_logic_lines'] > 1000 and m['tables_written_by_python'] > 10, m)
+    rec('物差しの数が読める', m['python_routes'] > 0 and m['python_routes'] + m['rust_serve'] > 300 and m['python_logic_lines'] > 0 and m['tables_written_by_python'] > 0, m)
 
     # 欠陥の注入（記憶の中だけ）。前から在る違反に当たって通らないよう、注ぐ前との差で見る
     base = len(found)

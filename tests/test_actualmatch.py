@@ -68,7 +68,7 @@ class _Reply:
 
 
 def plan_get(path):
-    """予定の応答は Rust の入口が答える（§9.735・Python の側の同じルートは消した）。"""
+    """Rust の入口が答える読み出し（予定の応答＝§9.735・設備停止のマスタ＝§9.781。Python の側の同じルートは消した）。"""
     import urllib.error, urllib.parse, urllib.request
     try:
         with urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + urllib.parse.quote(path, safe='/?=&'), timeout=60) as f:
@@ -356,7 +356,7 @@ def main():
 
 def add_stop(name):
     # 設備停止は停止理由（マスタの行）から入れる。**フィクスチャの行を1つ借りる**（網が作らない）。
-    items = (client.get('/api/schedule/stop-reason-master?equipment=' + EQ).get_json() or {}).get('items') or []
+    items = (plan_get('/api/schedule/stop-reason-master?equipment=' + EQ).get_json() or {}).get('items') or []
     rid = (items[0] or {}).get('id') if items else None
     r = client.post('/api/schedule/plan/add', json={
         'equipment': EQ, 'kind': '設備停止', 'title': TAG + name, 'stopReasonId': rid,

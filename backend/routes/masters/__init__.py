@@ -26,7 +26,6 @@ URLも関数名も1つも変えていない。
   `report_block`  帳票ブロックマスタ
   `roll`          ロールマスタ
   `choice_link`   選択肢リンクマスタ
-  `stop_detail`    設備停止の内訳（サブカテゴリ）と時間の選択肢（§9.389）
   `dashboard`      ダッシュボードの組み・セット・パネルの数・設備グループ（§9.628）
 
 **段を1つ足したら、下の import へも1行足すこと**——import しないと
@@ -55,6 +54,6 @@ from ._base import bp
 # 段の import そのものがルートの登録（`@bp.get`/`@bp.post`）を走らせる。
 from . import (equipment, access, joins,                        # noqa: F401 登録のためのimport
                operation, report_block, roll, choice_link,      # noqa: F401 登録のためのimport
-               stop_detail, dashboard)  # noqa: F401 登録のためのimport
+               dashboard)  # noqa: F401 登録のためのimport
 
 __all__ = ['bp']

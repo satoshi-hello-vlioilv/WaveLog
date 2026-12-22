@@ -28,12 +28,11 @@ from .. import lot_equipment
 from .. import plan_response
 from .. import load_factor
 from ..repositories import schedule_repo as sr
-from ..repositories import stop_rule_repo
 from ..repositories.master_repo import normalize_equipment_name, equipment_master_rows, field_reorder_equipment_allows, line_ops_decide
 from ..db_access import connect, path_config_value, DBS
 from ..access_mode import request_user_id, request_pc_name
 from .body import body, any_
-from .common import cfg_read, cfg_write_response
+from .common import cfg_read
 from ..access_mode import current_login_id, current_pc_name, get_mode, current_permission_flags
 from ..logging_setup import app_logger
 from ..quiet import quiet
@@ -249,7 +248,6 @@ def _read(fn,timings=None):
 # 内訳・時間のCRUDが`routes/masters/`（別のBlueprint）に居るので、写しを
 # 作らずそちらから同じ関数を呼ぶ。ここは呼び名だけ今までどおりにしてある。
 _cfg_read=cfg_read
-_cfg_write_response=cfg_write_response
 
 def _write_response(apply_fn):
  """POST系共通。schedule_sync.with_write()の例外を§8.0のエラー応答形式へ
@@ -687,149 +685,7 @@ def plan_reorder():
   return {'equipment':equipment,'reordered':n}
  return _write_response(fn)
 
-# ========================================================================
-# 稼働カレンダーマスタ
-# ========================================================================
-def _calendar_entry(r):
- # r: カレンダーID,設備名,区分,曜日,日付,稼働,開始時刻,終了時刻,表示順,有効
- return {'id':r[0],'equipment':r[1],'kind':r[2],'weekday':r[3],'date':r[4],
-         'active':bool(r[5]),'start':r[6],'end':r[7]}
-
-@bp.get('/api/schedule/calendar')
-def calendar_list():
- equipment=str(request.args.get('equipment') or '').strip()
- entries=_cfg_read(lambda mc:[_calendar_entry(r) for r in sr.calendar_rows(mc,equipment)])
- return jsonify(ok=True,configured=True,equipment=equipment,entries=entries,stale=False)
-
-# 保存（POST）は Rust の`config_master.rs`（§9.751）。読む側だけここ。
-
-# ========================================================================
-# 設備停止分類マスタ(§5.3.1) - 全設備共通
-# ========================================================================
-def _stop_category_entry(r):
- # r: 分類ID,名称,色キー,表示順,有効,更新日時,更新者ID
- return {'id':r[0],'name':r[1],'colorKey':r[2],'order':r[3],
-         'updatedAt':r[5].isoformat() if r[5] else None,'updatedBy':str(r[6] or '')}
-
-@bp.get('/api/schedule/stop-category-master')
-def stop_category_list():
- items=_cfg_read(lambda mc:[_stop_category_entry(r) for r in sr.stop_category_rows(mc)])
- return jsonify(ok=True,configured=True,items=items,stale=False)
-
-# 登録・更新・削除（POST）は Rust の`stop_master.rs`（§9.750）。読む側だけここ。
-
-# ========================================================================
-# 行表示マスタ(§9.198) — タイムラインの行の見せ方(配色・アイコン)
-# ------------------------------------------------------------------------
-# **全設備共通**。区分の色は設備をまたいで意味を持つ言語なので、設備ごとに
-# 変えられるようにすると色が何も語らなくなる(設備停止分類マスタと同じ理由)。
-# ========================================================================
-def _row_style_entry(r):
- # r: 行表示ID,区分キー,色キー,アイコン,アイコン表示,有効,更新日時,更新者ID,
- #    題名の見せ方,題名の位置,題名の揃え(§9.295)
- return {'id':r[0],'key':str(r[1] or ''),'colorKey':str(r[2] or ''),'icon':str(r[3] or ''),
-         'showIcon':(True if r[4] is None else bool(r[4])),
-         'titleLook':sr.normalize_row_title_look(r[8] if len(r)>8 else ''),
-         'titlePlace':sr.normalize_row_title_place(r[9] if len(r)>9 else ''),
-         'titleAlign':sr.normalize_row_title_align(r[10] if len(r)>10 else ''),
-         'titleTime':sr.normalize_row_title_time(r[11] if len(r)>11 else ''),
-         'updatedAt':r[6].isoformat() if r[6] else None,'updatedBy':str(r[7] or '')}
-
-def _choice_list(table):
- return [{'key':k,'label':l,'note':n} for k,l,n in table]
-
-@bp.get('/api/schedule/row-style-master')
-def row_style_list():
- items=_cfg_read(lambda mc:[_row_style_entry(r) for r in sr.row_style_rows(mc)])
- # **語彙はサーバーが答える**（§9.163／§9.295）——画面へ綴りを書き写すと、
- # 見せ方を1つ足したときに2箇所直すことになる。
- return jsonify(ok=True,configured=True,items=items,stale=False,
-                titleLooks=_choice_list(sr.ROW_TITLE_LOOKS),
-                titlePlaces=_choice_list(sr.ROW_TITLE_PLACES),
-                titleAligns=_choice_list(sr.ROW_TITLE_ALIGNS),
-                titleTimes=_choice_list(sr.ROW_TITLE_TIMES))
-
-# 書く3つの POST（登録・更新・既定へ戻す）は Rust の`row_style.rs`が答える（§9.748）。
-
-# ========================================================================
-# 設備停止マスタ
-# ========================================================================
-def _stop_reason_entry(r,sub_counts=None,rules=None):
- # r: 停止理由ID,設備名,分類,名称,標準所要分,色キー,表示順,有効,更新日時,更新者ID,連携機能
- # equipment は保存値そのまま(複数設備はカンマ区切り、全設備は'*'。§9.81)。
- # 画面が書式を解釈し直さずに済むよう、配列と表示用の文字列も添える。
- link=sr.stop_link_key(r[10] if len(r)>10 else '')
- return {'id':r[0],'equipment':r[1],
-         'equipmentList':sr.stop_equipment_list(r[1]),
-         'equipmentLabel':sr.stop_equipment_label(r[1]),
-         # 内訳(サブカテゴリ)の件数(§9.389)。**一覧が1度で見分けられる**ように
-         # ここへ載せる——行ごとに聞き直すと設備停止の数だけ往復する。
-         # 予定の登録画面も「サブを選ばせるか」をこの数で決める。
-         'subCount':int((sub_counts or {}).get(int(r[0]),0)),
-         'category':r[2],'name':r[3],
-         'standardMinutes':r[4],'colorKey':r[5],
-         # 連携機能(§9.377)。鍵と**人が読む形**の両方を返す——画面が
-         # 綴りから呼び名を組み立てると、行き先を増やしたときに2箇所直すことになる。
-         'linkKey':link,'linkLabel':sr.stop_link_label(link),
-         # 挿入の条件（§9.588）。**作業スケジュールの画面もこの一覧を読む**ので、ここへ載せれば
-         # 判定のために別に取りに行かなくてよい（未登録は既定の1行＝要らない）。
-         'insertRule':(rules or {}).get(int(r[0])) or {'rows':[],'cols':[],'stored':False},
-         'updatedAt':r[8].isoformat() if r[8] else None,'updatedBy':str(r[9] or '')}
-
-@bp.get('/api/schedule/stop-reason-master')
-def stop_reason_list():
- equipment=str(request.args.get('equipment') or '').strip()
- def _fn(mc):
-  counts=sr.stop_sub_counts(mc)
-  rules=stop_rule_repo.rules_all(mc)
-  return [_stop_reason_entry(r,counts,rules) for r in sr.stop_reason_rows(mc,equipment or None)]
- items=_cfg_read(_fn)
- # **選べる行き先はサーバーが答える**(§9.163)。マスタ管理の札も、予定の行が
- # 「押せるかどうか」も、この一覧を見て決める。
- return jsonify(ok=True,configured=True,items=items,stale=False,
-                linkFeatures=[dict(f) for f in sr.STOP_LINK_FEATURES],
-                insertRuleVocab=stop_rule_repo.vocab())
-
-# 登録・更新・削除（POST）は Rust の`stop_master.rs`（§9.750）。読む側だけここ。
-
-# ========================================================================
-# 勤務体系マスタ / 勤務区分マスタ(§5.5改訂): 「日勤」「交替勤務(1,2,3直)」の
-# ような勤務体系(親)の下に、各直の時間帯(子=勤務区分)をぶら下げた2階層。
-# タイムラインの「勤務」列(schedule_calc.expand_plan()のentries[].shift)は
-# sr.shift_rows()経由でこのマスタを参照する。
-# ========================================================================
-def _pattern_entry(mc,r,assigned=None):
- # r: 勤務体系ID,適用設備,名称,表示順,有効
- # equipment(複数)は勤務体系設備マスタから引く。0件=全設備既定。
- # equipmentText は一覧表示用の連結文字列(オペレータマスタと同じ流儀)。
- if assigned is None:assigned=sr.shift_pattern_equipment_map(mc)
- names=assigned.get(r[0],[])
- return {'id':r[0],'equipment':names,'equipmentText':'、'.join(names) or '全設備共通',
-         'name':r[2],
-         # dayOffset は**効いている値**(§9.195)。跨がない区分は必ず0で、
-         # crossesMidnight が False のときは画面に欄ごと出さない(§4)。
-         # 時刻は HH:MM へそろえて返す（1桁の時が保存されていると編集画面の
-         # input[type=time] が空欄になる。schedule_repo.pad_hm 参照）。
-         'segments':[{'id':s[0],'name':s[2],'start':sr.pad_hm(s[3]),'end':sr.pad_hm(s[4]),
-                      'crossesMidnight':sr.crosses_midnight(s[3],s[4]),
-                      'dayOffset':s[7]} for s in sr.shift_segment_rows(mc,r[0])]}
-
-@bp.get('/api/schedule/shift-pattern-master')
-def shift_pattern_list():
- """equipment未指定なら全件(マスタ管理の一覧)。指定時はその設備に適用される
- 体系(設備専用があればそれ、無ければ全設備既定)を返す。"""
- equipment=str(request.args.get('equipment') or '').strip()
- scope=request.args.get('scope') or ''
- def fn(mc):
-  if scope=='all' or not equipment:
-   rows=sr.shift_pattern_rows(mc,'__all__')
-  else:
-   rows=sr.shift_pattern_rows(mc,equipment) or sr.shift_pattern_rows(mc,None)
-  assigned=sr.shift_pattern_equipment_map(mc)
-  return [_pattern_entry(mc,r,assigned) for r in rows]
- return jsonify(ok=True,configured=True,items=_cfg_read(fn),stale=False)
-
-# 保存・削除（POST）は Rust の`config_master.rs`（§9.751）。読む側だけここ。
+# 稼働カレンダー・設備停止（分類・停止内容）・行表示・勤務体系は、読み書きとも Rust（`stop_read.rs`・§9.781）。
 
 # ========================================================================
 # 換算係数モデル(§6、フェーズ5)

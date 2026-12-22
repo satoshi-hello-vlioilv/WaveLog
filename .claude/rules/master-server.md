@@ -1,4 +1,4 @@
-# マスタ（サーバー側）（49件）
+# マスタ（サーバー側）（50件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -15,15 +15,16 @@
 | 設備マスタを書くのは Rust の`equipment_master.rs`の1か所（改名の連動・整え方も）。削除の確かめだけ Python | `test_eqmaster.py`・`test_strictstart.py` | [§9.754](../../docs/decisions/9.754.md) |
 | ダッシュボード・設備グループの2表を書くのは Rust の`dashboard_master.rs`の1か所。Python は読むのと口の呼び口だけ（掃除と権限は Python） | `test_dashapi.py`・`test_equipgroupui.js` | [§9.752](../../docs/decisions/9.752.md) |
 | 稼働カレンダー・負荷率上書き・勤務体系の5表と、設定系の表の用意・引き継ぎを書くのは Rust の`config_master.rs`。Python は読むだけ・表を作らない | `test_cfgmaster.py`・`test_workdate.py` | [§9.751](../../docs/decisions/9.751.md) |
+| 設備停止・行表示・勤務体系・稼働カレンダーを画面へ答える GET 7本は Rust の`stop_read.rs`の1か所。読めないを「0件」にしない | `test_parity.py`・`test_cfgmaster.py` | [§9.781](../../docs/decisions/9.781.md) |
 | 設備停止の4表（停止内容・分類・内訳・挿入条件）を書くのは Rust の`stop_master.rs`／`stop_rules.rs`。Python は読むだけ・表を作らない | `test_stopmaster.py`・`test_stopsub.py` | [§9.750](../../docs/decisions/9.750.md) |
-| 設備停止時間マスタを書くのは Rust の`stop_minutes.rs`の1か所。Python は読むだけ（表が無いあいだは種を読み取り専用で返す） | `test_stopmin.py`・`test_stopsub.py` | [§9.749](../../docs/decisions/9.749.md) |
-| 行表示マスタを書くのは Rust の`row_style.rs`の1か所。Python は読むだけ・表を作らない | `test_rowstyle.py`・`test_modeguard.py` | [§9.748](../../docs/decisions/9.748.md) |
+| 設備停止時間マスタを書くのは Rust の`stop_minutes.rs`の1か所。表が無いあいだは種を読み取り専用で返す | `test_stopmin.py`・`test_stopsub.py` | [§9.749](../../docs/decisions/9.749.md) |
+| 行表示マスタを書くのは Rust の`row_style.rs`の1か所。題名の見せ方の語彙もここが持つ | `test_rowstyle.py`・`test_modeguard.py` | [§9.748](../../docs/decisions/9.748.md) |
 | ロールマスタを書くのは Rust の`roll.rs`の1か所（Excel の取り込みも）。Python は読むだけ・書く口の道具は`master_http.rs`の1か所 | `test_rollio.py`・`test_roll.js` | [§9.747](../../docs/decisions/9.747.md) |
 | 選択肢リンクマスタを書くのは Rust の`choice_link.rs`の1か所（Python は読むだけ・表を作らない）。1段だけ・子で一意 | `test_choicelink.py` | [§9.746](../../docs/decisions/9.746.md) |
 | マスタ1表の列定義は Rust の`table_def.rs`にも在る（まだ呼ばない・表ごとに SQL を手で書かない）。試験表で見張る | `test_parity.py` | [§9.742](../../docs/decisions/9.742.md) |
 | 現場段取りの対象設備も改名に追従する（`equipment_name_references()`）。画面の比べ方はサーバーと同じ NFKC＋大文字 | `test_fieldreorder.py`・`test_strictreorder.js` | [§9.606](../../docs/decisions/9.606.md) |
 | 専用の画面が持つ表は`COVERED_BY`へ（同じ呼び名を2つ出さない）。内部データの列の見せ方は`column_views()`（対応表の`views`） | `test_mmlist.js` | [§9.599](../../docs/decisions/9.599.md) |
-| 設備停止の挿入条件は`設備停止挿入条件マスタ`（停止内容ごとの判定表）。列の群は`STOP_RULE_SETS`の1箇所、整えるのは`rule_cells.py` | `test_stoprule.py` | [§9.588](../../docs/decisions/9.588.md) |
+| 設備停止の挿入条件は`設備停止挿入条件マスタ`（停止内容ごとの判定表）。列の群は`stop_rules.rs`の1箇所、整えるのは`rule_cells.rs` | `test_stoprule.py` | [§9.588](../../docs/decisions/9.588.md) |
 | 挿入条件の行は式（`[式]`・`[前.列]`／`[後.列]`）と組み立て（`[組立JSON]`）を持てる。式の行はセルの条件を持たない | `test_stoprule.py` | [§9.590](../../docs/decisions/9.590.md) |
 | 運用モードは設備ごと（`[運用モード]`・空欄＝通常）。読むのは`read_equipment_run_mode()`、語彙は`RUN_MODES`の1箇所 | `test_strictstart.py`・`test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 換算係数の因子の呼び名と単位は`FACTOR_LABELS`の1箇所（画面へ英字のキーを出さない） | `test_lfpoints.py` | [§9.543](../../docs/decisions/9.543.md) |
@@ -34,12 +35,12 @@
 | 表示列の編集は**マスタ編集と別の軸**。画面は列レイアウトの応答（対象ごとの`canEditOwnColumns`／`canEditCommonColumns`）を読むだけ | `test_roleui.js` | [§9.512](../../docs/decisions/9.512.md) |
 | 設備停止は3階層（分類→停止内容→内訳）。**内訳は名称を割らない**（集計は名称で束ねる） | `test_stopsub.py` | [§9.389](../../docs/decisions/9.389.md) |
 | 停止内容の複製は**内訳の木ごと**写す。写しの名前を数えるのは`stop_reason_copy_name()`の1箇所 | `test_scstop.js` | [§9.400](../../docs/decisions/9.400.md) |
-| 最初から選ばれる内訳は`stop_default_sub()`の1箇所（①1件ならそれ ②`[既定]`の印 ③無し） | `test_stopsub.py` | [§9.397](../../docs/decisions/9.397.md) |
+| 最初から選ばれる内訳は`stop_read.rs`の`default_subs()`の1箇所（①1件ならそれ ②`[既定]`の印 ③無し） | `test_stopsub.py` | [§9.397](../../docs/decisions/9.397.md) |
 | `[既定]`は兄弟のうち1つだけ。立てるとき兄弟を降ろす。**送らない鍵は触らない** | `test_stopsub.py` | [§9.397](../../docs/decisions/9.397.md) |
 | `stop_sub_upsert()`の`standard_minutes`は**渡した値をそのまま書く**（省くと消える） | `test_stopsub.py` | [§9.397](../../docs/decisions/9.397.md) |
 | 内訳の下はもう1段だけ（**深さは2段まで**）。親なしは`0`——`NULL`にするとUNIQUEが1件も止めない | `test_stopsub.py` | [§9.390](../../docs/decisions/9.390.md) |
 | 内訳の並びは「親 → その子」をサーバーが作る。親を消すと**子も消える**。数えるのは1段目だけ | `test_stopsub.py` | [§9.390](../../docs/decisions/9.390.md) |
-| 既定の分は「2段目 → 1段目 → 停止内容 → 無し」の4段。たどるのは`stop_default_minutes()`の1箇所 | `test_stopsub.py` | [§9.390](../../docs/decisions/9.390.md) |
+| 既定の分は「2段目 → 1段目 → 停止内容 → 無し」の4段。たどるのは画面の`stopDefaultMinutesInfo()`の1箇所 | `test_stopsub.py` | [§9.390](../../docs/decisions/9.390.md) |
 | 時間マスタが持つのは「分」だけ。スライダーの両端は**選択肢そのもの**から作る | `test_stopsub.py` | [§9.389](../../docs/decisions/9.389.md) |
 | 既定の分は「サブ → 親 → 無し」の3段。空欄を0にしない | `test_stopsub.py` | [§9.389](../../docs/decisions/9.389.md) |
 | エラーを捨てるときは理由を1行残す。黙って捨てない | `test_quietlint.py` | [§9.328](../../docs/decisions/9.328.md) |

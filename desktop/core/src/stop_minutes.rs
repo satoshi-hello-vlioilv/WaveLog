@@ -1,6 +1,6 @@
 //! 設備停止時間マスタ（設備停止の時間の選択肢＝分）を書く側（P4 の4つ目の群・§9.749）。
 //!
-//! **この表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `schedule_repo.stop_minutes_upsert`・
+//! **この表を書くのはここの1か所**（読む口は `stop_read.rs`・§9.781）。Python の `schedule_repo.stop_minutes_upsert`・
 //! `stop_minutes_delete`・`ensure_stop_minutes_table` と `routes/masters/stop_detail.py` の書く3つの POST の写し。
 //!
 //! 約束（Python と同じ）:
@@ -16,9 +16,9 @@ use crate::{Ask, Reply};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 
-const TABLE: &str = "設備停止時間マスタ";
+pub(crate) const TABLE: &str = "設備停止時間マスタ";
 /// 初回作成時に入れる分。**Python の`STOP_MINUTES_SEEDS`と同じ値**（`tests/test_stopmin.py`が見張る）。
-const SEEDS: [i64; 10] = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240];
+pub(crate) const SEEDS: [i64; 10] = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240];
 const FAIL: &str = "";
 
 /// 表を作る（無ければ・種つき）。列・索引は Python の `ensure_stop_minutes_table` と同じ。

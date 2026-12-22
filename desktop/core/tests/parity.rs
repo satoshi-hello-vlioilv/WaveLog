@@ -83,6 +83,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("mirror_targets", "targets") => targets_call(&a[0]),
         ("bladeset_read", "queries") => bladeset_read_call(&a[0], &a[1]),
         ("list_read", "scene") => list_read_scene(a),
+        ("stop_read", "scene") => stop_read_scene(a),
         ("presence", _) => presence_call(fun, a),
         ("presence_files", _) => presence_files_call(a),
         ("presence_write", _) => presence_write_call(&a[0]),
@@ -3492,6 +3493,28 @@ fn fill(c: &rusqlite::Connection, db: &Value) {
             c.execute(&sql, rusqlite::params_from_iter(vals)).expect("INSERT");
         }
     }
+}
+
+/// 設備停止・行表示・勤務体系・稼働カレンダーを読む GET（§9.781）。表の用意 → 行 → 問いの答え（状態コード・本文）。
+fn stop_read_scene(a: &[Value]) -> Value {
+    use wavelog_core::{config_master, row_style, stop_minutes, stop_read, stop_rules};
+    let c = rusqlite::Connection::open_in_memory().expect("メモリの DB");
+    wavelog_core::sqlfn::register(&c).expect("SQL 関数");
+    if a[0] == json!("full") {
+        for f in [config_master::ensure_all, row_style::ensure, stop_minutes::ensure, stop_rules::ensure] {
+            f(&c).expect("表");
+        }
+        // 作るときに入る種は、この試験の行と混ぜない
+        c.execute_batch("DELETE FROM [設備停止分類マスタ]; DELETE FROM [設備停止時間マスタ]; DELETE FROM sqlite_sequence")
+            .expect("種を外す");
+    }
+    fill(&c, &a[1]);
+    let ask = |q: &Value| {
+        let get = |k: &str| q[1][k].as_str().unwrap_or("").to_string();
+        let (status, body) = stop_read::answer(&c, q[0].as_str().unwrap_or(""), &get).expect("答え");
+        json!([status, body])
+    };
+    Value::Array(a[2].as_array().expect("問いの並び").iter().map(ask).collect())
 }
 
 /// 一覧の見せ方・フィルタを読む GET（§9.780）。表の用意 → 行 → 問いの答え（状態コード・本文）→ 用意のあとの表の形。

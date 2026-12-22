@@ -1,7 +1,7 @@
 //! 設備停止まわりの3表（設備停止マスタ＝停止内容・設備停止分類マスタ・設備停止サブカテゴリマスタ＝内訳）を書く側
 //! （P4 の5つ目の群・§9.750）。
 //!
-//! **この3表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `schedule_repo` の
+//! **この3表を書くのはここの1か所**（読む口は `stop_read.rs`・§9.781）。Python の `schedule_repo` の
 //! `stop_reason_*`・`stop_category_*`・`stop_sub_*`・`ensure_stop_*_table` と、`routes/schedule.py`・`routes/masters/stop_detail.py` の
 //! 書く10の POST の写し。**4表（挿入条件＝[`crate::stop_rules`]を含む）は複製・削除・分類の自動登録で互いを書き合う**ので、
 //! 1つの塊として移した。
@@ -26,7 +26,7 @@ pub const REASON: &str = "設備停止マスタ";
 pub const CATEGORY: &str = "設備停止分類マスタ";
 pub const SUB: &str = "設備停止サブカテゴリマスタ";
 /// 初回作成時に入れる分類。**Python の`STOP_CATEGORY_SEEDS`と同じ**（`tests/test_stopmaster.py`が見張る）。
-const CATEGORY_SEEDS: [&str; 4] = ["保全", "段取り", "待ち", "突発"];
+pub(crate) const CATEGORY_SEEDS: [&str; 4] = ["保全", "段取り", "待ち", "突発"];
 const ALL: &str = "*";
 const SUB_INDEX: &str = "UX_設備停止サブカテゴリマスタ_名称";
 const FAIL: &str = "";
@@ -137,14 +137,23 @@ pub fn equipment_label(stored: &str) -> String {
     items.join(" / ")
 }
 
+/// 連携機能（停止内容の行き先・§9.377）の語彙: 鍵・呼び名・札の一言。**ここだけが持つ**（画面は読むだけ）。
+pub(crate) const LINKS: [(&str, &str, &str); 2] =
+    [("", "なし", "行き先を持たない、ふつうの設備停止です。"), ("bladeset", "刃組ガイダンス", "予定の行から刃組ガイダンスを開きます")];
+
 /// 保存する連携機能の鍵（知らない鍵は空へ倒す）。
 pub fn link_key(v: &Value) -> String {
     let s = text_of(v);
-    if s == "bladeset" {
+    if LINKS.iter().any(|l| l.0 == s) {
         s
     } else {
         String::new()
     }
+}
+
+/// 連携機能の呼び名（人が読む形）。
+pub(crate) fn link_label(key: &str) -> &'static str {
+    LINKS.iter().find(|l| l.0 == key).map_or("なし", |l| l.1)
 }
 
 // ---- 表を作る ---------------------------------------------------------------------------------------------------------

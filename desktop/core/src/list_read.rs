@@ -37,7 +37,7 @@ fn no_target() -> (u16, Value) {
 }
 
 /// 日時の列の字 → Python の `isoformat()` の字（読めない字はそのまま・空は `null`）。
-fn iso(v: &Value) -> Value {
+pub(crate) fn iso(v: &Value) -> Value {
     let t = py_str_or_empty(v);
     if t.is_empty() {
         return Value::Null;

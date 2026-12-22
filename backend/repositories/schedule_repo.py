@@ -206,7 +206,6 @@ def plan_equipments_untimed_stops(c_share):
              f"AND ([状態] IS NULL OR [状態]<>'取消')",['設備停止'])
  return [str(r[0]) for r in cur.fetchall() if str(r[0] or '').strip()]
 
-
 def plan_add(c_share,equipment,kind,uid,pc='',position='end',lot_no='',inspection_no='',casting_no='',title='',detail=None,stop_reason_id=None,stop_sub_id=None,estimate_minutes=None,fixed_start=None,remark='',children=None,op_id=''):
  # §8.2。kind='作業'はdetail(仕掛行スナップショット、辞書)をそのままJSON化して持つ(サーバー側で仕掛を引き直さない)。
  # kind='設備停止'はstopReasonIdから設備停止マスタの[名称]をスナップショットし、マスタ行の[設備名]がリクエストのequipmentと
@@ -451,100 +450,6 @@ def calendar_rows(c_master,equipment=None):
  return rows
 
 # ========================================================================
-# 設備停止分類マスタ(§5.3.1)
-#  設備停止マスタの[分類]の選択肢。**分類は全設備共通**(設備ごとに分類体系が
-#  違うと、設備をまたいだ集計・色分けができなくなるため)。設備停止マスタは
-#  従来どおり設備ごとの行を持ち、分類だけをこのマスタから引く。
-#  以前は画面側に'保全/段取り/待ち/突発'をハードコードしていたため、現場で
-#  使いたい分類を足すのにコード修正が要った。
-# ========================================================================
-STOP_CATEGORY_TABLE='設備停止分類マスタ'
-# 初回作成時に入れておく分類(従来ハードコードしていた4つ)。既存の設備停止
-# マスタに別の分類が入っていれば、それも同時に取り込む(下の移行処理)。
-STOP_CATEGORY_SEEDS=('保全','段取り','待ち','突発')
-
-def stop_category_rows(c_master):
- # 表を作る（既定の分類と使用中の分類を入れる）のは Rust（`stop_master.rs`・§9.750）。
- # まだ無いあいだは**既定の分類を読み取り専用で返す**（ID は無い・最初の書込で本物になる）。
- if STOP_CATEGORY_TABLE not in tables(c_master):
-  return [(None,n,'',(i+1)*10,-1,None,'') for i,n in enumerate(STOP_CATEGORY_SEEDS)]
- cur=c_master.cursor()
- cur.execute('SELECT [分類ID],[名称],[色キー],[表示順],[有効],[更新日時],[更新者ID] FROM [設備停止分類マスタ] ORDER BY [表示順],[名称]')
- return [r for r in cur.fetchall() if (True if r[4] is None else bool(r[4]))]
-
-def stop_category_names(c_master):
- return [str(r[1] or '').strip() for r in stop_category_rows(c_master) if str(r[1] or '').strip()]
-
-# ========================================================================
-# 行表示マスタ(§9.198) — タイムラインの行の見せ方(配色・アイコン)
-# ------------------------------------------------------------------------
-# **全設備共通で持つ**。設備停止分類マスタと同じ理由で、区分の色は設備を
-# またいで意味を持つ言語だから——同じ「設備停止」が設備によって赤だったり
-# 青だったりすると、色が何も語らなくなる。
-#
-# [区分キー]は1つの名前空間で持つ:
-#   'cat:<区分>'      … 完了/作業中/予定/取消/設備停止/コメントの6つ
-#   'stopcat:<分類名>' … 設備停止の分類(保全・段取り…)ごとの上書き
-# **2つの表に分けないこと**——「どちらが効くのか」を答える場所が2つになる。
-# 効く順は「分類の指定 → 区分の指定 → 既定」で、判定は画面の1箇所が持つ。
-# ========================================================================
-ROW_STYLE_TABLE='行表示マスタ'
-# ---------------------------------------------------------------------------
-# 作業以外の行（設備停止・コメント・枠）の題名の見せ方（§9.295、利用者の指示
-# 「作業スケジュールの設備停止の部分に色やバッジみたいなデザインを付けたいのと、
-#  左寄せにしたり文字の位置を変更できるようにしてほしいです」）
-# ---------------------------------------------------------------------------
-# §9.294 ①で題名は「内容の列を束ねた1マス」になった。そこへ**見せ方**を足す。
-# **綴りと呼び名はここが1箇所**（§9.163）——画面へ写すと、増やしたときに
-# 2箇所直すことになる。**既定はどれも空＝いまの見え方**（§9.132。設定を
-# 触っていない現場の紙と画面が1pxも変わらない）。
-#
-# 色は**既にある`[色キー]`をそのまま使う**（`--rs-fg`/`--rs-bg`/`--rs-line`）
-# ——バッジのために色表をもう1つ作らない。効く順も今までどおり
-# 「分類の指定 → 区分の指定 → 既定」。
-ROW_TITLE_LOOK_COLUMN='題名の見せ方'
-ROW_TITLE_PLACE_COLUMN='題名の位置'
-ROW_TITLE_ALIGN_COLUMN='題名の揃え'
-ROW_TITLE_LOOKS=(
- ('',      '文字だけ','いまの見え方。色は行の地に出ます（既定）'),
- ('バッジ','バッジ',  '名前を札にして、色を札に乗せます。行の地は塗りません'),
- ('帯',    '帯',      '束ねたマスぜんぶを色の面にします。いちばん目立ちます'),
-)
-ROW_TITLE_PLACES=(
- ('',    '内容の列','日付・時刻・区分はそのまま残ります（既定）'),
- ('全幅','行いっぱい','操作の列を除いて、行の左端から端まで使います'),
-)
-ROW_TITLE_ALIGNS=(
- ('',    '左',  '既定'),
- ('中央','中央','紙で目立たせたいとき'),
- ('右',  '右',  ''),
-)
-# 題名の横の（所要時間）（§9.295 ④、利用者の指示「設備停止名の横に()書きで
-# 時間を表示するように。デフォルト表示ONでOFFにもできるように」）。
-# **既定＝出す**なので、空欄が「出す」。OFFにするときだけ値が入る
-# （§9.99「行が無い＝既定」と同じ約束で、既定を変えても追随する）。
-ROW_TITLE_TIME_COLUMN='題名に時間'
-ROW_TITLE_TIMES=(
- ('',    '出す',  '所要時間を（ ）で名前の横に添えます（既定）'),
- ('なし','出さない','名前だけにします'),
-)
-def normalize_row_title_time(v):return _norm_choice(v,ROW_TITLE_TIMES)
-def _norm_choice(value,table):
- v=str(value or '').strip()
- return v if any(v==k for k,_l,_n in table) else ''
-def normalize_row_title_look(v):return _norm_choice(v,ROW_TITLE_LOOKS)
-def normalize_row_title_place(v):return _norm_choice(v,ROW_TITLE_PLACES)
-def normalize_row_title_align(v):return _norm_choice(v,ROW_TITLE_ALIGNS)
-
-def row_style_rows(c_master):
- # 表を作るのは Rust の書き手（`desktop/core/src/row_style.rs`・§9.748）。無ければ空として読む。
- if ROW_STYLE_TABLE not in tables(c_master):return []
- cur=c_master.cursor()
- cur.execute('SELECT [行表示ID],[区分キー],[色キー],[アイコン],[アイコン表示],[有効],[更新日時],[更新者ID],'
-             '[題名の見せ方],[題名の位置],[題名の揃え],[題名に時間] FROM [行表示マスタ] ORDER BY [区分キー]')
- return [r for r in cur.fetchall() if (True if r[5] is None else bool(r[5]))]
-
-# ========================================================================
 # 設備停止マスタ(§5.3)
 # ========================================================================
 STOP_REASON_TABLE='設備停止マスタ'
@@ -604,45 +509,6 @@ def stop_equipment_named(stored,equipment):
  if not items or items[0]==STOP_EQUIPMENT_ALL:return False
  target=normalize_equipment_name(equipment)
  return bool(target) and any(normalize_equipment_name(x)==target for x in items)
-
-def stop_equipment_label(stored):
- """人が読む形("すべての設備" / "設備A / 設備B")。エラー文言と画面で共用。"""
- items=stop_equipment_list(stored)
- if not items:return '(未設定)'
- if items[0]==STOP_EQUIPMENT_ALL:return 'すべての設備'
- return ' / '.join(items)
-
-# ------------------------------------------------------------------------
-# 連携機能(§9.377、利用者の指示)
-#  「設備停止マスタにカテゴリを1つ増やし…例えば『刃組み』に刃組ガイダンス
-#    連携がセットされたとすると、そこをクリックすると刃組ガイダンスに
-#    遷移することができるようにします」
-#
-#  1つの停止内容に**行き先を1つ**結び付ける。空欄(なし)がこれまでどおり。
-#  **語彙はここだけが持つ**(§9.163)——画面へ綴りを書き写すと、行き先を
-#  増やしたときに2箇所直すことになり、片方だけ直すと「マスタでは選べるのに
-#  押しても何も起きない」になる(§CLAUDE 4)。
-STOP_LINK_NONE=''
-STOP_LINK_BLADESET='bladeset'
-STOP_LINK_FEATURES=(
- {'key':STOP_LINK_NONE,'label':'なし',
-  'note':'行き先を持たない、ふつうの設備停止です。'},
- # 札の一言は**短く**（長いと札の中で見切れる）。詳しい説明は欄の下の
- # 注意書き（`master-defs.js`の`hint`）が持つ。
- {'key':STOP_LINK_BLADESET,'label':'刃組ガイダンス',
-  'note':'予定の行から刃組ガイダンスを開きます'},
-)
-
-def stop_link_key(value):
- """保存する連携機能の鍵。**知らない鍵は空(なし)へ倒す**——綴りの間違いが
-    「押しても何も起きないボタン」として残るより、なしのほうが読める。"""
- v=str(value or '').strip()
- return v if any(f['key']==v for f in STOP_LINK_FEATURES) else STOP_LINK_NONE
-
-def stop_link_label(value):
- """人が読む形。エラー文言と画面で共用する。"""
- v=stop_link_key(value)
- return next((f['label'] for f in STOP_LINK_FEATURES if f['key']==v),'なし')
 
 def stop_reason_rows(c_master,equipment=None):
  # 表を作る・書くのは Rust（`desktop/core/src/stop_master.rs`・§9.750）。表がまだ無いあいだは空として読む。
@@ -741,33 +607,6 @@ STOP_SUB_DEFAULT_COLUMN='既定'
 _STOP_SUB_COLS=('[サブカテゴリID],[停止理由ID],[名称],[標準所要分],[表示順],[有効],'
                 '[更新日時],[更新者ID],[親サブカテゴリID],[既定]')
 
-def stop_sub_rows(c_master,stop_reason_id=None):
- """有効なサブカテゴリ。
-    r: サブカテゴリID,停止理由ID,名称,標準所要分,表示順,有効,更新日時,更新者ID,親サブカテゴリID,既定
-    **並びは「親 → その子」**（`[親サブカテゴリID]`が0の行が先）。"""
- if STOP_SUB_TABLE not in tables(c_master):return []
- cur=c_master.cursor()
- cur.execute(f'SELECT {_STOP_SUB_COLS} FROM [設備停止サブカテゴリマスタ] ORDER BY [停止理由ID],[表示順],[名称]')
- rows=[]
- target=None if stop_reason_id in (None,'') else int(stop_reason_id)
- for r in cur.fetchall():
-  if not (True if r[5] is None else bool(r[5])):continue
-  if target is not None and int(r[1] or 0)!=target:continue
-  rows.append(r)
- # 親を先に、その直後へ子を並べる（画面が木を組み直さずに描ける）。
- top=[r for r in rows if not int(r[8] or 0)]
- kids={}
- for r in rows:
-  p=int(r[8] or 0)
-  if p:kids.setdefault(p,[]).append(r)
- out=[]
- for r in top:
-  out.append(r)
-  out.extend(kids.pop(int(r[0]),[]))
- # 親を失った子（親だけ消された）も落とさない——見えないと消せない。
- for rest in kids.values():out.extend(rest)
- return out
-
 def stop_sub_missing(sub_id):
  """予定へ渡された内訳が設備停止マスタに無いときの断り（§9.576）。番号と次の一手まで言う
  ——画面の一覧がマスタと食い違っているだけのことが多い（画面は断られたら一覧を読み直す）。"""
@@ -787,132 +626,6 @@ def stop_sub_parent_of(c_master,sub_id):
  if not row:return None
  p=int(row[8] or 0)
  return stop_sub_row(c_master,p) if p else None
-
-def stop_default_sub(c_master,stop_reason_id,parent_sub_id=STOP_SUB_ROOT):
- """最初から選ばれている内訳のID（§9.397、利用者の指示）。
-
- 「内訳は1つしかない場合はそれを既定に。2つ以上あっても既定のものを
-   設定して登録できるようにしてください」
-
-    順は **①候補が1つならそれ ②`[既定]`の印がある行 ③無し（未選択）**。
-    ①を①に置くのは利用者の言葉どおりで、**印を付け忘れていても迷わせない**
-    ため——選択肢が1つしかない場面で「選んでください」と出すのは、
-    できないことを聞いているのと同じ（§CLAUDE 2）。
-
-    **答えるのはここ1箇所**（§9.163）。予定の登録画面とマスタ管理の両方が
-    この答えを読む——2つの画面が別々に数えると、「既定」と出ている内訳と
-    実際に選ばれる内訳が食い違う。"""
- pid=int(stop_reason_id or 0);parent=int(parent_sub_id or 0)
- kids=[r for r in stop_sub_rows(c_master,pid) if int(r[8] or 0)==parent]
- if not kids:return None
- if len(kids)==1:return kids[0][0]
- hit=next((r for r in kids if (r[9] if len(r)>9 else 0)),None)
- return hit[0] if hit else None
-
-def stop_default_sub_map(c_master):
- """{'停止理由ID:親サブカテゴリID': サブカテゴリID}。画面が段ごとに
-    聞き直さずに済むよう、1度の問い合わせで全部答える。"""
- groups={}
- for r in stop_sub_rows(c_master):
-  groups.setdefault((int(r[1] or 0),int(r[8] or 0)),[]).append(r)
- out={}
- for (pid,parent),kids in groups.items():
-  if len(kids)==1:pick=kids[0][0]
-  else:
-   hit=next((r for r in kids if (r[9] if len(r)>9 else 0)),None)
-   pick=hit[0] if hit else None
-  if pick is not None:out['%d:%d'%(pid,parent)]=pick
- return out
-
-def stop_sub_counts(c_master):
- """{停止理由ID: 1段目の件数}。一覧が「内訳を持つ停止内容」を1度の
-    問い合わせで見分けられるようにする(行ごとに聞き直すと設備停止の数だけ
-    往復する)。**数えるのは1段目だけ**——2段目まで足すと、同じ「3件」が
-    「3つに分かれる」なのか「3つの内訳の合計」なのか読めない。"""
- out={}
- for r in stop_sub_rows(c_master):
-  if int(r[8] or 0):continue
-  pid=int(r[1] or 0)
-  out[pid]=out.get(pid,0)+1
- return out
-
-# ========================================================================
-# 設備停止時間マスタ(§9.389、利用者の指示)
-# ------------------------------------------------------------------------
-# 「設備停止マスタから、時間を切り離して、設備停止時間マスタに分割し…
-#  設備停止内容を選択し、その後時間を選択して登録するようにしたい。
-#  そうした方が集計の時にすっきり集計しやすくなる」
-#  「時間のマスタは全体で共通、時間の選択マスタとしては機能させる。
-#   数値として扱うものなのであくまで選択肢を作るマスタ」
-#
-# **持つのは分だけ**。名前も色も分類も持たない——「30分」は全設備で30分で、
-# 呼び名を付けると設備ごとに別の意味を持たせたくなる(分類マスタと逆の判断:
-# あちらは意味の軸なので名前が要る)。書式は`WL.duration`の1箇所が答える
-# (§9.341)ので、ここに「1時間30分」のような文字は持たせない。
-#
-# **設備停止マスタの[標準所要分]は残す**(利用者の指示「既定値として残す」)。
-# あちらは「この停止はふつう何分か」で、こちらは「選ばせる刻み」——役割が
-# 違うので片方に寄せられない。登録の画面は標準所要分を最初から選んだ状態で
-# 開き、違うときだけ選び直す(§CLAUDE 2「次にすることを常に1つだけ指す」)。
-# ========================================================================
-STOP_MINUTES_TABLE='設備停止時間マスタ'
-# 初回作成時に入れておく選択肢。**現場が足せる**ので、ここは「よくある刻み」
-# だけ。5分刻みの細かい値まで並べると、選ぶ側が数える羽目になる(§CLAUDE 2)。
-STOP_MINUTES_SEEDS=(10,15,20,30,45,60,90,120,180,240)
-# スライダーの刻み。**選択肢の間を埋めるためのもの**なので、選択肢そのものの
-# 刻みより細かくてよい(60分の選択肢から65分へ寄せる、という使い方)。
-STOP_MINUTES_STEP=5
-
-def stop_minutes_rows(c_master):
- """r: 時間ID,分,表示順,有効,更新日時,更新者ID。**分の小さい順**に返す
-    ——数の並びは1通りしかないので、[表示順]で並べ替えさせない
-    (並べ替えられる形にすると「120の次が45」の一覧を作れてしまう)。"""
- # 表を作る（種を入れる）のは Rust の書き手（`desktop/core/src/stop_minutes.rs`・§9.749）。
- # まだ作られていないあいだは**種の値を読み取り専用で返す**（ID は無い・最初の書込で本物になる）。
- if STOP_MINUTES_TABLE not in tables(c_master):
-  return [(None,float(m),(i+1)*10,-1,None,'') for i,m in enumerate(STOP_MINUTES_SEEDS)]
- cur=c_master.cursor()
- cur.execute('SELECT [時間ID],[分],[表示順],[有効],[更新日時],[更新者ID] FROM [設備停止時間マスタ]')
- rows=[r for r in cur.fetchall() if (True if r[3] is None else bool(r[3]))]
- return sorted(rows,key=lambda r:float(r[1] or 0))
-
-def stop_minutes_values(c_master):
- return [float(r[1] or 0) for r in stop_minutes_rows(c_master)]
-
-def stop_minutes_slider(c_master):
- """スライダーの範囲。**選択肢そのものから作る**(§9.163)——別の設定値に
-    すると「選択肢には240分があるのにスライダーは120分で止まる」が起きる。
-    選択肢が1件以下なら`None`。画面はそのときスライダーを出さない
-    (動かせない目盛りを置かない・§CLAUDE 4)。"""
- vals=stop_minutes_values(c_master)
- if len(vals)<2:return None
- lo,hi=min(vals),max(vals)
- if hi<=lo:return None
- return {'min':lo,'max':hi,'step':float(STOP_MINUTES_STEP)}
-
-def stop_default_minutes(c_master,stop_reason_id,sub_id=None):
- """登録の画面を開いたときに**最初から選ばれている分**。
-    効く順は「サブカテゴリの標準所要分 → 設備停止の標準所要分 → 無し」。
-    **答えるのはここ1箇所**(§9.163)——画面とサーバーで順番がずれると、
-    出ている数字と実際に入る数字が食い違う。"""
- # **内訳が2段になった**（§9.390）ので、下から順に見る
- # （内訳の内訳 → 内訳 → 停止内容 → 無し）。
- sid=None if sub_id in (None,'') else int(sub_id)
- while sid:
-  sub=stop_sub_row(c_master,sid)
-  if not sub:break
-  if sub[3] is not None and str(sub[3]).strip()!='':
-   try:return float(sub[3])
-   except (TypeError,ValueError):quiet('サブカテゴリの標準所要分を読めない（親の値へ倒す）',None)
-  sid=int(sub[8] or 0)
- if STOP_REASON_TABLE not in tables(c_master):return None
- cur=c_master.cursor()
- cur.execute('SELECT [標準所要分] FROM [設備停止マスタ] WHERE [停止理由ID]=?',[stop_reason_id])
- row=cur.fetchone()
- if row and row[0] is not None and str(row[0]).strip()!='':
-  try:return float(row[0])
-  except (TypeError,ValueError):quiet('設備停止の標準所要分を読めない（既定なしで続ける）',None)
- return None
 
 # ========================================================================
 # 換算係数上書きマスタ(§5.4、DBテーブル名は既存互換のため`負荷率上書きマスタ`のまま)
@@ -1057,15 +770,6 @@ def shift_rows(c_master,equipment=None):
  # 8番目の日付補正(§9.195)も渡す。resolve_shift_label は形しか見ないので
  # 足しても壊れない（読むのは resolve_shift_info だけ）。
  return [(r[0],eq,r[2],r[3],r[4],r[5],r[6],r[7]) for r in shift_segment_rows(c_master,pid)]
-
-def pad_hm(v):
- """'8:15' -> '08:15'。**HH:MMへそろえて保存する**——HTMLの
- `input[type=time]`は2桁の時しか読まないので、1桁で保存された区分は
- 編集画面で**空欄になり、そのまま保存すると400で断られる**（旧フラット
- マスタからの移行分が実際にそうなっていた）。"""
- t=str(v or '').strip().split(':')
- try:return '%02d:%02d'%(int(t[0]),int(t[1]))
- except Exception:return str(v or '').strip()
 
 def ensure_schedule_tables(c_share):
  # 共有schedule.sqlite3側。作業予定だけを用意する(設定系マスタは

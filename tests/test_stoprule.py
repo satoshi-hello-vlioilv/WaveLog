@@ -27,8 +27,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
-from backend.repositories import stop_rule_repo as rr  # noqa: E402 パスを通してから読む
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import stop_rule_oracle as rr  # noqa: E402 凍結した Python 版（製品は Rust の stop_rules.rs・§9.781）
 import bladeset_oracle as bs  # noqa: E402 パスを通してから読む
 from backend import schedule_calc as sc, rule_cells  # noqa: E402 パスを通してから読む
 
