@@ -635,7 +635,6 @@ RULES = [
     # 完了突合で当たった実績を予定へ残す（開いたとき・裏の見回り・§9.595）。
     ('backend/actual_keep.py', g('test_boxactual', 'test_actualmatch', 'test_finishjoin', 'test_donestops', 'test_doneflow')),
     ('backend/sort_order.py', g('列', 'test_tablequery')),
-    ('backend/schedule_watch.py', g('スケジュール')),
     # 共有スケジュールの持ち主(§9.192)。書込の入口(routes/schedule.py)と
     # 書込ガード(access_mode.py)の両方に手が入るので、権限の網も回す。
     ('backend/schedule_owner.py', g('test_scowner', 'test_modeguard', 'test_appquit',
@@ -801,11 +800,12 @@ RULES = [
     ('desktop/core/src/schedule_keep.rs', ['test_keepactual', 'test_boxactual', 'test_doneflow']),
     ('tests/test_keepactual.py', ['test_keepactual']),
     ('desktop/core/src/schedule_watch.rs', ['test_scwatch', 'test_scwriteback', 'test_scwatchui']),
+    ('desktop/core/src/schedule_watcher.rs', ['test_scwatch', 'test_scwatchui', 'test_scowner', 'test_logs']),
+    ('tests/lib/own_app.py', ['test_scwatch', 'test_scsession', 'test_recshare']),
     ('desktop/core/src/schedule_sessions.rs', ['test_scsession', 'test_scowner', 'test_scwho']),
     ('desktop/core/src/schedule_cycle.rs', ['test_scwriteback', 'test_scowner', 'test_scwatch']),
     ('desktop/core/src/schedule_fetch.rs', ['test_scwatch', 'test_scwriteback', 'test_scowner']),
     ('desktop/core/src/schedule_snapshot.rs', ['test_parity']),
-    ('backend/schedule_snapshot.py', ['test_parity', 'test_scwriteback']),
     ('desktop/core/src/records_plan.rs', ['test_parity', 'test_rustplan']),
     ('backend/records_plan.py', ['test_parity', 'test_rustplan', 'test_recshare']),
     ('backend/plan_response.py', ['test_parity', 'test_rustplan']),

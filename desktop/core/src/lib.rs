@@ -109,6 +109,7 @@ pub mod schedule_strict;
 pub mod schedule_unplanned;
 pub mod schedule_view;
 pub mod schedule_watch;
+pub mod schedule_watcher;
 pub mod shadow;
 pub mod source_read;
 pub mod sqlfn;

@@ -17,21 +17,17 @@
 ============================================================
 """
 import json
-import os
 import pathlib
 import shutil
-import socket
 import sqlite3
-import subprocess
 import sys
 import tempfile
-import time
-import urllib.error
 import urllib.parse
-import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SERVE = ROOT / 'desktop' / 'target' / 'debug' / 'wavelog-serve'
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+from own_app import App  # noqa: E402 パスを通してから読む
+
 RID = 'LS4|L1|K1|C1'
 R = []
 
@@ -54,47 +50,6 @@ def seed(path, rid, eq, status):
     c.close()
 
 
-class App:
-    """もう1台ぶんのアプリ。根・マスタ・作業場所は全部 `home` の下（この端末の物に触れない）。"""
-
-    def __init__(self, home, share):
-        (home / 'static').mkdir(parents=True)
-        (home / 'db').mkdir()
-        c = sqlite3.connect(str(home / 'db' / 'master.sqlite3'))
-        c.execute('CREATE TABLE [パス設定マスタ] ([設定キー] TEXT, [設定値] TEXT)')
-        if share:
-            c.execute("INSERT INTO [パス設定マスタ] VALUES ('records_share_dir',?)", (str(share),))
-        c.commit()
-        c.close()
-        with socket.socket() as s:
-            s.bind(('127.0.0.1', 0))
-            self.port = s.getsockname()[1]
-        env = {k: v for k, v in os.environ.items() if not k.startswith('WAVELOG_')}
-        env.update(LOCALAPPDATA=str(home / 'local'), HOME=str(home))
-        self.p = subprocess.Popen([str(SERVE), '--port', str(self.port), '--inner', '1', '--static', str(home / 'static')],
-                                  env=env, cwd=str(home), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        end = time.monotonic() + 20
-        while self.call('/__rust/status')[0] != 200:
-            if time.monotonic() > end or self.p.poll() is not None:
-                raise RuntimeError('もう1台ぶんのアプリが立ち上がらない')
-            time.sleep(0.05)  # 待ち: 入口が開くまで（上限は上の20秒）
-
-    def call(self, path, body=None):
-        req = urllib.request.Request(f'http://127.0.0.1:{self.port}{path}', headers={'Content-Type': 'application/json'},
-                                     data=None if body is None else json.dumps(body).encode())
-        try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                return r.status, json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            return e.code, json.loads(e.read())
-        except OSError:
-            return 0, {}
-
-    def close(self):
-        self.p.kill()
-        self.p.wait()
-
-
 def ids(j):
     return sorted(x.get('id') for x in j.get('items') or [])
 
@@ -105,7 +60,7 @@ try:
     share = tmp / 'share'
     # 別の PC（設備 LS4）が共有へ書いた完了。この端末の手元にあるのは自分の1件だけ。
     seed(share / 'LS4' / 'records.sqlite3', RID, 'LS4', '完了')
-    a = App(tmp / 'pc', share)
+    a = App(tmp / 'pc', {'records_share_dir': share})
     apps.append(a)
     seed(tmp / 'pc' / 'db' / 'records.sqlite3', 'MINE', 'LS5', '編集中')
 
@@ -137,7 +92,7 @@ try:
     rec('S5. 共通設定が聞く口も同じ答え', a.call('/__core/records/copy-report')[1].get('files') == files)
 
     # 置き場が未設定 → この端末の分だけ。名乗りもそう言う。
-    apps.append(App(tmp / 'alone', None))
+    apps.append(App(tmp / 'alone'))
     seed(tmp / 'alone' / 'db' / 'records.sqlite3', 'MINE', 'LS5', '編集中')
     s1b, s2b = (apps[1].call('/api/measurement/backup/' + k)[1] for k in ('summary', 'list-view'))
     rec('S3. 置き場が未設定なら一覧は「この端末の分だけ」と答える（共有と名乗らない）',

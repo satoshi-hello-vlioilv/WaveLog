@@ -8,6 +8,7 @@
 
 物差し（**直す前にも同じ物差しで測った**・前の値は §9.638 の決定記録）:
  W1. 共有ファイルが一時的に読めないとき、書込は古い手元の写しへ書いて共有へ戻すか（＝書き戻し）
+ W12. 共有のファイルが0バイトのとき、空の予定で手元の写し・共有を上書きしないか（§9.791。前は上書きした）
  W2. 反映の直前に共有の版の番号が読めないとき、書込は確かめないまま共有へ戻すか
  W3. 状態欄が空の予定の行（前の版の行）を狙うと、その前に入るか（前は一番下）
  W4. 狙った行が書く前に始まっていたら、その次の予定の前に入るか（前は一番下）
@@ -90,6 +91,20 @@ try:
         c.close()
     rec('W1 共有が読めないときは書かない（古い写しで別の PC の D を消さない）',
         'D' in names and 'E' not in names and bool(err), {'names': names, 'err': err[:120]})
+
+    # ---- W12: 共有のファイルが0バイト（同期・書き換えの途中）。SQLite には「空の正しい DB」に見える（§9.791） ----
+    before = cache.read_bytes()
+    shared.write_bytes(b'')
+    err12 = ''
+    try:
+        ss.with_write('t', 'PC-A', 'test', lambda c: add(c, 'Z'))
+    except ss.ScheduleUnavailableError as e:
+        err12 = str(e)
+    empty = shared.stat().st_size == 0
+    path12, stale12 = ss.fetch_snapshot(force=True)
+    shared.write_bytes(good)
+    rec('W12 共有が0バイトのときは書かない（空の予定で共有を上書きしない）', bool(err12) and empty, {'err': err12[:120], 'size0': empty})
+    rec('W12 読みは前の写しのまま（予定が消えて見えない）', stale12 and path12.read_bytes() == before, {'stale': stale12})
 
     # ---- W2: 取り直しはできたが、反映の直前に共有の版の番号が読めない ----
     # 取り直しは通し、反映の直前の確かめ（共有の版を読む）だけ失敗させる: 書き換えの最中に共有が読めなくなる

@@ -144,6 +144,13 @@ pub(crate) fn live_flags() -> Value {
     }
 }
 
+/// この端末の名乗り（ログイン ID・PC 名）。
+pub(crate) fn me() -> (String, String) {
+    let info = names().resolve(false, &pc_candidates);
+    let login = crate::identity::current_login_id(None, &login_values);
+    (crate::pyish::py_str_or_empty(&login), crate::pyish::py_str_or_empty(info.get("name").unwrap_or(&Value::Null)))
+}
+
 /// この端末の PC 名は起動から1つだけ覚える（Python の`_pc_name_cache`）。
 pub(crate) fn names() -> &'static crate::identity::PcNames {
     static N: std::sync::OnceLock<crate::identity::PcNames> = std::sync::OnceLock::new();

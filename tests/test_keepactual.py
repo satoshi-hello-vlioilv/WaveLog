@@ -50,6 +50,15 @@ def stored():
         c.close()
 
 
+def revision():
+    """手元の写しの改訂番号。"""
+    c = connect(cache, True)
+    try:
+        return c.execute('SELECT [改訂番号] FROM [スケジュールメタ]').fetchone()[0]
+    finally:
+        c.close()
+
+
 def entry(pid, tag):
     return {'id': pid, 'actualSource': {'tag': tag}, 'finishedAt': '2026-01-02T03:04', 'startedAt': '2026-01-02T01:00',
             'finishedBy': '定義A', 'finishWhen': '全部当たる'}
@@ -59,7 +68,7 @@ try:
     ids = []
     ss.with_write('t', 'PC-A', 'test', lambda c: ids.extend(sr.plan_add(c, EQ, 'コメント', 'test', position='end', title=n) for n in 'ABC'))
     a, b, c_ = ids[:3]
-    rev0 = ss.local_revision()
+    rev0 = revision()
 
     r = {'entries': [entry(a, 'x'), entry(b, 'y')]}
     note = actual_keep.persist(r, 'auto:test', 'PC-T')
@@ -69,7 +78,7 @@ try:
         and pay.get('startedAt') == '2026-01-02T01:00' and pay.get('joinName') == '定義A' and pay.get('finishWhen') == '全部当たる', (note, got))
     rec('K1 渡さなかった行は空のまま', not got[c_], got)
     rec('K2 応答の中も保存済みに直る', all(e.get('actualSourceSaved') for e in r['entries']))
-    rev1 = ss.local_revision()
+    rev1 = revision()
     rec('K4 残した分だけ改訂番号が進む', rev1 == rev0 + 1, (rev0, rev1))
 
     r2 = {'entries': [entry(a, 'CHANGED'), entry(c_, 'z')]}
@@ -78,9 +87,9 @@ try:
     rec('K3 入っている行は上書きしない', json.loads(got2[a])['values'] == {'tag': 'x'}, got2[a])
     rec('K3 空の行には入る', json.loads(got2[c_])['values'] == {'tag': 'z'}, got2[c_])
 
-    rev2 = ss.local_revision()
+    rev2 = revision()
     actual_keep.persist({'entries': [entry(a, 'again')]}, 'auto:test', 'PC-T')
-    rec('K4 残すものが無くても書込サイクルは通る（番号は進んでよい）が、値は変わらない', json.loads(stored()[a])['values'] == {'tag': 'x'}, (rev2, ss.local_revision()))
+    rec('K4 残すものが無くても書込サイクルは通る（番号は進んでよい）が、値は変わらない', json.loads(stored()[a])['values'] == {'tag': 'x'}, (rev2, revision()))
 
     r3 = {'entries': [entry(99999, 'ghost')]}
     n = actual_keep.persist(r3, 'auto:test', 'PC-T')

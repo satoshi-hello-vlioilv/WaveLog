@@ -110,7 +110,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("plan_estimate", _) => plan_estimate_call(fun, a),
         ("plan_read", _) => plan_read_call(fun, a),
         ("lf_model", _) => lf_model_call(fun, a),
-        ("schedule_repo", _) => schedule_repo_call(fun, a),
+        ("schedule_repo" | "schedule_revision", _) => schedule_repo_call(fun, a),
         ("schedule_lookup", "lookup") => lookup_call(a),
         ("schedule_source", _) => source_call(fun, a),
         ("match_io", _) => match_io_call(a),

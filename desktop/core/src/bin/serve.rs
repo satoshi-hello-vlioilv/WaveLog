@@ -162,6 +162,7 @@ fn main() {
     wavelog_core::env::init(root);
     wavelog_core::mirror_service::start();
     wavelog_core::cleanup::start();
+    wavelog_core::schedule_watcher::start();
     let core = Arc::new(Core::new(a.log_dir));
     let inner = Arc::new(Inner { port: a.inner });
     let static_dir = Arc::new(a.static_dir);

@@ -195,8 +195,9 @@ impl Sidecar {
         if self.stopped.swap(true, Ordering::SeqCst) {
             return;
         }
-        // 在席を閉じる（Python の片付けは入力を閉じた後で口に届かない・§9.677）
+        // 在席を閉じ、編集セッションを手放す（Python の片付けは入力を閉じた後で口に届かない・§9.677・§9.791）
         wavelog_core::presence_service::leave_remembered();
+        wavelog_core::schedule_sessions::release_at_exit();
         if let Ok(mut w) = self.stdin.lock() {
             drop(w.take()); // 出し切ってから閉じる
         }

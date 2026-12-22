@@ -16,7 +16,7 @@
  "backend/routes/measurement.py": 1,
  "backend/routes/path_config.py": 19,
  "backend/routes/rne.py": 3,
- "backend/routes/schedule.py": 6,
+ "backend/routes/schedule.py": 5,
  "backend/schedule_calc.py": 1,
  "backend/schedule_owner.py": 3,
  "backend/sort_order.py": 1,
