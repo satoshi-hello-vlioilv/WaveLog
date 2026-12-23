@@ -77,9 +77,10 @@ test_workdate test_waitlint test_funclen \
 test_rneextract test_srcread test_terminalstore test_tscheck test_stoprule test_listtools test_boxactual test_fieldreorder test_seedrevise \
 test_formulaparity test_saferegex test_demomode \
 test_donestops test_doneflow test_strictstart test_lotident test_scload test_sclock \
-test_eqstd test_filtersaved test_planwrite test_scwatch test_scwriteback"
-# 製品の Rust へ1問ずつ聞く道具（`tests/lib/core_ask.py`・§9.798）。予定の計算の網はサーバーを立てずにここへ聞く。
-# 1台ぶんのアプリを自分で起こす網（`tests/lib/own_app.py`）は、本物の入口 `wavelog-serve` も使う。
+test_eqstd test_filtersaved test_planwrite test_scwatch test_scwriteback \
+test_actimes test_actualmatch test_demoswitch test_finishjoin test_mastershare test_opchoicewrite"
+# Rust の網は製品の関数を直に呼ぶか、1台ぶんのアプリを自分で起こす（`tests/lib/app.rs`・§9.817）。`test_rneextract` は
+# 代役の Navigator（`build_serve` が一緒に作る）も使う。
 # **`test_tablequery`は1段目に入れない**（§9.369）。サーバーは要らないが
 # **仕掛の実データが要る**——まっさらな取得では読み込み先が既定の共有パス
 # （`\\Nlmsrvngy03\...`）に落ちるので必ず落ちる。1段目の約束は
@@ -90,7 +91,7 @@ SMOKE_TESTS="test_boot test_bootui test_flows test_sccat test_mcore"
 if [ "$1" = "--pure" ]; then
   JOBS="${WAVELOG_TEST_JOBS:-8}"
   echo "--- 純粋な網（サーバー不要・並列 $JOBS） ---"
-  build_ask; build_serve; build_nets
+  build_serve; build_nets
   T0=$(date +%s)
   PURE_OUT="$(mktemp -d)"; export PURE_OUT
   trap 'rm -rf "$PURE_OUT"' EXIT
@@ -232,7 +233,6 @@ fingerprint(){
 }
 echo "== サーバーを作る（cargo build -p wavelog-core --features serve）"
 build_serve
-build_ask
 build_nets
 
 # ---- パス設定の退避 / 差し替え / 復元 -------------------------------

@@ -17,7 +17,7 @@
 | 画面が呼ぶ道とメソッドはルート表（`routes::ROUTES`）に在る物だけ。網は表を読むだけ（写しを持たない） | `test_tscheck.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.567](../../docs/decisions/9.567.md) |
 | 新しいマスタの口は Rust の`routes::ROUTES`へ足す | `test_rustplan.rs` | [§9.389](../../docs/decisions/9.389.md)・[§9.804](../../docs/decisions/9.804.md) |
 | 「同じ内容をもう1行作る」は**登録とは別のルート**（登録は自然キーで既存行の更新に倒れる） | `test_scstop.js` | [§9.400](../../docs/decisions/9.400.md) |
-| マスタを書く道は Rust の`master_http::write()`／`write_in()`の1本（門 → 書込サイクル → 開く）。Python はマスタを書かない | `test_mastershare.py`・`test_modeguard.py` | [§9.389](../../docs/decisions/9.389.md)・[§9.807](../../docs/decisions/9.807.md) |
+| マスタを書く道は Rust の`master_http::write()`／`write_in()`の1本（門 → 書込サイクル → 開く）。Python はマスタを書かない | `test_mastershare.rs`・`test_modeguard.py` | [§9.389](../../docs/decisions/9.389.md)・[§9.807](../../docs/decisions/9.807.md) |
 | 権限区分（開発者／メンテナンス者／一般ユーザー）は「何を触れるか」と別の軸 | — | [§9.272](../../docs/decisions/9.272.md) |
 | 口を足す先は`routes::ROUTES`だけ（Flask は無い）。表に無い道には`kind: no_route`の404で答える | `test_rustplan.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 画面から来る JSON は`master_http::body_of()`で読む。用途ごとの本文は`known_only()`で知らない鍵を断る | `test_modeguard.py` | [§9.811](../../docs/decisions/9.811.md)・[§9.330](../../docs/decisions/9.330.md) |

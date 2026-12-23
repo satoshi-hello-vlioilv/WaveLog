@@ -13,6 +13,8 @@ mod css;
 mod desk;
 #[path = "lib/eslint.rs"]
 mod eslint;
+#[path = "lib/finish_lab.rs"]
+mod finish_lab;
 #[path = "lib/js_text.rs"]
 mod js_text;
 #[path = "lib/kit.rs"]
@@ -39,10 +41,15 @@ macro_rules! nets {
 }
 
 nets!(
+    test_actimes,
+    test_actualmatch,
+    test_appupdate,
     test_boxactual,
     test_changelog,
     test_csslint,
     test_dbopen,
+    test_demomode,
+    test_demoswitch,
     test_displayrule,
     test_docindex,
     test_doneflow,
@@ -53,6 +60,7 @@ nets!(
     test_faststart,
     test_fieldreorder,
     test_filtersaved,
+    test_finishjoin,
     test_formulaparity,
     test_funclen,
     test_globallint,
@@ -63,7 +71,9 @@ nets!(
     test_localwork,
     test_logs,
     test_lotident,
+    test_mastershare,
     test_modalwords,
+    test_opchoicewrite,
     test_patchlint,
     test_pcname,
     test_planwrite,
@@ -73,6 +83,7 @@ nets!(
     test_recshare,
     test_recsplit,
     test_recstore,
+    test_rneextract,
     test_roleperm,
     test_rustplan,
     test_saferegex,
@@ -84,6 +95,7 @@ nets!(
     test_scsnapread,
     test_scwatch,
     test_scwriteback,
+    test_shortcut,
     test_sortpipe,
     test_srcread,
     test_startup,
@@ -96,6 +108,10 @@ nets!(
 );
 
 fn main() {
+    // 網の中のアプリが起こす RNE 抽出の働き手（同じ exe を `--rne-worker` で起こす・§9.810）
+    if let Some(code) = wavelog_core::rne_extract::worker_main() {
+        std::process::exit(code);
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     // ランナーはファイルの名前（`test_x.rs`）で呼ぶ
     let name = args.first().map(|a| a.trim_end_matches(".rs")).unwrap_or_default();

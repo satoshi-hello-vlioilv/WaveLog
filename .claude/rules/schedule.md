@@ -40,7 +40,7 @@
 | 自動で入れる時刻は時刻のある行・取消へ書かない（`set_manual_times()`の`keep`）。書くのは`schedule_keep.rs`の見回り | `test_donestops.rs`・`test_keepactual.rs` | [§9.605](../../docs/decisions/9.605.md)・[§9.793](../../docs/decisions/9.793.md) |
 | いまの予定で試すのは Rust の`join_master.rs`の1箇所（内訳は`TRIAL_KINDS`）。「2件以上は空にする」の定義は完了にしない | `test_boxactual.rs` | [§9.596](../../docs/decisions/9.596.md) |
 | 「実績に当たったら」は仕掛に残っても完了。探すのは同じ設備のファイルだけ・明細に無い鍵は仕掛の行（1行のとき）から | `test_boxactual.rs` | [§9.595](../../docs/decisions/9.595.md) |
-| 完了の道は`done_by_join()`の1本。開始・終了が読めて逆転していなければ作業時間（`join_times()`・手入力と同じ形・人が入れた時刻が先） | `test_boxactual.rs`・`test_actualmatch.py` | [§9.595](../../docs/decisions/9.595.md) |
+| 完了の道は`done_by_join()`の1本。開始・終了が読めて逆転していなければ作業時間（`join_times()`・手入力と同じ形・人が入れた時刻が先） | `test_boxactual.rs`・`test_actualmatch.rs` | [§9.595](../../docs/decisions/9.595.md) |
 | 当たった行を予定へ残すのは書込役の裏の見回りの1箇所（既定15分）。上書きしない・開始と条件も残す | `test_boxactual.rs`・`test_keepactual.rs` | [§9.595](../../docs/decisions/9.595.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 固定の列の既定の幅は`scColDefaultW()`の1箇所。書式の決まった列は`sample`を見出しの行で描いて測る（太字・`w`より狭くしない） | `test_fit.js` | [§9.594](../../docs/decisions/9.594.md) |
 | 開始の状態は`startStateOf()`の1箇所（押せる／押せない／出さない）。厳密モードで押せない開始は鍵つきの灰の面で残す（半透明にしない） | `test_strictmode.js` | [§9.592](../../docs/decisions/9.592.md) |
@@ -111,8 +111,8 @@
 | 予定を時刻へ置くのは`Placer`の1箇所。`cursor`が空（稼働帯が尽きた）なら以降は`unplaced()`——**例外で止めない** | `test_scload.rs` | [§9.522](../../docs/decisions/9.522.md) |
 | 実際の時刻を入れてよいかは`line_ops_decide()`の1箇所（編集モードは時刻の鍵だけ）。画面は`canEnterTimes`を読む。「時刻入力」は操作の列に必ず出す | `test_sctimesedit.js` | [§9.518](../../docs/decisions/9.518.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 区分の列を外しているときは操作の列が「✓完了」「作業中」を字で言う（字は`categoryOf()`）。区分の列があれば出さない | `test_sctimesedit.js` | [§9.518](../../docs/decisions/9.518.md) |
-| 仕掛から消えたロット・後ろの作業が始まった設備停止は**完了**。時刻が無ければ`timesNeeded`（`times_prompts()`の1箇所） | `test_actualmatch.py`・`test_sctimes.js` | [§9.514](../../docs/decisions/9.514.md) |
-| 実際の時刻は`[手入力実績JSON]`の1列（測定データと別）。検めるのは`manual_payload()`、登録で状態も完了 | `test_actualmatch.py` | [§9.514](../../docs/decisions/9.514.md) |
+| 仕掛から消えたロット・後ろの作業が始まった設備停止は**完了**。時刻が無ければ`timesNeeded`（`times_prompts()`の1箇所） | `test_actualmatch.rs`・`test_sctimes.js` | [§9.514](../../docs/decisions/9.514.md) |
+| 実際の時刻は`[手入力実績JSON]`の1列（測定データと別）。検めるのは`manual_payload()`、登録で状態も完了 | `test_actualmatch.rs` | [§9.514](../../docs/decisions/9.514.md) |
 | 時刻の窓は`WL.scheduleTimes`の1つ（予定の画面と履歴が共有）。候補入り・見積で終わるが既定＝押すだけで登録 | `test_sctimes.js` | [§9.514](../../docs/decisions/9.514.md) |
 | 帯は一覧と同じ**1面1サイズ**（字12px・押す物30px・角丸1つ）。段と24／48時間の切り替えは同じ1つの部品（縁取り無し・中の札26px＋余白で外側30px） | `test_scbar.js` | [§9.506](../../docs/decisions/9.506.md) |
 | 表の見せ方の**いまの設定の要約は帯に書かない**（説明の1行目と`data-state`）。空いた幅で「追加」の4つに字を添える | `test_scbar.js`・`test_scsubtotal.js` | [§9.506](../../docs/decisions/9.506.md) |
@@ -142,8 +142,8 @@
 | 小計が数えるのは作業ロットだけ（`subtotalCounted()`の1箇所）。子ロットは親の1本 | `test_scsubtotal.js` | [§9.493](../../docs/decisions/9.493.md) |
 | 合計は数として読めた値だけ。読めない・単位の違う値は0で足さず`*`と件数で言う | `test_scsubtotal.js` | [§9.493](../../docs/decisions/9.493.md) |
 | ICASコピーの最初の1行は`区切らずにつなぐ`（普通の行）。触っていない旧い例の2本は片付ける | `test_lotcopy.js` | [§9.462](../../docs/decisions/9.462.md) |
-| 【§9.514で撤回】仕掛落ちの「着手」は作業中扱い（いまは完了にし、時刻は人が入れる） | `test_actualmatch.py` | [§9.462](../../docs/decisions/9.462.md) |
-| 完了にならない理由は`advance_note()`の1箇所が答え、行の印（橙）で出す。全行共通の理由は知らせで1回 | `test_actualmatch.py` | [§9.462](../../docs/decisions/9.462.md) |
+| 【§9.514で撤回】仕掛落ちの「着手」は作業中扱い（いまは完了にし、時刻は人が入れる） | `test_actualmatch.rs` | [§9.462](../../docs/decisions/9.462.md) |
+| 完了にならない理由は`advance_note()`の1箇所が答え、行の印（橙）で出す。全行共通の理由は知らせで1回 | `test_actualmatch.rs` | [§9.462](../../docs/decisions/9.462.md) |
 | ロット番号の**横に**LotDspの的（字は押す形にしない）。的が`data-lot-dsp`を名乗り、道は`base.js`の1本 | `test_lotcopy.js`・`test_screport.js` | [§9.460](../../docs/decisions/9.460.md) |
 | 追加は**操作に身元（`操作ID`）を持たせ、同じ身元は2回適用しない**（再送は止めない） | `test_plandup.js` | [§9.438](../../docs/decisions/9.438.md) |
 | 行間の差し込みの札が書くのは**「どこへ入るか」だけ**。何ができるかは線の`title`と`#scSplitHint`が持つ | `test_scinsert.js` | [§9.439](../../docs/decisions/9.439.md) |

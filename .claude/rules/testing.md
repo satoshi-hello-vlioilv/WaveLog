@@ -14,12 +14,12 @@
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
 | Rust の網は`tests/test_*.rs`と`nets.rs`の表1行。`.py`と両方に持たない・`desktop/`のワークスペースに入れない | `test_layers.py` | [§9.814](../../docs/decisions/9.814.md) |
-| 予定の計算の網は製品の関数を直に呼ぶ（材料は`plan_lab.rs`・写しを正にしない）。Python の網は`core_ask.ask()` | `test_doneflow.rs`・`test_scload.rs` | [§9.798](../../docs/decisions/9.798.md)・[§9.815](../../docs/decisions/9.815.md) |
+| 予定の計算の網は製品の関数を直に呼ぶ（材料は`plan_lab.rs`・写しを正にしない）。画面と同じ答えかは`tests/fixtures/`の1つの見本を両方が読む | `test_doneflow.rs`・`test_scload.rs` | [§9.798](../../docs/decisions/9.798.md)・[§9.815](../../docs/decisions/9.815.md) |
 | 計算値の字を`===`で比べない（Chromium の版で`flex-end`が`flow-end`と返る）。意味で受ける | `test_opunit.js` | [§9.741](../../docs/decisions/9.741.md) |
 | 網は製品と同じ Rust の HTTP の入口`wavelog-serve`（5029）1つに通す。起こす・止めるは`tests/lib/server.sh` | `test_faststart.rs` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
 | Python の側を消した単位の試験表は凍結する（`FROZEN`・消す前の答えが正）。凍結した表は作り直さない | `test_parity.py` | [§9.648](../../docs/decisions/9.648.md) |
 | 網の土台は起動時の画面を「仕掛一覧」にして始める（網が作る文脈にも）。既定（ダッシュボード）を見る網は`start:'dashboard'` | `test_homenav.js` | [§9.630](../../docs/decisions/9.630.md) |
-| 網が借りるマスタの行（検証用設備の停止内容）はフィクスチャが中身ごと戻す（`make_fixture`の`_STOP_FIX`） | `test_actualmatch.py`・`test_scstop.js` | [§9.595](../../docs/decisions/9.595.md)・[§9.598](../../docs/decisions/9.598.md) |
+| 網が借りるマスタの行（検証用設備の停止内容）はフィクスチャが中身ごと戻す（`make_fixture`の`_STOP_FIX`） | `test_scstop.js` | [§9.595](../../docs/decisions/9.595.md)・[§9.598](../../docs/decisions/9.598.md) |
 | 字の寸法を見る網が落ちたら書体のせいにせず、決め打ちの寸法（px・em の係数・式の変数の`parseFloat`）を疑う | `test_fit.js`・`test_listperf.js` | [§9.594](../../docs/decisions/9.594.md) |
 | 左メニューの行き先は`W.nav(page,sel)`で押す（全幅の画面＝マスタ管理は左を伏せるので「戻る」で出てから） | `test_mmshell.js` | [§9.593](../../docs/decisions/9.593.md) |
 | 画面のJSの型の検査は`tests/lib/js_types.js`の1本。公開の型は名乗っている式から起こす（宣言の写しを持たない）。件数はファイルごとに下げる方向だけ | `test_tscheck.rs` | [§9.566](../../docs/decisions/9.566.md) |

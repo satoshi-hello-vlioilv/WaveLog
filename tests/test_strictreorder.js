@@ -19,15 +19,8 @@ const H=require('./lib/harness.js');
 const {run}=H;
 const {execFileSync}=require('child_process');
 const EQ='テスト設備A';
-/* M4 の組（対象設備, 設備名）。全角・半角、大文字・小文字、空白、読点、すべての設備。 */
-const CASES=[['LS4','LS4'],['ＬＳ４','LS4'],['LS4','ＬＳ４'],['ls4','LS4'],[' LS4 , LS5','LS5'],['LS4、LS5','LS5'],
- ['*','LS4'],['','LS4'],['LS-4','LS－4'],['ｽﾘｯﾀｰ1','スリッター1'],['テスト設備Ａ','テスト設備A'],['LS4','LS5']];
-const serverAnswers=()=>JSON.parse(execFileSync('python3',['-c',`
-import json,sys
-sys.path.insert(0,'tests/lib')
-from core_ask import ask
-print(json.dumps([ask('line_ops','field_reorder_equipment_allows',a,b) for a,b in json.loads(sys.argv[1])]))
-`,JSON.stringify(CASES)],{cwd:__dirname+'/..',encoding:'utf-8'}));
+/* M4 の組 [対象設備, 設備名, 許すか]。サーバーの答えが同じかは tests/test_fieldreorder.rs が同じファイルで見る。 */
+const CASES=require('./fixtures/field_reorder_cases.json');
 
 /* この端末の権限の行を読み書きする（名乗りはランナーが環境変数で渡す・§9.370）。 */
 const perm=(sets)=>JSON.parse(execFileSync('python3',['-c',`
@@ -95,9 +88,8 @@ run('test_strictreorder: 設備作業者＋現場段取りは厳密モードで�
    await back;await idle(400,6000);
   }
   /* M4: 画面とサーバーの答えの食い違い */
-  const srv=serverAnswers();
   const scr=await page.evaluate(c=>c.map(([a,b])=>WL.fieldReorderAllows(a,b)),CASES);
-  const diff=CASES.filter((c,i)=>srv[i]!==scr[i]).map(c=>c.join('→'));
+  const diff=CASES.filter((c,k)=>c[2]!==scr[k]).map(c=>c.join('→'));
   rec('M4. 並べ替えてよいかの答えが画面とサーバーで食い違わない',diff.length===0,`食い違い ${diff.length}件 ${diff.join(' / ')}`);
 
   /* M5: 対象設備が未設定の端末（段取り可のまま）。鍵の「開始」の説明が何を言うか */

@@ -1,0 +1,14 @@
+[
+["LS4", "LS4", true],
+["ＬＳ４", "LS4", true],
+["LS4", "ＬＳ４", true],
+["ls4", "LS4", true],
+[" LS4 , LS5", "LS5", true],
+["LS4、LS5", "LS5", true],
+["*", "LS4", true],
+["", "LS4", false],
+["LS-4", "LS－4", true],
+["ｽﾘｯﾀｰ1", "スリッター1", true],
+["テスト設備Ａ", "テスト設備A", true],
+["LS4", "LS5", false]
+]

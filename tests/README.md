@@ -20,17 +20,9 @@ tests/run_all.sh test_sccat test_roll   # 名前を並べるとそれだけ
 
 | 層 | 中身 | 実測 | サーバー |
 | --- | --- | --- | --- |
-| `--pure` | 静的検査・単体・予定の計算 64本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
+| `--pure` | 静的検査・単体・予定の計算 70本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
 | `--smoke` | `test_boot` / `test_bootui` / `test_flows` / `test_sccat` / `test_mcore` | 93秒 | 要る |
 | （既定） | 全件 | 約39分 | 要る |
-
-**予定の計算・突き合わせは製品の Rust へ聞く**（§9.798）。`tests/lib/core_ask.py` の `ask(領域, 関数, 引数…)` が
-`desktop/core/examples/ask.rs` を起こして1問ずつ聞く（まだ Python の網だけ。Rust の網は製品の関数を直に呼ぶ）。`run_all.sh` は毎回作り直す。
-`python3 test_….py` を直に回すときは先に:
-
-```
-cd desktop && cargo build -q -p wavelog-core --example ask
-```
 
 **Rust で書いた網**（§9.814）は `tests/test_<名前>.rs`。1本の実行ファイル `wavelog-nets` にまとめ、`run_all.sh` が作って名前で回す。
 足すときは、`pub fn run(t: &mut Net)` を持つファイルを1つ書き、`tests/nets.rs` の表へ1行（一覧・対応表へ載せるのは他の網と同じ）。

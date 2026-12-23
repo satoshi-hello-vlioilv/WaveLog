@@ -258,7 +258,7 @@ run('test_presenceui: 接続状況の画面（§9.272）', async ({page,rec,B,W,
 
  // ---- ⑧ 古い版の端末への知らせ（§9.515） ------------------------------
  /* ⑧【§9.610】通常の配布では知らせない——「運用中の最新版」の知らせ（§9.515・版のバッジの隣の「新しい版あり」）は外した。
-    ハートビートが返すのは推奨の更新の知らせの席（`update`・§9.609）だけ。中身の判定は test_appupdate.py 12・test_releaseui.js。 */
+    ハートビートが返すのは推奨の更新の知らせの席（`update`・§9.609）だけ。中身の判定は test_appupdate.rs 12・test_releaseui.js。 */
  const hbReal=await page.evaluate(async()=>{
   const r=await fetch('/api/heartbeat',{method:'POST'});return r.json();
  });

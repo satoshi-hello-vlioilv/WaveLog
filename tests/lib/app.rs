@@ -16,6 +16,7 @@ use wavelog_core::{answer, Ask, Reply};
 fn door(ask: &Ask) -> Reply {
     match ask.path {
         "/__core/schedule/leave" => wavelog_core::life::leave_post(ask), // 終わるときの片付け
+        "/__core/dashboard/material" => wavelog_core::dash_material::material_post(ask), // ダッシュボードが数える写し
         "/__core/together" => together(ask),
         _ => answer(ask),
     }
@@ -52,7 +53,8 @@ pub fn serve(home: &str) {
         let (path, query) = s("path").split_once('?').unwrap_or((s("path"), ""));
         let r = door(&Ask { method: s("method"), path, query, headers: json_head(), body: &body });
         let got = serde_json::from_slice(&r.body).unwrap_or_else(|_| json!(String::from_utf8_lossy(&r.body)));
-        writeln!(out, "{}", json!([r.status, got])).and_then(|_| out.flush()).expect("答えを返す");
+        let head = r.header("X-WL-Master-Notice").map(wavelog_core::statics::percent_decode);
+        writeln!(out, "{}", json!([r.status, got, head])).and_then(|_| out.flush()).expect("答えを返す");
     }
 }
 
@@ -74,6 +76,8 @@ pub struct App {
     home: PathBuf,
     env: Vec<(String, String)>,
     run: Run,
+    /// 直前の答えの頭が言った、マスタを共有へ書き出せなかったことの知らせ（`X-WL-Master-Notice`。無ければ空）。
+    pub notice: String,
 }
 
 impl App {
@@ -88,7 +92,7 @@ impl App {
         std::fs::create_dir_all(home.join("db")).expect("アプリの置き場");
         conf.iter().for_each(|(k, v)| set_conf(&home, k, Some(v)));
         let run = App::start(&home, &env);
-        App { home, env, run }
+        App { home, env, run, notice: String::new() }
     }
 
     /// 開き直す（起動のときに1回だけ決まる物を、決め直させる）。
@@ -120,6 +124,7 @@ impl App {
         let mut line = String::new();
         self.run.reply.read_line(&mut line).expect("アプリの答え");
         let mut v: Value = serde_json::from_str(&line).unwrap_or_else(|_| panic!("{method} {path} の途中でアプリが止まりました"));
+        self.notice = v[2].as_str().unwrap_or("").to_string();
         (v[0].as_i64().expect("状態コード"), v[1].take())
     }
 

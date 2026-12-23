@@ -5,12 +5,25 @@
 //! **段取り可の端末が黙って並べ替えできなくなる**。画面と同じ口で改名し、マスタに残った字を製品の判定に掛ける。
 
 use crate::app::App;
-use crate::kit::{Net, Temp};
+use crate::kit::{read, Net, Temp};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use wavelog_core::line_ops::field_reorder_equipment_allows;
 
 pub fn run(t: &mut Net) {
+    renamed(t);
+    same_as_screen(t);
+}
+
+/// 「この設備を並べ替えてよいか」の見本。画面の答えが同じかは `test_strictreorder.js` が同じファイルで見る。
+fn same_as_screen(t: &mut Net) {
+    let cases: Value = serde_json::from_str(&read("tests/fixtures/field_reorder_cases.json")).expect("見本");
+    let cases = cases.as_array().expect("見本の並び");
+    let bad: Vec<String> = cases.iter().filter(|c| field_reorder_equipment_allows(&c[0], &c[1]) != c[2]).map(|c| c.to_string()).collect();
+    t.rec("対象設備の書き方と設備名の綴りの見本どおりに答える（画面と同じ見本）", cases.len() == 12 && bad.is_empty(), format!("{bad:?}"));
+}
+
+fn renamed(t: &mut Net) {
     let dir = Temp::new("fieldreorder");
     let mut app = App::new(dir.at("a"), &[]);
     app.mode("edit");
