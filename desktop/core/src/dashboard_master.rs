@@ -3,16 +3,12 @@
 //! **この2表を書くのはここの1か所**: 名前の重なりの検め・版（`版`）の突き合わせ・★標準の付け替え・設備グループの表示順の自動。
 //! 組みとセットの中身の決まり・置き場ごとの権限・画面へ返す形は `dash_store.rs`（§9.795）。
 //!
-//! 設備グループはまだ Python（`dashboard/equip_groups.py`）が掃除して口を呼ぶ: `POST /__core/dashboard/write`（本文は`{op, …}`）。
-//! 答えは常に 200 の JSON:
-//!   成功 `{ok:true, id?, deleted?}` ／ 失敗 `{ok:false, kind, error, current?}`
-//!   （kind: `layout`＝決まりに合わない〈400〉・`conflict`＝ほかの PC が先に直した〈409・`current`が今の行〉・`notfound`〈404〉・`error`〈500）
+//! 設備グループの中身の決まりは `dash_equip.rs`、口は `dash_api.rs`（§9.797）。
 
-use crate::master_http::{body_of, tx, Out};
+use crate::master_http::Out;
 use crate::pyish::py_str_or_empty;
 use crate::table_def::{Fail, TableDef};
 use crate::textnorm::normalize_equipment_name as norm;
-use crate::{Ask, Reply};
 use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 
@@ -292,7 +288,7 @@ fn check_group(rows: &[Row], data: &Row, self_id: Option<&Value>) -> Result<(), 
     Ok(())
 }
 
-fn group_write(c: &Connection, id: Option<&Value>, data: &Row, uid: &str, base: Option<i64>) -> Result<Value, Stop> {
+pub(crate) fn group_write(c: &Connection, id: Option<&Value>, data: &Row, uid: &str, base: Option<i64>) -> Result<Value, Stop> {
     let t = equip_group();
     t.ensure(c)?;
     let all = rows(c, &t)?;
@@ -327,75 +323,6 @@ fn group_write(c: &Connection, id: Option<&Value>, data: &Row, uid: &str, base: 
             update(c, &t, i, data, uid, base)?;
             Ok(i.clone())
         }
-    }
-}
-
-fn run(c: &Connection, x: &Row) -> Result<Value, Stop> {
-    let uid = text(x, "uid");
-    let id = x.get("id").filter(|v| !v.is_null());
-    let base = x.get("baseRev").and_then(|v| crate::master_http::int_of(v).ok());
-    let data = x.get("data").and_then(Value::as_object).cloned().unwrap_or_default();
-    match text(x, "op").as_str() {
-        "group_write" => group_write(c, id, &data, &uid, base).map(|i| json!({"id": i})),
-        "group_delete" => {
-            let i = id.ok_or_else(|| Stop::Layout("id がありません。".into()))?;
-            Ok(json!({"deleted": delete(c, &equip_group(), i, base)?}))
-        }
-        other => Err(Stop::Layout(format!("知らない操作です: {other}"))),
-    }
-}
-
-fn fail_json(s: Stop) -> Value {
-    match s {
-        Stop::Layout(m) | Stop::Forbidden(m) => json!({"ok": false, "kind": "layout", "error": m}),
-        Stop::NotFound(m) => json!({"ok": false, "kind": "notfound", "error": m}),
-        Stop::Conflict(cur) => json!({"ok": false, "kind": "conflict", "error": CONFLICT, "current": cur}),
-        Stop::Db(f) => json!({"ok": false, "kind": "error", "error": f.to_string()}),
-    }
-}
-
-/// 口 `POST /__core/dashboard/write`。呼ぶのは Python の`dashboard_repo`だけ（書込サイクルの中・Python の呼び口が先に権限を見る）。
-pub fn write_post(ask: &Ask) -> Reply {
-    let x = match body_of(ask) {
-        Ok(m) => m,
-        Err(r) => return r,
-    };
-    let Some(path) = crate::datasource::dbs().map(|d| d.master_path.clone()) else {
-        return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。");
-    };
-    let open = || -> Result<Connection, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        Ok(c)
-    };
-    let c = match open() {
-        Ok(c) => c,
-        Err(e) => return Reply::json(200, &fail_json(Stop::Db(e))),
-    };
-    // 取引の中で失敗したら全部戻す（`tx`は`Fail`で返すので、`Stop`は外へ持ち出す）。
-    let mut stopped: Option<Stop> = None;
-    let out = tx(&c, || match run(&c, &x) {
-        Ok(v) => Ok(v),
-        Err(s) => {
-            let msg = match &s {
-                Stop::Layout(m) | Stop::Forbidden(m) | Stop::NotFound(m) => m.clone(),
-                Stop::Conflict(_) => String::new(),
-                Stop::Db(f) => f.to_string(),
-            };
-            stopped = Some(s);
-            Err(Fail::Value(msg))
-        }
-    });
-    match (out, stopped) {
-        (Ok(mut v), _) => {
-            if let Some(m) = v.as_object_mut() {
-                m.insert("ok".into(), json!(true));
-            }
-            Reply::json(200, &v)
-        }
-        (Err(_), Some(s)) => Reply::json(200, &fail_json(s)),
-        (Err(e), None) => Reply::json(200, &fail_json(Stop::Db(e))),
     }
 }
 

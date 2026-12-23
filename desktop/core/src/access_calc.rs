@@ -86,14 +86,8 @@ const EXTRA_MODES: &[(&str, &[&str])] = &[
     ("masters.dashboard_sets_delete", &["schedule"]),
 ];
 
-const READ_ONLY_POST: &[&str] = &[
-    "masters.dashboard_fields",
-    "masters.dashboard_query",
-    "masters.operation_choice_used",
-    "path_config.data_source_master_probe",
-    "rne.rne_extract_run",
-    "schedule.owner_probe",
-];
+const READ_ONLY_POST: &[&str] =
+    &["masters.operation_choice_used", "path_config.data_source_master_probe", "rne.rne_extract_run", "schedule.owner_probe"];
 
 const LOCAL_ONLY: &[&str] = &["presence"];
 pub const FIELD_REORDER: &[&str] = &["schedule.plan_reorder"];

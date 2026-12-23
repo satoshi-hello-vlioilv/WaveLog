@@ -1,9 +1,7 @@
-"""dashboard: ダッシュボード（§9.628。LotScope のグリッドのパネルを移したもの）のサーバー側。
+"""dashboard: ダッシュボードの式の、網のための見本（§9.797）。
 
-    formula   … 計算列の式（画面の `WL.formula` と同じ答え）
-    aggregate … 値の決め方（件数・ロット数・合計・平均・統計・表し方）／num_expr … 値の計算（÷1000 など）
-    pivot     … 集計の1か所（行・列・値・期間・設備・計算列。どのデータでも同じ数え方）
-    layout    … ダッシュボードの組み（グリッド・パネル・セット・組み込み）の決まり
-    sources   … WaveLog の元（データソース・設備ごとのファイル・測定データ・作業予定）を数える形にする
-    ops       … 稼働（ガント）・ABC 分析／equip_groups … 設備グループ
+    formula  … 計算列の式（画面の `WL.formula` と同じ答え。試験表と `test_formulaparity` が Rust・画面と突き合わせる）
+    num_expr … 値の計算（÷1000 など）
+
+**製品は呼ばない。** 数えるのは Rust の `dash_*.rs`（口は `dash_api.rs`）。
 """

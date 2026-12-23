@@ -1,4 +1,4 @@
-//! 集計の値の決め方（§9.796。`backend/dashboard/aggregate.py` の写し・試験表で見張る）。値（measures）の種類は、ためる物で分かれる:
+//! 集計の値の決め方（§9.628・§9.796）。値（measures）の種類は、ためる物で分かれる:
 //!
 //! - 数え方 … count（行の数）・lots（ロット数。鍵の集まりは `dash_pivot.rs` が数える）
 //! - 足し算 … sum・avg・min・max・n（数に読める値の数）・range

@@ -7,7 +7,7 @@
 //!   * 行の無い設備も表を持つ（数は 0 と答える・「無い」と断らない）
 //!
 //! 数えるのは Python の`backend/dashboard/`（口`POST /__core/dashboard/material`が写しの場所を渡す）。
-//! 消した Python の`dashboard/sources.py`の写しで、行の形は凍結した試験表（`actuals`）で見張る。
+//! 行の形は凍結した試験表（`actuals`）で見張る。
 
 use crate::actuals_read::{self as ar, first, Item};
 use crate::filter_sql::qi;
@@ -456,6 +456,11 @@ fn material(kind: Kind) -> Result<Made, Fail> {
     };
     *made = Some(m.clone());
     Ok(m)
+}
+
+/// 数える写し → (ファイル, [(設備, 表)])。材料が同じなら作らない。
+pub(crate) fn file_of(kind: Kind) -> Result<(PathBuf, Vec<(String, String)>), Fail> {
+    material(kind).map(|m| (m.path, m.tables))
 }
 
 /// 測定実績の一覧が、記録に無い時刻を補う材料。作業予定が未設定・読めないときは空（記録の時刻だけで出す）。

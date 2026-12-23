@@ -99,6 +99,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         }
         ("dash_store", "scene") => dash_store_scene(a),
         ("dash_pivot", _) => dash_pivot_call(fun, a),
+        ("dash_answer", _) => dash_answer_scene(a),
         ("presence_admin", "role_capabilities" | "registered_role") => roles_call(fun, a),
         ("presence_admin", _) => presence_admin_call(fun, a),
         ("source_read", _) => source_read_call(fun, a),
@@ -554,8 +555,9 @@ fn every_case_matches_python() {
                 Ok(got)
                     if &got == want
                         || (area == "formula" && fun == "answer" && same_answer(&got, want))
-                        || (matches!(area.as_str(), "load_factor" | "lf_model" | "schedule_read" | "dash_pivot") && close(&got, want)) => {}
-                Ok(got) if area == "dash_pivot" => bad.push(first_diff(&got, want, fun)),
+                        || (matches!(area.as_str(), "load_factor" | "lf_model" | "schedule_read" | "dash_pivot" | "dash_answer")
+                            && close(&got, want)) => {}
+                Ok(got) if matches!(area.as_str(), "dash_pivot" | "dash_answer") => bad.push(first_diff(&got, want, fun)),
                 Ok(got) => bad.push(format!("{area}.{fun}({}) → Rust {got} / Python {want}", Value::Array(args))),
                 Err(e) => bad.push(e),
             }
@@ -4361,7 +4363,7 @@ fn dash_pivot_scene(a: &[Value]) -> Value {
             cols: get("cols"),
             measures: get("measures"),
             month: q["month"].as_str().unwrap().into(),
-            spread: q["box"].as_str().unwrap().into(),
+            spread: q["box"].as_str().unwrap_or("").into(),
             period: get("period"),
             calc: get("calc"),
             equips: strs(&q["equips"]),
@@ -4398,7 +4400,8 @@ fn dash_pivot_part(p: &Value, files: &[PathBuf]) -> wavelog_core::dash_pivot::Pa
     use wavelog_core::{dash_equip::Matcher, dash_keys::Clock, dash_keys::Equip, dash_pivot::Part, dash_pivot::Work};
     let text = |v: &Value| v.as_str().unwrap_or("").to_string();
     let e = &p["equip"];
-    let names: Vec<String> = ["CR", "CR2", "L-1", "Ｌ-２", " ", "TLV"].map(String::from).to_vec();
+    let own = strs(&e["names"]);
+    let names = if own.is_empty() { ["CR", "CR2", "L-1", "Ｌ-２", " ", "TLV"].map(String::from).to_vec() } else { own };
     let equip = match (e["name"].as_str(), e["column"].as_str()) {
         (Some(n), _) => Some(Equip::Name(n.into())),
         (_, Some(c)) => Some(Equip::Column(c.into(), Arc::new(Matcher::new(&names, e["mode"].as_str().unwrap_or("そのまま"))))),
@@ -4407,4 +4410,103 @@ fn dash_pivot_part(p: &Value, files: &[PathBuf]) -> wavelog_core::dash_pivot::Pa
     let clock = || Arc::new(Clock::new(p["shifts"].as_array().unwrap().iter().map(|r| r.as_array().unwrap().clone()).collect()));
     let work = p["work"].as_str().map(|b| Work { clock: clock(), basis: b.into(), start: String::new() });
     Part { path: files[p["db"].as_u64().unwrap() as usize].clone(), work, equip, name: text(&p["name"]), ..Default::default() }
+}
+
+/// パネルの答え（§9.797）が数える元。場面の表（`{名前: {parts, failed, equip_ok} か {fail}}`）から答える。
+struct FakeSources<'a> {
+    files: Vec<PathBuf>,
+    all: &'a Value,
+}
+
+impl wavelog_core::dash_sources::Sources for FakeSources<'_> {
+    fn parts(
+        &self,
+        source: &str,
+        equips: &[String],
+        basis: &str,
+    ) -> Result<wavelog_core::dash_sources::Found, wavelog_core::dash_sources::Fail> {
+        use wavelog_core::{dash_equip::norm, dash_sources::Fail, dash_sources::Found};
+        let (s, fail) = (&self.all[source], |f: &Value| Fail {
+            error: f[0].as_str().unwrap().into(),
+            kind: Box::leak(f[1].as_str().unwrap().to_string().into_boxed_str()),
+            status: f[2].as_u64().unwrap() as u16,
+        });
+        if s["fail"].is_array() {
+            return Err(fail(&s["fail"]));
+        }
+        let pick: Vec<String> = equips.iter().map(|x| norm(x)).collect();
+        let mine = |p: &&Value| s["work"] != true || pick.is_empty() || pick.contains(&norm(p["name"].as_str().unwrap()));
+        let one = |p: &Value| {
+            let mut x = p.clone();
+            x["work"] = if p["shifts"].is_array() { json!(basis) } else { Value::Null };
+            let mut part = dash_pivot_part(&x, &self.files);
+            if let Some(w) = part.work.as_mut() {
+                w.start = p["start"].as_str().unwrap_or("").into();
+            }
+            part
+        };
+        let parts: Vec<_> = s["parts"].as_array().unwrap().iter().filter(mine).map(one).collect();
+        if parts.is_empty() {
+            return Err(fail(&json!(["数える記録がありません。", "unknown", 404])));
+        }
+        Ok(Found { parts, failed: s["failed"].as_array().cloned().unwrap_or_default(), name: s["name"].as_str().unwrap().into() })
+    }
+
+    fn equip_ok(&self, source: &str) -> bool {
+        self.all[source]["equip_ok"] == true
+    }
+
+    fn equipment_names(&self) -> Vec<String> {
+        ["CR", "CR2", "L-1", "TLV"].map(String::from).to_vec()
+    }
+
+    fn items(&self) -> Vec<Value> {
+        let one = |(k, n, e): (&str, &str, Value)| json!({"key": k, "name": n, "equip": e});
+        [
+            ("rec", "測定データ", json!(true)),
+            ("plan", "作業予定", json!(true)),
+            ("src:W", "仕掛データ", Value::Null),
+            ("src:N", "素", Value::Null),
+            ("src:E", "無し", json!(true)),
+        ]
+        .map(one)
+        .to_vec()
+    }
+}
+
+fn dash_answer_scene(a: &[Value]) -> Value {
+    use wavelog_core::{dash_answer as da, dash_api};
+    let d = temp_dir("dash_answer");
+    let files = a[0].as_array().unwrap().iter().enumerate().map(|(i, t)| dash_pivot_db(&d, i, t)).collect();
+    let src = FakeSources { files, all: &a[1] };
+    let now = chrono::NaiveDateTime::parse_from_str(a[3].as_str().unwrap(), "%Y-%m-%d %H:%M:%S").unwrap();
+    let ctx = da::Ctx { now, groups: a[4].as_array().unwrap().clone(), src: &src };
+    let told = |r: da::Answer| match r {
+        Ok(v) => Value::Object(v),
+        Err(f) => json!({"error": f.error, "kind": f.kind, "status": f.status}),
+    };
+    let one = |q: &Value| match (q[0].as_str().unwrap(), &q[1]) {
+        ("seen", _) => {
+            let s = da::equipment_seen(&ctx);
+            let names: Vec<String> = s.iter().map(|x| x["name"].as_str().unwrap().into()).collect();
+            json!([s, da::equip_tree(&names, &ctx.groups)])
+        }
+        ("fields", p) => {
+            let calc = wavelog_core::formula::clean_calc(&p["calc"]).unwrap_or_default();
+            da::fields_answer(p["source"].as_str().unwrap(), &strs(&p["equips"]), &calc, &src).unwrap_or_else(|f| told(Err(f)))
+        }
+        (_, p) => {
+            let mut v = told(dash_api::panel_answer(p, &ctx));
+            let untimed = |x: &mut Value| drop(x.as_object_mut().and_then(|o| o.shift_remove("timing")));
+            untimed(&mut v);
+            v["groups"].as_array_mut().into_iter().flatten().for_each(untimed);
+            if v["groups"].is_null() {
+                v.as_object_mut().unwrap().shift_remove("groups");
+            }
+            v
+        }
+    };
+    let out = a[2].as_array().unwrap().iter().map(one).collect();
+    std::fs::remove_dir_all(&d).ok();
+    out
 }

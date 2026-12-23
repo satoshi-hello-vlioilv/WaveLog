@@ -205,7 +205,7 @@ def direct(method, path, query='', body=b'', headers=None):
 
 def big_body():
     """本文の大きい POST（読むだけ・Python が答える口）。見分けになる字を**最後に**置く（途中で欠ければ答えが変わる）。"""
-    return json.dumps({'equips': [f'試験{i:05d}・日本語の設備・ｶﾅ・①' for i in range(4000)], 'source': '無い元・日本語'}, ensure_ascii=False).encode('utf-8')
+    return json.dumps({'matchKeys': [f'試験{i:05d}・日本語の設備・ｶﾅ・①' for i in range(4000)], 'key': '無い元・日本語'}, ensure_ascii=False).encode('utf-8')
 
 
 CASES = [
@@ -217,7 +217,7 @@ CASES = [
     ('400 の理由（日本語）', 'POST', '/api/measurement/backup', '', b'{}', {'Content-Type': 'application/json'}),
     ('日本語の問い合わせ文字', 'GET', '/api/browse-path',
      urllib.parse.urlencode({'path': '/無いフォルダ・日本語'}), b'', None),
-    ('約200KBの日本語の POST', 'POST', '/api/dashboard/fields', '', big_body(),
+    ('約200KBの日本語の POST', 'POST', '/api/data-source-master/probe', '', big_body(),
      {'Content-Type': 'application/json'}),
 ]
 

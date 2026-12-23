@@ -278,7 +278,7 @@
  /* 位置は**1から数える**（Excelの MID／FIND と同じ・現場の数え方）。 */
  const posOf=v=>{const n=numOf(v);return n===null?1:Math.max(1,Math.floor(n))};
  /* ---------- §9.628 で足した関数（LotScope のダッシュボードの移植。LotScope の list-formula.js と同じ名前・同じ答え。
-    数の読み方は上の looseNum／strictNum、計算の結果の丸めは tidy のまま）。サーバーは backend/dashboard/formula.py が
+    数の読み方は上の looseNum／strictNum、計算の結果の丸めは tidy のまま）。サーバーは Rust の formula.rs（見本は backend/dashboard/formula.py）が
     同じ決まりで計算する（網: test_formulaparity が同じ式・同じ行を両方で突き合わせる）。 ---------- */
  const nums=a=>a.map(numOf).filter(n=>n!==null);
  const digitsOf=v=>Math.trunc(Math.max(0,Math.min(8,numOf(v)||0)));

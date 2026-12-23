@@ -20,7 +20,6 @@
 URLも関数名も1つも変えていない。
 
   `joins`         クエリ結合マスタ
-  `dashboard`      ダッシュボードの組み・セット・パネルの数・設備グループ（§9.628）
 
 **段を1つ足したら、下の import へも1行足すこと**——import しないと
 `@bp.post(...)`が走らず、**そのAPIだけ404になる**（画面からは「押しても
@@ -46,6 +45,6 @@ URLも関数名も1つも変えていない。
 """
 from ._base import bp
 # 段の import そのものがルートの登録（`@bp.get`/`@bp.post`）を走らせる。
-from . import joins, dashboard  # noqa: F401 登録のためのimport
+from . import joins  # noqa: F401 登録のためのimport
 
 __all__ = ['bp']

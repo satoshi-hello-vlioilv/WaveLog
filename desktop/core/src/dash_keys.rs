@@ -1,4 +1,4 @@
-//! ダッシュボードの集計の「段」（§9.796。`backend/dashboard/pivot.py` の段の決め方・期間と `shifts.py`・`values.py` の写し・試験表で見張る）。
+//! ダッシュボードの集計の「段」と期間（§9.628・§9.796）。
 //!
 //! 段（行・列）は {column, part}。part は 値のまま（""）・日付のまとめ（year・ym・date・month・weekday・hour）・数の区間（bin）。
 //! 特別な列: @workday（作業日）・@shift（直）・@equip（設備）・@egroup（設備グループ。part はまとめ方の名前）。
@@ -290,6 +290,11 @@ const PERIODS: &[(&str, &str)] = &[
     ("month", "n か月前"),
     ("range", "日付で決める"),
 ];
+/// 期間の種類の呼び名。
+pub fn period_name(kind: &str) -> &'static str {
+    PERIODS.iter().find(|(k, _)| *k == kind).map_or("", |(_, w)| *w)
+}
+
 const PERIOD_MAX_DAYS: i64 = 3660;
 
 /// 'YYYY-MM-DD…' → 日付の字（読めなければ ""）。
@@ -371,7 +376,7 @@ impl Period {
             o["from"] = json!(self.from);
             o["to"] = json!(self.to);
         }
-        let name = PERIODS.iter().find(|(k, _)| *k == self.kind).map_or("", |(_, w)| *w).to_string();
+        let name = period_name(&self.kind).to_string();
         o["name"] = json!(match ranges.first().filter(|_| self.kind == "month") {
             Some((a, _)) => format!("{}年{}月", year_text(a), a[5..7].trim_start_matches('0')),
             None => name,

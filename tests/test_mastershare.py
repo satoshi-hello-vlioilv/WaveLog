@@ -352,7 +352,8 @@ try:
     bad = []
     n = 0
     for c in table:
-        if c.get('fn') != 'writes_master':
+        # ダッシュボードの数える口は Rust が答える（§9.797）ので、Python の一覧からは外した
+        if c.get('fn') != 'writes_master' or str(c['args'][4]).startswith('masters.dashboard_'):
             continue
         n += 1
         _now, sh, bp_, m, ep = c['args']

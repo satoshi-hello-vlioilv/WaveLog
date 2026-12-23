@@ -1,4 +1,4 @@
-//! ダッシュボードの設備の見分け方（§9.796。`backend/dashboard/equip_match.py`・`equip_groups.py`・`pivot.EquipGroups` の写し・試験表で見張る）。
+//! ダッシュボードの設備の見分け方（§9.628・§9.796）。
 //!
 //! - `Matcher` … 列の値 → 設備名。「そのまま」（知っている設備名と NFKC・大文字で同じなら、その書き方へ）と「前方一致」
 //!   （値が設備名で始まる物・長い名前が先。仕掛の 残仕掛設備ｺｰｽ「CR1 L-1 LS3」の先頭が次の設備）。どれにも当たらない値は最初の空白まで
@@ -341,7 +341,8 @@ pub fn view(row: &Value) -> Value {
            "updated_by": or("updated_by", json!({}))})
 }
 
-fn views(rows: &[Value]) -> Vec<Value> {
+/// 画面へ出す形の並び（表示順・ID の順）。
+pub fn views(rows: &[Value]) -> Vec<Value> {
     let mut rows: Vec<&Value> = rows.iter().collect();
     rows.sort_by_key(|r| (order_of(r), int_of(&r["id"]).unwrap_or(0)));
     rows.into_iter().map(view).collect()
@@ -383,4 +384,17 @@ pub fn members_in(group: &Value, names: &[String]) -> Vec<String> {
         mine.contains(&k) || (!except.contains(&k) && test.hit(&k))
     };
     names.iter().filter(inside).cloned().collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 共有のマスタに置く字なので、照合が終わらない形は保存の前に断る（§9.629）。
+    #[test]
+    fn a_nested_repeat_is_refused_before_saving() {
+        let rule = |v: &str| clean_rules(&json!([{"op": "regex", "value": v}]));
+        assert!(rule(r"(a+)+$").unwrap_err().contains("入れ子の繰り返し"));
+        assert_eq!(rule(r"^L-\d+$").unwrap().len(), 1);
+    }
 }

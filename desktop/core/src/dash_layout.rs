@@ -1,8 +1,21 @@
 //! ダッシュボードの組み（グリッド・パネル・値・書式）の決まり（§9.628・§9.795）。**画面から来た組みを置く形へ掃除する1か所**。
 //!
 //! 知らない物は外し、数と長さを限り、大きさはグリッドに収める。直せない物（元が違う・重なる・多すぎる）だけ理由つきで断る。
-//! 置き場（だれの物か・★標準・組み込みとの入れ替え）は `dash_store.rs`、数えるのはまだ Python（`dashboard/answer.py`。計算は `dash_pivot.rs` にも在る）。
-//! Python の `dashboard/layout.py` の `clean_panel()` の写し（数える側が使い終わるまで両方に在り、試験表で同じ答えかを見張る）。
+//! 置き場（だれの物か・★標準・組み込みとの入れ替え）は `dash_store.rs`、数えるのは `dash_answer.rs`・`dash_ops.rs`。
+//!
+//! 1つのダッシュボード＝{rows: グリッドの段の数, panels: [パネル]}。横はいつも 12 列、段の高さは窓の高さを段の数で割る（画面は送らない）。
+//! パネルの鍵:
+//! - id・x・y・w・h・title・frame（見せ方）・fmt（書式。数値ラベル・桁・単位・軸・凡例・線・色・字の大きさ・目標）
+//! - visual … グラフの形（`CHARTS`・none は表だけ）・kpi（大きな数）・board（合わせた表）・gantt（稼働）・abc・now（いまの作業）・
+//!   slicer（行の段1つの値を並べ、押した値で同じデータのほかのパネルを絞る）
+//! - source … 数える元（`dash_sources.rs`）。equips … 数える設備の名前（空はすべて）。basis … 作業日の数え方（work＝現場歴・cal＝太陽暦）
+//! - body … 集計の組み方（rows・cols・measures。sub＝小計）。filters・search・period … 数える行の条件と期間（一覧と同じ形）
+//! - sort・top … 行の並べ方と上位いくつ（0＝パネルの大きさに合わせる）
+//! - calc … 計算列 {formulas, names, own}。組んだ PC の一覧の設定から使う分だけ写す（ほかの PC で開いても同じ数になる）
+//! - egroup … 設備のまとめ（合算）{mode, name, groups, set, rest}。esplit … 設備の分け方（series・facet・sum。空は選んだ数で決める）。
+//!   eorder … 設備を手で並べた順
+//! - link … 別のデータを合わせる（側ごとに元・合わせる段・値・そのまま／積み上げ・役割〈目標／実績／基準〉）
+//! - ops … 稼働・ABC のパネルの決めごと。noslice … ダッシュボードのスライサーに従わない
 
 use crate::num_expr::compile_expr;
 use crate::pyish::{py_dumps, py_float, py_int_str, py_str, py_str_or_empty, py_strip, take_chars, truthy};
@@ -14,7 +27,7 @@ pub(crate) type Obj = Map<String, Value>;
 
 const MAX_BYTES: usize = 128 * 1024;
 const GRID_COLS: i64 = 12;
-const ROWS: (i64, i64, i64) = (4, 16, 8); // 最小・最大・既定
+pub const ROWS: (i64, i64, i64) = (4, 16, 8); // 最小・最大・既定
 const MAX_PANELS: usize = 24;
 const MAX_MEASURES: usize = 6;
 const MAX_FILTERS: usize = 20;
@@ -53,7 +66,7 @@ const CHARTS: &[&str] = &[
 ];
 const EXTRA_VISUALS: &[&str] = &["kpi", "board", "gantt", "abc", "slicer", "now"];
 /// 稼働（ガント）・ABC 分析・いまの作業
-const OPS_VISUALS: &[&str] = &["gantt", "abc", "now"];
+pub(crate) const OPS_VISUALS: &[&str] = &["gantt", "abc", "now"];
 const PERIODS: &[&str] = &["today", "yesterday", "days", "ahead", "this_month", "last_month", "month", "range"];
 const FRAMES: &[&str] = &["card", "emph", "accent", "plain", "tint"];
 
@@ -558,7 +571,7 @@ fn board(p: &Obj, what: &str) -> Result<Obj, String> {
 }
 
 /// ABC の線（累積構成比 %）: 0 より大きく 100 以下・同じ線は1本・昇順。1本も無ければ既定。
-fn abc_lims(o: &Obj) -> Vec<f64> {
+pub(crate) fn abc_lims(o: &Obj) -> Vec<f64> {
     let (a, b) = (json!(ABC_DEFAULT[0]), json!(ABC_DEFAULT[1]));
     let raw: Vec<&Value> = match at(o, "lims").as_array() {
         Some(l) => l.iter().collect(),

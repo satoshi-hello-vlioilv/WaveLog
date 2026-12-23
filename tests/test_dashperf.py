@@ -23,20 +23,19 @@ import time
 import os
 import urllib.request
 os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # 予定の読みが共有の予定の口（Rust・網が立てる入口）を呼ぶ（§9.732）
-from datetime import datetime
+from datetime import datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                       # noqa: E402 パスを通してから読む
-from backend.core_call import core_op  # noqa: E402 パスを通してから読む
-from backend.dashboard import answer  # noqa: E402 パスを通してから読む
+from backend import core_call  # noqa: E402 パスを通してから読む
 
 R = []
 client = flask_app.app.test_client()
 TAG = 'DASHPERF'
-NOW = datetime.now().replace(hour=12, minute=0, second=0, microsecond=0)
+
 
 def rec(name, ok, detail=''):
     R.append(bool(ok))
@@ -45,7 +44,7 @@ def rec(name, ok, detail=''):
 
 def made():
     """写しを作った回数（起動してから・元ごと）。聞くだけで、材料が変わっていれば作り直しも起きる"""
-    return {k: core_op('/__core/dashboard/material', {'kind': k})['made'] for k in ('rec', 'plan')}
+    return {k: core_call.core_op('/__core/dashboard/material', {'kind': k})['made'] for k in ('rec', 'plan')}
 
 
 def counted(before):
@@ -65,21 +64,21 @@ def show_once():
     t0 = time.perf_counter()
     for p in home_panels():
         t = time.perf_counter()
-        r = client.post('/api/dashboard/query', json={'panel': p})
+        st, _h, raw = core_call.call('POST', '/api/dashboard/query', body=json.dumps({'panel': p}, ensure_ascii=False).encode('utf-8'),
+                                     headers={'Content-Type': 'application/json'})
         ms[p['id']] = round((time.perf_counter() - t) * 1000)
-        j = r.get_json() or {}
+        j = json.loads(raw.decode('utf-8') or 'null') or {}
         j.pop('now', None)
-        out[p['id']] = (r.status_code, json.dumps(j, ensure_ascii=False, sort_keys=True, default=str))
+        j.pop('timing', None)
+        out[p['id']] = (st, json.dumps(j, ensure_ascii=False, sort_keys=True, default=str))
     return round((time.perf_counter() - t0) * 1000), out, ms
 
 
 def main():
-    flask_app.app.config['DASHBOARD_NOW'] = NOW
     rid = f'{TAG}-{int(time.time())}'
     try:
         # 表の用意（最初の読み取りで1回だけ書く・マスタが変わるので正しく作り直す）を済ませてから、材料が変わらないあいだを測る
         urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + '/api/report-block-master', timeout=30).read()
-        answer.forget()
         c0 = made()
         n_rec_panels = sum(1 for p in home_panels() if p.get('source') == 'rec')
         n_plan_panels = sum(1 for p in home_panels() if p.get('source') == 'plan')
@@ -93,10 +92,13 @@ def main():
         c2 = counted(c0)
         rec(f'2回目（材料が同じ）: 作り直さない（測定データ {c2["rec"]}回・作業予定 {c2["plan"]}回。分をまたげば予定だけ1回）', c2['rec'] == 0 and c2['plan'] <= 1, ms2)
         print(f'INFO: 2回目の合計 {t2}ms')
-        rec('速くしても答えは同じ（1回目と2回目）', a1 == a2, [k for k in a1 if a1[k] != a2.get(k)])
+        # 作業予定の数（経過・いままでの棒）は「いま」で動く。分をまたいだ回は、予定のパネルを比べない
+        moving = {p['id'] for p in home_panels() if p.get('source') == 'plan'} if c2['plan'] else set()
+        diff = [k for k in a1 if k not in moving and a1[k] != a2.get(k)]
+        rec('速くしても答えは同じ（1回目と2回目）', not diff, diff)
         rec('5xx を返したパネルは 0', all(v[0] < 500 for v in a2.values()), {k: v[0] for k, v in a2.items()})
         # 材料が変わったら作り直す: 本日の記録を1件足すと本日の作業ロットが1つ増える
-        iso = NOW.replace(hour=10).astimezone().isoformat()
+        iso = (datetime.now() - timedelta(minutes=1)).replace(microsecond=0).astimezone().isoformat()
         payload = json.dumps({'id': rid, 'status': '完了', 'updatedAt': iso, 'basic': {'lotNo': rid},
                               'settings': {'registeredEquipment': 'テスト設備A'},
                               'workTime': {'startAt': iso, 'endAt': iso}, 'measurements': {}})
