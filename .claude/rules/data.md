@@ -102,7 +102,7 @@
 | 起動のときにマスタへ書くのは Rust の`startup.rs`の1か所（種・引き継ぎ・共有の最初の取り込み）。Python の起動は書かない | `test_startup.py`・`test_mastershare.py`・`test_dblayer.py` | [§9.674](../../docs/decisions/9.674.md)・[§9.806](../../docs/decisions/9.806.md) |
 | 置き場の答えの純粋な判定（種類・絶対パス・検め・同じ根）は Rust の`storage_calc.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.669](../../docs/decisions/9.669.md) |
 | 置き場の答えは Rust の`storage_layout.rs`の1箇所。`config/local.json`もここが書く（**デモ中は書かない**） | `test_storage.py`・`test_storageui.js`・`test_demoswitch.py` | [§9.267](../../docs/decisions/9.267.md)・[§9.805](../../docs/decisions/9.805.md) |
-| 測定データは設備ごとに1ファイル。置き場の答えは`db_access`の1箇所 | `test_recsplit.py` | [§9.258](../../docs/decisions/9.258.md) |
+| 測定データは設備ごとに1ファイル。書く先と、持っているファイルの答えは Rust の`records_place.rs`の1か所 | `test_recsplit.py` | [§9.258](../../docs/decisions/9.258.md)・[§9.811](../../docs/decisions/9.811.md) |
 | 測定データの保存は端末内と共有DBの両方へ | `test_share.js` | [§9.91](../../docs/decisions/9.91.md) |
 | 編集セッションは「名乗る役」。止める役はやめた | `test_scowner.py`・`test_scwho.js` | [§9.291](../../docs/decisions/9.291.md) |
 | 同期のタイミングはチップを押すと開く。秒読みはしない | — | [§9.292](../../docs/decisions/9.292.md) |

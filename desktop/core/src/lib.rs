@@ -108,6 +108,7 @@ pub mod quality_analysis;
 pub mod query;
 pub mod query_join;
 pub mod records_export;
+pub mod records_place;
 pub mod records_plan;
 pub mod records_read;
 pub mod records_store;
@@ -312,10 +313,7 @@ impl Core {
                 }
                 (py, By::Python)
             }
-            None => match routes::gate(ask) {
-                Some(no) => (no, By::Rust),
-                None => (fallback.ask(ask), By::Python),
-            },
+            None => (fallback.ask(ask), By::Python),
         }
     }
 

@@ -82,7 +82,7 @@ fn run_once() {
     let (Some(to), Some(root)) = (destination(), crate::env::root()) else {
         return;
     };
-    match copy(&crate::plan_live::meas_db(root), &to) {
+    match copy(&crate::storage_layout::active(root).records, &to) {
         // この端末が書いた先は覚える（§9.268・自分で作った複製は実物から読む）
         Ok(()) => service().note_written(&to.to_string_lossy()),
         Err(e) => {

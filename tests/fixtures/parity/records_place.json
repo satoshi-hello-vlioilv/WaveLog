@@ -1,0 +1,345 @@
+[
+{
+"fn": "dir_name",
+"args": [
+""
+],
+"want": "_未設定"
+},
+{
+"fn": "dir_name",
+"args": [
+"   "
+],
+"want": "_未設定"
+},
+{
+"fn": "dir_name",
+"args": [
+null
+],
+"want": "_未設定"
+},
+{
+"fn": "dir_name",
+"args": [
+"LS4"
+],
+"want": "LS4"
+},
+{
+"fn": "dir_name",
+"args": [
+"ＬＳ４"
+],
+"want": "LS4"
+},
+{
+"fn": "dir_name",
+"args": [
+" ls4 "
+],
+"want": "LS4"
+},
+{
+"fn": "dir_name",
+"args": [
+"A/B"
+],
+"want": "A_B-239c02"
+},
+{
+"fn": "dir_name",
+"args": [
+"A:B"
+],
+"want": "A_B-7a4241"
+},
+{
+"fn": "dir_name",
+"args": [
+"A*B"
+],
+"want": "A_B-3a2858"
+},
+{
+"fn": "dir_name",
+"args": [
+"A?B"
+],
+"want": "A_B-abcee6"
+},
+{
+"fn": "dir_name",
+"args": [
+"A<B>"
+],
+"want": "A_B_-ea0dd6"
+},
+{
+"fn": "dir_name",
+"args": [
+"A\"B"
+],
+"want": "A_B-eeaeca"
+},
+{
+"fn": "dir_name",
+"args": [
+"A|B"
+],
+"want": "A_B-fa97dd"
+},
+{
+"fn": "dir_name",
+"args": [
+"A\\B"
+],
+"want": "A_B-9ccc60"
+},
+{
+"fn": "dir_name",
+"args": [
+"設備A"
+],
+"want": "設備A"
+},
+{
+"fn": "dir_name",
+"args": [
+"ﾃｽﾄ設備"
+],
+"want": "テスト設備"
+},
+{
+"fn": "dir_name",
+"args": [
+"末尾の点."
+],
+"want": "末尾の点-446e9c"
+},
+{
+"fn": "dir_name",
+"args": [
+"末尾の空白 ."
+],
+"want": "末尾の空白-af5a49"
+},
+{
+"fn": "dir_name",
+"args": [
+".."
+],
+"want": "eq-9d891e"
+},
+{
+"fn": "dir_name",
+"args": [
+"."
+],
+"want": "eq-3a52ce"
+},
+{
+"fn": "dir_name",
+"args": [
+"..."
+],
+"want": "eq-6eae3a"
+},
+{
+"fn": "dir_name",
+"args": [
+"/"
+],
+"want": "_-42099b"
+},
+{
+"fn": "dir_name",
+"args": [
+"//"
+],
+"want": "__-ebbffb"
+},
+{
+"fn": "dir_name",
+"args": [
+"a\tb"
+],
+"want": "A_B-760ea5"
+},
+{
+"fn": "dir_name",
+"args": [
+"a\nb"
+],
+"want": "A_B-df8d16"
+},
+{
+"fn": "dir_name",
+"args": [
+"\u0001"
+],
+"want": "_-bf8b45"
+},
+{
+"fn": "dir_name",
+"args": [
+"\u001f"
+],
+"want": "_未設定"
+},
+{
+"fn": "dir_name",
+"args": [
+"CON"
+],
+"want": "CON"
+},
+{
+"fn": "dir_name",
+"args": [
+"Straße"
+],
+"want": "STRASSE"
+},
+{
+"fn": "dir_name",
+"args": [
+"ｶﾞ"
+],
+"want": "ガ"
+},
+{
+"fn": "dir_name",
+"args": [
+"㍻"
+],
+"want": "平成"
+},
+{
+"fn": "dir_name",
+"args": [
+"㎜"
+],
+"want": "MM"
+},
+{
+"fn": "dir_name",
+"args": [
+"①号機"
+],
+"want": "1号機"
+},
+{
+"fn": "dir_name",
+"args": [
+"ﬁ"
+],
+"want": "FI"
+},
+{
+"fn": "dir_name",
+"args": [
+"A　B"
+],
+"want": "A B"
+},
+{
+"fn": "dir_name",
+"args": [
+"設備／１"
+],
+"want": "設備_1-1bed62"
+},
+{
+"fn": "dir_name",
+"args": [
+"A.B"
+],
+"want": "A.B"
+},
+{
+"fn": "dir_name",
+"args": [
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+],
+"want": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+},
+{
+"fn": "dir_name",
+"args": [
+"🙂号機"
+],
+"want": "🙂号機"
+},
+{
+"fn": "dir_name",
+"args": [
+"é"
+],
+"want": "É"
+},
+{
+"fn": "dir_name",
+"args": [
+"İ"
+],
+"want": "İ"
+},
+{
+"fn": "dir_name",
+"args": [
+"ŉ"
+],
+"want": "ʼN"
+},
+{
+"fn": "dir_name",
+"args": [
+" LS4 "
+],
+"want": "LS4"
+},
+{
+"fn": "dir_name",
+"args": [
+"\u001cLS4\u001c"
+],
+"want": "LS4"
+},
+{
+"fn": "dir_name",
+"args": [
+"LS4​"
+],
+"want": "LS4​"
+},
+{
+"fn": "dir_name",
+"args": [
+0
+],
+"want": "_未設定"
+},
+{
+"fn": "dir_name",
+"args": [
+12
+],
+"want": "12"
+},
+{
+"fn": "dir_name",
+"args": [
+1.0
+],
+"want": "1.0"
+},
+{
+"fn": "dir_name",
+"args": [
+true
+],
+"want": "TRUE"
+}
+]

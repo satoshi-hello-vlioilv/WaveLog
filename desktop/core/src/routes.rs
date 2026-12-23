@@ -192,6 +192,8 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/api/measurement/actuals", mode: Mode::Serve, handler: crate::actuals_read::actuals_get },
     Route { method: "GET", path: "/api/measurement/actuals/equipments", mode: Mode::Serve, handler: crate::records_read::equipments_get },
     Route { method: "POST", path: "/api/measurement/records/recopy", mode: Mode::Serve, handler: crate::records_read::recopy_post },
+    Route { method: "POST", path: "/api/measurement/backup", mode: Mode::Serve, handler: crate::records_store::backup_post },
+    Route { method: "POST", path: "/api/measurement/backup/delete", mode: Mode::Serve, handler: crate::records_store::delete_post },
     Route { method: "POST", path: "/api/measurement/record-dates", mode: Mode::Serve, handler: crate::records_read::dates_post },
     // 不要ファイルの掃除（§9.789）
     Route { method: "GET", path: "/api/cleanup", mode: Mode::Serve, handler: crate::cleanup::survey_get },
@@ -363,8 +365,6 @@ pub static ROUTES: &[Route] = &[
         handler: crate::operation_layout::record_layout_post,
     },
     Route { method: "POST", path: "/api/operation-item-master/group", mode: Mode::Serve, handler: crate::operation_layout::group_post },
-    Route { method: "POST", path: "/__core/records/save", mode: Mode::Serve, handler: crate::records_store::save_post },
-    Route { method: "POST", path: "/__core/records/delete", mode: Mode::Serve, handler: crate::records_store::delete_post },
     Route { method: "POST", path: "/__core/report-block/op", mode: Mode::Serve, handler: crate::report_block::op_post },
     Route { method: "POST", path: "/__core/dashboard/material", mode: Mode::Serve, handler: crate::dash_material::material_post },
     // ダッシュボードの組み・セット・外した組み込み（§9.795）
@@ -474,22 +474,11 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/query-join-master/probe", mode: Mode::Serve, handler: crate::join_master::probe_post },
     Route { method: "GET", path: "/api/query-join/keys", mode: Mode::Serve, handler: crate::source_read::join_keys_get },
     Route { method: "POST", path: "/api/query-join/resolve", mode: Mode::Serve, handler: crate::source_read::join_resolve_post },
-    // 共有 DB の写しの状態を読む2つ（控えは Python の写す係が書く・POST /refresh は Python のまま・§9.651）
+    // 共有 DB の写しの状態を読む2つ（控えを書くのは写す係の mirror_service.rs・§9.651）
     Route { method: "GET", path: "/api/db-mirror", mode: Mode::Serve, handler: crate::mirror::api_get },
     Route { method: "GET", path: "/api/db-mirror/source", mode: Mode::Serve, handler: crate::mirror::source_get },
-    // 写す係（書き手は Rust・§9.664）。「再読込」と、Python の呼び手が `core_call` で叩く内部の口
+    // 写す係への「再読込」（§9.664）
     Route { method: "POST", path: "/api/db-mirror/refresh", mode: Mode::Serve, handler: crate::mirror_service::refresh_post },
-    Route { method: "GET", path: "/__core/mirror/read-path", mode: Mode::Serve, handler: crate::mirror_service::read_path_get },
-    Route { method: "GET", path: "/__core/mirror/has-copy", mode: Mode::Serve, handler: crate::mirror_service::has_copy_get },
-    Route { method: "GET", path: "/__core/mirror/records-targets", mode: Mode::Serve, handler: crate::mirror_service::records_targets_get },
-    Route {
-        method: "POST",
-        path: "/__core/mirror/refresh-records",
-        mode: Mode::Serve,
-        handler: crate::mirror_service::records_refresh_post,
-    },
-    Route { method: "POST", path: "/__core/mirror/written", mode: Mode::Serve, handler: crate::mirror_service::written_post },
-    Route { method: "POST", path: "/__core/mirror/wake", mode: Mode::Serve, handler: crate::mirror_service::wake_post },
     // 共有マスタの書込サイクル（錠・取り込み・押し出し。書き手は master_cycle.rs の1か所・§9.673）
     // 終わるときの片付け: 書込役をやめ、編集セッションを手放す（§9.792）
     Route { method: "POST", path: "/__core/schedule/leave", mode: Mode::Serve, handler: crate::schedule_owner::leave_post },
@@ -503,22 +492,6 @@ pub static ROUTES: &[Route] = &[
 /// 書き手を Rust へ移した事実（SQLite の表・ファイル）。**1つの事実の書き手は1言語**（`data.md`）——
 /// ここに載せた物を Python が書いていたら `tests/test_rustplan.py` が落ちる。P0 では空。
 pub const OWNS: &[&str] = &[];
-
-/// **まだ Python が書く口**と、その門（道・Blueprint・名前）。Python へ回す前に [`gate`] が切断とモードを確かめる（§9.808）。
-/// Python の側に門は無いので、書く口を足したら必ずここへ載せる（`test_modeguard`が Flask の実物の表と突き合わせる）。
-pub const PYTHON_WRITES: &[(&str, &str, &str)] = &[
-    ("/api/measurement/backup", "measurement", "measurement.backup"),
-    ("/api/measurement/backup/delete", "measurement", "measurement.backup_delete"),
-];
-
-/// Python へ回してよいか。断るなら答え（403・切断なら理由つき）。
-pub fn gate(ask: &Ask) -> Option<Reply> {
-    if ask.method == "GET" {
-        return None;
-    }
-    let (_, blueprint, endpoint) = PYTHON_WRITES.iter().find(|w| w.0 == ask.path)?;
-    crate::master_http::denied(blueprint, endpoint)
-}
 
 /// 表から1本引く（メソッドと道の区切りが全部合うもの）。
 pub fn find<'t>(table: &'t [Route], method: &str, path: &str) -> Option<&'t Route> {

@@ -132,6 +132,7 @@ pub fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("plan_response", _) => plan_response_call(fun, a),
         ("line_ops", _) => line_ops_call(fun, a),
         ("access_state", _) => access_state_call(fun, a),
+        ("records_place", "dir_name") => json!(wavelog_core::records_place::dir_name(&arg(0))),
         ("access_repo", _) => access_repo_call(fun, a),
         ("measure_context", _) => measure_context_call(fun, a),
         ("rne_extract", _) => rne_extract_call(fun, a),

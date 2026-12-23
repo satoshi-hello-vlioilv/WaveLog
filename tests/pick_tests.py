@@ -47,7 +47,7 @@ ALWAYS = ['test_patchlint', 'test_globallint', 'test_dskeylint', 'test_csslint',
           # CIの1段目が静かに減る**ので、どのファイルを触っても見る（1秒未満）。
           'test_layers',
           # §9.326: 標準の静的解析（pyflakes／eslint）。どの .py/.js を触っても数秒で回る
-          'test_pyflakes', 'test_eslint', 'test_routesplit', 'test_quietlint',
+          'test_pyflakes', 'test_eslint', 'test_quietlint',
           # §9.566: 画面のJSの型の検査（JS を触ったら必ず・約20秒）
           'test_tscheck',
           # §9.522 REVIEW 3-22: 長い関数の本数・超過行数が増えていないか（数秒）
@@ -56,7 +56,6 @@ ALWAYS = ['test_patchlint', 'test_globallint', 'test_dskeylint', 'test_csslint',
           'test_dblayer',
           # §9.633: Python→Rust の移行の決まり（書き手の対応表は backend のどの .py の SQL でも変わる・数秒）
           'test_rustplan',
-          'test_body',
           # §9.332: 紙まわりの写しが増えていないこと
           'test_printcore',
           # §9.324 R3: JSの読み込み順は core.py の JS_FILES の1箇所（static/js と突き合わせる）
@@ -542,10 +541,6 @@ RULES = [
     ('static/css/63-dashboard.css', g('見た目', 'test_dashboard', 'test_csslint')),
     ('tests/lib/formula_parity.js', g('test_formulaparity')),
     # §9.612: ロットの見分け方（開始の口は Rust・§9.792）
-    ('backend/routes/measurement.py', g('測定', 'test_modeguard', 'test_reccopyui',
-                                        # §9.317: 参照データが読めなくても測定は始められる
-                                        'test_recsplit', 'test_srcread', 'test_ctxfail')),
-    # §9.785: 品質データ分析・接続の診断・結合の下調べ（Rust）
     ('desktop/core/src/quality_analysis.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_uiux']),
     ('desktop/core/src/join_master.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_finishjoin']),   # クエリ結合の一覧と下見（§9.786）
     ('desktop/core/src/join_write.rs', ['test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_finishjoin', 'test_boxactual', 'test_actualmatch', 'test_modeguard']),   # クエリ結合の書き手（§9.804）
@@ -743,7 +738,8 @@ RULES = [
     ('tests/lib/cfg_tables.py', ['test_cfgmaster', 'test_scload', 'test_parity']),
     ('tests/test_choiceusage.py', ['test_choiceusage']),
     ('tests/lib/choice_usage_oracle.py', ['test_choiceusage']),
-    ('desktop/core/src/records_store.rs', ['test_recstore', 'test_rustplan', 'test_share', 'test_recshare', 'test_modeguard']),
+    ('desktop/core/src/records_place.rs', ['test_recsplit', 'test_recstore', 'test_recshare']),
+    ('desktop/core/src/records_store.rs', ['test_recstore', 'test_recsplit', 'test_rustplan', 'test_share', 'test_recshare', 'test_modeguard']),
     ('tests/test_recstore.py', ['test_recstore']),
     ('tests/lib/records_store_oracle.py', ['test_recstore']),
     ('desktop/core/src/choice_usage.rs', ['test_choiceusage', 'test_rustplan', 'test_modeguard']),
@@ -873,7 +869,7 @@ RULES = [
     ('eslint.config.mjs', ['test_eslint']),
     ('tests/fixtures/eslint_baseline.json', ['test_eslint']),
     ('tests/lib/js_types.js', ['test_tscheck']),
-    ('tests/lib/api_contract.py', ['test_tscheck']),
+    ('tests/lib/py_body.py', ['test_columnlayout', 'test_columnprefs', 'test_filterpreset']),
     ('tests/fixtures/tscheck_baseline.json', ['test_tscheck']),
     ('tests/fixtures/color_baseline.json', ['test_csslint']),
     ('tests/fixtures/import_baseline.json', ['test_importlint']),
@@ -889,7 +885,6 @@ RULES = [
 # ログの Rust（`logs.rs`）を直しただけで起動まわりのテストまで付いてきて、
 # 絞り込みが名ばかりになる(実際に一度そう書いた。17本→9本の差)。
 FALLBACKS = [
-    ('backend/routes/', g('権限', 'test_crudroutes')),
     ('backend/', g('起動', '権限')),
     ('static/js/', g('一覧', '見た目')),
     ('static/css/', g('見た目')),

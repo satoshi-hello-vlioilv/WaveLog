@@ -62,7 +62,7 @@ fn live() -> Option<Where> {
     Some(Where {
         share: share.as_deref().map(text),
         files: files.iter().map(|p| text(p)).collect(),
-        meas: text(&crate::plan_live::meas_db(root)),
+        meas: text(&crate::storage_layout::active(root).records),
         export: export.as_deref().map(text),
         targets: targets.iter().map(|(k, p)| (k.clone(), text(p))).collect(),
         written,

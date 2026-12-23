@@ -28,18 +28,21 @@ from datetime import datetime, timedelta
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                       # noqa: E402 パスを通してから読む
 from backend import core_call  # noqa: E402 パスを通してから読む
 
 R = []
-client = flask_app.app.test_client()
 TAG = 'DASHPERF'
 
 
 def rec(name, ok, detail=''):
     R.append(bool(ok))
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + str(detail)) if detail else ''))
+
+
+def post(path, body):
+    """画面と同じ口へ → (状態コード, 本文の字)"""
+    st, _h, raw = core_call.call('POST', path, body=json.dumps(body, ensure_ascii=False).encode('utf-8'), headers={'Content-Type': 'application/json'})
+    return st, raw.decode('utf-8', 'replace')
 
 
 def made():
@@ -103,16 +106,16 @@ def main():
         payload = json.dumps({'id': rid, 'status': '完了', 'updatedAt': iso, 'basic': {'lotNo': rid},
                               'settings': {'registeredEquipment': 'テスト設備A'},
                               'workTime': {'startAt': iso, 'endAt': iso}, 'measurements': {}})
-        r = client.post('/api/measurement/backup', json={'id': rid, 'lotNo': rid, 'inspectionNo': '', 'equipment': 'テスト設備A', 'status': '完了',
-                                                         'codec': 'json-full-v32', 'payload': payload, 'user_id': 'test', 'updated_at_iso': iso})
-        rec('記録を1件足せる', r.status_code == 200, r.get_data(as_text=True)[:200])
+        code, text = post('/api/measurement/backup', {'id': rid, 'lotNo': rid, 'inspectionNo': '', 'equipment': 'テスト設備A', 'status': '完了',
+                                                      'codec': 'json-full-v32', 'payload': payload, 'user_id': 'test', 'updated_at_iso': iso})
+        rec('記録を1件足せる', code == 200, text[:200])
         _t3, a3, _ms3 = show_once()
         c3 = counted(c0)
         rec(f'材料が変わったら作り直す（測定データ {c3["rec"]}回・本日の作業ロットの答えが変わる）',
             c3['rec'] == 1 and a3['todayLots'] != a2['todayLots'], (a2['todayLots'][1][:160], a3['todayLots'][1][:160]))
     finally:
         try:
-            client.post("/api/measurement/backup/delete", json={"id": rid})
+            post('/api/measurement/backup/delete', {'id': rid})
         except Exception as e:  # noqa: BLE001 片付けに失敗しても結果は出す
             print('INFO: 片付けに失敗', e)
     print(f'合計: {sum(R)}/{len(R)} PASS')

@@ -2,7 +2,7 @@
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
-`routes.rs`・`backend/routes/`・`body(spec)`・権限とモード
+`routes.rs`・本文の読み方（`master_http.rs`）・権限とモード
 
 行は**守ることだけ**を書いてある。なぜそうなのか・実測値・撤回した案・踏んだ罠は
 「くわしく」の先（[`docs/decisions/`](../../docs/decisions/README.md)）にある。
@@ -11,16 +11,16 @@
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
 | アクセスモードを持ち画面へ答えるのは Rust の`access_service.rs`の1か所。決めていなければ権限から決めて答える | `test_modeguard.py`・`test_roleperm.py` | [§9.717](../../docs/decisions/9.717.md)・[§9.808](../../docs/decisions/9.808.md) |
-| Python が書く口は`routes::PYTHON_WRITES`へ載せる。Python の側に門は無く、Rust が回す前に切断とモードを確かめる | `test_modeguard.py` | [§9.808](../../docs/decisions/9.808.md) |
+| 業務の口は全部 Rust の`routes::ROUTES`。書く口は`master_http::denied()`で切断とモードを確かめる | `test_modeguard.py`・`test_rustplan.py` | [§9.811](../../docs/decisions/9.811.md)・[§9.808](../../docs/decisions/9.808.md) |
 | 予定の応答へ鍵を足したら`plan_list()`の`jsonify`にも足す（計算の結果を選んで返している。計算だけ見る網は素通りする） | `test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 在る設備を使用設備に選ぶのは**マスタへ書かない**（端末の設定だけ・`chooseEquipment()`）。マスタへ書くのは新しい名前の登録だけで、書けない端末では押す前に言う | `test_eqsetup.js` | [§9.573](../../docs/decisions/9.573.md) |
-| 画面↔サーバーの約束はサーバーのコード（ルート表・`body(spec)`・`return`の字面）の1か所。網は読むだけ | `test_tscheck.py` | [§9.567](../../docs/decisions/9.567.md) |
-| 新しいマスタの口は Rust の`routes::ROUTES`へ足す（`backend/routes/`へ足さない・`masters`の段はもう無い） | `test_rustplan.py`・`test_routesplit.py` | [§9.389](../../docs/decisions/9.389.md)・[§9.804](../../docs/decisions/9.804.md) |
+| 画面が呼ぶ道とメソッドはルート表（`routes::ROUTES`）に在る物だけ。網は表を読むだけ（写しを持たない） | `test_tscheck.py` | [§9.811](../../docs/decisions/9.811.md)・[§9.567](../../docs/decisions/9.567.md) |
+| 新しいマスタの口は Rust の`routes::ROUTES`へ足す | `test_rustplan.py` | [§9.389](../../docs/decisions/9.389.md)・[§9.804](../../docs/decisions/9.804.md) |
 | 「同じ内容をもう1行作る」は**登録とは別のルート**（登録は自然キーで既存行の更新に倒れる） | `test_scstop.js` | [§9.400](../../docs/decisions/9.400.md) |
 | マスタを書く道は Rust の`master_http::write()`／`write_in()`の1本（門 → 書込サイクル → 開く）。Python はマスタを書かない | `test_mastershare.py`・`test_modeguard.py` | [§9.389](../../docs/decisions/9.389.md)・[§9.807](../../docs/decisions/9.807.md) |
 | 権限区分（開発者／メンテナンス者／一般ユーザー）は「何を触れるか」と別の軸 | — | [§9.272](../../docs/decisions/9.272.md) |
-| `backend/routes/`に残る段は1段20ルートまで（Python の口は減らす一方） | `test_routesplit.py` | [§9.333](../../docs/decisions/9.333.md) |
-| 画面から来るJSONは`body(spec)`で読む。鍵は必ず宣言する | `test_body.py` | [§9.330](../../docs/decisions/9.330.md) |
+| Flask へ口を足さない（残るのは開発と網の入口を止める`/api/shutdown`だけ） | `test_rustplan.py` | [§9.811](../../docs/decisions/9.811.md) |
+| 画面から来る JSON は`master_http::body_of()`で読む。用途ごとの本文は`known_only()`で知らない鍵を断る | `test_modeguard.py` | [§9.811](../../docs/decisions/9.811.md)・[§9.330](../../docs/decisions/9.330.md) |
 | 「送られてきた鍵だけ書く」更新は`sets`/`vals`を組み立てる。`if in x`で分岐を2の冪に増やさない | `test_measitems.js` | [§9.392](../../docs/decisions/9.392.md) |
 | マスタの口の「失敗の受け方」は Rust の`master_http::reply()`の1箇所（断りは400・失敗は500） | `test_storage.py` | [§9.324](../../docs/decisions/9.324-1.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 区分は4つ。「設備作業者」はマスタを出さない。段は`マスタ編集`の1列 | `test_roleperm.py`・`test_roleui.js` | [§9.163](../../docs/decisions/9.163.md) |

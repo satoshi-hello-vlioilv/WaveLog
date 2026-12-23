@@ -17,7 +17,6 @@
  * 使い方:
  *   node tests/lib/js_types.js                 → 診断を JSON で標準出力へ
  *   node tests/lib/js_types.js --decl          → 起こした宣言を標準出力へ（調べる用）
- *   node tests/lib/js_types.js --contract c.json → サーバーの応答の鍵を api() の型にする（§9.567）
  *   node tests/lib/js_types.js --override a.js=/tmp/x.js …
  *                                              → a.js を /tmp/x.js の中身に差し替えて調べる
  *                                                （網が欠陥を注ぐとき。本物の置き場へ書かない・§9.504）
@@ -214,36 +213,7 @@ function externalNames() {
   return [...names].sort();
 }
 
-/* ---- 境界の約束（§9.567）: サーバーの応答の鍵を `api('/api/…')` の戻りの型にする ----
-   約束はサーバーのコード（`tests/lib/api_contract.py` が読み出す）。道が字面だけの呼び出しは、
-   その道の応答の鍵を持つ型を返す——画面がサーバーの返さない鍵を読むと 2339 で止まる。
-   応答が読めない道（`unknown`）と、`{*}` を含む道は any のまま（推して埋めない）。
-   同じ道の GET と POST は鍵を合わせる（`api()` の型は道でしか分けられない）。 */
-const API_OPTS = 'RequestInit & {quiet?: boolean}';
-function apiType(contract) {
-  const by = new Map();
-  for (const r of contract) {
-    if (r.pattern.includes('{*}')) continue;
-    const cur = by.get(r.rule) || { keys: new Set(), kind: 'closed' };
-    if (r.reply.kind === 'unknown') cur.kind = 'unknown';
-    else if (r.reply.kind === 'open' && cur.kind === 'closed') cur.kind = 'open';
-    for (const k of r.reply.keys) cur.keys.add(k);
-    by.set(r.rule, cur);
-  }
-  // 道が変数（any）のとき、TypeScript は「道を字で書いた形」の**先頭**を選ぶ。分からない道は分からない答えにするため、
-  // どの道でもない字（空文字）を先頭に置いて any を返す（置かないと、たまたま先頭の道の形だと決め付ける・§9.808）。
-  const sigs = [`(u: "", o?: ${API_OPTS}): Promise<any>`];
-  for (const [rule, v] of [...by].sort(([a], [b2]) => (a < b2 ? -1 : 1))) {
-    if (v.kind === 'unknown') continue;
-    const body = [...v.keys].sort().map(k => `${JSON.stringify(k)}?: any`)
-      .concat(v.kind === 'open' ? ['[k: string]: any'] : []).join('; ');
-    sigs.push(`(u: ${JSON.stringify(rule)}, o?: ${API_OPTS}): Promise<{ ${body} }>`);
-  }
-  sigs.push(`(u: string, o?: ${API_OPTS}): Promise<any>`);
-  return { text: '{\n  ' + sigs.join(';\n  ') + ';\n}', typed: sigs.length - 2 };
-}
-
-function build(files, overrides, contract) {
+function build(files, overrides) {
   const firstDecl = 'declare var WL: any;\ninterface Window { [k: string]: any }\n'
     + baseNames(files, overrides).map(n => `declare var ${n}: any;`).join('\n') + '\n';
   const p1 = program(files, overrides, firstDecl);
@@ -253,12 +223,6 @@ function build(files, overrides, contract) {
     glob: [...glob].sort(([a], [b]) => (a < b ? -1 : 1)).filter(([k]) => /^[A-Za-z_$][\w$]*$/.test(k))
       .map(([k, v]) => [k, typeText(ck, v)]),
   };
-  let apiTyped = 0;
-  if (contract) {
-    const t = apiType(contract);
-    apiTyped = t.typed;
-    entries.glob = entries.glob.map(([k, v]) => (k === 'api' ? [k, t.text] : [k, v]));
-  }
   /* 宣言の中で解けない項目を any に倒す（最大3周）。倒した名前は報告に載せる。 */
   const anyNames = new Set();
   for (let i = 0; i < 3; i++) {
@@ -277,7 +241,7 @@ function build(files, overrides, contract) {
     }
   }
   return { decl: declText(entries, anyNames), anyNames: [...anyNames].sort(), wlCount: entries.wl.length,
-    globCount: entries.glob.length, apiTyped };
+    globCount: entries.glob.length };
 }
 
 /* 第1周で any として置く土台の短い名前（`window.x = …` で名乗っている物）。
@@ -302,8 +266,7 @@ const DOM_TYPES = /on type '(Element|HTMLElement|HTML\w*Element|SVG\w*Element|Ev
 const EMPTY_TYPES = /on type '(\{\}|\{\} \| \{\}|never)'/;
 
 /* ---- 画面が呼ぶ API（境界の突き合わせに渡す） ----
-   `api(…)`・`fetch(…)` の第1引数が `/api` で始まるもの。道は字面（`{*}`＝式で決まる所・`?`より後は外す）、
-   メソッド、本文の鍵と字面の値の種類（`JSON.stringify({…})` のときだけ）。 */
+   `api(…)`・`fetch(…)` の第1引数が `/api` で始まるもの。道は字面（`{*}`＝式で決まる所・`?`より後は外す）とメソッド。 */
 function urlOf(a) {
   if (!a) return null;
   if (ts.isStringLiteral(a) || ts.isNoSubstitutionTemplateLiteral(a)) return a.text;
@@ -313,15 +276,6 @@ function urlOf(a) {
     return l == null ? null : l + '{*}';
   }
   return null;
-}
-function valueKind(v) {
-  if (!v) return 'other';
-  if (ts.isStringLiteral(v) || ts.isTemplateExpression(v) || ts.isNoSubstitutionTemplateLiteral(v)) return 'string';
-  if (ts.isNumericLiteral(v)) return 'number';
-  if (v.kind === ts.SyntaxKind.TrueKeyword || v.kind === ts.SyntaxKind.FalseKeyword) return 'bool';
-  if (ts.isArrayLiteralExpression(v)) return 'array';
-  if (ts.isObjectLiteralExpression(v)) return 'object';
-  return 'other';
 }
 function apiCalls(prog, files) {
   const want = new Set(files), out = [];
@@ -335,22 +289,13 @@ function apiCalls(prog, files) {
         if (raw && raw.startsWith('/api')) {
           const call = { file: path.relative(ROOT, sf.fileName).split(path.sep).join('/'),
             line: sf.getLineAndCharacterOfPosition(n.getStart()).line + 1, url: raw.split('?')[0],
-            method: 'GET', body: 'none', keys: [] };
+            method: 'GET' };
           const o = n.arguments[1];
           if (o && !ts.isObjectLiteralExpression(o)) call.method = '?';
           for (const p of (o && ts.isObjectLiteralExpression(o)) ? o.properties : []) {
             const k = p.name && (p.name.text || p.name.getText());
             const init = ts.isPropertyAssignment(p) ? p.initializer : null;
             if (k === 'method') call.method = init && ts.isStringLiteral(init) ? init.text.toUpperCase() : '?';
-            if (k !== 'body') continue;
-            call.body = 'expr';
-            const arg = init && ts.isCallExpression(init) && /stringify$/.test(init.expression.getText()) ? init.arguments[0] : null;
-            if (!arg || !ts.isObjectLiteralExpression(arg)) continue;
-            call.body = 'literal';
-            for (const q of arg.properties) {
-              if (ts.isSpreadAssignment(q) || (q.name && ts.isComputedPropertyName(q.name))) { call.body = 'partial'; continue; }
-              call.keys.push([q.name.text || q.name.getText(), valueKind(ts.isPropertyAssignment(q) ? q.initializer : null)]);
-            }
           }
           out.push(call);
         }
@@ -386,11 +331,11 @@ function orEmpty(msg) {
   return parts.some(p => p.includes('[k: string]: any') || key.test(p));
 }
 
-function diagnose(overrides = {}, contract = null) {
+function diagnose(overrides = {}) {
   const files = walk(JS_DIR);
   const ov = {};
   for (const [k, v] of Object.entries(overrides)) ov[path.resolve(ROOT, k)] = v;
-  const b = build(files, ov, contract);
+  const b = build(files, ov);
   const p2 = program(files, ov, b.decl);
   const out = [];
   for (const d of ts.getPreEmitDiagnostics(p2)) {
@@ -401,25 +346,22 @@ function diagnose(overrides = {}, contract = null) {
     out.push({ file: path.relative(ROOT, d.file.fileName).split(path.sep).join('/'), line: line + 1, code: d.code, msg });
   }
   return { diagnostics: out, anyNames: b.anyNames, wlCount: b.wlCount, globCount: b.globCount, files: files.length,
-    apiTyped: b.apiTyped, calls: apiCalls(p2, files) };
+    calls: apiCalls(p2, files) };
 }
 
 if (require.main === module) {
   const args = process.argv.slice(2);
   const overrides = {};
-  let contract = null;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--override') {
       const [rel, src] = args[++i].split('=');
       overrides[rel] = fs.readFileSync(src, 'utf8');
-    } else if (args[i] === '--contract') {
-      contract = JSON.parse(fs.readFileSync(args[++i], 'utf8'));
     }
   }
   if (args.includes('--decl')) {
-    process.stdout.write(build(walk(JS_DIR), {}, contract).decl);
+    process.stdout.write(build(walk(JS_DIR), {}).decl);
   } else {
-    process.stdout.write(JSON.stringify(diagnose(overrides, contract)));
+    process.stdout.write(JSON.stringify(diagnose(overrides)));
   }
 }
 

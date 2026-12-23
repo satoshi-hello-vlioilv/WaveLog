@@ -1,24 +1,24 @@
-//! 測定記録（`[Web測定バックアップ]`）の書き手（P6・§9.776）。
+//! 測定記録（`[Web測定バックアップ]`）の書き手（§9.776・§9.811）。保存と削除の口も、行を書くのもここの1か所。
+//! どのファイルへ書くかは [`crate::records_place`]。読む側は `records_read.rs`。
 //!
-//! **この表の行を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の
-//! `routes/measurement.py` の `backup`・`backup_delete` と `db_access.ensure_backup_table` の SQL の写し。
-//!
-//! **Flask の口は Python に残す**（検証・書く先のファイルの決め方・読みの控えを捨てる・閲覧用の複製の合図は同じプロセスの仕事）。
-//! Python が決めた**書く先のファイル（`path`）**を口で受けて、そこへ書く。書く先の決め方を Rust へ移すのは設備フォルダの置き場の段（P6 の続き）。
-//!
-//! 約束（Python と同じ）:
+//! 約束:
 //!   * 同じ記録IDの行は消して入れ直す（**1つの取引**で挟む・途中で止まっても行が消えたままにならない）
 //!   * **入力を始めた人・端末・日時は上書きしない**: 画面が送った値 → 前の行の値 → この端末の値、の順
 //!   * 更新者・更新端末は**この端末**（画面が送る`pc_name`は「作った端末」なので混ぜない）
-//!   * 消すのは**渡されたファイルの、渡された記録IDだけ**（持っていないファイルを開かない判断は呼び手）
+//!   * 消すのは**持っているファイルの、渡された記録IDだけ**（無関係な設備のファイルを書かない・§9.258）
 
+use crate::master_http::{body_of, denied, user_id};
+use crate::mirror_service::app_log;
+use crate::mirror_state::Level;
+use crate::pyish::{py_str, py_str_or_empty, py_strip, truthy};
+use crate::records_place::Place;
 use crate::table_def::Fail;
 use crate::{Ask, Reply};
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde_json::{json, Map, Value};
 use std::path::Path;
 
-const TABLE: &str = "Web測定バックアップ";
+pub(crate) const TABLE: &str = "Web測定バックアップ";
 /// 後から足した列（`db_access.BACKUP_AUDIT_COLUMNS`）。
 const AUDIT: [(&str, &str); 6] = [
     ("登録者ID", "TEXT"),
@@ -72,14 +72,6 @@ pub struct Save {
     /// この端末の更新者・端末名
     pub user: String,
     pub pc: String,
-}
-
-fn opt_text(v: Option<Value>) -> String {
-    match v {
-        Some(Value::Null) | None => String::new(),
-        Some(Value::String(s)) => s,
-        Some(other) => crate::pyish::py_str_or_empty(&other),
-    }
 }
 
 /// 保存する。戻り値は書いた行の数（1）。
@@ -140,81 +132,144 @@ fn open(path: &Path) -> Result<Connection, Fail> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| Fail::Db(e.to_string()))?;
     }
-    let c = Connection::open(path)?;
+    ready(Connection::open(path)?)
+}
+
+/// 在るファイルを書くために開く（無ければ作らずに断る）。
+fn open_existing(path: &Path) -> Result<Connection, Fail> {
+    ready(Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?)
+}
+
+fn ready(c: Connection) -> Result<Connection, Fail> {
     c.busy_timeout(std::time::Duration::from_secs(10))?;
     crate::sqlfn::register(&c)?;
     Ok(c)
 }
 
-fn path_of(x: &Map<String, Value>) -> Result<std::path::PathBuf, Fail> {
-    let p = opt_text(x.get("path").cloned());
-    if p.trim().is_empty() {
-        return Err(Fail::Value("書く先のファイル(path)がありません。".into()));
-    }
-    Ok(std::path::PathBuf::from(p))
-}
-
-fn answer(r: Result<Value, Fail>) -> Reply {
-    match r {
-        Ok(v) => Reply::json(200, &v),
-        Err(Fail::Value(m)) => Reply::json(400, &json!({"ok": false, "error": m})),
-        Err(e) => Reply::json(500, &json!({"ok": false, "error": e.to_string()})),
+/// 書いたことを知らせる: 読みの覚えを捨て、閲覧用の複製の合図を立て、以後このファイルは写しでなく実物から読む（§9.268）。
+fn wrote(path: &Path) {
+    crate::records_read::forget(path);
+    crate::records_export::mark_dirty();
+    if crate::env::root().is_none_or(|r| crate::storage_layout::active(r).records != path) {
+        crate::mirror_service::service().note_written(&path.to_string_lossy()); // 手元の1本はもともと写さない
     }
 }
 
-/// 口 `POST /__core/records/save`。呼ぶのは Python の `POST /api/measurement/backup` だけ。
-pub fn save_post(ask: &Ask) -> Reply {
-    let x = match crate::master_http::body_of(ask) {
+/// 持っているファイルから消す。戻り値は消した行の数。
+fn delete_in(path: &Path, ids: &[String]) -> Result<usize, Fail> {
+    let n = delete(&open_existing(path)?, ids)?;
+    wrote(path);
+    Ok(n)
+}
+
+/// 画面が送った値を字で（前後の空白を除く）。送っていない・`null` は `None`。
+fn text_of(x: &Map<String, Value>, k: &str) -> Option<String> {
+    x.get(k).filter(|v| !v.is_null()).map(|v| py_strip(&py_str(v)).to_string())
+}
+
+fn failed(e: impl std::fmt::Display) -> Reply {
+    Reply::json(500, &json!({"error": e.to_string()}))
+}
+
+fn place() -> Result<Place, Reply> {
+    Place::live().ok_or_else(|| crate::error_reply(503, "root_unset", "アプリの置き場が決まっていません。"))
+}
+
+/// 保存できない理由（必須の項目が無い）。
+fn missing(x: &Map<String, Value>) -> Option<String> {
+    let empty = |k: &str| match k {
+        "payload" => !x.get(k).is_some_and(truthy),
+        _ => text_of(x, k).is_none_or(|v| v.is_empty()),
+    };
+    let gone: Vec<&str> = ["id", "lotNo", "payload"].into_iter().filter(|k| empty(k)).collect();
+    (!gone.is_empty()).then(|| format!("必須項目不足: {}", gone.join(",")))
+}
+
+/// `POST /api/measurement/backup`: 測定記録を1件保存する。**書く先はその行の設備が決める**（[`Place::target`]）。
+pub fn backup_post(ask: &Ask) -> Reply {
+    if let Some(r) = denied("measurement", "measurement.backup") {
+        return r;
+    }
+    let x = match body_of(ask) {
         Ok(m) => m,
         Err(r) => return r,
     };
-    let t = |k: &str| opt_text(x.get(k).cloned());
+    if let Some(why) = missing(&x) {
+        return Reply::json(400, &json!({"error": why}));
+    }
+    let place = match place() {
+        Ok(p) => p,
+        Err(r) => return r,
+    };
+    let t = |k: &str| text_of(&x, k).unwrap_or_default();
     let s = Save {
         id: t("id"),
         equipment: t("equipment"),
         lot_no: t("lotNo"),
         inspection_no: t("inspectionNo"),
         casting_no: t("castingNo"),
-        status: t("status"),
-        codec: t("codec"),
-        payload: t("payload"),
+        status: text_of(&x, "status").unwrap_or_else(|| "編集中".into()),
+        codec: text_of(&x, "codec").unwrap_or_else(|| "delimiter-v1".into()),
+        payload: x.get("payload").map(py_str).unwrap_or_default(),
         created_by: t("created_by"),
         created_pc: t("created_pc"),
         created_at: t("created_at"),
+        // レコード自身の`updatedAt`（UTC の ISO）。[更新日時]はこの端末の現地時刻で物差しが違う（§9.208 ⑤）
         updated_at_iso: t("updated_at_iso"),
         // 直した人は本文の名乗り → この端末の人、直した端末はいつもこの端末（本文の`pc_name`は「作った端末」の意味なので混ぜない・§9.180）
-        user: Some(t("user")).filter(|u| !u.is_empty()).unwrap_or_else(|| crate::master_http::user_id(&x)),
-        pc: Some(t("pc")).filter(|p| !p.is_empty()).unwrap_or_else(|| crate::plan_live::me().1),
+        user: user_id(&x),
+        pc: crate::plan_live::me().1,
     };
-    answer(path_of(&x).and_then(|p| {
-        if s.id.is_empty() {
-            return Err(Fail::Value("記録ID(id)がありません。".into()));
+    let target = place.target(&s.equipment);
+    if let Err(e) = open(&target).and_then(|c| save(&c, &s)) {
+        return failed(e);
+    }
+    wrote(&target);
+    // 設備を後から入れ直した記録は、前の設備のファイルに置き去りになる。移した先のほかに同じ記録IDがあれば片付ける
+    // （読む側は新しいほうを採るので画面は正しい。消せなくても保存は成功）。
+    let ids = [s.id];
+    for (path, hit) in place.holding(&ids) {
+        if path == target {
+            continue;
         }
-        let c = open(&p)?;
-        let n = save(&c, &s)?;
-        crate::records_read::forget(&p);
-        crate::records_export::mark_dirty();
-        Ok(json!({"ok": true, "saved": n}))
-    }))
+        if let Err(e) = delete_in(&path, &hit) {
+            app_log(Level::Warning, &format!("設備を移した測定データ({})の置き去りを消せませんでした: {e}", path.display()));
+        }
+    }
+    Reply::json(200, &json!({"ok": true, "direction": "IndexedDB -> records.sqlite3", "meas_path": target.to_string_lossy()}))
 }
 
-/// 口 `POST /__core/records/delete`。呼ぶのは Python の削除と、設備を移した記録の置き去りの掃除。
+/// `POST /api/measurement/backup/delete`: 端末内から消した記録を保存先からも消す（残すと、予定の実績の突き合わせが拾って
+/// 「作業中」を出し続ける・§9.52）。無い記録IDは成功として扱う（端末の側はもう消えていて、送り直しても変わらない）。
 pub fn delete_post(ask: &Ask) -> Reply {
-    let x = match crate::master_http::body_of(ask) {
+    if let Some(r) = denied("measurement", "measurement.backup_delete") {
+        return r;
+    }
+    let x = match body_of(ask) {
         Ok(m) => m,
         Err(r) => return r,
     };
-    let ids: Vec<String> =
-        x.get("ids").and_then(Value::as_array).map(|a| a.iter().map(crate::pyish::py_str_or_empty).collect()).unwrap_or_default();
-    answer(path_of(&x).and_then(|p| {
-        let c = open(&p)?;
-        // Python の削除は表が無ければ作ってから消した（`ensure_backup_table`）。同じにする
-        ensure(&c)?;
-        let n = delete(&c, &ids)?;
-        crate::records_read::forget(&p);
-        crate::records_export::mark_dirty();
-        Ok(json!({"ok": true, "deleted": n}))
-    }))
+    let raw: Vec<&Value> = match x.get("ids").filter(|v| !v.is_null()) {
+        Some(Value::Array(a)) => a.iter().collect(),
+        Some(one) => vec![one],
+        None => x.get("id").into_iter().collect(),
+    };
+    let ids: Vec<String> = raw.iter().map(|v| py_strip(&py_str_or_empty(v)).to_string()).filter(|v| !v.is_empty()).collect();
+    if ids.is_empty() {
+        return Reply::json(400, &json!({"error": "削除対象IDがありません。"}));
+    }
+    let place = match place() {
+        Ok(p) => p,
+        Err(r) => return r,
+    };
+    let mut deleted = 0;
+    for (path, hit) in place.holding(&ids) {
+        match delete_in(&path, &hit) {
+            Ok(n) => deleted += n,
+            Err(e) => return failed(e),
+        }
+    }
+    Reply::json(200, &json!({"ok": true, "deleted": deleted, "requested": ids.len()}))
 }
 
 #[cfg(test)]

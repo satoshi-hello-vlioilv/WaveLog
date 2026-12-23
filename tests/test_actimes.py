@@ -45,8 +45,8 @@ def rec(name, ok, detail=''):
 def save(app, lot, op=None, work=None, status='完了'):
     """測定記録を1件、本物の書き手から入れる。"""
     payload = {'id': lot, 'status': status, 'basic': {'lotNo': lot, **KEY}, 'settings': {'registeredEquipment': EQ, 'opData': op or {}}, 'workTime': work or {}}
-    code, j = app.call('/__core/records/save', {
-        'path': str(app.home / 'db' / 'records.sqlite3'), 'id': lot, 'equipment': EQ, 'lotNo': lot, 'status': status, 'codec': 'json-full-v32', 'payload': json.dumps(payload, ensure_ascii=False)})
+    code, j = app.call('/api/measurement/backup', {
+        'id': lot, 'equipment': EQ, 'lotNo': lot, 'status': status, 'codec': 'json-full-v32', 'payload': json.dumps(payload, ensure_ascii=False)})
     assert code == 200, (code, j)
 
 
@@ -85,6 +85,7 @@ try:
     finally:
         con.close()
     # 記録は予定を入れた後（入れる前に終わった記録は予定の行へ当てない・§9.612）
+    a.mode('edit')   # 測定記録を書けるのは編集モード
     save(a, 'A', {'良品重量': 321, 'オペレータ': '山田', '幅[mm]': 50}, status='編集中')
     save(a, 'B', work={'startAt': '2026-03-09T09:05:00', 'endAt': '2026-03-09T09:20:00'})
 

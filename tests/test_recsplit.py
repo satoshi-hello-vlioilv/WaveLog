@@ -1,159 +1,129 @@
 #!/usr/bin/env python3
-"""test_recsplit.py: 測定データは設備ごとに1ファイル（§9.258）。
+"""test_recsplit.py: 測定データは設備ごとに1ファイル（§9.258・書くのも読むのも Rust・§9.811）。
 
 ============================================================
 なぜ要るか
 ------------------------------------------------------------
-共有スペースを正とする運用では、壊れる条件は実質ひとつしかない——
-**同じファイルを2台のPCが変えること**（クラウド同期には本物のファイル
-ロックが無い）。測定端末は1設備に1台なので、測定データを設備ごとの
+共有スペースを正とする運用では、壊れる条件は実質ひとつしかない——**同じファイルを2台のPCが変えること**
+（クラウド同期には本物のファイルロックが無い）。測定端末は1設備に1台なので、測定データを設備ごとの
 ファイルへ分けると、その条件が**構造として**消える。
 
-ここで固定するのは次の7つ。
- 1. 置き場が未設定なら**今までどおり**MEAS_DB 1本（現場の動きを黙って変えない）
- 2. 設備が違えば別のファイル。全角/半角・大小文字のゆれは同じファイル
- 3. フォルダ名に使えない文字を落としても**別の設備が同じフォルダにならない**
- 4. 読むときは**旧い置き場も一緒に**見る（移行の途中で記録が消えない）
- 5. 記録IDを持っているファイルだけを開く（無関係な設備のファイルを書かない）
- 6. 振り分けは**既定が下見**で、1件も書かない
- 7. 振り分けたあとも記録は二重に出ない（記録IDごとに新しい方）
+ここで固定するのは、本物の入口（`own_app`）に保存・一覧・削除の口だけで確かめられること:
+ 1. 置き場が未設定なら**今までどおり**手元の1本（現場の動きを黙って変えない）
+ 2. 設備が違えば別のファイル。全角/半角・大小文字のゆれは同じファイル。設備を名乗らない記録も捨てない
+ 3. 使えない文字を落としても**別の設備が同じフォルダにならない**（名前の答えそのものは試験表`records_place`）
+ 4. 読むときは**旧い置き場も一緒に**見る（移行の途中で記録が消えない）。作ったばかりの設備のファイルもすぐ見える
+ 5. 設備を付け替えると前の設備のファイルから消える。同じ記録が2か所にあっても1件だけ出る
+ 6. 消すのは**持っているファイルだけ**（無関係な設備のファイルを書かない）
+ 7. 置き場へ到達できなくても測定は止まらない（手元へ保存し、読める）
 ============================================================
 """
-import pathlib, shutil, sqlite3, sys, tempfile
+import pathlib
+import shutil
+import sqlite3
+import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
-from backend import db_access as d  # noqa: E402
-from core_ask import ask  # noqa: E402 読むのは Rust の`records_read.rs`（§9.618）
+from own_app import App  # noqa: E402
 
 R = []
+
+
 def rec(name, ok, detail=''):
-    R.append((name, ok, detail))
-    print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
+    R.append(bool(ok))
+    print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + str(detail)[:400]) if detail else ''))
 
 
-def put(path, rid, equipment, lot, updated='2026-08-28 10:00:00', payload='x'):
-    """[Web測定バックアップ]へ1件入れる。"""
-    path.parent.mkdir(parents=True, exist_ok=True)
+def save(app, rid, equipment, payload='x', **more):
+    code, j = app.call('/api/measurement/backup', {'id': rid, 'lotNo': 'L-' + rid, 'equipment': equipment, 'payload': payload, **more})
+    assert code == 200 and j['ok'], (code, j)
+    return pathlib.Path(j['meas_path'])
+
+
+def held(path):
+    """そのファイルが持つ記録ID。"""
+    if not path.exists():
+        return []
     c = sqlite3.connect(str(path))
-    c.execute('CREATE TABLE IF NOT EXISTS [Web測定バックアップ] ('
-              '[記録ID] TEXT,[設備] TEXT,[ロット番号] TEXT,[検査番号] TEXT,[鋳造番号] TEXT,'
-              '[状態] TEXT,[更新日時] DATETIME,[圧縮形式] TEXT,[ペイロード] TEXT,'
-              '[登録者ID] TEXT,[登録端末名] TEXT,[更新者ID] TEXT,[更新端末名] TEXT,'
-              '[登録日時] DATETIME,[更新時刻ISO] TEXT)')
-    c.execute('DELETE FROM [Web測定バックアップ] WHERE [記録ID]=?', [rid])
-    c.execute('INSERT INTO [Web測定バックアップ] ([記録ID],[設備],[ロット番号],[状態],'
-              '[更新日時],[圧縮形式],[ペイロード]) VALUES (?,?,?,?,?,?,?)',
-              [rid, equipment, lot, '完了', updated, 'delimiter-v1', payload])
-    c.commit()
-    c.close()
+    try:
+        return sorted(r[0] for r in c.execute('SELECT [記録ID] FROM [Web測定バックアップ]'))
+    finally:
+        c.close()
 
 
-def read_all(share, meas):
-    """製品の読み方（Rust の`records_read.rs`）で、置き場の全部を合わせた行。"""
-    files = sorted(str(p) for p in share.glob('*/records.sqlite3'))
-    return ask('records', 'rows', {'share': str(share), 'files': files, 'meas': str(meas)})['rows']
-
-
-def ids(rows):
-    return sorted(str(r.get('id') or '') for r in rows)
+def listed(app):
+    code, j = app.call('/api/measurement/backup/summary')
+    assert code == 200, (code, j)
+    return sorted(r['id'] for r in j['items'])
 
 
 tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl-recsplit-'))
-_orig_dir, _orig_meas, _orig_exp = d.RECORDS_SHARE_DIR, d.MEAS_DB, d.RECORDS_BACKUP_EXPORT_PATH
-# ほかの端末が書く設備ファイルは**手元の写しから読む**（§9.268・共有は直接読まない §9.582）。写しは
-# この網の一時の置き場へ（本物の置き場へ試しのファイルを書かない・§9.504）。
+apps = []
 try:
-    # ---- 1. 未設定なら今までどおり ----------------------------------------
-    local = tmp / 'db' / 'records.sqlite3'
-    put(local, 'OLD-1', 'LS4', 'L900')
-    d.RECORDS_SHARE_DIR = None
-    d.MEAS_DB = local
-    d.RECORDS_BACKUP_EXPORT_PATH = None
-    d.invalidate_records_dirs_cache()
-    rec('未設定なら書き込み先はMEAS_DBのまま',
-        d.records_path_for('LS4') == local, str(d.records_path_for('LS4')))
-    rec('未設定なら読む先もMEAS_DB 1本',
-        [str(p) for p in d.records_paths_all()] == [str(local)],
-        str([str(p) for p in d.records_paths_all()]))
+    # ---- 1. 未設定なら今までどおり ----
+    a = App(tmp / 'pc')
+    apps.append(a)
+    a.mode('edit')
+    local = a.home / 'db' / 'records.sqlite3'
+    rec('未設定なら手元の1本へ書く', save(a, 'OLD-1', 'LS4') == local and held(local) == ['OLD-1'], held(local))
 
-    # ---- 2. 設備ごとに分かれる／ゆれは同じ --------------------------------
+    # ---- 2. 設備ごとに分かれる／ゆれは同じ ----
     share = tmp / 'share'
-    share.mkdir(parents=True, exist_ok=True)
-    d.RECORDS_SHARE_DIR = share
-    d.invalidate_records_dirs_cache()
-    p4, p5 = d.records_path_for('LS4'), d.records_path_for('LS5')
-    rec('設備が違えば別のファイル', p4 != p5, f'{p4.parent.name} / {p5.parent.name}')
-    rec('置き場の下は<設備>/records.sqlite3',
-        p4.parent.parent == share and p4.name == 'records.sqlite3', str(p4))
-    # 全角の「ＬＳ４」・小文字・前後の空白は**同じ設備**（§9.239 ⑥の照合と同じ答え）
-    same = {d.records_dir_name(x) for x in ('LS4', 'ＬＳ４', ' ls4 ')}
-    rec('全角/半角・大小文字のゆれは同じフォルダ', len(same) == 1, str(same))
-    rec('設備を名乗らない記録も捨てずに置き場を持つ',
-        d.records_dir_name('') == d.RECORDS_UNSET_DIR_NAME, d.records_dir_name(''))
+    share.mkdir()
+    a.conf(records_share_dir=share)
+    a.restart()
+    a.mode('edit')
+    rec('まだ1件も分けていなくても、手元の記録が見える', listed(a) == ['OLD-1'], listed(a))
+    p4 = save(a, 'NEW-4', 'LS4')
+    rec('置き場の下は<設備>/records.sqlite3', p4 == share / 'LS4' / 'records.sqlite3', p4)
+    rec('作ったばかりの設備のファイルの記録が、保存した直後の一覧に出る', listed(a) == ['NEW-4', 'OLD-1'], listed(a))
+    p5 = save(a, 'NEW-5', 'LS5')
+    rec('設備が違えば別のファイル（増えた設備もすぐ見える）', p5 != p4 and listed(a) == ['NEW-4', 'NEW-5', 'OLD-1'], (p5, listed(a)))
+    same = {save(a, f'S{i}', eq) for i, eq in enumerate(('LS4', 'ＬＳ４', ' ls4 '))}
+    rec('全角/半角・大小文字のゆれは同じファイル', same == {p4}, same)
+    rec('設備を名乗らない記録も捨てずに置き場を持つ', save(a, 'NOBODY', '').parent.name == '_未設定')
 
-    # ---- 3. 使えない文字を落としても衝突しない ----------------------------
-    # 素朴に「使えない文字を_へ」だけだと A/B と A:B が同じフォルダになり、
-    # **別の設備の測定データが1つのファイルに混ざる**。
-    bad = [d.records_dir_name(x) for x in ('A/B', 'A:B', 'A*B', 'A?B')]
-    rec('使えない文字を落としても別の設備は別のフォルダ',
-        len(set(bad)) == len(bad), str(bad))
-    rec('使えない文字はフォルダ名に残らない',
-        all(not (set(n) & set(d._RECORDS_BAD_CHARS)) for n in bad), str(bad))
-    rec('ふつうの設備名はそのままのフォルダ名',
-        d.records_dir_name('LS4') == 'LS4', d.records_dir_name('LS4'))
+    # ---- 3. 使えない文字を落としても衝突しない ----
+    bad = {save(a, f'B{i}', eq) for i, eq in enumerate(('A/B', 'A:B', 'A*B', 'A?B'))}
+    rec('使えない文字を落としても別の設備は別のファイル', len(bad) == 4 and all(p.parent.parent == share for p in bad), bad)
 
-    # ---- 4. 読むときは旧い置き場も一緒に ----------------------------------
-    put(p4, 'NEW-4', 'LS4', 'L004')
-    put(p5, 'NEW-5', 'LS5', 'L005')
-    d.invalidate_records_dirs_cache()
-    got = ids(read_all(share, local))
-    rec('設備ごとのファイルを全部読む',
-        'NEW-4' in got and 'NEW-5' in got, str(got))
-    rec('旧い置き場(MEAS_DB)の記録も消えない', 'OLD-1' in got, str(got))
+    # ---- 4. 旧い置き場も一緒に ----
+    rec('旧い置き場（手元の1本）の記録も消えない', 'OLD-1' in listed(a), listed(a))
 
-    # ---- 5. 持っているファイルだけを開く ----------------------------------
-    hold = {str(k): v for k, v in d.records_paths_holding(['NEW-4']).items()}
-    rec('記録IDを持っているファイルだけを返す',
-        list(hold) == [str(p4)] and hold[str(p4)] == ['NEW-4'], str(hold))
-    rec('どこにも無い記録IDでは1つも返さない',
-        d.records_paths_holding(['NOBODY']) == {}, str(d.records_paths_holding(['NOBODY'])))
-    rec('空の指定では1つも返さない', d.records_paths_holding([]) == {})
+    # ---- 5. 付け替え・二重 ----
+    moved = save(a, 'NEW-4', 'LS5', payload='moved')
+    rec('設備を付け替えると、前の設備のファイルから消える', moved == p5 and 'NEW-4' not in held(p4) and 'NEW-4' in held(p5), (held(p4), held(p5)))
+    c = sqlite3.connect(str(local))       # 振り分けの途中（元にも移した先にもある状態）を作る
+    c.execute("INSERT INTO [Web測定バックアップ] ([記録ID],[設備],[ロット番号],[状態],[更新日時],[圧縮形式],[ペイロード]) "
+              "VALUES ('NEW-4','LS4','L-NEW-4','完了','2026-01-01 00:00:00','x','stale')")
+    c.commit(); c.close()
+    code, one = a.call('/api/measurement/backup/get?id=NEW-4')
+    rec('同じ記録が2か所にあっても1件だけ、新しいほうが出る', listed(a).count('NEW-4') == 1 and one['item']['payload'] == 'moved', one)
 
-    # ---- 6. 同じ記録が2つのファイルにあっても二重に出ない ------------------
-    # 振り分けの途中（元にも移した先にもある状態）を作る。
-    put(local, 'NEW-4', 'LS4', 'L004', updated='2026-08-28 09:00:00')
-    rows = read_all(share, local)
-    hit = [r for r in rows if r.get('id') == 'NEW-4']
-    rec('同じ記録が2か所にあっても1件だけ出る', len(hit) == 1, f'{len(hit)}件')
-    rec('新しい方の記録が残る',
-        bool(hit) and str(hit[0].get('lotNo')) == 'L004', str(hit[:1]))
+    # ---- 6. 持っているファイルだけを書く ----
+    before = {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in share.glob('*/records.sqlite3')}
+    code, j = a.call('/api/measurement/backup/delete', {'ids': ['NEW-4', '無い記録']})
+    rec('消すと、在った2か所の両方から消える', (code, j) == (200, {'ok': True, 'deleted': 2, 'requested': 2}) and 'NEW-4' not in listed(a), (code, j))
+    touched = sorted(p.parent.name for p, was in before.items() if (p.stat().st_mtime_ns, p.read_bytes()) != was)
+    rec('持っていない設備のファイルは1バイトも書かない', touched == ['LS5'], touched)
+    rec('どこにも無い記録IDは成功（0件）', a.call('/api/measurement/backup/delete', {'id': '無い記録'}) == (200, {'ok': True, 'deleted': 0, 'requested': 1}))
+    rec('記録IDが無ければ断る', a.call('/api/measurement/backup/delete', {'ids': [' ', None]}) == (400, {'error': '削除対象IDがありません。'}))
 
-    # ---- 7. 変わったファイルは読み直す（変わっていないファイルを読み直さないことは Rust の単体試験が見る） ----
-    put(p5, 'NEW-5b', 'LS5', 'L006', updated='2026-08-28 11:00:00')
-    got2 = ids(read_all(share, local))
-    rec('変更はちゃんと拾う', 'NEW-5b' in got2, str(got2))
-
-    # ---- 8. 共有が読めなくても止まらない ----------------------------------
-    d.RECORDS_SHARE_DIR = tmp / 'no-such-dir'
-    d.invalidate_records_dirs_cache()
-    try:
-        all_paths = d.records_paths_all()
-        ok = str(local) in [str(p) for p in all_paths]
-    except Exception as e:
-        ok = False; all_paths = str(e)
-    rec('置き場へ到達できなくても旧い置き場は読める', ok, str(all_paths))
-    # 置き場の設定が保存できて読み出せるかは Rust の単体試験（`path_config_write.rs`）と test_storage が見る（§9.805）
+    # ---- 7. 共有が読めなくても止まらない ----
+    blocked = tmp / 'blocked'
+    blocked.write_bytes(b'x')             # フォルダを作れない置き場
+    a.conf(records_share_dir=blocked)
+    a.restart()
+    a.mode('edit')
+    rec('置き場へ到達できなくても、手元へ保存して測定を止めない', save(a, 'KEEP', 'LS4') == local and listed(a) == ['KEEP', 'OLD-1'], listed(a))
+    log = ''.join(p.read_text(encoding='utf-8', errors='replace') for p in a.home.rglob('app.log'))
+    rec('手元へ落としたことと理由を記録へ残す', '測定データの置き場' in log and '保存します' in log, log[-300:])
 finally:
-    d.RECORDS_SHARE_DIR, d.MEAS_DB, d.RECORDS_BACKUP_EXPORT_PATH = _orig_dir, _orig_meas, _orig_exp
-    d.invalidate_records_dirs_cache()
+    for x in apps:
+        x.close()
     shutil.rmtree(tmp, ignore_errors=True)
 
-ng = [x for x in R if not x[1]]
-print('\n=== SUMMARY ===')
-print(f'{len(R)-len(ng)}/{len(R)} passed')
-for n, _, dt in ng:
-    print(' -', n, dt)
-sys.exit(1 if ng else 0)
+print(f'{sum(R)}/{len(R)}')
+sys.exit(0 if R and all(R) else 1)

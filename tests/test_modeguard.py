@@ -27,7 +27,6 @@
 from __future__ import annotations
 import json
 import re
-import sys
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -165,32 +164,20 @@ EXPECTED = {
 
 
 def check_all_writes_are_gated():
-    """**書く口が全部、門の表に載っているか**を、実物（Flask の URL の表と Rust のソース）から見る。
+    """**書く口が全部、門の表に載っているか**を、実物（Rust のソース）から見る。
 
     門は Blueprint 名で判定し、**表に無い Blueprint は全モード素通し**。上の PROBES は「今ある入口」を1本ずつ叩くので、
     載せ忘れた口はそもそも検査されない——載せ忘れこそが事故なのに、載せ忘れると静かになる。だからここは口の側から数える。
 
-    Python の側に門は無い（§9.808）。まだ Python が書く口は、Rust が回す前に`routes::PYTHON_WRITES`で確かめる。
+    Python が書く口は無い（§9.811）。Flask の表に業務の口が増えていないことは`test_rustplan`が見る。
     """
-    sys.path.insert(0, str(ROOT))
-    import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-    import app as flask_app
     src = ROOT / 'desktop' / 'core' / 'src'
 
     def body(f):
         return f.read_text(encoding='utf-8').split('#[cfg(test)]')[0]
-    calc, levels, routes = body(src / 'access_calc.rs'), body(src / 'edit_levels.rs'), body(src / 'routes.rs')
+    calc, levels = body(src / 'access_calc.rs'), body(src / 'edit_levels.rs')
     allowed = re.findall(r'\(\s*"(\w+)", &\[', calc[calc.index('const WRITE_ALLOWED'):calc.index('const EXTRA_MODES')])
     rec('前提: 門の表から Blueprint を読める', len(allowed) >= 8 and 'masters' in allowed, '・'.join(allowed))
-
-    gated = re.findall(r'\("(/api/[^"]+)", "(\w+)", "([\w.]+)"\)', routes[routes.index('PYTHON_WRITES'):routes.index('pub fn gate')])
-    writes = {r.rule for r in flask_app.app.url_map.iter_rules() if r.methods & {'POST', 'PUT', 'PATCH', 'DELETE'}}
-    # 開発と網の入口を止めるだけの口（共有へは書かない・どのモードでも切断されていても閉じられる）
-    want = writes - {'/api/shutdown'}
-    rec('Python が書く口は全部、Rust が回す前の門の表に載っている', want == {g[0] for g in gated},
-        f'Flask: {sorted(want)} / 門: {sorted(g[0] for g in gated)}')
-    rec('Python が書く口は POST だけ（門は道で見るので、ほかの書き方の口を足したら見直す）',
-        all(not (r.methods & {'PUT', 'PATCH', 'DELETE'}) for r in flask_app.app.url_map.iter_rules()))
 
     name = re.compile(r'"((?:%s)\.\w+)"' % '|'.join(allowed))
     others = [f for f in sorted(src.rglob('*.rs')) if f.name not in ('access_calc.rs', 'edit_levels.rs')]
@@ -199,7 +186,6 @@ def check_all_writes_are_gated():
         text = body(f)
         used |= set(name.findall(text))
         asked |= set(re.findall(r'(?:write_in|denied)\(\s*"(\w+)"', text))
-    asked |= {g[1] for g in gated}
     undeclared = sorted(asked - set(allowed))
     rec('門へ渡す Blueprint は全部、表に載っている（無いと閲覧モードからも書ける）', len(asked) >= 6 and not undeclared, f'{sorted(asked)} 無い: {undeclared}')
     # 例外の表のキーは `Blueprint名.関数名`。口の名前を変えると黙って一致しなくなる（足の速い壊れ方）

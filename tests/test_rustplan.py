@@ -18,8 +18,9 @@ Rust に移したのに Python の側が残る（同じ役目を2つ持つ）、
    `python3 tests/lib/rust_progress.py --write`）。移す単位はこの表で切るので、古い表で切らせない。
  * 物差しの数が読める（ルート数・業務の行数が 0 でない）。Python の数は移すほど減るので下限を決め打ちせず、
    数え損ねはルートの合計（Python＋Rust・移しても変わらない）で見る。
- * 窓の自己診断（`desktop/src/selftest.js`）が「Python が答える」と言う口は、Python に**まだある**。自己診断は CI の
+ * 窓の自己診断（`desktop/src/selftest.js`）が「Python が答える」と言う道は、Rust の表に**載っていない**。自己診断は CI の
    Windows でしか回らないので、口を Rust へ移したことに push の後で気づいた（§9.805）。
+ * **業務の口は全部 Rust が答える**——Flask に残るのは開発と網の入口を止める `/api/shutdown` だけ（§9.811）。
  * 網そのものが素通りしないこと: 欠陥（Serve なのに Python に残る・OWNS を Python が書く・表が古い）を
    **記憶の中で**注ぎ、それぞれ落ちる（本物の置き場へは書かない・§9.504）。
 ============================================================
@@ -66,12 +67,12 @@ def problems(routes, owns, py_routes, writers, md_now, md_saved):
 SELFTEST = ROOT / 'desktop' / 'src' / 'selftest.js'
 
 
-def stale_selftest(text, py_routes):
-    """自己診断が `by === "python"` で見ている口のうち、もう Python に無い物。"""
+def stale_selftest(text, routes):
+    """自己診断が `by === "python"` で見ている道のうち、Rust が答える物。"""
     asked = dict(re.findall(r'const (\w+) = await get\("([^"?]+)', text))
     said = re.findall(r'\b(\w+)\.by === "python"', text)
-    have = [r['path'] for r in py_routes]
-    return len(said), [asked.get(v, v) for v in said if not any(rp.same_path(asked.get(v, ''), p) for p in have)]
+    have = {r['path'] for r in routes if r['mode'] == 'serve'}
+    return len(said), [asked.get(v, v) for v in said if asked.get(v, v) in have]
 
 
 def main():
@@ -85,13 +86,15 @@ def main():
     rec('移行の決まりを守っている', not found, '／'.join(found))
 
     js = SELFTEST.read_text(encoding='utf-8')
-    said, gone = stale_selftest(js, py_routes)
-    rec('自己診断が「Python が答える」と言う口は、まだ Python にある', said > 0 and not gone, (said, gone))
-    rec('網: 移した口を見ていれば名指しする', stale_selftest(js, [])[1] != [], '')
+    said, gone = stale_selftest(js, routes)
+    rec('自己診断が「Python が答える」と言う道は、Rust の表に無い', said > 0 and not gone, (said, gone))
+    rec('網: 移した口を見ていれば名指しする', stale_selftest(js, routes + [{'method': 'GET', 'path': '/api/no-such-route', 'mode': 'serve'}])[1] != [], '')
+    left = sorted({r['path'] for r in py_routes})
+    rec('業務の口は全部 Rust が答える（Flask に残るのは入口を止める口だけ）', left == ['/api/shutdown'], left)
 
     m = rp.measure()
     print('  物差し: ' + '・'.join(f'{k}={v}' for k, v in m.items()))
-    rec('物差しの数が読める', m['python_routes'] > 0 and m['rust_serve'] > 200 and m['python_logic_lines'] > 0, m)
+    rec('物差しの数が読める', m['python_routes'] == 1 and m['rust_serve'] > 200 and m['python_logic_lines'] > 0, m)
     rec('Python は表へ書かない（書き手は全部 Rust・§9.810）', m['tables_written_by_python'] == 0, m['tables_written_by_python'])
 
     # 欠陥の注入（記憶の中だけ）。前から在る違反に当たって通らないよう、注ぐ前との差で見る
