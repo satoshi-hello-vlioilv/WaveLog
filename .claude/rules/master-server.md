@@ -14,13 +14,13 @@
 | アクセス権限マスタの一覧も書く口も Rust の`access_master.rs`の1か所（Flask の口は無い）。権限を読む側は表も列も足さない | `test_accessmaster.rs`・`test_roleperm.rs` | [§9.764](../../docs/decisions/9.764.md)・[§9.787](../../docs/decisions/9.787.md) |
 | 設備・ロール・選択肢の親子は、画面へ答える一覧も語彙も書き手のモジュールが持つ（読む側を別に作らない） | `test_parity.py`・`test_eqmaster.rs` | [§9.782](../../docs/decisions/9.782.md) |
 | 設備マスタを書くのは Rust の`equipment_master.rs`の1か所（改名の連動・整え方も）。使っているデータがあれば、消す前に内訳を返す | `test_eqmaster.rs`・`test_strictstart.rs` | [§9.754](../../docs/decisions/9.754.md)・[§9.787](../../docs/decisions/9.787.md) |
-| ダッシュボードの組みは Rust の`dash_layout.rs`（中身）・`dash_store.rs`（置き場）の1か所 | `test_dashapi.py`・`test_parity.py`・`test_equipgroupui.js` | [§9.752](../../docs/decisions/9.752.md)・[§9.795](../../docs/decisions/9.795.md) |
+| ダッシュボードの組みは Rust の`dash_layout.rs`（中身）・`dash_store.rs`（置き場）の1か所 | `test_dashapi.rs`・`test_parity.py`・`test_equipgroupui.js` | [§9.752](../../docs/decisions/9.752.md)・[§9.795](../../docs/decisions/9.795.md) |
 | 稼働カレンダー・負荷率上書き・勤務体系の5表と、設定系の表の用意・引き継ぎを書くのは Rust の`config_master.rs`。Python は読むだけ・表を作らない | `test_cfgmaster.rs`・`test_workdate.rs` | [§9.751](../../docs/decisions/9.751.md) |
 | 設備停止・行表示・勤務体系・稼働カレンダーを画面へ答える GET 7本は Rust の`stop_read.rs`の1か所。読めないを「0件」にしない | `test_parity.py`・`test_cfgmaster.rs` | [§9.781](../../docs/decisions/9.781.md) |
 | 設備停止の4表（停止内容・分類・内訳・挿入条件）を書くのは Rust の`stop_master.rs`／`stop_rules.rs`。Python は読むだけ・表を作らない | `test_stopmaster.rs` | [§9.750](../../docs/decisions/9.750.md) |
 | 設備停止時間マスタを書くのは Rust の`stop_minutes.rs`の1か所。表が無いあいだは種を読み取り専用で返す | `test_stopmin.rs` | [§9.749](../../docs/decisions/9.749.md) |
 | 行表示マスタを書くのは Rust の`row_style.rs`の1か所。題名の見せ方の語彙もここが持つ | `test_rowstyle.rs`・`test_modeguard.rs` | [§9.748](../../docs/decisions/9.748.md) |
-| ロールマスタを書くのは Rust の`roll.rs`の1か所（Excel の取り込みも）。書く口の道具は`master_http.rs`の1か所 | `test_rollio.py`・`test_roll.js` | [§9.747](../../docs/decisions/9.747.md) |
+| ロールマスタを書くのは Rust の`roll.rs`の1か所（Excel の取り込みも）。書く口の道具は`master_http.rs`の1か所 | `test_rollio.rs`・`test_roll.js` | [§9.747](../../docs/decisions/9.747.md) |
 | 選択肢リンクマスタを書くのは Rust の`choice_link.rs`の1か所。1段だけ・子で一意 | `test_choicelink.rs` | [§9.746](../../docs/decisions/9.746.md) |
 | マスタ1表の列定義は Rust の`table_def.rs`の1か所（表ごとに SQL を手で書かない）。試験表は凍結 | `test_parity.py` | [§9.742](../../docs/decisions/9.742.md)・[§9.799](../../docs/decisions/9.799.md) |
 | 現場段取りの対象設備も改名に追従する（`equipment_name_references()`）。画面の比べ方はサーバーと同じ NFKC＋大文字 | `test_fieldreorder.rs`・`test_strictreorder.js` | [§9.606](../../docs/decisions/9.606.md) |

@@ -8,7 +8,7 @@
   デスクトップ版の起動画面（exe に入る・§9.544）。アプリ内の起動の覆い（#appBoot・95-boot.css）と
   **同じ分割カード・同じ4段・同じ色・同じ地**（§9.580）——窓から覆いへ切り替わっても、左のブランドと右の段の
   並びがそのまま続いて見える。トークンと地の指定は写してあり、段の名前は templates/boot.json の phases と同じ
-  （tests/test_boot.py が一致を見張る）。窓（Rust）は splash.step(id, state, detail) / splash.fail(title, detail) を呼ぶ。
+  （tests/test_boot.rs が一致を見張る）。窓（Rust）は splash.step(id, state, detail) / splash.fail(title, detail) を呼ぶ。
   窓の段（update・backend・open）は見せる段へ寄せる: update→版をそろえる（上げる／戻すは見出しが言う・§9.606）／backend→アプリを起こす／
   open→画面を組み立てる。
 -->

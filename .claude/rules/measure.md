@@ -10,7 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| 操業データ（項目・選択肢・フォーム）を画面へ答えるのは Rust の`operation_read.rs`の1か所。「この設備で使う項目」もここ | `test_opdata.py`・`test_parity.py` | [§9.783](../../docs/decisions/9.783.md) |
+| 操業データ（項目・選択肢・フォーム）を画面へ答えるのは Rust の`operation_read.rs`の1か所。「この設備で使う項目」もここ | `test_opdata.rs`・`test_parity.py` | [§9.783](../../docs/decisions/9.783.md) |
 | 測定画面を開くときの材料は Rust の`measure_context.rs`が1回で答える（選択肢の用意と移行も中で）。読めなくても測定は止めない | `test_srcread.rs`・`test_opchoicewrite.rs`・`test_rawmaster.rs` | [§9.783](../../docs/decisions/9.783.md)・[§9.809](../../docs/decisions/9.809.md) |
 | 測定記録（`Web測定バックアップ`）の保存と削除の口も行を書くのも Rust の`records_store.rs`の1か所 | `test_recstore.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.776](../../docs/decisions/9.776.md) |
 | 選択履歴マスタ（使用回数）を書くのは Rust の`choice_usage.rs`、読むのは`measure_context.rs`の1か所ずつ。`-`と空は数えない | `test_choiceusage.rs` | [§9.771](../../docs/decisions/9.771.md)・[§9.809](../../docs/decisions/9.809.md) |
@@ -60,8 +60,8 @@
 | 【§9.614で撤回】フィルタの「組み合わせ（プリセット）」は行そのもの。条件は何回でも使える | — | [§9.288](../../docs/decisions/9.288.md) |
 | 選ばせ方の顔ぶれを網へ直に書かない | `test_oppad.js`・`test_opui.js` | [§9.288](../../docs/decisions/9.288.md) |
 | 操業データ項目の設定モーダルは「見本＝上の帯（高さ固定）／設定＝多段組み」 | — | [§9.288](../../docs/decisions/9.288.md) |
-| ロールを見分けるのは6つ（設備名＋ロール名＋接触面＋径MAX＋径MIN＋備考）で1本 | `test_roll.js`・`test_rollio.py` | [§9.246](../../docs/decisions/9.246.md)・[§9.257](../../docs/decisions/9.257.md) |
-| ロールはまとめて消せる／ファイルの内容そのものに入れ替えられる | `test_rollio.py`・`test_rollwipe.js` | [§9.251](../../docs/decisions/9.251.md) |
+| ロールを見分けるのは6つ（設備名＋ロール名＋接触面＋径MAX＋径MIN＋備考）で1本。Excel は6つとも同じ行を先に取り、保存は下見の答えのまま | `test_roll.js`・`test_rollio.rs` | [§9.246](../../docs/decisions/9.246.md)・[§9.257](../../docs/decisions/9.257.md)・[§9.824](../../docs/decisions/9.824.md) |
+| ロールはまとめて消せる／ファイルの内容そのものに入れ替えられる | `test_rollio.rs`・`test_rollwipe.js` | [§9.251](../../docs/decisions/9.251.md) |
 | 手打ちの席が無い形では、設定を押せなくして理由を書く | — | [§9.247](../../docs/decisions/9.247.md) |
 | ロールの見分けにくい相手は`rollConfusions()`の1箇所（`rollMatches()`を通す・倍数2まで・同じ設備の中） | `test_roll.js` | [§9.537](../../docs/decisions/9.537.md) |
 | ロールマスタの表の1周の長さ・帯・見分けにくい相手は`master-roll.js`が計算の列として名乗る（帯は全行で同じ目盛り） | `test_roll.js` | [§9.537](../../docs/decisions/9.537.md) |
@@ -88,7 +88,7 @@
 | 入力内容の「母材」と「揃い/肉厚/長さ」は1つの項目 | `test_mcore.js`・`test_msteps.js`・`test_opmother.js` | [§9.160](../../docs/decisions/9.160.md) |
 | 母材の「計算全長（参考）」は元データがそろったときだけ出す | — | [§9.160](../../docs/decisions/9.160.md) |
 | 屑幅の割り付けは`WL.split.scrapInfo()`の1箇所が答える | `test_splitlive.js` | [§9.160](../../docs/decisions/9.160.md) |
-| 操業データは「何を記録するか」をマスタが決める | `test_msteps.js`・`test_opdata.py` | [§9.215](../../docs/decisions/9.215.md) |
+| 操業データは「何を記録するか」をマスタが決める | `test_msteps.js`・`test_opdata.rs` | [§9.215](../../docs/decisions/9.215.md) |
 | 選ばせ方（プルダウン/ラジオ/タブ/一覧）は`<select>`を残したまま被せる | — | [§9.218](../../docs/decisions/9.218.md) |
 | 選ばせ方ごとの組み立ては`CHOICE_BUILDERS`（型→組み立て関数）の表。足すときは表へ1行。鍵は`Object.hasOwn`で引く | `test_opwidget.js` | [§9.522](../../docs/decisions/9.522.md) |
 | 操業データ項目の設定はモーダルで開く | — | [§9.218](../../docs/decisions/9.218.md) |
@@ -123,18 +123,18 @@
 | 進捗の分母はマスタが届いてから塗り直す | `test_opmother.js` | [§9.234](../../docs/decisions/9.234.md) |
 | 条の設計カードは1画面に収める。減らすのは冗長な文だけ | `test_defectlink.js`・`test_splitlive.js` | [§9.234](../../docs/decisions/9.234.md) |
 | 測定の見出しは1行に収める。公差は1箇所でだけ言う | `test_msteps.js` | [§9.209](../../docs/decisions/9.209.md)・[§9.234](../../docs/decisions/9.234.md) |
-| 自動で入る値・計算値も操業データの1行にする | `test_opauto.js`・`test_opdata.py` | [§9.234](../../docs/decisions/9.234.md) |
+| 自動で入る値・計算値も操業データの1行にする | `test_opauto.js`・`test_opdata.rs` | [§9.234](../../docs/decisions/9.234.md) |
 | 条の設計の印は流れの中へ置き、操作の行は縮ませない | `test_splitlive.js` | [§9.233](../../docs/decisions/9.233.md) |
 | 手入力の案内は入れる場所のすぐ上に置く | `test_msteps.js` | [§9.233](../../docs/decisions/9.233.md) |
 | 設定窓は「選んでも1pxも動かない」 | — | [§9.227](../../docs/decisions/9.227.md) |
 | 空き（ダミー）の群は「印を持つ1行」で作る | `test_oppad.js` | [§9.227](../../docs/decisions/9.227.md) |
 | 異常位置判定は`WL.defect.markers()`が1箇所で答える | `test_defectlink.js` | [§9.226](../../docs/decisions/9.226.md) |
-| 必須はカードではなく「構成」が持つ | `test_opdata.py`・`test_opui.js` | [§9.223](../../docs/decisions/9.223.md) |
+| 必須はカードではなく「構成」が持つ | `test_opdata.rs`・`test_opui.js` | [§9.223](../../docs/decisions/9.223.md) |
 | 操業データの単位は9マスの盤で置く | — | [§9.221](../../docs/decisions/9.221.md) |
 | 測定値の桁は`measurementDigits()`の1箇所が決める | `test_mcore.js` | [§9.242](../../docs/decisions/9.242.md) |
 | バリの2段は測定の見出しのバッジが出す | `test_burr.js` | [§9.242](../../docs/decisions/9.242.md) |
 | 「公差」と「基準」は`WL.measureItem.limitWord()`の1箇所が言い分ける | — | [§9.242](../../docs/decisions/9.242.md) |
 | 測定値の統計は`stat.<項目>.<集計>`。語彙はサーバーが持つ | `test_rpprint.js` | [§9.242](../../docs/decisions/9.242.md) |
-| 「選択肢を持つか」はサーバーでも族で見る | `test_opdata.py` | [§9.244](../../docs/decisions/9.244.md) |
+| 「選択肢を持つか」はサーバーでも族で見る | `test_opdata.rs` | [§9.244](../../docs/decisions/9.244.md) |
 | 統計は「条に紐づくか」で2種類に分かれる | `test_rpprint.js` | [§9.244](../../docs/decisions/9.244.md) |
 | 「選ばない」の札は空文字だけではない | `test_opblank.js` | [§9.246](../../docs/decisions/9.246.md) |

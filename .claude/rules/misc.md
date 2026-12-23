@@ -10,29 +10,29 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| ダッシュボードの口は Rust の`dash_api.rs`の1か所（元は`dash_sources.rs`・集計は`dash_pivot.rs`）。試験表は凍結 | `test_dashapi.py`・`test_parity.py` | [§9.797](../../docs/decisions/9.797.md) |
+| ダッシュボードの口は Rust の`dash_api.rs`の1か所（元は`dash_sources.rs`・集計は`dash_pivot.rs`）。試験表は凍結 | `test_dashapi.rs`・`test_parity.py` | [§9.797](../../docs/decisions/9.797.md) |
 | 前の Python と同じ答えかは凍結した試験表が見る（Rust は`tests/parity.rs`で合わせる）。表は作り直さない | `test_parity.py` | [§9.634](../../docs/decisions/9.634.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 答える口は`routes::ROUTES`の1箇所、答えは`wavelog_core::answer()`（窓も HTTP の入口も通る） | `test_rustplan.rs` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】影の比較（`Shadow`） | — | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】書き手の対応表と物差し（`rust_progress.py`） | — | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 製品は Rust だけ。配る物に残る`.py`は、前の版の窓が読む2つ（版の1行・目印）だけ | `test_rustplan.rs` | [§9.632](../../docs/decisions/9.632.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
-| ダッシュボードが数える写しを作るのは Rust の`dash_material.rs`の1か所。材料の指紋が同じなら作らない・元ごとに1本 | `test_dashperf.py`・`test_actimes.rs`・`test_parity.py` | [§9.631](../../docs/decisions/9.631.md)・[§9.794](../../docs/decisions/9.794.md) |
-| パネルの元の状態は Rust の`state_of()`の1箇所（ready・copying・unset）。写し中は選べて字で言い、選べないのは置き場が未設定の元だけ | `test_dashsrc.js`・`test_dashapi.py` | [§9.630](../../docs/decisions/9.630.md) |
+| ダッシュボードが数える写しを作るのは Rust の`dash_material.rs`の1か所。材料の指紋が同じなら作らない・元ごとに1本 | `test_dashperf.rs`・`test_actimes.rs`・`test_parity.py` | [§9.631](../../docs/decisions/9.631.md)・[§9.794](../../docs/decisions/9.794.md) |
+| パネルの元の状態は Rust の`state_of()`の1箇所（ready・copying・unset）。写し中は選べて字で言い、選べないのは置き場が未設定の元だけ | `test_dashsrc.js`・`test_dashapi.rs` | [§9.630](../../docs/decisions/9.630.md) |
 | 予定と実績のガントは`ops.plan`（元は作業予定）。実績の棒は行の実績（出どころは列「実績の出どころ」）、予定の枠はまだ終わっていない行（作業中は作業開始＋見積） | `test_parity.py` | [§9.630](../../docs/decisions/9.630.md) |
 | いまの作業（作業中のロットか設備停止・予定完了＝作業開始＋見積・次の予定）は`now_one()`の1箇所。パネル「いまの作業」もガントの行の名前の下も同じ答え | `test_parity.py` | [§9.630](../../docs/decisions/9.630.md) |
 | 合計の比は集計の種類`ratio`（列の合計 ÷ `per`の合計・両方が数の行だけ）。生産性は行ごとの比の平均にしない | `test_parity.py` | [§9.630](../../docs/decisions/9.630.md) |
-| 既定のダッシュボードは「生産の状況」（中身は`dash_builtins.json`）。品種は 用途名×丈数×条数 の3列の組合せ、良品重量は`good_weight()`の1箇所 | `test_dashapi.py`・`test_dashboard.js` | [§9.630](../../docs/decisions/9.630.md) |
+| 既定のダッシュボードは「生産の状況」（中身は`dash_builtins.json`）。品種は 用途名×丈数×条数 の3列の組合せ、良品重量は`good_weight()`の1箇所 | `test_dashapi.rs`・`test_dashboard.js` | [§9.630](../../docs/decisions/9.630.md) |
 | ガントの棒の札は全部入るか、1本でも入らなければパネルの全部を下3桁にそろえ、凡例で言う（1枚の中で書き方を混ぜない） | — | [§9.630](../../docs/decisions/9.630.md) |
 | ダッシュボードの添え書きは項目（元・設備・期間・条件）で持つ（`metaParts()`）。多くのパネルで同じ物は「このダッシュボードの前提」に1回 | `test_dashboard.js`・`test_dbequip.js` | [§9.628](../../docs/decisions/9.628.md) |
 | パネルに書かない項目は共通と同じ。共通にある期間・条件を持たないパネルは「期間 すべて」「条件 なし」と書く | `test_dashboard.js` | [§9.628](../../docs/decisions/9.628.md) |
 | ダッシュボードの色相は設備だけ（`equipColor()`の1箇所・設備の木の順）。量の棒・1つの値は紺 | `test_dashboard.js` | [§9.628](../../docs/decisions/9.628.md) |
-| 数える物は1行も無くても 0（総計のマス・合わせた表のセル）。「–」は分からない値だけ | `test_dashapi.py` | [§9.628](../../docs/decisions/9.628.md) |
+| 数える物は1行も無くても 0（総計のマス・合わせた表のセル）。「–」は分からない値だけ | `test_dashapi.rs` | [§9.628](../../docs/decisions/9.628.md) |
 | 合わせた表の行は数えた設備ぜんぶ（答えの`parts`・0 は単位つき）。並びは決めた列→隣の列→名前、並べた列の見出しに ▼ | `test_dashboard.js` | [§9.628](../../docs/decisions/9.628.md) |
 | 表の全体の設備は`equips`（`@mine`も）。まとまりの`equip`は設備の列の名前で、設備の名前ではない | `test_dashboard.js` | [§9.628](../../docs/decisions/9.628.md) |
 | 同じ数を2か所に出さない（合わせた表の「計」は`noTotal`・数字のパネルの題に単位の括弧を書かない） | `test_dashboard.js` | [§9.628](../../docs/decisions/9.628.md) |
 | 時の軸は期間の始まり〜終わり（数の無い日・月も並ぶ）。字は終わりの日から間引く | — | [§9.628](../../docs/decisions/9.628.md) |
 | 問い合わせは`WL.dashKit.fetch`の1本（`@mine`→使用設備）。元の意味は`WL.dashKit.src`の1箇所 | `test_dbequip.js` | [§9.628](../../docs/decisions/9.628.md) |
-| 設備グループはマスタ管理の汎用の表（POST /update・/delete）。決まりは1行1つの字（`parse_rules_text()`） | `test_equipgroupui.js`・`test_dashapi.py` | [§9.628](../../docs/decisions/9.628.md) |
+| 設備グループはマスタ管理の汎用の表（POST /update・/delete）。決まりは1行1つの字（`parse_rules_text()`） | `test_equipgroupui.js`・`test_dashapi.rs` | [§9.628](../../docs/decisions/9.628.md) |
 | LotDspのタブは「Tab N：中身の名前」。顔ぶれは`WL.lotDspTab.TABS`の1箇所（値は番号のまま） | `test_eqsetup.js` | [§9.511](../../docs/decisions/9.511.md) |
 | デスクトップ版の窓の中かは`WL.base.inDesktopShell()`の1箇所。窓の中では拡張の名乗りが来ないので「入っていません」と言い切らず、確かめる道を1つ出す | `test_lotdsplink.js` | [§9.550](../../docs/decisions/9.550.md) |
 | ロット問い合わせのログインと取込は LotData-Link（別リポジトリ）が持つ。WaveLog は ID・パスワードを受け取らず、合図だけ使う | `test_lotdsplink.js` | [§9.521](../../docs/decisions/9.521.md) |

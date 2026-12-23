@@ -9,6 +9,8 @@ mod app;
 mod cfg_tables;
 #[path = "lib/css.rs"]
 mod css;
+#[path = "lib/dash_lab.rs"]
+mod dash_lab;
 #[path = "lib/desk.rs"]
 mod desk;
 #[path = "lib/eslint.rs"]
@@ -53,17 +55,21 @@ nets!(
     test_bladeparts,
     test_bladerules,
     test_bladeset,
+    test_boot,
     test_boxactual,
     test_cfgmaster,
     test_changelog,
     test_choicelink,
     test_choiceusage,
+    test_cleanup,
     test_colsave,
     test_colscope,
     test_columnlayout,
     test_columnprefs,
     test_crudroutes,
     test_csslint,
+    test_dashapi,
+    test_dashperf,
     test_datasource,
     test_dbopen,
     test_demomode,
@@ -97,6 +103,7 @@ nets!(
     test_modalwords,
     test_modeguard,
     test_opchoicewrite,
+    test_opdata,
     test_opitemensure,
     test_opitemlayout,
     test_opitemwrite,
@@ -115,6 +122,7 @@ nets!(
     test_recstore,
     test_rneextract,
     test_roleperm,
+    test_rollio,
     test_rowstyle,
     test_rustplan,
     test_saferegex,
@@ -138,9 +146,11 @@ nets!(
     test_storage,
     test_strictstart,
     test_tablequery,
+    test_terminalstore,
     test_tscheck,
     test_waitlint,
     test_workdate,
+    test_xlsxexport,
 );
 
 fn main() {

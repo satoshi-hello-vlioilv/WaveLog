@@ -80,11 +80,11 @@ pub fn run(t: &mut Net) {
     t.none("static/js の全部が並びに載っている", &less(&on_disk, &listed), 10);
     t.none("並びに実体の無いファイルが無い", &less(&listed, &on_disk), 10);
 
-    // 2. 順の約束。base.js より前に置けるのは、画面の JS が設定を読む前に端末の控えを当てる terminal-sync.js だけ（§9.545）
+    // 2. 順の約束。端末の控えは、画面の JS が設定を読む前に当てる（§9.545）
     let head = order.iter().take(2).map(String::as_str).collect::<Vec<_>>();
     t.rec(
-        "base.js が先頭（前に置けるのは端末の控えを当てる terminal-sync.js だけ）",
-        head[0] == "core/base.js" || head == ["core/terminal-sync.js", "core/base.js"],
+        "端末の控えを当てる terminal-sync.js がいちばん先・次が base.js",
+        head == ["core/terminal-sync.js", "core/base.js"],
         head.join(" / "),
     );
     t.rec("access-mode.js が末尾", order.last().is_some_and(|f| f == "core/access-mode.js"), "");

@@ -18,7 +18,7 @@
 const {run}=require('./lib/harness.js');
 const API='http://127.0.0.1:5029';
 /* base.js の BOOT_TIMEOUT_MS。ここを変えたら向こうも合わせる
-   (段階数の一致は tests/test_boot.py が固定している)。 */
+   (段階数の一致は tests/test_boot.rs が固定している)。 */
 const BOOT_TIMEOUT_MS=8000;
 
 run('test_bootui: 起動オーバーレイ(#appBoot)の振る舞いを固定する。', async ({page,rec,B,W,idle,paint,errs,browser})=>{
