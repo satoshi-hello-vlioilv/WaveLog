@@ -292,8 +292,6 @@ def py_users(lib):
     return sorted(p.stem for p in TESTS.glob('test_*.py') if loads.search(p.read_text(encoding='utf-8')))
 
 
-# `core_ask.ask()` で製品の Rust へ聞く網（§9.798）
-ASKERS = py_users('core_ask')
 
 
 RULES = [
@@ -604,7 +602,7 @@ RULES = [
     ('desktop/core/src/app_update.rs', g('test_appupdate', 'test_appupdateui', 'test_releaseui', 'test_setpage')),
     ('desktop/core/src/app_update_http.rs', g('test_appupdate', 'test_appupdateui', 'test_releaseui', 'test_setpage')),
     ('desktop/core/src/zip_read.rs', g('test_appupdate', 'test_rollio')),
-    ('tests/lib/make_share.py', g('test_appupdate')),
+    ('desktop/core/examples/make_share.rs', ['test_appupdate']),
     ('static/js/master/master-update.js', g('test_appupdate', 'test_appupdateui', 'test_releaseui', 'test_setpage')),
     # 起動の記録・片付け（始まりと終わり・§9.812）
     ('desktop/core/src/life.rs', g('test_faststart', 'test_shortcut', 'test_appquit', 'test_scowner', 'test_presence', 'test_logs')),
@@ -616,11 +614,13 @@ RULES = [
     ('tests/lib/kit.rs', RUST_NETS), ('tests/lib/js_text.rs', RUST_NETS), ('tests/lib/css.rs', users('css')),
     ('tests/lib/eslint.rs', users('eslint')), ('tests/lib/ratchet.rs', users('ratchet')),
     # 網の中で立てるアプリ1台・一覧の絞り込み・式の例（§9.817）
-    ('tests/lib/app.rs', users('app') + users('share')), ('tests/lib/share.rs', users('share')), ('tests/lib/records.rs', users('records')),
+    ('tests/lib/app.rs', users('app') + users('share') + users('finish_lab')), ('tests/lib/share.rs', users('share') + users('finish_lab')),
+    ('tests/lib/finish_lab.rs', users('finish_lab')), ('tests/lib/records.rs', users('records')),
     ('tests/lib/list_lab.rs', users('list_lab')),
     ('tests/fixtures/formula_cases.json', ['test_formulaparity']),
+    ('tests/fixtures/field_reorder_cases.json', ['test_fieldreorder', 'test_strictreorder']),
     ('tests/lib/node.rs', users('node')),
-    ('tests/lib/http_client.py', ['test_dashapi', 'test_dashperf', 'test_qjoin', 'test_finishjoin', 'test_actualmatch', 'test_datasource', 'test_dscap']),
+    ('tests/lib/http_client.py', py_users('http_client')),
     # 在席（§9.272）。
     #   置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
     ('desktop/core/src/paths.rs', ['test_parity', 'test_rustplan']),
@@ -631,8 +631,6 @@ RULES = [
     ('desktop/core/src/routes.rs', ['test_rustplan', 'test_tscheck', 'test_terminalstore', 'test_scsave']),
     ('desktop/core/src/demo_seed.rs', ['test_demomode', 'test_demoswitch', 'test_demoui', 'test_modeguard', 'test_rustplan']),
     ('desktop/core/src/build_info.rs', ['test_scsave', 'test_demoswitch', 'test_bootreport', 'test_bootui', 'test_presence', 'test_rustplan']),
-    ('tests/test_demomode.py', ['test_demomode']),
-    ('tests/test_demoswitch.py', ['test_demoswitch']),
     ('static/js/core/demo-mode.js', ['test_demoui']),
     ('static/css/86-demo.css', ['test_demoui', 'test_csslint']),
     ('tests/test_demoui.js', ['test_demoui']),
@@ -671,7 +669,7 @@ RULES = [
     ('desktop/core/src/report_block_vocab.json', ['test_parity', 'test_rbcells', 'test_rbmaster']),
     ('desktop/core/src/report_sample.rs', ['test_parity', 'test_rbsample', 'test_rbcells', 'test_opdata']),
     ('desktop/core/src/operation_vocab.json', ['test_parity', 'test_opdata', 'test_opitemwrite', 'test_opui']),
-    ('tests/lib/operation_repo_oracle.py', ['test_opchoicewrite', 'test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_seedrevise']),
+    ('tests/lib/operation_repo_oracle.py', ['test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_seedrevise']),
     ('tests/test_rbmaster.py', ['test_rbmaster']),
     ('desktop/core/src/equipment_master.rs', ['test_eqmaster', 'test_eqsetup', 'test_eqfeature', 'test_equse', 'test_measitems', 'test_strictstart', 'test_fieldreorder', 'test_demomode', 'test_rustplan', 'test_modeguard']),
     ('tests/test_eqmaster.py', ['test_eqmaster']),
@@ -704,9 +702,7 @@ RULES = [
     ('tests/lib/column_layout_oracle.py', ['test_columnlayout', 'test_colscope']),
     ('desktop/core/src/operation_item.rs', ['test_opitemensure', 'test_opitemwrite', 'test_opitemlayout', 'test_opdata', 'test_opchoicewrite', 'test_rustplan', 'test_modeguard']),
     ('tests/test_opitemwrite.py', ['test_opitemwrite']),
-    ('tests/lib/operation_item_oracle.py', ['test_opitemensure', 'test_seedrevise', 'test_opitemwrite', 'test_opitemlayout', 'test_opchoicewrite']),
-    ('tests/test_opchoicewrite.py', ['test_opchoicewrite']),
-    ('tests/lib/operation_choice_oracle.py', ['test_opchoicewrite']),
+    ('tests/lib/operation_item_oracle.py', ['test_opitemensure', 'test_seedrevise', 'test_opitemwrite', 'test_opitemlayout']),
     ('tests/test_bladeparts.py', ['test_bladeparts']),
     ('tests/lib/bladeparts_oracle.py', ['test_bladeparts', 'test_bladeset']),
     ('desktop/core/src/actuals_read.rs', g('実績', 'test_parity', 'test_rustplan', 'test_actimes', 'test_dashapi', 'test_dashperf')),
@@ -770,12 +766,8 @@ RULES = [
     ('desktop/core/src/schedule_watch.rs', ['test_scwatch', 'test_scwriteback', 'test_scwatchui']),
     ('desktop/core/src/schedule_watcher.rs', ['test_scwatch', 'test_scwatchui', 'test_scowner', 'test_logs']),
     ('tests/win_clippy.sh', ['test_pick']),
-    ('tests/lib/own_app.py', py_users('own_app')),
-    ('tests/lib/plan_rows.py', ['test_actimes']),
     # 網が製品の Rust へ1問ずつ聞く道具（§9.798）。
-    ('desktop/core/examples/ask.rs', ASKERS),
-    ('tests/lib/core_ask.py', ASKERS),
-    ('tests/lib/plan_lab.rs', users('plan_lab')), ('tests/lib/desk.rs', users('desk') + ASKERS),
+    ('tests/lib/plan_lab.rs', users('plan_lab')), ('tests/lib/desk.rs', users('desk')),
     ('desktop/core/src/schedule_sessions.rs', ['test_scsession', 'test_scowner', 'test_scwho']),
     ('desktop/core/src/schedule_cycle.rs', ['test_scwriteback', 'test_planwrite', 'test_scowner', 'test_scwatch']),
     ('desktop/core/src/schedule_fetch.rs', ['test_scwatch', 'test_scwriteback', 'test_scowner']),
@@ -813,7 +805,7 @@ RULES = [
     # 前の Python の写し（§9.813）。読む網が多いので、置き場と試験表の代表で見る
     ('tests/pycopy/', ['test_parity', 'test_datasource', 'test_terminalstore', 'test_bladeset']),
     ('tests/lib/parity_cases.py', ['test_parity', 'test_rustplan']),
-    ('tests/lib/table_def_oracle.py', ['test_opchoicewrite', 'test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_bladeparts', 'test_bladerules', 'test_bladelog']),
+    ('tests/lib/table_def_oracle.py', ['test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_bladeparts', 'test_bladerules', 'test_bladelog']),
     ('tests/lib/rule_cells_oracle.py', ['test_stopmaster', 'test_bladerules', 'test_bladeparts']),
     ('tests/fixtures/parity/', ['test_parity', 'test_rustplan']),
     ('program/', g('起動')),

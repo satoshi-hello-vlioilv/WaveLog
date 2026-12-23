@@ -1,7 +1,7 @@
 //! 予定の計算へ聞く道具（§9.798・§9.815）: 網が作った**一時のファイル**（予定・マスタ・仕掛・設備ごとの実績）を渡して、製品の呼び口
 //! （[`plan_service::expand`]・[`plan_change::decide_start`]・[`plan_change::decide_progress`]）をそのまま通す。
 //!
-//! Rust の網（`plan_lab.rs`）と、まだ Python の網（`desktop/core/examples/ask.rs` を通して聞く）の両方がここを使う。
+//! 使うのは `plan_lab.rs` と、予定のファイルを直に覗く網。
 
 use chrono::NaiveDateTime;
 use rusqlite::Connection;

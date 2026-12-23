@@ -3,7 +3,7 @@
 # 1. cargo test（本物の`.lnk`を作って読み戻す・短い名前と長い名前を同じ場所と見る、もここ・§9.801）→ cargo build --release
 # 2. 作った exe を program/ に置いて起こす（手元へ写して起動する道そのものを通す・§9.548・§9.554）。
 #    3回目は**共有の配る入口から初めての PC へ入れる道**（§9.559）。窓は WAVELOG_SELFTEST に結果を書いて終わる。
-#    結果と exe は Artifacts に置く。Python は**共有の置き場を作る道具（make_share.py）だけ**が使い、窓は起こさない（§9.812）。
+#    結果と exe は Artifacts に置く。共有の置き場を作る道具（`desktop/core/examples/make_share.rs`）も Rust で、窓は Python を起こさない（§9.812）。
 #
 # 3. **main への push では、通った exe を program/WaveLog.exe として main へ置く**（publish・§9.548）。
 #    現場は main の ZIP を落として上書きするので、exe も同じ ZIP で届く（exe と中身の組がずれない）。
@@ -41,11 +41,6 @@ jobs:
       WAVELOG_BUILD_COMMIT: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
-
-      # 共有の置き場を作る道具（tests/lib/make_share.py）のため。窓は Python を使わない
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -95,13 +90,14 @@ jobs:
           $r2 = Run-Selftest "entry" { & "$dir\WaveLog.exe" --program "$PWD\program" }
           # 3回目: 共有の配る入口から、まだアプリの無い PC へ（前の2回が控えた program フォルダは消しておく）
           $share = "$env:RUNNER_TEMP\share"
+          $make = "desktop\target\debug\examples\make_share.exe"  # 「Rust の網」の段が一緒に作った物
           $env:WAVELOG_INSTALL_ROOT = "$env:RUNNER_TEMP\home\WaveLog"
-          python tests\lib\make_share.py $share
+          & $make $share
           if ($LASTEXITCODE -ne 0) { Write-Host "共有の置き場を作れませんでした"; exit 7 }
           Remove-Item "$dir\program.txt" -ErrorAction SilentlyContinue
           $r3 = Run-Selftest "install" { & "$share\WaveLog.exe" }
           # 4回目: 配る版を新しくしてから、写した PC で起動する。入れ替えてから始める
-          python tests\lib\make_share.py $share --bump
+          & $make $share --bump
           if ($LASTEXITCODE -ne 0) { Write-Host "新しい版を置けませんでした"; exit 7 }
           $r4 = Run-Selftest "update" { & "$dir\WaveLog.exe" --program "$env:WAVELOG_INSTALL_ROOT\program" }
           $after4 = Select-String -Path "$env:WAVELOG_INSTALL_ROOT\backend\changelog_data.py" -Pattern "-ci'" -Quiet

@@ -90,6 +90,20 @@ fn load(rel_dir: &str, ext: &str, deep: bool) -> Vec<Src> {
     paths.iter().map(|p| rel_of(p)).map(|rel| Src { text: read(&rel), rel }).collect()
 }
 
+/// 置き場の下（入れ子も）のファイル全部の道。無い置き場は空。
+pub fn files(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for p in std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()) {
+        if p.is_dir() {
+            out.extend(files(&p));
+        } else {
+            out.push(p);
+        }
+    }
+    out.sort();
+    out
+}
+
 /// 置き場の下（入れ子も）の、その拡張子のファイル全部。道の順。
 pub fn tree(rel_dir: &str, ext: &str) -> Vec<Src> {
     load(rel_dir, ext, true)

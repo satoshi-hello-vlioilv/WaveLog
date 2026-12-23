@@ -10,7 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| クエリ結合の一覧・札の語彙・保存前の下見は Rust の`join_master.rs`、書くのは`join_write.rs`の1か所ずつ | `test_parity.py`・`test_finishjoin.py`・`test_qjoinui.js` | [§9.786](../../docs/decisions/9.786.md)・[§9.804](../../docs/decisions/9.804.md) |
+| クエリ結合の一覧・札の語彙・保存前の下見は Rust の`join_master.rs`、書くのは`join_write.rs`の1か所ずつ | `test_parity.py`・`test_finishjoin.rs`・`test_qjoinui.js` | [§9.786](../../docs/decisions/9.786.md)・[§9.804](../../docs/decisions/9.804.md) |
 | 品質データ分析・接続の診断・結合の下調べは Rust の`quality_analysis.rs`／`source_read.rs`。読む先は`tables::cfg()`の写し | `test_parity.py`・`test_tablequery.py` | [§9.785](../../docs/decisions/9.785.md) |
 | 列の見せ方・フィルタ・行間を読む GET 8本は Rust の`list_read.rs`の1か所。名前を付けて残す表だけ、読む前に用意する | `test_listread.py`・`test_parity.py` | [§9.780](../../docs/decisions/9.780.md) |
 | 列レイアウト2表を書くのは Rust の`column_layout.rs`の1か所。Flask の口は無い | `test_columnlayout.py`・`test_colscope.py` | [§9.770](../../docs/decisions/9.770.md) |
@@ -24,8 +24,8 @@
 | 列ごとの並べ替えの2段引き・表示ルールの読み出しは`tabledata.rs`・`display_rules.rs`。試験表は凍結 | `test_parity.py` | [§9.657](../../docs/decisions/9.657.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 測定実績の列は使い方の順（基本→測定画面で入れた項目→作った値→仕掛の写し）。群の使い方は`actuals_read.rs`の`group_use()`の1箇所 | `test_acinput.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 測定実績は横に送っても留める列を持たない。行の箱は列の合計の幅、列幅は`WL.list.estimateColumnWidth`の1箇所 | `test_aclayout.js`・`test_acinput.js` | [§9.631](../../docs/decisions/9.631.md) |
-| 測定実績の作業開始・終了は記録の打刻、無いほうだけ予定の行の実績（`with_plan_times()`）。値が無くても外さない | `test_actimes.py`・`test_aclayout.js` | [§9.631](../../docs/decisions/9.631.md) |
-| 測定実績の行・記録の値の道・候補は Rust の`actuals_read.rs`の1か所。値が出るかの網は置いた値を分母に | `test_actimes.py`・`test_aclayout.js`・`test_parity.py` | [§9.631](../../docs/decisions/9.631.md)・[§9.794](../../docs/decisions/9.794.md) |
+| 測定実績の作業開始・終了は記録の打刻、無いほうだけ予定の行の実績（`with_plan_times()`）。値が無くても外さない | `test_actimes.rs`・`test_aclayout.js` | [§9.631](../../docs/decisions/9.631.md) |
+| 測定実績の行・記録の値の道・候補は Rust の`actuals_read.rs`の1か所。値が出るかの網は置いた値を分母に | `test_actimes.rs`・`test_aclayout.js`・`test_parity.py` | [§9.631](../../docs/decisions/9.631.md)・[§9.794](../../docs/decisions/9.794.md) |
 | 【§9.631で固定を外した】測定画面で入れた項目は既定で全部出す（期間に値の無い列は「出す ▸」の1押し） | `test_acinput.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 測定実績の並べ替えは見出しを押す（既定は作業開始の古い順・端末に覚える）。数の列は揃えの道具へ「数」と渡して右寄せ | `test_acinput.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 測定実績の帳票は行を2回押す（操作の列は既定で出さない）。行を押すと選ぶ | `test_actuals.js` | [§9.630](../../docs/decisions/9.630.md) |
@@ -175,10 +175,10 @@
 | 「この設定でできること」は Rust の`source_capability.rs`の1箇所が答える | `test_dscap.py` | [§9.163](../../docs/decisions/9.163.md) |
 | 見出しの操作（列幅・右クリック）は1つの道具を使い回す | — | [§9.164](../../docs/decisions/9.164.md) |
 | クエリ結合は`クエリ結合マスタ`の1行。当てるのは Rust の`query_join.rs`の1箇所（一覧・作業スケジュール・下見が同じ） | `test_qjoin.py`・`test_qjoinui.js` | [§9.193](../../docs/decisions/9.193.md) |
-| 突合の定義は`クエリ結合マスタ`の1行。用途で使いみちを分ける | `test_finishjoin.py`・`test_qjoinui.js` | [§9.365](../../docs/decisions/9.365.md) |
-| 利用者が入れた設定を「保存されていない既定」にしない | `test_finishjoin.py`・`test_qjoinui.js` | [§9.367](../../docs/decisions/9.367.md) |
-| 完了突合は登録された行だけが効く。無ければ変換しない | `test_finishjoin.py`・`test_actualmatch.py` | [§9.367](../../docs/decisions/9.367.md) |
-| スケジュール表で使う結合は選べる。保存値は「使わない」側 | `test_finishjoin.py` | [§9.365](../../docs/decisions/9.365.md) |
+| 突合の定義は`クエリ結合マスタ`の1行。用途で使いみちを分ける | `test_finishjoin.rs`・`test_qjoinui.js` | [§9.365](../../docs/decisions/9.365.md) |
+| 利用者が入れた設定を「保存されていない既定」にしない | `test_finishjoin.rs`・`test_qjoinui.js` | [§9.367](../../docs/decisions/9.367.md) |
+| 完了突合は登録された行だけが効く。無ければ変換しない | `test_finishjoin.rs`・`test_actualmatch.rs` | [§9.367](../../docs/decisions/9.367.md) |
+| スケジュール表で使う結合は選べる。保存値は「使わない」側 | `test_finishjoin.rs` | [§9.365](../../docs/decisions/9.365.md) |
 | 結合の仕方は「3つの真偽値」で持つ | `test_qjoin.py`・`test_qjoinui.js` | [§9.194](../../docs/decisions/9.194.md) |
 | 突合キーは両側の列を並べて結ぶ | `test_qjoinui.js` | [§9.197](../../docs/decisions/9.197.md) |
 | 表の列の区切りは「隙間の中」へ引く | — | [§9.197](../../docs/decisions/9.197.md) |
@@ -212,4 +212,4 @@
 | 段（タブ）に分けた窓は、描かれていない段の値を控えから読む | — | [§9.223](../../docs/decisions/9.223.md) |
 | 条の設計カードの3点 | `test_splitlive.js` | [§9.221](../../docs/decisions/9.221.md) |
 | 「どれが仕掛でどれが品質か」はキーでなく`データソースマスタ`の`[役割]` | `test_datasource.py`・`test_dskeylint.rs`・`test_dsnav.js` | [決まり](../../docs/decisions/rules-misc.md) |
-| 仕掛から消えたロットは実績で突き合わせる。在席は「仕掛にも在る列」だけで見る | `test_actualmatch.py` | [§9.364](../../docs/decisions/9.364.md) |
+| 仕掛から消えたロットは実績で突き合わせる。在席は「仕掛にも在る列」だけで見る | `test_actualmatch.rs` | [§9.364](../../docs/decisions/9.364.md) |

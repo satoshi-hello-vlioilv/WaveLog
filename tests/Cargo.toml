@@ -18,9 +18,11 @@ path = "nets.rs"
 [dependencies]
 wavelog-core = { path = "../desktop/core" }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+encoding_rs = "0.8"
 fancy-regex = "0.20"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+sha2 = "0.10"
 
 # 部品（正規表現など）だけ軽く最適化する: 画面の JS 全部（6MB 近く）を何度も読むので、素のままだと1本に数十秒かかる
 [profile.dev.package."*"]

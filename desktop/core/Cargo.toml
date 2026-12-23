@@ -42,7 +42,7 @@ crc32fast = "1"
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_UI_Shell", "Win32_Storage_FileSystem"] }
 
-# Navigator API（SymNaviA.dll）の代役。`cargo test` と `tests/test_rneextract.py` が読む（§9.810）
+# Navigator API（SymNaviA.dll）の代役。`cargo test` と `tests/test_rneextract.rs` が読む（§9.810）
 [[example]]
 name = "fake_navi"
 crate-type = ["cdylib"]

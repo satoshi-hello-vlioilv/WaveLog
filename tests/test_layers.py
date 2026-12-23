@@ -98,8 +98,8 @@ def main():
     # **手元では、前の実行で残ったアプリが動いたまま**なので、ここへ聞く網はCIでだけ赤になる（§9.805で踏んだ）
     server = re.compile(r'http_client|WAVELOG_CORE_URL|http://127\.0\.0\.1:50(28|29)')
     asks = [n for n in pure if n != 'test_layers' and (f := file_of(n)) and server.search(f.read_text(encoding='utf-8'))]
-    rec('1段目の網はランナーのサーバーへ聞かない（1台ぶんが要るなら own_app で起こす）', not asks, ', '.join(asks))
-    rec('1段目が使う道具（ask・wavelog-serve・Rust の網）を --pure が作る', 'build_ask; build_serve; build_nets' in block)
+    rec('1段目の網はランナーのサーバーへ聞かない（1台ぶんが要るなら App で起こす）', not asks, ', '.join(asks))
+    rec('1段目が使う道具（wavelog-serve・代役の Navigator・Rust の網）を --pure が作る', 'build_serve; build_nets' in block)
     rec('--pure は最後に exit する（通しへ落ちない）', 'exit $([ $NG -gt 0 ]' in block)
 
     # **0本でも緑にならない見張り**（実際に「合計 0/0 PASS・exit 0」を出した）

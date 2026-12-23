@@ -1,7 +1,7 @@
 """operation_repo_oracle.py: 操業データ（項目・選択肢）を読む側の**Python 版の写し**（§9.783・凍結した答えの係）。
 
 答えるのは Rust の`desktop/core/src/operation_read.rs`／`operation_choice.rs`の1か所へ移した（製品の Python からは消してある）。
-この写しは**Python 版が何と答えていたか**を残し、`operation_item_oracle.py`・`operation_choice_oracle.py`と純粋な網が使う。
+この写しは**Python 版が何と答えていたか**を残し、`operation_item_oracle.py`と純粋な網が使う。
 試験が呼ぶ分だけを残してある。Python 側を消す段（P7）で、この写しも試験表へ畳んで消す。
 """
 import unicodedata

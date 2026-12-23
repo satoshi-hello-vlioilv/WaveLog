@@ -12,7 +12,7 @@
     R5. 推奨でない・この PC が配る版と同じ・開発者の端末では知らせを出さない
 
    **サーバーの答えは差し替える**（共有の置き場は網に無い）。確かめるのは「答えが画面にどう出るか」。
-   答えの中身（札の保存・読み方）は`tests/test_appupdate.py`が見る。 */
+   答えの中身（札の保存・読み方）は`tests/test_appupdate.rs`が見る。 */
 'use strict';
 const {run}=require('./lib/harness.js');
 const B='http://127.0.0.1:5029';
