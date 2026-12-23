@@ -27,7 +27,7 @@ run('test_theme: 色と文字サイズはトークンから',async({page,rec,W,i
      **「文字サイズのリテラルpxは印刷物とサイズ見本だけ」はここでは見ない**
      （§9.249 ④）——まったく同じ検査を `tests/test_csslint.rs` が
      **ブラウザを立てずに1秒で**やっており、しかもあちらは常に回る
-     （pick_tests の ALWAYS）。同じ約束を2箇所で持つと、片方だけ直した
+     （`tests/pick.txt` の `[常に]`）。同じ約束を2箇所で持つと、片方だけ直した
      状態が作れる。ここが見るのは**描画してみないと分からないこと**だけ。 */
   const css=await page.evaluate(async()=>{
    const links=[...document.styleSheets].map(s=>s.href).filter(h=>h&&h.includes('app.css'));

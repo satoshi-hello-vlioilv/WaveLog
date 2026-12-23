@@ -73,7 +73,7 @@
 | 前の版の`__pycache__`は「不要ファイルの掃除」で消せる（いまの版は作らない） | `test_cleanup.rs` | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】`_pycache_bootstrap`・`_approot`の順の決まり | — | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】`app_module.flask_app()` | — | [§9.404](../../docs/decisions/9.404.md)・[§9.812](../../docs/decisions/9.812.md) |
-| ファイルを移すときは見張り（`pick_tests.py`・lintの対象・CI）も一緒に動かす | `test_pick.py` | [§9.404](../../docs/decisions/9.404.md) |
+| ファイルを移すときは見張り（`pick.txt`・lintの対象・CI）も一緒に動かす | `test_pick.rs` | [§9.404](../../docs/decisions/9.404.md) |
 | 起動画面の地は深い紺＋斜めの光。**カードは不透明な白のまま**（透かすと本文が薄れ、描画も重い） | `test_boot.rs` | [§9.411](../../docs/decisions/9.411.md) |
 | 【§9.580で器を移した】波紋は左のブランドの面の中だけ（`overflow:hidden`）。輪は**幅と高さ**で広げる（`scale`は線まで太る） | `test_theme.js` | [§9.411](../../docs/decisions/9.411.md) |
 | ショートカットの行き先は入口の exe 1本（＋`--program`・§9.554）。絵は`app_icon.rs`。作れない端末は理由を返す | `test_shortcut.rs` | [§9.410](../../docs/decisions/9.410.md) |
@@ -87,8 +87,8 @@
 | 枠線なしでも「区切り」と「設備停止」を見分けられるようにする | — | [§9.295](../../docs/decisions/9.295.md) |
 | 作業以外の行は「題名だけ」。内容の列を束ねて置く | `test_scprint.js` | [§9.294](../../docs/decisions/9.294.md) |
 | 起動できない端末のことは、その端末から言えるようにする | `test_bootreport.js` | [§9.163](../../docs/decisions/9.163.md) |
-| 説明文（docstring）にWindowsのパスをそのまま書かない | `test_pywarn.py` | [§9.275](../../docs/decisions/9.275.md) |
-| 掃除してよいのは「消えても取り直せるもの」だけ。判定も定期の掃除も Rust の`cleanup.rs`の1か所（Store 版 Python の専用の写しの側も見る） | `test_cleanup.rs`・`test_parity.py` | [§9.249](../../docs/decisions/9.249.md)・[§9.789](../../docs/decisions/9.789.md) |
+| 【§9.827で外した】Python の説明文に Windows のパスをそのまま書かない決まり | — | [§9.275](../../docs/decisions/9.275.md)・[§9.827](../../docs/decisions/9.827.md) |
+| 掃除してよいのは「消えても取り直せるもの」だけ。判定も定期の掃除も Rust の`cleanup.rs`の1か所（Store 版 Python の専用の写しの側も見る） | `test_cleanup.rs`・`test_parity.rs` | [§9.249](../../docs/decisions/9.249.md)・[§9.789](../../docs/decisions/9.789.md) |
 | テストをまとめる線引きは「同じ画面を見るために同じ起動を待っているか」 | — | [§9.249](../../docs/decisions/9.249.md) |
 | 設備停止の入口は`#scStopButtons`の1つ | `test_scstop.js` | [§9.181](../../docs/decisions/9.181.md) |
 | データソースは「名称」も再起動待ち | `test_dsrestart.js` | [§9.183](../../docs/decisions/9.183.md) |

@@ -30,7 +30,7 @@
 
 製品は `desktop/`（窓と業務・Rust）・`static/`・`templates/` と、できあがった exe を置く `program/`。
 ルート直下に置くのは動かせない2つ(`.gitignore`/`eslint.config.mjs`)だけ。`backend/` に残るのは版の1行
-(`changelog_data.py`)と更新履歴の本文(`changelog.json`)だけ。網が使う前の Python の写しは `tests/pycopy/` に在る(§9.813)。
+(`changelog_data.py`)と更新履歴の本文(`changelog.json`)だけ。網も Rust と node だけで回る(§9.827)。
 ローカルDBファイルは `db/` フォルダへまとめている(全体の一覧は `README.md` を参照)。
 
 ## 起動基盤
@@ -1464,7 +1464,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 クラウド判定（`cacheCloudSync`）も返す——**「たまに」なのか「毎回」なのかは
 数字でしか分からない**ため（回線の揺らぎなら再試行で吸収されて `failed` は
 増えず、構造的な問題なら積み上がる）。
-固定は `tests/lib/parity_cases.py` の凍結した試験表（§9.664）。
+固定は凍結した試験表 `tests/fixtures/parity/`（§9.664・§9.827）。
 
 **根本解は書き手側にある。** 先方アプリが「一時ファイルへ書き切ってから
 リネーム」にすれば、同一共有内のリネームは不可分なので読み手は必ず完全な

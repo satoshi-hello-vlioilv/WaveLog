@@ -1,7 +1,7 @@
 # tests — 回帰テスト
 
 ```
-tests/run_all.sh --pure    # 1) サーバー不要の網だけ・並列（100本・40秒）
+tests/run_all.sh --pure    # 1) サーバー不要の網だけ・並列（107本・40秒）
 tests/run_all.sh --smoke   # 2) 起動・一覧・スケジュール・測定 各1本（93秒）
 tests/run_all.sh           # 3) 全件（約39分・**利用者が指示したときだけ**）
 tests/run_all.sh --changed # 変更ファイルに関係するものだけ（§9.103）
@@ -72,18 +72,18 @@ tests/run_all.sh test_screport test_sccat
 
 ```bash
 tests/run_all.sh --changed          # git の変更 → 関係するテストだけ
-python3 tests/pick_tests.py --why   # 何がどの規則で選ばれたかを見る
-python3 tests/pick_tests.py desktop/core/src/logs.rs   # ファイルを直接指定
+tests/run_all.sh --net --pick --why   # 何がどの行で選ばれたかを見る（回さない）
+tests/run_all.sh --net --pick desktop/core/src/logs.rs   # ファイルを直接指定
 ```
 
-`tests/pick_tests.py` の対応表（変更ファイル → テスト）で絞り込む。
+`tests/pick.txt` の対応表（変更ファイル → テスト）で絞り込む（読むのは `tests/pick.rs`）。
 **通しの代わりではない。** 「関係ない」と判断する根拠はその手書きの表しか
 ないので、表が間違っていれば見落とす。
 直したそばから回せる折り返しを作るための道具で、安全網を薄くする道具ではない。
 
 決めごとは3つ:
 
-- **分からないものは全部回す。** 当たる規則が無いファイルを「関係なし」と
+- **分からないものは全部回す。** 当たる行が無いファイルを「関係なし」と
   読むと、道具が黙って安全網を外す。
 - **土台を触ったら全部回す**(`base.js` / `index.html` /
   `desktop/core/src/lib.rs`・`routes.rs` / `run_all.sh`)。
@@ -91,8 +91,8 @@ python3 tests/pick_tests.py desktop/core/src/logs.rs   # ファイルを直接�
   `test_dskeylint` / `test_csslint` / `test_docindex`)。変更したファイルからは
   辿れない種類の崩れを見るため。
 
-テストやソースを足したら対応表にも足す。`tests/test_pick.py` が
-「実体の無いテスト名」「どの規則からも呼ばれないテスト」「どの規則にも
+テストやソースを足したら対応表にも足す。`tests/test_pick.rs` が
+「実体の無いテスト名」「どの行からも呼ばれないテスト」「どの行にも
 当たらないソース」の3つを見張っているので、忘れると落ちる。
 
 ### 環境依存の上書き
@@ -105,9 +105,6 @@ python3 tests/pick_tests.py desktop/core/src/logs.rs   # ファイルを直接�
 | `WAVELOG_PLAYWRIGHT` | `/opt/node22/lib/node_modules/playwright` |
 | `WAVELOG_CHROMIUM` | `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` |
 | `WAVELOG_ESLINT` | PATHの`eslint` → `WAVELOG_NODE`と同じ場所の`eslint`（`test_eslint`が使う。`npm i -g eslint`） |
-
-Python側の静的解析（`test_pyflakes`）は`pip install -r tests/requirements.txt`で入れる
-（製品は Python を使わないので、現場の端末には要らない・§9.812）。
 
 診断用（既定は無効。指定したときだけ出力する）:
 

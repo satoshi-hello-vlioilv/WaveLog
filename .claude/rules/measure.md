@@ -10,7 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| 操業データ（項目・選択肢・フォーム）を画面へ答えるのは Rust の`operation_read.rs`の1か所。「この設備で使う項目」もここ | `test_opdata.rs`・`test_parity.py` | [§9.783](../../docs/decisions/9.783.md) |
+| 操業データ（項目・選択肢・フォーム）を画面へ答えるのは Rust の`operation_read.rs`の1か所。「この設備で使う項目」もここ | `test_opdata.rs`・`test_parity.rs` | [§9.783](../../docs/decisions/9.783.md) |
 | 測定画面を開くときの材料は Rust の`measure_context.rs`が1回で答える（選択肢の用意と移行も中で）。読めなくても測定は止めない | `test_srcread.rs`・`test_opchoicewrite.rs`・`test_rawmaster.rs` | [§9.783](../../docs/decisions/9.783.md)・[§9.809](../../docs/decisions/9.809.md) |
 | 測定記録（`Web測定バックアップ`）の保存と削除の口も行を書くのも Rust の`records_store.rs`の1か所 | `test_recstore.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.776](../../docs/decisions/9.776.md) |
 | 選択履歴マスタ（使用回数）を書くのは Rust の`choice_usage.rs`、読むのは`measure_context.rs`の1か所ずつ。`-`と空は数えない | `test_choiceusage.rs` | [§9.771](../../docs/decisions/9.771.md)・[§9.809](../../docs/decisions/9.809.md) |

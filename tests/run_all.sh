@@ -10,7 +10,7 @@
 #         tests/run_all.sh              全部（**利用者が指示したときだけ**）
 #
 # 画面の網（.js）のサーバーは、毎回まっさらな置き場で起こす（§9.825・`tests/lib/server.sh`）。手元の `db/`・`config/` には触らない。
-# 1本ごとに、出来たばかりの中身へ戻す。サーバーの要らない網（.rs・.py）は、要るなら自分の1台を起こすので並べて回す。
+# 1本ごとに、出来たばかりの中身へ戻す。サーバーの要らない網（.rs）は、要るなら自分の1台を起こすので並べて回す。
 #
 # 環境変数: WAVELOG_NODE・WAVELOG_PLAYWRIGHT・WAVELOG_CHROMIUM（道具の置き場）、WAVELOG_TEST_LOGDIR（1本ごとの生ログを残す）、
 #           WAVELOG_TEST_JOBS（並べる本数）、WAVELOG_NO_RETRY=1（落ちた画面の網を回し直さない）
@@ -28,8 +28,8 @@ test_crudroutes test_csslint test_dashapi test_dashperf test_datasource test_dbo
 test_doneflow test_donestops test_dskeylint test_eqmaster test_eqstd test_eslint test_faststart test_fieldreorder test_filterpreset test_filtersaved \
 test_finishjoin test_formulaparity test_funclen test_globallint test_hintlint test_keepactual test_layers test_listprefs test_listread test_listtools \
 test_loadorder test_localwork test_logs test_lotident test_mastershare test_modalwords test_modeguard test_opchoicewrite test_opdata test_opitemensure \
-test_opitemlayout test_opitemwrite test_parity test_patchlint test_pcname test_pick test_planwrite test_presence test_printcore test_pyflakes \
-test_pywarn test_qjoin test_quietlint test_rawmaster test_rbcells test_rbmaster test_recshare test_recsplit test_recstore test_rneextract \
+test_opitemlayout test_opitemwrite test_parity test_patchlint test_pcname test_pick test_planwrite test_presence test_printcore \
+test_qjoin test_quietlint test_rawmaster test_rbcells test_rbmaster test_recshare test_recsplit test_recstore test_rneextract \
 test_roleperm test_rollio test_rowstyle test_rustplan test_saferegex test_savechip test_schedisplay test_scload test_sclock test_scowner \
 test_scsession test_scsnapread test_scwatch test_scwriteback test_scwritespeed test_shortcut test_sortpipe test_srcread test_startup test_stopmaster \
 test_stopmin test_stoprule test_storage test_strictstart test_tablequery test_terminalstore test_tscheck test_waitlint test_workdate test_xlsxexport"
@@ -68,8 +68,8 @@ case "$1" in
   --smoke) shift; set -- $SMOKE_TESTS "$@" ;;
   --changed)
     shift
-    PICKED="$(python3 "$ROOT/tests/pick_tests.py" "$@")"
-    if [ -z "$PICKED" ]; then echo "変更が広い（または規則に無いファイル）ため、全件を実行します"; else echo "変更に関係する網だけ回します: $PICKED"; fi
+    build_nets; PICKED="$("$NETS" --pick "$@")"
+    if [ -z "$PICKED" ]; then echo "変更が広い（または対応表に無いファイル）ため、全件を実行します"; else echo "変更に関係する網だけ回します: $PICKED"; fi
     set -- $PICKED ;;
 esac
 
@@ -83,7 +83,7 @@ pick(){ for t in "$@"; do case "$SELECT" in " "|*" $t "*) echo "$t" ;; esac; don
 PURE="$(pick $PURE_TESTS)"; EDIT="$(pick $EDIT_TESTS)"; SCHED="$(pick $SCHEDULE_TESTS)"
 # サーバーの要らない網だけ（同じ名前の画面の網が在っても選ばない）
 [ "$ONLY" = "pure" ] && { EDIT=""; SCHED=""; }
-[ -n "$LIST" ] && { for t in $PURE; do net_file "$t"; done; for t in $EDIT $SCHED; do echo "$t.js"; done; exit 0; }
+[ -n "$LIST" ] && { for t in $PURE; do echo "$t.rs"; done; for t in $EDIT $SCHED; do echo "$t.js"; done; exit 0; }
 
 T_START=$(date +%s)
 TOT=0; NG=0; RETRY=""; TIMES=""
@@ -113,14 +113,14 @@ if [ -n "$PURE" ]; then
   JOBS="${WAVELOG_TEST_JOBS:-8}"
   echo "--- サーバーの要らない網（並列 $JOBS） ---"
   build_serve
-  export ROOT NETS; export -f net_file net_cmd
+  export NETS
   printf '%s\n' $PURE | xargs -P "$JOBS" -I@ bash -c \
-    'f="$(net_file @)"; t0=$(date +%s); timeout 300 "$(net_cmd "$f")" "$f" >"$WL_TMP/@.log" 2>&1; echo "$? $(( $(date +%s) - t0 ))" >"$WL_TMP/@.rc"'
+    't0=$(date +%s); timeout 300 "$NETS" @ >"$WL_TMP/@.log" 2>&1; echo "$? $(( $(date +%s) - t0 ))" >"$WL_TMP/@.rc"'
   RAN=0
   for t in $PURE; do
     [ -f "$WL_TMP/$t.rc" ] || continue
     RAN=$((RAN+1)); read -r rc sec <"$WL_TMP/$t.rc"
-    report "$(net_file "$t")" "$WL_TMP/$t.log" "$rc" "$sec"
+    report "$t.rs" "$WL_TMP/$t.log" "$rc" "$sec"
   done
   # 1本も回っていないのに緑を出さない（§9.200）
   N=$(printf '%s\n' $PURE | wc -l)

@@ -12,17 +12,17 @@
 | --- | --- | --- |
 | テーブル生データの6本と表の扱いの定数は Rust の`master_tables.rs`の1か所。消せる表は`RETIRED`だけ | `test_rawmaster.rs`・`test_modeguard.rs` | [§9.778](../../docs/decisions/9.778.md) |
 | アクセス権限マスタの一覧も書く口も Rust の`access_master.rs`の1か所（Flask の口は無い）。権限を読む側は表も列も足さない | `test_accessmaster.rs`・`test_roleperm.rs` | [§9.764](../../docs/decisions/9.764.md)・[§9.787](../../docs/decisions/9.787.md) |
-| 設備・ロール・選択肢の親子は、画面へ答える一覧も語彙も書き手のモジュールが持つ（読む側を別に作らない） | `test_parity.py`・`test_eqmaster.rs` | [§9.782](../../docs/decisions/9.782.md) |
+| 設備・ロール・選択肢の親子は、画面へ答える一覧も語彙も書き手のモジュールが持つ（読む側を別に作らない） | `test_parity.rs`・`test_eqmaster.rs` | [§9.782](../../docs/decisions/9.782.md) |
 | 設備マスタを書くのは Rust の`equipment_master.rs`の1か所（改名の連動・整え方も）。使っているデータがあれば、消す前に内訳を返す | `test_eqmaster.rs`・`test_strictstart.rs` | [§9.754](../../docs/decisions/9.754.md)・[§9.787](../../docs/decisions/9.787.md) |
-| ダッシュボードの組みは Rust の`dash_layout.rs`（中身）・`dash_store.rs`（置き場）の1か所 | `test_dashapi.rs`・`test_parity.py`・`test_equipgroupui.js` | [§9.752](../../docs/decisions/9.752.md)・[§9.795](../../docs/decisions/9.795.md) |
+| ダッシュボードの組みは Rust の`dash_layout.rs`（中身）・`dash_store.rs`（置き場）の1か所 | `test_dashapi.rs`・`test_parity.rs`・`test_equipgroupui.js` | [§9.752](../../docs/decisions/9.752.md)・[§9.795](../../docs/decisions/9.795.md) |
 | 稼働カレンダー・負荷率上書き・勤務体系の5表と、設定系の表の用意・引き継ぎを書くのは Rust の`config_master.rs`。Python は読むだけ・表を作らない | `test_cfgmaster.rs`・`test_workdate.rs` | [§9.751](../../docs/decisions/9.751.md) |
-| 設備停止・行表示・勤務体系・稼働カレンダーを画面へ答える GET 7本は Rust の`stop_read.rs`の1か所。読めないを「0件」にしない | `test_parity.py`・`test_cfgmaster.rs` | [§9.781](../../docs/decisions/9.781.md) |
+| 設備停止・行表示・勤務体系・稼働カレンダーを画面へ答える GET 7本は Rust の`stop_read.rs`の1か所。読めないを「0件」にしない | `test_parity.rs`・`test_cfgmaster.rs` | [§9.781](../../docs/decisions/9.781.md) |
 | 設備停止の4表（停止内容・分類・内訳・挿入条件）を書くのは Rust の`stop_master.rs`／`stop_rules.rs`。Python は読むだけ・表を作らない | `test_stopmaster.rs` | [§9.750](../../docs/decisions/9.750.md) |
 | 設備停止時間マスタを書くのは Rust の`stop_minutes.rs`の1か所。表が無いあいだは種を読み取り専用で返す | `test_stopmin.rs` | [§9.749](../../docs/decisions/9.749.md) |
 | 行表示マスタを書くのは Rust の`row_style.rs`の1か所。題名の見せ方の語彙もここが持つ | `test_rowstyle.rs`・`test_modeguard.rs` | [§9.748](../../docs/decisions/9.748.md) |
 | ロールマスタを書くのは Rust の`roll.rs`の1か所（Excel の取り込みも）。書く口の道具は`master_http.rs`の1か所 | `test_rollio.rs`・`test_roll.js` | [§9.747](../../docs/decisions/9.747.md) |
 | 選択肢リンクマスタを書くのは Rust の`choice_link.rs`の1か所。1段だけ・子で一意 | `test_choicelink.rs` | [§9.746](../../docs/decisions/9.746.md) |
-| マスタ1表の列定義は Rust の`table_def.rs`の1か所（表ごとに SQL を手で書かない）。試験表は凍結 | `test_parity.py` | [§9.742](../../docs/decisions/9.742.md)・[§9.799](../../docs/decisions/9.799.md) |
+| マスタ1表の列定義は Rust の`table_def.rs`の1か所（表ごとに SQL を手で書かない）。試験表は凍結 | `test_parity.rs` | [§9.742](../../docs/decisions/9.742.md)・[§9.799](../../docs/decisions/9.799.md) |
 | 現場段取りの対象設備も改名に追従する（`equipment_name_references()`）。画面の比べ方はサーバーと同じ NFKC＋大文字 | `test_fieldreorder.rs`・`test_strictreorder.js` | [§9.606](../../docs/decisions/9.606.md) |
 | 専用の画面が持つ表は`COVERED_BY`へ（同じ呼び名を2つ出さない）。内部データの列の見せ方は`column_views()`（対応表の`views`） | `test_mmlist.js` | [§9.599](../../docs/decisions/9.599.md) |
 | 設備停止の挿入条件は`設備停止挿入条件マスタ`（停止内容ごとの判定表）。列の群は`stop_rules.rs`の1箇所、整えるのは`rule_cells.rs` | `test_stoprule.rs` | [§9.588](../../docs/decisions/9.588.md) |
@@ -30,8 +30,8 @@
 | 運用モードは設備ごと（`[運用モード]`・空欄＝通常）。読むのは`read_equipment_run_mode()`、語彙は`RUN_MODES`の1箇所 | `test_strictstart.rs`・`test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 換算係数の因子の呼び名と単位は Rust の`load_factor.rs`の`FACTOR_LABELS`の1箇所（英字のキーを出さない） | `test_lfui.js` | [§9.543](../../docs/decisions/9.543.md) |
 | 外したら何が起き何が残るかはサーバーの語彙（`equipment_master.rs`の`FEATURES`・`MEASURE_OFF`）。画面へ写さない | `test_equse.js` | [§9.542](../../docs/decisions/9.542.md) |
-| 端末ができることは`access_master.rs`の`capabilities()`の1箇所（既存の判定を掛け合わせるだけ）。書込は編集可能モードだけ | `test_parity.py`・`test_accessmaster.rs` | [§9.538](../../docs/decisions/9.538.md) |
-| 見張りは同じファイルの`watch()`（できる端末の台数・1台以下を名指し）。登録の無い端末は数えない | `test_parity.py` | [§9.538](../../docs/decisions/9.538.md) |
+| 端末ができることは`access_master.rs`の`capabilities()`の1箇所（既存の判定を掛け合わせるだけ）。書込は編集可能モードだけ | `test_parity.rs`・`test_accessmaster.rs` | [§9.538](../../docs/decisions/9.538.md) |
+| 見張りは同じファイルの`watch()`（できる端末の台数・1台以下を名指し）。登録の無い端末は数えない | `test_parity.rs` | [§9.538](../../docs/decisions/9.538.md) |
 | 表示列の編集はアクセス権限マスタの1列（3段・既定は編集可）。判定は`column_edit_check()`の1箇所・帳票の紙には掛けない | `test_roleperm.rs`・`test_roleui.js` | [§9.512](../../docs/decisions/9.512.md) |
 | 表示列の編集は**マスタ編集と別の軸**。画面は列レイアウトの応答（対象ごとの`canEditOwnColumns`／`canEditCommonColumns`）を読むだけ | `test_roleui.js` | [§9.512](../../docs/decisions/9.512.md) |
 | 設備停止は3階層（分類→停止内容→内訳）。**内訳は名称を割らない**（集計は名称で束ねる） | `test_stopmaster.rs` | [§9.389](../../docs/decisions/9.389.md) |

@@ -1,8 +1,8 @@
 //! 権限区分（`backend/repositories/master_repo.py` の区分まわり）の**純粋な判定**（§9.668）: 区分の正規化と上下・
 //! 何ができるか（`role_can`・`role_capabilities`）・端末に効く登録の行の選び方（`permission_row`）・登録上の区分。
 //!
-//! 試験表（`roles`・`tests/lib/parity_cases.py`）で Python と突き合わせる。
-//! マスタを開く・端末の名乗りを決める・モードを持つ側は Python のまま（ここは受け取った値だけで答える）。
+//! 前の Python と同じ答えかは、凍結した試験表（`roles`）が見る。
+//! マスタを開く・端末の名乗りを決める・モードを持つのは別の所（ここは受け取った値だけで答える）。
 
 use crate::edit_levels::{column_edit_default, master_edit_effective, normalize_column_edit, normalize_master_edit, MASTER_DEFAULT};
 use crate::pyish::{py_str, py_str_or_empty, py_strip, truthy};
