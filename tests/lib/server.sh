@@ -5,6 +5,12 @@ SERVE="$ROOT/desktop/target/debug/wavelog-serve"
 SERVER_LOG="$ROOT/tests/server.log"
 
 build_serve(){ ( cd "$ROOT/desktop" && cargo build -q -p wavelog-core --features serve --bin wavelog-serve --example fake_navi ) || { echo "!! wavelog-serve を作れませんでした" >&2; exit 1; }; }
+# Rust で書いた網（`tests/nets.rs`・§9.814）。作った物の置き場は desktop と共有する
+NETS="$ROOT/desktop/target/debug/wavelog-nets"
+build_nets(){ cargo build -q --locked --manifest-path "$ROOT/tests/Cargo.toml" --target-dir "$ROOT/desktop/target" || { echo "!! Rust の網（wavelog-nets）を作れませんでした" >&2; exit 1; }; }
+# 名前（拡張子なし）→ ファイル → 回す命令。Rust で書いた物が在ればそれ、無ければ Python。画面の網（.js）は一覧が node で回す
+net_file(){ if [ -f "$ROOT/tests/$1.rs" ]; then echo "$1.rs"; else echo "$1.py"; fi; }
+net_cmd(){ case "$1" in *.rs) echo "$NETS" ;; *) echo python3 ;; esac; }
 build_ask(){ ( cd "$ROOT/desktop" && cargo build -q -p wavelog-core --example ask ) || { echo "!! Rust へ聞く道具（ask）を作れませんでした" >&2; exit 1; }; }
 
 # どのモードで回っているかは CUR_MODE に覚える（落ちた本の単独の回し直しが、同じモードへ戻してから走る・§9.533）

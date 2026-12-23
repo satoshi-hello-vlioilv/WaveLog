@@ -1,4 +1,4 @@
-# 検証（テスト）（69件）
+# 検証（テスト）（70件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -13,6 +13,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| Rust の網は`tests/test_*.rs`と`nets.rs`の表1行。`.py`と両方に持たない・`desktop/`のワークスペースに入れない | `test_layers.py` | [§9.814](../../docs/decisions/9.814.md) |
 | 予定の計算・突き合わせの網は製品の Rust へ`core_ask.ask()`で聞く（写しの Python を正にしない）。サーバー不要なので1段目 | `test_doneflow.py`・`test_scload.py` | [§9.798](../../docs/decisions/9.798.md) |
 | 計算値の字を`===`で比べない（Chromium の版で`flex-end`が`flow-end`と返る）。意味で受ける | `test_opunit.js` | [§9.741](../../docs/decisions/9.741.md) |
 | 網は製品と同じ Rust の HTTP の入口`wavelog-serve`（5029）1つに通す。起こす・止めるは`tests/lib/server.sh` | `test_faststart.py` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
@@ -26,8 +27,8 @@
 | 網のブラウザはファイル名を UTF-8 で扱う（土台が`LC_CTYPE`を渡す）。時間の判定の境目は製品の定数から決める（例: 待ちの合計の半分） | `test_saveio.js` | [§9.551](../../docs/decisions/9.551.md) |
 | ランナーの後片付けは`EXIT`の trap の1回だけ。INT/TERM は`exit`する（後片付けだけを当てると次の本へ進み、本番のパス・錠なしで回り続ける） | — | [§9.550](../../docs/decisions/9.550.md) |
 | 落ちた本の単独の回し直しは**その本が走ったモードへ戻してから**（`run_all.sh`の`CUR_MODE`） | — | [§9.533](../../docs/decisions/9.533.md) |
-| 長い関数（80行超）を増やさない。ファイルごとの本数・超過行数は**下げる方向だけ**（`--update`）。名前・行番号では固定しない | `test_funclen.py` | [§9.522](../../docs/decisions/9.522.md) |
-| 網は**本物の置き場**（`static/`・`backend/`）へ試しのファイルを書かない。一時の置き場へ書き、調べる関数に置き場を渡す | `test_printcore.py` | [§9.504](../../docs/decisions/9.504.md) |
+| 長い関数（80行超）を増やさない。ファイルごとの本数・超過行数は**下げる方向だけ**（`--update`）。名前・行番号では固定しない | `test_funclen.rs` | [§9.522](../../docs/decisions/9.522.md) |
+| 網は**本物の置き場**（`static/`・`backend/`）へ試しのファイルを書かない。一時の置き場へ書き、調べる関数に置き場を渡す | `test_printcore.rs` | [§9.504](../../docs/decisions/9.504.md) |
 | アクセスモードは土台が始めの値へ戻す。前提を作る書込は**モードを決めてから**・応答を確かめる | — | [§9.494](../../docs/decisions/9.494.md) |
 | 製品が副作用で育てる表は土台が消す（`harness.js`の`SIDE_EFFECT_TABLES`）。網ごとに書き写さない | — | [§9.491](../../docs/decisions/9.491.md) |
 | 列レイアウトは`snapLayout()`で控え`restoreLayout()`で丸ごと戻す。遅れて保存する画面は保存の戻りを待って閉じてから片付ける | — | [§9.491](../../docs/decisions/9.491.md) |
@@ -71,9 +72,9 @@
 | 「物が無い」を欠陥として記録しない。測れないなら前提を作るか、測っていないと書く | `test_layers.py` | [§9.369](../../docs/decisions/9.369.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 並列で回している網に、共有の`db/`の差分を自分のせいにさせない | — | [§9.369](../../docs/decisions/9.369.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 更新履歴は版ごとに「利用者向け／開発の記録（`'dev':True`）」。判定は`changelog_data.is_dev()`の1箇所、画面は`e.dev`を読むだけ | `test_changelog.py`・`test_changelogui.js` | [§9.336](../../docs/decisions/9.336.md) |
-| 画面のJSの`no-undef`は0件。globalsは実物から作るので、IIFEで閉じると外からの呼び出しが出る | `test_eslint.py` | [§9.354](../../docs/decisions/9.354.md) |
-| 画面のJS32本は全部閉じてある。土台は短い名前のまま`window.X=X`で明示公開、他は`WL.<領域>` | `test_globallint.py`・`test_eslint.py` | [§9.359](../../docs/decisions/9.359.md) |
-| 標準の静的解析（pyflakes／eslint）は網の一部。規則は`eslint.config.mjs`の1箇所 | `test_eslint.py`・`test_pyflakes.py` | [§9.326](../../docs/decisions/9.326.md) |
+| 画面のJSの`no-undef`は0件。globalsは実物から作るので、IIFEで閉じると外からの呼び出しが出る | `test_eslint.rs` | [§9.354](../../docs/decisions/9.354.md) |
+| 画面のJS32本は全部閉じてある。土台は短い名前のまま`window.X=X`で明示公開、他は`WL.<領域>` | `test_globallint.rs`・`test_eslint.rs` | [§9.359](../../docs/decisions/9.359.md) |
+| 標準の静的解析（pyflakes／eslint）は網の一部。規則は`eslint.config.mjs`の1箇所 | `test_eslint.rs`・`test_pyflakes.py` | [§9.326](../../docs/decisions/9.326.md) |
 | ピボットの軸は「行」「列」の2つの箱。掴んでも押しても動く | — | [§9.278](../../docs/decisions/9.278.md) |
 | 段の札の高さは「文字×行送り」で決める。`overflow:hidden`の箱は中で切れる | — | [§9.253](../../docs/decisions/9.253.md) |
 | 器の幅は測ってから決める。固定ぶんに数を足して追いかけない | — | [§9.250](../../docs/decisions/9.250.md) |

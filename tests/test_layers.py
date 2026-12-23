@@ -48,6 +48,11 @@ def rec(name, ok, detail=''):
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + str(detail)) if detail else ''))
 
 
+def file_of(name):
+    """サーバー側の網のファイル（Rust が先・ランナーの `net_file` と同じ）。画面の網（.js）しか無ければ None。"""
+    return next((p for ext in ('.rs', '.py') if (p := ROOT / 'tests' / (name + ext)).exists()), None)
+
+
 def names(var):
     m = re.search(var + r'="(.*?)"', SH, re.S)
     return (m.group(1).replace('\\\n', ' ').split()) if m else []
@@ -67,18 +72,14 @@ def main():
     dup = sorted({t for t in pure if pure.count(t) > 1})
     rec('1段目に同じ名前が2つ無い', not dup, str(dup))
 
-    miss = [t for t in pure if not (ROOT / 'tests' / (t + '.py')).exists()]
-    rec('1段目の名前が実在する（.py）', not miss, ', '.join(miss[:6]))
+    miss = [t for t in pure if not file_of(t)]
+    rec('1段目の名前が実在する（.rs か .py・画面の .js は載せない）', not miss, ', '.join(miss[:6]))
+    both = sorted(p.stem for p in (ROOT / 'tests').glob('test_*.rs') if p.with_suffix('.py').exists())
+    rec('同じ網を .rs と .py の両方に持たない（ランナーは .rs だけを回す）', not both, ', '.join(both))
     smiss = [t for t in smoke
-             if not (ROOT / 'tests' / (t + '.py')).exists()
+             if not file_of(t)
              and not (ROOT / 'tests' / (t + '.js')).exists()]
     rec('2段目の名前が実在する', not smiss, ', '.join(smiss[:6]))
-
-    # 画面のテストは1段目に混ぜない（ブラウザとサーバーが要る）。
-    # **`.js`の同名が在るかでは見ない**——`test_savechip`のように、同じ主題を
-    # サーバー側と画面側の2本で見ている網が実際に在る（1段目が回すのは`.py`）。
-    only_js = [t for t in pure if not (ROOT / 'tests' / (t + '.py')).exists()]
-    rec('1段目は .py だけを載せている', not only_js, ', '.join(only_js[:6]))
 
     # 層が別の宇宙へ分かれない——1段目の網は通しの一覧にも載っている
     body = SH.split('echo "--- サーバー側 ---"')[-1]
@@ -95,9 +96,10 @@ def main():
                if w in block]
     rec('--pure はサーバーを触らない', not touches, ', '.join(touches))
     # **手元では、前の実行で残ったアプリが動いたまま**なので、ここへ聞く網はCIでだけ赤になる（§9.805で踏んだ）
-    asks = [n for n in pure if n != 'test_layers' and re.search(r'http_client|WAVELOG_CORE_URL|http://127\.0\.0\.1:50(28|29)', (ROOT / 'tests' / f'{n}.py').read_text(encoding='utf-8'))]
+    server = re.compile(r'http_client|WAVELOG_CORE_URL|http://127\.0\.0\.1:50(28|29)')
+    asks = [n for n in pure if n != 'test_layers' and (f := file_of(n)) and server.search(f.read_text(encoding='utf-8'))]
     rec('1段目の網はランナーのサーバーへ聞かない（1台ぶんが要るなら own_app で起こす）', not asks, ', '.join(asks))
-    rec('1段目が使う道具（ask・wavelog-serve）を --pure が作る', 'build_ask; build_serve' in block)
+    rec('1段目が使う道具（ask・wavelog-serve・Rust の網）を --pure が作る', 'build_ask; build_serve; build_nets' in block)
     rec('--pure は最後に exit する（通しへ落ちない）', 'exit $([ $NG -gt 0 ]' in block)
 
     # **0本でも緑にならない見張り**（実際に「合計 0/0 PASS・exit 0」を出した）

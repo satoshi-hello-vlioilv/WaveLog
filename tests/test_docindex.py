@@ -110,7 +110,7 @@ def missing_names(text):
 def dead_nets(rows):
     """規則の表の行（守ること, 固定する網, くわしく）から、tests/ に無い網の名を返す。"""
     have = {p.name for p in (ROOT / 'tests').iterdir()}
-    return sorted({t for r in rows for t in re.findall(r'`(test_\w+\.(?:js|py))`', r[1]) if t not in have})
+    return sorted({t for r in rows for t in re.findall(r'`(test_\w+\.(?:js|py|rs))`', r[1]) if t not in have})
 
 
 def _source_text():

@@ -1,0 +1,24 @@
+# 網（テスト）のうち Rust で書いた物（§9.814）。1本の実行ファイルにまとめ、名前で選んで回す（`tests/run_all.sh` が作って回す）。
+# `desktop/` のワークスペースには入れない: 配る exe は `desktop/` の中身の指紋で作り直しを決めるので、網の部品を変えるたびに配り直しになる。
+[workspace]
+
+[package]
+name = "wavelog-nets"
+version = "0.1.0"
+description = "WaveLog の網（製品には入らない）"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[[bin]]
+name = "wavelog-nets"
+path = "nets.rs"
+
+# 版は desktop/core と同じ物
+[dependencies]
+fancy-regex = "0.20"
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+
+# 部品（正規表現など）だけ軽く最適化する: 画面の JS 全部（6MB 近く）を何度も読むので、素のままだと1本に数十秒かかる
+[profile.dev.package."*"]
+opt-level = 1

@@ -6,6 +6,7 @@
 #         tests/run_all.sh --changed    変更ファイルに関係するものだけ(§9.103)
 #         tests/run_all.sh --pure       サーバー不要の網だけ・並列(§9.337)
 #         tests/run_all.sh --smoke      起動・一覧・スケジュール・測定 各1本
+#         tests/run_all.sh --net test_eslint [--update]   Rust の網を1本だけ直に（サーバーを立てない・§9.814）
 #
 # このランナーが保証すること(手作業だった前後処理をここへ集約):
 #  1. パス設定マスタ(仕掛/品質/共有スケジュールの接続先)を実行前に退避し、
@@ -29,6 +30,8 @@ export NODE_PATH="${NODE_PATH:-/opt/node22/lib/node_modules}"
 # サーバーを起こす・止める（調査用の with_fixture.sh・visual/run.sh と同じ物）
 . "$ROOT/tests/lib/server.sh"
 FIXTURE="$ROOT/db/test_fixture"
+
+if [ "$1" = "--net" ]; then shift; build_nets; exec "$NETS" "$@"; fi
 
 # ---- --changed: 変更ファイルから絞り込む(§9.103) ---------------------
 # **フィクスチャへ差し替える前に決めること。** 差し替えの副産物(共有DBの
@@ -86,7 +89,7 @@ SMOKE_TESTS="test_boot test_bootui test_flows test_sccat test_mcore"
 if [ "$1" = "--pure" ]; then
   JOBS="${WAVELOG_TEST_JOBS:-8}"
   echo "--- 純粋な網（サーバー不要・並列 $JOBS） ---"
-  build_ask; build_serve
+  build_ask; build_serve; build_nets
   T0=$(date +%s)
   PURE_OUT="$(mktemp -d)"; export PURE_OUT
   trap 'rm -rf "$PURE_OUT"' EXIT
@@ -94,8 +97,9 @@ if [ "$1" = "--pure" ]; then
   # 隣の本が作ったファイルを自分のせいにできない——測れないことを
   # 「変わっていない」とも「変えた」とも言わせないため、印を1つ渡す。
   export WAVELOG_PARALLEL=1
-  printf '%s\n' $PURE_TESTS | xargs -P "$JOBS" -I@ sh -c \
-    'timeout 300 python3 "@.py" >"$PURE_OUT/@.log" 2>&1; echo $? >"$PURE_OUT/@.rc"'
+  export ROOT NETS; export -f net_file net_cmd
+  printf '%s\n' $PURE_TESTS | xargs -P "$JOBS" -I@ bash -c \
+    'f="$(net_file @)"; timeout 300 "$(net_cmd "$f")" "$f" >"$PURE_OUT/@.log" 2>&1; echo $? >"$PURE_OUT/@.rc"'
   TOT=0; NG=0; RAN=0
   for t in $PURE_TESTS; do
     # **`grep -c` は0件でも数を出して終了コード1を返す。** `|| echo 0` を
@@ -111,7 +115,7 @@ if [ "$1" = "--pure" ]; then
     # 途中で落ちたものを「全部PASS」と数えない（§9.200）。終了コードで見る。
     bad=$f; [ "$rc" -ne 0 ] && [ "$f" -eq 0 ] && bad=1
     TOT=$((TOT+p+f)); NG=$((NG+bad))
-    printf '%-24s %3d PASS / %d FAIL%s\n' "$t.py" "$p" "$f" \
+    printf '%-24s %3d PASS / %d FAIL%s\n' "$(net_file "$t")" "$p" "$f" \
       "$([ "$rc" -ne 0 ] && [ "$f" -eq 0 ] && echo '  [FATAL exit '"$rc"']')"
     [ "$bad" -gt 0 ] && grep -E '^FAIL|FATAL|Error' "$PURE_OUT/$t.log" | head -4 | sed 's/^/      /'
   done
@@ -228,6 +232,7 @@ fingerprint(){
 echo "== サーバーを作る（cargo build -p wavelog-core --features serve）"
 build_serve
 build_ask
+build_nets
 
 # ---- パス設定の退避 / 差し替え / 復元 -------------------------------
 # 退避した値はディスクにも書く。trapはプロセスが死ぬときにしか走らないので、
@@ -535,7 +540,7 @@ for t in test_cols test_listmodal test_split_layout test_sccols; do
 echo "--- サーバー側 ---"
 mode schedule
 for t in test_xlsxexport test_listread test_sclock test_keepactual test_scwriteback test_scsession test_scwritespeed test_colscache test_colsripple test_colsave test_opdata test_choicelink test_rowstyle test_stopmin test_stopmaster test_cfgmaster test_rbmaster test_eqmaster test_bladelog test_bladeparts test_bladerules test_opchoicewrite test_opitemwrite test_opitemlayout test_opitemensure test_accessmaster test_listprefs test_filterpreset test_columnprefs test_schedisplay test_columnlayout test_choiceusage test_recstore test_modeguard test_noaccess test_pcname \
-         test_csslint test_dbopen test_rneextract test_datasource test_dscap test_dskeylint test_localwork test_displayrule test_eqstd test_actualmatch test_finishjoin test_crudroutes test_tablequery test_patchlint test_globallint test_logs test_docindex test_sortpipe test_scwatch test_scowner test_planwrite test_qjoin test_workdate test_scload test_faststart test_rollio test_cleanup test_rawmaster test_recsplit test_colscope test_mastershare test_startup test_storage test_recshare test_srcread test_presence test_roleperm test_savechip test_rbcells test_pywarn test_hintlint test_changelog test_pick test_loadorder test_scsnapread test_pyflakes test_eslint test_quietlint test_printcore test_layers test_waitlint test_funclen test_bladeset test_stopsub test_shortcut test_terminalstore test_appupdate test_tscheck test_strictstart test_stoprule test_listtools test_boxactual test_donestops test_doneflow test_lotident test_modalwords test_fieldreorder test_seedrevise test_filtersaved test_formulaparity test_dashapi test_dashperf test_actimes test_saferegex test_rustplan test_parity test_demomode test_demoswitch; do run python3 $t.py; done
+         test_csslint test_dbopen test_rneextract test_datasource test_dscap test_dskeylint test_localwork test_displayrule test_eqstd test_actualmatch test_finishjoin test_crudroutes test_tablequery test_patchlint test_globallint test_logs test_docindex test_sortpipe test_scwatch test_scowner test_planwrite test_qjoin test_workdate test_scload test_faststart test_rollio test_cleanup test_rawmaster test_recsplit test_colscope test_mastershare test_startup test_storage test_recshare test_srcread test_presence test_roleperm test_savechip test_rbcells test_pywarn test_hintlint test_changelog test_pick test_loadorder test_scsnapread test_pyflakes test_eslint test_quietlint test_printcore test_layers test_waitlint test_funclen test_bladeset test_stopsub test_shortcut test_terminalstore test_appupdate test_tscheck test_strictstart test_stoprule test_listtools test_boxactual test_donestops test_doneflow test_lotident test_modalwords test_fieldreorder test_seedrevise test_filtersaved test_formulaparity test_dashapi test_dashperf test_actimes test_saferegex test_rustplan test_parity test_demomode test_demoswitch; do f="$(net_file $t)"; run "$(net_cmd "$f")" "$f"; done
 
 # ---- 落ちた本を単独で回し直して切り分ける（§9.356） -------------------
 # 「通しでだけ落ちる」と「単独でも落ちる」は**直し方がまるで違う**:

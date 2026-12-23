@@ -1,6 +1,6 @@
 // WaveLog の JS の静的検査（§9.326、REVIEW 3-1）。
 //
-// 実行は `tests/test_eslint.py`（`tests/run_all.sh` が常に回す）。手元では
+// 実行は `tests/test_eslint.rs`（`tests/run_all.sh` が常に回す）。手元では
 //   eslint static/js tests
 // で同じ結果になる。設定はここの1箇所——網とエディタが別の規則を持つと
 // 「エディタでは赤いのに網は通る」が作れる。
@@ -10,12 +10,12 @@
 //    意図と違うことが黙って起きる」形——同じ関数の二重定義は先の側が
 //    一度も実行されない（`fmtMin` が実際にそうだった・§9.326）。
 //  * 'warn'  ＝ いまの件数を上限に固定する（増えたら落ちる・減ったら上限を
-//    下げる）。`tests/test_eslint.py` の BASELINE が持つ。
+//    下げる）。`tests/fixtures/eslint_baseline.json` が持つ。
 //  * 'off'   ＝ この構成では意味を持たない規則。JSは `<script>` を順に読む
 //    素のグローバル（§CLAUDE「`window.*`への新規公開」）なので、`no-undef`
 //    と「最上位で定義した関数が使われていない」は別ファイルから使われて
 //    いるだけ。`no-func-assign` は拡張ファイルのラップ
-//    （`fn=function(){...base()...}`・`tests/test_patchlint.py` が守る）
+//    （`fn=function(){...base()...}`・`tests/test_patchlint.rs` が守る）
 //    の形そのもの。
 // 画面のJSは `<script>` を順に読む素のグローバル（§CLAUDE「`window.*`への新規公開」）。
 // そこで **globals は「どのファイルのトップレベルに何があるか」から作る**（§9.354・REVIEW 3-17）。
@@ -158,7 +158,7 @@ export default [
       'no-irregular-whitespace': ['error', {
         skipStrings: true, skipComments: true, skipTemplates: true, skipRegExps: true,
       }],
-      // --- 上限つき（'warn'。件数は tests/test_eslint.py の BASELINE） ---
+      // --- 上限つき（'warn'。件数の上限は tests/fixtures/eslint_baseline.json） ---
       // 最上位（グローバル）は別ファイルから使われるので数えない（vars:'local'）。
       // 引数と catch の変数は「受けるが使わない」が常なので数えない。
       'no-unused-vars': ['warn', { vars: 'local', args: 'none', caughtErrors: 'none' }],

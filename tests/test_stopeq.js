@@ -45,7 +45,7 @@ run('test_stopeq: 設備停止マスタの対象設備(§9.81)', async ({page,re
  },eq);
  const openStopTab=async()=>{
   await page.click('#openMasterMaint');
-  await page.waitForSelector('#masterMaintForm',{timeout:10000});
+  await page.waitForSelector('#masterMaintForm',{state:'attached',timeout:10000});
   await page.evaluate(()=>{const b=document.querySelector('[data-master="stopReason"]');if(b)b.click()});
   /* §9.397 で「設備停止マスタ」は専用画面になった。追加の入口は頭の`#ssbAddStop`
      （汎用の`#masterMaintAdd`は出ない）。§9.598 1g から、押すと右の「基本」で作る（窓は開かない）。 */

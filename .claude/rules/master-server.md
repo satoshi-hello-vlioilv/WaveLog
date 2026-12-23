@@ -44,7 +44,7 @@
 | 既定の分は「2段目 → 1段目 → 停止内容 → 無し」の4段。たどるのは画面の`stopDefaultMinutesInfo()`の1箇所 | `test_stopsub.py` | [§9.390](../../docs/decisions/9.390.md) |
 | 時間マスタが持つのは「分」だけ。スライダーの両端は**選択肢そのもの**から作る | `test_stopsub.py` | [§9.389](../../docs/decisions/9.389.md) |
 | 既定の分は「サブ → 親 → 無し」の3段。空欄を0にしない | `test_stopsub.py` | [§9.389](../../docs/decisions/9.389.md) |
-| エラーを捨てるときは理由を1行残す。黙って捨てない | `test_quietlint.py` | [§9.328](../../docs/decisions/9.328.md) |
+| エラーを捨てるときは理由を1行残す。黙って捨てない | `test_quietlint.rs` | [§9.328](../../docs/decisions/9.328.md) |
 | 測定画面から選択肢マスタへ足せる。既定は足せない | `test_opinline.js` | [§9.323](../../docs/decisions/9.323-1.md) |
 | 設備の有効・無効は「機能ごと」。保存値は「使わない機能」 | `test_eqfeature.js` | [§9.132](../../docs/decisions/9.132.md) |
 | 入力内容も設備ごとに出し分ける。保存値は「使わない入力内容」・**すべては外せない**（400で断り、行き先まで言う） | `test_measitems.js` | [§9.392](../../docs/decisions/9.392.md) |

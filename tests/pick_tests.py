@@ -280,6 +280,9 @@ def g(*names):
 ASKERS = ['test_donestops', 'test_doneflow', 'test_strictstart', 'test_lotident', 'test_scload', 'test_workdate', 'test_sclock', 'test_boxactual',
           'test_stoprule', 'test_scsnapread', 'test_recsplit', 'test_eqstd', 'test_actualmatch', 'test_finishjoin', 'test_scwriteback']
 
+# Rust で書いた網（ファイルが在る物が全部・§9.814）
+RUST_NETS = sorted(p.stem for p in TESTS.glob('test_*.rs'))
+
 RULES = [
     # --- 全部に効くもの ---------------------------------------------
     ('templates/', [ALL]),
@@ -596,6 +599,10 @@ RULES = [
     ('desktop/core/src/boot_report.rs', g('test_bootreport')),
     ('templates/boot.json', g('test_boot', 'test_bootui')),
     ('tests/lib/server.sh', [ALL]),
+    # Rust で書いた網の土台と入口（§9.814）
+    ('tests/nets.rs', RUST_NETS), ('tests/Cargo.toml', RUST_NETS), ('tests/Cargo.lock', RUST_NETS), ('tests/rustfmt.toml', []),
+    ('tests/lib/kit.rs', RUST_NETS), ('tests/lib/js_text.rs', RUST_NETS),
+    ('tests/lib/eslint.rs', ['test_eslint', 'test_funclen']), ('tests/lib/ratchet.rs', ['test_eslint', 'test_funclen']),
     ('tests/lib/http_client.py', ['test_dashapi', 'test_dashperf', 'test_qjoin', 'test_finishjoin', 'test_actualmatch', 'test_datasource', 'test_dscap']),
     # 在席（§9.272）。
     #   置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
@@ -850,8 +857,7 @@ FALLBACKS = [
 
 
 def all_test_names():
-    return sorted(p.stem for p in TESTS.glob('test_*.py')) + \
-           sorted(p.stem for p in TESTS.glob('test_*.js'))
+    return [p.stem for ext in ('py', 'rs', 'js') for p in sorted(TESTS.glob('test_*.' + ext))]
 
 
 def _match(path, pat):

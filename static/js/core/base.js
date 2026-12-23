@@ -13,7 +13,7 @@ const LENGTH_SLOTS=12;const $=s=>document.querySelector(s);
    `Object.seal` で後付けを断っているので、別のファイルで宣言に無い鍵へ書くと
    （strict の関数の中では）その場で TypeError になる。綴りを間違えても
    静かに新しい鍵ができない。鍵を足すときはここへ1行足し、誰が書くかを添える。
-   見張りは tests/test_globallint.py（使っている鍵が全部ここに載っているか）。 */
+   見張りは tests/test_globallint.rs（使っている鍵が全部ここに載っているか）。 */
 const S={
   db:null,table:null,             /* いま開いている一覧（list-view.js が書く） */
   catalog:[],tables:[],           /* /api/catalog の答え（list-view.js） */
@@ -43,7 +43,7 @@ Object.seal(S);
 
    出すのは`console.debug`（ふだんのコンソールを埋めない）。直近200件は
    `WL.quiet.log()`で読めるので、実機で「何かが静かに落ちている」ときの
-   手掛かりになる。見張りは`tests/test_quietlint.py`。 */
+   手掛かりになる。見張りは`tests/test_quietlint.rs`。 */
 window.WL=window.WL||{};
 WL.quiet=(function(){
  const LOG=[];let n=0;
@@ -100,7 +100,7 @@ const apiErrorMessage=(status,text,url)=>{
    出すと光って消えるだけになる。
    **読むだけのPOSTには出さない**（`quiet:true`）。どのPOSTが読みだけかは
    サーバーの`READ_ONLY_POST`（access_calc.rs）が正で、**呼ぶ側がその印を付ける**
-   （知っているのは呼ぶ側）。付け忘れは`tests/test_savechip.py`が数える。 */
+   （知っているのは呼ぶ側）。付け忘れは`tests/test_savechip.rs`が数える。 */
 const SAVE_CHIP_DELAY_MS=500;
 /* ---------- 共有マスタの知らせ（§9.576） ----------
    サーバーは書込サイクルの結果（共有へ書き出せなかった・送り直した・他の端末と
@@ -177,7 +177,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>(
    印は2つだけ: `**強調**`→`<b>` と バッククォート囲み→`<code>`。
    **生のHTMLタグを説明文へ書かないこと**（§9.276 ④）——`esc()`で字のまま
    画面に出る。更新履歴は186個の`<b>`が字のまま並んでいた（実機で報告）。
-   見張りは`tests/test_hintlint.py`（マスタの説明文）と
+   見張りは`tests/test_hintlint.rs`（マスタの説明文）と
    `tests/test_changelog.py`（更新履歴）。 */
 window.WL=window.WL||{};
 WL.markup=t=>esc(t)

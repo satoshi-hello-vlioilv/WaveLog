@@ -119,7 +119,7 @@
 | 共有スケジュールは「変わったときだけ」取り込む | `test_scwatch.py`・`test_scwatchui.js` | [§9.188](../../docs/decisions/9.188.md) |
 | 共有スケジュールへ書くのは1台だけにできる（頼めなければ自分で書く。届いたあとの失敗では別の行き先へ頼み直さない） | `test_scowner.py` | [§9.192](../../docs/decisions/9.192.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 読んだデータは「何として使うか」を選べる | — | [§9.193](../../docs/decisions/9.193.md) |
-| 遅い書き込みには「保存しています…」を出す | `test_savechip.js`・`test_savechip.py` | [§9.273](../../docs/decisions/9.273.md) |
+| 遅い書き込みには「保存しています…」を出す | `test_savechip.js`・`test_savechip.rs` | [§9.273](../../docs/decisions/9.273.md) |
 | 設定の保存の状態は`WL.saveState`が1箇所に出す | — | [§9.212](../../docs/decisions/9.212.md) |
 | 上部メニューバーへ物を足すときは「余り」を測ってから | `test_scwho.js` | [§9.211](../../docs/decisions/9.211.md) |
 | 見栄えは「重ねない・そろえる・囲みすぎない」を数で固定する | `test_msteps.js` | [§9.129](../../docs/decisions/9.129.md) |
