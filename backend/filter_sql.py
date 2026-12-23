@@ -1,6 +1,6 @@
 """filter_sql.py: 一覧の絞り込みの条件 → SQL の WHERE（§9.628 で一覧のルートから切り出した）。
 
-**答えはここ1箇所**——一覧（`/api/table`）・スライサー・色付けの数・ダッシュボードの集計（`backend/dashboard/pivot.py`）が
+**答えはここ1箇所**——一覧（`/api/table`）・スライサー・色付けの数・ダッシュボードの集計（Rust の`dash_pivot.rs`）が
 同じ読み方・同じ SQL を使う（同じ条件で一覧と集計の件数が食い違わない）。
 
 条件は `[{column, op, value}]`。op:

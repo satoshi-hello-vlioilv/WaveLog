@@ -7,7 +7,7 @@
 ここで見ること:
 - サーバーの`safe_regex.risk()`が危ない形を断り、ふつうの形は通す
 - 画面の`WL.formula.regexRisk()`（list-formula.js）がサーバーと同じ答えを出す（同じ見本で突き合わせる）
-- 表示ルールの照合（sort_order）・ダッシュボードの式・設備グループの決まりで、危ない形はすぐ「当たらない／断る」になる
+- 表示ルールの照合（sort_order）・ダッシュボードの式で、危ない形はすぐ「当たらない／断る」になる
 """
 import json
 import pathlib
@@ -20,7 +20,6 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from backend import safe_regex, sort_order  # noqa: E402
 from backend.dashboard import formula as F  # noqa: E402
-from backend.dashboard import equip_groups  # noqa: E402
 
 NODE = shutil.which('node') or '/opt/node22/bin/node'
 R = []
@@ -81,16 +80,6 @@ try:
 except F.FormulaError as e:
     why = str(e)
 rec('ダッシュボードの式は危ない正規表現を断る（理由つき）', why == safe_regex.NESTED, why)
-
-# 設備グループの決まりは保存の前に断る
-try:
-    equip_groups.clean_rules([{'op': 'regex', 'value': r'(a+)+$'}])
-    gwhy = ''
-except equip_groups.GroupError as e:
-    gwhy = str(e)
-except Exception as e:  # 決まりの字の読み方が違うときはそのまま見せる
-    gwhy = 'その他: ' + repr(e)
-rec('設備グループの決まりは危ない正規表現を断る', '入れ子の繰り返し' in gwhy, gwhy)
 
 ok = sum(1 for x in R if x)
 print(f'\n== {ok}/{len(R)} PASS ==')

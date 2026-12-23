@@ -536,18 +536,15 @@ RULES = [
 
     # --- サーバー(ルート) --------------------------------------------
     # §9.628 ダッシュボード: 集計（パネルの答え）・計算列（画面の式と同じ答え）・画面
-    ('backend/dashboard/', g('test_dashpivot', 'test_formulaparity', 'test_dashapi', 'test_dashperf', 'test_actimes', 'test_dashboard', 'test_equipgroupui')),
-    ('backend/safe_regex.py', g('test_saferegex', 'test_displayrule', 'test_dashpivot', 'test_formulaparity')),
+    ('backend/dashboard/', g('test_formulaparity', 'test_parity')),
+    ('backend/safe_regex.py', g('test_saferegex', 'test_displayrule', 'test_formulaparity')),
     ('tests/test_saferegex.py', g('test_saferegex')),
     # §9.628: ダッシュボードの画面（LotScope の移植）。前の画面を読んでいた網（自設備・稼働状況・見出し・待ち）も一緒に回す
     ('static/js/dash/', g('見た目', 'test_dashboard', 'test_dashsrc', 'test_homenav', 'test_dbequip', 'test_uiux', 'test_uisize', 'test_headbar', 'test_flows',
                           'test_waiting', 'test_nav', 'test_loadorder', 'test_eslint', 'test_tscheck', 'test_funclen')),
     ('static/css/63-dashboard.css', g('見た目', 'test_dashboard', 'test_csslint')),
-    ('backend/routes/masters/dashboard.py', g('test_dashapi', 'test_equipgroupui', 'test_modeguard', 'test_mastershare', 'test_routesplit')),
-    ('backend/repositories/dashboard_repo.py', g('test_dashapi')),
-    ('backend/filter_sql.py', g('一覧', 'test_dashpivot', 'test_filtersaved', 'test_listtools')),
-    ('backend/datetext.py', g('test_dashpivot', 'test_formulaparity')),
-    ('tests/lib/dash_fixture.py', g('test_dashpivot')),
+    ('backend/filter_sql.py', g('一覧', 'test_filtersaved', 'test_listtools')),
+    ('backend/datetext.py', g('test_formulaparity', 'test_parity')),
     ('tests/lib/formula_parity.js', g('test_formulaparity')),
     # §9.333で段（`equipment.py`/`operation.py`…）へ分けた。**末尾の`/`で丸ごと**
     # 見る——段ごとに書き分けると、段を1つ足したときだけ当たらずに全件へ倒れる。
@@ -755,10 +752,16 @@ RULES = [
     ('tests/lib/bladeparts_oracle.py', ['test_bladeparts', 'test_bladeset']),
     ('desktop/core/src/actuals_read.rs', g('実績', 'test_parity', 'test_rustplan', 'test_actimes', 'test_dashapi', 'test_dashperf')),
     ('desktop/core/src/dash_material.rs', ['test_parity', 'test_rustplan', 'test_actimes', 'test_dashapi', 'test_dashperf', 'test_dashboard']),
-    ('desktop/core/src/dash_aggregate.rs', ['test_parity', 'test_dashpivot']),
-    ('desktop/core/src/dash_equip.rs', ['test_parity', 'test_dashpivot']),
-    ('desktop/core/src/dash_keys.rs', ['test_parity', 'test_dashpivot']),
-    ('desktop/core/src/dash_pivot.rs', ['test_parity', 'test_dashpivot']),
+    ('desktop/core/src/dash_aggregate.rs', ['test_parity', 'test_rustplan', 'test_dashapi', 'test_dashperf', 'test_dashboard', 'test_dbequip', 'test_dashsrc']),
+    ('desktop/core/src/dash_abc.rs', ['test_parity', 'test_rustplan', 'test_dashapi', 'test_dashperf', 'test_dashboard', 'test_dbequip', 'test_dashsrc']),
+    ('desktop/core/src/dash_answer.rs', ['test_parity', 'test_rustplan', 'test_dashapi', 'test_dashperf', 'test_dashboard', 'test_dbequip', 'test_dashsrc']),
+    ('desktop/core/src/dash_ops.rs', ['test_parity', 'test_rustplan', 'test_dashapi', 'test_dashperf', 'test_dashboard', 'test_dbequip', 'test_dashsrc']),
+    ('desktop/core/src/dash_work.rs', ['test_parity', 'test_rustplan', 'test_dashapi', 'test_dashperf', 'test_dashboard', 'test_dbequip', 'test_dashsrc']),
+    ('desktop/core/src/dash_sources.rs', ['test_parity', 'test_rustplan', 'test_dashapi', 'test_dashperf', 'test_dashboard', 'test_dbequip', 'test_dashsrc']),
+    ('desktop/core/src/dash_api.rs', ['test_rustplan', 'test_dashapi', 'test_dashperf', 'test_equipgroupui', 'test_dashboard', 'test_dbequip', 'test_modeguard', 'test_savechip']),
+    ('desktop/core/src/dash_equip.rs', ['test_parity', 'test_rustplan', 'test_dashapi', 'test_dashperf', 'test_dashboard', 'test_dbequip', 'test_dashsrc', 'test_equipgroupui']),
+    ('desktop/core/src/dash_keys.rs', ['test_parity', 'test_rustplan', 'test_dashapi', 'test_dashperf', 'test_dashboard', 'test_dbequip', 'test_dashsrc']),
+    ('desktop/core/src/dash_pivot.rs', ['test_parity', 'test_rustplan', 'test_dashapi', 'test_dashperf', 'test_dashboard', 'test_dbequip', 'test_dashsrc']),
     ('desktop/core/src/dash_layout.rs', ['test_parity', 'test_dashapi', 'test_dashperf', 'test_dashboard', 'test_dbequip', 'test_uiux']),
     ('desktop/core/src/dash_store.rs', ['test_parity', 'test_rustplan', 'test_dashapi', 'test_dashboard', 'test_dbequip', 'test_modeguard']),
     ('desktop/core/src/dash_builtins.json', ['test_parity', 'test_dashapi', 'test_dashperf', 'test_dashboard']),

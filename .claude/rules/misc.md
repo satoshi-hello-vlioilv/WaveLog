@@ -10,17 +10,17 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| ダッシュボードの集計は Rust の`dash_pivot.rs`等にも在る（まだ呼ばない）。直すときは両方・試験表で見張る | `test_parity.py`・`test_dashpivot.py` | [§9.796](../../docs/decisions/9.796.md) |
+| ダッシュボードの口は Rust の`dash_api.rs`の1か所（元は`dash_sources.rs`・集計は`dash_pivot.rs`）。試験表は凍結 | `test_dashapi.py`・`test_parity.py` | [§9.797](../../docs/decisions/9.797.md) |
 | 写した関数の答えの正は Python。試験表は`parity_cases.py --write`で作り、Rust は`tests/parity.rs`で合わせる | `test_parity.py` | [§9.634](../../docs/decisions/9.634.md) |
 | Rust が答えるかは`routes::ROUTES`の1箇所、答えは`Core::answer()`（窓も HTTP の入口も通る）。移したら Python の側を消す | `test_rustplan.py` | [§9.633](../../docs/decisions/9.633.md) |
 | 影（`Shadow`）は読むだけの GET。比べ方は`shadow::compare()`の1箇所（JSON は値・数は字）。不一致0件で Serve へ | `test_rustplan.py` | [§9.633](../../docs/decisions/9.633.md) |
 | 書き手の対応表`docs/RUST_WRITERS.md`は`rust_progress.py --write`で作る（手で書かない）。`OWNS`を Python が書かない | `test_rustplan.py` | [§9.633](../../docs/decisions/9.633.md) |
 | 業務の Python は Rust へ移す（書き手で切る）。新しい機能は移した領域なら Rust・まだなら Python・移している最中の単位には足さない | — | [§9.632](../../docs/decisions/9.632.md) |
 | ダッシュボードが数える写しを作るのは Rust の`dash_material.rs`の1か所。材料の指紋が同じなら作らない・元ごとに1本 | `test_dashperf.py`・`test_actimes.py`・`test_parity.py` | [§9.631](../../docs/decisions/9.631.md)・[§9.794](../../docs/decisions/9.794.md) |
-| パネルの元の状態は`source_state()`の1箇所（ready・copying・unset）。写し中は選べて字で言い、選べないのは置き場が未設定の元だけ | `test_dashsrc.js`・`test_dashapi.py` | [§9.630](../../docs/decisions/9.630.md) |
-| 予定と実績のガントは`ops.plan`（元は作業予定）。実績の棒は行の実績（出どころは`actual_from()`）、予定の枠はまだ終わっていない行（作業中は作業開始＋見積） | `test_dashapi.py` | [§9.630](../../docs/decisions/9.630.md) |
-| いまの作業（作業中のロットか設備停止・予定完了＝作業開始＋見積・次の予定）は`_now_one()`の1箇所。パネル「いまの作業」もガントの行の名前の下も同じ答え | `test_dashapi.py` | [§9.630](../../docs/decisions/9.630.md) |
-| 合計の比は集計の種類`ratio`（列の合計 ÷ `per`の合計・両方が数の行だけ）。生産性は行ごとの比の平均にしない | `test_dashapi.py` | [§9.630](../../docs/decisions/9.630.md) |
+| パネルの元の状態は Rust の`state_of()`の1箇所（ready・copying・unset）。写し中は選べて字で言い、選べないのは置き場が未設定の元だけ | `test_dashsrc.js`・`test_dashapi.py` | [§9.630](../../docs/decisions/9.630.md) |
+| 予定と実績のガントは`ops.plan`（元は作業予定）。実績の棒は行の実績（出どころは列「実績の出どころ」）、予定の枠はまだ終わっていない行（作業中は作業開始＋見積） | `test_parity.py` | [§9.630](../../docs/decisions/9.630.md) |
+| いまの作業（作業中のロットか設備停止・予定完了＝作業開始＋見積・次の予定）は`now_one()`の1箇所。パネル「いまの作業」もガントの行の名前の下も同じ答え | `test_parity.py` | [§9.630](../../docs/decisions/9.630.md) |
+| 合計の比は集計の種類`ratio`（列の合計 ÷ `per`の合計・両方が数の行だけ）。生産性は行ごとの比の平均にしない | `test_parity.py` | [§9.630](../../docs/decisions/9.630.md) |
 | 既定のダッシュボードは「生産の状況」（中身は`dash_builtins.json`）。品種は 用途名×丈数×条数 の3列の組合せ、良品重量は`good_weight()`の1箇所 | `test_dashapi.py`・`test_dashboard.js` | [§9.630](../../docs/decisions/9.630.md) |
 | ガントの棒の札は全部入るか、1本でも入らなければパネルの全部を下3桁にそろえ、凡例で言う（1枚の中で書き方を混ぜない） | — | [§9.630](../../docs/decisions/9.630.md) |
 | ダッシュボードの添え書きは項目（元・設備・期間・条件）で持つ（`metaParts()`）。多くのパネルで同じ物は「このダッシュボードの前提」に1回 | `test_dashboard.js`・`test_dbequip.js` | [§9.628](../../docs/decisions/9.628.md) |

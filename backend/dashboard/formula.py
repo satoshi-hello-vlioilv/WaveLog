@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """計算列の式（画面の static/js/list/list-formula.js・`WL.formula`）を、サーバーでも同じ答えで計算する（§9.628）。
 
-ダッシュボードの数はサーバー（backend/dashboard/pivot.py）が数えるので、パネルで使う計算列の式もここで計算する。
+ダッシュボードの数は Rust（`dash_pivot.rs`・式は`formula.rs`）が数える。ここは網が突き合わせる見本（製品は呼ばない・§9.797）。
 もとは LotScope（satoshi-hello-vlioilv/LotScope）の services/formula.py。**数の読み方は WaveLog の決まり（§9.581）**に替えた:
 - looseNum（数として読めるか）… 字の全体が数のときだけ。前後の空白・3桁区切り（正しい位置だけ）・先頭のゼロ・「+」を許す
   （サーバーの一覧の並べ替え・絞り込みの `sort_order.num_of()` と同じ形）

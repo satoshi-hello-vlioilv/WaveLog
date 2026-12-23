@@ -333,8 +333,6 @@ _ENDPOINT_EXTRA_MODES={
 # 除外せず表に載せるのは、あとで本物の書込を足したときに無防備にならない
 # ようにするため(CLAUDE.md「読み取り専用のPOSTしか持たないBlueprintも宣言する」)。
 _READ_ONLY_POST_ENDPOINTS={'rne.rne_extract_run',
-                           # ダッシュボードのパネルの数・列の札(§9.628)。数えるだけ（パネルの中身が長いので POST）。
-                           'masters.dashboard_query','masters.dashboard_fields',
                            'path_config.data_source_master_probe',
                            # 書込役が応答するかを**確かめるだけ**(§9.301 ①)。
                            # 共有には一切触らず、目印に書いてあるURLへ
