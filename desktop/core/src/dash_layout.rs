@@ -1,7 +1,7 @@
 //! ダッシュボードの組み（グリッド・パネル・値・書式）の決まり（§9.628・§9.795）。**画面から来た組みを置く形へ掃除する1か所**。
 //!
 //! 知らない物は外し、数と長さを限り、大きさはグリッドに収める。直せない物（元が違う・重なる・多すぎる）だけ理由つきで断る。
-//! 置き場（だれの物か・★標準・組み込みとの入れ替え）は `dash_store.rs`、数えるのはまだ Python（`dashboard/answer.py`）。
+//! 置き場（だれの物か・★標準・組み込みとの入れ替え）は `dash_store.rs`、数えるのはまだ Python（`dashboard/answer.py`。計算は `dash_pivot.rs` にも在る）。
 //! Python の `dashboard/layout.py` の `clean_panel()` の写し（数える側が使い終わるまで両方に在り、試験表で同じ答えかを見張る）。
 
 use crate::num_expr::compile_expr;

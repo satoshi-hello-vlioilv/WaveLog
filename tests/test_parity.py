@@ -12,6 +12,7 @@ Rust の側が表と同じかは `cargo test -p wavelog-core --test parity`（�
 約束
 ------------------------------------------------------------
  * 表は `tests/lib/parity_cases.py` の問いを今の Python に通した物と1字も違わない（作り直しは `--write`）。
+   数の足し合わせを含む領域（`NEAR`）だけは 1e-9 の幅で見る（`sum()`の足し方が Python 3.12 で変わった・§9.796）。
  * 表に無い領域のファイルを置かない（消した領域の表が残ると、Rust だけが古い答えを見続ける）。
    **ただし凍結した領域**（`parity_cases.FROZEN`・Python の側を消したので作り直せない表）は残す。在って、空でないことだけ見る。
  * どの領域も問いを持つ（空の表は「同じ」と言うだけで何も見ていない）。
@@ -41,7 +42,7 @@ def rec(name, ok, detail=''):
 
 def stale(areas, read):
     """作り直すべき領域（今の Python の答えと違う表）の名前。"""
-    return [a for a in areas if read(a) != pc.text(a)]
+    return [a for a in areas if not pc.same(a, read(a))]
 
 
 def main():
@@ -67,6 +68,14 @@ def main():
         rows[0]['want'] = '__注入__'
         bad = json.dumps(rows, ensure_ascii=False, indent=0, allow_nan=False) + '\n'
         rec('注入: 答えを書き換えた表 → 落ちる', stale([a], lambda _a: bad) == [a])
+    # 幅で見る領域も、桁の丸めより大きい違い・形の違いは落ちる
+    for a in pc.NEAR:
+        for k, change in (('数', lambda v: v + 1), ('型', str)):
+            rows = json.loads(saved.get(a, '[]'))
+            cell = next(c for w in rows[0]['want'] for c in w.get('cells') or [] if any(type(x) in (int, float) for x in c['v']))
+            i = next(i for i, x in enumerate(cell['v']) if type(x) in (int, float))
+            cell['v'][i] = change(cell['v'][i])
+            rec(f'注入: {a} の{k}を1つ書き換えた表 → 落ちる', stale([a], lambda _a, r=rows: json.dumps(r, ensure_ascii=False)) == [a])
 
     print(f'\n結果: {PASS} PASS / {FAIL} FAIL')
     sys.exit(1 if FAIL else 0)
