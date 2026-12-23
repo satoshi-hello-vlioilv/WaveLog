@@ -1,8 +1,8 @@
 {
- "source": "desktop:77568b034dbf73edad8ad6c2f0529e08ddf51370",
- "commit": "1237b3a6e78934165ad55c821e6b9bdb068ff1b1",
- "version": "2.700.0",
- "builtAt": "2026-12-23T10:45:57Z",
- "size": 29149696,
+ "source": "desktop:c19b88be98ee9cd24c301d483dd3827071068000",
+ "commit": "32600727c13b564fa18e0d9b9e580dd4b30c5d55",
+ "version": "2.701.0",
+ "builtAt": "2026-12-23T11:16:46Z",
+ "size": 29166592,
  "selftest": "27/27"
 }
