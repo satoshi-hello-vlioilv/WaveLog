@@ -195,8 +195,13 @@ impl Rx {
 }
 
 /// 裏の糸の仕事が済むのを、結果そのもので待つ（上限20秒）。
-pub fn until(mut done: impl FnMut() -> bool) -> bool {
-    let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+pub fn until(done: impl FnMut() -> bool) -> bool {
+    until_for(20, done)
+}
+
+/// 上限の秒を決めて待つ（製品の側に、それより長い間隔が在るとき）。
+pub fn until_for(sec: u64, mut done: impl FnMut() -> bool) -> bool {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(sec);
     while !done() {
         if std::time::Instant::now() > end {
             return false;

@@ -22,6 +22,7 @@
  ・表の腐りは `tests/test_pick.py` が見る——存在しないテスト名、
    どの規則からも呼ばれないテスト、どの規則にも当たらないソース。
 """
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -276,9 +277,6 @@ def g(*names):
 # 左は `fnmatch` ではなく単純な前方一致/完全一致で、`/` 終わりはフォルダ。
 # 迷ったら広い方へ倒すこと——余計に回しても遅いだけだが、足りなければ
 # 見落とす。
-# `core_ask.ask()` で製品の Rust へ聞く網（§9.798）
-ASKERS = ['test_lotident', 'test_boxactual', 'test_stoprule', 'test_eqstd', 'test_actualmatch', 'test_finishjoin', 'test_scwriteback']
-
 # Rust で書いた網（ファイルが在る物が全部・§9.814）
 RUST_NETS = sorted(p.stem for p in TESTS.glob('test_*.rs'))
 
@@ -286,6 +284,16 @@ RUST_NETS = sorted(p.stem for p in TESTS.glob('test_*.rs'))
 def users(lib):
     """その道具（`tests/lib/<名前>.rs`）を使う Rust の網。使っているかは網の中の `crate::<名前>` が言う（ここへ書き写さない・§9.818）。"""
     return [n for n in RUST_NETS if f'crate::{lib}::' in (TESTS / f'{n}.rs').read_text(encoding='utf-8')]
+
+
+def py_users(lib):
+    """その道具（`tests/lib/<名前>.py`）を読み込む Python の網（同じく、網の中の字から起こす・§9.819）。"""
+    loads = re.compile(r'^\s*(?:from|import) ' + lib + r'\b', re.M)
+    return sorted(p.stem for p in TESTS.glob('test_*.py') if loads.search(p.read_text(encoding='utf-8')))
+
+
+# `core_ask.ask()` で製品の Rust へ聞く網（§9.798）
+ASKERS = py_users('core_ask')
 
 
 RULES = [
@@ -428,7 +436,7 @@ RULES = [
     # 設備停止・行表示・勤務体系・稼働カレンダーを読む GET 7本（§9.781）
     ('desktop/core/src/stop_read.rs', g('マスタ', 'スケジュール', 'test_crudroutes', 'test_scstop', 'test_stopmaster', 'test_stopmin', 'test_rowstyle', 'test_cfgmaster', 'test_rustplan')),
     ('tests/lib/stop_read_oracle.py', ['test_stopsub', 'test_bladeset', 'test_stopmaster']),
-    ('tests/lib/stop_rule_oracle.py', ['test_stoprule', 'test_stopmaster']),
+    ('tests/lib/stop_rule_oracle.py', py_users('stop_rule_oracle')),
     ('static/js/bladeset/blade-core.js', g('刃組')),
     ('static/js/bladeset/blade-pick.js', g('刃組', 'マスタ')),
     ('static/js/bladeset/hold-pick.js', g('刃組', 'マスタ')),
@@ -608,7 +616,7 @@ RULES = [
     ('tests/lib/kit.rs', RUST_NETS), ('tests/lib/js_text.rs', RUST_NETS), ('tests/lib/css.rs', users('css')),
     ('tests/lib/eslint.rs', users('eslint')), ('tests/lib/ratchet.rs', users('ratchet')),
     # 網の中で立てるアプリ1台・一覧の絞り込み・式の例（§9.817）
-    ('tests/lib/app.rs', users('app')), ('tests/lib/records.rs', users('records')),
+    ('tests/lib/app.rs', users('app') + users('share')), ('tests/lib/share.rs', users('share')), ('tests/lib/records.rs', users('records')),
     ('tests/lib/list_lab.rs', users('list_lab')),
     ('tests/fixtures/formula_cases.json', ['test_formulaparity']),
     ('tests/lib/node.rs', users('node')),
@@ -759,16 +767,14 @@ RULES = [
     ('desktop/core/src/plan_prep.rs', ['test_scwatch', 'test_scwriteback', 'test_scowner']),
     ('desktop/core/src/schedule_plan_write.rs', ['test_scwriteback', 'test_scinsertpos', 'test_plandup', 'test_planwrite', 'test_strictstart', 'test_doneflow', 'test_donestops']),
     ('desktop/core/src/schedule_keep.rs', ['test_keepactual', 'test_boxactual', 'test_actualmatch', 'test_doneflow', 'test_donestops']),
-    ('tests/test_keepactual.py', ['test_keepactual']),
     ('desktop/core/src/schedule_watch.rs', ['test_scwatch', 'test_scwriteback', 'test_scwatchui']),
     ('desktop/core/src/schedule_watcher.rs', ['test_scwatch', 'test_scwatchui', 'test_scowner', 'test_logs']),
     ('tests/win_clippy.sh', ['test_pick']),
-    ('tests/lib/own_app.py', ['test_demoswitch', 'test_actimes', 'test_scwatch', 'test_scowner', 'test_planwrite', 'test_keepactual', 'test_scwriteback']),
+    ('tests/lib/own_app.py', py_users('own_app')),
     ('tests/lib/plan_rows.py', ['test_actimes']),
     # 網が製品の Rust へ1問ずつ聞く道具（§9.798）。
     ('desktop/core/examples/ask.rs', ASKERS),
     ('tests/lib/core_ask.py', ASKERS),
-    ('tests/lib/plan_lab.py', ['test_lotident', 'test_boxactual']),
     ('tests/lib/plan_lab.rs', users('plan_lab')), ('tests/lib/desk.rs', users('desk') + ASKERS),
     ('desktop/core/src/schedule_sessions.rs', ['test_scsession', 'test_scowner', 'test_scwho']),
     ('desktop/core/src/schedule_cycle.rs', ['test_scwriteback', 'test_planwrite', 'test_scowner', 'test_scwatch']),
@@ -807,9 +813,8 @@ RULES = [
     # 前の Python の写し（§9.813）。読む網が多いので、置き場と試験表の代表で見る
     ('tests/pycopy/', ['test_parity', 'test_datasource', 'test_terminalstore', 'test_bladeset']),
     ('tests/lib/parity_cases.py', ['test_parity', 'test_rustplan']),
-    ('tests/lib/filter_lab.py', ['test_filtersaved']),
     ('tests/lib/table_def_oracle.py', ['test_opchoicewrite', 'test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_bladeparts', 'test_bladerules', 'test_bladelog']),
-    ('tests/lib/rule_cells_oracle.py', ['test_stoprule', 'test_bladerules', 'test_bladeparts']),
+    ('tests/lib/rule_cells_oracle.py', ['test_stopmaster', 'test_bladerules', 'test_bladeparts']),
     ('tests/fixtures/parity/', ['test_parity', 'test_rustplan']),
     ('program/', g('起動')),
 

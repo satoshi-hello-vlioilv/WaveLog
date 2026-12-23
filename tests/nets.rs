@@ -27,6 +27,8 @@ mod plan_lab;
 mod ratchet;
 #[path = "lib/records.rs"]
 mod records;
+#[path = "lib/share.rs"]
+mod share;
 
 /// 名前から `mod` と表の行を作る（`mod` だけ書いて表に載せ忘れる、を作れなくする）。
 macro_rules! nets {
@@ -37,6 +39,7 @@ macro_rules! nets {
 }
 
 nets!(
+    test_boxactual,
     test_changelog,
     test_csslint,
     test_dbopen,
@@ -45,38 +48,47 @@ nets!(
     test_doneflow,
     test_donestops,
     test_dskeylint,
+    test_eqstd,
     test_eslint,
     test_faststart,
     test_fieldreorder,
+    test_filtersaved,
     test_formulaparity,
     test_funclen,
     test_globallint,
     test_hintlint,
+    test_keepactual,
     test_listtools,
     test_loadorder,
     test_localwork,
     test_logs,
+    test_lotident,
     test_modalwords,
     test_patchlint,
     test_pcname,
+    test_planwrite,
+    test_presence,
     test_printcore,
     test_quietlint,
-    test_presence,
     test_recshare,
     test_recsplit,
     test_recstore,
     test_roleperm,
-    test_scsession,
-    test_srcread,
-    test_startup,
-    test_storage,
     test_rustplan,
     test_saferegex,
     test_savechip,
     test_scload,
     test_sclock,
+    test_scowner,
+    test_scsession,
     test_scsnapread,
+    test_scwatch,
+    test_scwriteback,
     test_sortpipe,
+    test_srcread,
+    test_startup,
+    test_stoprule,
+    test_storage,
     test_strictstart,
     test_tscheck,
     test_waitlint,

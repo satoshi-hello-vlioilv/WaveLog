@@ -8,7 +8,7 @@ use crate::kit::Temp;
 use chrono::{Local, NaiveDateTime, TimeDelta, Timelike};
 use rusqlite::{params, params_from_iter, Connection};
 use serde_json::{json, Map, Value};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use wavelog_core::schedule_state;
@@ -107,6 +107,9 @@ pub struct Lab {
     equipment: String,
     /// 完了突合の答え（ロット番号 → 答え。無いロットは「仕掛にある」）
     hits: RefCell<Map<String, Value>>,
+    /// 展開へ渡す材料の差し替え（`give()`）
+    given: RefCell<Map<String, Value>>,
+    made: Cell<u32>,
     master_path: PathBuf,
     dir: Temp,
 }
@@ -125,8 +128,16 @@ impl Lab {
     pub fn new(equipment: &str, now: NaiveDateTime, mode: &str) -> Lab {
         let dir = Temp::new("plan");
         let master_path = dir.at("master.sqlite3");
-        let lab =
-            Lab { now, master: made("make_master", &master_path), equipment: equipment.into(), hits: RefCell::default(), master_path, dir };
+        let lab = Lab {
+            now,
+            master: made("make_master", &master_path),
+            equipment: equipment.into(),
+            hits: RefCell::default(),
+            given: RefCell::default(),
+            made: Cell::new(0),
+            master_path,
+            dir,
+        };
         lab.add_equipment(equipment, mode);
         lab
     }
@@ -140,8 +151,14 @@ impl Lab {
         self.hits.borrow_mut().insert(lot.into(), answer);
     }
 
+    /// 展開へ渡す材料を決める: `defs`（完了突合の定義）、`sources`・`work`（本物のファイルで突き合わせるときの読み先と、仕掛の鍵）。
+    pub fn give(&self, key: &str, value: Value) {
+        self.given.borrow_mut().insert(key.into(), value);
+    }
+
     pub fn plan(&self, name: &str, rows: &[Row]) -> Plan<'_> {
-        let path = self.dir.at(&format!("{name}.sqlite3"));
+        self.made.set(self.made.get() + 1); // 同じ名前で何度作っても別の表
+        let path = self.dir.at(&format!("{name}-{}.sqlite3", self.made.get()));
         let mut p = Plan { lab: self, db: made("make_shared", &path), path, ids: HashMap::new() };
         rows.iter().for_each(|r| p.add(r));
         p
@@ -238,8 +255,10 @@ impl Plan<'_> {
     }
 
     fn spec(&self, now: NaiveDateTime, records: &[Value], equipment: &str) -> Value {
-        json!({"shared": self.path, "master": self.lab.master_path, "equipment": equipment, "now": iso(now), "records": records,
-               "hits": *self.lab.hits.borrow(), "conf": null, "defs": []})
+        let mut spec = json!({"shared": self.path, "master": self.lab.master_path, "equipment": equipment, "now": iso(now), "records": records,
+               "hits": *self.lab.hits.borrow(), "conf": null, "defs": []});
+        self.lab.given.borrow().iter().for_each(|(k, v)| spec[k] = v.clone());
+        spec
     }
 
     pub fn expand(&self) -> Out {

@@ -16,8 +16,28 @@ use wavelog_core::{answer, Ask, Reply};
 fn door(ask: &Ask) -> Reply {
     match ask.path {
         "/__core/schedule/leave" => wavelog_core::life::leave_post(ask), // 終わるときの片付け
+        "/__core/together" => together(ask),
         _ => answer(ask),
     }
+}
+
+/// 本文の並び（`{path, body}`）へ、糸を分けて**同時に** POST で答える（画面が続けて押す・2人が同時に書く、と同じ形）。
+fn together(ask: &Ask) -> Reply {
+    let list: Vec<Value> = serde_json::from_slice(ask.body).expect("問いの並び");
+    let one = |q: &Value| {
+        let (path, body) = (q["path"].as_str().unwrap_or(""), q["body"].to_string().into_bytes());
+        let r = answer(&Ask { method: "POST", path, query: "", headers: json_head(), body: &body });
+        json!([r.status, serde_json::from_slice(&r.body).unwrap_or(Value::Null)])
+    };
+    let got = std::thread::scope(|s| {
+        let runs: Vec<_> = list.iter().map(|q| s.spawn(move || one(q))).collect();
+        runs.into_iter().map(|r| r.join().expect("同時の1本")).collect::<Vec<_>>()
+    });
+    Reply::json(200, &json!(got))
+}
+
+fn json_head() -> Vec<(String, String)> {
+    vec![("Content-Type".into(), "application/json".into())]
 }
 
 /// 子の側: 根を決めて業務を始め、標準入力が閉じるまで1行ずつ答える。
@@ -30,8 +50,7 @@ pub fn serve(home: &str) {
         let s = |k: &str| q[k].as_str().unwrap_or("");
         let body = if q["body"].is_null() { Vec::new() } else { q["body"].to_string().into_bytes() };
         let (path, query) = s("path").split_once('?').unwrap_or((s("path"), ""));
-        let headers = vec![("Content-Type".to_string(), "application/json".to_string())];
-        let r = door(&Ask { method: s("method"), path, query, headers, body: &body });
+        let r = door(&Ask { method: s("method"), path, query, headers: json_head(), body: &body });
         let got = serde_json::from_slice(&r.body).unwrap_or_else(|_| json!(String::from_utf8_lossy(&r.body)));
         writeln!(out, "{}", json!([r.status, got])).and_then(|_| out.flush()).expect("答えを返す");
     }

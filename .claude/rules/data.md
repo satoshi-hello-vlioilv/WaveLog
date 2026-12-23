@@ -28,8 +28,8 @@
 | 閲覧・スケジュールモードの一覧も同じ`rows_of()`を読む。他の PC の分が入るかは答えの`shared`、副題が言う | `test_recshare.rs` | [§9.616](../../docs/decisions/9.616.md) |
 | 測定を開くときは同じ記録IDの新しいほう（手元・共有・`latestRecordFor()`）。完了なら聞く。空は無いときだけ | `test_recshareui.js` | [§9.616](../../docs/decisions/9.616.md) |
 | 一覧は共有が新しければ状態も共有側で見せる（一覧の写しだけ・中身は開くときに取り込む） | `test_recshareui.js` | [§9.616](../../docs/decisions/9.616.md) |
-| 「ファイル名の型」（`{設備}`）で設備ごとのファイル。設備で引くのは Rust の`tables::cfg_for_key()`の1箇所。フォルダは1つの表として開かない | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
-| 型のデータソースは写しの係が設備ごとに1ファイルずつ写す（鍵`<鍵>@<設備>`）。フォルダを読めない理由は変わったときだけ記録へ | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
+| 「ファイル名の型」（`{設備}`）で設備ごとのファイル。設備で引くのは Rust の`tables::cfg_for_key()`の1箇所。フォルダは1つの表として開かない | `test_boxactual.rs` | [§9.595](../../docs/decisions/9.595.md) |
+| 型のデータソースは写しの係が設備ごとに1ファイルずつ写す（鍵`<鍵>@<設備>`）。フォルダを読めない理由は変わったときだけ記録へ | `test_boxactual.rs` | [§9.595](../../docs/decisions/9.595.md) |
 | 共有の元は「共有の写し方の約束」（`docs/SHARED_READ.md`・3つのアプリに同じ文）で写す。目印を見る・置き換えを許す開き方・写した後に見直す | `test_parity.py` | [§9.582](../../docs/decisions/9.582.md) |
 | 共有は直接読まない（写しが無ければ`NotCopiedYet`＝503・`copying`、画面は写し終えたら開き直す）。「再読込」は変わった元だけ写す（`force`は無い） | `test_parity.py`・`test_listcache.js` | [§9.582](../../docs/decisions/9.582.md) |
 | 「報告する」は①失敗を選ぶ（同じ失敗は回数で1行）②書く③コピー。要約は送る内容の2行目に1回だけ、起動のログは末尾60行 | `test_feedback.js` | [§9.579](../../docs/decisions/9.579.md) |
@@ -104,10 +104,10 @@
 | 置き場の答えは Rust の`storage_layout.rs`の1箇所。`config/local.json`もここが書く（**デモ中は書かない**） | `test_storage.rs`・`test_storageui.js`・`test_demoswitch.py` | [§9.267](../../docs/decisions/9.267.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 測定データは設備ごとに1ファイル。書く先と、持っているファイルの答えは Rust の`records_place.rs`の1か所 | `test_recsplit.rs` | [§9.258](../../docs/decisions/9.258.md)・[§9.811](../../docs/decisions/9.811.md) |
 | 測定データの保存は端末内と共有DBの両方へ | `test_share.js` | [§9.91](../../docs/decisions/9.91.md) |
-| 編集セッションは「名乗る役」。止める役はやめた | `test_scowner.py`・`test_scwho.js` | [§9.291](../../docs/decisions/9.291.md) |
+| 編集セッションは「名乗る役」。止める役はやめた | `test_scowner.rs`・`test_scwho.js` | [§9.291](../../docs/decisions/9.291.md) |
 | 同期のタイミングはチップを押すと開く。秒読みはしない | — | [§9.292](../../docs/decisions/9.292.md) |
-| 終わる前に片付ける。片付けは`watchdog.teardown()`の1箇所 | `test_appquit.js`・`test_scowner.py` | [§9.108](../../docs/decisions/9.108.md) |
-| 書込役が応答しないときは、理由を見分けて引き取れる（`schedule_owner.rs`の1箇所。頼まれた書込は頼んだ端末のモードと権限で見る） | `test_appquit.js`・`test_scowner.py` | [§9.163](../../docs/decisions/9.163.md)・[§9.792](../../docs/decisions/9.792.md) |
+| 終わる前に片付ける。片付けは`watchdog.teardown()`の1箇所 | `test_appquit.js`・`test_scowner.rs` | [§9.108](../../docs/decisions/9.108.md) |
+| 書込役が応答しないときは、理由を見分けて引き取れる（`schedule_owner.rs`の1箇所。頼まれた書込は頼んだ端末のモードと権限で見る） | `test_appquit.js`・`test_scowner.rs` | [§9.163](../../docs/decisions/9.163.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 「いつのデータか」に答えるチップは1つ。畳んだ先に打つ手を2つ置く | `test_scbar.js` | [§9.292](../../docs/decisions/9.292.md) |
 | 説明の量は`hintHtml()`の1箇所で決める | — | [§9.274](../../docs/decisions/9.274.md) |
 | 表の切り替えはヘッダーのバッジ1つ。器（`#tabs`）は動かさない | — | [§9.288](../../docs/decisions/9.288.md) |
@@ -116,8 +116,8 @@
 | 「いま見ているのはいつのデータか」は元データの時刻 | — | [§9.286](../../docs/decisions/9.286.md) |
 | 選ぶ的は行いっぱい。印は押す物ではない。全選択は文字のボタン | `test_scpick.js` | [§9.363](../../docs/decisions/9.363.md) |
 | 選んでからまとめて動かせる | `test_multidrag.js`・`test_scpick.js` | [§9.177](../../docs/decisions/9.177.md) |
-| 共有スケジュールは「変わったときだけ」取り込む | `test_scwatch.py`・`test_scwatchui.js` | [§9.188](../../docs/decisions/9.188.md) |
-| 共有スケジュールへ書くのは1台だけにできる（頼めなければ自分で書く。届いたあとの失敗では別の行き先へ頼み直さない） | `test_scowner.py` | [§9.192](../../docs/decisions/9.192.md)・[§9.792](../../docs/decisions/9.792.md) |
+| 共有スケジュールは「変わったときだけ」取り込む | `test_scwatch.rs`・`test_scwatchui.js` | [§9.188](../../docs/decisions/9.188.md) |
+| 共有スケジュールへ書くのは1台だけにできる（頼めなければ自分で書く。届いたあとの失敗では別の行き先へ頼み直さない） | `test_scowner.rs` | [§9.192](../../docs/decisions/9.192.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 読んだデータは「何として使うか」を選べる | — | [§9.193](../../docs/decisions/9.193.md) |
 | 遅い書き込みには「保存しています…」を出す | `test_savechip.js`・`test_savechip.rs` | [§9.273](../../docs/decisions/9.273.md) |
 | 設定の保存の状態は`WL.saveState`が1箇所に出す | — | [§9.212](../../docs/decisions/9.212.md) |
