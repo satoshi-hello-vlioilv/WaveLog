@@ -493,6 +493,9 @@ pub static ROUTES: &[Route] = &[
     // 共有マスタの書込サイクル（錠・取り込み・押し出し。書き手は master_cycle.rs の1か所・§9.673）
     // 終わるときの片付け: 書込役をやめ、編集セッションを手放す（§9.792）
     Route { method: "POST", path: "/__core/schedule/leave", mode: Mode::Serve, handler: crate::schedule_owner::leave_post },
+    // RNE 抽出の状態と手動実行（§9.810）
+    Route { method: "GET", path: "/api/rne-extract/status", mode: Mode::Serve, handler: crate::rne::status_get },
+    Route { method: "POST", path: "/api/rne-extract/run", mode: Mode::Serve, handler: crate::rne::run_post },
     // 在席のファイルを書く側（自分の在席と接続の記録。書き手は presence_write.rs の1か所・§9.676）
     // 現在のアクセスモード（持つのはここの1か所・§9.717）
 ];
@@ -506,7 +509,6 @@ pub const OWNS: &[&str] = &[];
 pub const PYTHON_WRITES: &[(&str, &str, &str)] = &[
     ("/api/measurement/backup", "measurement", "measurement.backup"),
     ("/api/measurement/backup/delete", "measurement", "measurement.backup_delete"),
-    ("/api/rne-extract/run", "rne", "rne.rne_extract_run"),
 ];
 
 /// Python へ回してよいか。断るなら答え（403・切断なら理由つき）。

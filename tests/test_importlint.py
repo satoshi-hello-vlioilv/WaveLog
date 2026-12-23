@@ -45,7 +45,7 @@ def main(update=False):
     files = sorted(SRC.rglob('*.py'))
     now = {p.relative_to(ROOT).as_posix(): scan(p) for p in files}
     now = {k: v for k, v in now.items() if v}
-    rec('見るファイルがある', len(files) >= 30, f'{len(files)}本')
+    rec('見るファイルがある', len(files) > 15, f'{len(files)}本')
     base = json.loads(BASELINE.read_text(encoding='utf-8')) if BASELINE.exists() else {}
     over = [f'{k} {base.get(k, 0)}→{v}' for k, v in now.items() if v > base.get(k, 0)]
     under = [f'{k} {base.get(k, 0)}→{v}' for k, v in now.items() if v < base.get(k, 0)]

@@ -98,6 +98,34 @@ mod tests {
         assert!(d.len() >= 3 && (0.5..0.7).contains(&total), "{d:?}");
     }
 
+    /// Windows は、開いているファイルを置き換えさせない（§9.108）。掴まれている間は待ち、離したら通る。
+    #[cfg(windows)]
+    #[test]
+    fn waits_while_someone_holds_the_target() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = std::env::temp_dir().join(format!("wl-atomic-held-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (a, b) = (dir.join("a"), dir.join("b"));
+        std::fs::write(&a, b"new").unwrap();
+        std::fs::write(&b, b"old").unwrap();
+        let hold = || File::options().read(true).share_mode(1).open(&b).unwrap(); // 読むのは許し、置き換えと削除は許さない
+        let held = hold();
+        let e = replace(&a, &b, 0.3).unwrap_err();
+        assert!(is_transient(&e), "掴まれているのは待てば直る失敗: {e:?}");
+        assert_eq!(std::fs::read(&b).unwrap(), b"old");
+        let t = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(400));
+            drop(held);
+        });
+        assert!(replace(&a, &b, 5.0).unwrap() > 0, "離されたら通る");
+        t.join().unwrap();
+        assert_eq!(std::fs::read(&b).unwrap(), b"new");
+        let held = hold();
+        assert!(!unlink(&b, 0.2, true), "消せなくても止まらずに偽を返す");
+        drop(held);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
     #[test]
     fn replace_and_unlink_work_and_do_not_hide_real_errors() {
         let dir = std::env::temp_dir().join(format!("wl-atomic-{}", std::process::id()));

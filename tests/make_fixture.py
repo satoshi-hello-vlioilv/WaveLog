@@ -115,7 +115,7 @@ def seed(conn: sqlite3.Connection) -> None:
 MASTER = ROOT / 'db' / 'master.sqlite3'
 
 # 左メニューの並び。`db_access._DEFAULT_DATA_SOURCES`の`order`と同じ値。
-# `RNEファイル`が空だと`rne_scheduler.jobs()`が1件も返さず、「今すぐ抽出」が
+# `RNEファイル`が空だと抽出の対象（`rne.rs`）が1件も返さず、「今すぐ抽出」が
 # できない状態（`canRun=false`）になる。テストが空で上書きしていた。
 # **抽出テーブル・既定テーブルは触らない**——フィクスチャのDBが持つ表の名前
 # （`仕掛`／`品質データ`）はここでは分からず、書き換えると一覧が開けなくなる。
@@ -129,7 +129,7 @@ _SOURCE_FIX = (
     # UPDATEだけでは1件も当たらない。表の名前は`実績`（`_ACTUAL_TABLE`）。
     # **RNEは持たせない**（空欄）。ランナーは`sikalotact_path`で直接読ませる
     # ので抽出は要らず、**実体の無いRNEを名乗ると「今すぐ抽出」が
-    # `canRun=false`になる**——`rne_scheduler.jobs()`は登録された全部の
+    # `canRun=false`になる**——抽出の対象（`rne.rs`）は登録された全部の
     # RNEが揃っていることを求めるため、`test_wkbg`の「network運用でも手動
     # 実行は可能」が落ちる（実測。この形で1度落とした）。
     ('SIKALOTACT', 30, '実績', '', '',

@@ -143,6 +143,10 @@ fn answer(req: &mut tiny_http::Request, core: &Core, inner: &Inner, static_dir: 
 }
 
 fn main() {
+    // RNE 抽出の働き手として起こされていれば、それだけをして終わる（§9.810）
+    if let Some(code) = wavelog_core::rne_extract::worker_main() {
+        std::process::exit(code);
+    }
     let a = match args() {
         Ok(a) => a,
         Err(e) => {

@@ -28,11 +28,11 @@ config/rne_extract/
     └── debugdllVC14x64/SymNaviA.dll 手動配置(デバッグ版、通常は不要)
 ```
 
-- `SymNaviA.dll`はPythonのビット幅(64bit運用が基本)に合った1つがあれば動作
-  します。`C:\NAVIAP`配下に利用可能なDLLがあればそちらを優先し、無ければここへ
-  フォールバックします(`backend/navigator_api.py`の`candidate_dlls`)。
-- `rne/`配下のファイル名は`backend/rne_scheduler.py`の`JOBS`が参照する固定名
-  (`SIKALOTNOW.RNE`・`SIKALOTDEF.RNE`)のため、変更しないでください。
+- `SymNaviA.dll`は**64bit版**が1つあれば動作します(アプリの exe が64bitのため。
+  32bit版だけでは動きません)。`C:\NAVIAP`配下に利用可能なDLLがあればそちらを優先し、無ければここへ
+  フォールバックします(`desktop/core/src/navigator.rs`の`candidates()`)。
+- `rne/`配下のファイル名はデータソースマスタの「RNEファイル」に書いた名前(既定は
+  `SIKALOTNOW.RNE`・`SIKALOTDEF.RNE`)に合わせてください。
 - `symnavim.conf`はSymfoNavi Navigator接続用のINI形式ファイルです。テンプレート
   は`symnavim.conf.example`を参照(実際のサーバー名・ID・パスワードは記載しない
   でください)。
@@ -49,11 +49,11 @@ config/rne_extract/
 - **手動実行**: マスタ管理 > パス設定の「今すぐ抽出」。上の設定や取得元に
   関わらず、このフォルダの資材が揃っていればいつでも実行できます。
 
-`rne_extract_enabled`が有効なとき、`backend/rne_scheduler.py`が背景スレッドで
+`rne_extract_enabled`が有効なとき、Rust の`rne.rs`が裏の周回で
 `rne_extract_interval_sec`(既定900秒=15分、マスタ管理画面の「パス設定」
 タブで変更可。こちらは再起動不要で次回の周回から反映)ごとに上記RNEを実行し、
 `db/sikalotnow.sqlite3`・`db/sikalotdef.sqlite3`を更新します。実際の抽出処理は
-Windows専用(`SymNaviA.dll`をctypesで直接呼ぶ)で、サンドボックス等の
+Windows専用(`SymNaviA.dll`を直接呼ぶ)で、サンドボックス等の
 非Windows環境では常に失敗ログが出るだけで、サーバ自体は問題なく動作します。
 
 検証で一時的にこのフォルダを使ったあとは、マスタ管理画面の「パス設定」タブで

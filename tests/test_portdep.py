@@ -16,7 +16,7 @@
 `request.host`を読み始めた瞬間、デスクトップ版だけで壊れる（ブラウザ版の
 網はすべて通る）。だからここで固定する。
 
-対象は**名前で並べない**。共有の基本部品（`atomic_io`・`master_share`・
+対象は**名前で並べない**。共有の基本部品（`master_share`・
 `schedule_sync`…）を読むモジュールを構文木から集める——共有へ触る
 モジュールを足せば、ここへ載せ忘れても自動で見張りに入る。
 
@@ -44,7 +44,7 @@ def rec(name, ok, detail=''):
 
 
 # 共有の基本部品。これ自身と、これを読むモジュールが「共有の層」。
-SHARED_PRIMITIVES = {'atomic_io', 'sqlite_io', 'master_share', 'schedule_sync'}
+SHARED_PRIMITIVES = {'sqlite_io', 'master_share', 'schedule_sync'}
 UI_NAMES = {'HOST', 'PORT'}
 REQUEST_ATTRS = {'host', 'host_url', 'url_root', 'remote_addr', 'origin'}
 LOOPBACK_WORDS = ('127.0.0.1', 'localhost')

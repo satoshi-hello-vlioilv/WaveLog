@@ -198,7 +198,7 @@ def scan_js(paths):
 
 def main():
     pys = list(py_files())
-    rec('対象のPythonが集まっている', len(pys) > 30, len(pys))
+    rec('対象のPythonが集まっている', len(pys) > 15, len(pys))
     bad = scan_py(pys)
     rec('Python: 黙って捨てている広いexceptが無い', not bad,
         '; '.join(f'{a}:{b}' for a, b, _ in bad[:20]) + (f' … 計{len(bad)}件' if bad else ''))

@@ -61,7 +61,7 @@ fi
 # 互いの状態を触らないことが「純粋」の定義なので、並列にしてよい。
 # **`--pure` はパス設定の差し替えも見せ方の戻しもしない**（差し替えが要る
 # 網は、そもそもここに載っていない）。
-PURE_TESTS="test_rustplan test_parity test_appupdate test_assetcache test_atomicio test_body test_bladeset \
+PURE_TESTS="test_rustplan test_parity test_appupdate test_assetcache test_body test_bladeset \
 test_changelog test_csslint test_dblayer \
 test_dbopen test_ddllint test_displayrule test_docindex test_dskeylint \
 test_error test_eslint test_faststart test_flags \
@@ -71,12 +71,12 @@ test_printcore test_pyflakes test_pywarn test_quietlint \
 test_recsplit test_routesplit test_savechip \
 test_scsnapread test_shortcut test_sortpipe test_startup test_storage \
 test_workdate test_waitlint test_importlint test_funclen \
-test_portdep test_srcread test_terminalstore test_tscheck test_stoprule test_listtools test_boxactual test_fieldreorder test_seedrevise \
+test_portdep test_rneextract test_srcread test_terminalstore test_tscheck test_stoprule test_listtools test_boxactual test_fieldreorder test_seedrevise \
 test_formulaparity test_saferegex test_doors test_demomode \
 test_donestops test_doneflow test_strictstart test_lotident test_scload test_sclock"
 # 製品の Rust へ1問ずつ聞く道具（`tests/lib/core_ask.py`・§9.798）。予定の計算の網はサーバーを立てずにここへ聞く。
 # 1台ぶんのアプリを自分で起こす網（`tests/lib/own_app.py`）は、本物の入口 `wavelog-serve` も使う。
-build_serve(){ ( cd "$(cd .. && pwd)/desktop" && cargo build -q -p wavelog-core --features serve --bin wavelog-serve ) || { echo "!! wavelog-serve を作れませんでした" >&2; exit 1; }; }
+build_serve(){ ( cd "$(cd .. && pwd)/desktop" && cargo build -q -p wavelog-core --features serve --bin wavelog-serve --example fake_navi ) || { echo "!! wavelog-serve を作れませんでした" >&2; exit 1; }; }
 build_ask(){ ( cd "$(cd .. && pwd)/desktop" && cargo build -q -p wavelog-core --example ask ) || { echo "!! Rust へ聞く道具（ask）を作れませんでした" >&2; exit 1; }; }
 # **`test_tablequery`は1段目に入れない**（§9.369）。サーバーは要らないが
 # **仕掛の実データが要る**——まっさらな取得では読み込み先が既定の共有パス
@@ -588,7 +588,7 @@ for t in test_cols test_listmodal test_split_layout test_sccols; do
 echo "--- サーバー側 ---"
 mode schedule
 for t in test_xlsxexport test_listread test_corecall test_sclock test_keepactual test_scwriteback test_scsession test_scwritespeed test_colscache test_colsripple test_colsave test_opdata test_choicelink test_rowstyle test_stopmin test_stopmaster test_cfgmaster test_rbmaster test_eqmaster test_bladelog test_bladeparts test_bladerules test_opchoicewrite test_opitemwrite test_opitemlayout test_opitemensure test_accessmaster test_listprefs test_filterpreset test_columnprefs test_schedisplay test_columnlayout test_choiceusage test_recstore test_modeguard test_noaccess test_pcname \
-         test_csslint test_dbopen test_error test_datasource test_dscap test_dskeylint test_atomicio test_localwork test_displayrule test_eqstd test_actualmatch test_finishjoin test_crudroutes test_tablequery test_patchlint test_globallint test_assetcache test_logs test_docindex test_sortpipe test_scwatch test_scowner test_planwrite test_qjoin test_workdate test_scload test_faststart test_rollio test_cleanup test_rawmaster test_recsplit test_colscope test_mastershare test_startup test_storage test_recshare test_srcread test_presence test_roleperm test_savechip test_rbcells test_pywarn test_hintlint test_ddllint test_changelog test_pick test_flags test_loadorder test_scsnapread test_pyflakes test_eslint test_quietlint test_dblayer test_body test_printcore test_routesplit test_layers test_waitlint test_importlint test_funclen test_bladeset test_stopsub test_shortcut test_portdep test_sidecar test_terminalstore test_appupdate test_tscheck test_strictstart test_stoprule test_listtools test_boxactual test_donestops test_doneflow test_lotident test_modalwords test_fieldreorder test_seedrevise test_filtersaved test_formulaparity test_dashapi test_dashperf test_actimes test_saferegex test_rustplan test_parity test_doors test_demomode test_demoswitch; do run python3 $t.py; done
+         test_csslint test_dbopen test_error test_rneextract test_datasource test_dscap test_dskeylint test_localwork test_displayrule test_eqstd test_actualmatch test_finishjoin test_crudroutes test_tablequery test_patchlint test_globallint test_assetcache test_logs test_docindex test_sortpipe test_scwatch test_scowner test_planwrite test_qjoin test_workdate test_scload test_faststart test_rollio test_cleanup test_rawmaster test_recsplit test_colscope test_mastershare test_startup test_storage test_recshare test_srcread test_presence test_roleperm test_savechip test_rbcells test_pywarn test_hintlint test_ddllint test_changelog test_pick test_flags test_loadorder test_scsnapread test_pyflakes test_eslint test_quietlint test_dblayer test_body test_printcore test_routesplit test_layers test_waitlint test_importlint test_funclen test_bladeset test_stopsub test_shortcut test_portdep test_sidecar test_terminalstore test_appupdate test_tscheck test_strictstart test_stoprule test_listtools test_boxactual test_donestops test_doneflow test_lotident test_modalwords test_fieldreorder test_seedrevise test_filtersaved test_formulaparity test_dashapi test_dashperf test_actimes test_saferegex test_rustplan test_parity test_doors test_demomode test_demoswitch; do run python3 $t.py; done
 
 # ---- 落ちた本を単独で回し直して切り分ける（§9.356） -------------------
 # 「通しでだけ落ちる」と「単独でも落ちる」は**直し方がまるで違う**:

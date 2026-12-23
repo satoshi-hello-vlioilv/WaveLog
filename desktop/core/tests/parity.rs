@@ -134,6 +134,7 @@ pub fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("access_state", _) => access_state_call(fun, a),
         ("access_repo", _) => access_repo_call(fun, a),
         ("measure_context", _) => measure_context_call(fun, a),
+        ("rne_extract", _) => rne_extract_call(fun, a),
         ("identity", _) => identity_call(fun, a),
         ("records_plan", _) => records_plan_call(fun, a),
         ("finish_columns", _) => finish_call(fun, a),
@@ -3372,6 +3373,17 @@ fn measure_context_call(fun: &str, a: &[Value]) -> Value {
     let r = measure_context_answer(fun, &path, word, short);
     let _ = std::fs::remove_dir_all(&dir);
     r
+}
+
+/// RNE 抽出の中間 CSV と接続の設定の読み方（バイト列は16進の字で渡す・§9.810）。読めないことは "error" だけを比べる（文は変えた）。
+fn rne_extract_call(fun: &str, a: &[Value]) -> Value {
+    let hex = a[0].as_str().unwrap();
+    let raw: Vec<u8> = (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap()).collect();
+    let r = match fun {
+        "csv" => wavelog_core::rne_extract::parse_csv(&raw).map(|(h, b)| json!([h, b])),
+        _ => wavelog_core::rne_extract::conf_doc(&raw),
+    };
+    r.unwrap_or_else(|_| json!("error"))
 }
 
 fn measure_context_answer(fun: &str, path: &std::path::Path, word: &str, short: fn(String) -> String) -> Value {

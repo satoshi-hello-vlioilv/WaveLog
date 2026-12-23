@@ -2,9 +2,5 @@
  "backend/errors.py": 1,
  "backend/launcher/ready.py": 1,
  "backend/launcher/server.py": 1,
- "backend/paths.py": 1,
- "backend/rne_extract.py": 1,
- "backend/rne_scheduler.py": 2,
- "backend/rne_worker.py": 1,
- "backend/routes/rne.py": 3
+ "backend/paths.py": 1
 }

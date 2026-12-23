@@ -133,7 +133,7 @@ def path_config_value(key,default=None):
 # 「RNEから抽出して .sqlite3 を作り、それを一覧として読む」というのが、
 # 参照データの唯一の作られ方。以前はその1本の流れが3箇所に分かれて
 # ハードコードされていた:
-#   ・何を抽出するか        rne_scheduler.JOBS
+#   ・何を抽出するか        抽出の一覧（JOBS）
 #   ・どこへ書くか          JOBS[].output
 #   ・どこを読むか          db_access.DBS[].path
 # 増やすには3箇所を直す必要があり、しかも**抽出先と読込先を別々に書ける**
@@ -300,7 +300,7 @@ def normalize_file_pattern(raw):
 # 共有上のAccessファイル(工場側システムが所有)だが、パス設定マスタの
 # "sikalot_source"="local"にすると、WaveLog自身がRNE経由で定期的に抽出・
 # 更新するローカルSQLite3(db/sikalotnow.sqlite3・db/sikalotdef.sqlite3、
-# backend/rne_scheduler.pyが背景スレッドで更新)を読む運用に切り替えられる。
+# Rust の`rne.rs`が周回で更新)を読む運用に切り替えられる。
 # ネットワーク共有への到達性が無い/不安定な環境向けの切替で、2つのDBを
 # まとめて1つのスイッチで切り替える(個別切替は用途が無いため)。
 SIKALOT_SOURCE='local' if _sikalot_source_raw=='local' else 'network'
