@@ -2,7 +2,7 @@
 
 書き手は Rust の`desktop/core/src/column_layout.rs`の1か所へ移した（本番の Python からは消してある）。この写しは
 **Python 版が何と答えていたか**を残し、`test_columnlayout.py`（Rust の書き手との突き合わせ）と、書き手を道具に使う
-`test_colscope.py`・`test_displayrule.py`が使う。読む側（`column_layout_for`・`column_layout_owner`）も写し（`list_read_oracle.py`・§9.780）。Python 側を消す段（P7）で、この写しだけが残る。
+`test_colscope.py`が使う。読む側（`column_layout_for`・`column_layout_owner`）も写し（`list_read_oracle.py`・§9.780）。Python 側を消す段（P7）で、この写しだけが残る。
 """
 import json
 

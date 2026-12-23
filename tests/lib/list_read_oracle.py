@@ -2,7 +2,7 @@
 
 読む側は Rust の`desktop/core/src/list_read.rs`の1か所へ移した（本番の Python からは消してある）。この写しは、書き手の写し
 （`column_layout_oracle.py`・`column_prefs_oracle.py`・`filter_preset_oracle.py`・`list_prefs_oracle.py`・`schedule_display_oracle.py`）が
-答えを作るのと、保存の仕方を固定する`test_colscope.py`・`test_displayrule.py`が使う。Python 側を消す段（P7）で一緒に消す。
+答えを作るのと、保存の仕方を固定する`test_colscope.py`が使う。Python 側を消す段（P7）で一緒に消す。
 """
 import json
 

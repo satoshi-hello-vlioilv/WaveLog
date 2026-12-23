@@ -43,7 +43,7 @@ def post(path, body):
 
 def fresh(name):
     p = Path(tempfile.mkdtemp()) / name
-    return p, connect(p, False, 'sqlite')
+    return p, connect(p, False)
 
 
 def rust_ensure(p):

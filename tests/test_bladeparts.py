@@ -55,7 +55,7 @@ TABLES = (bs.BLADE_DEF, bs.BLADESET_DEF, bs.SPACER_DEF, bs.RING_DEF, bs.FINGER_D
 AUDIT = {'登録者ID', '更新者ID', '登録日時', '更新日時'}
 
 # 一時の Python 側（凍結した答え）。台車の初期セットは Rust の口が書く表なので、同じ形の行を素の SQL で入れる。
-tmp = connect(Path(tempfile.mkdtemp()) / 'o.sqlite3', False, 'sqlite')
+tmp = connect(Path(tempfile.mkdtemp()) / 'o.sqlite3', False)
 for d in TABLES + (bs.CARRIAGE_DEF, bs.BLADEPICK_DEF):
     d.create(tmp)
 
@@ -280,7 +280,7 @@ try:
     # ---- 4 刃セット ----
     SET = '/api/bladeset/blade-sets'
     # 刃選択マスタ（まだ Python が書く表）の1行。両方の側へ同じ行を入れる。
-    rc = connect(Path(master), False, 'sqlite')
+    rc = connect(Path(master), False)
     try:
         for conn in (rc, tmp):
             bs.BLADEPICK_DEF.insert(conn, {'設備名': EQ, '表': 'category', '答え': '専用刃', '刃の組': 'M', '条件JSON': '[]', '表示順': 1, '有効': -1}, 'u')
@@ -320,7 +320,7 @@ try:
     both('使用状態だけ書く', SET, x, sets(x), expect_ok=True)
     x = {'equipment': EQ, 'group': 'M', 'delete': True}
     both('刃選択が名指ししているセットは消さない', SET, x, sets(x), expect_ok=False)
-    rc = connect(Path(master), False, 'sqlite')
+    rc = connect(Path(master), False)
     try:
         for conn in (rc, tmp):
             conn.cursor().execute('DELETE FROM [刃選択マスタ] WHERE [設備名]=?', [EQ])
@@ -349,7 +349,7 @@ try:
     EQ = EQ_SAVE
     # ---- 6 読む側（Rust）が、同じマスタの上で Python 版の写しと同じ答え（§9.779） ----
     from urllib.parse import quote
-    rc = connect(Path(master), False, 'sqlite')
+    rc = connect(Path(master), False)
     try:
         for eq in (EQ, EQ_SEED, '無い設備' + SFX):
             q = '?equipment=' + quote(eq)

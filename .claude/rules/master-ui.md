@@ -81,7 +81,7 @@
 | `COVERED_BY`の行き先は**実在するタブ**を指す（伏せたタブを指さない） | `test_rawmaster.py` | [§9.397](../../docs/decisions/9.397.md) |
 | 2段目を作る道は1段目の行の「＋ 下へ」。**足す先を先に言う**（押してから気づかせない） | `test_stopsubui.js` | [§9.390](../../docs/decisions/9.390.md) |
 | 入切の札（`check-set`）の器は横いっぱい。`mmFieldSize()`の並びに載せないと1列に縦積みになる | `test_measitems.js` | [§9.392](../../docs/decisions/9.392.md) |
-| マスタ管理のJSは「定義／盤／専用画面」の5本。受け渡しは`WL.mm`の1つ | `test_loadorder.py` | [§9.324](../../docs/decisions/9.324-1.md) |
+| マスタ管理のJSは「定義／盤／専用画面」の5本。受け渡しは`WL.mm`の1つ | `test_loadorder.rs` | [§9.324](../../docs/decisions/9.324-1.md) |
 | 盤を入れた段は縦積みにする。折り返す横並びのままだと高さが決まらない | `test_rbmodal.js` | [§9.291](../../docs/decisions/9.291.md) |
 | 器の高さを与えないと窓は中身なりで止まる | `test_rbmodal.js` | [§9.254](../../docs/decisions/9.254.md) |
 | 操業データ項目のレイアウトは設備ごとに重ねる。行は複製しない | `test_opdata.py` | [§9.239](../../docs/decisions/9.239.md) |

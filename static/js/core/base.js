@@ -178,7 +178,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>(
    **生のHTMLタグを説明文へ書かないこと**（§9.276 ④）——`esc()`で字のまま
    画面に出る。更新履歴は186個の`<b>`が字のまま並んでいた（実機で報告）。
    見張りは`tests/test_hintlint.rs`（マスタの説明文）と
-   `tests/test_changelog.py`（更新履歴）。 */
+   `tests/test_changelog.rs`（更新履歴）。 */
 window.WL=window.WL||{};
 WL.markup=t=>esc(t)
   .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
@@ -588,7 +588,7 @@ WL.modal={keepOpen:keepModalOpen,nudge:nudgeModal,escCloses:escClosesModal};
    動かない部分は`templates/index.html`の`<template id="tpl-名前">`に置き、画面のJSは
    `WL.template(名前)`で複製して使う（`<template>`は不活性なので、置いても描画の手間は増えない）。
    **無ければ名前を言って止まる**——黙って空の画面を出さない。呼ぶ側と置き場の対応は
-   `tests/test_loadorder.py`が見張る（呼んでいるのに無い／置いてあるのに誰も呼ばない）。 */
+   `tests/test_loadorder.rs`が見張る（呼んでいるのに無い／置いてあるのに誰も呼ばない）。 */
 /* **差し込み口**（`<i data-tpl-slot="名前"></i>`）は、状態から組む部分を JS が名前で渡して埋める
    （`WL.template(名前,{口:HTML})`）。渡し忘れ・綴り違い（使われない口）は名前を言って止まる。
    `<select>`の中には口を置けない（HTML の決まりで器が捨てられる）ので、選択肢は複製のあとで埋める。 */
@@ -1411,7 +1411,7 @@ columnTint.paint();
    ここが持つのは「この列の実データはどの塊か」を数えて**設定パネルに
    文字で出す**ためだけの判定と、設定の正規化。判定が2つあるのは役目が
    違うからで、食い違わないように`tests/fixtures/sort_cases.json`の同じ例で
-   両方を突き合わせている(`tests/test_colsort.js`と`tests/test_sortpipe.py`)。 */
+   両方を突き合わせている(`tests/test_colsort.js`と`tests/test_sortpipe.rs`)。 */
 const sortSpec=(()=>{
  const KINDS=['empty','num','date','text'];
  const LABEL={empty:'空欄',num:'数値',date:'日付',text:'文字列'};

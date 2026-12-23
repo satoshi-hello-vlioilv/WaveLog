@@ -69,13 +69,13 @@ try:
     master = j.get('master_path')
     rec('入口のマスタの置き場が分かる', bool(master) and os.path.exists(master), j)
     work = snap(master)
-    oc = connect(work, False, 'sqlite')
+    oc = connect(work, False)
     ORACLE = {'/api/column-layout-master': lo.save, '/api/column-layout-master/scope': lo.scope}
 
     def both(name, url, x):
         ps, pb = ORACLE[url](oc, dict(x))
         rs, rb = http('POST', url, x)
-        now = connect(snap(master), True, 'sqlite')
+        now = connect(snap(master), True)
         same = (ps, pb) == (rs, rb) and rows(oc, LAYOUT, '対象') == rows(now, LAYOUT, '対象') \
             and rows(oc, SCOPE, '対象') == rows(now, SCOPE, '対象')
         rec(name, same, f'Python={ps} {pb} Rust={rs} {rb}' if not same else f'{ps}')
@@ -122,7 +122,7 @@ try:
     both('個人: 持っている一覧の数が増える（別の対象）', S, {'user_id': U, 'target': T2, 'scope': 'personal'})
 
     # ---- 列の顔ぶれ ----
-    now = connect(snap(master), True, 'sqlite')
+    now = connect(snap(master), True)
     for t in (LAYOUT, SCOPE):
         rec(f'{t}: 列の顔ぶれが写しと同じ', cols(oc, t) == cols(now, t), (cols(oc, t), cols(now, t)))
 finally:
@@ -130,7 +130,7 @@ finally:
         for t in ('list:' + TAG + ':a', 'list:' + TAG + ':b', 'report:' + TAG):
             for u in (TAG + 'u', TAG + 'v', ''):
                 http('POST', '/api/column-layout-master', {'user_id': TAG + 'u', 'target': t, 'clear': True})
-        mc = connect(Path(master), False, 'sqlite')
+        mc = connect(Path(master), False)
         cur = mc.cursor()
         if cur.execute("SELECT 1 FROM sqlite_master WHERE name=?", [LAYOUT]).fetchall():
             cur.execute('DELETE FROM [列レイアウトマスタ] WHERE [対象] LIKE ?', [('list:%s%%' % TAG)])

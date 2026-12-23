@@ -199,7 +199,7 @@ API経由でRNE(Navigator問い合わせ定義)を実行し、ローカルSQLite
 ## フロントエンド構成
 
 読み込み順に意味がある。**並びの唯一の定義は `templates/bundle.list`**
-（§9.644。`templates/index.html` の起動ローダーはそれを描くだけ。CSS の並びも同じ1枚）。`tests/test_loadorder.py` が「`static/js` の全部が1度ずつ載っている」
+（§9.644。`templates/index.html` の起動ローダーはそれを描くだけ。CSS の並びも同じ1枚）。`tests/test_loadorder.rs` が「`static/js` の全部が1度ずつ載っている」
 「`base.js` が先頭・`access-mode.js` が末尾・マスタ管理は定義→盤→専用画面」を固定する。
 
 ### 1. コア5ファイル（旧 core.js を機能別に分割）
@@ -531,7 +531,7 @@ Box等のクラウド同期フォルダへ複製し、他端末はそれを閲�
 専用画面（`special:`）は各ファイルの末尾で `WL.mm.registerSpecial(key,{load,onEditorClose})`
 と名乗り、盤の `loadMaintInner`／`closeMaintEditor` は登録簿から引く——**画面を1つ
 足しても盤へ `if` を足さない**。名乗っていない鍵は `console.error` で言う（黙って汎用へ
-落とさない）。`tests/test_loadorder.py` が「`special:` の鍵が全部名乗っている」ことを
+落とさない）。`tests/test_loadorder.rs` が「`special:` の鍵が全部名乗っている」ことを
 突き合わせる。
 
 各ファイルはIIFE（即時関数）で自身のヘルパを閉じ込め、コアの関数を
@@ -833,7 +833,7 @@ CSSは1ファイル3,900行から**16ファイル**へ分けてある（VER1.86.
 **守ること**
 
 - **読み込み順を変えない。** 順序の唯一の定義は
-  `templates/bundle.list`。`tests/test_csslint.py` がそこを読み、ディスクの中身と
+  `templates/bundle.list`。`tests/test_csslint.rs` がそこを読み、ディスクの中身と
   食い違っていないか、テンプレートが個別ファイルを直接読んでいないかを
   固定している。
 - **レイヤの並びを宣言してよいのは `00-base.css` だけ。** 他が宣言し直すと
@@ -844,11 +844,11 @@ CSSは1ファイル3,900行から**16ファイル**へ分けてある（VER1.86.
   移動は同点勝負の勝者を入れ替え得る。まとめるなら、移動区間と移動先の
   あいだに「主語（セレクタ右端）が同じルール」が無いことを確かめてから。
 - 新しい画面のCSSは、新しい番号のファイルを作って
-  `templates/index.html` と `tests/test_csslint.py` の並びへ足す。
+  `templates/index.html` と `tests/test_csslint.rs` の並びへ足す。
 - **同じセレクタの同じプロパティを2つのファイルに書かない**（§9.324 R6）。
   同じ`@layer`の中では後に読まれる側だけが効き、先の側は死んだ写しになる
   （`.work-time-item`で実際に踏んだ）。名前の衝突も同じ形で出る
-  （`.cl-search`＝更新履歴とリンクマスタ）。`tests/test_csslint.py`の10)が
+  （`.cl-search`＝更新履歴とリンクマスタ）。`tests/test_csslint.rs`の10)が
   機械で数える。`@media`／`@container`の中の上書きは対象外。
 
 ### CSSの優先順位は @layer だけで決める（`!important` 禁止）
@@ -904,7 +904,7 @@ CSSは1ファイル3,900行から**16ファイル**へ分けてある（VER1.86.
   に負けて隠れていたタブが出た（45画面の1画素比較で20枚が相違）。切り出すなら
   セレクタの**主語（右端）**で判定し、1件ずつ画面で確かめること。
 
-回帰は `tests/test_csslint.py`（ブラウザ不要）と `tests/visual/`（45画面の
+回帰は `tests/test_csslint.rs`（ブラウザ不要）と `tests/visual/`（45画面の
 1画素比較）。ブラウザ要件は上がっていない——`@layer` は Chrome/Edge 99+ だが、
 このアプリは既に `:has()` と `container-type` を使っており実質 105+ が下限。
 
@@ -1031,7 +1031,7 @@ CSSは1ファイル3,900行から**16ファイル**へ分けてある（VER1.86.
   時点で、この網は意味を失う。
 - 回帰は `tests/test_scale.js`（実測。高さ・角丸がトークンに収まるか、
   同じ役割の文字が1種類か、寸法を揃えた副作用で文字があふれていないか）と
-  `tests/test_csslint.py`（角丸のリテラルpxは帳票だけ、トークンの存在）。
+  `tests/test_csslint.rs`（角丸のリテラルpxは帳票だけ、トークンの存在）。
 - **A4帳票（`.rp-page` / `.df-page` 配下）は対象外**。用紙の割り付けは
   表示倍率で崩れるため px 固定が正しい。ただし帳票**画面**の操作部
   （`.rp-panel` / `.rp-back-btn` など）は他画面と同じスケールに乗せる。
@@ -1148,7 +1148,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
   （`desktop/core/src/source_read.rs`）。親フォルダの存在確認 → ファイルの存在確認 →
   `stat` → `resolve` → 1バイト読む → SQLite 接続、の順に試して
   結果を JSON で返す。読むだけで設定は変えない。
-- 固定は `tests/test_dbopen.py`（`Path.exists`/`stat`/`resolve` を WinError 59
+- 固定は `tests/test_dbopen.rs`（`Path.exists`/`stat`/`resolve` を WinError 59
   相当で失敗させても DB を開けること）。
 
 なお **DB キーからパスへの解決は起動時に1回だけ**で、リクエストのたびの I/O は

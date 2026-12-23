@@ -2723,7 +2723,7 @@
    const bl=(r.left-pr.left)/sc,bw=r.width/sc,bh=r.height/sc;
    const k0=Math.floor(bt/S+1e-6);
    const k1=Math.max(k0,Math.floor(Math.max(0,bb-0.4)/S+1e-6));
-   /* **計算した数はカスタムプロパティで渡す**（`tests/test_csslint.py`）
+   /* **計算した数はカスタムプロパティで渡す**（`tests/test_csslint.rs`）
       ——`transform`のような見た目をインラインで直書きすると、どのレイヤからも
       打ち消せなくなる。使い方（ずらす・切る）はCSSに残す。 */
    b.dataset.rpShift='1';
@@ -3481,7 +3481,7 @@ ${rpEdVisRow(k)}`;
      刷り上がりがA4を超える（§9.310。実測 210×336.7mm）。 */
   const ghostRect=new Map(ghosts.map(el=>[el,el.getBoundingClientRect()]));
   /* **伏せるのは`hidden`属性で**（インラインの`style.display`を書かない・
-     `tests/test_csslint.py`）。`[hidden]{display:none}`はutilityレイヤなので
+     `tests/test_csslint.rs`）。`[hidden]{display:none}`はutilityレイヤなので
      コンポーネント側の`display`に必ず勝つ（§9.131）。 */
   ghosts.forEach(el=>{el.hidden=true});
   try{

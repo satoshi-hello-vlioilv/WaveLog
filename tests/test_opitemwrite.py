@@ -55,7 +55,7 @@ get(IT)                                           # 表と列を揃える（読�
 master = get('/api/equipment-master')['master_path']
 AUDIT = {'登録者ID', '更新者ID', '登録日時', '更新日時', '項目ID'}
 
-tmp = connect(Path(tempfile.mkdtemp()) / 'o.sqlite3', False, 'sqlite')
+tmp = connect(Path(tempfile.mkdtemp()) / 'o.sqlite3', False)
 oi.ensure_item_table(tmp)
 rs = connect(Path(master), False)                  # 実物のマスタ（片付けと中身の読みだけに使う）
 ids = {}                                           # 名前 -> (Rust の行ID, Python 版の行ID)

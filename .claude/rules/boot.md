@@ -10,11 +10,11 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| 業務は窓のプロセスの中の Rust だけで動く（起こすのは RNE の働き手だけ） | `test_rustplan.py`・`test_faststart.py` | [§9.758](../../docs/decisions/9.758.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 起動は 版をそろえる → 置き場を決める → `wavelog_core::start()` → 画面、の順に1本で進む | `test_faststart.py` | [§9.740](../../docs/decisions/9.740.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 業務は窓のプロセスの中の Rust だけで動く（起こすのは RNE の働き手だけ） | `test_rustplan.rs`・`test_faststart.rs` | [§9.758](../../docs/decisions/9.758.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 起動は 版をそろえる → 置き場を決める → `wavelog_core::start()` → 画面、の順に1本で進む | `test_faststart.rs` | [§9.740](../../docs/decisions/9.740.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】Python が Rust を呼ぶ道（`core_call`） | — | [§9.661](../../docs/decisions/9.661.md)・[§9.812](../../docs/decisions/9.812.md) |
-| CSS の連結順・JS の読み込み順は`templates/bundle.list`の1箇所。連結 CSS は Rust が答える | `test_csslint.py`・`test_loadorder.py` | [§9.644](../../docs/decisions/9.644.md) |
-| 更新履歴の本文は`changelog.json`（1版1行）、起動の段は`boot.json`。`/`・更新履歴は Rust が答える | `test_changelog.py`・`test_boot.py` | [§9.645](../../docs/decisions/9.645.md) |
+| CSS の連結順・JS の読み込み順は`templates/bundle.list`の1箇所。連結 CSS は Rust が答える | `test_csslint.rs`・`test_loadorder.rs` | [§9.644](../../docs/decisions/9.644.md) |
+| 更新履歴の本文は`changelog.json`（1版1行）、起動の段は`boot.json`。`/`・更新履歴は Rust が答える | `test_changelog.rs`・`test_boot.py` | [§9.645](../../docs/decisions/9.645.md) |
 | 版の目録の名前は`plain_name()`の1箇所（区切り・`.`始まりを断る・payload に`db`／`config`を入れない）。サーバーも同じ | `test_appupdate.py` | [§9.629](../../docs/decisions/9.629.md) |
 | 窓の外へ開くのは`http`・`https`・`mailto`だけ（`outside_ok()`の1箇所）。`file:`は開かない | — | [§9.629](../../docs/decisions/9.629.md) |
 | 選んだファイルを送る本文はバイト列（`arrayBuffer()`）。`File`をそのまま本文にしない（窓で0バイトで届いた） | — | [§9.615](../../docs/decisions/9.615.md) |
@@ -25,7 +25,7 @@
 | 版の段は`splash.version()`（字は起動画面の1箇所）。向きは`update::direction()`、開き直す窓へは`--updated`を渡す | `test_splashorder.js`・`test_boot.py` | [§9.606](../../docs/decisions/9.606.md) |
 | 起動の画面が見せる段は4つ。画面の段は`templates/boot.json`、窓の段は`desktop/splash`。技術の言葉を出さない | `test_boot.py`・`test_bootui.js` | [§9.580](../../docs/decisions/9.580.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 窓の起動画面と覆いは同じ分割カード。「アプリを起こす」が済んだ時点で60%（覆いが引き継ぐ値） | `test_bootui.js` | [§9.580](../../docs/decisions/9.580.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 終わるときの片付け（書込役・編集セッション・在席）は`life::end()`の1箇所。3秒で見切り、理由を記録へ残す | `test_faststart.py` | [§9.683](../../docs/decisions/9.683.md)・[§9.768](../../docs/decisions/9.768.md)・[§9.792](../../docs/decisions/9.792.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 終わるときの片付け（書込役・編集セッション・在席）は`life::end()`の1箇所。3秒で見切り、理由を記録へ残す | `test_faststart.rs` | [§9.683](../../docs/decisions/9.683.md)・[§9.768](../../docs/decisions/9.768.md)・[§9.792](../../docs/decisions/9.792.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】子を止める`Sidecar::shutdown()`。待ちに上限を付ける決まりは`life::end()`が引き継ぐ | — | [§9.600](../../docs/decisions/9.600.md)・[§9.793](../../docs/decisions/9.793.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】Python を止めるときは本物の`pid`が終わるまで待つ | — | [§9.571](../../docs/decisions/9.571.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 版の確かめと入れ替えは業務を始める前に済ませる（始めた後は共有の写しを掴むため入れ替えない） | `test_appupdate.py` | [§9.561](../../docs/decisions/9.561.md)・[§9.812](../../docs/decisions/9.812.md) |
@@ -50,26 +50,26 @@
 | 窓の版は exe を作ったコミット（CI が埋める）。窓だけ古いかは Rust の`build_info::stale()`の1箇所 | — | [§9.552](../../docs/decisions/9.552.md)・[§9.803](../../docs/decisions/9.803.md) |
 | 起動アイコンを決めるのは Rust の`app_shortcut.rs`、`.lnk`を作る・読むのは`lnk.rs` | `test_shortcut.py` | [§9.552](../../docs/decisions/9.552.md)・[§9.801](../../docs/decisions/9.801.md) |
 | 窓の自己診断は保存（1つの画面で1本だけ）と印刷の書類も見る。保存の受け手（`on_download`）は**自己診断のときだけ**付ける（付けると既定の案内が消える） | — | [§9.551](../../docs/decisions/9.551.md) |
-| 利用者の起動はデスクトップ版だけ。HTTP の入口`wavelog-serve`は開発と網のため（同じ Rust） | `test_faststart.py` | [§9.548](../../docs/decisions/9.548.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 利用者の起動はデスクトップ版だけ。HTTP の入口`wavelog-serve`は開発と網のため（同じ Rust） | `test_faststart.rs` | [§9.548](../../docs/decisions/9.548.md)・[§9.812](../../docs/decisions/9.812.md) |
 | main へは CI が exe を置く（`publish`・作った元の指紋で置き直しを決める）。手で作った exe を足さない | — | [§9.548](../../docs/decisions/9.548.md) |
 | 外した物を足すときは`life.rs`の`RETIRED`、端末の手元の物は`RETIRED_LOCAL`へ1行 | — | [§9.548](../../docs/decisions/9.548.md)・[§9.559](../../docs/decisions/9.559.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 窓は`desktop/`（Rust）。`/static/`は直に返し、残りは`wavelog_core::answer()`。表に無い道は`no_route`の404 | `test_boot.py`・`test_rustplan.py` | [§9.546](../../docs/decisions/9.546.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 窓は`desktop/`（Rust）。`/static/`は直に返し、残りは`wavelog_core::answer()`。表に無い道は`no_route`の404 | `test_boot.py`・`test_rustplan.rs` | [§9.546](../../docs/decisions/9.546.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】窓の Python の探し方（PATH の順）と版（`protocol`）の確かめ | — | [§9.546](../../docs/decisions/9.546.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 【§9.559で外した】Start.vbs は移行期間のため入口の exe を起こすだけ（写さない）。起動できなければ理由と次の一手 | `test_faststart.py` | [§9.548](../../docs/decisions/9.548.md)・[§9.554](../../docs/decisions/9.554.md) |
+| 【§9.559で外した】Start.vbs は移行期間のため入口の exe を起こすだけ（写さない）。起動できなければ理由と次の一手 | `test_faststart.rs` | [§9.548](../../docs/decisions/9.548.md)・[§9.554](../../docs/decisions/9.554.md) |
 | 起動画面（`desktop/splash`）は`#appBoot`と同じトークン・同じ地。アイコンは`app_icon.rs`が描く（`.ico`を置かない） | `test_boot.py` | [§9.546](../../docs/decisions/9.546.md) |
-| `program/sidecar.py`は目印だけ（前の版の窓がアプリのフォルダを見つけるのに使う）。中身を足さない | `test_faststart.py` | [§9.544](../../docs/decisions/9.544.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
-| 裏の仕事を始めるのは`wavelog_core::start()`の1箇所（窓も HTTP の入口も通る） | `test_faststart.py` | [§9.544](../../docs/decisions/9.544.md)・[§9.793](../../docs/decisions/9.793.md)・[§9.812](../../docs/decisions/9.812.md) |
+| `program/sidecar.py`は目印だけ（前の版の窓がアプリのフォルダを見つけるのに使う）。中身を足さない | `test_faststart.rs` | [§9.544](../../docs/decisions/9.544.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
+| 裏の仕事を始めるのは`wavelog_core::start()`の1箇所（窓も HTTP の入口も通る） | `test_faststart.rs` | [§9.544](../../docs/decisions/9.544.md)・[§9.793](../../docs/decisions/9.793.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.559で外した】update.bat は**版を最初に言う**（`ready.version_note()`の1箇所・前回の刻印と比べる） | — | [§9.497](../../docs/decisions/9.497.md) |
 | 【§9.559で外した】update.bat は確かめる前に作り直せる物を片付ける（`file_cleanup.run_for_update()`）。ショートカットの絵は残す | — | [§9.497](../../docs/decisions/9.497.md) |
 | 【§9.812で外した】アプリの外の Python から設定を読む道（`path_config`） | — | [§9.497](../../docs/decisions/9.497.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 前の Store 版 Python が専用の写しへ書いた物（起動アイコンの控え）は読むだけ。書くのは本物の場所 | `test_shortcut.py` | [§9.496](../../docs/decisions/9.496.md)・[§9.801](../../docs/decisions/9.801.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】起動前の確認の`say` | — | [§9.495](../../docs/decisions/9.495.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 【§9.559で外した】`update.bat`の画面は「結果」と「次にすること」だけ（記録は`to_console=False`で`launcher.log`へ） | `test_faststart.py` | [§9.431](../../docs/decisions/9.431.md) |
+| 【§9.559で外した】`update.bat`の画面は「結果」と「次にすること」だけ（記録は`to_console=False`で`launcher.log`へ） | `test_faststart.rs` | [§9.431](../../docs/decisions/9.431.md) |
 | 【§9.812で外した】起動前の確認（`setup_check`） | — | [§9.431](../../docs/decisions/9.431.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】起動前の確認の刻印（`ready.json`） | — | [§9.415](../../docs/decisions/9.415.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】再確認の理由の1文（`ready.diff()`） | — | [§9.415](../../docs/decisions/9.415.md)・[§9.812](../../docs/decisions/9.812.md) |
-| `program/`に置くのは exe・作った元の指紋・目印だけ。**直下に`.py`も`.bat`も置かない** | `test_faststart.py` | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
-| 直下に残すのは、移すと**黙って効かなくなる**`.gitignore`／`eslint.config.mjs`だけ（Start.vbs は§9.559で外した） | `test_faststart.py` | [§9.406](../../docs/decisions/9.406.md) |
+| `program/`に置くのは exe・作った元の指紋・目印だけ。**直下に`.py`も`.bat`も置かない** | `test_faststart.rs` | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
+| 直下に残すのは、移すと**黙って効かなくなる**`.gitignore`／`eslint.config.mjs`だけ（Start.vbs は§9.559で外した） | `test_faststart.rs` | [§9.406](../../docs/decisions/9.406.md) |
 | 前の版の`__pycache__`は「不要ファイルの掃除」で消せる（いまの版は作らない） | `test_cleanup.py` | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】`_pycache_bootstrap`・`_approot`の順の決まり | — | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】`app_module.flask_app()` | — | [§9.404](../../docs/decisions/9.404.md)・[§9.812](../../docs/decisions/9.812.md) |
@@ -79,7 +79,7 @@
 | ショートカットの行き先は入口の exe 1本（＋`--program`・§9.554）。絵は`app_icon.rs`。作れない端末は理由を返す | `test_shortcut.py` | [§9.410](../../docs/decisions/9.410.md) |
 | 【§9.552で撤回】補助スクリプト（`make_shortcut.vbs`）へ位置で渡す——いまは`lnk.rs`が直に作る | `test_shortcut.py` | [§9.486](../../docs/decisions/9.486.md) |
 | 【§9.812で外した】起動前の確認（部品の導入・刻印）。Python も flask も要らない | — | [§9.225](../../docs/decisions/9.225.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 入口の名前は「いつ押すか」を言う。旧名を入口として残さない（入口は1つ） | `test_faststart.py` | [§9.405](../../docs/decisions/9.405.md) |
+| 入口の名前は「いつ押すか」を言う。旧名を入口として残さない（入口は1つ） | `test_faststart.rs` | [§9.405](../../docs/decisions/9.405.md) |
 | 置き場が変わった古い写しも`life.rs`の`RETIRED`が片付ける（前の`MOVED_AWAY`） | — | [§9.405](../../docs/decisions/9.405.md)・[§9.812](../../docs/decisions/9.812.md) |
 | サーバー再起動 | — | [決まり](../../docs/decisions/rules-misc.md) |
 | 起動基盤に触るとき | — | [決まり](../../docs/decisions/rules-misc.md) |
@@ -95,8 +95,8 @@
 | データソースの読み込み先は「今マスタにある行」から作る | — | [§9.163](../../docs/decisions/9.163.md) |
 | 「どこから読むか」はデータソースの行が1つだけ持つ | `test_datasource.py`・`test_dscap.py` | [§9.168](../../docs/decisions/9.168.md) |
 | 「更新は届いたが再起動していない」は Rust の`build_info.rs`が答える（分からないは`null`・「不要」と言わない） | `test_scsave.js` | [§9.200](../../docs/decisions/9.200.md)・[§9.803](../../docs/decisions/9.803.md) |
-| この端末の呼び名は起動時に1回だけ決めて持つ | `test_pcname.py` | [§9.208](../../docs/decisions/9.208.md) |
+| この端末の呼び名は起動時に1回だけ決めて持つ | `test_pcname.rs` | [§9.208](../../docs/decisions/9.208.md) |
 | 資材(JS/CSS)は`?t=`付きなら長期キャッシュへ回す（`statics.rs`・Rust の単体の試験が見る） | — | [§9.97](../../docs/decisions/9.97.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 仕掛/品質データのローカル運用 | — | [決まり](../../docs/decisions/rules-misc.md) |
 | フォルダ構成 | — | [決まり](../../docs/decisions/rules-misc.md) |
-| 【§9.559で外した】起動スクリプト（.vbs・.bat）は置かない。前は CRLF 改行で保存していた | `test_faststart.py` | [§9.229](../../docs/decisions/9.229.md) |
+| 【§9.559で外した】起動スクリプト（.vbs・.bat）は置かない。前は CRLF 改行で保存していた | `test_faststart.rs` | [§9.229](../../docs/decisions/9.229.md) |

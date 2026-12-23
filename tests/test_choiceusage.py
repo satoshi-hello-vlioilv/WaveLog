@@ -65,7 +65,7 @@ def cols(c):
 
 
 def purge(master):
-    with connect(Path(master), False, 'sqlite') as c:
+    with connect(Path(master), False) as c:
         if c.cursor().execute("SELECT 1 FROM sqlite_master WHERE name=?", [TABLE]).fetchall():
             c.cursor().execute('DELETE FROM [%s] WHERE [設備名] LIKE ?' % TABLE, ['%' + TAG + '%'])
             c.commit()
@@ -78,14 +78,14 @@ try:
     master = j.get('master_path')
     rec('入口のマスタの置き場が分かる', bool(master) and os.path.exists(master), j)
     work = snap(master)
-    oc = connect(work, False, 'sqlite')
+    oc = connect(work, False)
     P = '/api/measurement/choice-usage'
     EQ = TAG + 'ＡＢｃ'
 
     def both(name, x):
         ps, pb = co.post(oc, dict(x))
         rs, rb = http('POST', P, x)
-        now = connect(snap(master), True, 'sqlite')
+        now = connect(snap(master), True)
         same = (ps, pb) == (rs, rb) and rows(oc) == rows(now)
         rec(name, same, f'Python={ps} {pb} Rust={rs} {rb}' if not same else f'{ps} {pb}')
         return rs, rb
@@ -102,7 +102,7 @@ try:
     both('値の前後の空白は取る', {'equipment': EQ, 'picks': {' operator ': ' 山田 '}})
     both('数の値も字として数える', {'equipment': EQ, 'picks': {'lot': 12}})
 
-    now = connect(snap(master), True, 'sqlite')
+    now = connect(snap(master), True)
     rec('表の列は Python 版と同じ', cols(oc) == cols(now), (cols(oc), cols(now)))
     code, ctx = http('GET', '/api/measurement/context?equipment=' + urllib.request.quote(EQ))
     cu = (ctx or {}).get('choice_usage') or {}

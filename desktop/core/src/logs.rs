@@ -609,7 +609,7 @@ mod tests {
         std::fs::remove_dir_all(&d).ok();
     }
 
-    /// Python の `test_logs.py` から移した絞り込みの確かめ（§9.648）: 期間・続きの行も検索の対象・件数・まとめの語で絞ると件数が合う。
+    /// Python の `test_logs.rs` から移した絞り込みの確かめ（§9.648）: 期間・続きの行も検索の対象・件数・まとめの語で絞ると件数が合う。
     #[test]
     fn filters_like_the_old_python_test() {
         let d = dir("filters");

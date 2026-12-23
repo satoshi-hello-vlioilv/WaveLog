@@ -20,7 +20,8 @@ fn compare(limit: &Counts, now: &Counts) -> [Vec<String>; 2] {
 
 impl Net {
     /// 上限の表と比べる。増えていれば落とす。減っていれば下げ方を言い、`--update` のときは書き直す（**増えた側は断る**）。
-    pub fn ratchet(&mut self, name: &str, net: &str, fixture: &str, now: &Counts) {
+    /// 増えた物（`ファイル 数える物 前→今`）を返すので、呼ぶ側は中身を並べて見せられる。
+    pub fn ratchet(&mut self, name: &str, net: &str, fixture: &str, now: &Counts) -> Vec<String> {
         let rel = format!("tests/fixtures/{fixture}");
         let [over, under] = compare(&serde_json::from_str(&read(&rel)).unwrap_or_else(|e| panic!("{rel}: {e}")), now);
         let total: u64 = now.values().flat_map(|m| m.values()).sum();
@@ -46,5 +47,6 @@ impl Net {
             && compare(&Counts::new(), &of(1))[0].len() == 1
             && compare(&of(2), &Counts::new())[0].is_empty();
         self.rec("網は、増えた数・表に無いファイルの数を捕まえる（減ったのは落とさない）", caught, "");
+        over
     }
 }

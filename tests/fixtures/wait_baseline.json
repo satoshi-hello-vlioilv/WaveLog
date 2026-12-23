@@ -1,296 +1,149 @@
 {
- "test_adhoc.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_burr.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_colio.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 2
- },
- "test_cols.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_course.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_ctxfail.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_dbequip.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 4
- },
- "test_defect.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_defectlink.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 3
- },
- "test_devdigits.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_eqscope.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_eqsetup.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_filter.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_filterkeep.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_filterlock.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_fit.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 7
- },
- "test_listcache.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_listperf.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_master.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 4
- },
- "test_mcore.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_msteps.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 2
- },
- "test_ngcard.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_ngdone.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_oplimit.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_oppad.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 3
- },
- "test_rbcatalog.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 4
- },
- "test_rbcells.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_rbmodal.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_recvalues.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_rlmaster.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_rollload.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 3
- },
- "test_rpprint.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_scale.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_scbar.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 2
- },
- "test_scbatch.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_sccat.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 2
- },
- "test_scinsert.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_scmodecols.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_scperm.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_scprint.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 5
- },
- "test_screport.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 2
- },
- "test_scsync.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_scwho.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 4
- },
- "test_splitlive.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 2
- },
- "test_theme.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 2
- },
- "test_tolscale.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_waiting.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 3
- },
- "test_wkfast.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- },
- "test_workable.js": {
-  "count": 0,
-  "harness": 0,
-  "ms": 0,
-  "silent": 1
- }
+  "test_adhoc.js": {
+    "黙る待ち": 1
+  },
+  "test_burr.js": {
+    "黙る待ち": 1
+  },
+  "test_colio.js": {
+    "黙る待ち": 2
+  },
+  "test_cols.js": {
+    "黙る待ち": 1
+  },
+  "test_course.js": {
+    "黙る待ち": 1
+  },
+  "test_ctxfail.js": {
+    "黙る待ち": 1
+  },
+  "test_dbequip.js": {
+    "黙る待ち": 4
+  },
+  "test_defect.js": {
+    "黙る待ち": 1
+  },
+  "test_defectlink.js": {
+    "黙る待ち": 3
+  },
+  "test_devdigits.js": {
+    "黙る待ち": 1
+  },
+  "test_eqscope.js": {
+    "黙る待ち": 1
+  },
+  "test_eqsetup.js": {
+    "黙る待ち": 1
+  },
+  "test_filter.js": {
+    "黙る待ち": 1
+  },
+  "test_filterkeep.js": {
+    "黙る待ち": 1
+  },
+  "test_filterlock.js": {
+    "黙る待ち": 1
+  },
+  "test_fit.js": {
+    "黙る待ち": 7
+  },
+  "test_listcache.js": {
+    "黙る待ち": 1
+  },
+  "test_listperf.js": {
+    "黙る待ち": 1
+  },
+  "test_master.js": {
+    "黙る待ち": 4
+  },
+  "test_mcore.js": {
+    "黙る待ち": 1
+  },
+  "test_msteps.js": {
+    "黙る待ち": 2
+  },
+  "test_ngcard.js": {
+    "黙る待ち": 1
+  },
+  "test_ngdone.js": {
+    "黙る待ち": 1
+  },
+  "test_oplimit.js": {
+    "黙る待ち": 1
+  },
+  "test_oppad.js": {
+    "黙る待ち": 3
+  },
+  "test_rbcatalog.js": {
+    "黙る待ち": 4
+  },
+  "test_rbcells.js": {
+    "黙る待ち": 1
+  },
+  "test_rbmodal.js": {
+    "黙る待ち": 1
+  },
+  "test_recvalues.js": {
+    "黙る待ち": 1
+  },
+  "test_rlmaster.js": {
+    "黙る待ち": 1
+  },
+  "test_rollload.js": {
+    "黙る待ち": 3
+  },
+  "test_rpprint.js": {
+    "黙る待ち": 1
+  },
+  "test_scale.js": {
+    "黙る待ち": 1
+  },
+  "test_scbar.js": {
+    "黙る待ち": 2
+  },
+  "test_scbatch.js": {
+    "黙る待ち": 1
+  },
+  "test_sccat.js": {
+    "黙る待ち": 2
+  },
+  "test_scinsert.js": {
+    "黙る待ち": 1
+  },
+  "test_scmodecols.js": {
+    "黙る待ち": 1
+  },
+  "test_scperm.js": {
+    "黙る待ち": 1
+  },
+  "test_scprint.js": {
+    "黙る待ち": 5
+  },
+  "test_screport.js": {
+    "黙る待ち": 2
+  },
+  "test_scsync.js": {
+    "黙る待ち": 1
+  },
+  "test_scwho.js": {
+    "黙る待ち": 4
+  },
+  "test_splitlive.js": {
+    "黙る待ち": 2
+  },
+  "test_theme.js": {
+    "黙る待ち": 2
+  },
+  "test_tolscale.js": {
+    "黙る待ち": 1
+  },
+  "test_waiting.js": {
+    "黙る待ち": 3
+  },
+  "test_wkfast.js": {
+    "黙る待ち": 1
+  },
+  "test_workable.js": {
+    "黙る待ち": 1
+  }
 }

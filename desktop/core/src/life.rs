@@ -27,7 +27,7 @@ const LEGACY_DB: [(&str, &str); 4] = [
 
 /// 外した入口と、置き場が変わった古い写し（アプリの根からの道）。誰も起こさないのに押せる形で残るので片付ける。
 /// 版の入れ替えは `program`・`backend` をフォルダごと替えるので、残るのは直下の物と、ZIP を手で上書きしたときの物。
-const RETIRED: [&str; 23] = [
+pub const RETIRED: [&str; 23] = [
     "Start.vbs",
     "app.py",
     "backend/launch_mode.py",

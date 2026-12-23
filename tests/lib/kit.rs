@@ -100,9 +100,42 @@ pub fn dir(rel_dir: &str, ext: &str) -> Vec<Src> {
     load(rel_dir, ext, false)
 }
 
+/// 置き場のすぐ下のファイルの名前（名前の順・拡張子は問わない）。
+pub fn names(rel_dir: &str) -> Vec<String> {
+    let entries = std::fs::read_dir(root().join(rel_dir)).unwrap_or_else(|e| panic!("{rel_dir} を読めません: {e}"));
+    let files = entries.map(|e| e.expect("置き場の1件")).filter(|e| e.path().is_file());
+    let mut out: Vec<String> = files.map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    out.sort();
+    out
+}
+
 /// 画面の JS 全部。
 pub fn screen_js() -> Vec<Src> {
     tree("static/js", "js")
+}
+
+/// 一時の置き場。手を離したら消える（途中で止まっても残さない）。
+pub struct Temp(PathBuf);
+
+impl Temp {
+    pub fn new(what: &str) -> Temp {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static COUNT: AtomicU32 = AtomicU32::new(0);
+        let name = format!("wl_{what}_{}_{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed));
+        let dir = std::env::temp_dir().join(name);
+        std::fs::create_dir(&dir).unwrap_or_else(|e| panic!("{} を作れません: {e}", dir.display()));
+        Temp(dir)
+    }
+
+    pub fn at(&self, name: &str) -> PathBuf {
+        self.0.join(name)
+    }
+}
+
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0); // 消せなくても網の答えは変わらない（OS の一時の置き場）
+    }
 }
 
 /// `at`（バイト位置）の行番号（1から）。
@@ -159,4 +192,16 @@ impl Rx {
     pub fn first<'a>(&self, text: &'a str) -> Option<Hit<'a>> {
         self.hits(text).next()
     }
+}
+
+/// 裏の糸の仕事が済むのを、結果そのもので待つ（上限20秒）。
+pub fn until(mut done: impl FnMut() -> bool) -> bool {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while !done() {
+        if std::time::Instant::now() > end {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    true
 }
