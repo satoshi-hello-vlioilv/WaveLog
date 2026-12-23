@@ -1,5 +1,5 @@
 /* tests/lib/formula_parity.js: 画面の式（static/js/list/list-formula.js）の答えを出す（§9.628）。
-   サーバーの式（backend/dashboard/formula.py）が同じ答えかを tests/test_formulaparity.py が突き合わせる。
+   サーバーの式（Rust の formula.rs）が同じ答えかを tests/test_formulaparity.py が突き合わせる。
      node tests/lib/formula_parity.js 入力.json  … 入力 [{expr,row}] → 標準出力へ [{ok, value|error, text}]
    数でない数（Infinity）は字 "#Infinity" にして返す（JSON に書けないため）。 */
 'use strict';

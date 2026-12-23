@@ -161,7 +161,7 @@
       strictNum … **書いてある通りに数か**（数か字かを決める所＝比較演算子と`+`）。looseNum に加えて
                   **整数の部分が0で始まらない**こと（'010'・'007' はコード＝字。'0'・'0.5' は数）。
     計算（- * / % と関数）は looseNum、比較演算子と`+`は strictNum、表示ルールの比べ方`cmp()`は looseNum
-    （§9.477の約束どおり '5' と '05' を同じに見る）。サーバーの並べ替え・絞り込みは`sort_order.num_of()`が
+    （§9.477の約束どおり '5' と '05' を同じに見る）。サーバーの並べ替え・絞り込みは Rust の`sort_order::num_of()`が
     同じ決まりを持つ（網: test_formula の表と test_sortpipe）。 */
  const LOOSE_NUM=/^[-+]?((\d{1,3}(,\d{3})+|\d+)(\.\d*)?|\.\d+)$/;
  const textOf=v=>v===null||v===undefined?'':String(v);
@@ -216,7 +216,7 @@
     利用者が書く正規表現（表示ルール・判定表の条件・式の関数）のうち、入れ子の繰り返し（`(a+)+`・
     `(.*a){12}`）は、当たらない字が1文字増えるたびに照合の時間がおよそ倍になり、タブが固まる。
     置き場は式の部品（`WL.formula.regexRisk`／`safeRegExp`）——表示ルール（base.js）・判定表（rule-cells.js）・式の関数が同じ1つを使う。
-    **サーバーの`backend/safe_regex.py`と同じ決まり**（網 test_saferegex が同じ見本で突き合わせる）。
+    **サーバー（Rust の`safe_regex.rs`）と同じ決まり**（網 test_saferegex が同じ見本で突き合わせる）。
     安全なら ''、断るならその理由の字。書けるかどうかは`new RegExp`が言う。 */
  const REGEX_NESTED='入れ子の繰り返し（例: (a+)+）は、照合が止まらなくなることがあるので使えません';
  /** @param {string} p @param {number} i @returns {[number,boolean]} */
@@ -278,7 +278,7 @@
  /* 位置は**1から数える**（Excelの MID／FIND と同じ・現場の数え方）。 */
  const posOf=v=>{const n=numOf(v);return n===null?1:Math.max(1,Math.floor(n))};
  /* ---------- §9.628 で足した関数（LotScope のダッシュボードの移植。LotScope の list-formula.js と同じ名前・同じ答え。
-    数の読み方は上の looseNum／strictNum、計算の結果の丸めは tidy のまま）。サーバーは Rust の formula.rs（見本は backend/dashboard/formula.py）が
+    数の読み方は上の looseNum／strictNum、計算の結果の丸めは tidy のまま）。サーバーは Rust の formula.rs が
     同じ決まりで計算する（網: test_formulaparity が同じ式・同じ行を両方で突き合わせる）。 ---------- */
  const nums=a=>a.map(numOf).filter(n=>n!==null);
  const digitsOf=v=>Math.trunc(Math.max(0,Math.min(8,numOf(v)||0)));

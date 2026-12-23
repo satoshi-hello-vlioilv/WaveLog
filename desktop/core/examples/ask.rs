@@ -18,7 +18,9 @@ use wavelog_core::lot_equipment::Rows;
 use wavelog_core::match_io::{Entry, Matcher, Resolve, Unresolved};
 use wavelog_core::plan_change::{self, Stop};
 use wavelog_core::records_read::{self, Where};
-use wavelog_core::{config_master, equipment_master, lot_identity, plan_service, schedule_plan_write, schedule_repo, sqlfn, tables};
+use wavelog_core::{
+    config_master, equipment_master, formula, lot_identity, plan_service, schedule_plan_write, schedule_repo, sqlfn, tables,
+};
 
 /// 網が指定した読み先。`{"<鍵>": {"path": ファイルかフォルダ, "pattern": 型, "preferred": 表}}`
 struct Sources(Value);
@@ -151,6 +153,29 @@ fn records(a: &[Value]) -> Value {
     json!({"paths": w.paths(), "rows": records_read::rows_of(&w, &|_, _| None)})
 }
 
+fn sql_value(v: &Value) -> rusqlite::types::Value {
+    use rusqlite::types::Value as S;
+    match v {
+        Value::Null => S::Null,
+        Value::Number(n) => n.as_i64().map_or_else(|| S::Real(n.as_f64().unwrap_or(0.0)), S::Integer),
+        Value::String(t) => S::Text(t.clone()),
+        other => S::Text(other.to_string()),
+    }
+}
+
+/// 一時のファイルで SQL を流して1列目を返す（一覧の絞り込みと同じ関数＝`NumOf` ほかを登録する）。引数は 道・SQL・値の並び。
+fn first_column(a: &[Value]) -> Result<Value, String> {
+    let run = || -> rusqlite::Result<Vec<Value>> {
+        let c = Connection::open(a[0].as_str().unwrap_or(""))?;
+        sqlfn::register(&c)?;
+        let vals = a[2].as_array().cloned().unwrap_or_default();
+        let mut st = c.prepare(a[1].as_str().unwrap_or(""))?;
+        let rows = st.query_map(rusqlite::params_from_iter(vals.iter().map(sql_value)), |r| r.get_ref(0).map(sqlfn::json_of))?;
+        rows.collect()
+    };
+    run().map(Value::Array).map_err(|e| e.to_string())
+}
+
 fn plan(fun: &str, a: &[Value]) -> Result<Value, String> {
     use wavelog_core::plan_service::Env;
     let null = Value::Null;
@@ -184,6 +209,8 @@ fn main() {
         let r = match area {
             "plan" => plan(fun, &args),
             "records" => Ok(records(&args)),
+            "sql" => first_column(&args),
+            "formula" if fun == "names" => Ok(json!(formula::FUNCS.to_vec())),
             _ => parity::call(area, fun, &args),
         };
         let v = r.map_or_else(|e| json!({"error": e}), |v| json!({"ok": v}));

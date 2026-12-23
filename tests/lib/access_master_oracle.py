@@ -4,9 +4,10 @@
 （`tests/fixtures/parity/access_master.json`）へ凍結したので、前の Python 版の写しは消した。
 """
 from backend.db_access import add_missing_columns, ensure_audit_columns, tables
-from backend.repositories.master_repo import (
-    ACCESS_PERMISSION_TABLE, _COLUMN_EDIT_COLUMNS, _ROLE_COLUMNS, _SCHEDULE_PERMISSION_COLUMNS,
-)
+from backend.repositories.master_repo import ACCESS_PERMISSION_TABLE
+
+_ADDED = (('スケジュール可否', 'INTEGER'), ('現場段取り可否', 'INTEGER'), ('現場段取り対象設備', 'TEXT'),
+          ('権限区分', 'TEXT'), ('マスタ編集', 'TEXT'), ('表示列編集', 'TEXT'))
 
 
 def ensure_access_permission_table(c):
@@ -19,5 +20,5 @@ def ensure_access_permission_table(c):
         c.commit()
         created = True
     ensure_audit_columns(c, ACCESS_PERMISSION_TABLE)
-    add_missing_columns(c, ACCESS_PERMISSION_TABLE, _SCHEDULE_PERMISSION_COLUMNS + _ROLE_COLUMNS + _COLUMN_EDIT_COLUMNS)
+    add_missing_columns(c, ACCESS_PERMISSION_TABLE, _ADDED)
     return created

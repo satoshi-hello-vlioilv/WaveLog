@@ -56,9 +56,9 @@ import json
 import re
 import unicodedata
 
-from backend import rule_cells
+import rule_cells_oracle as rule_cells
 from backend.flags import flag_of, OFF_WORDS
-from backend.repositories.table_def import TableDef
+from table_def_oracle import TableDef
 from backend.textnorm import normalize_equipment_name
 
 # ---------------------------------------------------------------------------
@@ -521,7 +521,7 @@ PICK_FIELD_DESC = {
 # 計算値（保持方式の表が前から使っていた列・§9.524）。
 CALC_FIELDS = tuple((f, l, k) for f, l, k, g, _s in PICK_FIELDS if g == 'calc')
 _FIELD_KIND = {f: k for f, _l, k, _g, _s in PICK_FIELDS}
-# 比べ方の語彙と整え方は判定表の共通の部品（`backend/rule_cells.py`・§9.588で切り出した）。名前は今までのまま。
+# 比べ方の語彙と整え方は判定表の共通の部品（Rust の`rule_cells.rs`・§9.588で切り出した）。名前は今までのまま。
 BLADEPICK_OPS = rule_cells.RULE_OPS
 BLADEPICK_OPS_2 = rule_cells.RULE_OPS_2      # 右辺を2つ取るもの
 BLADEPICK_OPS_0 = rule_cells.RULE_OPS_0      # 右辺を持たないもの

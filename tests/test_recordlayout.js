@@ -7,7 +7,7 @@
    ここで固定すること:
     1. **答え（`WL.recordLayout.plan`）**: 置いた位置どおり・重なりは後から来たほうを自動へ回して名指す・
        盤に入らない列は名指す・置いていなければ幅から自動（古い「段:2」の印も手がかり）
-    2. **盤の寸法は画面とサーバーで同じ**（`UNITS`/`LINES` と `master_repo.PLACE_UNITS`/`PLACE_LINES`）
+    2. **盤の寸法は画面とサーバーで同じ**（`UNITS`/`LINES` と `column_layout.rs`の`PLACE_UNITS`/`PLACE_LINES`）
     3. **配置の保存の往復**: `places`は保存して読み直しても同じ。**列の設定パネルの全置換（`save()`）で消えない**
     4. **紙**: 配置の盤どおりに段・位置・幅が紙の表へ出る（検査番号がロット番号の**真下**＝同じ`colspan`の位置）
     5. **一覧の2段組**: 測定実績を「2段組」へ切り替えると、紙と同じ配置の答えで並ぶ（同じ縦線）
@@ -122,8 +122,8 @@ run('test_recordlayout: 段組の配置（§9.553、利用者の指示）', asyn
   rec('段の並びは空いたマスも数えて盤の幅（96）ちょうど',pure.segSum===pure.U&&pure.segGap>=1,JSON.stringify({sum:pure.segSum,gap:pure.segGap}));
 
   /* ---- 2) 盤の寸法は画面とサーバーで同じ ---- */
-  const py=fs.readFileSync(path.join(__dirname,'..','backend','repositories','master_repo.py'),'utf8');
-  const pu=Number((/^PLACE_UNITS=(\d+)/m.exec(py)||[])[1]),plines=Number((/^PLACE_LINES=(\d+)/m.exec(py)||[])[1]);
+  const rs=fs.readFileSync(path.join(__dirname,'..','desktop','core','src','column_layout.rs'),'utf8');
+  const pu=Number((/^const PLACE_UNITS: i64 = (\d+);/m.exec(rs)||[])[1]),plines=Number((/^const PLACE_LINES: i64 = (\d+);/m.exec(rs)||[])[1]);
   rec('盤の寸法はサーバーと同じ（UNITS・LINES）',pu===pure.U&&plines===pure.L,JSON.stringify({画面:[pure.U,pure.L],サーバー:[pu,plines]}));
 
   /* ---- 3) 保存の往復・全置換で消えない ---- */

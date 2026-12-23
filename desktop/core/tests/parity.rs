@@ -110,7 +110,7 @@ pub fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("presence_write", _) => presence_write_call(&a[0]),
         ("roles", _) => roles_call(fun, a),
         ("access_guard", _) => access_guard_call(fun, a),
-        ("edit_levels", _) => edit_levels_call(fun, a),
+        ("edit_levels" | "role_checks", _) => edit_levels_call(fun, a),
         ("load_factor", _) => load_factor_call(fun, a),
         ("schedule_calendar", _) => schedule_calendar_call(fun, a),
         ("schedule_lookback", _) => schedule_lookback_call(fun, a),

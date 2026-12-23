@@ -40,6 +40,7 @@ import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                                    # noqa: E402
 from backend import access_mode as am, db_access           # noqa: E402
 from backend.repositories import master_repo as mr         # noqa: E402
+from core_ask import ask  # noqa: E402 書いてよいかの判定は製品の Rust（`edit_levels.rs`・`roles.rs`）へ聞く
 import access_master_oracle as ao  # noqa: E402（表を作るのは Rust の口へ移した・サーバー不要の網は凍結した Python 版で作る・§9.764）
 
 R = []
@@ -48,6 +49,15 @@ def rec(name, ok, detail=''):
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
 client = flask_app.app.test_client()
+
+
+def role_change(tc, *a):
+    """区分を変えてよいか（この端末の権限と、管理者が居るかは実際の表から引く）→ (管理者が居るか, よいか, 理由)"""
+    has = ask('edit_levels', 'has_admin_in_rows', [list(r) for r in mr.access_permission_master_rows(tc)])
+    ok, why = ask('edit_levels', 'role_change_decide', mr.permission_flags(tc, a[0], a[1]), has, *a)
+    return has, ok, why
+
+
 D, M, U, O = mr.ROLE_DEVELOPER, mr.ROLE_MAINTAINER, mr.ROLE_USER, mr.ROLE_OPERATOR
 HIDE, VIEW, PART, FULL = (mr.MASTER_EDIT_HIDDEN, mr.MASTER_EDIT_VIEW,
                           mr.MASTER_EDIT_PARTIAL, mr.MASTER_EDIT_FULL)
@@ -82,9 +92,10 @@ try:
         str(mr.ROLES))
     rec('① 知らない綴り・空欄は一般ユーザー',
         mr.normalize_role('') == U and mr.normalize_role('工長') == U)
+    options = ask('edit_levels', 'master_edit_options', O)
     rec('① 設備作業者の上限は「非表示」（マスタ類は出さない）',
-        mr.master_edit_cap(O) == HIDE and mr.master_edit_options(O) == [HIDE],
-        f'{mr.master_edit_cap(O)} / {mr.master_edit_options(O)}')
+        mr.master_edit_cap(O) == HIDE and options == [HIDE],
+        f'{mr.master_edit_cap(O)} / {options}')
     rec('① 残る3区分の上限は「編集可」（触っていない端末の見え方を変えない）',
         all(mr.master_edit_cap(r) == FULL for r in (D, M, U)))
     rec('② 保存値が上限を超えても効くのは上限まで',
@@ -126,10 +137,10 @@ try:
         not mr.role_can(O, 'presence:view') and all(mr.role_can(r, 'presence:view') for r in (D, M, U)))
 
     # ==== 4. 上限を超える付与は断る（C） ==================================
-    ok, why = mr.master_edit_check(O, FULL)
+    ok, why = ask('edit_levels', 'master_edit_check', O, FULL)
     rec('⑦ 設備作業者に「編集可」は与えられない（理由を書く）',
         (not ok) and '上限' in why, why[:50])
-    rec('⑦ 上限までなら通る', mr.master_edit_check(O, HIDE)[0] and mr.master_edit_check(U, FULL)[0])
+    rec('⑦ 上限までなら通る', ask('edit_levels', 'master_edit_check', O, HIDE)[0] and ask('edit_levels', 'master_edit_check', U, FULL)[0])
 
     # ==== 5. 誰が区分を変えられるか（D） ==================================
     rec('⑦ 与えられるのは自分より下位だけ（同格は不可）',
@@ -147,16 +158,12 @@ try:
     tdb = pathlib.Path(tempfile.mkdtemp(prefix='wl-roleperm-')) / 'm.sqlite3'
     with db_access.connect(tdb, False) as tc:
         ao.ensure_access_permission_table(tc)
-        rec('⑦ 管理者が1人も居なければ、最初の開発者を作れる',
-            mr.role_change_check(tc, 'nobody', 'PC-X', U, D, row_id=None,
-                                 row_login='someone', row_pc='PC-Y')[0]
-            and not mr.has_admin_role_row(tc))
+        has, ok, why = role_change(tc, 'nobody', 'PC-X', U, D, None, 'someone', 'PC-Y')
+        rec('⑦ 管理者が1人も居なければ、最初の開発者を作れる', ok and not has, why)
         tc.execute("INSERT INTO [アクセス権限マスタ] ([ログインID],[PC名],[編集可否],[有効],[権限区分]) VALUES ('boss','PC-BOSS',1,-1,?)", [D])
         tc.commit()
-        ok, why = mr.role_change_check(tc, 'nobody', 'PC-X', U, D, row_id=None,
-                                       row_login='someone', row_pc='PC-Y')
-        rec('⑦ 管理者が1人でも居れば、その道は閉じる',
-            mr.has_admin_role_row(tc) and not ok, why[:40])
+        has, ok, why = role_change(tc, 'nobody', 'PC-X', U, D, None, 'someone', 'PC-Y')
+        rec('⑦ 管理者が1人でも居れば、その道は閉じる', has and not ok, why[:40])
 
     # ==== 7. 書込ガードが実際に段を見ているか（9） ========================
     def flags(role, level):
@@ -245,8 +252,8 @@ try:
         [(mr.column_edit_can(l, 'own'), mr.column_edit_can(l, 'common')) for l in (CN, CS, CF)]
         == [(False, False), (True, False), (True, True)])
     rec('⑩ 帳票の紙（report:）には段を掛けない（同じマスタに住むが表示列ではない）',
-        mr.column_edit_check(CN, '', 'report:A')[0] is True
-        and mr.column_edit_check(CN, '', 'list:A:B')[0] is False)
+        ask('edit_levels', 'column_edit_check', CN, '', 'report:A')[0] is True
+        and ask('edit_levels', 'column_edit_check', CN, '', 'list:A:B')[0] is False)
     rec('⑩ 登録の無い端末の既定は編集可（今までの見え方を変えない）',
         mr._DEFAULT_PERMISSION_FLAGS['columnEdit'] == CF and am._FALLBACK_FLAGS['columnEdit'] == CF)
     T = 'list:RT:CE'

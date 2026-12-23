@@ -22,18 +22,25 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / 'tests' / 'fixtures' / 'parity'
 sys.path.insert(0, str(ROOT))
 
-import datetime  # noqa: E402
-
 from backend import access_mode, lot_identity  # noqa: E402
 from backend import storage_layout  # noqa: E402
 from backend.repositories import master_repo  # noqa: E402
-from backend import datetext, db_access, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
-from backend.dashboard import num_expr  # noqa: E402
+from backend import db_access, flags, master_share, path_config, paths, textnorm  # noqa: E402
 
 # ---- 凍結した表（Python の側を消したので、消す前の答えで固定した領域）--------------------------------------------------
 # 表は Python が作る（答えの正は Python）が、移し終えて Python の側を消した単位は作り直せない。その表は**そのまま正**として残し、
 # Rust だけが合わせ続ける（`test_parity.py` は在ることと中身が空でないことだけ見る）。
 FROZEN = {
+    'role_checks': '§9.680・§9.681（凍結は§9.799）: 段の並び・与えてよい段か・表示列の編集の可否・区分を変えてよいか。消す前の master_repo.py の答え',
+    'datetext': '§9.628（凍結は§9.799）: 字で届く日時・並べ替えの鍵の読み方。消す前の backend/datetext.py の答え',
+    'safe_regex': '§9.629（凍結は§9.799）: 照合が止まらなくなる正規表現の見分け。消す前の backend/safe_regex.py の答え',
+    'num_expr': '§9.628（凍結は§9.799）: 値の計算（÷1000 など）。消す前の backend/dashboard/num_expr.py の答え',
+    'rule_cells': '§9.588（凍結は§9.799）: 判定表の条件・列の整え方。消す前の backend/rule_cells.py の答え',
+    'sort_order': '§9.187・§9.581（凍結は§9.799）: 数の読み方・塊・並べ替え・表示ルールの当たり。消す前の backend/sort_order.py の答え',
+    'filter_sql': '§9.591・§9.614（凍結は§9.799）: 一覧の絞り込みの条件を整えて WHERE にする。消す前の backend/filter_sql.py の答え',
+    'formula': '§9.628（凍結は§9.799）: 計算列の式。消す前の backend/dashboard/formula.py の答え（画面の式とは test_formulaparity が毎回突き合わせる）',
+    'line_ops': '§9.713（凍結は§9.799）: 予定を現場で動かせる端末か。消す前の master_repo.line_ops_decide の答え',
+    'table_def': '§9.742（凍結は§9.799）: マスタ1表の作り方・足し方・読み書き。消す前の repositories/table_def.py の答え',
     'lot_key': '§9.656（凍結は§9.798）: 一覧の行からロットの鍵を作る（別名の列・書き方のゆれ・区別の列）。消す前の lot_identity.key_of の答え',
     'load_factor': '§9.682・§9.696（凍結は§9.798）: 換算係数の推定（ビン・外れ値・当てはめ）と作業の見積。消す前の backend/load_factor.py の答え',
     'lf_model': '§9.708（凍結は§9.798）: 学習に使う実績の収集と、設備ごと・全設備まとめのモデル。消す前の backend/load_factor.py の答え',
@@ -105,181 +112,6 @@ _TEXTS = ['', ' ', None, 'ＡＢＣ　１２３', 'abc', ' Line-1 ', 'ｶﾞｲ�
           '\x1c設備\x1f', 'İstanbul', 'ΣΑΣ', 12, 1.5, True]
 _FLAGS = [None, '', ' ', '無効', ' 無効 ', '有効', '出さない', 'しない', 'できない', '載せない', 'false', 'False', '0', '1',
           'true', True, False, 0, 1, 2.5, 0.0, '登録しない', 'x']
-_DATES = [None, '', '  ', '2026/9/5', '2026-09-28 10:00', '2026.09.28', '2026-09-28T10:00', '2026年9月28日', '2026年 9月 28日 午後',
-          '20260928', '20260928 1200', '26/09/28 23:48:54', '2026/02/29', '2024/02/29', '2026/13/01', '２０２６/９/５',
-          '２０２６年９月５日', '٢٠٢٦-٠٩-٠٥', 'abc', '2026/9', 20260928, 2026.5, '1899/12/30 8:15:00', '99/1/1']
-_TIMES = [None, '', '8:15', '08:15:30', '1899/12/30 8:15:00', '2026-10-01T08:15', '25:00', '8:60', '8:15 PM', '8:15:00.123 am',
-          '１２:３０', 'x8:15', '2026/10/02 午後 8:15:00', 815, '8:15:61']
-_DT = [None, '', '2026/10/01 8:15:00', '2026-10-01', '2026-10-01T08:15', '20261002201500', 20261002201500, '20261302201500',
-       '20261002241500', '2026/10/02 午後 8:15:00', '2026/10/02 8:15:00 PM', '2026/10/02 12:15:00 AM', '2026/10/02 12:15:00 PM',
-       '2026/10/02 13:15:00 PM', '2026年10月2日 8:15', '26/10/02 8:15', '2026/10/02 8:15:00.5', '2026/02/30 8:15', 'abc',
-       '2026/10/02 25:00', ' 2026/10/01 8:15 ', '2026/10/01 8:15 Amazon', 1.0, True]
-_DT_TIME = [('2026/10/01', '8:15'), ('2026/10/01', '1899/12/30 9:30:15'), ('2026/10/01', 'abc'), ('2026/10/01 7:00', '8:15'),
-            ('2026年10月1日', '午後 8:15:00'), ('2026/10/01', '8:15 PM'), ('20261001', '8:15'), (None, '8:15')]
-_SORT = [None, '', '  ', ' 54', '1e-05', '1.5', '-3', '+2', 'e', '.', '1,000', 'abc', ' abc ', 54, 1.5, '１２', '1.2.3', '1e400',
-         '0x10', 'inf', 'nan', '12abc']
-_REGEX = ['', None, 'a+', '(a+)+', '(a*)*', r'(\w+\s?)+', '(.*a){12}', '(.*a){1}', '(a|b)+', '(a){2,}', '(a+){0,1}', '(?:a+)+',
-          '(?P<n>a+)+', '(?=a+)+', r'\(a+\)+', '[(]a+[)]+', '[]a+]+', '[^]a]+', '((a)+)', '((a)+)+', '(a?)+', '(a+?)+',
-          '(a{2})+', '(a{,3})+', '(a{})+', 'x{3}', '(ab)+c', '(a+)b(c+)+', '((?:ab)+)+', '\\']
-_EXPR = [('÷1000', [1500, 0, -2.5]), ('×100', [0.25]), ('x*2', [3]), ('(値−10)×2', [12, 10]), ('+5', [1]), ('-3', [10]),
-         ('x^2', [-3, 1.5]), ('x^0.5', [-4, 9]), ('2^x', [2000, 3]), ('x/0', [1]), ('1/(x-1)', [1, 2]), ('', [1]),
-         ('５＋ｘ', [2]), ('10', [1]), ('x+', [1]), ('(x+1', [1]), ('x)', [1]), ('x a', [1]), ('x**2', [3]), ('xx', [2]),
-         ('1.', [0]), ('.5x', [2]), ('-x', [4]), ('--x', [4]), ('x--1', [1]), ('2^3^2', [0]), ('x ÷ 3', [10]),
-         ('x×1.5e3', [1]), ('X+1', [1]), ('ｘ+1', [1]), ('x+١', [1]), ('x✕2', [3]), ('x–1', [3]), ('(x)', [7]), ('()', [1])]
-_PREFIX = [('source.ロット', 'source.'), ('source.', 'source.'), (' source.a ', 'source.'), ('source.a[1]', 'source.'),
-           ('x.a', 'source.'), ('source.' + 'あ' * 73, 'source.'), ('source.' + 'あ' * 74, 'source.'), (None, 'source.')]
-_ALLOWED = ['板厚', '材質', '幅']
-_CONDS = [
-    None, 'x', [],
-    [{'field': '板厚', 'op': 'ge', 'value': ' 1.5 '}, {'field': '材質', 'op': 'eq', 'value': 'SUS'}],
-    [{'field': '板厚', 'op': 'between', 'value': '1', 'value2': '2'}, {'field': '幅', 'op': 'empty', 'value': 'x'}],
-    [{'field': '不明', 'op': 'eq', 'value': '1'}, {'field': '板厚', 'op': 'zz', 'value': '1'}, 'bad',
-     {'field': '材質', 'op': 'contains', 'value': None}],
-    [{'field': '板厚', 'op': 'eq', 'value': '1', 'or': True}, {'field': '板厚', 'op': 'eq', 'value': '2', 'or': True},
-     {'field': '材質', 'op': 'eq', 'value': 'A', 'or': 'yes'}],
-    [{'field': ' 板厚 ', 'op': ' regex ', 'value': 'あ' * 130}, {'field': 'source.厚', 'op': 'notEmpty'}],
-    [{'field': '板厚', 'op': 'eq', 'value': 5}, {'field': '板厚', 'op': 'lt', 'value': 1.0}, {'field': '板厚', 'op': 'gt', 'value': True}],
-]
-_COLS = [None, 'x', [], ['板厚', '材質', '板厚', ' 幅 ', '不明', None, 'source.厚'], ['板厚'] * 3 + ['source.c%d' % i for i in range(50)]]
-
-
-# ---- P1b（§9.635）: 並べ替え・表示の書式・表示ルール・絞り込みの SQL ---------------------------------------------------
-_NUMS = [None, '', ' ', '12', ' 12 ', '1,200', '1,2', '12,00', '-1,234.5', '+.5', '.5', '5.', '1e3', 'abc', '１２', '١٢', True, False,
-         0, 3, 2.5, '12A', '1,234,567', ',123', '-', '00012']
-_DATEKEYS = [None, '', '2026/08/01', '2026-8-1 9:30', '2026.08.01T09:30:15', '20260801', '20260801 0930', '202608010930',
-             '20260801T093015', '2026/13/01', '2026/02/31', '2026/08/01 24:00', '２０２６/８/１', '26/08/01', 'x']
-_NATURAL = [None, '', 'A2', 'A10', 'ロット3-12', '１２', 'x' + '9' * 25, 0, 12]
-_SPECS = [None, '', {}, 'x', '{"buckets":["num","text"]}', {'buckets': ['text', 'num', 'zz', 'num']}, {'on': 'display'},
-          {'natural': 1}, {'buckets': 'num'}, {'buckets': {'date': 1, 'empty': 2}}, {'buckets': [None, ' date ']}, [1], 0]
-_FMT = [
-    ({'kind': 'number'}, ['12', '12.5', '0.0001', '1234567.891', '1,200', '-0', 'x', '', 1e-7, 123456789]),
-    ({'kind': 'number', 'decimals': 2}, ['1.005', '2.675', '0.125', '-1.5', '12']),
-    ({'kind': 'number', 'decimals': '0'}, ['2.5', '3.5', '-2.5']),
-    ({'kind': 'number', 'decimals': 'x'}, ['2.5']),
-    ({'kind': 'number', 'decimals': -1}, ['2.5']),
-    ({'kind': 'number', 'decimals': 1.9, 'thousands': True, 'prefix': '¥', 'suffix': '円'}, ['1234567.25', '-1234', '999']),
-    ({'kind': 'number', 'thousands': True}, ['1234567', '0.00001234', '12345678901']),
-    ({'kind': 'datetime'}, ['2026/08/01 09:05', '20260801', '9:05', 'x', '']),
-    ({'kind': 'datetime', 'pattern': "yy/M/d (ddd) H:m:s tt 'yyyy'"}, ['2026/08/01 09:05:07', '2026/08/02 15:00']),
-    ({'kind': 'datetime', 'pattern': 'yyyy年MM月dd日 dddd hh:mm'}, ['2026/08/03 00:30', '2026/08/03 12:30']),
-    ({'kind': 'datetime', 'pattern': 'yyyy HH:mm'}, ['9:05']),
-    ({'kind': 'text', 'prefix': '[', 'suffix': ']'}, [' a ', 'b']),
-    ({'kind': 'zz'}, ['a']),
-    (None, ['a', None, 3]),
-]
-_ROW = {'厚': '1.5', '幅': '1,200', '名': 'SUS304', '空': '', '日': '2026/08/01'}
-_RULE_CONDS = [
-    {'left': {'kind': 'self'}, 'op': 'eq', 'right': {'kind': 'value', 'value': '1.50'}},
-    {'left': {'kind': 'self'}, 'op': 'ne', 'right': {'kind': 'value', 'value': '1.5'}},
-    {'left': {'kind': 'column', 'column': '名'}, 'op': 'contains', 'right': {'kind': 'value', 'value': 'US'}},
-    {'left': {'kind': 'column', 'column': '名'}, 'op': 'contains', 'right': {'kind': 'value', 'value': ''}},
-    {'left': {'kind': 'column', 'column': '名'}, 'op': 'startsWith', 'right': {'kind': 'value', 'value': 'SUS'}},
-    {'left': {'kind': 'column', 'column': '名'}, 'op': 'endsWith', 'right': {'kind': 'value', 'value': '304'}},
-    {'left': {'kind': 'column', 'column': '幅'}, 'op': 'gt', 'right': {'kind': 'value', 'value': '999'}},
-    {'left': {'kind': 'column', 'column': '空'}, 'op': 'lt', 'right': {'kind': 'value', 'value': '1'}},
-    {'left': {'kind': 'column', 'column': '名'}, 'op': 'ge', 'right': {'kind': 'value', 'value': 'SUS'}},
-    {'left': {'kind': 'self'}, 'op': 'between', 'right': {'kind': 'value', 'value': '1'}, 'right2': {'kind': 'value', 'value': '2'}},
-    {'left': {'kind': 'self'}, 'op': 'le', 'right': {'kind': 'column', 'column': '幅'}},
-    {'left': {'kind': 'column', 'column': '空'}, 'op': 'empty'},
-    {'left': {'kind': 'column', 'column': '無い'}, 'op': 'notEmpty'},
-    {'left': {'kind': 'column', 'column': '名'}, 'op': 'regex', 'right': {'kind': 'value', 'value': r'^SUS\d{3}$'}},
-    {'left': {'kind': 'column', 'column': '名'}, 'op': 'regex', 'right': {'kind': 'value', 'value': '(a+)+'}},
-    {'left': {'kind': 'column', 'column': '名'}, 'op': 'regex', 'right': {'kind': 'value', 'value': '[unclosed'}},
-    {'left': {'kind': 'column', 'column': '名'}, 'op': 'regex', 'right': {'kind': 'value', 'value': '(?i)sus'}},
-    {'left': None, 'op': 'eq', 'right': {'kind': 'value', 'value': ''}},
-    {'left': {'kind': 'value', 'value': None}, 'op': 'eq', 'right': {'kind': 'value', 'value': None}},
-    {'left': {'kind': 'value', 'value': 3}, 'op': 'eq', 'right': {'kind': 'value', 'value': '3.0'}},
-    {'left': {'kind': 'self'}, 'op': 'zz'},
-]
-_GROUP = {'kind': 'group', 'conditions': [_RULE_CONDS[0], dict(_RULE_CONDS[7], join='or')]}
-_RULE_ROWS = [
-    [{'text': '薄い', 'conditions': [_RULE_CONDS[0]]}, {'text': '既定', 'conditions': []}],
-    [{'text': 'x', 'conditions': [_RULE_CONDS[1], dict(_RULE_CONDS[2], join='or')]}],
-    [{'text': 'g', 'conditions': [_GROUP, _RULE_CONDS[6]]}, {'text': '', 'conditions': [_RULE_CONDS[5]]}],
-    [{'text': 'e', 'conditions': [{'kind': 'group', 'conditions': []}]}],
-    [{'text': '=a+1', 'conditions': [_RULE_CONDS[0]]}],
-    [{'text': 'f', 'conditions': [{'op': 'formula'}]}],
-    [{'text': 'c', 'conditions': [{'left': {'kind': 'calc'}, 'op': 'eq'}]}],
-    [{'text': 'n', 'conditions': [_GROUP]}],
-]
-_SORT_ROWS = [{'id': i, 'v': v, 'w': w} for i, (v, w) in enumerate(
-    [('10', 'b'), ('3', 'a'), ('', 'a'), ('A10', 'c'), ('A2', 'b'), ('2026/08/01', 'a'), (None, 'c'), ('3', 'b'), ('1,200', 'a'),
-     ('a', 'b'), ('2025-1-1 9:00', 'c'), (' ', 'a')])]
-_SORT_KEYS = [
-    [{'col': 'v'}], [{'col': 'v', 'dir': 'desc'}], [{'col': 'v', 'spec': {'buckets': ['text', 'num', 'date', 'empty']}}],
-    [{'col': 'v', 'dir': 'DESC', 'spec': {'buckets': ['empty', 'num'], 'natural': True}}],
-    [{'col': 'w'}, {'col': 'v', 'dir': 'desc'}], [{'col': 'w', 'dir': 'desc', 'spec': {'natural': True}}, {'col': 'v'}], []]
-_TABLE_COLS = ['名', '厚', '日', 'a]b']
-_FILTERS = [
-    None, '', 'x', '{}', [], [{'column': '名', 'op': 'contains', 'value': ' SUS '}],
-    [{'column': '名'}, {'column': '無い', 'op': 'eq', 'value': '1'}, {'column': '名', 'op': 'zz', 'value': '1'}, 'bad',
-     {'column': ' 厚 ', 'op': ' gte ', 'value': 5}],
-    [{'column': '名', 'op': 'in', 'value': ['A', '', 3, None, True]}, {'column': '名', 'op': 'not_in', 'value': ['A', 'B']},
-     {'column': '名', 'op': 'not_in', 'value': ['', 'B']}, {'column': '名', 'op': 'not_in', 'value': []}, {'column': '名', 'op': 'in', 'value': '["x"]'},
-     {'column': '日', 'op': 'in', 'value': ['2026-08'], 'key': 'month'}, {'column': '日', 'op': 'not_in', 'value': ['2026'], 'key': 'year'},
-     {'column': '日', 'op': 'in', 'value': ['2026-08-01'], 'key': 'date'}, {'column': '日', 'op': 'in', 'value': ['x'], 'key': 'week'}],
-    [{'column': '名', 'op': 'eq', 'value': 'a'}, {'column': '名', 'op': 'neq', 'value': 'a'}, {'column': '名', 'op': 'starts', 'value': 'a'},
-     {'column': '名', 'op': 'ends', 'value': 'a'}, {'column': '名', 'op': 'not_contains', 'value': 'a'}, {'column': '名', 'op': 'empty'},
-     {'column': '名', 'op': 'not_empty'}, {'column': '名', 'op': 'starts_any', 'value': 'A,,B'}, {'column': '名', 'op': 'starts_any', 'value': ''},
-     {'column': 'a]b', 'op': 'eq', 'value': 'x'}],
-    [{'column': '厚', 'op': 'gt', 'value': '1,200'}, {'column': '厚', 'op': 'lte', 'value': 'abc'}, {'column': '厚', 'op': 'lt', 'value': '.5'}],
-    [{'column': '日', 'op': 'date_range', 'value': '2026-08-01..2026-08-31'}, {'column': '日', 'op': 'date_range', 'value': '..2026-02-30'},
-     {'column': '日', 'op': 'date_range', 'value': 'x'}, {'column': '日', 'op': 'within_days', 'value': '7'},
-     {'column': '日', 'op': 'within_weeks', 'value': ' 2.9 '}, {'column': '日', 'op': 'within_months', 'value': '1'},
-     {'column': '日', 'op': 'within_months', 'value': '13'}, {'column': '日', 'op': 'within_years', 'value': '-3'},
-     {'column': '日', 'op': 'within_days', 'value': 'x'}, {'column': '日', 'op': 'within_days', 'value': '1_0'}],
-    [{'column': 'k', 'op': 'tuple_in', 'value': [['A', 1], ['B', None], ['C', True], ['D'], [2.5, 'x'], 'z'], 'columns': ['名', '厚']},
-     {'column': 'k', 'op': 'tuple_in', 'value': '[]', 'columns': ['名']}, {'column': 'k', 'op': 'tuple_in', 'value': [], 'columns': ['名', '名']},
-     {'column': 'k', 'op': 'tuple_in', 'value': [], 'columns': ['無い']}, {'column': 'k', 'op': 'tuple_in', 'value': 'x', 'columns': ['名']}],
-    [{'column': f'c{i}', 'op': 'eq'} for i in range(62)],
-]
-_TODAYS = ['2026-03-31', '2024-02-29', '2026-01-15']
-
-
-# ---- P1c（§9.636）: ダッシュボードの式。問いは画面との突き合わせ（test_formulaparity）の例をそのまま使う --------------
-def _formula_cases():
-    sys.path.insert(0, str(ROOT / 'tests'))
-    import test_formulaparity as tf  # 遅延: 式の領域を作るときだけ（corpus と py_answer の答えの形を共有する）
-    out = [('answer', [c['expr'], c['row']], tf.py_answer) for c in tf.corpus()]
-    # Rust の読み替え（formula.rs の translate・matches）で違いが出やすい形。画面との突き合わせの例には無い
-    extra = ["match('a<b', '\\<')", "match('a>b', 'a\\>')", "match('ab', '\\<')", "match('ab', 'b\\>')", "match('a{b', 'a{')", "match('a}b', 'a}')", "match('aaa', 'a{,2}')",
-             "match('a&b', '[&]')", "match('a~b', '[~]')", "match('a[b', '[[]')", "match('a-b', '[a-]')", "match('-', '[--z]')",
-             "extract('L0123C4', 'C(\\d)', 1.5)", "extract('L0123C4', 'C(\\d)', 0.5)", "regreplace('abxd', 'x*', '-')",
-             "regcount('abxd', 'x*')", "regreplace('a1b2', '\\d?', '#')", "match('ab', '\\Bb')", "match('a b', 'a\\b')",
-             "regreplace('tab\tx', '\\t', '_')", "match('\x0b', '\\v')", "match('é', '\\w')", "match('٣', '\\d')",
-             "extract('x123', '(?<n>\\d+)', 1)", "regreplace('ab', '(?<x>a)', '[$<x>|$<y>]')", "match('A', '\\cA')",
-             "match('a', '\\u0061')", "match('a', '\\x61')", "match('\x00', '\\0')", "regreplace('aa', 'a', '$0$10$1')"]
-    out += [('answer', [e, {'A': 'x'}], tf.py_answer) for e in extra]
-    from backend.dashboard import formula as F
-    calc = F.CalcColumns({'区分': "if([板厚(表示)] > 1, '厚', '薄')", '倍': '[重量] * 2', '倍の倍': '[倍] * 2', '重量': '[重量] + 1',
-                          '自分': '[自分]', '壊れ': '[A'}, {'板厚': '板厚(表示)'}, ['板厚', '重量'])
-
-    def calc_run(name, vals):
-        if calc.broken(name):
-            return {'broken': True}
-        run, deps = calc.runner(name)
-        return {'deps': deps, 'value': run(*vals)}
-    out += [('calc_columns', [], lambda: {'calcs': calc.calcs, 'broken': [k for k in calc.compiled if calc.broken(k)]})]
-    out += [('calc_run', [n, v], calc_run) for n, v in (('区分', [2]), ('区分', [0.5]), ('倍の倍', [10]), ('倍', [10]), ('自分', []), ('壊れ', []))]
-    out += [('sql_value', [v], F.sql_value) for v in (3.0, 2.5, 1e16, -0.0, 'x', None, 9007199254740992.0)]
-    out += [('clean_calc', [v], F.clean_calc) for v in (None, '', 'x', '{"formulas": {"a": "[b]+1", "c": " "}, "names": {"b": "B"}, "own": ["a", "z"]}',
-                                                         {'formulas': {}}, {'formulas': {'a': 1, ' ': 'x', 'b': 'y' * 2100}}, [1])]
-    out += [('check', [e], F.check) for e in ('', '   ', '[A] + 1', 'if([A] > [B], [C], [A])', '[A', 'concat([日本], [A], [日本])')]
-    return out
-
-
-def _today(s):
-    return datetime.date.fromisoformat(s)
-
-
-def _field_ok(field):
-    """試験の列の見分け: 決めた列か、`source.`の付いた列（呼ぶ側が渡す`field_ok`の代わり）。"""
-    return field in _ALLOWED or rule_cells.prefixed_field(field, 'source.')
-
-
-def _expr(src, xs):
-    fn, msg, text = num_expr.compile_expr(src)
-    return [None if fn is None else [fn(x) for x in xs], msg, text]
 
 
 # ---- P2（§9.647）: 置き場の答え（paths）------------------------------------------------------------------------------
@@ -683,8 +515,6 @@ def _rl_cases():
 
 
 _EL_VALUES = [None, '', ' ', '編集可', ' 編集可 ', '閲覧のみ', '部分的編集可', '非表示', '変更不可', '自分の分だけ', 'x', 0, 1, '編集', '非表示 ']
-_EL_TARGETS = [None, '', 'list:A', 'report:A', 'report:', 'timeline:X', 'rreport:A', 0]
-_EL_KEYS = [None, '', 'pathConfig', ' rawTable ', 'equipment', 'accessPermission', 'cleanup', 'dataSource', 'queryJoin', 'presence', 1]
 
 
 def _pf_row(i, login, pc, can_edit, sched, field, equip, role, medit, cedit):
@@ -700,41 +530,24 @@ _PF_ROWS = [
     [_pf_row(7, '', '', 1, 1, 1, '*', None, '部分的編集可', '編集可')],
     [],
 ]
-_PF_ME = [{'role': r, 'matchedId': m} for r in ('開発者', 'メンテナンス者', '一般ユーザー', '設備作業者') for m in (None, 5)]
 
 
 def _el_rows_cases():
     out = [('default_permission_flags', [], lambda: master_repo._DEFAULT_PERMISSION_FLAGS)]
     out += [('permission_flags_from_rows', [rows, lg, pc], master_repo.permission_flags_from_rows) for rows in _PF_ROWS + _RL_ROWS for lg, pc in _RL_WHO]
-    out += [('has_admin_in_rows', [rows], master_repo.has_admin_in_rows) for rows in _PF_ROWS + _RL_ROWS]
-    out += [('identity_covers', [a, b, c, d], master_repo.identity_covers) for a in (None, '', 'u', 'ｕ', ' U ') for b in (None, '', 'a', 'ａ') for c in ('u', 'U', 'q', None) for d in ('a', 'A', 'zz', '')]
-    roles = ('開発者', 'メンテナンス者', '一般ユーザー', '設備作業者')
-    for me in _PF_ME:
-        for ha in (True, False):
-            for old, new in [(a, b) for a in roles[:4] for b in roles[:4]] + [('x', '開発者'), (None, '設備作業者')]:
-                for rid, rl, rp in ((None, '', ''), (None, 'u', 'a'), (5, 'u', 'a'), ('5', '', ''), (9, 'q', 'z')):
-                    out.append(('role_change_decide', [me, ha, 'u', 'a', old, new, rid, rl, rp],
-                                lambda m, h, al, ap, o, n, i, l, p: master_repo.role_change_decide(m, lambda: h, al, ap, o, n, i, l, p)))
     return out
 
 
 def _el_cases():
     mr = master_repo
     out = [('normalize_master_edit', [v], mr.normalize_master_edit) for v in _EL_VALUES]
-    out += [('master_edit_rank', [v], mr.master_edit_rank) for v in _EL_VALUES]
     out += [('master_edit_cap', [r], mr.master_edit_cap) for r in _RL_ROLES]
-    out += [('master_edit_options', [r], mr.master_edit_options) for r in _RL_ROLES]
     out += [('master_edit_effective', [r, v], mr.master_edit_effective) for r in _RL_ROLES for v in _EL_VALUES]
     out += [('master_edit_can', [v, a, sc], mr.master_edit_can) for v in _EL_VALUES for a in ('open', 'write', 'x') for sc in ('field', 'admin', '', None)]
     out += [('master_edit_capabilities', [r, v], mr.master_edit_capabilities) for r in _RL_ROLES for v in _EL_VALUES]
-    out += [('master_scope_of', [k], mr.master_scope_of) for k in _EL_KEYS]
-    out += [('master_edit_check', [r, v], mr.master_edit_check) for r in _RL_ROLES for v in _EL_VALUES]
     out += [('normalize_column_edit', [v], mr.normalize_column_edit) for v in _EL_VALUES]
     out += [('column_edit_can', [v, a], mr.column_edit_can) for v in _EL_VALUES for a in ('own', 'common', 'x')]
     out += [('column_edit_capabilities', [v], mr.column_edit_capabilities) for v in _EL_VALUES]
-    out += [('column_edit_applies', [t], mr.column_edit_applies) for t in _EL_TARGETS]
-    out += [('column_edit_for_target', [v, t], mr.column_edit_for_target) for v in _EL_VALUES for t in _EL_TARGETS]
-    out += [('column_edit_check', [v, o, t], mr.column_edit_check) for v in _EL_VALUES for o in ('', 'u', None) for t in _EL_TARGETS]
     out += _el_write_cases()
     return out + _el_rows_cases()
 
@@ -790,26 +603,6 @@ def _sc_cases():
         [], [['zz', 'x']], [['db_dir', 'rel'], ['zz', 'x']], [['db_dir', '/a'], ['master_db_path', 'b'], ['records_db_path', '/c/'], ['master_share_mode', 'x']],
         [['master_share_mode', 'on'], ['db_dir', '%WLP_A%/x']], [['a', 1], ['b', 2]])]
     out += [('same_root', [rows], storage_layout.same_root) for rows in _SC_ROWS]
-    return out
-
-
-def _lo_cases():
-    from backend.repositories import master_repo as mr
-    out = []
-    stored = (None, '', ' ', '*', ' * ', 'LS4', 'ls4', ' ＬＳ４ ', 'LS4,LS5', 'LS4、LS5', 'LS4, ,LS5', ',,', 'LS5,*', '*,LS5', 'Ａ、ｂ,C', 12, 0, [], '、', 'LS4\u3000')
-    equips = ('LS4', 'ls4', 'ＬＳ５', ' LS5 ', '', None, 'X', 12, '*')
-    for st in stored:
-        out.append(('field_reorder_equipment_list', [st], mr.field_reorder_equipment_list))
-        for eq in equips:
-            out.append(('field_reorder_equipment_allows', [st, eq], mr.field_reorder_equipment_allows))
-    for mode in ('edit', 'view', 'schedule', '', None, 'x'):
-        for cs in (True, False, None, 0, 1):
-            for cf in (True, False, None):
-                for st in ('', '*', 'LS4', 'LS5、LS4', None):
-                    for eq in ('LS4', 'LS5', '', None):
-                        out.append(('line_ops_decide', [mode, {'canSchedule': cs, 'canFieldReorder': cf, 'fieldReorderEquipment': st}, eq], mr.line_ops_decide))
-    out.append(('line_ops_decide', ['edit', {}, 'LS4'], mr.line_ops_decide))
-    out.append(('line_ops_decide', ['edit', {'canFieldReorder': True}, 'LS4'], mr.line_ops_decide))
     return out
 
 
@@ -936,87 +729,6 @@ def _mg_cases():
     return out
 
 
-# ---- table_def（マスタ1表の列定義・§9.742）。筋書きを順に実行し、各手の答えを並べる ----------------
-_TD_SPEC = {'table': '試験マスタ', 'key': '試験ID', 'columns': [['名前', 'TEXT'], ['順', 'INTEGER']], 'order_by': '[順],[試験ID]'}
-_TD_OLD = ['CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT)', "INSERT INTO [試験マスタ] ([名前]) VALUES ('x')"]
-
-
-def _td_norm(v):
-    """日時は「入っていること」だけ見る（時計は合わせられない）。"""
-    if isinstance(v, dict):
-        return {k: ('T' if k in ('登録日時', '更新日時') and isinstance(x, str) and len(x) >= 19 else _td_norm(x)) for k, x in v.items()}
-    if isinstance(v, list):
-        return [_td_norm(x) for x in v]
-    return v
-
-
-def _td_run(spec, pre, steps):
-    import sqlite3
-    from backend.repositories.table_def import TableDef
-    c = sqlite3.connect(':memory:')
-    c.create_function('Now', 0, lambda: datetime.datetime.now().isoformat(sep=' '))
-    for q in pre:
-        c.execute(q)
-    t = TableDef(spec['table'], spec['key'], [tuple(x) for x in spec['columns']], spec.get('order_by', ''))
-    out = []
-    for st in steps:
-        op = st['op']
-        try:
-            if op == 'ensure':
-                if t.exists(c):
-                    r = t.add_missing(c)
-                else:
-                    t.create(c)
-                    r = None
-            elif op == 'exists':
-                r = t.exists(c)
-            elif op == 'create_sql':
-                r = t.create_sql()
-            elif op == 'add_missing':
-                r = t.add_missing(c)
-            elif op == 'insert':
-                r = t.insert(c, st['vals'], st['uid'])
-            elif op == 'update':
-                r = t.update(c, st['key'], st['vals'], st['uid'])
-            elif op == 'delete':
-                r = c.cursor().execute(f'DELETE FROM [{t.table}] WHERE [{t.key}]=?', [st['key']]).rowcount
-            elif op == 'get':
-                r = t.get(c, st['key'])
-            else:
-                r = t.fetch(c, st.get('where', ''), st.get('args', []), st.get('order'))
-        except ValueError:
-            r = {'error': 'value'}
-        except sqlite3.Error:
-            r = {'error': 'db'}
-        out.append(_td_norm(r))
-    return out
-
-
-def _td_cases():
-    ins = lambda v, u='u1': {'op': 'insert', 'vals': v, 'uid': u}
-    base = [{'op': 'exists'}, {'op': 'create_sql'}, {'op': 'ensure'}, {'op': 'exists'}, {'op': 'ensure'}]
-    out = []
-    for steps in (
-        base + [ins({'名前': 'b', '順': 2}), ins({'名前': 'a', '順': 1}), {'op': 'fetch'}, {'op': 'get', 'key': 1}, {'op': 'get', 'key': 99}],
-        base + [ins({'名前': 'b', '順': 2}), {'op': 'update', 'key': 1, 'vals': {'名前': 'B'}, 'uid': 'u2'}, {'op': 'fetch'},
-                {'op': 'update', 'key': 7, 'vals': {'名前': 'z'}, 'uid': 'u2'}],
-        base + [ins({'綴り違い': 1}), {'op': 'update', 'key': 1, 'vals': {'綴り違い': 1}, 'uid': 'u'}, {'op': 'fetch'}],
-        base + [ins({'名前': 'a', '順': 3}), ins({'名前': 'b', '順': 1}), ins({'名前': 'c', '順': 2}),
-                {'op': 'fetch', 'where': '[順]>=?', 'args': [2]}, {'op': 'fetch', 'where': '[名前]=?', 'args': ['b']},
-                {'op': 'fetch', 'order': '[名前] DESC'}, {'op': 'fetch', 'order': ''}, {'op': 'delete', 'key': 2}, {'op': 'fetch'}],
-        base + [ins({'名前': None, '順': None}), ins({'名前': 1.5, '順': 'x'}), ins({'名前': '日本語[括弧]', '順': 0}), {'op': 'fetch'}],
-    ):
-        out.append(('scenario', [_TD_SPEC, [], steps], _td_run))
-    # 古い表（業務の列・監査列が足りない）: 足す前でも読める・足す・2回目は何も足さない
-    old = [{'op': 'fetch'}, {'op': 'get', 'key': 1}, {'op': 'add_missing'}, {'op': 'add_missing'}, {'op': 'fetch'},
-           ins({'名前': 'n', '順': 5}), {'op': 'fetch'}]
-    out.append(('scenario', [_TD_SPEC, _TD_OLD, old], _td_run))
-    out.append(('scenario', [_TD_SPEC, _TD_OLD, [{'op': 'ensure'}, {'op': 'fetch'}]], _td_run))
-    out.append(('scenario', [{**_TD_SPEC, 'order_by': ''}, _TD_OLD, [{'op': 'fetch'}]], _td_run))
-    out.append(('scenario', [{**_TD_SPEC, 'order_by': '[名前] DESC,[順]'}, _TD_OLD, [{'op': 'fetch'}]], _td_run))
-    return out
-
-
 def _id_run(steps):
     """端末の名乗り（`access_mode`）の筋書き。出どころは筋書きの値で差し替え、覚えている名前は最初に空へ戻す。"""
     from backend import access_mode as am
@@ -1069,48 +781,6 @@ def cases():
     fl = [('flag_of', [v], flags.flag_of) for v in _FLAGS] + \
          [('text_or', [x, 'enabled'], flags.text_or) for x in
           ({'enabledText': '無効', 'enabled': True}, {'enabled': False}, {}, {'enabledText': None, 'enabled': 1}, {'enabledText': ''})]
-    dt = [('sort_key', [v], datetext.sort_key) for v in _SORT] + \
-         [('to_date', [v], datetext.to_date) for v in _DATES] + \
-         [('to_minutes', [v], datetext.to_minutes) for v in _TIMES] + \
-         [('to_datetime', [v], datetext.to_datetime) for v in _DT] + \
-         [('to_datetime', [v, t], datetext.to_datetime) for v, t in _DT_TIME]
-    rx = [('risk', [p], safe_regex.risk) for p in _REGEX]
-    ne = [('compile_expr', [s, xs], _expr) for s, xs in _EXPR]
-    rc = [('prefixed_field', [f, p], rule_cells.prefixed_field) for f, p in _PREFIX] + \
-         [('normalize_conditions', [c], lambda c: rule_cells.normalize_conditions(c, _field_ok)) for c in _CONDS] + \
-         [('normalize_cols', [c], lambda c: rule_cells.normalize_cols(c, _field_ok)) for c in _COLS] + \
-         [('table_cols', [['材質'], [{'conditions': [{'field': '板厚'}, {'field': '材質'}]}, {'conditions': None}, {}]],
-           lambda s, r: rule_cells.table_cols(s, r, _field_ok))]
-    so = [('num_of', [v], sort_order.num_of) for v in _NUMS] + \
-         [('date_key', [v], sort_order.date_key) for v in _DATEKEYS] + \
-         [('classify', [v], sort_order.classify) for v in _NUMS + _DATEKEYS + _NATURAL] + \
-         [('natural_key', [v], sort_order.natural_key) for v in _NATURAL] + \
-         [('normalize_spec', [x], sort_order.normalize_spec) for x in _SPECS] + \
-         [('spec_json', [x], sort_order.spec_json) for x in _SPECS] + \
-         [('describe', [x], sort_order.describe) for x in _SPECS] + \
-         [('value_key', [sp, v], sort_order.value_key) for sp in (None, {'natural': True}) for v in _NUMS + _DATEKEYS + _NATURAL] + \
-         [('bucket_rank', [sp, v], sort_order.bucket_rank) for sp in (None, {'buckets': ['text', 'empty']}) for v in _NUMS[:12]] + \
-         [('format_value', [sp, v], sort_order.format_value) for sp, vs in _FMT for v in vs] + \
-         [('rule_test', [c, _ROW, '厚'], sort_order.rule_test) for c in _RULE_CONDS] + \
-         [('rule_match', [r, _ROW, '厚'], sort_order.rule_match) for r in _RULE_ROWS] + \
-         [('rules_need_formula', [r], sort_order.rules_need_formula) for r in _RULE_ROWS] + \
-         [('rule_leaves', [r[0]['conditions']], sort_order.rule_leaves) for r in _RULE_ROWS] + \
-         [('display_text', [raw, fmt, rows, _ROW, '厚'], sort_order.display_text) for raw, fmt, rows in
-          (('1.5', None, _RULE_ROWS[0]), ('9', {'kind': 'number', 'decimals': 1}, _RULE_ROWS[2]), ('9', {'kind': 'text', 'suffix': 'mm'}, None),
-           ('', {'kind': 'number'}, None), ('7', None, [{'text': None, 'conditions': []}]))] + \
-         [('order_rows', [_SORT_ROWS, k], lambda rows, keys: [r['id'] for r in sort_order.order_rows(rows, keys, lambda r, k: r.get(k['col']))])
-          for k in _SORT_KEYS]
-    fs = [('safe_filters', [f, _TABLE_COLS, ['計']], filter_sql.safe_filters) for f in _FILTERS] + \
-         [('build_filter_where', [filter_sql.safe_filters(f, _TABLE_COLS, ['計']), t, {'計': '(A+B)'}],
-           lambda f, t, e: filter_sql.build_filter_where(f, _today(t), e)) for f in _FILTERS for t in _TODAYS[:1]] + \
-         [('cutoff_date', [op, v, t], lambda op, v, t: filter_sql.cutoff_date(op, v, _today(t)))
-          for op in filter_sql.RELATIVE_OPS for v in ('0', '1', '12', '25', ' 3.9 ', 'x') for t in _TODAYS] + \
-         [('date_range', [v], filter_sql.date_range) for v in ('2026-08-01..2026-08-31', '..', '', None, '2026-8-1..', '..2024-02-29', '2026-02-29..x', 'a..b..c')] + \
-         [('slice_key', ['[日]', k], filter_sql.slice_key) for k in ('', 'date', 'month', 'year', 'week')] + \
-         [('search_filter_where', [_TABLE_COLS, q, f, '2026-03-31', e], lambda cs, q, f, t, e: filter_sql.search_filter_where(cs, q, f, _today(t), e))
-          for q, f, e in (('', '', None), (' a ', '', None), ('x', json.dumps(_FILTERS[5], ensure_ascii=False), {'計': 'X'}),
-                          ('', [{'column': '計', 'op': 'gt', 'value': '1'}], {'計': '(A*2)'}))] + \
-         [('ignored_filter_columns', [f, _TABLE_COLS, ['計']], filter_sql.ignored_filter_columns) for f in _FILTERS]
     pa = [('expand_path', [r], _p_expand) for r in _PRAW] + \
          [('load_local_config', [lo, se], _p_load) for lo in _LOCALS for se in (None, _SEEDS[2])] + \
          [('setting', [lo, se, k], _p_setting) for lo in _LOCALS[:12] + _LOCALS[15:20] for se in _SEEDS for k in _PKEYS] + \
@@ -1138,9 +808,8 @@ def cases():
                                                    {'key': 'C', 'label': 'c'}, {'key': 'D', 'label': 'd', 'preferred': '', 'table': '', 'listed': 0, 'purpose': ''})]
     li = [('parse', [r], _li_parse) for r in _LI_RAWS] + \
          [('read', [sp], _li_read) for sp in _LI_READS]
-    return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
-            'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li, 
-            'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'storage_calc': _sc_cases(), 'table_def': _td_cases(), 'master_guard': _mg_cases()}
+    return {'textnorm': tn, 'flags': fl, 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li,
+            'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'storage_calc': _sc_cases(), 'master_guard': _mg_cases()}
 
 
 def _plain(v):

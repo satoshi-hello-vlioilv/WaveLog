@@ -6,7 +6,8 @@ Python 側を消す段（P7）で、この写しだけが残る。
 """
 from backend.db_access import ensure_audit_columns, tables
 from backend.access_mode import request_user_id
-from backend.repositories.master_repo import column_edit_check, normalize_equipment_name
+from backend.repositories.master_repo import normalize_equipment_name
+from column_layout_oracle import column_edit_check
 
 SCHEDULE_COLUMN_TABLE='スケジュール列表示マスタ'
 SCHEDULE_CONTENT_TABLE='スケジュール内容表示マスタ'

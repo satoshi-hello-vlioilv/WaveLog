@@ -10,22 +10,21 @@
 
 固定すること（サーバーの答え。画面は `test_listtools.js`）:
  1. 「どれかと同じ」（`in`）: 並びのどれかに当たる・空の字は空欄（NULL も''も）・読めない並びは何にも当たらない
- 5. 一覧・スライサー・色付けの数は同じ絞り込み（`filter_sql.search_filter_where`）を読む
+ 5. 一覧・スライサー・色付けの数は同じ絞り込み（Rust の`filter_sql::search_filter_where()`）を読む
 （2〜4＝色付けの決まり・ページの当たり・全件の数は Rust の `tableview.rs`・試験表 `tableget`＝§9.659）
 
 **材料は自分で作る**（一時フォルダの SQLite）。サーバーは要らない（1段目・純粋な網）。
 ============================================================
 """
-import json
 import pathlib
 import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
-from backend import filter_sql  # noqa: E402 パスを通してから読む
+from filter_lab import picked  # noqa: E402 絞り込みを組むのは Rust の`filter_sql.rs`
 
 R = []
 
@@ -45,9 +44,7 @@ cs = ['ロット', '材質', '板幅']
 
 
 def lots(filters, q=''):
-    parts, params = filter_sql.search_filter_where(cs, q, json.dumps(filters))
-    where = (' WHERE ' + ' AND '.join(parts)) if parts else ''
-    return [r[0] for r in c.execute('SELECT ロット FROM t' + where + ' ORDER BY ロット', params).fetchall()]
+    return picked(tmp / 'w.sqlite3', 't', 'ロット', cs, filters, q)
 
 
 # ---- 1 ----

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_formulaparity.py: サーバーの式（backend/dashboard/formula.py）が、画面の式（static/js/list/list-formula.js）と
+"""test_formulaparity.py: サーバーの式（Rust の`formula.rs`）が、画面の式（static/js/list/list-formula.js）と
 同じ答えを出すか（§9.628・評価関数）。
 
 ダッシュボードの数はサーバーが数えるので、パネルの計算列の式もサーバーで計算する。食い違うと、一覧に見える値と
@@ -10,7 +10,6 @@
 答え（数・字・空）と、その字（String(値)）と、読めない式の理由が全部合えば通る。
 """
 import json
-import math
 import pathlib
 import random
 import shutil
@@ -19,8 +18,8 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-from backend.dashboard import formula as F  # noqa: E402
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+from core_ask import ask  # noqa: E402
 
 TOOL = ROOT / 'tests' / 'lib' / 'formula_parity.js'
 NODE = shutil.which('node') or '/opt/node22/bin/node'
@@ -137,28 +136,27 @@ WRITTEN += [
 ]
 
 
-def py_answer(expr, row):
-    chk = F.check(expr)
-    if not chk['ok']:
-        return {'ok': False, 'error': chk['error']}
-    v = F.Formula(expr).run(lambda c: row.get(c))
-    if isinstance(v, float) and not math.isfinite(v):
-        return {'ok': True, 'value': '#' + F.js_num_text(v), 'text': F.js_num_text(v)}
-    return {'ok': True, 'value': v, 'text': F.text_of(v)}
+def rust_answer(expr, row):
+    """製品の Rust の答え。片方だけのサロゲート（絵文字を切った字）は `{"$u16": […]}` で来るので字へ戻す。"""
+    def back(v):
+        if isinstance(v, dict) and '$u16' in v:
+            return b''.join(int(x).to_bytes(2, 'little') for x in v['$u16']).decode('utf-16-le', 'surrogatepass')
+        return v
+    return {k: back(v) for k, v in ask('formula', 'answer', expr, row).items()}
 
 
-def same(js, py):
-    if js['ok'] != py['ok']:
+def same(js, rs):
+    if js['ok'] != rs['ok']:
         return False
     if not js['ok']:
-        # 壊れた正規表現の理由の後半は、正規表現の仕組みの言葉（JavaScript と Python で違う）。前半が合えばよい
+        # 壊れた正規表現の理由の後半は、正規表現の仕組みの言葉（JavaScript と Rust で違う）。前半が合えばよい
         head = 'の正規表現として読めません: '
-        return js['error'] == py['error'] or (head in js['error'] and js['error'].split(head)[0] == py['error'].split(head)[0])
-    a, b = js['value'], py['value']
+        return js['error'] == rs['error'] or (head in js['error'] and js['error'].split(head)[0] == rs['error'].split(head)[0])
+    a, b = js['value'], rs['value']
     num = (int, float)
     if isinstance(a, num) and isinstance(b, num) and not isinstance(a, bool):
-        return float(a) == float(b) and js['text'] == py['text']     # JSON の大きな数は整数で読まれるので実数で比べる
-    return a == b and js['text'] == py['text']
+        return float(a) == float(b) and js['text'] == rs['text']     # JSON の大きな数は整数で読まれるので実数で比べる
+    return a == b and js['text'] == rs['text']
 
 
 def main():
@@ -171,32 +169,21 @@ def main():
     if r.returncode:
         return
     js = json.loads(r.stdout)
-    bad = [(c['expr'], c['row'], j, p) for c, j in zip(cases, js) if not same(j, p := py_answer(c['expr'], c['row']))]
+    bad = [(c['expr'], c['row'], j, p) for c, j in zip(cases, js) if not same(j, p := rust_answer(c['expr'], c['row']))]
     ok_n = sum(1 for j in js if j['ok'])
     rec('読める式が 6 割より多い（作った例の作り方が効いている）', ok_n > len(cases) * 0.6, f'{ok_n}/{len(cases)}')
     rec(f'サーバーの式が画面と同じ答え（{len(cases)} 件）', not bad, f'{len(bad)} 件が食い違い。最初の 5 件: ' + ' ／ '.join(
         f'{e!r} 行 {json.dumps(row, ensure_ascii=False)} 画面 {json.dumps(j, ensure_ascii=False)} サーバー {json.dumps(p, ensure_ascii=False)}'
         for e, row, j, p in bad[:5]))
-    # 計算列の引き方（画面の baseRow と同じ）: 表示名・ほかの式の列を 1 段たどる・自分は空
-    calc = F.CalcColumns({'区分': "if([板厚(表示)] > 1, '厚', '薄')", '倍': '[重量] * 2', '倍の倍': '[倍] * 2', '重量': '[重量] + 1', '自分': '[自分]'},
-                         {'板厚': '板厚(表示)'}, ['板厚', '重量'])
-    rec('表に無い列の式だけが計算列', calc.calcs == ['区分', '倍', '倍の倍', '自分'], str(calc.calcs))
-    run, deps = calc.runner('区分')
-    rec('表示名で書いても元の列を読む', (deps, run(2)) == (['板厚'], '厚'))
-    run, deps = calc.runner('倍の倍')
-    rec('計算列から計算列は元の値で 1 段（10*2*2）', (deps, run(10)) == (['重量'], 40))
-    run, deps = calc.runner('倍')
-    rec('表にある列の式（作り替え）は、計算列の中で [その列] と書くと効く（(10+1)*2）', run(10) == 22)
-    run, deps = calc.runner('自分')
-    rec('自分を読む式は空', (deps, run()) == ([], None))
-    rec('整数に読める答えは整数（字にすると「3」）', F.sql_value(3.0) == 3)
+    # 計算列の引き方（表示名・ほかの式の列を1段たどる・自分は空）は Rust の試験表 `formula`（`calc_columns`・`calc_run`）が見る
     # 画面とサーバーの関数の顔ぶれが同じ（足したら両方へ）
     names = subprocess.run([NODE, '-e', "const vm=require('vm'),fs=require('fs');const c={window:{WL:{}},console};vm.createContext(c);"
                             "vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),c);"
                             "process.stdout.write(JSON.stringify(c.window.WL.formula.sigs.map(x=>x[0])))",
                             str(ROOT / 'static' / 'js' / 'list' / 'list-formula.js')], capture_output=True, text=True, encoding='utf-8')
+    ours = set(ask('formula', 'names')) - {'_'}   # '_' は演算子の内側の名前
     js_names = set(json.loads(names.stdout or '[]')) - {'if', 'and', 'or', 'not'}
-    rec('画面とサーバーの関数の顔ぶれが同じ', js_names == set(F.FUNCS), f'画面だけ {sorted(js_names - set(F.FUNCS))} サーバーだけ {sorted(set(F.FUNCS) - js_names)}')
+    rec('画面とサーバーの関数の顔ぶれが同じ', js_names == ours, f'画面だけ {sorted(js_names - ours)} サーバーだけ {sorted(ours - js_names)}')
 
 
 if __name__ == '__main__':
