@@ -28,8 +28,10 @@ rec('待機画面（program/loading.html）は置いていない', not (ROOT / '
 rec('進捗ファイルの書き手（report/clear）は残っていない（段の顔ぶれだけ）',
     not hasattr(boot_status, 'report') and not hasattr(boot_status, 'clear')
     and len(boot_status.STEPS) == 6 and len(boot_status.BROWSER_STEPS) == 4)
-core_src = (ROOT / 'backend' / 'routes' / 'core.py').read_text(encoding='utf-8')
-rec('待機画面用の /api/ready.js は無い', "'/api/ready.js'" not in core_src)
+# 口は Rust の表（routes::ROUTES）と、残っている Python の route の両方に無いこと
+route_files = [ROOT / 'desktop' / 'core' / 'src' / 'routes.rs', *(ROOT / 'backend' / 'routes').rglob('*.py')]
+left = [p.name for p in route_files if '/api/ready.js' in p.read_text(encoding='utf-8')]
+rec('待機画面用の /api/ready.js は無い', not left and len(route_files) > 1, ', '.join(left) or '%d本を見た' % len(route_files))
 
 # --- ① 起動画面とアプリ内の起動の覆いの「地」が同じ色か(§9.411／§9.546) ---
 BASE_CSS = (ROOT / 'static' / 'css' / '00-base.css').read_text(encoding='utf-8')
