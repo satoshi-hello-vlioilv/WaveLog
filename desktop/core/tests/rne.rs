@@ -50,6 +50,13 @@ fn whole_way() {
     assert!(!bad);
     std::fs::write(d.join("rne/now.RNE"), &csv).unwrap();
 
+    // 部品が無い。**ほかの確かめより先に見る**——Windows は、同じプロセスで一度読んだ部品を名前だけで返す
+    // （製品は1件ごとに別のプロセスなので、そうはならない）
+    let mut bare = order(&d, "srv");
+    bare.base = d.join("nothing");
+    let e = extract(&bare).unwrap_err();
+    assert!(e.starts_with("SymNaviA.dllを読み込めません"), "{e}");
+
     let o = order(&d, "srv");
     let home = std::env::current_dir().unwrap();
     assert_eq!(extract(&o), Ok((2, 3, true)));
@@ -88,17 +95,16 @@ fn whole_way() {
     // 件数が合わなければ公開しない（前の物が残る）
     std::fs::write(d.join("rne/now.RNE"), "9 1\na\r\n1\r\n").unwrap();
     let before = std::fs::read(&o.output).unwrap();
-    assert!(extract(&o).unwrap_err().contains("expected=9x1 actual=1x1"));
+    let e = extract(&o).unwrap_err();
+    assert!(e.contains("expected=9x1 actual=1x1"), "{e}");
     assert_eq!(std::fs::read(&o.output).unwrap(), before);
     // ログオンを断られたら、サーバーの言い分まで伝える
     let e = extract(&order(&d, "NG")).unwrap_err();
     assert!(e.contains("NaviOpenSession") && e.contains("NAVI_ERROR_LOGON") && e.contains("logon denied"), "{e}");
-    // 定義が無い・部品が無い
+    // 定義が無い
     let mut gone = order(&d, "srv");
     gone.rne = d.join("rne/none.RNE");
-    assert!(extract(&gone).unwrap_err().starts_with("RNEがありません"));
-    let mut bare = order(&d, "srv");
-    bare.base = d.join("nothing");
-    assert!(extract(&bare).unwrap_err().starts_with("SymNaviA.dllを読み込めません"));
+    let e = extract(&gone).unwrap_err();
+    assert!(e.starts_with("RNEがありません"), "{e}");
     let _ = std::fs::remove_dir_all(&d);
 }
