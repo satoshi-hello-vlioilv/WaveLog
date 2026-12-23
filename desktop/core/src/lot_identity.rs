@@ -1,16 +1,15 @@
-//! 同じロットを見分ける決まり（`backend/lot_identity.py` の読む側の写し・§9.656）。
+//! 同じロットを見分ける決まり（ロットの見分け方・§9.612）の読む側と書く側（§9.656・§9.807）。
 //!
 //! 決まりは2つの列の並び: **鍵の列**（同じロットか）と**区別の列**（同じロットの何回目か）。持つのは
 //! データソースマスタの役割「仕掛」の行の `[ロット識別JSON]`（`{"keys":[…],"pass":[…]}`・空欄＝既定）。
-//! 一覧の行へ鍵（`__lotKey`）を添えるのは `attach()` の1箇所。**書き手は Python のまま**（`write()` は移さない）。
-//!
-//! Python と変わる所:
-//!   - 決まりを20秒控えない（毎回マスタを読む＝書いた直後から今の値）
-//!   - JSON を読めなかったときの `note` の文は、Python の `json.loads` の言い回しでなく serde の言い回し（鍵・既定の判定は同じ）
+//! 一覧の行へ鍵（`__lotKey`）を添えるのは `attach()` の1箇所。画面の口は `/api/schedule/lot-identity`（読む・書く）。
+//! 決まりは控えない（毎回マスタを読む＝書いた直後から今の値）。
 
 use crate::master;
 use crate::pyish::{py_str, py_str_or_empty, py_strip};
-use rusqlite::params;
+use crate::table_def::Fail;
+use crate::{master_http, Ask, Reply};
+use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
 use std::path::Path;
 use unicode_normalization::UnicodeNormalization;
@@ -148,4 +147,59 @@ pub fn identity() -> Conf {
         Some(d) => read(&d.master_path),
         None => parse(&json!("")),
     }
+}
+
+const DENIED: &str = "この端末ではロットの見分け方を変えられません。変えられるのは、アクセス権限マスタの「マスタ編集」で\
+                      管理のマスタ（データ接続）を直せる端末です。";
+
+/// この端末が見分け方を変えてよいか（管理のマスタを直せる端末だけ。全端末に効くため）。
+fn can_set() -> bool {
+    let f = crate::plan_live::live_flags();
+    crate::edit_levels::master_edit_capabilities(&f["role"], &f["masterEditStored"])["canEditAdminMaster"] == json!(true)
+}
+
+fn conf_json(c: &Conf) -> Value {
+    json!({"keys": c.keys, "pass": c.pass, "note": c.note, "isDefault": c.is_default})
+}
+
+/// `GET /api/schedule/lot-identity`: いまの見分け方と、この端末が変えられるか（できないなら理由）。
+pub fn get(_ask: &Ask) -> Reply {
+    let ok = can_set();
+    Reply::json(
+        200,
+        &json!({"ok": true, "identity": conf_json(&identity()), "defaults": DEFAULT_KEYS, "canSet": ok,
+                "deniedReason": if ok { "" } else { DENIED }}),
+    )
+}
+
+/// 役割「仕掛」の行へ書く。既定と同じなら空で残す。行が無ければ断る。
+fn write(c: &Connection, raw: &Value, uid: &str) -> Result<Conf, Fail> {
+    crate::path_config_write::ensure(c)?;
+    let v = parse(raw);
+    let saved = if v.is_default { String::new() } else { crate::pyish::py_dumps_ordered(&json!({"keys": v.keys, "pass": v.pass})) };
+    let sql = format!("UPDATE [{DATA_SOURCE_TABLE}] SET [{COLUMN}]=?1,[更新者ID]=?2,[更新日時]=Now() WHERE [役割]=?3");
+    if c.execute(&sql, params![saved, uid, PURPOSE_WORK])? == 0 {
+        return Err(Fail::Value("役割「仕掛」のデータソースがありません（データ接続で役割を付けてから決めてください）。".into()));
+    }
+    Ok(v)
+}
+
+/// `POST /api/schedule/lot-identity`: 見分け方を変える（**全端末に効く**）。スケジュールの画面から変えるので scheduleモードへも開ける。
+pub fn set(ask: &Ask) -> Reply {
+    let endpoint = "schedule_start.lot_identity_set";
+    if let Some(r) = master_http::denied("schedule_start", endpoint) {
+        return r;
+    }
+    let x = match master_http::body_of(ask) {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
+    if !can_set() {
+        return Reply::json(403, &json!({"error": DENIED}));
+    }
+    let uid = master_http::user_id(&x);
+    let raw = json!({"keys": x.get("keys"), "pass": x.get("pass")});
+    let r =
+        master_http::write_in("schedule_start", endpoint, &uid, |c| Ok(json!({"ok": true, "identity": conf_json(&write(c, &raw, &uid)?)})));
+    master_http::reply(r, "")
 }

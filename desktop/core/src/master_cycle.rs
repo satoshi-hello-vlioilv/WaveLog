@@ -18,7 +18,7 @@ pub const LOCK_FILENAME: &str = "master.lock.json";
 pub const META_TABLE: &str = "共有メタ";
 pub const REVISION_KEY: &str = "master_revision";
 
-/// 失敗の種類（Python の `MasterLockHeld`・`MasterShareUnavailable`・そのほか）。
+/// 失敗の種類。
 #[derive(Debug, PartialEq, Eq)]
 pub enum Fail {
     Held { login: String, pc: String, remaining: i64 },

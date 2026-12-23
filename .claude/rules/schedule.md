@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 換算係数・全設備の俯瞰・過去履歴を画面へ答えるのは Rust の`schedule_read.rs`／`schedule_history.rs`。モデルは控えない（読むたびに作る） | `test_parity.py`・`test_lfui.js` | [§9.784](../../docs/decisions/9.784.md) |
 | スケジュールメタ（共有の改訂番号）の表を作り版を進めるのは Rust の`schedule_cycle`の1か所。Python は読むだけ | `test_scwatch.py` | [§9.772](../../docs/decisions/9.772.md) |
-| ロットの見分け方（`lot_identity`）の読む側は Rust の`lot_identity.rs`の1か所。決まりを書くのは Python | `test_parity.py` | [§9.656](../../docs/decisions/9.656.md) |
+| ロットの見分け方は読むのも変えるのも Rust の`lot_identity.rs`の1か所（管理のマスタを直せる端末だけ） | `test_lotident.py`・`test_parity.py` | [§9.656](../../docs/decisions/9.656.md)・[§9.807](../../docs/decisions/9.807.md) |
 | 読んで先頭への判定は`WL.lotScan.decide()`の1箇所。動かすのはドラッグ・仕掛一覧と同じ道（`commitPlanOrder()`） | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 読んで先頭へは並べ替えか組み込みのできる端末だけ（`sync()`）。段は一覧の下の棚（表を覆わない）。組み込めない端末は変えず字で言う | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 共有を取り直せない・版を確かめられないときは書かない（`schedule_cycle`が503）。古い写しで共有を上書きしない | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md)・[§9.792](../../docs/decisions/9.792.md) |

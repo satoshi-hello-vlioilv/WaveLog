@@ -31,11 +31,9 @@ app=Flask(__name__,
 from backend import watchdog, access_mode, rne_scheduler, errors
 from backend.routes.measurement import bp as measurement_bp
 from backend.routes.rne import bp as rne_bp
-from backend.routes.schedule_start import bp as schedule_start_bp
 
 app.register_blueprint(measurement_bp)
 app.register_blueprint(rne_bp)
-app.register_blueprint(schedule_start_bp)
 
 # ========================================================================
 # キャッシュの方針(§9.97)

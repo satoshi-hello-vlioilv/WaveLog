@@ -12,22 +12,28 @@
 物差し（**直す前にも同じ材料で測った**・前の値は §9.612 の決定記録）:
  L1. 同じロットを2回目に組んだ予定は、1回目の測定の記録で「完了」にならない（予定のまま）
  L2. 2回目の記録が来たら、1回目の予定は1回目の記録・2回目の予定は2回目の記録に当たる（1件の記録は1本の予定にだけ）
- L3. 見分け方の答えは1箇所（`lot_identity.identity()`）。既定は ロット番号・鋳造番号・製造材質
+ L3. 見分け方の答えは1箇所（Rust の`lot_identity::identity()`）。既定は ロット番号・鋳造番号・製造材質
  L4. 鍵の列はデータソース（役割「作業」）の行で変えられる（BOX番号を足す・区別の列を足す）
  L5. 鍵は書き方の違いを同じと読む（全角・半角・大小・前後の空白）・区別の列の値が違えば別の回
+ L7. 変える口（`/api/schedule/lot-identity`）: 役割「仕掛」の行の1列へ書く・閲覧モードでは断る・既定と同じなら空で残す
  L6. 予定の行は鍵（`lotKey`）を持ち、仕掛一覧の行（`/api/table`の`__lotKey`）も同じ1箇所で作る（画面は鍵を作らない）
 
 **材料は自分で作る**（一時フォルダの共有DB・設定DB）。サーバーは要らない（1段目・純粋な網）。
 ============================================================
 """
+import json
 import pathlib
+import shutil
+import sqlite3
 import sys
+import tempfile
 from datetime import datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 from core_ask import ask  # noqa: E402 パスを通してから読む
+from own_app import App  # noqa: E402 パスを通してから読む
 from plan_lab import Lab, record  # noqa: E402 パスを通してから読む
 
 R = []
@@ -96,6 +102,39 @@ with Lab(EQ, NOW) as lab:
     keys = [key_of(r) for r in rows]
     rec('L6: 仕掛の行の鍵（一覧の応答の __lotKey）は予定の行と同じ作り方（別名の列でも同じ・ロット番号が空なら鍵なし）',
         keys[0] == keys[1] == k_plan and keys[2] == '', keys)
+
+# ---- L7: 画面の口（1台ぶんのアプリを実際に起こす） ----
+PATH = '/api/schedule/lot-identity'
+tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl-lotident-'))
+app = App(tmp / 'pc')
+try:
+    def saved():
+        c = sqlite3.connect(app.home / 'db' / 'master.sqlite3')
+        try:
+            return c.execute("SELECT [ロット識別JSON],[更新者ID] FROM [データソースマスタ] WHERE [役割]='仕掛'").fetchone()
+        finally:
+            c.close()
+
+    app.mode('edit')
+    g = app.call(PATH)[1]
+    rec('L7: 決めていなければ既定を答え、変えられる端末だと言う',
+        g['identity'] == {'keys': DEFAULT, 'pass': [], 'note': '', 'isDefault': True} and g['defaults'] == DEFAULT and g['canSet'] and not g['deniedReason'], g)
+    want = {'keys': ['ロット番号', 'BOX番号'], 'pass': ['前工程実績_作業終了_日付']}
+    app.mode('schedule')                   # 作業スケジュールの画面から変える
+    code, p = app.call(PATH, dict(want, user_id='taro'))
+    rec('L7: スケジュールモードから変えられ、すぐ効く', code == 200 and p['identity'] == dict(want, note='', isDefault=False)
+        and app.call(PATH)[1]['identity'] == p['identity'], p)
+    row_ = saved()
+    rec('L7: 役割「仕掛」の行の1列に、だれが変えたかと一緒に残る', json.loads(row_[0]) == want and row_[1] == 'taro', row_)
+    app.mode('view')
+    code, p = app.call(PATH, {'keys': ['X']})
+    rec('L7: 閲覧モードでは断り、書かない', code == 403 and saved() == row_, (code, p))
+    app.mode('edit')
+    code, p = app.call(PATH, {'keys': []})      # 送られてこない項目が在っても止まらない
+    rec('L7: 空で保存すると既定へ戻る（空で残す）', code == 200 and p['identity']['isDefault'] and saved()[0] == '', (p, saved()))
+finally:
+    app.close()
+    shutil.rmtree(tmp, ignore_errors=True)
 
 print(f'=== SUMMARY === {sum(R)}/{len(R)} PASS')
 sys.exit(0 if all(R) else 1)

@@ -1,8 +1,8 @@
-//! 共有マスタの錠（`backend/master_share.py` の `_read_lock`・`_expired`・`lock_status`・`_is_mine`・`acquire_lock`・`writes_master`）の
+//! 共有マスタの錠（`backend/master_share.py` の `_read_lock`・`_expired`・`lock_status`・`_is_mine`・`acquire_lock`）の
 //! **純粋な判定**（§9.670）。錠のファイルの字・「いま」・名乗りを引数で受け、答えだけ返す。
 //!
 //! 答えは凍結した試験表（`master_lock`）で見張る。
-//! 錠のファイルを書く・消す・待つ・共有の置き場を決める側は Python のまま。
+//! 錠のファイルを書く・消す・待つのは`master_cycle.rs`。
 //! 日時は `presence_files::parse_naive` が読める形（時差なし）だけ。時差つき・読めない形は「期限切れ」（Python は
 //! 時差つきと素の日時を比べて例外 → 期限切れに倒す）。
 
@@ -12,16 +12,6 @@ use serde_json::{json, Map, Value};
 
 pub const LOCK_TTL_SEC_DEFAULT: i64 = 20;
 pub const LOCK_FILE: &str = "master.lock.json";
-/// この段（Blueprint）の非 GET はマスタを書きうる（`WRITING_BLUEPRINTS`）。
-pub const WRITING_BLUEPRINTS: [&str; 5] = ["masters", "path_config", "master_tables", "schedule", "measurement"];
-/// 上の段に居るがマスタは書かない非 GET（`NON_MASTER_ENDPOINTS`）。
-pub const NON_MASTER_ENDPOINTS: [&str; 4] = [
-    "masters.dashboard_query",
-    "masters.dashboard_fields",
-    "path_config.storage_layout_prepare",
-    "path_config.storage_layout_local_config",
-];
-
 /// 錠のファイルの字 → 辞書（読めない・辞書でない・無いは None。Python の `_read_lock`）。
 pub fn read_lock(text: Option<&str>) -> Option<Map<String, Value>> {
     match serde_json::from_str::<Value>(text?).ok()? {
@@ -116,11 +106,6 @@ pub fn new_lock(token: &str, login_id: &str, pc_name: &str, now: NaiveDateTime, 
            "acquired_at": isoformat(now), "expires_at": isoformat(now + Duration::seconds(ttl_sec))})
 }
 
-/// このリクエストはマスタを書きうるか（共有でなければ常に false。Python の `writes_master`）。
-pub fn writes_master(shared: bool, blueprint: &str, method: &str, endpoint: &str) -> bool {
-    shared && !method.to_uppercase().eq("GET") && !NON_MASTER_ENDPOINTS.contains(&endpoint) && WRITING_BLUEPRINTS.contains(&blueprint)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -151,14 +136,5 @@ mod tests {
         assert!(can_acquire(other.as_ref(), "a", "", now).is_err());
         let p = new_lock("T", "a", "P", now, 20);
         assert_eq!(p["expires_at"], json!("2026-12-08T13:01:05"));
-    }
-
-    #[test]
-    fn writes_master_rules() {
-        assert!(writes_master(true, "masters", "post", ""));
-        assert!(!writes_master(true, "masters", "GET", ""));
-        assert!(!writes_master(false, "masters", "POST", ""));
-        assert!(!writes_master(true, "masters", "POST", "masters.dashboard_query"));
-        assert!(!writes_master(true, "other", "POST", ""));
     }
 }

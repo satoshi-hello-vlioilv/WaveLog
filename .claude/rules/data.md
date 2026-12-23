@@ -97,7 +97,7 @@
 | 共有マスタの書込サイクル（錠・取り込み・送り直し・押し出し）のファイルの上は Rust の`master_cycle.rs`にも在る。場面の表で見張る | `test_parity.py` | [§9.672](../../docs/decisions/9.672.md) |
 | Rust の書き手は書く前に`master_guard::live()`を通す（切断・モード・マスタ編集の段）。試験表で見張る | `test_parity.py` | [§9.745](../../docs/decisions/9.745.md) |
 | Rust の書き手が共有マスタへ書くときは`master_write::run()`を通す（錠・取り直し・押し出し。本体が失敗しても終わりは通す） | `test_parity.py` | [§9.743](../../docs/decisions/9.743.md) |
-| 共有マスタの書込サイクルは Rust の`/__core/master/*`が持つ。`master_share.py`は口の呼び手。試験表は凍結 | `test_mastershare.py`・`test_parity.py` | [§9.674](../../docs/decisions/9.674.md) |
+| 共有マスタの書込サイクルは Rust の`master_write::run()`の1か所。`master_share.py`は開くファイルと共有かの見立てだけ | `test_mastershare.py`・`test_parity.py` | [§9.674](../../docs/decisions/9.674.md)・[§9.807](../../docs/decisions/9.807.md) |
 | 起動のときにマスタへ書くのは Rust の`startup.rs`の1か所（種・引き継ぎ・共有の最初の取り込み）。Python の起動は書かない | `test_startup.py`・`test_mastershare.py`・`test_dblayer.py` | [§9.674](../../docs/decisions/9.674.md)・[§9.806](../../docs/decisions/9.806.md) |
 | 置き場の答えの純粋な判定（種類・絶対パス・検め・同じ根）は Rust の`storage_calc.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.669](../../docs/decisions/9.669.md) |
 | 置き場の答えは Rust の`storage_layout.rs`の1箇所。`config/local.json`もここが書く（**デモ中は書かない**） | `test_storage.py`・`test_storageui.js`・`test_demoswitch.py` | [§9.267](../../docs/decisions/9.267.md)・[§9.805](../../docs/decisions/9.805.md) |

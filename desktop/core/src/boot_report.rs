@@ -271,7 +271,7 @@ pub fn context_of(recs: &[Value], at: DateTime<Local>) -> Value {
 /// 共有の置き場（マスタ・作業予定）の今の状態。画面が読む口と同じ答え。
 fn share_state(ask: &Ask) -> Value {
     let read = |r: Reply| serde_json::from_slice::<Value>(&r.body).unwrap_or(Value::Null);
-    let m = read(crate::master_service::status_get(ask));
+    let m = crate::master_service::status();
     json!({"master": {"shared": m["shared"], "revision": m["revision"].as_i64().unwrap_or(0), "pending": m["pending"], "lock": m["lock"]},
            "schedule": {"lock": read(crate::schedule_watcher::lock_get(ask)), "watch": read(crate::schedule_watcher::status_get(ask))}})
 }
