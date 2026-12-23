@@ -12,12 +12,12 @@
 | --- | --- | --- |
 | クエリ結合の一覧・札の語彙・保存前の下見は Rust の`join_master.rs`、書くのは`join_write.rs`の1か所ずつ | `test_parity.py`・`test_finishjoin.rs`・`test_qjoinui.js` | [§9.786](../../docs/decisions/9.786.md)・[§9.804](../../docs/decisions/9.804.md) |
 | 品質データ分析・接続の診断・結合の下調べは Rust の`quality_analysis.rs`／`source_read.rs`。読む先は`tables::cfg()`の写し | `test_parity.py`・`test_tablequery.py` | [§9.785](../../docs/decisions/9.785.md) |
-| 列の見せ方・フィルタ・行間を読む GET 8本は Rust の`list_read.rs`の1か所。名前を付けて残す表だけ、読む前に用意する | `test_listread.py`・`test_parity.py` | [§9.780](../../docs/decisions/9.780.md) |
-| 列レイアウト2表を書くのは Rust の`column_layout.rs`の1か所。Flask の口は無い | `test_columnlayout.py`・`test_colscope.py` | [§9.770](../../docs/decisions/9.770.md) |
-| 作業スケジュールの表示の2表（列表示・内容表示）を書くのは Rust の`schedule_display.rs`の1か所。Flask の口は無い | `test_schedisplay.py`・`test_roleperm.rs` | [§9.769](../../docs/decisions/9.769.md) |
-| 列プリセット3口・表示ルール2口・2表を書くのは Rust の`column_prefs.rs`の1か所。Flask の口は無い | `test_columnprefs.py`・`test_displayrule.rs` | [§9.768](../../docs/decisions/9.768.md) |
-| 保存したフィルタ7口・その人の印・2表を書くのは Rust の`filter_preset.rs`の1か所。Flask の口は無い | `test_filterpreset.py`・`test_filtersaved.rs` | [§9.767](../../docs/decisions/9.767.md) |
-| ソートプリセット3口と一覧表示設定の保存を書くのは Rust の`list_prefs.rs`の1か所。Flask の口は無い | `test_listprefs.py`・`test_colsort.js` | [§9.766](../../docs/decisions/9.766.md) |
+| 列の見せ方・フィルタ・行間を読む GET 8本は Rust の`list_read.rs`の1か所。名前を付けて残す表だけ、読む前に用意する | `test_listread.rs`・`test_parity.py` | [§9.780](../../docs/decisions/9.780.md) |
+| 列レイアウト2表を書くのは Rust の`column_layout.rs`の1か所。Flask の口は無い | `test_columnlayout.rs`・`test_colscope.rs` | [§9.770](../../docs/decisions/9.770.md) |
+| 作業スケジュールの表示の2表（列表示・内容表示）を書くのは Rust の`schedule_display.rs`の1か所。Flask の口は無い | `test_schedisplay.rs`・`test_roleperm.rs` | [§9.769](../../docs/decisions/9.769.md) |
+| 列プリセット3口・表示ルール2口・2表を書くのは Rust の`column_prefs.rs`の1か所。Flask の口は無い | `test_columnprefs.rs`・`test_displayrule.rs` | [§9.768](../../docs/decisions/9.768.md) |
+| 保存したフィルタ7口・その人の印・2表を書くのは Rust の`filter_preset.rs`の1か所。Flask の口は無い | `test_filterpreset.rs`・`test_filtersaved.rs` | [§9.767](../../docs/decisions/9.767.md) |
+| ソートプリセット3口と一覧表示設定の保存を書くのは Rust の`list_prefs.rs`の1か所。Flask の口は無い | `test_listprefs.rs`・`test_colsort.js` | [§9.766](../../docs/decisions/9.766.md) |
 | 一覧の行を返す GET /api/table は Rust（`tableview.rs`・並べ替えが失敗しても一覧は出す・Python の route は無い）。試験表は凍結 | `test_parity.py` | [§9.659](../../docs/decisions/9.659.md) |
 | 一覧の Excel 出力 POST /api/table/export-xlsx は Rust（`xlsx.rs`・全モードで出せる）。試験表は凍結 | `test_xlsxexport.py`・`test_parity.py` | [§9.660](../../docs/decisions/9.660.md) |
 | クエリ結合の読む側は Rust の`query_join.rs`（外の答えは`Sources`の1つの口）。試験表は凍結 | `test_parity.py` | [§9.658](../../docs/decisions/9.658.md) |
@@ -104,7 +104,7 @@
 | 一覧は「横に見えている列」しか本文を作らない | `test_listperf.js` | [§9.104](../../docs/decisions/9.104.md) |
 | `#grid th`の`position:sticky`を詳細度で打ち消さないこと | `test_gridhead.js` | [§9.104](../../docs/decisions/9.104.md) |
 | 一覧の見せ方（`列レイアウトマスタ`／`一覧表示設定マスタ`）は全置換 | `test_colformat.js`・`test_collayout.js`・`test_colrule.js`・`test_colsort.js`・`test_displayrule.rs` | [§9.88](../../docs/decisions/9.88.md) |
-| 列の見せ方は「みんなと同じ／自分だけ」を一覧ごと・人ごとに選べる | `test_colscope.py`・`test_colscopeui.js` | [§9.259](../../docs/decisions/9.259.md) |
+| 列の見せ方は「みんなと同じ／自分だけ」を一覧ごと・人ごとに選べる | `test_colscope.rs`・`test_colscopeui.js` | [§9.259](../../docs/decisions/9.259.md) |
 | 列の設定パネルは触った結果をそのまま一覧へ出す | `test_lcpanel.js` | [§9.90](../../docs/decisions/9.90.md) |
 | 見出し側の操作も`WL.listColumnKeys()`の1本の並びで保存する | `test_collayout.js` | [§9.110](../../docs/decisions/9.110.md) |
 | 列は名前で引くので、同じ名前を2つ並べない | — | [§9.113](../../docs/decisions/9.113.md) |

@@ -477,6 +477,26 @@ pub fn delete(c: &Connection, id: i64) -> Result<usize, Fail> {
     Ok(c.execute("DELETE FROM [帳票ブロックマスタ] WHERE [ブロックID]=?", [id])?)
 }
 
+/// `[内容]` の中の、道が `from` ちょうどのマスだけを `to` へ付け替える（変わらなければ `None`）。読み方は [`crate::report_block_read::parse_content`]
+/// と同じ2つ（並びの JSON・`ラベル=道|幅x行` の行）。前方一致で置き換えると「外径」の改名で「外径2」まで壊れる（§9.821）。
+fn repoint(text: &str, from: &str, to: &str) -> Option<String> {
+    let json = py_strip(text).starts_with('[') && serde_json::from_str::<Vec<Value>>(py_strip(text)).is_ok();
+    let new = if json {
+        text.replace(&json!(from).to_string(), &json!(to).to_string())
+    } else {
+        let cell = |line: &str| {
+            let body = line.split(['|', '、', ',', '\r', '\n']).next().unwrap_or("");
+            let start = body.find('=').map_or(0, |i| i + 1);
+            match py_strip(&body[start..]) == from {
+                true => format!("{}{}", &line[..start], line[start..].replacen(from, to, 1)),
+                false => line.to_string(),
+            }
+        };
+        text.split_inclusive(['、', ',', '\r', '\n']).map(cell).collect()
+    };
+    (new != text).then_some(new)
+}
+
 /// 操業データの項目名を変えたとき、`[内容]`の`settings.opData.<旧>`を`<新>`へ付け替える。→ 付け替えた行数
 pub fn rename_references(c: &Connection, old: &str, new: &str, uid: &str) -> Result<i64, Fail> {
     let (old, new) = (py_strip(old), py_strip(new));
@@ -490,14 +510,8 @@ pub fn rename_references(c: &Connection, old: &str, new: &str, uid: &str) -> Res
     let (from, to) = (format!("settings.opData.{old}"), format!("settings.opData.{new}"));
     let mut n = 0;
     for (id, content) in rows {
-        let text = content.unwrap_or_default();
-        if text.is_empty() || !text.contains(&from) {
-            continue;
-        }
-        c.execute(
-            "UPDATE [帳票ブロックマスタ] SET [内容]=?,[更新者ID]=?,[更新日時]=Now() WHERE [ブロックID]=?",
-            params![text.replace(&from, &to), uid, id],
-        )?;
+        let Some(text) = repoint(&content.unwrap_or_default(), &from, &to) else { continue };
+        c.execute("UPDATE [帳票ブロックマスタ] SET [内容]=?,[更新者ID]=?,[更新日時]=Now() WHERE [ブロックID]=?", params![text, uid, id])?;
         n += 1;
     }
     Ok(n)
@@ -678,6 +692,21 @@ mod tests {
         // 同じ（設備,名前）は更新に倒れる（表示順は今のまま）
         let again = upsert(&c, "u", &input("自作2")).unwrap();
         assert_eq!(again, id);
+    }
+
+    #[test]
+    fn repoint_touches_only_the_exact_path() {
+        let go = |t: &str| repoint(t, "settings.opData.外径", "settings.opData.径").unwrap_or_else(|| "そのまま".into());
+        assert_eq!(
+            go("外径 = settings.opData.外径 |2x1、b=settings.opData.外径2"),
+            "外径 = settings.opData.径 |2x1、b=settings.opData.外径2"
+        );
+        assert_eq!(go("settings.opData.外径\nsettings.opData.外径|3"), "settings.opData.径\nsettings.opData.径|3");
+        assert_eq!(go("a=settings.opData.外径2\nb=settings.opData.内外径"), "そのまま");
+        let cell = |p: &str| json!([{"label": "外径", "path": p, "span": 2}]).to_string();
+        assert_eq!(go(&cell("settings.opData.外径")), cell("settings.opData.径"));
+        assert_eq!(go(&cell("settings.opData.外径2")), "そのまま");
+        assert_eq!(go(""), "そのまま");
     }
 
     #[test]

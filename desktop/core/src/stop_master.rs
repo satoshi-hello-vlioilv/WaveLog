@@ -25,7 +25,7 @@ use serde_json::{json, Map, Value};
 pub const REASON: &str = "設備停止マスタ";
 pub const CATEGORY: &str = "設備停止分類マスタ";
 pub const SUB: &str = "設備停止サブカテゴリマスタ";
-/// 初回作成時に入れる分類。**Python の`STOP_CATEGORY_SEEDS`と同じ**（`tests/test_stopmaster.py`が見張る）。
+/// 初回作成時に入れる分類。`tests/test_stopmaster.rs` が並びを見張る。
 pub(crate) const CATEGORY_SEEDS: [&str; 4] = ["保全", "段取り", "待ち", "突発"];
 const ALL: &str = "*";
 const SUB_INDEX: &str = "UX_設備停止サブカテゴリマスタ_名称";

@@ -10,7 +10,7 @@
 //!  2. 跨いだ後の時間帯にだけ当たること（跨ぐ前は補正しない）
 //!  3. 予定の行の現場歴の日付（まとめの鍵）まで通ること
 //!
-//! 保存・読み出し（時刻の HH:MM・既定の -1・跨がなければ補正なし）は `test_cfgmaster.py` が HTTP で見張る。
+//! 保存・読み出し（時刻の HH:MM・既定の -1・跨がなければ補正なし）は `test_cfgmaster.rs` が HTTP で見張る。
 
 use crate::cfg_tables::{shift_set, Shift};
 use crate::kit::Net;
