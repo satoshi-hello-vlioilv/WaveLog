@@ -327,13 +327,25 @@ fn demo(fun: &str, a: &[Value]) -> Result<Value, String> {
 }
 
 /// クエリ結合マスタの書き手（`save(ファイル, 中身, ID か null)`・`delete`・`list`・`migrate`・§9.804）。
+/// 起動の種まき（マスタのファイル・`config/local.json` の中身・デモか）。
+fn startup_seed(a: &[Value]) -> Result<Value, String> {
+    let c = Connection::open(a[0].as_str().unwrap_or("")).map_err(|e| e.to_string())?;
+    sqlfn::register(&c).map_err(|e| e.to_string())?;
+    let d =
+        wavelog_core::startup::seed(&c, &a[1].as_object().cloned().unwrap_or_default(), a[2] == json!(true)).map_err(|e| e.to_string())?;
+    Ok(json!({"sources": d.sources, "legacy": d.legacy, "folder": d.folder, "roles": d.roles}))
+}
+
 fn joins(fun: &str, a: &[Value]) -> Result<Value, String> {
     let c = Connection::open(a[0].as_str().unwrap_or("")).map_err(|e| e.to_string())?;
+    c.busy_timeout(std::time::Duration::from_secs(10)).map_err(|e| e.to_string())?;
     sqlfn::register(&c).map_err(|e| e.to_string())?;
     let text = |e: wavelog_core::table_def::Fail| e.to_string();
     match fun {
+        // 画面の口と同じく1つの取引で書く（起動中のアプリが裏で同じ表を用意していても、確かめてから作るまでに割り込まれない）
         "save" => {
-            join_write::save(&c, &a[1].as_object().cloned().unwrap_or_default(), "tests", a[2].as_i64()).map(|id| json!(id)).map_err(text)
+            let x = a[1].as_object().cloned().unwrap_or_default();
+            wavelog_core::master_http::tx(&c, || join_write::save(&c, &x, "tests", a[2].as_i64())).map(|id| json!(id)).map_err(text)
         }
         "delete" => join_write::delete(&c, a[1].as_i64().unwrap_or(0)).map(|n| json!(n)).map_err(text),
         "list" => query_join::query_joins(&c, true).map(Value::Array),
@@ -364,6 +376,7 @@ fn main() {
             "logfile" => Ok(logfile(&args)),
             "demo" => demo(fun, &args),
             "joins" => joins(fun, &args),
+            "startup" => startup_seed(&args),
             "formula" if fun == "names" => Ok(json!(formula::FUNCS.to_vec())),
             _ => parity::call(area, fun, &args),
         };

@@ -1,7 +1,7 @@
 """common.py: Flask に残る口の共通部品（設定系マスタの開き方）。ほかのマスタの口は Rust が答える（`desktop/core/src/master_http.rs`）。"""
 from flask import jsonify
 
-from ..repositories import schedule_repo as sr
+from ..db_access import DBS, connect
 
 
 # ---------------------------------------------------------------------------
@@ -15,8 +15,7 @@ from ..repositories import schedule_repo as sr
 def cfg_write_response(apply_fn):
  """設定系マスタの書込。他のマスタと同じ素直な「開く→書く→commit」で済む
  （共有DBのロック→取得→適用→反映サイクルは不要）。"""
- sr.migrate_config_masters_from_shared()
- mc=sr.config_master_conn()
+ mc=connect(DBS['MASTER']['path'],False)
  try:
   result=apply_fn(mc)
   mc.commit()

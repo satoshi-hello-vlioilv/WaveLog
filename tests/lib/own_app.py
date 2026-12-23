@@ -55,7 +55,7 @@ class App:
             for k, v in values.items():
                 c.execute('DELETE FROM [パス設定マスタ] WHERE [設定キー]=?', (k,))
                 if v is not None:
-                    c.execute('INSERT INTO [パス設定マスタ] VALUES (?,?)', (k, str(v)))
+                    c.execute('INSERT INTO [パス設定マスタ] ([設定キー],[設定値]) VALUES (?,?)', (k, str(v)))
             c.commit()
         finally:
             c.close()

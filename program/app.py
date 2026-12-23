@@ -28,7 +28,7 @@ app=Flask(__name__,
           template_folder=str(APP_ROOT/'templates'),
           static_folder=str(APP_ROOT/'static'))
 
-from backend import watchdog, access_mode, rne_scheduler, errors, db_access
+from backend import watchdog, access_mode, rne_scheduler, errors
 from backend.routes.measurement import bp as measurement_bp
 from backend.routes.rne import bp as rne_bp
 from backend.routes.schedule_start import bp as schedule_start_bp
@@ -36,22 +36,6 @@ from backend.routes.schedule_start import bp as schedule_start_bp
 app.register_blueprint(measurement_bp)
 app.register_blueprint(rne_bp)
 app.register_blueprint(schedule_start_bp)
-
-# 読み込みでは起こさない書込（旧config/local.jsonの一度きりの移行）は、
-# **アプリの起動がここで1回だけ**行う（§9.329）。import に副作用を持たせると、
-# 読み込んだだけで何が起きるかが呼ぶ側から読めない。
-db_access.bootstrap()
-
-# 実績の置き場（設備ごとのファイル）を1回だけ登録する（§9.595）。入れたデータソースは**この起動から**読めるようにする。
-# その完了突合と、旧い突合キーの引き継ぎは Rust（`join_write.rs`・§9.804）で、起動のあとの裏の糸（`services._masters()`）が頼む。
-# **失敗しても起動は続ける**（突き合わせが効かないだけで、予定は今までどおり出る）。
-try:
- with db_access.connect(db_access.DBS['MASTER']['path'],False) as _c:
-  _key=db_access.register_actual_folder(_c)
-  if db_access.adopt_data_source(_c,_key):
-   app_logger().info('実績の置き場「%s」を登録しました。マスタ管理 > データ接続から直せます。',db_access.ACTUAL_FOLDER_DEFAULT)
-except Exception as _e:
- app_logger().warning('実績の置き場の登録に失敗しました: %s',_e)
 
 # ========================================================================
 # キャッシュの方針(§9.97)

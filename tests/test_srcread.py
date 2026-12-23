@@ -71,7 +71,6 @@ client = flask_app.app.test_client()
 ALLOWED = {
     'backend/db_access.py': 'cfg() の定義そのもの',
     'backend/access_mode.py': 'マスタDB（MASTERのみ）',
-    'backend/repositories/schedule_repo.py': 'マスタDB（MASTERのみ）',
 }
 
 

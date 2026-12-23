@@ -137,7 +137,7 @@ if Path(src).exists():
     shutil.copyfile(src, work)
 # **表そのものは先に・1本で作る。** 2本で同時に作ると `table ... already exists`
 # で落ちるが、それは§9.315（列の重なり）とは別の話で、実運用では
-# `bootstrap()`が起動時に1回だけ通る。ここで測りたいのは列のほうなので、
+# 起動時に1回だけ通る。ここで測りたいのは列のほうなので、
 # 前提として単独で作っておく。
 with connect(work) as c:
     oi.ensure_item_table(c)

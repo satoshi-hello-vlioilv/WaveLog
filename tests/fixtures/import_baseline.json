@@ -6,7 +6,6 @@
  "backend/paths.py": 1,
  "backend/presence.py": 2,
  "backend/repositories/master_repo.py": 1,
- "backend/repositories/schedule_repo.py": 4,
  "backend/rne_extract.py": 1,
  "backend/rne_scheduler.py": 2,
  "backend/rne_worker.py": 1,

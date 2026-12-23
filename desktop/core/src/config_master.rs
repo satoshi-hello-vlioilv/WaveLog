@@ -1,5 +1,5 @@
 //! 設定系マスタのうち、稼働カレンダー・換算係数の上書き（`負荷率上書きマスタ`）・勤務体系（体系・区分・設備割当）を書く側
-//! （P4 の6つ目の群・§9.751）。**あわせて、設定系マスタの表を用意する口と、共有からの一度きりの引き継ぎもここが持つ**。
+//! （P4 の6つ目の群・§9.751）。**あわせて、設定系マスタの表の用意と、共有からの一度きりの引き継ぎもここが持つ**。
 //!
 //! **これらの表を書くのはここの1か所**（読む口は `stop_read.rs`・§9.781）。Python の `schedule_repo` の
 //! `calendar_sync`・`load_factor_override_*`・`shift_*`・`ensure_*`・`migrate_shift_patterns` と、`routes/schedule.py` の書く4つの POST の写し。
@@ -8,10 +8,11 @@
 //!   * 稼働カレンダーは**設備ごとに全置換**（その設備の行を消して渡された行を入れ直す・空の設備名＝全設備の既定）
 //!   * 換算係数の上書きは (設備, 因子, 水準) が自然キー。因子`BASE`の水準は空。係数を送らなければ解除（論理削除）
 //!   * 勤務体系は親、勤務区分は子（体系ごとに**全置換**）。割当の設備が0件＝全設備の既定。日を跨がない区分に日付補正を持たせない
-//!   * 表は**ここだけが作る**（Python の読み手は表が無ければ空として読む）。作る口は [`prepare_post`]（Python が1回だけ頼む）
+//!   * 表は**ここだけが作る**（Python の読み手は表が無ければ空として読む）。起動のときに [`prepare`] がそろえる
 
 use crate::master_http::{body_of, int_of, reply, tx, user_id, write_in};
 use crate::pyish::{py_str_or_empty, py_strip, truthy};
+use crate::report_block::set_path_config;
 use crate::stop_master::bind;
 use crate::table_def::Fail;
 use crate::{Ask, Reply};
@@ -266,31 +267,28 @@ pub fn migrate(master: &Connection, snapshot: &std::path::Path) -> Result<Map<St
     Ok(moved)
 }
 
-/// 口 `POST /__core/config/prepare`（`{migrate}`・偽なら表の用意だけ）。答え: `{ok:true, migrated, moved:{表: 行数}}`。
-/// `migrated` は共有の予定の写しを見て引き継ぎを終えたか。共有が未設定・まだ届かないあいだは偽（表の用意だけ済む）。
-/// 呼ぶのは Python の移行（起動の裏の糸・`services._masters()`）だけ（書込サイクルの外・Python が直に master へ書いていたのと同じ）。
-pub fn prepare_post(ask: &Ask) -> Reply {
-    let x = match body_of(ask) {
-        Ok(m) => m,
-        Err(r) => return r,
-    };
-    let snapshot = x.get("migrate").is_some_and(truthy).then(shared_copy).flatten();
-    let Some(path) = crate::datasource::dbs().map(|d| d.master_path.clone()) else {
-        return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。");
-    };
-    let run = || -> Result<Map<String, Value>, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        tx(&c, || match &snapshot {
-            Some(p) => migrate(&c, p),
-            None => ensure_all(&c).map(|_| Map::new()),
-        })
-    };
-    match run() {
-        Ok(moved) => Reply::json(200, &json!({"ok": true, "migrated": snapshot.is_some(), "moved": moved})),
-        Err(e) => Reply::json(500, &json!({"error": e.to_string()})),
+/// 引き継ぎが済んだ目印（パス設定マスタの1行）。
+const MOVED: &str = "__schedule_config_masters_migrated__";
+
+/// 起動のときの用意: 設定系の表をそろえ、昔は共有の予定に在った行を一度だけ写す。呼ぶのは [`crate::startup`] だけ（書込サイクルの外）。
+/// 共有が未設定・まだ届かないあいだは表の用意だけ済み、目印は立てない（次の起動でもう一度）。
+pub fn prepare() -> Result<(), Fail> {
+    let c = crate::master_http::open_master()?;
+    let done = crate::master::has_table(&c, crate::master::PATH_CONFIG_TABLE)? && crate::master::path_config_rows(&c)?.contains_key(MOVED);
+    let snapshot = if done { None } else { shared_copy() };
+    let moved = tx(&c, || match &snapshot {
+        Some(p) => {
+            let moved = migrate(&c, p)?;
+            set_path_config(&c, MOVED, "done", "migrate:schedule.sqlite3")?;
+            Ok(moved)
+        }
+        None => ensure_all(&c).map(|_| Map::new()),
+    })?;
+    if !moved.is_empty() {
+        let text = format!("設定系マスタを共有の予定からマスタへ移しました: {}", Value::Object(moved));
+        crate::mirror_service::app_log(crate::mirror_state::Level::Info, &text);
     }
+    Ok(())
 }
 
 /// 共有の予定の手元の写し（確かめて、要れば取り直したもの）。共有が未設定・届かず写しも無ければ None。

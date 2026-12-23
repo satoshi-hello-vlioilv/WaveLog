@@ -59,6 +59,11 @@ const TEXTS: [&str; 9] = [
 ];
 const BLUEPRINT: &str = "path_config";
 
+/// 画面から保存できる設定の鍵の全部。
+pub(crate) fn keys() -> impl Iterator<Item = &'static str> {
+    CHOICES.iter().map(|x| x.0).chain(NUMBERS.iter().map(|x| x.0)).chain(TEXTS)
+}
+
 fn text_of(x: &Map<String, Value>, k: &str) -> String {
     x.get(k).map(py_str_or_empty).map(|s| py_strip(&s).to_string()).unwrap_or_default()
 }
@@ -151,7 +156,7 @@ fn def() -> TableDef {
 }
 
 /// 表をそろえる。役割の列が無かった前の版の表には、今までどおり動く役割を補う（§9.87）。
-fn ensure(c: &Connection) -> Result<(), Fail> {
+pub(crate) fn ensure(c: &Connection) -> Result<(), Fail> {
     let d = def();
     let old = d.exists(c)? && !crate::master::columns(c, TABLE)?.iter().any(|n| n == "役割");
     d.ensure(c)?;
@@ -349,8 +354,7 @@ mod tests {
     /// 読む側の一覧へ入れ忘れると、保存はできるのに画面の欄が空のまま（「保存されていない」と読まれる・§9.258）。
     #[test]
     fn 保存できる設定は全部_画面へ返る() {
-        let write = CHOICES.iter().map(|x| x.0).chain(NUMBERS.iter().map(|x| x.0)).chain(TEXTS);
-        let missing: Vec<&str> = write.filter(|k| !crate::path_config_read::is_shown(k)).collect();
+        let missing: Vec<&str> = keys().filter(|k| !crate::path_config_read::is_shown(k)).collect();
         assert!(missing.is_empty(), "{missing:?}");
     }
 

@@ -144,6 +144,7 @@ pub mod shadow;
 pub mod source_capability;
 pub mod source_read;
 pub mod sqlfn;
+pub mod startup;
 pub mod statics;
 pub mod stop_master;
 pub mod stop_minutes;
@@ -227,6 +228,7 @@ pub fn call(ask: &Ask) -> Reply {
 
 /// 裏の周回を始める（置き場を決めた後に、窓の exe と HTTP の入口が1回ずつ呼ぶ）。どれも失敗しても起動は止めない。
 pub fn start_background() {
+    startup::start(); // マスタの用意（読み先を決める前に・§9.806）
     storage_layout::start(); // いま効いている置き場を決めておく
     mirror_service::start(); // 共有の写し
     log_file::start(); // 大きくなったログの世代を送る

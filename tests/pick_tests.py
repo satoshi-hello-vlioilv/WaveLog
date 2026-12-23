@@ -570,8 +570,11 @@ RULES = [
     # --- サーバー(その他) --------------------------------------------
     ('backend/access_mode.py', g('権限', '保存の帯', 'test_nav', 'test_crudroutes', 'test_colscope',
                                  'test_mastershare')),
-    ('backend/db_access.py', g('接続', '一覧', 'test_setpage', 'test_boxactual', 'test_parity')),
+    ('backend/db_access.py', g('接続', '一覧', 'test_setpage', 'test_boxactual', 'test_parity', 'test_dblayer')),
     # データソースの「できること」の判定(§9.163・§9.805)
+    # 起動のときにマスタへ書くこと（§9.806）
+    ('desktop/core/src/startup.rs', ['test_startup', 'test_rustplan', 'test_mastershare', 'test_datasource', 'test_boxactual', 'test_storage']),
+    ('tests/test_startup.py', ['test_startup']),
     ('desktop/core/src/source_capability.rs', ['test_parity', 'test_rustplan', 'test_dscap', 'test_datasource', 'test_dsnav', 'test_boxactual']),
     ('desktop/core/src/mirror_service.rs', g('test_dbopen', 'test_listcache', 'test_boxactual',
                                              'test_atomicio', 'test_srcread', 'test_rustplan')),
@@ -592,8 +595,6 @@ RULES = [
     ('desktop/core/src/operation_read.rs', g('操業データ', 'test_parity', 'test_rustplan', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite', 'test_opitemwrite', 'test_opitemlayout', 'test_opitemensure')),
     # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
     ('static/js/measure/measure-opdata.js', g('操業データ', '測定', '見た目', 'モーダル', '操業意匠')),
-    # §9.325: 読む側は写しに書かない（1秒未満のサーバー側の網）
-    ('backend/repositories/schedule_repo.py', g('スケジュール', 'test_scwriteback', 'test_stopeq', 'test_stopsub', 'test_workdate', 'test_scsnapread', 'test_donestops', 'test_doneflow', 'test_rowstyle', 'test_stopmin', 'test_stopmaster', 'test_cfgmaster')),
     # 予定を時刻へ置く本体（Python の`schedule_calc.py`は §9.798 で消した）。
     ('desktop/core/src/schedule_expand.rs', g('スケジュール', 'test_parity', 'test_eqstd', 'test_workdate', 'test_actualmatch', 'test_finishjoin',
                                               'test_strictstart', 'test_boxactual', 'test_donestops', 'test_doneflow', 'test_lotident', 'test_scload')),

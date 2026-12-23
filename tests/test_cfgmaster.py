@@ -7,7 +7,7 @@
  3. 日付補正は日を跨ぐ区分にだけ持つ（跨がなければ 0）・±7 で止める
  4. 設備の割当（0件＝全設備共通）・体系の更新・削除（割当も消える）
  5. 換算係数の上書き: 作る・直す（同じ行）・BASE は水準が空・係数なしで解除・数でない係数は断る
- 6. 準備の口（表を作る）が何度呼んでも同じ
+起動のときの表の用意と一度きりの引き継ぎは test_startup（§9.806）。
 """
 import os, sys, json, urllib.request, urllib.error, urllib.parse
 
@@ -41,13 +41,6 @@ made_patterns = []
 try:
     post('/api/access-mode', {'mode': 'edit'})
     U = {'user_id': 'tests'}
-
-    # ---- 準備の口 ----
-    code, j = post('/__core/config/prepare', {})
-    code2, j2 = post('/__core/config/prepare', {})
-    rec('表の用意は何度呼んでも同じ（ok・移した行は無い）', code == code2 == 200 and j.get('ok') and j2.get('ok') and j2.get('moved') == {}, (j, j2))
-    code, j = post('/__core/config/prepare', {'migrate': True})
-    rec('共有の予定からの引き継ぎは、写しを Rust が自分で取り直して見る（§9.803）', code == 200 and j.get('migrated') is True, j)
 
     # ---- 1. 稼働カレンダー ----
     cal = [{'kind': '曜日', 'weekday': 0, 'active': True, 'start': '08:00', 'end': '17:00'},
@@ -127,10 +120,10 @@ try:
     rec('読めない停止理由IDは400で断る', bad == 400, bad)
 
     # ---- 5. 換算係数の上書き ----
-    from backend.repositories import schedule_repo as sr
+    from backend import db_access
     def rows():
         # 効いている行（上書きID・設備・因子・水準・係数）
-        mc = sr.config_master_conn()
+        mc = db_access.connect(db_access.DBS['MASTER']['path'], True)
         try:
             return mc.cursor().execute('SELECT [上書きID],[設備名],[因子],[水準],[係数] FROM [負荷率上書きマスタ] '
                                        'WHERE [設備名]=? AND ([有効] IS NULL OR [有効]<>0) ORDER BY [因子],[水準]', [EQ]).fetchall()

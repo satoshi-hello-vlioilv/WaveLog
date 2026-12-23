@@ -19,7 +19,8 @@ from operation_repo_oracle import (
 )
 from backend.repositories.master_repo import tables
 from backend.quiet import quiet
-from backend.db_access import path_config_rows, set_path_config
+from backend.db_access import path_config_rows
+from path_config_oracle import set_path_config
 
 
 def item_rename_references(c, old, new, uid):

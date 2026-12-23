@@ -9,7 +9,7 @@
 //!   * `[スケジュール除外]` は「使わない」側を保存する（§9.132）。既定の値は空で保存する
 //!   * 知らない項目では断らない（画面は読んだ行の項目もそのまま送り返す）
 //!
-//! 起動のときの一度きりの引き継ぎ（旧い突合キー・BOX実績の突合）もここ（[`migrate`]・口 `POST /__core/joins/prepare`）。
+//! 起動のときの一度きりの引き継ぎ（旧い突合キー・BOX実績の突合）もここ（[`migrate`]・[`prepare`]）。
 
 use crate::datasource::{self, PURPOSE_ACTUAL, PURPOSE_WORK};
 use crate::master_http::{blank, body_of, int_of, reply, tx, user_id, write};
@@ -251,28 +251,18 @@ pub fn migrate(c: &Connection) -> Result<Moved, Fail> {
     Ok(out)
 }
 
-/// 口 `POST /__core/joins/prepare`。呼ぶのは起動の裏の糸（`services._masters()`）だけ。
-/// 書込サイクルの外（設定系マスタの一度きりの引き継ぎ `/__core/config/prepare` と同じ）。
-pub fn prepare_post(_ask: &Ask) -> Reply {
-    let run = || -> Result<Moved, Fail> {
-        let c = crate::master_http::open_master()?;
-        tx(&c, || migrate(&c))
-    };
+/// 起動のときの引き継ぎ。呼ぶのは [`crate::startup`] だけ（書込サイクルの外・設定系マスタの引き継ぎと同じ）。
+pub fn prepare() -> Result<(), Fail> {
+    let c = crate::master_http::open_master()?;
+    let m = tx(&c, || migrate(&c))?;
     let log = |text: &str| crate::mirror_service::app_log(crate::mirror_state::Level::Info, text);
-    match run() {
-        Ok(m) => {
-            if let Some(id) = m.finish {
-                log(&format!(
-                    "旧い突合キーをクエリ結合マスタの「完了突合」へ移しました（結合ID {id}）。マスタ管理 > クエリ結合から編集できます。"
-                ));
-            }
-            if let Some(id) = m.boxed {
-                log(&format!("実績の置き場の完了突合「{BOX_NAME}」（結合ID {id}）を登録しました。マスタ管理 > クエリ結合から直せます。"));
-            }
-            Reply::json(200, &json!({"ok": true, "finish": m.finish, "box": m.boxed}))
-        }
-        Err(e) => Reply::json(500, &json!({"error": e.to_string()})),
+    if let Some(id) = m.finish {
+        log(&format!("旧い突合キーをクエリ結合マスタの「完了突合」へ移しました（結合ID {id}）。マスタ管理 > クエリ結合から編集できます。"));
     }
+    if let Some(id) = m.boxed {
+        log(&format!("実績の置き場の完了突合「{BOX_NAME}」（結合ID {id}）を登録しました。マスタ管理 > クエリ結合から直せます。"));
+    }
+    Ok(())
 }
 
 // ---- 画面の口（書く4つ） ----------------------------------------------------------------------------------------------------

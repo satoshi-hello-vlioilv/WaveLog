@@ -57,7 +57,7 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `program/sidecar.py` | **デスクトップ版の窓口**(§9.544)。標準入出力の枠(JSON 1行＋生の本文)で問い合わせを受け、Flaskはそのまま WSGI で呼ぶ。標準出力は枠だけ(何より先に fd 1 を標準エラーへ)。刻印が食い違えば起動前の確認を通す。入力が閉じたら`watchdog._exit()`の同じ片付けを通って終わる |
 | `backend/launcher/setup_check.py` | 起動前の確認一式(部品の導入・バイトコードの事前コンパイル・旧DB取り込み・外した物の片付け〈`RETIRED`・`RETIRED_DESKTOP`〉)。窓口（`sidecar._prepare()`）が刻印が食い違ったときに通る |
 | `backend/launcher/ready.py` | 「この端末では確認が済んでいる」刻印(`%LOCALAPPDATA%\WaveLog\runtime\ready.json`)。**速さのための門であって正しさの門ではない**ので、食い違ったら止めずに確認し直す |
-| `backend/launcher/services.py` | 起動したあと裏で行う Python の仕事(共有マスタの最初の取り込み・起動アイコンの付け替え)の開始の1箇所。写し・掃除・予定の見張り・書込役・実績を残す見回りは Rust が起こす(`wavelog_core::start_background()`・§9.793)。窓口と開発・網の入口が同じ`start()`を呼ぶ |
+| `backend/launcher/services.py` | 起動したあと裏で行う Python の仕事(この Python の素性の名乗り)の開始の1箇所。マスタの用意は Rust の`startup.rs`（§9.806）。写し・掃除・予定の見張り・書込役・実績を残す見回りは Rust が起こす(`wavelog_core::start_background()`・§9.793)。窓口と開発・網の入口が同じ`start()`を呼ぶ |
 | `backend/launcher/server.py` | **開発と網の HTTP の入口**（`python3 program/app.py`・127.0.0.1:5029）。利用者の起動の道ではない。止めるのは`/api/shutdown` |
 | `backend/boot_status.py` | 起動の段の顔ぶれ（中身の6段`STEPS`・画面の4段`BROWSER_STEPS`）。アプリ内の起動の覆いと base.js の分母が読む |
 | `templates/index.html` の `#appBoot` / `static/css/95-boot.css` | アプリ内の起動オーバーレイ。**画面が組み上がるまで本体を見せない**(下記) |
@@ -131,7 +131,7 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `desktop/core/src/dash_api.rs` ほか`dash_*.rs` | ダッシュボードの口（数える・列の札・元の並び・設備の木・設備グループ・§9.797）。元は`dash_sources.rs`、1枚の答えは`dash_answer.rs`、集計は`dash_pivot.rs`、作業の区間・稼働率は`dash_work.rs`、ガントといまの作業は`dash_ops.rs`、ABC は`dash_abc.rs`、組み・セットは`dash_store.rs` |
 | `desktop/core/src/join_write.rs` | クエリ結合マスタの書き手（登録・更新・削除・既定の結合の切り替え）と、起動のときの一度きりの引き継ぎ（§9.804）。読む側は`query_join.rs`・`join_master.rs`。マスタの口（前の Blueprint `masters`）はこれで全部 Rust になった（権限の表の鍵`masters.<関数名>`は`access_mode.py`と`access_calc.rs`に残る） |
 | `backend/routes/common.py` | Flask に残る口の共通部品（設定系マスタの開き方）。失敗の受け方は Rust の`master_http::reply()`（§9.805） |
-| `desktop/core/src/path_config_read.rs`・`path_config_write.rs` | 共通設定とデータ接続の画面の口（パス設定・データソース・フォルダを開く・§9.805）。起動のときの種まきだけは`backend/db_access.py`の`bootstrap()` |
+| `desktop/core/src/path_config_read.rs`・`path_config_write.rs` | 共通設定とデータ接続の画面の口（パス設定・データソース・フォルダを開く・§9.805）。起動のときの種まき・一度きりの引き継ぎ・共有マスタの最初の取り込みは`startup.rs`（§9.806） |
 | `desktop/core/src/storage_layout.rs`・`storage_calc.rs` | 置き場の一覧（どこに在るか・いま効いている値・これから効く値）、`config/local.json`の書き換え、置き場を作る（§9.267・§9.805） |
 | `desktop/core/src/source_capability.rs` | データソース1件の「できること」（§9.163・§9.805） |
 | `backend/routes/rne.py` | RNE抽出の状態表示と手動実行のBlueprint（`masters.py`から分離）。手動実行は「読み直すだけのPOST」として`access_mode._READ_ONLY_POST_ENDPOINTS`に`rne.rne_extract_run`で登録 |
@@ -1501,7 +1501,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 | バックエンド | `db_access.WORK_DB_KEY` / `QUALITY_DB_KEY` |
 | フロント | `WL.dataSource.isWork(key)` / `.isQuality(key)` / `.workKey()` |
 
-既存環境への移行は `ensure_data_source_table()` が一度だけ行う。まずキーの
+既存環境への移行は Rust（`path_config_write.rs` の `ensure()`・起動のとき）が一度だけ行う。まずキーの
 対応表（`SIKALOTNOW`→作業 / `SIKALOTDEF`→品質）で埋め、**1件も当たらなければ
 表示順が先頭の有効な行を「作業」にする**（以前の「先頭の一覧＝仕掛」という
 暗黙の扱いと同じ。移行で機能を減らさないため）。違っていればマスタ管理 >
@@ -1686,10 +1686,8 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 （`db/master.sqlite3`）の1行が1データソースで、**作る側と読む側が必ず同じ行に
 並ぶ**。`DBS` も抽出ジョブもここから作られる。
 
-- 定義は `backend/db_access.py`（`DATA_SOURCE_TABLE` / `data_source_rows()` /
-  `seed_data_sources()`）。**パス設定マスタと同じ理由でここに自己完結させる**
-  —— `master_repo.py` は `db_access` に依存する側なので、あちらへ置くと
-  循環importになる。
+- 読む側は `desktop/core/src/datasource.rs`（Python は `backend/db_access.py` の `data_source_rows()`）、書く側は
+  `path_config_write.rs`（画面）と `startup.rs`（種・一度きりの引き継ぎ）。
 - 抽出ジョブは `rne_scheduler.jobs()` がマスタから組み立てる。`JOBS` は
   読み込み時点のスナップショットで、**新しいコードは `jobs()` を使う**。
 - 読む先の決め方（`_source_path()`）は
