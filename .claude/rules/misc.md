@@ -41,7 +41,7 @@
 | 畳んでよいのは「言い回し」だけ。単位・できること・取り違えを防ぐ事実は別 | — | [§9.255](../../docs/decisions/9.255.md) |
 | 製品は Python の部品を持たない。網の道具は`tests/requirements.txt`（`pyflakes`だけ） | `test_rustplan.rs` | [§9.268](../../docs/decisions/9.268.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 折り返す横並びの器へ「1行ぶんの物」を入れるときは`flex:1 0 100%` | — | [§9.250](../../docs/decisions/9.250.md) |
-| 画面が出す「切」の呼び名は`flags.OFF_WORDS`へ全部並べる | `test_bladeset.py`・`test_parity.py` | [§9.377](../../docs/decisions/9.377.md)・[§9.813](../../docs/decisions/9.813.md) |
+| 画面が出す「切」の呼び名は`flags.OFF_WORDS`へ全部並べる | `test_bladeset.rs`・`test_parity.py` | [§9.377](../../docs/decisions/9.377.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 「選ばない」の札は値を持たない | `test_opblank.js` | [§9.286](../../docs/decisions/9.286.md) |
 | 札の「字」は`WL.optionBlankLabel`、「未選択か」は値で見る | `test_opblank.js` | [§9.288](../../docs/decisions/9.288.md) |
 | 説明文の印を解くのは`WL.markup()`の1箇所 | `test_changelog.rs`・`test_changelogui.js` | [§9.286](../../docs/decisions/9.286.md) |

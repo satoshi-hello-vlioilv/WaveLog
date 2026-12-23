@@ -14,7 +14,7 @@
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
 | Rust の網は`tests/test_*.rs`と`nets.rs`の表1行。`.py`と両方に持たない・`desktop/`のワークスペースに入れない | `test_layers.py` | [§9.814](../../docs/decisions/9.814.md) |
-| 書く口を順に押して答えと表の中身を見る網は、筋書き（`tests/fixtures/steps/`）を`script::play`で押す。答えは作り直さず行を手で直す | `test_listprefs.rs`・`test_columnlayout.rs` | [§9.821](../../docs/decisions/9.821.md) |
+| 書く口を順に押して答えと表の中身を見る網は、筋書き（`tests/fixtures/steps/`）を`script::play`で押す。答えは作り直さず行を手で直す | `test_listprefs.rs`・`test_columnlayout.rs`・`test_opitemwrite.rs` | [§9.821](../../docs/decisions/9.821.md)・[§9.822](../../docs/decisions/9.822.md) |
 | 予定の計算の網は製品の関数を直に呼ぶ（材料は`plan_lab.rs`・写しを正にしない）。画面と同じ答えかは`tests/fixtures/`の1つの見本を両方が読む | `test_doneflow.rs`・`test_scload.rs` | [§9.798](../../docs/decisions/9.798.md)・[§9.815](../../docs/decisions/9.815.md) |
 | 計算値の字を`===`で比べない（Chromium の版で`flex-end`が`flow-end`と返る）。意味で受ける | `test_opunit.js` | [§9.741](../../docs/decisions/9.741.md) |
 | 網は製品と同じ Rust の HTTP の入口`wavelog-serve`（5029）1つに通す。起こす・止めるは`tests/lib/server.sh` | `test_faststart.rs` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
@@ -44,7 +44,7 @@
 | 並びを見張るときは**前後関係**で見る。群の顔ぶれを文字列で丸ごと固定しない（正しい位置へ1枚足しただけで落ちる） | `test_master.js` | [§9.389](../../docs/decisions/9.389.md) |
 | 素の表を消す後片付けは**editモードで**（scheduleのままだと403で黙って弾かれる） | `test_stopflow.js` | [§9.389](../../docs/decisions/9.389.md) |
 | 欠陥注入は**1件ずつ入れて、その場で戻す**。まとめて入れると途中で落ちたとき何を入れたか外から読めない | — | [§9.399](../../docs/decisions/9.399.md) |
-| 片付けようの無いもの（`sqlite_sequence`）を指紋で数えない | `test_bladeset.py` | [§9.377](../../docs/decisions/9.377.md) |
+| 片付けようの無いもの（`sqlite_sequence`）を指紋で数えない | — | [§9.377](../../docs/decisions/9.377.md) |
 | 網が当てにする物は「誰が作るか」を書けること。この端末の名乗りと権限はフィクスチャが持つ | `test_layers.py` | [§9.370](../../docs/decisions/9.370.md) |
 | 後片付けは「消えた」で確かめる。ランナーの道は絶対、テストは名前空間で呼ぶ | `test_layers.py`・`test_waitlint.rs` | [§9.362](../../docs/decisions/9.362.md) |
 | 通しで落ちた本はランナーがその場で単独へ回して切り分ける。実績も1本ごとに空へ戻す | `test_layers.py` | [§9.356](../../docs/decisions/9.356.md) |

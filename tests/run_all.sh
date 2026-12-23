@@ -74,13 +74,14 @@ test_printcore test_pyflakes test_pywarn test_quietlint test_recshare test_recsp
 test_savechip \
 test_scsnapread test_shortcut test_sortpipe test_startup test_storage \
 test_workdate test_waitlint test_funclen \
-test_rneextract test_srcread test_terminalstore test_tscheck test_stoprule test_listtools test_boxactual test_fieldreorder test_seedrevise \
+test_rneextract test_srcread test_terminalstore test_tscheck test_stoprule test_listtools test_boxactual test_fieldreorder \
 test_formulaparity test_saferegex test_demomode \
 test_donestops test_doneflow test_strictstart test_lotident test_scload test_sclock \
 test_eqstd test_filtersaved test_planwrite test_scwatch test_scwriteback \
 test_actimes test_actualmatch test_demoswitch test_finishjoin test_mastershare test_opchoicewrite \
 test_listprefs test_columnprefs test_filterpreset test_columnlayout test_schedisplay test_listread test_colscope test_stopmaster test_stopmin \
-test_rowstyle test_choiceusage test_cfgmaster test_eqmaster test_bladelog test_accessmaster test_rbmaster"
+test_rowstyle test_choiceusage test_cfgmaster test_eqmaster test_bladelog test_accessmaster test_rbmaster \
+test_opitemensure test_opitemlayout test_opitemwrite test_bladeparts test_bladerules"
 # Rust の網は製品の関数を直に呼ぶか、1台ぶんのアプリを自分で起こす（`tests/lib/app.rs`・§9.817）。`test_rneextract` は
 # 代役の Navigator（`build_serve` が一緒に作る）も使う。
 # **`test_tablequery`は1段目に入れない**（§9.369）。サーバーは要らないが
@@ -543,7 +544,7 @@ for t in test_cols test_listmodal test_split_layout test_sccols; do
 echo "--- サーバー側 ---"
 mode schedule
 for t in test_xlsxexport test_listread test_sclock test_keepactual test_scwriteback test_scsession test_scwritespeed test_colscache test_colsripple test_colsave test_opdata test_choicelink test_rowstyle test_stopmin test_stopmaster test_cfgmaster test_rbmaster test_eqmaster test_bladelog test_bladeparts test_bladerules test_opchoicewrite test_opitemwrite test_opitemlayout test_opitemensure test_accessmaster test_listprefs test_filterpreset test_columnprefs test_schedisplay test_columnlayout test_choiceusage test_recstore test_modeguard test_pcname \
-         test_csslint test_dbopen test_rneextract test_datasource test_dscap test_dskeylint test_localwork test_displayrule test_eqstd test_actualmatch test_finishjoin test_crudroutes test_tablequery test_patchlint test_globallint test_logs test_docindex test_sortpipe test_scwatch test_scowner test_planwrite test_qjoin test_workdate test_scload test_faststart test_rollio test_cleanup test_rawmaster test_recsplit test_colscope test_mastershare test_startup test_storage test_recshare test_srcread test_presence test_roleperm test_savechip test_rbcells test_pywarn test_hintlint test_changelog test_pick test_loadorder test_scsnapread test_pyflakes test_eslint test_quietlint test_printcore test_layers test_waitlint test_funclen test_bladeset test_shortcut test_terminalstore test_appupdate test_tscheck test_strictstart test_stoprule test_listtools test_boxactual test_donestops test_doneflow test_lotident test_modalwords test_fieldreorder test_seedrevise test_filtersaved test_formulaparity test_dashapi test_dashperf test_actimes test_saferegex test_rustplan test_parity test_demomode test_demoswitch; do f="$(net_file $t)"; run "$(net_cmd "$f")" "$f"; done
+         test_csslint test_dbopen test_rneextract test_datasource test_dscap test_dskeylint test_localwork test_displayrule test_eqstd test_actualmatch test_finishjoin test_crudroutes test_tablequery test_patchlint test_globallint test_logs test_docindex test_sortpipe test_scwatch test_scowner test_planwrite test_qjoin test_workdate test_scload test_faststart test_rollio test_cleanup test_rawmaster test_recsplit test_colscope test_mastershare test_startup test_storage test_recshare test_srcread test_presence test_roleperm test_savechip test_rbcells test_pywarn test_hintlint test_changelog test_pick test_loadorder test_scsnapread test_pyflakes test_eslint test_quietlint test_printcore test_layers test_waitlint test_funclen test_bladeset test_shortcut test_terminalstore test_appupdate test_tscheck test_strictstart test_stoprule test_listtools test_boxactual test_donestops test_doneflow test_lotident test_modalwords test_fieldreorder test_filtersaved test_formulaparity test_dashapi test_dashperf test_actimes test_saferegex test_rustplan test_parity test_demomode test_demoswitch; do f="$(net_file $t)"; run "$(net_cmd "$f")" "$f"; done
 
 # ---- 落ちた本を単独で回し直して切り分ける（§9.356） -------------------
 # 「通しでだけ落ちる」と「単独でも落ちる」は**直し方がまるで違う**:

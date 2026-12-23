@@ -10,11 +10,11 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| 刃組の11表を読んで答えるのは Rust の`bladeset_read.rs`の1か所（表ごとの行の形は`shape()`・既定値と語彙も） | `test_bladeparts.py`・`test_parity.py` | [§9.779](../../docs/decisions/9.779.md) |
-| 刃組基準値・刃選択・保持方式の3表を書くのは Rust の`bladeset_rules.rs`の1か所 | `test_bladerules.py`・`test_bladeset.py` | [§9.757](../../docs/decisions/9.757.md) |
-| 刃・刃セット・スペーサー・ゴムリング・フィンガーの5表を書くのは Rust の`bladeset_parts.rs`の1か所 | `test_bladeparts.py`・`test_bladeset.py` | [§9.756](../../docs/decisions/9.756.md) |
-| 条設計・刃組履歴・台車の3表を書くのは Rust の`bladeset_log.rs`の1か所 | `test_bladelog.rs`・`test_bladeset.py` | [§9.755](../../docs/decisions/9.755.md) |
-| ゴムリングの色コードは`#rrggbb`だけ（`ring_upsert()`が断る・画面も形の違う値を捨てる）。SVG の属性へ字のまま入るため | `test_bladeset.py` | [§9.629](../../docs/decisions/9.629.md) |
+| 刃組の11表を読んで答えるのは Rust の`bladeset_read.rs`の1か所（表ごとの行の形は`shape()`・既定値と語彙も） | `test_bladeparts.rs`・`test_parity.py` | [§9.779](../../docs/decisions/9.779.md) |
+| 刃組基準値・刃選択・保持方式の3表を書くのは Rust の`bladeset_rules.rs`の1か所 | `test_bladerules.rs`・`test_bladeset.rs` | [§9.757](../../docs/decisions/9.757.md) |
+| 刃・刃セット・スペーサー・ゴムリング・フィンガーの5表を書くのは Rust の`bladeset_parts.rs`の1か所 | `test_bladeparts.rs`・`test_bladeset.rs` | [§9.756](../../docs/decisions/9.756.md) |
+| 条設計・刃組履歴・台車の3表を書くのは Rust の`bladeset_log.rs`の1か所 | `test_bladelog.rs`・`test_bladeset.rs` | [§9.755](../../docs/decisions/9.755.md) |
+| ゴムリングの色コードは`#rrggbb`だけ（`ring_upsert()`が断る・画面も形の違う値を捨てる）。SVG の属性へ字のまま入るため | `test_bladeset.rs` | [§9.629](../../docs/decisions/9.629.md) |
 | 刃組の盤7画面は`WL.bsKit.frame()`の骨組み（設備の札の行→本文（送る）→足元の保存1つ）。頭は`WL.mm`の頭 | `test_partboards.js`・`test_bladeboard.js` | [§9.603](../../docs/decisions/9.603.md) |
 | 盤の欄は打っても書かない。控え（`st.edits`）に積み足元の保存でまとめて書く。行を足す・消す・名前を変えるはその場 | `test_partboards.js`・`test_ringboard.js` | [§9.603](../../docs/decisions/9.603.md) |
 | 欄を離れた後の描き直しは焦点と押した物が落ち着いてから（`later()`）。表の中の Enter は次の行の同じ欄 | `test_partboards.js`・`test_bladeboard.js` | [§9.603](../../docs/decisions/9.603.md) |
@@ -24,53 +24,53 @@
 | 断面図の有効長の寸法線は**線ぜんたいも席を取る**（字の箱だけでなく線と立て線）。高さは下の軸の字の段のすぐ下（`h-54`の決め打ちをしない・`SPAN_TICK`の1つ） | `test_bladeui.js` | [§9.589](../../docs/decisions/9.589.md) |
 | 判定表のセルの書き方と判定は`WL.ruleCells`（`core/rule-cells.js`）。【§9.590で外した】盤が列の組と答えの欄を呼ぶ側から受ける口 | `test_holdpick.js`・`test_stoprulemaster.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 判定表は空から始める（列なし・既定の行だけ）。盤は既定の列を持たない。試す欄は字の欄（`inputmode="decimal"`・`type=number`は右寄せになる） | `test_holdpick.js`・`test_bladepick.js` | [§9.574](../../docs/decisions/9.574.md) |
-| 列は表の中で足す（見出しの「＋ 条件の列」＝何の値かを読んで選ぶ・探せる・最初の列で決まりの行も1つ）。説明は`PICK_FIELD_DESC`の1箇所 | `test_holdpick.js`・`test_bladeset.py` | [§9.574](../../docs/decisions/9.574.md) |
+| 列は表の中で足す（見出しの「＋ 条件の列」＝何の値かを読んで選ぶ・探せる・最初の列で決まりの行も1つ）。説明は`PICK_FIELD_DESC`の1箇所 | `test_holdpick.js`・`test_bladeset.rs` | [§9.574](../../docs/decisions/9.574.md) |
 | 判定表の盤は送り先と読み直しだけ渡す（段取り・見本・仕掛の列は`rule-table.js`）。保存の読み直しは隣の表の未保存の変更を捨てない | `test_bladepick.js` | [§9.574](../../docs/decisions/9.574.md) |
 | 判定表の選択肢の列も字の列と同じ書き方を全部候補に出す（判定は字で比べる）。列幅は見出しの縁で変え、この端末に覚える（`wl.ruleTable.widths`） | `test_bladepick.js`・`test_holdpick.js` | [§9.573](../../docs/decisions/9.573.md) |
 | 台車の載り方は`carriageLoad()`の1箇所（稼働中＝直前の記録）。刃組ガイダンスと在庫の盤が同じ答えを読む | `test_partboards.js`・`test_bladeui.js` | [§9.540](../../docs/decisions/9.540.md) |
 | スペーサーの札は3つ（乗せる＝浮く図・押す＝表と入れ替え）。数は`spacerOutlook()`、端数は刃組と同じ積みで数える | `test_partboards.js` | [§9.540](../../docs/decisions/9.540.md) |
-| 部材の在庫は保有だけ。下限は持たない（DBの列は古い版のために残し、読まない・書かない） | `test_bladeset.py`・`test_partboards.js` | [§9.539](../../docs/decisions/9.539.md) |
+| 部材の在庫は保有だけ。下限は持たない（DBの列は古い版のために残し、読まない・書かない） | `test_bladeset.rs`・`test_partboards.js` | [§9.539](../../docs/decisions/9.539.md) |
 | 刃マスタは3階層を混ぜない: 刃厚の見出し＝今すぐ選べる枚数／1項目（セット×刃厚）＝残り・枚数・研磨の予定／詳細カード＝直す欄だけ | `test_bladeboard.js` | [§9.536](../../docs/decisions/9.536.md) |
 | 見せ方はタイル（既定）と刃厚ごとの一覧の2つ（`VIEWS`の1箇所・端末に覚える）。どちらも`bladeWear()`／`bladeStock()`を読むだけ | `test_bladeboard.js` | [§9.536](../../docs/decisions/9.536.md) |
-| 径ゲージの物差しはサーバーの`wear`（`blade_wear_scale()`）。満タンは刃組基準値の新品径、空なら設備の最大の現状径で、凡例が出どころを言う | `test_bladeset.py`・`test_bladeboard.js` | [§9.536](../../docs/decisions/9.536.md) |
+| 径ゲージの物差しはサーバーの`wear`（`blade_wear_scale()`）。満タンは刃組基準値の新品径、空なら設備の最大の現状径で、凡例が出どころを言う | `test_bladeset.rs`・`test_bladeboard.js` | [§9.536](../../docs/decisions/9.536.md) |
 | 判定表が区別できる値は条件の境目で区切った区間。全部の場合を数えるのは`ruleGrid()`の1箇所（判定は`firstRule()`・上限`GRID_MAX`） | `test_holdpick.js` | [§9.535](../../docs/decisions/9.535.md) |
 | 列の効き目は`ruleEffect()`（その列だけ変えると答えが変わる割合）。地図の軸は効き目の大きい2列、割れるマスは列の名前を字で言う | `test_holdpick.js` | [§9.535](../../docs/decisions/9.535.md) |
 | 上の行に覆われて一度も当たらない行は、表の答えの欄と地図の両方で名指しし、保存の前に確かめる（止めない） | `test_holdpick.js` | [§9.535](../../docs/decisions/9.535.md) |
 | 当たり得ない組は`cellDead()`の1箇所（数は区間の重なり・字は値の食い違い・判定と同じ意味）。直す案も同じ答えが持つ | `test_holdpick.js` | [§9.534](../../docs/decisions/9.534.md) |
 | 当たらないセルは字で言い、表の下の盤が「いまの条件→保存すると→直す案」を図で描く。保存は確かめてから（止めない） | `test_holdpick.js` | [§9.534](../../docs/decisions/9.534.md) |
 | 一体型の空きは刃の両側へ半分ずつ（`integParts()`の`restA`／`restB`）。作れる2つの差が最小の組は`splitUnits()` | `test_bladesets.js` | [§9.533](../../docs/decisions/9.533.md) |
-| 条件のセルは「かつ／または」で並べる（かつが先に結ぶ）。文法は`parseCell`／`rowHits`の1箇所（表・判定・断りの字） | `test_holdpick.js`・`test_bladeset.py` | [§9.533](../../docs/decisions/9.533.md) |
-| 字の比べ方は`TEXT_OPS`と`BLADEPICK_OPS`（始まる・終わる・含まない・空・正規表現）。`ABC*`／`*ABC`でも書ける | `test_holdpick.js`・`test_bladeset.py` | [§9.533](../../docs/decisions/9.533.md) |
+| 条件のセルは「かつ／または」で並べる（かつが先に結ぶ）。文法は`parseCell`／`rowHits`の1箇所（表・判定・断りの字） | `test_holdpick.js`・`test_bladeset.rs` | [§9.533](../../docs/decisions/9.533.md) |
+| 字の比べ方は`TEXT_OPS`と`BLADEPICK_OPS`（始まる・終わる・含まない・空・正規表現）。`ABC*`／`*ABC`でも書ける | `test_holdpick.js`・`test_bladeset.rs` | [§9.533](../../docs/decisions/9.533.md) |
 | 刃組基準値は2ペイン（左＝節・右＝図と欄）。図は`standard-figs.js`、部品は効く欄の鍵を`data-k`で名乗る | `test_partboards.js` | [§9.533](../../docs/decisions/9.533.md) |
 | 図はいま効いている値（打っている途中→登録→既定）で描く。欄は`.sb-rows`の中で引く（図も同じ鍵を名乗る） | `test_partboards.js` | [§9.533](../../docs/decisions/9.533.md) |
-| 一体型の空きは専用の目標・上限（`integGapMin/Max`）。目標0＝空きを作らない・上限0＝判定しない（`holdBand(M,'integ')`） | `test_bladesets.js`・`test_bladeset.py` | [§9.532](../../docs/decisions/9.532.md) |
+| 一体型の空きは専用の目標・上限（`integGapMin/Max`）。目標0＝空きを作らない・上限0＝判定しない（`holdBand(M,'integ')`） | `test_bladesets.js`・`test_bladeset.rs` | [§9.532](../../docs/decisions/9.532.md) |
 | 一体型の潤滑リングは刃組基準値の切り替え（既定は載せない）。載せるときは両端に普通のスペーサーで座を作る（`integParts()`） | `test_bladesets.js` | [§9.532](../../docs/decisions/9.532.md) |
 | 区間の軸の並びは`axisRun()`の1箇所（模式図・拡大図・立体図が読む）。図ごとに並びを組まない | `test_bladesets.js` | [§9.532](../../docs/decisions/9.532.md) |
-| 真偽の項目の呼び名は`STANDARD_FLAG_WORDS`の1箇所。切の側は`flags.OFF_WORDS`にも並べる | `test_bladeset.py`・`test_parity.py` | [§9.532](../../docs/decisions/9.532.md)・[§9.813](../../docs/decisions/9.813.md) |
+| 真偽の項目の呼び名は`STANDARD_FLAG_WORDS`の1箇所。切の側は`flags.OFF_WORDS`にも並べる | `test_bladeset.rs`・`test_parity.py` | [§9.532](../../docs/decisions/9.532.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 刃組の盤の高さを決めた欄は上下の余白0（土台の余白7px＋枠線で字の席が1行より狭い）。規則は72-bladeset.cssの1つ | `test_partboards.js` | [§9.531](../../docs/decisions/9.531.md) |
 | 判定表の頭・刃組基準値の節に番号を付けない。決める順は矢印と並びが言う | `test_partboards.js` | [§9.531](../../docs/decisions/9.531.md) |
 | スペーサー・フィンガーの在庫表は`stockTable()`の1本。同じ寸法の2行目は作らない（【§9.603で改めた】保存は足元） | `test_partboards.js` | [§9.531](../../docs/decisions/9.531.md) |
 | 刃組基準値の盤は1設備の全部の欄。顔ぶれは`bladesetStandard.fields`の1箇所・空欄は既定値の薄字 | `test_partboards.js` | [§9.531](../../docs/decisions/9.531.md) |
-| スペーサー一体型はゴムリングの種類（`RING_KINDS`の1箇所）。外径はゴムリングどうしで被らせない | `test_bladeset.py`・`test_ringboard.js` | [§9.531](../../docs/decisions/9.531.md) |
+| スペーサー一体型はゴムリングの種類（`RING_KINDS`の1箇所）。外径はゴムリングどうしで被らせない | `test_bladeset.rs`・`test_ringboard.js` | [§9.531](../../docs/decisions/9.531.md) |
 | 一体型は幅が寸法を作る。区間は`integFill()`（残りをスペーサーでちょうどに作れる最大）。【§9.532で切り替えに】潤滑 | `test_bladesets.js` | [§9.531](../../docs/decisions/9.531.md) |
 | リングの色を選ぶ側は`ringsOf()`で種類を分ける（一体型の方式でふつうの色を選ばない・逆も） | `test_bladesets.js` | [§9.531](../../docs/decisions/9.531.md) |
 | 判定表は行も列も後から並べ替えられる（掴む札・↑↓／←→）。確定は`dragend`、既定の行は動かさない | `test_holdpick.js` | [§9.530](../../docs/decisions/9.530.md) |
-| 列の並びは表の設定（`[列JSON]`・`table_cols()`の1箇所）。条件の出てくる順から起こさない | `test_bladeset.py`・`test_holdpick.js` | [§9.530](../../docs/decisions/9.530.md) |
-| 刃1種類は**設備＋セット（A〜Z）＋刃厚**。名称は鍵にしない（`blade_upsert()`が同じ3つの2行目を断る・呼び名は`blade_label()`） | `test_bladeset.py`・`test_bladeboard.js` | [§9.529](../../docs/decisions/9.529.md) |
-| 刃セットを作る・字を変える・消すは`/api/bladeset/blade-sets`の1つの口。**刃選択が名指ししているセットは消さない** | `test_bladeset.py`・`test_bladeboard.js` | [§9.529](../../docs/decisions/9.529.md) |
-| 刃選択は判定表3つ（**保持方式 → 刃のカテゴリ → 刃厚**）。後ろの表は前の答えを列にできる。表ごとの項目は`pick_fields_for()`の1箇所 | `test_bladeset.py`・`test_bladepick.js` | [§9.529](../../docs/decisions/9.529.md) |
+| 列の並びは表の設定（`[列JSON]`・`table_cols()`の1箇所）。条件の出てくる順から起こさない | `test_bladeset.rs`・`test_holdpick.js` | [§9.530](../../docs/decisions/9.530.md) |
+| 刃1種類は**設備＋セット（A〜Z）＋刃厚**。名称は鍵にしない（`blade_upsert()`が同じ3つの2行目を断る・呼び名は`blade_label()`） | `test_bladeset.rs`・`test_bladeboard.js` | [§9.529](../../docs/decisions/9.529.md) |
+| 刃セットを作る・字を変える・消すは`/api/bladeset/blade-sets`の1つの口。**刃選択が名指ししているセットは消さない** | `test_bladeset.rs`・`test_bladeboard.js` | [§9.529](../../docs/decisions/9.529.md) |
+| 刃選択は判定表3つ（**保持方式 → 刃のカテゴリ → 刃厚**）。後ろの表は前の答えを列にできる。表ごとの項目は`pick_fields_for()`の1箇所 | `test_bladeset.rs`・`test_bladepick.js` | [§9.529](../../docs/decisions/9.529.md) |
 | 刃の選び方は`bladeChoice()`→`applyBladePick()`、札の字は`pickWord()`。使えない答えは`missing`で言う | `test_bladesets.js`・`test_bladeui.js` | [§9.529](../../docs/decisions/9.529.md) |
-| ゴムリングの被りは**見えている色**（`ring_tone()`）で比べる。潤滑リングの`RING_LUBE_HEX`はCSSの`--look-violet`と同じ値 | `test_bladeset.py`・`test_ringboard.js` | [§9.529](../../docs/decisions/9.529.md) |
+| ゴムリングの被りは**見えている色**（`ring_tone()`）で比べる。潤滑リングの`RING_LUBE_HEX`はCSSの`--look-violet`と同じ値 | `test_bladeset.rs`・`test_ringboard.js` | [§9.529](../../docs/decisions/9.529.md) |
 | 刃組のマスタの盤は`board-kit.js`（骨組み・一覧＋詳細）と`rule-table.js`（判定表）を使う。盤ごとに頭・表を書かない | `test_bladeboard.js`・`test_holdpick.js` | [§9.529](../../docs/decisions/9.529.md) |
-| ゴムリングの色の属性（色名・色コード・外径・内径）は色で1つ。書くのは`ring_color_save()`と`_align_ring_color()`だけ | `test_bladeset.py`・`test_ringboard.js` | [§9.528](../../docs/decisions/9.528.md) |
-| 色の被りは`ring_color_conflicts()`の1箇所: 同じ色名・色コード・（ゴムリングどうしの）外径は断る、色差20未満は注意 | `test_bladeset.py`・`test_ringboard.js` | [§9.528](../../docs/decisions/9.528.md) |
-| フィンガーの材質は**1回の刃組で1つ**。答えは`holdPick()`の`material`（表の行が持つ・空欄は既定） | `test_bladesets.js`・`test_bladeset.py` | [§9.527](../../docs/decisions/9.527.md) |
+| ゴムリングの色の属性（色名・色コード・外径・内径）は色で1つ。書くのは`ring_color_save()`と`_align_ring_color()`だけ | `test_bladeset.rs`・`test_ringboard.js` | [§9.528](../../docs/decisions/9.528.md) |
+| 色の被りは`ring_color_conflicts()`の1箇所: 同じ色名・色コード・（ゴムリングどうしの）外径は断る、色差20未満は注意 | `test_bladeset.rs`・`test_ringboard.js` | [§9.528](../../docs/decisions/9.528.md) |
+| フィンガーの材質は**1回の刃組で1つ**。答えは`holdPick()`の`material`（表の行が持つ・空欄は既定） | `test_bladesets.js`・`test_bladeset.rs` | [§9.527](../../docs/decisions/9.527.md) |
 | フィンガーの在庫は材質ごとに数える（`fingerWidthsOf()`）。図の色の鍵は`fingerTone()`の1箇所 | `test_bladesets.js` | [§9.527](../../docs/decisions/9.527.md) |
-| 刃のカテゴリ（通常刃／専用刃）と使用状態（使用中／研磨中）は**刃セット（設備＋組）**の1行。刃の行は名乗るだけ | `test_bladeset.py`・`test_bladesets.js` | [§9.526](../../docs/decisions/9.526.md) |
+| 刃のカテゴリ（通常刃／専用刃）と使用状態（使用中／研磨中）は**刃セット（設備＋組）**の1行。刃の行は名乗るだけ | `test_bladeset.rs`・`test_bladesets.js` | [§9.526](../../docs/decisions/9.526.md) |
 | 使えるかは`selectable()`の1箇所（研磨中は選ばない）。専用刃は決まりに当たったときだけ・使えなければ`missing` | `test_bladesets.js` | [§9.526](../../docs/decisions/9.526.md) |
-| 【§9.529で改めた】刃選択で選べるのは板押さえ方式・板厚・材質・調質。前の項目で書いた決まりは`pickFieldsLegacy`で読み続ける | `test_bladeset.py`・`test_bladesets.js` | [§9.526](../../docs/decisions/9.526.md) |
-| フィンガーは名称を持たない。1本＝設備＋幅＋材質（既定ベークライト）。呼び名は`finger_label()` | `test_bladeset.py`・`test_bladesets.js` | [§9.526](../../docs/decisions/9.526.md) |
-| 保持方式は`保持方式マスタ`の判定表（上から最初の行・最後が既定）。答えは`holdPick()`、【§9.574で改めた】未登録は既定の行（ゴムリング）だけ | `test_holdpick.js`・`test_bladeset.py` | [§9.524](../../docs/decisions/9.524.md) |
+| 【§9.529で改めた】刃選択で選べるのは板押さえ方式・板厚・材質・調質。前の項目で書いた決まりは`pickFieldsLegacy`で読み続ける | `test_bladeset.rs`・`test_bladesets.js` | [§9.526](../../docs/decisions/9.526.md) |
+| フィンガーは名称を持たない。1本＝設備＋幅＋材質（既定ベークライト）。呼び名は`finger_label()` | `test_bladeset.rs`・`test_bladesets.js` | [§9.526](../../docs/decisions/9.526.md) |
+| 保持方式は`保持方式マスタ`の判定表（上から最初の行・最後が既定）。答えは`holdPick()`、【§9.574で改めた】未登録は既定の行（ゴムリング）だけ | `test_holdpick.js`・`test_bladeset.rs` | [§9.524](../../docs/decisions/9.524.md) |
 | 条件表の判定は`firstRule()`の1本（刃選択・保持方式・試す行）。仕掛の列は`source.<列名>`、読む行は`st.src` | `test_holdpick.js` | [§9.524](../../docs/decisions/9.524.md) |
 | 引き出しの字の段は`tierOf()`の1箇所: **近い段から空いているところへ**。重なるときだけ外の段 | `test_bladeui.js` | [§9.492](../../docs/decisions/9.492.md) |
 | 刃組表の区分は条幅ごとに**条数（×N）**を添える。数えるのは`res.segs`（図と同じ割付） | `test_bladeui.js` | [§9.492](../../docs/decisions/9.492.md) |
@@ -83,9 +83,9 @@
 | 記号は札（押す物ではない）。押すのは面で、5px以上動いたら掴んで回しただけ | `test_bladeui.js` | [§9.475](../../docs/decisions/9.475.md) |
 | 刃組表の見出しの補足は**値の読み方に要る短い物だけ**（12字まで）。長い説明は ⓘ のポップオーバー（`thTips`） | `test_bladeui.js` | [§9.473](../../docs/decisions/9.473.md) |
 | 潤滑リングは刃組表でも**ゴムリングの群の1列**（独立した列群を持たない）。寸法は見出しの`title` | `test_bladeui.js` | [§9.473](../../docs/decisions/9.473.md) |
-| OS・DSの字は`sideWord()`の1箇所（刃組基準値の呼び方）。鍵（`data-badge`）は素のまま・静的な字は`data-sw` | `test_bladeui.js`・`test_bladeset.py` | [§9.472](../../docs/decisions/9.472.md) |
+| OS・DSの字は`sideWord()`の1箇所（刃組基準値の呼び方）。鍵（`data-badge`）は素のまま・静的な字は`data-sw` | `test_bladeui.js`・`test_bladeset.rs` | [§9.472](../../docs/decisions/9.472.md) |
 | 向きの札は**押した後の図の左右を描く**2択（◆＝基準面・意味は`title`）。大きさは隣の図の札とそろえる | `test_bladeui.js` | [§9.472](../../docs/decisions/9.472.md) |
-| 基準面の切り替えは持たない（実機は駆動側＝DS）。左右の見せ方は「基準原点を左／右」とその呼び方が受け持つ | `test_bladeui.js`・`test_bladeset.py` | [§9.470](../../docs/decisions/9.470.md) |
+| 基準面の切り替えは持たない（実機は駆動側＝DS）。左右の見せ方は「基準原点を左／右」とその呼び方が受け持つ | `test_bladeui.js`・`test_bladeset.rs` | [§9.470](../../docs/decisions/9.470.md) |
 | 立体図の台車は**車輪でレールに載る**。甲板は床と面一・下の箱は車輪の内側（`view().rig`の3つが0） | `test_bladeui.js` | [§9.467](../../docs/decisions/9.467.md) |
 | 機体の色は`PAINT`の1箇所（実機の緑・カバーは黄）。フィンガーの押さえのアングルはフィンガー方式の立体図だけ | `test_bladeui.js` | [§9.467](../../docs/decisions/9.467.md) |
 | 刃の間隔は**広い／狭い**（`SPAN_WORD`の1箇所。広い＝製品幅＋クリアランス×2）。ゴムリングの行は大径／小径を字で | `test_bladeui.js` | [§9.466](../../docs/decisions/9.466.md) |
@@ -99,7 +99,7 @@
 | 左上の帯は入るなら2列（`hudCols()`が測る）。設定のバッジは中身なりの高さ・字は真ん中 | `test_bladeui.js` | [§9.463](../../docs/decisions/9.463.md) |
 | 区分の仮の名前（`LOT1`）は1本目のコイルの番号（`headLot`）に置き換える | `test_bladeui.js` | [§9.463](../../docs/decisions/9.463.md) |
 | 板押さえの空きの帯は種類ごと（`holdBand()`の1箇所）。フィンガーも下限ぶん小さく組む・既定0は判定しない | `test_bladeui.js` | [§9.462](../../docs/decisions/9.462.md) |
-| 基準面は`datumOf()`の1箇所（**DSに固定**・§9.470）。シートは**反対の端**（`A.floatZ`） | `test_bladeui.js`・`test_bladeset.py` | [§9.461](../../docs/decisions/9.461.md)・[§9.470](../../docs/decisions/9.470.md) |
+| 基準面は`datumOf()`の1箇所（**DSに固定**・§9.470）。シートは**反対の端**（`A.floatZ`） | `test_bladeui.js`・`test_bladeset.rs` | [§9.461](../../docs/decisions/9.461.md)・[§9.470](../../docs/decisions/9.470.md) |
 | 刻みへ寄せるのは**基準面の側の端**（`slip`）。押さえ代・端数に数えない・左右差の向きは`floatZ`を見る | `test_bladeui.js` | [§9.461](../../docs/decisions/9.461.md) |
 | 【§9.466で撤回】入れる向き（DS側から）と押し付ける向き（基準面）は別の軸。取り付ける順の字は基準面で変えない | `test_bladeui.js` | [§9.461](../../docs/decisions/9.461.md) |
 | フローティングシートは**図面の寸法**の3D（`floatSeat()`・`FSEAT`）。青い印は基準面の端だけ | `test_bladeui.js` | [§9.459](../../docs/decisions/9.459.md) |
@@ -111,7 +111,7 @@
 | 拡大図に**反対側の軸の刃（破線）を描かない**。クリアランスの値は足元の説明が言う | `test_bladeui.js` | [§9.457](../../docs/decisions/9.457.md) |
 | 記号（A・B…）は**文字ごとに1色**。番号（`tone`）は`buildRows()`が振り、表・図は`data-bc`を名乗るだけ | `test_bladeui.js` | [§9.455](../../docs/decisions/9.455.md) |
 | 重ねても**記号の塗りは変えない**（縁の太さと大きさで言う）。光らせる区間の面も記号と同じ色 | `test_bladeui.js` | [§9.455](../../docs/decisions/9.455.md) |
-| 潤滑リングは**ゴムリングマスタの行**（種類＝潤滑リング）。寸法・在庫は同じ欄。行が無ければ「入れられない」と言う | `test_bladeset.py`・`test_bladeui.js` | [§9.455](../../docs/decisions/9.455.md) |
+| 潤滑リングは**ゴムリングマスタの行**（種類＝潤滑リング）。寸法・在庫は同じ欄。行が無ければ「入れられない」と言う | `test_bladeset.rs`・`test_bladeui.js` | [§9.455](../../docs/decisions/9.455.md) |
 | 板の中心は**基準面からの距離**。`centerOf()`の1箇所（作業の値→基準値→有効長の中央）。はみ出す中心は`stop`で断る | `test_bladeui.js` | [§9.456](../../docs/decisions/9.456.md) |
 | シートの側の端の残りは**押さえる量**（`fit.floatSeat`）。「埋め切れていない」に数えない・差（−）で出さない | `test_bladeui.js` | [§9.456](../../docs/decisions/9.456.md) |
 | **組めない材料**の答えは`stopReasons()`の1箇所（`res.stop`）。空でなければ図も表も描かず、理由と直す場所を1つだけ出す | `test_bladeui.js` | [§9.454](../../docs/decisions/9.454.md) |
@@ -171,9 +171,9 @@
 | 記録には**元板巾**（`cond.W`）も残す。無い記録からは材料を組み直さない（0で埋めない） | `test_bladeui.js` | [§9.425](../../docs/decisions/9.425.md) |
 | どの段と比べているかは**器が名乗る**（`data-base`）。網は字で見分けない（稼働中の断りに当たる） | `test_bladeui.js` | [§9.425](../../docs/decisions/9.425.md) |
 | 「材料が違えば答えも違う」は**同じ節の中の2枚**で見る。離れた節の数字と比べない | `test_bladeui.js` | [§9.425](../../docs/decisions/9.425.md) |
-| 台車は**台車マスタ**（設備ごと1台1行）。札の顔ぶれも台数もここが決める——画面へ`A`/`B`を書かない | `test_bladeui.js`・`test_bladeset.py` | [§9.424](../../docs/decisions/9.424.md) |
-| 台車が入るのは**初期セット**（`A台車`・`B台車`）。`replace`でも消さない（記録が名前で結び付く） | `test_bladeset.py` | [§9.424](../../docs/decisions/9.424.md) |
-| 「台車なし」は**自動で入れない**。綴りは`CARRIAGE_NONE`の1箇所で、1行足せば選べる | `test_bladeset.py` | [§9.424](../../docs/decisions/9.424.md) |
+| 台車は**台車マスタ**（設備ごと1台1行）。札の顔ぶれも台数もここが決める——画面へ`A`/`B`を書かない | `test_bladeui.js`・`test_bladeset.rs` | [§9.424](../../docs/decisions/9.424.md) |
+| 台車が入るのは**初期セット**（`A台車`・`B台車`）。`replace`でも消さない（記録が名前で結び付く） | `test_bladeset.rs` | [§9.424](../../docs/decisions/9.424.md) |
+| 「台車なし」は**自動で入れない**。綴りは`CARRIAGE_NONE`の1箇所で、1行足せば選べる | `test_bladeset.rs` | [§9.424](../../docs/decisions/9.424.md) |
 | 台車が1つなら**直前の刃組が組み替える相手**（飛ばさない）。「稼働中で外せない」は別の台車のときだけ | `test_bladeui.js` | [§9.424](../../docs/decisions/9.424.md) |
 | 「表示」で消した部材の見せ方は3つ（薄く／線だけ／出さない）。答えは`skin()`の1箇所——材質を返し、無ければ描かない | `test_bladeui.js` | [§9.422](../../docs/decisions/9.422.md) |
 | 隠し方の札は**「表示」と同じ群の中**（別の群に離すと何に効くか読めない）。並びは残る量の多い順 | `test_bladeui.js` | [§9.422](../../docs/decisions/9.422.md) |
@@ -209,11 +209,11 @@
 | 図の札（DS/OS・上軸/下軸/材料）は**読み取る値（条番号・条幅）より大きくしない** | `test_bladeui.js` | [§9.415](../../docs/decisions/9.415.md) |
 | 【§9.425で4段にした】台車差分の基準は「記録 → 標準構成 → 無し」の3段 | `test_bladeui.js` | [§9.415](../../docs/decisions/9.415.md) |
 | 刃組の計算は`blade-core.js`（画面を知らない）、画面は`blade-view.js`の2本 | `test_bladeui.js` | [§9.377](../../docs/decisions/9.377.md) |
-| 部材は設備ごと。「すべての設備」は受け付けない | `test_bladeset.py` | [§9.377](../../docs/decisions/9.377.md) |
-| 【§9.528で改めた】ゴムリングは色（＝外径）×幅で1本。同じ色をそろえるのは`ring_upsert()`の1箇所 | `test_bladeset.py` | [§9.377](../../docs/decisions/9.377.md) |
-| 色名を外径から起こさない。周期は「名前の無い径」の言い換え | `test_bladeset.py` | [§9.377](../../docs/decisions/9.377.md) |
-| 刃組基準値は「既定はコード・上書きだけがDB」。登録が無くても画面は開く | `test_bladeset.py` | [§9.377](../../docs/decisions/9.377.md) |
-| 初期セットは足し算にならない（2度押しても増えない） | `test_bladeset.py` | [§9.377](../../docs/decisions/9.377.md) |
+| 部材は設備ごと。「すべての設備」は受け付けない | `test_bladeset.rs` | [§9.377](../../docs/decisions/9.377.md) |
+| 【§9.528で改めた】ゴムリングは色（＝外径）×幅で1本。同じ色をそろえるのは`ring_upsert()`の1箇所 | `test_bladeset.rs` | [§9.377](../../docs/decisions/9.377.md) |
+| 色名を外径から起こさない。周期は「名前の無い径」の言い換え | `test_bladeset.rs` | [§9.377](../../docs/decisions/9.377.md) |
+| 刃組基準値は「既定はコード・上書きだけがDB」。登録が無くても画面は開く | `test_bladeset.rs` | [§9.377](../../docs/decisions/9.377.md) |
+| 初期セットは足し算にならない（2度押しても増えない） | `test_bladeset.rs` | [§9.377](../../docs/decisions/9.377.md) |
 | 軸の寸法はスペーサーが作る。保持層（ゴムリング／フィンガー）は寸法に効かない | `test_bladeui.js` | [§9.377](../../docs/decisions/9.377.md) |
 | フィンガー方式では押上げ・ニップの判定を出さない（0を出さない） | `test_bladeui.js` | [§9.377](../../docs/decisions/9.377.md) |
 | 予定から運ぶのは「その行より後ろに並ぶ作業」。読めない項目は渡さない | `test_bladeui.js` | [§9.377](../../docs/decisions/9.377.md) |
@@ -247,8 +247,8 @@
 | 記録が無い段取りは標準の計算値を出し、**記録と見込みを字で書き分ける**（読めなければ計算しない） | `test_bladeui.js` | [§9.408](../../docs/decisions/9.408.md) |
 | 断面図は台車を回さない（裏返すのはカメラ側だけ）。切り口は面を置いて塞ぐ | `test_bladeui.js` | [§9.412](../../docs/decisions/9.412.md) |
 | 入口は段取りの行だけ。左メニューには置かない（文脈の無いまま開かせない） | `test_bladeui.js` | [§9.379](../../docs/decisions/9.379.md) |
-| 【§9.526で改めた】刃の状態は3つ。既定は「一般」、「専用」は`刃選択マスタ`に当たったときだけ | `test_bladeset.py`・`test_bladeui.js` | [§9.379](../../docs/decisions/9.379.md) |
-| 刃選択の条件は行ごとAND・最初に当たった1行。**条件が空の行は当たらない** | `test_bladeset.py`・`test_bladeui.js` | [§9.379](../../docs/decisions/9.379.md) |
+| 【§9.526で改めた】刃の状態は3つ。既定は「一般」、「専用」は`刃選択マスタ`に当たったときだけ | `test_bladeset.rs`・`test_bladeui.js` | [§9.379](../../docs/decisions/9.379.md) |
+| 刃選択の条件は行ごとAND・最初に当たった1行。**条件が空の行は当たらない** | `test_bladeset.rs`・`test_bladeui.js` | [§9.379](../../docs/decisions/9.379.md) |
 | 【§9.526で改めた】選べる刃かの判定は`selectable()`の1箇所（外れるのは「メンテナンス中」だけ） | `test_bladeui.js` | [§9.379](../../docs/decisions/9.379.md) |
 | フィンガーは板押さえ。上下軸と板のあいだ・板の両側へ描く（軸に被せない） | `test_bladeui.js` | [§9.379](../../docs/decisions/9.379.md) |
 | 軸方向から見たフィンガーは幅×厚みの四角。研削は奥行きの面なので見えない | — | [§9.379](../../docs/decisions/9.379.md) |

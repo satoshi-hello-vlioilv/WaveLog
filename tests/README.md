@@ -1,7 +1,7 @@
 # tests — 回帰テスト
 
 ```
-tests/run_all.sh --pure    # 1) サーバー不要の網だけ・並列（86本・40秒）
+tests/run_all.sh --pure    # 1) サーバー不要の網だけ・並列（91本・40秒）
 tests/run_all.sh --smoke   # 2) 起動・一覧・スケジュール・測定 各1本（93秒）
 tests/run_all.sh           # 3) 全件（約39分・**利用者が指示したときだけ**）
 tests/run_all.sh --changed # 変更ファイルに関係するものだけ（§9.103）
@@ -20,7 +20,7 @@ tests/run_all.sh test_sccat test_roll   # 名前を並べるとそれだけ
 
 | 層 | 中身 | 実測 | サーバー |
 | --- | --- | --- | --- |
-| `--pure` | 静的検査・単体・予定の計算 86本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
+| `--pure` | 静的検査・単体・予定の計算 91本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
 | `--smoke` | `test_boot` / `test_bootui` / `test_flows` / `test_sccat` / `test_mcore` | 93秒 | 要る |
 | （既定） | 全件 | 約39分 | 要る |
 

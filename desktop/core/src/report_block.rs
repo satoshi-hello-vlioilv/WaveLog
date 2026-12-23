@@ -519,36 +519,6 @@ pub fn rename_references(c: &Connection, old: &str, new: &str, uid: &str) -> Res
 
 // ---- 口と POST ---------------------------------------------------------------------------------------------------------
 
-/// 網だけの口 `POST /__core/report-block/op`（`{op: ensure|rename, …}`・`bin/serve.rs`）。
-pub fn op_post(ask: &Ask) -> Reply {
-    let x = match body_of(ask) {
-        Ok(m) => m,
-        Err(r) => return r,
-    };
-    let Some(path) = crate::datasource::dbs().map(|d| d.master_path.clone()) else {
-        return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。");
-    };
-    let run = || -> Result<Value, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        // 用意済みなら錠を取らずに答える（読み出しのたびに呼ばれる）
-        if s(&x, "op") == "ensure" && is_ready(&c)? {
-            return Ok(json!({"ok": true, "created": false}));
-        }
-        tx(&c, || match s(&x, "op").as_str() {
-            "ensure" => ensure(&c).map(|made| json!({"ok": true, "created": made})),
-            "rename" => rename_references(&c, &s(&x, "old"), &s(&x, "new"), &s(&x, "uid")).map(|n| json!({"ok": true, "moved": n})),
-            other => Err(Fail::Value(format!("知らない操作です: {other}"))),
-        })
-    };
-    match run() {
-        Ok(v) => Reply::json(200, &v),
-        Err(Fail::Value(m)) => Reply::json(400, &json!({"ok": false, "error": m})),
-        Err(e) => Reply::json(500, &json!({"ok": false, "error": e.to_string()})),
-    }
-}
-
 fn input_of(x: &Map<String, Value>) -> Result<Input, Fail> {
     let given = |k: &str| x.get(k).filter(|v| !v.is_null()).cloned();
     let iv = |k: &str| -> Result<Option<i64>, Fail> {

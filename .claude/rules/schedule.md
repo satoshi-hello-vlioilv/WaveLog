@@ -175,7 +175,7 @@
 | 予定の内訳（サブカテゴリ）は`[明細JSON]`。触れるのは**設備停止の行だけ**（作業の写しを潰さない） | `test_planwrite.rs` | [§9.389](../../docs/decisions/9.389.md) |
 | 作業スケジュールの「開始」は着手できる**全行**に出す（次の1本は現場が自由に選ぶ。先頭N行に絞らない） | `test_workable.js` | [§9.339](../../docs/decisions/9.339.md) |
 | 送り出した画面は**来た道の段へ戻す**（`open({mode})`）。段の名前は`SC_MODES`の1箇所 | `test_bladeui.js` | [§9.407](../../docs/decisions/9.407.md) |
-| 設備停止の行き先は`設備停止マスタ`の`[連携機能]`。行は持たない・語彙はサーバー | `test_bladeset.py`・`test_bladeui.js` | [§9.377](../../docs/decisions/9.377.md) |
+| 設備停止の行き先は`設備停止マスタ`の`[連携機能]`。行は持たない・語彙はサーバー | `test_bladeset.rs`・`test_bladeui.js` | [§9.377](../../docs/decisions/9.377.md) |
 | 行き先の的は題名の横に別に立てる（行いっぱいは「選ぶ」・ダブルクリックは「直す」） | `test_bladeui.js` | [§9.377](../../docs/decisions/9.377.md) |
 | 予定の写しは「画面に出している項目だけ」元データから取り込み直す。空は「変わった」と読まない | `test_srcsync.js` | [§9.375](../../docs/decisions/9.375.md) |
 | 写しへ書き戻すのは`merge_detail()`（`schedule_plan_write.rs`）の1箇所。渡した鍵だけ重ね、作業の行だけ | `test_srcsync.js` | [§9.375](../../docs/decisions/9.375.md)・[§9.792](../../docs/decisions/9.792.md) |
