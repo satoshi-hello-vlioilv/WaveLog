@@ -94,7 +94,7 @@ run('test_scwatchui: 共有の見張りの見え方（§9.188）', async ({page,
    const box=document.getElementById('scSyncBanner');
    if(!box)return null;
    /* 表示の決まりを直接確かめる(他端末の書込を作るのは、この網の役目では
-      ない——サーバー側は tests/test_scwatch.py が見る)。 */
+      ない——サーバー側は tests/test_scwatch.rs が見る)。 */
    box.hidden=false;
    box.innerHTML=`<span><b>他のPCが予定を変えました。</b>いま出ているのは変更前の内容です。</span>
     <button type="button" id="scSyncReload">読み直す</button>`;

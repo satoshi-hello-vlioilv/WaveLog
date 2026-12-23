@@ -20,13 +20,13 @@ tests/run_all.sh test_sccat test_roll   # 名前を並べるとそれだけ
 
 | 層 | 中身 | 実測 | サーバー |
 | --- | --- | --- | --- |
-| `--pure` | 静的検査・単体・予定の計算 58本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
+| `--pure` | 静的検査・単体・予定の計算 64本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
 | `--smoke` | `test_boot` / `test_bootui` / `test_flows` / `test_sccat` / `test_mcore` | 93秒 | 要る |
 | （既定） | 全件 | 約39分 | 要る |
 
 **予定の計算・突き合わせは製品の Rust へ聞く**（§9.798）。`tests/lib/core_ask.py` の `ask(領域, 関数, 引数…)` が
-`desktop/core/examples/ask.rs` を起こして1問ずつ聞く。一時の予定とマスタから展開・開始・終了まで頼むなら
-`tests/lib/plan_lab.py`（Rust の網は下の `plan_lab.rs`）、一覧の絞り込みを一時の表に当てるなら `tests/lib/filter_lab.py`。`run_all.sh` は毎回作り直す。`python3 test_….py` を直に回すときは先に:
+`desktop/core/examples/ask.rs` を起こして1問ずつ聞く（まだ Python の網だけ。Rust の網は製品の関数を直に呼ぶ）。`run_all.sh` は毎回作り直す。
+`python3 test_….py` を直に回すときは先に:
 
 ```
 cd desktop && cargo build -q -p wavelog-core --example ask
@@ -35,7 +35,8 @@ cd desktop && cargo build -q -p wavelog-core --example ask
 **Rust で書いた網**（§9.814）は `tests/test_<名前>.rs`。1本の実行ファイル `wavelog-nets` にまとめ、`run_all.sh` が作って名前で回す。
 足すときは、`pub fn run(t: &mut Net)` を持つファイルを1つ書き、`tests/nets.rs` の表へ1行（一覧・対応表へ載せるのは他の網と同じ）。
 読む・正規表現・記録の道具は `tests/lib/kit.rs`、一時の予定を組んで製品の計算へ通す道具は `tests/lib/plan_lab.rs`（§9.815）。
-画面と同じ口で聞きたいなら `App::new(置き場, 設定)`（`tests/lib/app.rs`・§9.817）——アプリを1台、ポートもサーバーも無しで立て、`get`／`post`／`mode` で使う。1本だけ直に回す・上限を下げるなら:
+画面と同じ口で聞きたいなら `App::new(置き場, 設定)`（`tests/lib/app.rs`・§9.817）——アプリを1台、ポートもサーバーも無しで立て、`get`／`post`／`mode` で使う。
+共有の予定を何台かで使うなら `Share::new(名前)` と `share.pc(端末の名前, 設定)`（`tests/lib/share.rs`・§9.819）。1本だけ直に回す・上限を下げるなら:
 
 ```
 tests/run_all.sh --net test_eslint            # サーバーを立てない

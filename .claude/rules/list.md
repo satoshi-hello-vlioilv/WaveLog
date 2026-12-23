@@ -16,7 +16,7 @@
 | 列レイアウト2表を書くのは Rust の`column_layout.rs`の1か所。Flask の口は無い | `test_columnlayout.py`・`test_colscope.py` | [§9.770](../../docs/decisions/9.770.md) |
 | 作業スケジュールの表示の2表（列表示・内容表示）を書くのは Rust の`schedule_display.rs`の1か所。Flask の口は無い | `test_schedisplay.py`・`test_roleperm.rs` | [§9.769](../../docs/decisions/9.769.md) |
 | 列プリセット3口・表示ルール2口・2表を書くのは Rust の`column_prefs.rs`の1か所。Flask の口は無い | `test_columnprefs.py`・`test_displayrule.rs` | [§9.768](../../docs/decisions/9.768.md) |
-| 保存したフィルタ7口・その人の印・2表を書くのは Rust の`filter_preset.rs`の1か所。Flask の口は無い | `test_filterpreset.py`・`test_filtersaved.py` | [§9.767](../../docs/decisions/9.767.md) |
+| 保存したフィルタ7口・その人の印・2表を書くのは Rust の`filter_preset.rs`の1か所。Flask の口は無い | `test_filterpreset.py`・`test_filtersaved.rs` | [§9.767](../../docs/decisions/9.767.md) |
 | ソートプリセット3口と一覧表示設定の保存を書くのは Rust の`list_prefs.rs`の1か所。Flask の口は無い | `test_listprefs.py`・`test_colsort.js` | [§9.766](../../docs/decisions/9.766.md) |
 | 一覧の行を返す GET /api/table は Rust（`tableview.rs`・並べ替えが失敗しても一覧は出す・Python の route は無い）。試験表は凍結 | `test_parity.py` | [§9.659](../../docs/decisions/9.659.md) |
 | 一覧の Excel 出力 POST /api/table/export-xlsx は Rust（`xlsx.rs`・全モードで出せる）。試験表は凍結 | `test_xlsxexport.py`・`test_parity.py` | [§9.660](../../docs/decisions/9.660.md) |
@@ -37,18 +37,18 @@
 | 条件を作る入口は列の値の一覧の1つ（`openColumnPop()`・見出しの ▼／＋ 条件／札）。値はほかの絞り込みに当たる行で数え、件数を添える | `test_filtersavedui.js`・`test_listtools.rs` | [§9.614](../../docs/decisions/9.614.md) |
 | 値のチェックは**した操作のまま**持つ（全部から外した＝`not_in`・すべて選ぶを外して選んだ＝`in`）。数の少ないほうへ持ち替えない | `test_filtersavedui.js` | [§9.614](../../docs/decisions/9.614.md) |
 | 保存したフィルタとの差は`diffState()`の1箇所（帯の「変更あり」・札の 足した／変えた／外した・面の札）。外した札を押すと戻る | `test_filtersavedui.js` | [§9.614](../../docs/decisions/9.614.md) |
-| 保存したフィルタは名前＋条件の1行。前の組み合わせは読むとき条件へ展開（`expand_members()`）・直す口は`/update` | `test_filtersaved.py` | [§9.614](../../docs/decisions/9.614.md) |
+| 保存したフィルタは名前＋条件の1行。前の組み合わせは読むとき条件へ展開（`expand_members()`）・直す口は`/update` | `test_filtersaved.rs` | [§9.614](../../docs/decisions/9.614.md) |
 | 保存したフィルタを直す・書き出す・取り込むは確認の窓の1枚（`confirmModal({wide})`）。窓の上の値の一覧は窓より手前（`.is-over-modal`） | `test_filter.js`・`test_filterio.js` | [§9.614](../../docs/decisions/9.614.md) |
 | 見出しの ▼ は右端に固定の席（`HEAD_FUNNEL_EM`・字が切れても残る）。いつも薄く出し、乗せる・焦点で濃く、絞っている列は塗る | `test_filtersavedui.js` | [§9.614](../../docs/decisions/9.614.md) |
 | 帯の押す物は LotScope と同じ 30px・13.5px。狭い器でも縮めず、入らないぶんは入口を畳む（`.lt-fold`）。検索欄は 22em まで | `test_filterbarui.js` | [§9.612](../../docs/decisions/9.612.md) |
 | 【§9.614で改めた】条件は帯の札。0件の案内・すべて外すは同じ顔ぶれ（`WL.list.narrowingItems()`）。件数は「n件 / 全 N件」 | `test_filterbarui.js` | [§9.612](../../docs/decisions/9.612.md) |
 | この表に無い列の条件は黙って捨てず`filtersIgnored`で返し、条件の面が「効いていない」と言う | `test_filterbarui.js` | [§9.612](../../docs/decisions/9.612.md) |
 | スケジュールの仕掛一覧の条件は「仕掛一覧と同じ」につなげる（`presetMode()`の1箇所・切り替えは「フィルタ ▾」の面・つないでいる間は帯の札が名乗る・§9.614） | `test_filterbarui.js` | [§9.612](../../docs/decisions/9.612.md) |
-| 完了突合が予定へ残す値は`take_of()`の1箇所（時刻だけ／選んだ列も／すべて）。作業時間の列は外せない（`take_columns()`がいつも足す） | `test_boxactual.py`・`test_qjoinui.js` | [§9.605](../../docs/decisions/9.605.md) |
-| 相手が設備ごとのファイルの「一覧に足す」行は`definition_issue()`が名指し、仕掛一覧は当てない（毎回のエラーにしない） | `test_boxactual.py` | [§9.605](../../docs/decisions/9.605.md) |
+| 完了突合が予定へ残す値は`take_of()`の1箇所（時刻だけ／選んだ列も／すべて）。作業時間の列は外せない（`take_columns()`がいつも足す） | `test_boxactual.rs`・`test_qjoinui.js` | [§9.605](../../docs/decisions/9.605.md) |
+| 相手が設備ごとのファイルの「一覧に足す」行は`definition_issue()`が名指し、仕掛一覧は当てない（毎回のエラーにしない） | `test_boxactual.rs` | [§9.605](../../docs/decisions/9.605.md) |
 | 完了突合の窓の右は流れの図（作業スケジュールの予定→探す→完了→作業時間→残す）。欄に入ると同じ節が光る（`data-qj-jump-to`＝`data-qj-node`） | `test_qjoinui.js` | [§9.605](../../docs/decisions/9.605.md) |
 | 完了突合の窓は決める順の4節＋右に「いまの設定」の文（札で欄へ）と「いまの予定で試す」。用途で変わる字は`QJ_WORDS`の1箇所 | `test_qjoinui.js` | [§9.596](../../docs/decisions/9.596.md) |
-| 完了突合の②は（§9.596で③から）「いつ完了にするか」の札＋開始→終了の列＋見本の箱。数えるのは`probe_finish`（重なりはファイルごと） | `test_qjoinui.js`・`test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
+| 完了突合の②は（§9.596で③から）「いつ完了にするか」の札＋開始→終了の列＋見本の箱。数えるのは`probe_finish`（重なりはファイルごと） | `test_qjoinui.js`・`test_boxactual.rs` | [§9.595](../../docs/decisions/9.595.md) |
 | 自動の幅の見積りは描かずに数える。半角は書体で測った表（`calibrateCharEm()`）、余白は計算済みのpx（`gridMetrics()`） | `test_listperf.js` | [§9.594](../../docs/decisions/9.594.md) |
 | 【§9.614で改めた】帯は1段目＝絞る（検索→フィルタ ▾→変えたことの扱い→スライサー→色付け）｜見せ方、2段目＝状態（件数→条件の札）｜拡大・ページ | `test_listtoolsui.js`・`test_listbar.js` | [§9.591](../../docs/decisions/9.591.md) |
 | スライサー・色付けの数はサーバーが一覧と同じ絞り込み（`_table_where`）の全件で数える。スライサーは自分の列を外す | `test_listtools.rs` | [§9.591](../../docs/decisions/9.591.md) |

@@ -76,7 +76,8 @@ test_scsnapread test_shortcut test_sortpipe test_startup test_storage \
 test_workdate test_waitlint test_funclen \
 test_rneextract test_srcread test_terminalstore test_tscheck test_stoprule test_listtools test_boxactual test_fieldreorder test_seedrevise \
 test_formulaparity test_saferegex test_demomode \
-test_donestops test_doneflow test_strictstart test_lotident test_scload test_sclock"
+test_donestops test_doneflow test_strictstart test_lotident test_scload test_sclock \
+test_eqstd test_filtersaved test_planwrite test_scwatch test_scwriteback"
 # 製品の Rust へ1問ずつ聞く道具（`tests/lib/core_ask.py`・§9.798）。予定の計算の網はサーバーを立てずにここへ聞く。
 # 1台ぶんのアプリを自分で起こす網（`tests/lib/own_app.py`）は、本物の入口 `wavelog-serve` も使う。
 # **`test_tablequery`は1段目に入れない**（§9.369）。サーバーは要らないが
