@@ -17,28 +17,13 @@
 'use strict';
 const H=require('./lib/harness.js');
 const {run}=H;
-const {execFileSync}=require('child_process');
 const EQ='テスト設備A';
 /* M4 の組 [対象設備, 設備名, 許すか]。サーバーの答えが同じかは tests/test_fieldreorder.rs が同じファイルで見る。 */
 const CASES=require('./fixtures/field_reorder_cases.json');
 
-/* この端末の権限の行を読み書きする（名乗りはランナーが環境変数で渡す・§9.370）。 */
-const perm=(sets)=>JSON.parse(execFileSync('python3',['-c',`
-import json,os,sqlite3,sys
-cols=['編集可否','スケジュール可否','現場段取り可否','現場段取り対象設備','権限区分']
-with sqlite3.connect('db/master.sqlite3') as c:
-    w=(os.environ['WAVELOG_FIXTURE_LOGIN'],os.environ['WAVELOG_FIXTURE_PC'])
-    old=c.execute('SELECT '+','.join('['+k+']' for k in cols)+' FROM [アクセス権限マスタ] WHERE [ログインID]=? AND [PC名]=?',w).fetchone()
-    if old is None: sys.exit('この端末の行がありません')
-    s=json.loads(sys.argv[1])
-    for k,v in s.items():
-        c.execute('UPDATE [アクセス権限マスタ] SET ['+k+']=? WHERE [ログインID]=? AND [PC名]=?',(v,)+w)
-    c.commit()
-print(json.dumps(dict(zip(cols,old)),ensure_ascii=False))
-`,JSON.stringify(sets||{})],{cwd:__dirname+'/..',encoding:'utf-8'}));
-
 run('test_strictreorder: 設備作業者＋現場段取りは厳密モードでも並べ替えられる（§9.606）', async ({page,rec,B,W,idle})=>{
- const before=perm({});
+ const ROLE={'権限区分':'設備作業者','編集可否':1,'スケジュール可否':0,'現場段取り可否':1,'現場段取り対象設備':EQ};
+ let before={};
  let eqRow=null;
  const post=(p,body)=>page.evaluate(async a=>{
   const r=await fetch(a.p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a.b)});
@@ -58,7 +43,7 @@ run('test_strictreorder: 設備作業者＋現場段取りは厳密モードで�
   oldMode=eqRow&&eqRow.runMode||'';
   const rm=await setRunMode('厳密');
   rec('前提: テスト設備A を厳密モードにできた',rm.status===200,JSON.stringify(rm.body).slice(0,120));
-  perm({'権限区分':'設備作業者','編集可否':1,'スケジュール可否':0,'現場段取り可否':1,'現場段取り対象設備':EQ});
+  before=await H.permission(ROLE);
   await page.reload({waitUntil:'domcontentloaded'});
   await W.booted(page);
   const am=await page.evaluate(async()=>(await fetch('/api/access-mode')).json());
@@ -93,7 +78,7 @@ run('test_strictreorder: 設備作業者＋現場段取りは厳密モードで�
   rec('M4. 並べ替えてよいかの答えが画面とサーバーで食い違わない',diff.length===0,`食い違い ${diff.length}件 ${diff.join(' / ')}`);
 
   /* M5: 対象設備が未設定の端末（段取り可のまま）。鍵の「開始」の説明が何を言うか */
-  perm({'現場段取り対象設備':''});
+  await H.permission({'現場段取り対象設備':''});
   await page.reload({waitUntil:'domcontentloaded'});
   await W.booted(page);
   await page.click('#openSchedule');
@@ -105,7 +90,7 @@ run('test_strictreorder: 設備作業者＋現場段取りは厳密モードで�
     locked.length>0&&tellsImpossible===0&&locked.every(t=>/対象設備/.test(t)),
     `鍵の開始 ${locked.length}本・できないことを言う ${tellsImpossible}本・例「${(locked[0]||'').slice(0,90)}」`);
  }finally{
-  perm(before);
+  await H.permission(before);
   if(eqRow){await post('/api/access-mode',{mode:'edit'});await setRunMode(oldMode)}
  }
 });

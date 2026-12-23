@@ -17,6 +17,8 @@ mod desk;
 mod eslint;
 #[path = "lib/finish_lab.rs"]
 mod finish_lab;
+#[path = "lib/home.rs"]
+mod home;
 #[path = "lib/js_text.rs"]
 mod js_text;
 #[path = "lib/kit.rs"]
@@ -92,6 +94,7 @@ nets!(
     test_globallint,
     test_hintlint,
     test_keepactual,
+    test_layers,
     test_listprefs,
     test_listread,
     test_listtools,
@@ -165,8 +168,10 @@ fn main() {
         NETS.iter().for_each(|(n, _)| println!("{n}"));
         return;
     }
-    if let ("--app", Some(home)) = (name, args.get(1)) {
-        return app::serve(home);
+    match (name, args.get(1)) {
+        ("--app", Some(home)) => return app::serve(home),
+        ("--home", Some(home)) => return home::make(home),
+        _ => {}
     }
     let Some((_, run)) = NETS.iter().find(|(n, _)| *n == name) else {
         eprintln!("FATAL: {name:?} という網はありません（tests/nets.rs の表・一覧は --list）");

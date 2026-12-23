@@ -37,16 +37,14 @@
    後続のスケジュール系テストが全部「編集中です」で落ちる（§CLAUDE）。
    ============================================================ */
 'use strict';
-const {run}=require('./lib/harness.js');
+const {run,HOME}=require('./lib/harness.js');
 const fs=require('fs'),path=require('path');
 const API='http://127.0.0.1:5029';
 const EQ='テスト設備A';
 const OTHER={login:'other_user',pc:'OTHER-PC'};
 
-/* 在席ファイルは共有スケジュールDBと同じ場所（Rust の schedule_watcher.rs の
-   `_sessions_path()`）。作業コピーの場所はランナーが環境変数で渡す。 */
-const SHARE=process.env.WAVELOG_FIXTURE_SHARE||'';
-const SESSIONS=SHARE?path.join(path.dirname(SHARE),'schedule.sessions.json'):'';
+/* 在席ファイルは共有の予定と同じ場所（製品の schedule_watcher.rs の `_sessions_path()`）。 */
+const SESSIONS=path.join(HOME,'share/schedule.sessions.json');
 
 function readSessions(){
  try{return JSON.parse(fs.readFileSync(SESSIONS,'utf8'))}catch(e){return {}}
@@ -124,10 +122,6 @@ run('test_scwho: 編集権の在席表示・READONLY・強制奪取（§9.211 �
   };
 
  try{
-  if(!SESSIONS){
-   rec('在席ファイルの置き場が分かる（WAVELOG_FIXTURE_SHARE）',false,'環境変数が空です');
-   throw Error('共有の置き場が分かりません');
-  }
   clearSession();
   await page.goto(API+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!document.getElementById('appBoot'),null,{timeout:25000});

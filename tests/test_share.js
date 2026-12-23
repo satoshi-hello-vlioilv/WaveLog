@@ -77,6 +77,7 @@ run('test_share: 途中経過を他のPCから続けられること(§9.91)', as
      **別のPCは端末の控えも別**（§9.545。控えは同じ端末のブラウザどうしを揃える仕組みで、
      共有ではない）。同じサーバーに2つ目の文脈を開くと「同じ端末の別の窓」になるので、
      控えを白紙へ戻してから開く——PC1 の控えが PC2 へ当たらない形が、本物の別のPC。 */
+  await t1.idle();   // PC1 の控えの送信が済んでから消す（消した後に届くと、PC2 へ当たる）
   resetTerminal();
   const pc2=await browser.newContext({viewport:{width:1500,height:900}});
   const p2=await pc2.newPage();

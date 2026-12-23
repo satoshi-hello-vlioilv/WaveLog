@@ -1310,7 +1310,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
   「器からはみ出していないか」「その位置に本当にあるか」まで見る。
 
 固定は `tests/test_scsplit.js`。フィクスチャの分割ありロット（親 L9000 と
-子 L90001・L90002）は `tests/make_split_fixture.py` が作る。
+子 L90001・L90002）は検証用の仕掛 `db/test_fixture/` に入っている。
 
 ### 起動の引き渡しで白い画面を挟まない（CSSは2本、JSは描画のあと）
 
@@ -1806,7 +1806,7 @@ A4縦は `fit` 倍率が**高さで決まる**（210×297mm を横長の画面�
 - **回帰テスト**: `tests/` に常設（実行は `tests/run_all.sh` のみ）。
   接続先が全てSQLiteになったため、仕掛/品質データ(`/api/table` 等)もマスタ
   (`/api/operation-choice-master` 等)も**モック無しで実際にサーバー経由で検証できる**
-  （ランナーが `db/test_fixture/` の `.sqlite3` を指す）。以前は仕掛/品質が
+  （まっさらな置き場のサーバーが `db/test_fixture/` の `.sqlite3` を読む・§9.825）。以前は仕掛/品質が
   Access接続で、ドライバの無い環境では `page.route` でモックする必要があった。
 - **リリース**: 意味のある変更ごとに `backend/changelog_data.py` の
   `APP_VERSION` を上げ、`backend/changelog.json` の先頭へ1行追記する（アプリ内の

@@ -460,7 +460,6 @@ RULES = [
     # 端末の控え（§9.545）。画面の側（設定を当てる・記録を運ぶ）とサーバーの側。
     ('static/js/core/terminal-sync.js', g('test_terminal', 'test_terminalstore', 'test_share', 'test_flows')),
     ('tests/fixtures/parity/terminal_write.json', ['test_parity', 'test_terminalstore']),
-    ('tests/reset_terminal.py', ['test_terminalstore', 'test_terminal']),
     ('static/js/measure/records-store.js', g('モーダル', 'test_share', 'test_flows', 'test_master', 'test_terminal',
                                      'test_recperm', 'test_reccols', 'test_lcpanel',
                                      # §9.302: 使用設備の候補を「測定」で絞る
@@ -792,11 +791,8 @@ RULES = [
     # ランナー自体を触ったら通しへ倒す（全部の網の回り方が変わる）。
     ('tests/run_all.sh', [ALL]),
     ('.github/', g('test_layers')),
-    ('tests/make_fixture.py', [ALL]),
-    ('tests/setperm.py', [ALL]),
-    # 端末の控えを白紙へ戻す道具（§9.545）。ランナーと土台が1本ごとに呼ぶので全部へ倒す。
-    ('tests/reset_terminal.py', [ALL]),
-    ('tests/make_split_fixture.py', g('test_scsplit')),
+    # 画面の網のサーバーの置き場（検証用の設備・権限・予定・§9.825）
+    ('tests/lib/home.rs', [ALL]),
     ('tests/orphan_lot.js', g('test_audit', 'test_nav', 'test_orphan')),
     ('tests/audit_scale.js', g('test_audit')),
     ('tests/pick_tests.py', ['test_pick']),

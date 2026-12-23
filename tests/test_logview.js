@@ -22,7 +22,8 @@
    消えた結果は tests/test_logs.rs が一時フォルダで確かめている。
    ============================================================ */
 'use strict';
-const {run}=require('./lib/harness.js');
+const {run,HOME}=require('./lib/harness.js');
+const fs=require('fs'),path=require('path');
 const B='http://127.0.0.1:5029';
 
 const REC=(ts,level,text,extra,src,boot)=>({ts,ms:'000',level,levelRaw:level.toUpperCase(),
@@ -46,6 +47,9 @@ const FIXTURE={ok:true,total:6,matched:6,shown:6,clipped:false,
  ]};
 
 run('test_logview: ログ・診断の画面（§9.99）', async ({page,rec,B,W,idle,paint,errs,browser})=>{
+ /* まとめる材料（まっさらな端末のログには、エラーも警告も無い・§9.825） */
+ const now=new Date(),at=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,19).replace('T',' ');
+ fs.appendFileSync(path.join(HOME,'local/WaveLog/logs/app.log'),`${at},000 WARNING [app] 共有が遅い elapsed=9s\n${at},000 WARNING [app] 共有が遅い elapsed=12s\n`);
 
  await page.goto(B+'/',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('#openLogView',{timeout:20000});
@@ -136,16 +140,13 @@ run('test_logview: ログ・診断の画面（§9.99）', async ({page,rec,B,W,i
  const lvOn=await page.evaluate(()=>[...document.querySelectorAll('#lgLevel button.is-on')].map(b=>b.dataset.v));
  rec('重要度は1つだけ選ばれている（選んだ札が濃い）',JSON.stringify(lvOn)==='["problem"]',JSON.stringify(lvOn));
  /* 問題のまとめを押すとその件で絞る（語はサーバーが決める・数字の手前まで）。 */
- const hasProblem=await page.$('#lgProblems .lg-problem');
- if(hasProblem){
-  asked=[];
-  await page.click('#lgProblems .lg-problem');
-  await W.poll(async()=>asked.slice(),a=>a.some(u=>/q=[^&]/.test(u)),5000,50);
-  const q=await page.evaluate(()=>({q:document.getElementById('lgQuery').value,
-    on:document.querySelectorAll('#lgProblems .lg-problem.is-on').length,
-    want:WL.logView.state.problems.items[0].query}));
-  rec('問題のまとめを押すと、その件の語で一覧を絞る',!!q.q&&q.q===q.want&&q.on===1,JSON.stringify(q));
- }else rec('問題のまとめを押すと、その件の語で一覧を絞る',false,'まとめが1件も無い（この端末のログにエラー・警告が無い）');
+ asked=[];
+ await page.click('#lgProblems .lg-problem');
+ await W.poll(async()=>asked.slice(),a=>a.some(u=>/q=[^&]/.test(u)),5000,50);
+ const q=await page.evaluate(()=>({q:document.getElementById('lgQuery').value,
+   on:document.querySelectorAll('#lgProblems .lg-problem.is-on').length,
+   want:WL.logView.state.problems.items[0].query}));
+ rec('問題のまとめを押すと、その件の語で一覧を絞る',!!q.q&&q.q===q.want&&q.on===1,JSON.stringify(q));
  await page.fill('#lgQuery','');await idle();
  await page.fill('#lgQuery','起動');
  await W.poll(async()=>asked.slice(),a=>a.some(u=>/q=/.test(u)&&!/q=&/.test(u)),5000,50);await idle();  // 打ち終わりの1回が出るまで。そのあと余計に投げないかは静まるまで見る

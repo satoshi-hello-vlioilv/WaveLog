@@ -149,9 +149,9 @@ run('test_colsrcfx: 元データの列にも「この列の作り方」の式（
   rec('FATAL',false,String(e&&e.stack||e));
  }finally{
   for(const [t,l] of Object.entries(keep)){
-   try{await restoreLayout(t,l)}catch(_){/* 片付けの失敗は次の実行が開始時に戻す（ランナーの restore_master） */}
+   try{await restoreLayout(t,l)}catch(_){/* 片付けの失敗は、次の本の前にランナーが戻す */}
   }
-  try{await post('/api/measurement/backup/delete',{ids:made})}catch(_){/* 片付けの失敗は次の実行が開始時に戻す（ランナーの restore_master） */}
-  try{await post('/api/access-mode',{mode:'edit'})}catch(_){/* 片付けの失敗は次の実行が開始時に戻す（ランナーの restore_master） */}
+  try{await post('/api/measurement/backup/delete',{ids:made})}catch(_){/* 片付けの失敗は、次の本の前にランナーが戻す */}
+  try{await post('/api/access-mode',{mode:'edit'})}catch(_){/* 片付けの失敗は、次の本の前にランナーが戻す */}
  }
 },{viewport:{width:1700,height:1000}});

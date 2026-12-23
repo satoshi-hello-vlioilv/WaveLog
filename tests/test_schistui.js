@@ -10,7 +10,7 @@
     4. 期間を送ると見出しが変わり、記録の無い日は「記録のある近くの日」へ1手で戻れる
     5. 見るだけ: 予定を直す道具（設備停止・申し送り・枠・印刷）を出さない／「個別へ戻る」で戻れる
     6. 1段目（送り・単位・探す）は1行、画面は横にはみ出さない
-   材料は自分で作る（予定を足して外す）。後片付けは土台の`reseed`と、足した停止理由の削除。 */
+   材料は自分で作る（予定を足して外す）。足した停止理由は自分で消し、予定の表はランナーが戻す。 */
 'use strict';
 const {run}=require('./lib/harness.js');
 const EQ='テスト設備A';
@@ -143,7 +143,7 @@ run('test_schistui: 作業スケジュールの過去履歴（段「履歴」・
   const itemsB=['lotNo','castingNo','mfgTemper'];
   await post('/api/schedule-content-master',{equipment:EQB,items:itemsB});
   bTouched=ownB;
-  // 設備Bにも記録を1件（表が出ないと見出しを読めない）。予定の表はランナーの reseed が戻す。
+  // 設備Bにも記録を1件（表が出ないと見出しを読めない）。予定の表はランナーが戻す。
   await post('/api/schedule/session/acquire',{equipment:EQB});
   const cmB=await post('/api/schedule/plan/add',{equipment:EQB,kind:'コメント',title:TAG+' B の申し送り'});
   rec('前提: 設備Bに申し送りを1件入れられた',cmB.status===200,String(cmB.status));
