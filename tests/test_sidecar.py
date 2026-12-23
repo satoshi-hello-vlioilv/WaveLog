@@ -87,6 +87,7 @@ class Side:
         self.early_core = []            # 「準備できた」より前に届いた Rust への問い合わせ（あってはならない・§9.758）
         self.cv = threading.Condition()
         self.next = 1
+        self.lingers = False
         self.wlock = threading.Lock()
         threading.Thread(target=self._read, daemon=True).start()
 
@@ -161,14 +162,21 @@ class Side:
         return self.reply(self.ask(*a, **kw))
 
     def close(self, timeout=20):
-        """入力を閉じる（窓を閉じたのと同じ）。→ 終わるまでの秒数（終わらなければ None）"""
+        """入力を閉じる（窓を閉じたのと同じ）。→ 終わる命令が効くまでの秒数（効かなければ None）。
+        効いたか＝終了コードが決まったか。Windows では、そのあと OS の後始末が済まずにプロセスだけ残ることがある
+        （アプリの外の話・§9.793）ので、残ったかどうかは別に`self.lingers`で言う。"""
         t0 = time.monotonic()
         self.p.stdin.close()
-        try:
-            self.p.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            return None
-        return time.monotonic() - t0
+        while time.monotonic() - t0 < timeout:
+            if _exit_code(self.p) is not None:
+                secs = time.monotonic() - t0
+                try:
+                    self.p.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    self.lingers = True
+                return secs
+            time.sleep(0.01)
+        return None
 
     def kill(self):
         if self.p.poll() is None:
@@ -269,20 +277,27 @@ def _err_tail(side, n=6000):
         return f'読めません: {e}'
 
 
-def _why_alive(p):
-    """終わらない子は「終わる命令に届いていない」のか「命令は出たが OS の後始末が済まない」のか。
-    Windows は終わりかけのプロセスにも終了コードを返すので、259（STILL_ACTIVE）なら前者・ほかの値なら後者。"""
+def _exit_code(p):
+    """終了コード（まだ決まっていなければ None）。Windows は、終わりかけのプロセスも決まった番号を答える（259＝STILL_ACTIVE）。"""
     if sys.platform != 'win32':
-        return f'pid {p.pid}'
+        return p.poll()
     import _winapi
     code = _winapi.GetExitCodeProcess(int(p._handle))
+    return None if code == 259 else code
+
+
+def _why_alive(p):
+    """終わらない子は「終わる命令に届いていない」のか「命令は出たが OS の後始末が済まない」のか。残っている OS の糸も言う。"""
+    if sys.platform != 'win32':
+        return f'pid {p.pid}'
+    code = _exit_code(p)
     ps = f'(Get-Process -Id {p.pid}).Threads | ForEach-Object {{ "$($_.Id) $($_.ThreadState) $($_.WaitReason)" }}'
     try:
         r = subprocess.run(['powershell', '-NoProfile', '-Command', ps], capture_output=True, text=True, timeout=20)
         threads = ' / '.join((r.stdout or r.stderr).split('\n'))[:900]
     except (OSError, subprocess.TimeoutExpired) as e:
         threads = f'糸を読めません: {e}'
-    return f'終了コード {code}（259＝命令に届いていない）・糸: {threads}'
+    return f'終了コード {code}（None＝命令に届いていない）・糸: {threads}'
 
 
 def check_core_gate():
@@ -394,6 +409,8 @@ def check_teardown(side):
         secs is not None and secs <= TEARDOWN_BUDGET_SEC + 0.5,
         f'終わらない。{_why_alive(side.p)}。標準エラーの末尾: {_err_tail(side)}' if secs is None
         else f'{secs:.2f}秒（ブラウザ版はタブを閉じてから約8秒）' + (_err_tail(side) if secs > TEARDOWN_BUDGET_SEC + 0.5 else ''))
+    if side.lingers:
+        note(f'終わる命令は効いたが、OS の後始末が2秒で済まず、プロセスが残っている。{_why_alive(side.p)}。記録の末尾: {_err_tail(side, 700)}')
     # 窓が終わったあとは Rust の口に届かない（答えを読む糸も終わっている）。在席のファイルは、本物の窓なら窓の Rust が閉じ（§9.677）、この網の代役では TTL で一覧から消える（§9.676）。
     # 大事なのは、来ない答えを待って片付けの持ち時間を使い切らないこと（上の「終わる」と「片付けを通った記録」が見る）
     # 書込役と編集セッションの片付けは Rust（窓は`schedule_owner::leave()`・§9.792）。`test_scowner`が見る。

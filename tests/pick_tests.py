@@ -799,6 +799,7 @@ RULES = [
     ('tests/test_keepactual.py', ['test_keepactual']),
     ('desktop/core/src/schedule_watch.rs', ['test_scwatch', 'test_scwriteback', 'test_scwatchui']),
     ('desktop/core/src/schedule_watcher.rs', ['test_scwatch', 'test_scwatchui', 'test_scowner', 'test_logs']),
+    ('tests/win_clippy.sh', ['test_pick']),
     ('tests/lib/own_app.py', ['test_scwatch', 'test_scsession', 'test_recshare', 'test_scowner', 'test_planwrite', 'test_keepactual', 'test_scwriteback']),
     ('tests/lib/plan_rows.py', ['test_donestops', 'test_doneflow', 'test_strictstart']),
     ('desktop/core/src/schedule_sessions.rs', ['test_scsession', 'test_scowner', 'test_scwho']),

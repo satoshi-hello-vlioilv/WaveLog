@@ -163,6 +163,8 @@ def _exit(reason,code=0):
  log.info('終了理由    : %s',reason)
  try:_teardown_within_budget(log)
  except Exception as e:log.warning('片付けで例外: %s',e)
+ # OS の後始末が済まずにプロセスが残ったとき、残った糸の番号と突き合わせる（§9.793 で「1本がカーネルの中で待つ」のを観測）
+ log.info('残っている糸: %s','、'.join(f'{t.name}({t.native_id})' for t in threading.enumerate()))
  log.info('--- 終了 ---')
  for handler in log.handlers:
   try:handler.flush()
