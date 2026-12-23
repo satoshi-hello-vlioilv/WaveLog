@@ -1,8 +1,8 @@
-"""measurement.py: 測定コンテキスト・測定記録の保存と削除・測定実績の一覧。
+"""measurement.py: 測定コンテキスト・測定記録の保存と削除。
 
-記録を読む口（一覧の見出し・1件・全部・閲覧モード・設備・日付と直・写し直す）は Rust の`records_read.rs`（§9.790）。
+記録を読む口（一覧の見出し・1件・全部・閲覧モード・設備・日付と直・写し直す）は Rust の`records_read.rs`（§9.790）、
+測定実績の一覧は`actuals_read.rs`（§9.794）。
 """
-import json
 from flask import Blueprint, request, jsonify
 
 from ..db_access import DBS, cfg, qi, connect, cols, tables, records_door, records_path_for, records_paths_holding, note_records_written, invalidate_backup_rows_cache, NotCopiedYet, QUALITY_DB_KEY, path_exists_safe
@@ -13,7 +13,6 @@ from ..repositories.master_repo import (read_equipment_max_strips, read_equipmen
                                         STRIP_LIMIT, DEFAULT_MAX_STRIPS)
 from ..repositories.master_repo import choice_usage_for
 from ..core_call import CoreUnavailable, core_op
-from ..dashboard import sources as dash_sources
 from ..logging_setup import app_logger
 from ..quiet import quiet
 
@@ -221,61 +220,3 @@ def backup_delete():
   invalidate_backup_rows_cache()
   return jsonify(ok=True,deleted=deleted,requested=len(ids))
  except Exception as e:return jsonify(error=str(e)),500
-
-# ---------------------------------------------------------------------------
-# 実績データリスト(§9.241 ③、利用者の指示)
-# ---------------------------------------------------------------------------
-# 「メインメニューに『実績』のデータをリストとして表示する機能。設備単位で
-#  切り替えて対象期間のデータを一覧で確認できる。データ一覧の完了とは別扱いで
-#  **閲覧のみ**、作業時に記録した**全データ**を扱える。」
-#
-# **GETだけ。書き込みは一切しない**ので、閲覧モードでもそのまま読める
-# (書込ガードはGETを素通しする・backend/access_mode.py)。判定(現場日・直)は
-# `backend/actuals.py`＝サーバーの1箇所が持ち、画面へ写さない(§9.163)。
-ACTUALS_LIMIT_DEFAULT=2000
-
-@bp.get('/api/measurement/actuals')
-def measurement_actuals():
- from .. import actuals
- try:
-  eq=str(request.args.get('equipment') or '').strip()
-  frm=str(request.args.get('from') or '').strip()
-  to=str(request.args.get('to') or '').strip()
-  basis='cal' if str(request.args.get('basis') or '').strip()=='cal' else 'work'
-  try:limit=int(request.args.get('limit') or ACTUALS_LIMIT_DEFAULT)
-  except Exception as _e:quiet('数として読めない（既定で続ける）',_e);limit=ACTUALS_LIMIT_DEFAULT
-  limit=max(1,min(20000,limit))
-  # 記録に無い作業開始・作業終了は、ガントと同じ予定の行の実績で補う(§9.631 ②)。共有の予定を確かめるのは1分に1回まで(写しの控えが持つ)
-  items=actuals.rows(equipment=eq,date_from=frm,date_to=to,basis=basis,times=dash_sources.plan_times())
-  total=len(items)
-  # **黙って切らない**(§CLAUDE「no silent caps」)。切ったことと件数を返し、
-  # 画面が「期間を狭めてください」と書けるようにする。
-  truncated=total>limit
-  items=items[:limit]
-  # ---- 記録した値のうち、頼まれた道ぶんだけ(§9.288 ⑧) ----
-  # **全部返さない**(§9.94)——1件の記録は数百項目あり、全件ぶんを返すと
-  # 一覧を開くたびに数MBになる。画面はいま出す列の道だけを送る。
-  # **壊れた指定は無視して一覧は出す**(fail-open)。
-  paths=[]
-  try:
-   raw=request.args.get('fields') or ''
-   if raw:
-    got=json.loads(raw)
-    if isinstance(got,list):paths=[str(x) for x in got if str(x or '')][:400]
-  except Exception as _e:quiet('保存された値を読めない（既定で続ける）',_e);paths=[]
-  if paths:
-   items=[dict(x,fields=actuals.field_values(x,paths)) for x in items]
-  cat=actuals.catalog(eq)
-  return jsonify(ok=True,items=items,count=len(items),total=total,
-                 truncated=truncated,limit=limit,basis=basis,
-                 # **列の呼び名はサーバーが答える**(§9.163)。画面が英字キーへ
-                 # 日本語を当てる表を持つと、項目が増えたときに2箇所直すことになる。
-                 lotFields=cat.get('lotFields') or [],
-                 # 記録した値の候補(§9.288 ⑧)。**帳票と同じ1箇所**から作り、
-                 # 派生値の群(統計・子ロット)だけ落として理由を添える。
-                 fieldCatalog=cat.get('groups') or [],
-                 fieldNote=cat.get('droppedNote') or '',
-                 equipment=eq,**{'from':frm,'to':to})
- except Exception as e:
-  app_logger().warning('/api/measurement/actuals で失敗: %s',e)
-  return jsonify(error=f'実績データを読めませんでした: {e}'),500

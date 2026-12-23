@@ -90,6 +90,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("cleanup", _) => cleanup_call(fun, a),
         ("records_read", _) => records_read_call(a),
         ("date_shift", _) => date_shift_call(a),
+        ("actuals", _) => actuals_call(fun, a),
         ("presence_admin", "role_capabilities" | "registered_role") => roles_call(fun, a),
         ("presence_admin", _) => presence_admin_call(fun, a),
         ("source_read", _) => source_read_call(fun, a),
@@ -4218,4 +4219,31 @@ fn records_read_call(a: &[Value]) -> Value {
 fn date_shift_call(a: &[Value]) -> Value {
     let rows = |i: usize| -> Vec<Vec<Value>> { a[i].as_array().unwrap().iter().map(|r| r.as_array().unwrap().clone()).collect() };
     wavelog_core::records_read::date_shift(&rows(0), &rows(1), a[2].as_str().unwrap()).unwrap_or_else(|e| json!(e))
+}
+
+/// 測定実績の一覧と、ダッシュボードが数える写しの行（§9.794）。
+fn actuals_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::{actuals_read as ar, dash_material as dm};
+    let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
+    let words = |v: &Value| -> Vec<String> { list(v).iter().map(|x| x.as_str().unwrap_or("").to_string()).collect() };
+    let shown = |t: dm::Table| json!(t.by.iter().map(|(eq, rows)| json!([eq, t.names, rows])).collect::<Vec<_>>());
+    match fun {
+        "rows" => {
+            let shifts = |eq: &str| -> Vec<Vec<Value>> { list(&a[1][eq]).iter().map(list).collect() };
+            let of = |k: &str| a[2][k].as_str().unwrap_or("");
+            let q = ar::Query {
+                equipment: of("equipment"),
+                from: of("from"),
+                to: of("to"),
+                calendar: of("basis") == "cal",
+                times: a[3].as_object(),
+            };
+            json!(ar::rows_from(&ar::extract_all(&list(&a[0])), &shifts, &q).expect("行").iter().map(ar::Found::full).collect::<Vec<_>>())
+        }
+        "values" => Value::Object(ar::field_values(a[0].as_object().unwrap(), &words(&a[1]))),
+        "catalog" => ar::catalog_from(&a[0]),
+        "rec" => shown(dm::rec_table(&list(&a[0]).iter().map(obj).collect::<Vec<_>>(), &a[1], &words(&a[2]))),
+        "plan" => shown(dm::plan_table(&list(&a[0]).iter().map(|x| (x[0].as_str().unwrap().to_string(), list(&x[1]))).collect::<Vec<_>>())),
+        _ => json!(format!("Rust に actuals.{fun} がありません")),
+    }
 }

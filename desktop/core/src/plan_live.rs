@@ -13,7 +13,7 @@ use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
-const CACHE_NAME: &str = "schedule_cache.sqlite3";
+pub(crate) const CACHE_NAME: &str = "schedule_cache.sqlite3";
 const SYNC_KEY: &str = "schedule_source_sync";
 
 pub struct Live<'a> {

@@ -1,0 +1,7413 @@
+[
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{},
+null
+],
+"want": [
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": "なし"
+},
+"readable": true,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "F",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T12:00:00"
+},
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "特直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+},
+{
+"id": "B",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {
+"lotNo": "L2"
+},
+"settings": {
+"registeredEquipment": "設備B",
+"crewSize": "-",
+"verticalCount": 0
+},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"製品良品重量": " 88 ",
+"残": 1
+},
+"readable": true,
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-10",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+},
+{
+"id": "G",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "2026-03-09T23:30:00+09:00",
+"basic": {},
+"settings": {
+"crewSize": "３ "
+},
+"opData": {
+"良品重量": 0
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "end",
+"refAt": "2026-03-09T23:30:00+09:00"
+},
+{
+"id": "E",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "いつか",
+"updatedAtDb": "",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"durationMin": null,
+"workDate": null,
+"calDate": null,
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": ""
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{},
+{},
+null
+],
+"want": [
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": "なし"
+},
+"readable": true,
+"durationMin": null,
+"workDate": "2026-03-11",
+"calDate": "2026-03-11",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "F",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T12:00:00"
+},
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+},
+{
+"id": "B",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {
+"lotNo": "L2"
+},
+"settings": {
+"registeredEquipment": "設備B",
+"crewSize": "-",
+"verticalCount": 0
+},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"製品良品重量": " 88 ",
+"残": 1
+},
+"readable": true,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+},
+{
+"id": "G",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "2026-03-09T23:30:00+09:00",
+"basic": {},
+"settings": {
+"crewSize": "３ "
+},
+"opData": {
+"良品重量": 0
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "end",
+"refAt": "2026-03-09T23:30:00+09:00"
+},
+{
+"id": "E",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "いつか",
+"updatedAtDb": "",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"durationMin": null,
+"workDate": null,
+"calDate": null,
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": ""
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{},
+{
+"B": {
+"start": "2026-03-09 08:00:00",
+"end": "2026-03-09 08:45:00",
+"from": "手入力"
+},
+"A": {
+"start": "x",
+"end": "y",
+"from": "z"
+},
+"G": {
+"start": "2026-03-09 22:00:00",
+"end": "",
+"from": ""
+},
+"D": {
+"start": "",
+"end": "",
+"from": "手入力"
+}
+}
+],
+"want": [
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": "なし"
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "F",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T12:00:00"
+},
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "特直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+},
+{
+"id": "G",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 22:00:00",
+"workEnd": "2026-03-09T23:30:00+09:00",
+"basic": {},
+"settings": {
+"crewSize": "３ "
+},
+"opData": {
+"良品重量": 0
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"timeFrom": "測定画面・予定の実績",
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "2直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 22:00:00"
+},
+{
+"id": "B",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 08:00:00",
+"workEnd": "2026-03-09 08:45:00",
+"basic": {
+"lotNo": "L2"
+},
+"settings": {
+"registeredEquipment": "設備B",
+"crewSize": "-",
+"verticalCount": 0
+},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"製品良品重量": " 88 ",
+"残": 1
+},
+"readable": true,
+"timeFrom": "手入力",
+"durationMin": 45.0,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 08:00:00"
+},
+{
+"id": "E",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "いつか",
+"updatedAtDb": "",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": null,
+"calDate": null,
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": ""
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{},
+{},
+{
+"B": {
+"start": "2026-03-09 08:00:00",
+"end": "2026-03-09 08:45:00",
+"from": "手入力"
+},
+"A": {
+"start": "x",
+"end": "y",
+"from": "z"
+},
+"G": {
+"start": "2026-03-09 22:00:00",
+"end": "",
+"from": ""
+},
+"D": {
+"start": "",
+"end": "",
+"from": "手入力"
+}
+}
+],
+"want": [
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": "なし"
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-11",
+"calDate": "2026-03-11",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "F",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T12:00:00"
+},
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+},
+{
+"id": "G",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 22:00:00",
+"workEnd": "2026-03-09T23:30:00+09:00",
+"basic": {},
+"settings": {
+"crewSize": "３ "
+},
+"opData": {
+"良品重量": 0
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"timeFrom": "測定画面・予定の実績",
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 22:00:00"
+},
+{
+"id": "B",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 08:00:00",
+"workEnd": "2026-03-09 08:45:00",
+"basic": {
+"lotNo": "L2"
+},
+"settings": {
+"registeredEquipment": "設備B",
+"crewSize": "-",
+"verticalCount": 0
+},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"製品良品重量": " 88 ",
+"残": 1
+},
+"readable": true,
+"timeFrom": "手入力",
+"durationMin": 45.0,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 08:00:00"
+},
+{
+"id": "E",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "いつか",
+"updatedAtDb": "",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": null,
+"calDate": null,
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": ""
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"equipment": "設備A"
+},
+null
+],
+"want": [
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "特直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"equipment": "設備A"
+},
+{
+"B": {
+"start": "2026-03-09 08:00:00",
+"end": "2026-03-09 08:45:00",
+"from": "手入力"
+},
+"A": {
+"start": "x",
+"end": "y",
+"from": "z"
+},
+"G": {
+"start": "2026-03-09 22:00:00",
+"end": "",
+"from": ""
+},
+"D": {
+"start": "",
+"end": "",
+"from": "手入力"
+}
+}
+],
+"want": [
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "特直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"equipment": " 設備ａ "
+},
+null
+],
+"want": [
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "特直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"equipment": " 設備ａ "
+},
+{
+"B": {
+"start": "2026-03-09 08:00:00",
+"end": "2026-03-09 08:45:00",
+"from": "手入力"
+},
+"A": {
+"start": "x",
+"end": "y",
+"from": "z"
+},
+"G": {
+"start": "2026-03-09 22:00:00",
+"end": "",
+"from": ""
+},
+"D": {
+"start": "",
+"end": "",
+"from": "手入力"
+}
+}
+],
+"want": [
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "特直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"from": "2026-03-09",
+"to": "2026-03-09"
+},
+null
+],
+"want": [
+{
+"id": "B",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {
+"lotNo": "L2"
+},
+"settings": {
+"registeredEquipment": "設備B",
+"crewSize": "-",
+"verticalCount": 0
+},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"製品良品重量": " 88 ",
+"残": 1
+},
+"readable": true,
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-10",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+},
+{
+"id": "G",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "2026-03-09T23:30:00+09:00",
+"basic": {},
+"settings": {
+"crewSize": "３ "
+},
+"opData": {
+"良品重量": 0
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "end",
+"refAt": "2026-03-09T23:30:00+09:00"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"from": "2026-03-09",
+"to": "2026-03-09"
+},
+{
+"B": {
+"start": "2026-03-09 08:00:00",
+"end": "2026-03-09 08:45:00",
+"from": "手入力"
+},
+"A": {
+"start": "x",
+"end": "y",
+"from": "z"
+},
+"G": {
+"start": "2026-03-09 22:00:00",
+"end": "",
+"from": ""
+},
+"D": {
+"start": "",
+"end": "",
+"from": "手入力"
+}
+}
+],
+"want": [
+{
+"id": "G",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 22:00:00",
+"workEnd": "2026-03-09T23:30:00+09:00",
+"basic": {},
+"settings": {
+"crewSize": "３ "
+},
+"opData": {
+"良品重量": 0
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"timeFrom": "測定画面・予定の実績",
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "2直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 22:00:00"
+},
+{
+"id": "B",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 08:00:00",
+"workEnd": "2026-03-09 08:45:00",
+"basic": {
+"lotNo": "L2"
+},
+"settings": {
+"registeredEquipment": "設備B",
+"crewSize": "-",
+"verticalCount": 0
+},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"製品良品重量": " 88 ",
+"残": 1
+},
+"readable": true,
+"timeFrom": "手入力",
+"durationMin": 45.0,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 08:00:00"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"from": "2026-03-10"
+},
+null
+],
+"want": [
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": "なし"
+},
+"readable": true,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "F",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T12:00:00"
+},
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "特直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"from": "2026-03-10"
+},
+{
+"B": {
+"start": "2026-03-09 08:00:00",
+"end": "2026-03-09 08:45:00",
+"from": "手入力"
+},
+"A": {
+"start": "x",
+"end": "y",
+"from": "z"
+},
+"G": {
+"start": "2026-03-09 22:00:00",
+"end": "",
+"from": ""
+},
+"D": {
+"start": "",
+"end": "",
+"from": "手入力"
+}
+}
+],
+"want": [
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": "なし"
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "F",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T12:00:00"
+},
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "特直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"to": "2026-03-09",
+"basis": "cal"
+},
+null
+],
+"want": [
+{
+"id": "G",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "2026-03-09T23:30:00+09:00",
+"basic": {},
+"settings": {
+"crewSize": "３ "
+},
+"opData": {
+"良品重量": 0
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "end",
+"refAt": "2026-03-09T23:30:00+09:00"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"to": "2026-03-09",
+"basis": "cal"
+},
+{
+"B": {
+"start": "2026-03-09 08:00:00",
+"end": "2026-03-09 08:45:00",
+"from": "手入力"
+},
+"A": {
+"start": "x",
+"end": "y",
+"from": "z"
+},
+"G": {
+"start": "2026-03-09 22:00:00",
+"end": "",
+"from": ""
+},
+"D": {
+"start": "",
+"end": "",
+"from": "手入力"
+}
+}
+],
+"want": [
+{
+"id": "G",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 22:00:00",
+"workEnd": "2026-03-09T23:30:00+09:00",
+"basic": {},
+"settings": {
+"crewSize": "３ "
+},
+"opData": {
+"良品重量": 0
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"timeFrom": "測定画面・予定の実績",
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "2直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 22:00:00"
+},
+{
+"id": "B",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 08:00:00",
+"workEnd": "2026-03-09 08:45:00",
+"basic": {
+"lotNo": "L2"
+},
+"settings": {
+"registeredEquipment": "設備B",
+"crewSize": "-",
+"verticalCount": 0
+},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"製品良品重量": " 88 ",
+"残": 1
+},
+"readable": true,
+"timeFrom": "手入力",
+"durationMin": 45.0,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 08:00:00"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"from": "2026-03-11",
+"to": "2026-03-11",
+"basis": "cal"
+},
+null
+],
+"want": [
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": "なし"
+},
+"readable": true,
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"from": "2026-03-11",
+"to": "2026-03-11",
+"basis": "cal"
+},
+{
+"B": {
+"start": "2026-03-09 08:00:00",
+"end": "2026-03-09 08:45:00",
+"from": "手入力"
+},
+"A": {
+"start": "x",
+"end": "y",
+"from": "z"
+},
+"G": {
+"start": "2026-03-09 22:00:00",
+"end": "",
+"from": ""
+},
+"D": {
+"start": "",
+"end": "",
+"from": "手入力"
+}
+}
+],
+"want": [
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": "なし"
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+}
+]
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"equipment": "無い"
+},
+null
+],
+"want": []
+},
+{
+"fn": "rows",
+"args": [
+[
+{
+"id": "A",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"status": "",
+"created_at": "c",
+"created_by": "u",
+"created_pc": "p",
+"updated_by": "u2",
+"updated_pc": "p2"
+},
+{
+"id": "B",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"basic\": {\"lotNo\": \"L2\"}, \"settings\": {\"registeredEquipment\": \"設備B\", \"crewSize\": \"-\", \"verticalCount\": 0, \"opData\": \"字\"}, \"workTime\": \"字\", \"snapshot\": {\"source\": {\"製品良品重量\": \" 88 \", \"残\": 1}}, \"source\": {}}"
+},
+{
+"id": "C",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"settings\": {}, \"workTime\": {\"startAt\": \"2026-03-11T01:30:00\", \"endAt\": \"2026-03-11T01:00:00\"}, \"basic\": \"字\", \"source\": {\"BOX実績_良品重量\": \"なし\"}}",
+"equipment": "設備C",
+"status": "編集中"
+},
+{
+"id": "D",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{壊れ",
+"equipment": "設備Ａ",
+"lotNo": "LD"
+},
+{
+"id": "E",
+"updated_at": "",
+"record_updated_at": "いつか",
+"payload": "[1]"
+},
+{
+"id": "",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": null,
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"status\": \"完了\", \"registeredEquipment\": \"設備Ａ\", \"basic\": {\"lotNo\": \"L1\", \"inspectionNo\": \"K1\", \"castingNo\": \"C1\", \"purposeName\": \" 用途X \", \"equipment\": \"設計設備\"}, \"settings\": {\"registeredEquipment\": \" 設備A \", \"splitSourcesCache\": [1], \"splitGroups\": {\"a\": 1}, \"measureScope\": \"x\", \"crewSize\": 2, \"operator\": \" 山田 \", \"verticalCount\": 2, \"horizontalCount\": 3, \"measureType\": \"板厚・板幅\", \"coilStop\": \"\", \"innerTape\": \"あり\", \"nested\": {\"x\": 1}, \"opData\": {\"良品重量\": \"1,234.5\", \"オペレータ\": \"山田\", \"内訳\": [1, 2], \"丸.印\": \"v\"}}, \"workTime\": {\"startAt\": \"2026-03-10T08:00:00\", \"endAt\": \"2026-03-10T08:45:30\"}, \"mother\": {\"全長\": 12.0, \"x\": [1]}, \"product\": {\"幅\": 3}, \"qualityGrades\": {\"1.a\": \"A\"}, \"source\": {\"残.幅\": 5, \"BOX実績_良品重量\": 7, \"n\": null}}"
+},
+{
+"id": "F",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "",
+"payload": null
+},
+{
+"id": "G",
+"updated_at": "2026-03-10T12:00:00",
+"record_updated_at": "2026-03-10T03:00:00.000Z",
+"payload": "{\"workTime\": {\"endAt\": \"2026-03-09T23:30:00+09:00\"}, \"settings\": {\"opData\": {\"良品重量\": 0}, \"crewSize\": \"３ \"}}",
+"equipment": "設備C"
+}
+],
+{
+"": [
+[
+1,
+"",
+"1直",
+"07:00",
+"15:00",
+0,
+1,
+0
+],
+[
+2,
+"",
+"2直",
+"15:00",
+"23:00",
+1,
+1,
+0
+],
+[
+3,
+"",
+"3直",
+"23:00",
+"07:00",
+2,
+1,
+-1
+]
+],
+"設備Ａ": [
+[
+9,
+"設備Ａ",
+"特直",
+"08:00",
+"20:00",
+0,
+1,
+0
+]
+]
+},
+{
+"equipment": "無い"
+},
+{
+"B": {
+"start": "2026-03-09 08:00:00",
+"end": "2026-03-09 08:45:00",
+"from": "手入力"
+},
+"A": {
+"start": "x",
+"end": "y",
+"from": "z"
+},
+"G": {
+"start": "2026-03-09 22:00:00",
+"end": "",
+"from": ""
+},
+"D": {
+"start": "",
+"end": "",
+"from": "手入力"
+}
+}
+],
+"want": []
+},
+{
+"fn": "values",
+"args": [
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": "なし"
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+[
+"settings.opData.良品重量",
+"settings.opData.丸.印",
+"settings.opData.内訳",
+"settings.opData.無い",
+"source.残.幅",
+"source.n",
+"qualityGrades.1.a",
+"basic.lotNo",
+"basic",
+"mother.全長",
+"settings.crewSize",
+"workDate",
+"",
+"lotNo.x",
+"calc.equipment",
+"calc.coilStop",
+"calc.crewSize",
+"calc.workStart",
+"calc.workEnd",
+"calc.workDuration",
+"calc.status",
+"calc.updatedAt",
+"calc.知らない",
+"durationMin",
+"readable"
+]
+],
+"want": {
+"settings.opData.良品重量": "",
+"settings.opData.丸.印": "",
+"settings.opData.内訳": "",
+"settings.opData.無い": "",
+"source.残.幅": "",
+"source.n": "",
+"qualityGrades.1.a": "",
+"basic.lotNo": "",
+"basic": "",
+"mother.全長": "",
+"settings.crewSize": "",
+"workDate": "2026-03-10",
+"lotNo.x": "",
+"calc.equipment": "設備C",
+"calc.coilStop": "",
+"calc.crewSize": "",
+"calc.workStart": "2026-03-11T01:30:00",
+"calc.workEnd": "2026-03-11T01:00:00",
+"calc.workDuration": "",
+"calc.status": "編集中",
+"calc.updatedAt": "2026-03-10T03:00:00.000Z",
+"calc.知らない": "",
+"durationMin": "",
+"readable": true
+}
+},
+{
+"fn": "values",
+"args": [
+{
+"id": "F",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T12:00:00"
+},
+[
+"settings.opData.良品重量",
+"settings.opData.丸.印",
+"settings.opData.内訳",
+"settings.opData.無い",
+"source.残.幅",
+"source.n",
+"qualityGrades.1.a",
+"basic.lotNo",
+"basic",
+"mother.全長",
+"settings.crewSize",
+"workDate",
+"",
+"lotNo.x",
+"calc.equipment",
+"calc.coilStop",
+"calc.crewSize",
+"calc.workStart",
+"calc.workEnd",
+"calc.workDuration",
+"calc.status",
+"calc.updatedAt",
+"calc.知らない",
+"durationMin",
+"readable"
+]
+],
+"want": {
+"settings.opData.良品重量": "",
+"settings.opData.丸.印": "",
+"settings.opData.内訳": "",
+"settings.opData.無い": "",
+"source.残.幅": "",
+"source.n": "",
+"qualityGrades.1.a": "",
+"basic.lotNo": "",
+"basic": "",
+"mother.全長": "",
+"settings.crewSize": "",
+"workDate": "2026-03-10",
+"lotNo.x": "",
+"calc.equipment": "",
+"calc.coilStop": "",
+"calc.crewSize": "",
+"calc.workStart": "",
+"calc.workEnd": "",
+"calc.workDuration": "",
+"calc.status": "",
+"calc.updatedAt": "",
+"calc.知らない": "",
+"durationMin": "",
+"readable": false
+}
+},
+{
+"fn": "values",
+"args": [
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "特直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+[
+"settings.opData.良品重量",
+"settings.opData.丸.印",
+"settings.opData.内訳",
+"settings.opData.無い",
+"source.残.幅",
+"source.n",
+"qualityGrades.1.a",
+"basic.lotNo",
+"basic",
+"mother.全長",
+"settings.crewSize",
+"workDate",
+"",
+"lotNo.x",
+"calc.equipment",
+"calc.coilStop",
+"calc.crewSize",
+"calc.workStart",
+"calc.workEnd",
+"calc.workDuration",
+"calc.status",
+"calc.updatedAt",
+"calc.知らない",
+"durationMin",
+"readable"
+]
+],
+"want": {
+"settings.opData.良品重量": "1,234.5",
+"settings.opData.丸.印": "v",
+"settings.opData.内訳": "",
+"settings.opData.無い": "",
+"source.残.幅": 5,
+"source.n": "",
+"qualityGrades.1.a": "A",
+"basic.lotNo": "L1",
+"basic": "",
+"mother.全長": 12.0,
+"settings.crewSize": 2,
+"workDate": "2026-03-10",
+"lotNo.x": "",
+"calc.equipment": "設備Ａ",
+"calc.coilStop": "あり",
+"calc.crewSize": "2名班",
+"calc.workStart": "2026-03-10T08:00:00",
+"calc.workEnd": "2026-03-10T08:45:30",
+"calc.workDuration": "45.5分",
+"calc.status": "完了",
+"calc.updatedAt": "2026-03-10T03:00:00.000Z",
+"calc.知らない": "",
+"durationMin": 45.5,
+"readable": true
+}
+},
+{
+"fn": "values",
+"args": [
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+},
+[
+"settings.opData.良品重量",
+"settings.opData.丸.印",
+"settings.opData.内訳",
+"settings.opData.無い",
+"source.残.幅",
+"source.n",
+"qualityGrades.1.a",
+"basic.lotNo",
+"basic",
+"mother.全長",
+"settings.crewSize",
+"workDate",
+"",
+"lotNo.x",
+"calc.equipment",
+"calc.coilStop",
+"calc.crewSize",
+"calc.workStart",
+"calc.workEnd",
+"calc.workDuration",
+"calc.status",
+"calc.updatedAt",
+"calc.知らない",
+"durationMin",
+"readable"
+]
+],
+"want": {
+"settings.opData.良品重量": "",
+"settings.opData.丸.印": "",
+"settings.opData.内訳": "",
+"settings.opData.無い": "",
+"source.残.幅": "",
+"source.n": "",
+"qualityGrades.1.a": "",
+"basic.lotNo": "",
+"basic": "",
+"mother.全長": "",
+"settings.crewSize": "",
+"workDate": "2026-03-10",
+"lotNo.x": "",
+"calc.equipment": "設備Ａ",
+"calc.coilStop": "",
+"calc.crewSize": "",
+"calc.workStart": "",
+"calc.workEnd": "",
+"calc.workDuration": "",
+"calc.status": "",
+"calc.updatedAt": "2026-03-10T03:00:00.000Z",
+"calc.知らない": "",
+"durationMin": "",
+"readable": false
+}
+},
+{
+"fn": "values",
+"args": [
+{
+"id": "G",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 22:00:00",
+"workEnd": "2026-03-09T23:30:00+09:00",
+"basic": {},
+"settings": {
+"crewSize": "３ "
+},
+"opData": {
+"良品重量": 0
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"timeFrom": "測定画面・予定の実績",
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "2直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 22:00:00"
+},
+[
+"settings.opData.良品重量",
+"settings.opData.丸.印",
+"settings.opData.内訳",
+"settings.opData.無い",
+"source.残.幅",
+"source.n",
+"qualityGrades.1.a",
+"basic.lotNo",
+"basic",
+"mother.全長",
+"settings.crewSize",
+"workDate",
+"",
+"lotNo.x",
+"calc.equipment",
+"calc.coilStop",
+"calc.crewSize",
+"calc.workStart",
+"calc.workEnd",
+"calc.workDuration",
+"calc.status",
+"calc.updatedAt",
+"calc.知らない",
+"durationMin",
+"readable"
+]
+],
+"want": {
+"settings.opData.良品重量": 0,
+"settings.opData.丸.印": "",
+"settings.opData.内訳": "",
+"settings.opData.無い": "",
+"source.残.幅": "",
+"source.n": "",
+"qualityGrades.1.a": "",
+"basic.lotNo": "",
+"basic": "",
+"mother.全長": "",
+"settings.crewSize": "３ ",
+"workDate": "2026-03-09",
+"lotNo.x": "",
+"calc.equipment": "設備C",
+"calc.coilStop": "",
+"calc.crewSize": "３ 名班",
+"calc.workStart": "2026-03-09 22:00:00",
+"calc.workEnd": "2026-03-09T23:30:00+09:00",
+"calc.workDuration": "",
+"calc.status": "",
+"calc.updatedAt": "2026-03-10T03:00:00.000Z",
+"calc.知らない": "",
+"durationMin": "",
+"readable": true
+}
+},
+{
+"fn": "values",
+"args": [
+{
+"id": "B",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 08:00:00",
+"workEnd": "2026-03-09 08:45:00",
+"basic": {
+"lotNo": "L2"
+},
+"settings": {
+"registeredEquipment": "設備B",
+"crewSize": "-",
+"verticalCount": 0
+},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"製品良品重量": " 88 ",
+"残": 1
+},
+"readable": true,
+"timeFrom": "手入力",
+"durationMin": 45.0,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 08:00:00"
+},
+[
+"settings.opData.良品重量",
+"settings.opData.丸.印",
+"settings.opData.内訳",
+"settings.opData.無い",
+"source.残.幅",
+"source.n",
+"qualityGrades.1.a",
+"basic.lotNo",
+"basic",
+"mother.全長",
+"settings.crewSize",
+"workDate",
+"",
+"lotNo.x",
+"calc.equipment",
+"calc.coilStop",
+"calc.crewSize",
+"calc.workStart",
+"calc.workEnd",
+"calc.workDuration",
+"calc.status",
+"calc.updatedAt",
+"calc.知らない",
+"durationMin",
+"readable"
+]
+],
+"want": {
+"settings.opData.良品重量": "",
+"settings.opData.丸.印": "",
+"settings.opData.内訳": "",
+"settings.opData.無い": "",
+"source.残.幅": "",
+"source.n": "",
+"qualityGrades.1.a": "",
+"basic.lotNo": "L2",
+"basic": "",
+"mother.全長": "",
+"settings.crewSize": "-",
+"workDate": "2026-03-09",
+"lotNo.x": "",
+"calc.equipment": "設備B",
+"calc.coilStop": "",
+"calc.crewSize": "-名班",
+"calc.workStart": "2026-03-09 08:00:00",
+"calc.workEnd": "2026-03-09 08:45:00",
+"calc.workDuration": "45.0分",
+"calc.status": "",
+"calc.updatedAt": "2026-03-10T03:00:00.000Z",
+"calc.知らない": "",
+"durationMin": 45.0,
+"readable": true
+}
+},
+{
+"fn": "values",
+"args": [
+{
+"id": "E",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "いつか",
+"updatedAtDb": "",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": null,
+"calDate": null,
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": ""
+},
+[
+"settings.opData.良品重量",
+"settings.opData.丸.印",
+"settings.opData.内訳",
+"settings.opData.無い",
+"source.残.幅",
+"source.n",
+"qualityGrades.1.a",
+"basic.lotNo",
+"basic",
+"mother.全長",
+"settings.crewSize",
+"workDate",
+"",
+"lotNo.x",
+"calc.equipment",
+"calc.coilStop",
+"calc.crewSize",
+"calc.workStart",
+"calc.workEnd",
+"calc.workDuration",
+"calc.status",
+"calc.updatedAt",
+"calc.知らない",
+"durationMin",
+"readable"
+]
+],
+"want": {
+"settings.opData.良品重量": "",
+"settings.opData.丸.印": "",
+"settings.opData.内訳": "",
+"settings.opData.無い": "",
+"source.残.幅": "",
+"source.n": "",
+"qualityGrades.1.a": "",
+"basic.lotNo": "",
+"basic": "",
+"mother.全長": "",
+"settings.crewSize": "",
+"workDate": "",
+"lotNo.x": "",
+"calc.equipment": "",
+"calc.coilStop": "",
+"calc.crewSize": "",
+"calc.workStart": "",
+"calc.workEnd": "",
+"calc.workDuration": "",
+"calc.status": "",
+"calc.updatedAt": "いつか",
+"calc.知らない": "",
+"durationMin": "",
+"readable": false
+}
+},
+{
+"fn": "catalog",
+"args": [
+{
+"groups": [
+{
+"group": "準備で決めた値（①）",
+"items": [
+{
+"path": "settings.crewSize",
+"label": "作業人数"
+}
+]
+},
+{
+"group": "操業データ",
+"items": []
+},
+{
+"group": "測定した値の統計（板厚）",
+"items": []
+},
+{
+"group": "子ロット（1）",
+"items": []
+},
+{
+"group": "計算した値",
+"x": 1
+},
+{
+"group": "仕掛"
+},
+{
+"group": null
+}
+],
+"lotFields": [
+{
+"key": "a",
+"label": "b"
+}
+]
+}
+],
+"want": {
+"groups": [
+{
+"group": "準備で決めた値（①）",
+"items": [
+{
+"path": "settings.crewSize",
+"label": "作業人数"
+}
+],
+"use": "input"
+},
+{
+"group": "操業データ",
+"items": [],
+"use": "input"
+},
+{
+"group": "計算した値",
+"x": 1,
+"use": "calc"
+},
+{
+"group": "仕掛",
+"use": "joined"
+},
+{
+"group": null,
+"use": "joined"
+}
+],
+"dropped": [
+"測定した値の統計（板厚）",
+"子ロット（1）"
+],
+"lotFields": [
+{
+"key": "a",
+"label": "b"
+}
+],
+"droppedNote": "測定した値の統計（板厚）・子ロット（1） は測定値そのものから**その場で計算する値**なので、一覧では扱いません（帳票では出せます）。"
+}
+},
+{
+"fn": "catalog",
+"args": [
+{}
+],
+"want": {
+"groups": [],
+"dropped": [],
+"lotFields": [],
+"droppedNote": ""
+}
+},
+{
+"fn": "catalog",
+"args": [
+{
+"groups": [
+{
+"group": "仕掛"
+}
+]
+}
+],
+"want": {
+"groups": [
+{
+"group": "仕掛",
+"use": "joined"
+}
+],
+"dropped": [],
+"lotFields": [],
+"droppedNote": ""
+}
+},
+{
+"fn": "rec",
+"args": [
+[
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": "なし"
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "F",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T12:00:00"
+},
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "特直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+},
+{
+"id": "G",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 22:00:00",
+"workEnd": "2026-03-09T23:30:00+09:00",
+"basic": {},
+"settings": {
+"crewSize": "３ "
+},
+"opData": {
+"良品重量": 0
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"timeFrom": "測定画面・予定の実績",
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "2直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 22:00:00"
+},
+{
+"id": "B",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 08:00:00",
+"workEnd": "2026-03-09 08:45:00",
+"basic": {
+"lotNo": "L2"
+},
+"settings": {
+"registeredEquipment": "設備B",
+"crewSize": "-",
+"verticalCount": 0
+},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"製品良品重量": " 88 ",
+"残": 1
+},
+"readable": true,
+"timeFrom": "手入力",
+"durationMin": 45.0,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 08:00:00"
+},
+{
+"id": "E",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "いつか",
+"updatedAtDb": "",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": null,
+"calDate": null,
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": ""
+}
+],
+[
+{
+"group": "準備で決めた値",
+"items": [
+{
+"path": "settings.crewSize",
+"label": "作業人数"
+},
+{
+"path": "settings.coilStop",
+"label": " コイル止め "
+},
+{
+"path": "",
+"label": "x"
+},
+{
+"path": "mother.全長",
+"label": ""
+}
+]
+},
+{
+"group": "操業データ",
+"items": [
+{
+"path": "settings.opData.良品重量",
+"label": "良品重量"
+},
+{
+"path": "settings.opData.内訳",
+"label": "内訳"
+},
+{
+"path": "settings.opData.丸.印",
+"label": "印"
+}
+]
+},
+{
+"group": "",
+"items": [
+{
+"path": "source.残.幅",
+"label": "印"
+},
+{
+"path": "qualityGrades.1.a",
+"label": "印"
+},
+{
+"path": "source.n",
+"label": "印"
+}
+]
+},
+{
+"group": "なし"
+}
+],
+[
+"設備C",
+"設備Ａ",
+"記録なし"
+]
+],
+"want": [
+[
+"設備C",
+[
+"記録ID",
+"設備名",
+"ロット番号",
+"状態",
+"作業開始",
+"作業終了",
+"作業時間（分）",
+"作業日",
+"直",
+"品種",
+"用途名",
+"縦割り数（丈数）",
+"横割り数（条数）",
+"良品重量",
+"作業人数",
+"オペレータ",
+"入力内容",
+"更新日時",
+"コイル止め",
+"良品重量（操業データ）",
+"内訳",
+"印",
+"印（source.残.幅）",
+"印（qualityGrades.1.a）",
+"印（source.n）"
+],
+[
+[
+"C",
+"設備C",
+"",
+"編集中",
+"2026-03-11 01:30:00",
+"2026-03-11 01:00:00",
+null,
+"2026-03-10",
+"3直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+null,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00",
+"",
+"",
+"",
+"",
+"",
+"",
+""
+],
+[
+"G",
+"設備C",
+"",
+"",
+"2026-03-09 22:00:00",
+"2026-03-09 14:30:00",
+null,
+"2026-03-09",
+"2直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+0.0,
+"３名班",
+"-",
+"-",
+"2026-03-10 03:00:00",
+"",
+0,
+"",
+"",
+"",
+"",
+""
+]
+]
+],
+[
+"設備Ａ",
+[
+"記録ID",
+"設備名",
+"ロット番号",
+"状態",
+"作業開始",
+"作業終了",
+"作業時間（分）",
+"作業日",
+"直",
+"品種",
+"用途名",
+"縦割り数（丈数）",
+"横割り数（条数）",
+"良品重量",
+"作業人数",
+"オペレータ",
+"入力内容",
+"更新日時",
+"コイル止め",
+"良品重量（操業データ）",
+"内訳",
+"印",
+"印（source.残.幅）",
+"印（qualityGrades.1.a）",
+"印（source.n）"
+],
+[
+[
+"A",
+"設備Ａ",
+"L1x",
+"完了",
+"2026-03-10 08:00:00",
+"2026-03-10 08:45:30",
+45.5,
+"2026-03-10",
+"特直",
+"用途X / 2丈×3条",
+"用途X",
+"2丈",
+"3条",
+1234.5,
+"2名班",
+"山田",
+"板厚・板幅",
+"2026-03-10 03:00:00",
+"",
+"1,234.5",
+"",
+"v",
+5,
+"A",
+""
+],
+[
+"D",
+"設備Ａ",
+"LD",
+"",
+"",
+"",
+null,
+"2026-03-10",
+"",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+null,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00",
+"",
+"",
+"",
+"",
+"",
+"",
+""
+]
+]
+],
+[
+"記録なし",
+[
+"記録ID",
+"設備名",
+"ロット番号",
+"状態",
+"作業開始",
+"作業終了",
+"作業時間（分）",
+"作業日",
+"直",
+"品種",
+"用途名",
+"縦割り数（丈数）",
+"横割り数（条数）",
+"良品重量",
+"作業人数",
+"オペレータ",
+"入力内容",
+"更新日時",
+"コイル止め",
+"良品重量（操業データ）",
+"内訳",
+"印",
+"印（source.残.幅）",
+"印（qualityGrades.1.a）",
+"印（source.n）"
+],
+[]
+],
+[
+"設備B",
+[
+"記録ID",
+"設備名",
+"ロット番号",
+"状態",
+"作業開始",
+"作業終了",
+"作業時間（分）",
+"作業日",
+"直",
+"品種",
+"用途名",
+"縦割り数（丈数）",
+"横割り数（条数）",
+"良品重量",
+"作業人数",
+"オペレータ",
+"入力内容",
+"更新日時",
+"コイル止め",
+"良品重量（操業データ）",
+"内訳",
+"印",
+"印（source.残.幅）",
+"印（qualityGrades.1.a）",
+"印（source.n）"
+],
+[
+[
+"B",
+"設備B",
+"L2",
+"",
+"2026-03-09 08:00:00",
+"2026-03-09 08:45:00",
+45.0,
+"2026-03-09",
+"1直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+88.0,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00",
+"",
+"",
+"",
+"",
+"",
+"",
+""
+]
+]
+],
+[
+"（設備なし）",
+[
+"記録ID",
+"設備名",
+"ロット番号",
+"状態",
+"作業開始",
+"作業終了",
+"作業時間（分）",
+"作業日",
+"直",
+"品種",
+"用途名",
+"縦割り数（丈数）",
+"横割り数（条数）",
+"良品重量",
+"作業人数",
+"オペレータ",
+"入力内容",
+"更新日時",
+"コイル止め",
+"良品重量（操業データ）",
+"内訳",
+"印",
+"印（source.残.幅）",
+"印（qualityGrades.1.a）",
+"印（source.n）"
+],
+[
+[
+"F",
+"",
+"",
+"",
+"",
+"",
+null,
+"2026-03-10",
+"1直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+null,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 12:00:00",
+"",
+"",
+"",
+"",
+"",
+"",
+""
+],
+[
+"E",
+"",
+"",
+"",
+"",
+"",
+null,
+"",
+"",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+null,
+"人数未設定",
+"-",
+"-",
+"いつか",
+"",
+"",
+"",
+"",
+"",
+"",
+""
+]
+]
+]
+]
+},
+{
+"fn": "rec",
+"args": [
+[],
+[
+{
+"group": "準備で決めた値",
+"items": [
+{
+"path": "settings.crewSize",
+"label": "作業人数"
+},
+{
+"path": "settings.coilStop",
+"label": " コイル止め "
+},
+{
+"path": "",
+"label": "x"
+},
+{
+"path": "mother.全長",
+"label": ""
+}
+]
+},
+{
+"group": "操業データ",
+"items": [
+{
+"path": "settings.opData.良品重量",
+"label": "良品重量"
+},
+{
+"path": "settings.opData.内訳",
+"label": "内訳"
+},
+{
+"path": "settings.opData.丸.印",
+"label": "印"
+}
+]
+},
+{
+"group": "",
+"items": [
+{
+"path": "source.残.幅",
+"label": "印"
+},
+{
+"path": "qualityGrades.1.a",
+"label": "印"
+},
+{
+"path": "source.n",
+"label": "印"
+}
+]
+},
+{
+"group": "なし"
+}
+],
+[
+"設備C"
+]
+],
+"want": [
+[
+"設備C",
+[
+"記録ID",
+"設備名",
+"ロット番号",
+"状態",
+"作業開始",
+"作業終了",
+"作業時間（分）",
+"作業日",
+"直",
+"品種",
+"用途名",
+"縦割り数（丈数）",
+"横割り数（条数）",
+"良品重量",
+"作業人数",
+"オペレータ",
+"入力内容",
+"更新日時",
+"コイル止め",
+"良品重量（操業データ）",
+"内訳",
+"印",
+"印（source.残.幅）",
+"印（qualityGrades.1.a）",
+"印（source.n）"
+],
+[]
+]
+]
+},
+{
+"fn": "rec",
+"args": [
+[
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {
+"良品重量": "1,000"
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"製品良品重量": "9"
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {
+"良品重量": "nan"
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": " 3.5 "
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {
+"良品重量": true
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {
+"良品重量": "1e3"
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {
+"良品重量": "１２"
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+}
+],
+[],
+[]
+],
+"want": [
+[
+"設備C",
+[
+"記録ID",
+"設備名",
+"ロット番号",
+"状態",
+"作業開始",
+"作業終了",
+"作業時間（分）",
+"作業日",
+"直",
+"品種",
+"用途名",
+"縦割り数（丈数）",
+"横割り数（条数）",
+"良品重量",
+"作業人数",
+"オペレータ",
+"入力内容",
+"更新日時"
+],
+[
+[
+"C",
+"設備C",
+"",
+"編集中",
+"2026-03-11 01:30:00",
+"2026-03-11 01:00:00",
+null,
+"2026-03-10",
+"3直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+1000.0,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00"
+],
+[
+"C",
+"設備C",
+"",
+"編集中",
+"2026-03-11 01:30:00",
+"2026-03-11 01:00:00",
+null,
+"2026-03-10",
+"3直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+9.0,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00"
+],
+[
+"C",
+"設備C",
+"",
+"編集中",
+"2026-03-11 01:30:00",
+"2026-03-11 01:00:00",
+null,
+"2026-03-10",
+"3直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+3.5,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00"
+],
+[
+"C",
+"設備C",
+"",
+"編集中",
+"2026-03-11 01:30:00",
+"2026-03-11 01:00:00",
+null,
+"2026-03-10",
+"3直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+null,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00"
+],
+[
+"C",
+"設備C",
+"",
+"編集中",
+"2026-03-11 01:30:00",
+"2026-03-11 01:00:00",
+null,
+"2026-03-10",
+"3直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+1000.0,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00"
+],
+[
+"C",
+"設備C",
+"",
+"編集中",
+"2026-03-11 01:30:00",
+"2026-03-11 01:00:00",
+null,
+"2026-03-10",
+"3直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+12.0,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00"
+]
+]
+]
+]
+},
+{
+"fn": "rec",
+"args": [
+[
+{
+"id": "C",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "編集中",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-11T01:30:00",
+"workEnd": "2026-03-11T01:00:00",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"BOX実績_良品重量": "なし"
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-11",
+"shift": "3直",
+"shiftDayOffset": -1,
+"workDateFrom": "start",
+"refAt": "2026-03-11T01:30:00"
+},
+{
+"id": "F",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T12:00:00"
+},
+{
+"id": "A",
+"equipment": "設備Ａ",
+"lotNo": "L1x",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"status": "完了",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "c",
+"createdBy": "u",
+"createdPc": "p",
+"updatedBy": "u2",
+"updatedPc": "p2",
+"workStart": "2026-03-10T08:00:00",
+"workEnd": "2026-03-10T08:45:30",
+"basic": {
+"lotNo": "L1",
+"inspectionNo": "K1",
+"castingNo": "C1",
+"purposeName": " 用途X ",
+"equipment": "設計設備"
+},
+"settings": {
+"registeredEquipment": " 設備A ",
+"crewSize": 2,
+"operator": " 山田 ",
+"verticalCount": 2,
+"horizontalCount": 3,
+"measureType": "板厚・板幅",
+"coilStop": "",
+"innerTape": "あり"
+},
+"opData": {
+"良品重量": "1,234.5",
+"オペレータ": "山田",
+"内訳": [
+1,
+2
+],
+"丸.印": "v"
+},
+"mother": {
+"全長": 12.0
+},
+"product": {
+"幅": 3
+},
+"qualityGrades": {
+"1.a": "A"
+},
+"source": {
+"残.幅": 5,
+"BOX実績_良品重量": 7,
+"n": null
+},
+"readable": true,
+"timeFrom": "測定画面",
+"durationMin": 45.5,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "特直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-10T08:00:00"
+},
+{
+"id": "D",
+"equipment": "設備Ａ",
+"lotNo": "LD",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": "2026-03-10",
+"calDate": "2026-03-10",
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": "updated",
+"refAt": "2026-03-10T03:00:00.000Z"
+},
+{
+"id": "G",
+"equipment": "設備C",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 22:00:00",
+"workEnd": "2026-03-09T23:30:00+09:00",
+"basic": {},
+"settings": {
+"crewSize": "３ "
+},
+"opData": {
+"良品重量": 0
+},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": true,
+"timeFrom": "測定画面・予定の実績",
+"durationMin": null,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "2直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 22:00:00"
+},
+{
+"id": "B",
+"equipment": "設備B",
+"lotNo": "L2",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "2026-03-10T03:00:00.000Z",
+"updatedAtDb": "2026-03-10T12:00:00",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "2026-03-09 08:00:00",
+"workEnd": "2026-03-09 08:45:00",
+"basic": {
+"lotNo": "L2"
+},
+"settings": {
+"registeredEquipment": "設備B",
+"crewSize": "-",
+"verticalCount": 0
+},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {
+"製品良品重量": " 88 ",
+"残": 1
+},
+"readable": true,
+"timeFrom": "手入力",
+"durationMin": 45.0,
+"workDate": "2026-03-09",
+"calDate": "2026-03-09",
+"shift": "1直",
+"shiftDayOffset": 0,
+"workDateFrom": "start",
+"refAt": "2026-03-09 08:00:00"
+},
+{
+"id": "E",
+"equipment": "",
+"lotNo": "",
+"inspectionNo": "",
+"castingNo": "",
+"status": "",
+"updatedAt": "いつか",
+"updatedAtDb": "",
+"createdAt": "",
+"createdBy": "",
+"createdPc": "",
+"updatedBy": "",
+"updatedPc": "",
+"workStart": "",
+"workEnd": "",
+"basic": {},
+"settings": {},
+"opData": {},
+"mother": {},
+"product": {},
+"qualityGrades": {},
+"source": {},
+"readable": false,
+"timeFrom": "",
+"durationMin": null,
+"workDate": null,
+"calDate": null,
+"shift": "",
+"shiftDayOffset": 0,
+"workDateFrom": ""
+}
+],
+[],
+[]
+],
+"want": [
+[
+"設備B",
+[
+"記録ID",
+"設備名",
+"ロット番号",
+"状態",
+"作業開始",
+"作業終了",
+"作業時間（分）",
+"作業日",
+"直",
+"品種",
+"用途名",
+"縦割り数（丈数）",
+"横割り数（条数）",
+"良品重量",
+"作業人数",
+"オペレータ",
+"入力内容",
+"更新日時"
+],
+[
+[
+"B",
+"設備B",
+"L2",
+"",
+"2026-03-09 08:00:00",
+"2026-03-09 08:45:00",
+45.0,
+"2026-03-09",
+"1直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+88.0,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00"
+]
+]
+],
+[
+"設備C",
+[
+"記録ID",
+"設備名",
+"ロット番号",
+"状態",
+"作業開始",
+"作業終了",
+"作業時間（分）",
+"作業日",
+"直",
+"品種",
+"用途名",
+"縦割り数（丈数）",
+"横割り数（条数）",
+"良品重量",
+"作業人数",
+"オペレータ",
+"入力内容",
+"更新日時"
+],
+[
+[
+"C",
+"設備C",
+"",
+"編集中",
+"2026-03-11 01:30:00",
+"2026-03-11 01:00:00",
+null,
+"2026-03-10",
+"3直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+null,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00"
+],
+[
+"G",
+"設備C",
+"",
+"",
+"2026-03-09 22:00:00",
+"2026-03-09 14:30:00",
+null,
+"2026-03-09",
+"2直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+0.0,
+"３名班",
+"-",
+"-",
+"2026-03-10 03:00:00"
+]
+]
+],
+[
+"設備Ａ",
+[
+"記録ID",
+"設備名",
+"ロット番号",
+"状態",
+"作業開始",
+"作業終了",
+"作業時間（分）",
+"作業日",
+"直",
+"品種",
+"用途名",
+"縦割り数（丈数）",
+"横割り数（条数）",
+"良品重量",
+"作業人数",
+"オペレータ",
+"入力内容",
+"更新日時"
+],
+[
+[
+"A",
+"設備Ａ",
+"L1x",
+"完了",
+"2026-03-10 08:00:00",
+"2026-03-10 08:45:30",
+45.5,
+"2026-03-10",
+"特直",
+"用途X / 2丈×3条",
+"用途X",
+"2丈",
+"3条",
+1234.5,
+"2名班",
+"山田",
+"板厚・板幅",
+"2026-03-10 03:00:00"
+],
+[
+"D",
+"設備Ａ",
+"LD",
+"",
+"",
+"",
+null,
+"2026-03-10",
+"",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+null,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 03:00:00"
+]
+]
+],
+[
+"（設備なし）",
+[
+"記録ID",
+"設備名",
+"ロット番号",
+"状態",
+"作業開始",
+"作業終了",
+"作業時間（分）",
+"作業日",
+"直",
+"品種",
+"用途名",
+"縦割り数（丈数）",
+"横割り数（条数）",
+"良品重量",
+"作業人数",
+"オペレータ",
+"入力内容",
+"更新日時"
+],
+[
+[
+"F",
+"",
+"",
+"",
+"",
+"",
+null,
+"2026-03-10",
+"1直",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+null,
+"人数未設定",
+"-",
+"-",
+"2026-03-10 12:00:00"
+],
+[
+"E",
+"",
+"",
+"",
+"",
+"",
+null,
+"",
+"",
+"用途未設定 / 1丈×1条",
+"用途未設定",
+"1丈",
+"1条",
+null,
+"人数未設定",
+"-",
+"-",
+"いつか"
+]
+]
+]
+]
+},
+{
+"fn": "plan",
+"args": [
+[
+[
+"設備A",
+[
+{
+"id": 1,
+"kind": "作業",
+"state": "完了",
+"lotNo": "P1",
+"title": "t",
+"plannedStart": "2026-03-10T08:00",
+"plannedEnd": null,
+"estimate": {
+"minutes": 60
+},
+"actual": {
+"startAt": "2026-03-10T08:00",
+"endAt": "2026-03-10T09:00:00.500",
+"source": "手入力",
+"endFrom": "手入力",
+"elapsedMinutes": 60.0
+},
+"overdueMinutes": null,
+"detail": {
+"lotNo": "P1",
+"幅": 1.5,
+"状態": "x",
+"入れ子": {
+"a": 1
+},
+"厚": null
+},
+"parentId": null,
+"actualRecordId": "A",
+"remark": "備"
+},
+{
+"id": 2,
+"kind": "作業",
+"state": "完了",
+"lotNo": "P2",
+"title": "t",
+"plannedStart": "2026-03-10T08:00",
+"plannedEnd": null,
+"estimate": {
+"minutes": 60
+},
+"actual": {
+"startAt": "2026-03-10T10:00:00",
+"startFrom": "開始判定"
+},
+"overdueMinutes": 5,
+"detail": {},
+"parentId": null
+},
+{
+"id": 3,
+"kind": "作業",
+"state": "完了",
+"lotNo": "P3",
+"title": "t",
+"plannedStart": "2026-03-10T08:00",
+"plannedEnd": null,
+"estimate": {
+"minutes": 60
+},
+"actual": null,
+"overdueMinutes": null,
+"detail": {
+"子": 1
+},
+"parentId": 1
+},
+{
+"id": 4,
+"kind": "設備停止",
+"state": "完了",
+"lotNo": "",
+"title": "段取り",
+"plannedStart": "2026-03-10T08:00",
+"plannedEnd": null,
+"estimate": null,
+"actual": {
+"startAt": "いつか",
+"endFrom": "実績データ",
+"source": "s"
+},
+"overdueMinutes": null,
+"detail": {},
+"parentId": null
+},
+{
+"id": 5,
+"kind": "作業",
+"state": "完了",
+"lotNo": "P5",
+"title": "t",
+"plannedStart": "2026-03-10T00:00:00Z",
+"plannedEnd": null,
+"estimate": {
+"minutes": 60
+},
+"actual": {
+"endAt": "2026-03-10T09:00"
+},
+"overdueMinutes": null,
+"detail": null,
+"parentId": null
+},
+{
+"id": 6,
+"kind": "作業",
+"state": "完了",
+"lotNo": "P6",
+"title": "t",
+"plannedStart": "2026-03-10T08:00",
+"plannedEnd": null,
+"estimate": {
+"minutes": 60
+},
+"actual": {
+"startAt": "x"
+},
+"overdueMinutes": null,
+"detail": {
+"入れ子": "後から字",
+"真": true
+},
+"parentId": null
+}
+]
+],
+[
+"設備B",
+[]
+]
+]
+],
+"want": [
+[
+"設備A",
+[
+"設備名",
+"種類",
+"状態",
+"ロット番号",
+"検査番号",
+"鋳造番号",
+"題名",
+"作業名",
+"予定開始",
+"予定終了",
+"見積（分）",
+"経過（分）",
+"遅れ（分）",
+"作業開始",
+"作業終了",
+"実績の出どころ",
+"備考",
+"記録ID",
+"lotNo",
+"幅",
+"厚",
+"子",
+"入れ子",
+"真"
+],
+[
+[
+"設備A",
+"作業",
+"完了",
+"P1",
+"",
+"",
+"t",
+"P1",
+"2026-03-10 08:00:00",
+"",
+60,
+60.0,
+0,
+"2026-03-10 08:00:00",
+"2026-03-10 09:00:00",
+"手入力",
+"備",
+"A",
+"P1",
+1.5,
+null,
+null,
+"",
+null
+],
+[
+"設備A",
+"作業",
+"完了",
+"P2",
+"",
+"",
+"t",
+"P2",
+"2026-03-10 08:00:00",
+"",
+60,
+null,
+5,
+"2026-03-10 10:00:00",
+"",
+"開始判定",
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null
+],
+[
+"設備A",
+"設備停止",
+"完了",
+"",
+"",
+"",
+"段取り",
+"段取り",
+"2026-03-10 08:00:00",
+"",
+null,
+null,
+0,
+"いつか",
+"",
+"実績データ（取り込み）",
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null
+],
+[
+"設備A",
+"作業",
+"完了",
+"P5",
+"",
+"",
+"t",
+"P5",
+"2026-03-10 00:00:00",
+"",
+60,
+null,
+0,
+"",
+"2026-03-10 09:00:00",
+"",
+"",
+"",
+null,
+null,
+null,
+null,
+null,
+null
+],
+[
+"設備A",
+"作業",
+"完了",
+"P6",
+"",
+"",
+"t",
+"P6",
+"2026-03-10 08:00:00",
+"",
+60,
+null,
+0,
+"x",
+"",
+"測定データ",
+"",
+"",
+null,
+null,
+null,
+null,
+"後から字",
+true
+]
+]
+],
+[
+"設備B",
+[
+"設備名",
+"種類",
+"状態",
+"ロット番号",
+"検査番号",
+"鋳造番号",
+"題名",
+"作業名",
+"予定開始",
+"予定終了",
+"見積（分）",
+"経過（分）",
+"遅れ（分）",
+"作業開始",
+"作業終了",
+"実績の出どころ",
+"備考",
+"記録ID",
+"lotNo",
+"幅",
+"厚",
+"子",
+"入れ子",
+"真"
+],
+[]
+]
+]
+},
+{
+"fn": "plan",
+"args": [
+[]
+],
+"want": []
+},
+{
+"fn": "plan",
+"args": [
+[
+[
+"設備B",
+[]
+]
+]
+],
+"want": [
+[
+"設備B",
+[
+"設備名",
+"種類",
+"状態",
+"ロット番号",
+"検査番号",
+"鋳造番号",
+"題名",
+"作業名",
+"予定開始",
+"予定終了",
+"見積（分）",
+"経過（分）",
+"遅れ（分）",
+"作業開始",
+"作業終了",
+"実績の出どころ",
+"備考",
+"記録ID"
+],
+[]
+]
+]
+}
+]

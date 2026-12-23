@@ -200,7 +200,7 @@
  const AC_COVERED=new Set(AC_COLUMNS.flatMap(c=>c.covers||[]));
  /* 列の使い方の順（§9.630 ①、利用者の指示「アプリ側で使用し入力したデータを優先的に表示し、列へ結合して追加しただけで
     直接的に使用されていないデータは列右側へ」）。固定の列・入力した項目（左）→ それから作った値 → 結合で写しただけ（右）。
-    群の使い方はサーバーが答える（`actuals.group_use()`の1箇所）。 */
+    群の使い方はサーバーが答える（`actuals_read.rs`の`group_use()`の1箇所）。 */
  const USE_RANK={app:0,input:1,calc:2,joined:3};
  /* いま読んだ記録で値のある列（入力した項目の中は値のある列を先に・値の無い列はその後ろ。帯が数で言う）。読み直すたびに1回だけ数える */
  let filledMemo={items:null,fx:'',set:new Set()};

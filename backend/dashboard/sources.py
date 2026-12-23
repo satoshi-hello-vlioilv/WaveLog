@@ -4,26 +4,19 @@
     src:<キー>  … データソースマスタの1行（仕掛・品質・実績・その他）。読むのは写し（`db_access.cfg()`・共有は直接読まない）。
                   設備ごとのファイル（ファイル名の型・§9.595）は設備ごとに1つずつ（`cfg_for()`）
     role:<役割> … 役割（仕掛・品質・実績）を担うデータソース。組み込みのダッシュボードはこれで書く（キーを変えても同じ表が開く）
-    rec         … 測定データ（作業の記録）。実績データリストと同じ`actuals.rows()`の行を、設備ごとの表へ写して数える
-    plan        … 作業予定。作業スケジュールと同じ`schedule_calc.expand_plan()`の行を、設備ごとの表へ写して数える
+    rec         … 測定データ（作業の記録）。測定実績の一覧と同じ行を、設備ごとの表へ写して数える
+    plan        … 作業予定。作業スケジュールと同じ行を、設備ごとの表へ写して数える（どちらも写しを作るのは Rust の`dash_material.rs`）
 rec と plan は設備ごとの表＝LotScope の作業実績と同じ形（作業日・直・設備の段が使える。作業日と直は勤務体系の1箇所）。
 
 設備の段（@equip）: 設備ごとのファイル・表は1つの設備。1つの表のデータソースは、設備の列（`EQUIP_COLUMNS`の最初に在る列）の値を
 `EquipmentMatcher`で設備マスタの名前へそろえる（残仕掛設備ｺｰｽは「次の設備」なので前方一致）。
 """
-import hashlib
-import json
-import os
-import sqlite3
-import threading
-from datetime import datetime
-from pathlib import Path
-
-from .. import actuals, db_access, paths, schedule_calc, schedule_sync
+from .. import db_access
+from ..core_call import CoreUnavailable, core_op
 from ..quiet import quiet
 from ..repositories import master_repo as mr
 from ..repositories import schedule_repo as sr
-from ..sqlite_io import cols, connect, qi, tables
+from ..sqlite_io import cols, connect, tables
 from ..textnorm import normalize_equipment_name as normalize_part
 from . import pivot
 from .layout import MINE
@@ -143,109 +136,20 @@ def _src_parts(key, equips):
 
 
 # ---------------------------------------------------------------- 写して数える元（rec・plan）
-_lock = threading.Lock()
-_made = {}          # 元 → (署名, ファイル, 表の並び [(設備, 表)], 材料の指紋)
-# 元ごとに作るのは同時に1本（§9.631 ③）。画面はパネルを全部いっせいに問い合わせるので、錠が無いとパネルの数だけ同じ写しを同時に作っていた
-_build_locks = {REC: threading.Lock(), PLAN: threading.Lock()}
-KEEP_FILES = 3      # 前の写しを残す数（数えている最中の問い合わせが読み終えるまで消さない）
-
-
-def _folder():
- d = Path(paths.work_dir()) / 'dashboard'
- d.mkdir(parents=True, exist_ok=True)
- return d
-
-
-def _write(kind, sig, by_equip):
- """設備ごとの行 → 写しの sqlite（設備ごとに1つの表）。名前は署名から（数えている写しを置き換えない）"""
- path = _folder() / f'{kind}-{sig[:16]}.sqlite3'
- if not path.exists():
-  tmp = path.with_suffix('.tmp')
-  if tmp.exists():
-   tmp.unlink()
-  con = sqlite3.connect(str(tmp))
-  try:
-   for i, (eq, (names, rows)) in enumerate(by_equip.items()):
-    t = f't{i + 1}'
-    con.execute(f'CREATE TABLE {qi(t)} ({", ".join(qi(n) for n in names)})')
-    con.executemany(f'INSERT INTO {qi(t)} VALUES ({",".join("?" * len(names))})', rows)
-   con.commit()
-  finally:
-   con.close()
-  os.replace(tmp, path)
- _tidy(kind, path)
- return path, [(eq, f't{i + 1}') for i, eq in enumerate(by_equip)]
-
-
-def _tidy(kind, keep):
- olds = sorted((p for p in _folder().glob(f'{kind}-*.sqlite3') if p != keep), key=lambda p: p.stat().st_mtime, reverse=True)
- for p in olds[KEEP_FILES - 1:]:
-  try:
-   p.unlink()
-  except OSError as e:
-   quiet('前の写しを消せない（次の写しのときにもう一度消す）', e)
-
-
-def _sig(obj):
- return hashlib.sha1(json.dumps(obj, ensure_ascii=False, sort_keys=True, default=str).encode('utf-8')).hexdigest()
-
-
-def _cell(v):
- if v is None or isinstance(v, (int, float, str)):
-  return v
- return '' if isinstance(v, (dict, list)) else str(v)
-
-
-def _stat(path):
+def _material(kind):
+ """kind の写し（設備ごとの表を持つ sqlite）→ (ファイル, [(設備, 表)])。作るのは Rust の`dash_material.rs`の1か所（§9.794・材料が同じなら作らない）"""
  try:
-  st = os.stat(path)
-  return [str(path), st.st_mtime_ns, st.st_size]
- except OSError:
-  return [str(path), 0, 0]
-
-
-def _inputs(kind):
- """材料の指紋（§9.631 ③）: 写しを作る材料が変わったかを、作らずに見分ける安い答え。**共有には触れない**（手元のファイルの署名だけ）。
- 測定データ … 記録の読みの版（`backup_rows_version()`）と master.sqlite3（列の候補・設備の並び・勤務体系）。
- 作業予定 … それに手元の予定の写し（`SCHEDULE_CACHE_PATH`）と「いま」の分（予定の時刻は「いま」から引き直す・§9.198）。
- 共有の予定を写し直すか確かめる（`fetch_snapshot()`）のは作り直すときだけ＝1分に1回まで（前はパネル1枚の問い合わせごと）"""
- base = [db_access.backup_rows_version(), _stat(db_access.DBS['MASTER']['path'])]
- if kind == REC:
-  return base
- return base + [_stat(schedule_sync.SCHEDULE_CACHE_PATH), datetime.now().strftime('%Y-%m-%d %H:%M')]
-
-
-def _made_for(kind, build):
- """kind の写し。材料の指紋が前と同じなら作らずに前の写し（§9.631 ③: 前はパネル1枚の問い合わせごとに全部の記録・予定から作り直していた）。
- build() → (署名, {設備: (列, 行)})。作った署名が同じなら前のファイル"""
- key = _inputs(kind)
- with _build_locks[kind]:
-  with _lock:
-   hit = _made.get(kind)
-   if hit and hit[3] == key and hit[1].exists():
-    return hit[1], hit[2]
-  sig, by_equip = build()
-  # 指紋は作った後に取り直す: 作業予定は作る中で手元の写しを新しくする（`fetch_snapshot()`）ので、前の指紋のままだと次の問い合わせでもう1回作る。
-  # 作ったあとに入った変更は、記録なら版・予定なら「分」が変わって1分以内に拾う
-  key = _inputs(kind)
-  with _lock:
-   if hit and hit[0] == sig and hit[1].exists():
-    _made[kind] = (sig, hit[1], hit[2], key)
-    return hit[1], hit[2]
-   path, tables_ = _write(kind, sig, by_equip)
-   _made[kind] = (sig, path, tables_, key)
-   return path, tables_
-
-
-def forget():
- """作った写しの控えを捨てる（網・データを入れ替えたとき）"""
- with _lock:
-  _made.clear()
+  got = core_op('/__core/dashboard/material', {'kind': kind})
+ except (CoreUnavailable, ValueError) as e:
+  raise SourceFail(str(e), 'error', 503) from None
+ if got.get('fail'):
+  f = got['fail']
+  raise SourceFail(f['error'], f['kind'], f['status'])
+ return got['path'], [(eq, t) for eq, t in got['tables']]
 
 
 def _work_parts(kind, start, equips, basis):
- build = rec_rows if kind == REC else plan_rows
- path, tables_ = _made_for(kind, build)
+ path, tables_ = _material(kind)
  pick = {normalize_part(x) for x in equips or []}
  tables_ = [(eq, t) for eq, t in tables_ if not pick or normalize_part(eq) in pick]
  if not tables_:
@@ -256,93 +160,6 @@ def _work_parts(kind, start, equips, basis):
          for eq, t in tables_]
 
 
-# ---- 測定データ（rec）: 列は実績データリストの候補（帳票と同じ1箇所・`actuals.catalog()`）＋芯の列
-# 芯の列は前の生産管理ダッシュボードの軸と指標（設備・作業人数・品種・用途名・オペレータ・入力内容・作業時間）を必ず持つ
-# （操業データ項目の顔ぶれで消えない）。同じ値の候補の列は出さない（_REC_SKIP）
-# §9.630 ④: 良品重量（kg）・縦割り数（丈数）・横割り数（条数）。品種（用途名 / 丈数×条数）を 3 つの列に分けて持つ（ABC 分析の組み合わせ）。
-# 丈数・条数は単位つきの字（「2丈」「3条」。品種の分け方の値なので、図の軸・表で単位を推測させない・§9.630 の採点）
-# 良品重量は記録の操業データ「良品重量」→ 仕掛の行の「BOX実績_良品重量」→ 名前に「良品重量」を含む仕掛の列の順（測定を始めたときの写し）
-REC_CORE = ('記録ID', '設備名', 'ロット番号', '状態', REC_START, '作業終了', '作業時間（分）', '作業日', '直', '品種', '用途名',
-            '縦割り数（丈数）', '横割り数（条数）', '良品重量', '作業人数', 'オペレータ', '入力内容', '更新日時')
-GOOD_WEIGHT = '良品重量'
-GOOD_WEIGHT_SOURCE = 'BOX実績_良品重量'
-
-
-def good_weight(item):
- """記録 1 件の良品重量（数に読めなければ None。0 も 0 として返す）"""
- op, src = item.get('opData') or {}, item.get('source') or {}
- cands = [op.get(GOOD_WEIGHT), src.get(GOOD_WEIGHT_SOURCE)] + [v for k, v in src.items() if GOOD_WEIGHT in str(k) and k != GOOD_WEIGHT_SOURCE]
- for v in cands:
-  try:
-   f = float(str(v).replace(',', '').strip())
-  except (TypeError, ValueError):
-   continue
-  if f == f:
-   return f
- return None
-_REC_SKIP = {'calc.equipment', 'calc.workStart', 'calc.workEnd', 'calc.workDuration', 'calc.status', 'calc.updatedAt', 'calc.crewSize',
-             'workTime.startAt', 'workTime.endAt', 'updatedAt', 'basic.lotNo', 'basic.purposeName', 'settings.crewSize', 'settings.operator',
-             'settings.measureType', 'qualityInfo'}
-
-
-def rec_columns():
- """測定データの列 → [(列の名前, 道)]。道が空の列は芯（`_rec_core()`が値を作る）"""
- out, seen = [(n, '') for n in REC_CORE], set(REC_CORE)
- for g in actuals.catalog('').get('groups') or []:
-  for it in g.get('items') or []:
-   # 候補の道は`path`（§9.631 ③: 前は`key`を読んでいて、候補の列が1本も入っていなかった＝芯の列だけで数えていた）
-   path, label = str(it.get('path') or ''), str(it.get('label') or '').strip()
-   if not path or not label or path in _REC_SKIP:
-    continue
-   name = label if label not in seen else f'{label}（{g.get("group") or path}）'
-   if name in seen:
-    continue
-   seen.add(name)
-   out.append((name, path))
- return out
-
-
-def _rec_core(item):
- """芯の列の値（REC_CORE の順）。呼び名は前の画面と同じ（作業人数は「N名班」・品種は「用途名 / 丈数×条数」）"""
- b, st = item.get('basic') or {}, item.get('settings') or {}
- purpose = str(b.get('purposeName') or '').strip() or '用途未設定'
- v, h = st.get('verticalCount') or 1, st.get('horizontalCount') or 1
- crew = str(st.get('crewSize') or '').strip()
- return [item.get('id') or '', item.get('equipment') or '', item.get('lotNo') or '', item.get('status') or '',
-         _stamp(item.get('workStart')), _stamp(item.get('workEnd')), item.get('durationMin'), item.get('workDate') or '', item.get('shift') or '',
-         f'{purpose} / {v}丈×{h}条', purpose, f'{v}丈', f'{h}条', good_weight(item), f'{crew}名班' if crew and crew != '-' else '人数未設定',
-         str(st.get('operator') or '').strip() or '-', str(st.get('measureType') or '').strip() or '-',
-         _stamp(item.get('updatedAt') or item.get('updatedAtDb'))]
-
-
-def _stamp(v):
- """ISO の日時（'2026-10-01T08:00:00.000Z' など）→ 'YYYY-MM-DD HH:MM:SS'（地方時）。読めなければ字のまま"""
- s = str(v or '').strip()
- if not s:
-  return ''
- try:
-  dt = datetime.fromisoformat(s.replace('Z', '+00:00'))
-  return (dt.astimezone() if dt.tzinfo else dt).strftime('%Y-%m-%d %H:%M:%S')
- except ValueError:
-  return s
-
-
-def rec_rows():
- items = actuals.rows()
- spec = rec_columns()
- names, paths_ = [n for n, _p in spec], [p for _n, p in spec if p]
- by = {n: (names, []) for n in equipment_names()}      # 記録の無い設備も表を持つ（数は 0 と答える・断らない）
- for it in items:
-  eq = it.get('equipment') or '（設備なし）'
-  vals = actuals.field_values(it, paths_)
-  by.setdefault(eq, (names, []))[1].append(_rec_core(it) + [_cell(vals.get(p)) for p in paths_])
- order = {n: i for i, n in enumerate(equipment_names())}
- by = dict(sorted(by.items(), key=lambda kv: (order.get(kv[0], len(order)), kv[0])))
- # 署名は列・設備（表の顔ぶれ）・記録の版（写しのファイル名になる。どれかが変われば新しい写し）
- return _sig([names, list(by), [(it.get('id'), it.get('updatedAtDb'), it.get('updatedAt')) for it in items]]), by
-
-
-# ---- 作業予定（plan）: 作業スケジュールの予定の行（子ロットは時刻を持たないので数えない）
 # 所要時間（分）の列。数えた値（合計・平均・最大…）も分なので、画面は端末の時間の書き方（WL.duration）で書く（前の稼働状況と同じ・§9.628）
 MINUTE_COLUMNS = frozenset({'作業時間（分）', '見積（分）', '経過（分）', '遅れ（分）'})
 MINUTE_AGGS = frozenset({'sum', 'avg', 'min', 'max', 'median', 'q1', 'q3', 'iqr', 'range', 'sd', 'mode', 'pct'})
@@ -353,82 +170,8 @@ def minutes_of(m):
  return m.get('column') in MINUTE_COLUMNS and m.get('agg') in MINUTE_AGGS and not m.get('show')
 
 
-# 作業名 … ロット番号（設備停止・申し送りは題名＝停止の名前）。ガントの棒の字・「いまの作業」の名前（§9.630）
-# 実績の出どころ … 作業開始・作業終了がどこから来たか（測定データ・手入力・実績データ〈完了突合で取り込んだ時刻〉・開始で自動…）
-# 記録ID … この行に当たった測定の記録（`actualRecordId`）。測定実績の一覧が、ガントと同じ作業開始・作業終了を記録へ添えるのに使う（§9.631 ②）
-PLAN_CORE = ('設備名', '種類', '状態', 'ロット番号', '検査番号', '鋳造番号', '題名', '作業名', PLAN_START, '予定終了', '見積（分）',
-             '経過（分）', '遅れ（分）', REC_START, '作業終了', '実績の出どころ', '備考', '記録ID')
+# 写しの列の名前（ops が読む物だけ。列の顔ぶれは Rust の`dash_material.rs`）
 PLAN_END, WORK_END, WORK_NAME = '予定終了', '作業終了', '作業名'
-
-
-def actual_from(a):
- """予定の行の実績（`schedule_calc._actual_view()`の形）→ 出どころの字。無ければ空"""
- if not a or not a.get('startAt'):
-  return ''
- if a.get('endFrom') == schedule_calc.JOIN_TIMES_FROM:
-  return '実績データ（取り込み）'
- return str(a.get('source') or a.get('startFrom') or '測定データ')
-
-
-def _plan_core(eq, e):
- a = e.get('actual') or {}
- return [eq, e.get('kind') or '', e.get('state') or '', e.get('lotNo') or '', e.get('inspectionNo') or '', e.get('castingNo') or '',
-         e.get('title') or '', e.get('lotNo') or e.get('title') or '', _stamp(e.get('plannedStart')), _stamp(e.get('plannedEnd')),
-         (e.get('estimate') or {}).get('minutes'), a.get('elapsedMinutes'), e.get('overdueMinutes') or 0, _stamp(a.get('startAt')),
-         _stamp(a.get('endAt')), actual_from(a), e.get('remark') or '', e.get('actualRecordId') or '']
-
-
-def _plan_entries():
- """作業予定を使う設備ごとの予定の行（作業スケジュールの俯瞰と同じ読み方）。共有の予定が読めなければ SourceFail"""
- with connect(db_access.DBS['MASTER']['path'], False) as mc:
-  names = [str(r[1]).strip() for r in mr.equipment_master_rows(mc, feature='schedule') if str(r[1] or '').strip()]
- try:
-  local, _stale = schedule_sync.fetch_snapshot()
- except schedule_sync.ScheduleNotConfigured:
-  raise SourceFail('作業予定の共有先が未設定です（マスタ管理 > パス設定）。', 'unknown', 404) from None
- except schedule_sync.ScheduleUnavailableError as e:
-  raise SourceFail(str(e), 'error', 503) from None
- now = datetime.now()
- index = schedule_calc.build_actual_index()
- c = connect(local, False, 'sqlite')
- try:
-  return [(eq, schedule_calc.expand_plan(c, eq, now=now, history_hours=None, actual_index=index)['entries']) for eq in names], now
- finally:
-  c.close()
-
-
-def plan_rows():
- per, now = _plan_entries()
- extra = []
- for _eq, entries in per:
-  for e in entries:
-   for k, v in (e.get('detail') or {}).items():
-    if k not in PLAN_CORE and k not in extra and not isinstance(v, (dict, list)):
-     extra.append(k)
- names = list(PLAN_CORE) + extra
- by = {}
- for eq, entries in per:      # 予定の無い設備も表を持つ（数は 0 と答える）
-  rows = [_plan_core(eq, e) + [_cell((e.get('detail') or {}).get(k)) for k in extra] for e in entries if e.get('parentId') is None]
-  by[eq] = (names, rows)
- return _sig([names, now.strftime('%Y-%m-%d %H:%M'), by]), by
-
-
-def plan_times():
- """記録ID → {start, end, from}: 予定の行に当たった記録の、ガントと同じ作業開始・作業終了（§9.631 ②）。
- 材料はダッシュボードの作業予定の写し（作るのは材料が変わったときだけ・共有の予定を確かめるのは1分に1回まで）。
- 作業予定の共有先が未設定・読めないときは空（測定実績は記録の時刻だけで出す）"""
- try:
-  path, tables_ = _made_for(PLAN, plan_rows)
- except SourceFail as f:
-  quiet('作業予定を読めない（記録の時刻だけで出す）', f.error)
-  return {}
- out = {}
- with connect(path, True, 'sqlite') as c:
-  for _eq, t in tables_:
-   for rid, st, en, frm in c.execute(f'SELECT {qi("記録ID")},{qi(REC_START)},{qi(WORK_END)},{qi("実績の出どころ")} FROM {qi(t)}'):
-    if rid and (st or en):
-     out[str(rid)] = {'start': st or '', 'end': en or '', 'from': frm or ''}
- return out
 
 
 # ---------------------------------------------------------------- 入口
