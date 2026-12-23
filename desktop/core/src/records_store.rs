@@ -182,8 +182,9 @@ pub fn save_post(ask: &Ask) -> Reply {
         created_pc: t("created_pc"),
         created_at: t("created_at"),
         updated_at_iso: t("updated_at_iso"),
-        user: t("user"),
-        pc: t("pc"),
+        // 直した人は本文の名乗り → この端末の人、直した端末はいつもこの端末（本文の`pc_name`は「作った端末」の意味なので混ぜない・§9.180）
+        user: Some(t("user")).filter(|u| !u.is_empty()).unwrap_or_else(|| crate::master_http::user_id(&x)),
+        pc: Some(t("pc")).filter(|p| !p.is_empty()).unwrap_or_else(|| crate::plan_live::me().1),
     };
     answer(path_of(&x).and_then(|p| {
         if s.id.is_empty() {

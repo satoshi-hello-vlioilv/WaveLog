@@ -1,7 +1,6 @@
 //! この端末の名乗り（PC 名・ログイン ID）を決めて覚える側（P5(ag)・§9.716）。
 //!
-//! `backend/access_mode.py` の `resolve_pc_name`・`pc_name_info`・`current_pc_name`・`current_login_id` と同じ手順。
-//! 出どころの読み出し（ホスト名・環境変数・設定のPC名）は呼び手が渡す。
+//! 出どころの読み出し（設定のPC名・OS の答え＝[`crate::os_names`]・環境変数）は呼び手（`plan_live`）が渡す。
 //! 決めた PC 名は `PcNames` が1つだけ持つ（起動時に決めて持ち続け、設定で名乗り直したときだけ決め直す）。
 //! 判定そのもの（使える名前か・使えた最初の名前・食い違い）は `access_calc`。
 

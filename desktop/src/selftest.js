@@ -31,7 +31,7 @@
     const b = await get("/api/build");
     ok("Rust の API が答える（/api/build）", b.r.ok && b.by === "rust" && JSON.parse(b.text).version, b.text.slice(0, 80));
     const am = await get("/api/access-mode");
-    ok("Python の API が答える（/api/access-mode）", am.r.ok && am.by === "python" && JSON.parse(am.text).mode, am.text.slice(0, 80));
+    ok("モードと PC 名が答えられる（/api/access-mode・§9.808）", am.r.ok && am.by === "rust" && JSON.parse(am.text).pcName && JSON.parse(am.text).mode, am.text.slice(0, 80));
     const ch = await get("/api/changelog");
     ok("大きな答え（更新履歴）が欠けずに届く", ch.r.ok && JSON.parse(ch.text) && ch.text.length > 100000, ch.text.length + " 字");
     const nf = await get("/api/no-such-route");

@@ -28,7 +28,7 @@ app=Flask(__name__,
           template_folder=str(APP_ROOT/'templates'),
           static_folder=str(APP_ROOT/'static'))
 
-from backend import watchdog, access_mode, rne_scheduler, errors
+from backend import watchdog, rne_scheduler, errors
 from backend.routes.measurement import bp as measurement_bp
 from backend.routes.rne import bp as rne_bp
 
@@ -80,11 +80,10 @@ def cache_policy(response):
 # (既定のFlaskは英語1行の Internal Server Error だけで、traceback がどこにも
 #  残らない。別端末での「起動時に Internal Server Error」が切り分けできなかった)
 errors.install(app)
-# プロセスの生存管理(ハートビート監視・明示停止)は backend/watchdog.py が
-# 所有する。業務機能の変更が起動・停止の挙動へ影響しないよう分離している。
+# プロセスの寿命（片付けて終わる・明示停止）は backend/watchdog.py が持つ。
+# **書込の門（切断・モード）はここに無い**——画面からの問い合わせは必ず Rust が先に受け、Python へ回す前に
+# `routes::gate()`が確かめる（§9.808）。書く口を足したら`routes::PYTHON_WRITES`へ載せること。
 watchdog.install(app)
-# 編集可能モード/閲覧モードの判定・切替・書込ガード。
-access_mode.install(app)
 # 仕掛/品質データのローカル運用(sikalot_source=local)時のみRNE定期抽出を開始。
 rne_scheduler.start()
 

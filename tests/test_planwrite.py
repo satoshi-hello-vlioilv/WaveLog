@@ -147,6 +147,7 @@ try:
 
     # ---- 5) ----
     a.mode('edit')
+    a.row(**{'スケジュール可否': 0})   # 予定を組める端末は時刻も入れられるので、「編集だけの端末」にしてから見る
     ids = [e['id'] for e in rows() if not e.get('parentId')]
     code, j = do('reorder', equipment=EQ, orderedIds=ids)
     rec('編集モード: 現場段取りの無い端末は並べ替えられない', code == 403 and '現場段取り' in j['error'], (code, j))
@@ -154,7 +155,6 @@ try:
     code, j = do('update', id=l1, actualStart='2026-12-01T08:00')
     rec('編集モード: 権限の無い端末は実際の時刻も入れられない（理由つき）', code == 403 and '現場段取り' in j['error'], (code, j))
     a.call('/api/access-permission-master', {'loginId': login, 'pcName': 'PC-A', 'canEdit': '編集可', 'canSchedule': '不可', 'canFieldReorder': '可', 'fieldReorderEquipment': EQ})
-    a.call('/__core/access/set', {'mode': 'edit', 'flags': {'canEdit': True, 'canSchedule': False, 'canFieldReorder': True, 'fieldReorderEquipment': EQ}})
     code, j = do('reorder', equipment=EQ, orderedIds=ids[::-1])
     rec('編集モード: 現場段取りを持つ設備は並べ替えられる', code == 200 and [e['id'] for e in rows() if not e.get('parentId')] == ids[::-1], (code, j))
     do('reorder', equipment=EQ, orderedIds=ids)
@@ -198,6 +198,7 @@ try:
     code, j = do('start', equipment=EQ, id=l2)
     rec('次のロットを開始すると、上の設備停止に時刻が入る（残らない）', code == 200 and [s['id'] for s in j['stops']] == [s2]
         and times(row(s1)) == times(row(s2)) == (True, True), (code, j))
+    a.row(**{'スケジュール可否': 0})
     code, j = do('progress', equipment=EQ2, id=l2, action='end')
     rec('持っていない設備の行は、開始も終了も押せない', code == 403, (code, j))
     a.mode('schedule')

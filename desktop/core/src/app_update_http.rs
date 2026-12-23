@@ -381,14 +381,11 @@ pub fn delete_post(ask: &Ask) -> Reply {
     }))
 }
 
-/// 口 `GET /__core/app-update/beat`（ハートビートを受ける Python が聞く）→ `{ok, update}`。`update` は推奨の更新の知らせか `null`。
-pub fn beat_get(_ask: &Ask) -> Reply {
-    let root = match root() {
-        Ok(r) => r,
-        Err(e) => return e,
-    };
+/// 画面のハートビートに載せる推奨の更新の知らせ（§9.609）と、更新の置き場の控え（§9.557）。どちらも裏で読み、ここは前に読んだ答えを返す。
+pub fn beat() -> Value {
+    let Ok(root) = root() else { return Value::Null };
     remember_soon(root);
-    Reply::json(200, &json!({"ok": true, "update": notice_soon(root)}))
+    notice_soon(root)
 }
 
 #[cfg(test)]

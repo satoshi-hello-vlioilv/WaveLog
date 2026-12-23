@@ -20,7 +20,8 @@
 枠そのものの約束も固める: 壊れた行を捨てて続ける・print や子プロセスの出力が
 枠に混ざらない（fd 1 を標準エラーへ向け直す）。
 
-書込役・編集セッションの片付けは窓の Rust（`schedule_owner::leave()`・§9.792）で、`test_scowner`が見る。
+書込役・編集セッションの片付けは窓の Rust（`schedule_owner::leave()`・§9.792）で`test_scowner`が、在席（ハートビート）は
+`presence_service.rs`で`test_presence`が見る（§9.808）。
 ============================================================
 """
 import contextlib
@@ -58,9 +59,7 @@ if MADE_MASTER:
 
 import app as flask_app  # noqa: E402
 import sidecar  # noqa: E402  program/sidecar.py（枠の読み書き・fd の向け直し）
-from backend import presence  # noqa: E402
 from backend.routes.measurement import _CHOICE_KEYS  # noqa: E402
-from backend.access_mode import current_login_id, current_pc_name  # noqa: E402
 from backend.watchdog import TEARDOWN_BUDGET_SEC  # noqa: E402
 
 R = []
@@ -103,7 +102,7 @@ class Side:
                     if not any(n.get('event') == 'ready' for n in self.notices):
                         self.early_core.append(head.get('path'))
                 # 窓の役: Python が Rust（写す係）を呼ぶ逆向きの呼び出しには答える（答えないと呼んだ糸が時間切れまで待つ・§9.664）
-                self._answer_core(head, body)
+                self._answer_core(head)
                 continue
             with self.cv:
                 if head.get('id'):
@@ -115,17 +114,9 @@ class Side:
             self.notices.append({'event': 'eof'})
             self.cv.notify_all()
 
-    def _answer_core(self, head, req=b''):
-        """Rust の代役: 写す係は何も写していない・対象も無い、と答える。在席の口は届いた`dir`・端末から在席のファイルだけ置く
-        （中身の書き方は Rust の試験が見る・ここが見るのは「ハートビートが口を呼び、置き場を渡すこと」）。"""
-        wrote = False
-        if head.get('path') == '/__core/presence/touch':
-            q = json.loads(req.decode('utf-8') or '{}')
-            d = pathlib.Path(q['dir'])
-            d.mkdir(parents=True, exist_ok=True)
-            (d / f"{q.get('pc')}@{q.get('login')}.json").write_text('{}', encoding='utf-8')
-            wrote = True
-        body = json.dumps({'ok': True, 'wrote': wrote, 'targets': [], 'items': {}, 'results': [], 'n': 0,
+    def _answer_core(self, head):
+        """Rust の代役: 写す係は何も写していない・対象も無い、と答える。"""
+        body = json.dumps({'ok': True, 'targets': [], 'items': {}, 'results': [], 'n': 0,
                            'created': 0, 'migrated': 0, 'choices': {k: [] for _, k in _CHOICE_KEYS}}).encode('utf-8')
         out = {'cid': head['cid'], 'status': 200, 'headers': [['Content-Type', 'application/json']], 'len': len(body)}
         self.raw(json.dumps(out).encode('utf-8') + b'\n' + body)
@@ -213,7 +204,7 @@ def big_body():
 CASES = [
     # (名前, method, path, query, body, headers)
     ('部品（版付きの JS・長く使い回す）', 'GET', '/static/js/core/base.js', 't=1', b'', None),
-    ('いまのモード', 'GET', '/api/access-mode', '', b'', None),
+    ('仕掛の抽出の状態', 'GET', '/api/rne-extract/status', '', b'', None),
     ('無いところ（404）', 'GET', '/api/no-such-route', '', b'', None),
     ('400 の理由（日本語）', 'POST', '/api/measurement/backup', '', b'{}', {'Content-Type': 'application/json'}),
     ('約200KBの日本語の POST', 'POST', '/api/measurement/backup/delete', '', big_body(),
@@ -246,8 +237,8 @@ def check_answers(side):
     got = ((json.loads(b).get('diagnostics') or {}).get('matches') or {}).get('操業データ選択肢マスタ') or {}
     rec('E3 日本語の問い合わせ文字が化けずに届く', h.get('status') == 200 and got.get('filtered_by_equipment') == eq, f"{h.get('status')} {got}")
     # 40本同時（長い問い合わせが短いものを待たせない・番号で持ち主へ返る）
-    want = direct('GET', '/api/access-mode')[2]
-    ids = [side.ask('GET', '/api/access-mode', f'n={i}') for i in range(40)]
+    want = direct('GET', '/api/rne-extract/status')[2]
+    ids = [side.ask('GET', '/api/rne-extract/status', f'n={i}') for i in range(40)]
     got = [side.reply(i) for i in ids]
     ok = sum(1 for g in got if g and g[0]['status'] == 200 and g[1] == want)
     rec('E3 40本同時に送っても全部が番号どおりに同じ答え', ok == 40, f'{ok}/40')
@@ -257,7 +248,7 @@ def check_frames(side):
     """枠の約束: 壊れた行は捨てて続ける・print や子プロセスの出力が枠に混ざらない。"""
     side.raw(b'this is not json\n')
     side.raw(b'["not", "an", "object"]\n')
-    r = side.call('GET', '/api/access-mode')
+    r = side.call('GET', '/api/rne-extract/status')
     rec('壊れた行（JSON でない・オブジェクトでない）を捨てて、次の問い合わせに答える',
         bool(r) and r[0]['status'] == 200)
     code = ('import sys, subprocess; sys.path.insert(0, {prog!r}); import sidecar; '
@@ -313,17 +304,17 @@ def check_core_gate():
     buf = io.BytesIO()
     calls = sidecar.CoreCalls(sidecar.Writer(buf))
     try:
-        calls.call('POST', '/__core/access/start', timeout=0.2)
+        calls.call('POST', '/__core/schedule/leave', timeout=0.2)
         refused = False
     except CoreUnavailable:
         refused = True
     rec('準備できたの前は Rust へ問い合わせない（枠を1本も書かず、届かない扱いにする）', refused and buf.getvalue() == b'', repr(buf.getvalue()[:80]))
     calls.opened = True
     try:
-        calls.call('POST', '/__core/access/start', timeout=0.2)
+        calls.call('POST', '/__core/schedule/leave', timeout=0.2)
     except CoreUnavailable:
         pass                            # 答える相手が居ないので時間切れになる。ここで見るのは枠が書かれたことだけ
-    rec('準備できたのあとは枠を書く', b'/__core/access/start' in buf.getvalue())
+    rec('準備できたのあとは枠を書く', b'/__core/schedule/leave' in buf.getvalue())
 
 
 def check_hard_exit():
@@ -401,13 +392,6 @@ def check_terminate_now():
 
 def check_teardown(side):
     """E4: 入力を閉じたら、同じ片付けを通って速やかに終わる。"""
-    login, pc = current_login_id(), current_pc_name()
-    entry = presence.presence_dir()[0] / f'{pc}@{login}.json'
-    side.call('POST', '/api/heartbeat', '')
-    end = time.monotonic() + 10
-    while not entry.exists() and time.monotonic() < end:
-        time.sleep(0.2)
-    rec('ハートビートで在席が書かれる（窓口がパイプでも同じ）', entry.exists(), str(entry))
     secs = side.close()
     rec(f'入力を閉じたら終わる（片付けの持ち時間 {TEARDOWN_BUDGET_SEC}秒＋0.5秒以内）',
         secs is not None and secs <= TEARDOWN_BUDGET_SEC + 0.5,
@@ -415,13 +399,12 @@ def check_teardown(side):
         else f'{secs:.2f}秒（ブラウザ版はタブを閉じてから約8秒）' + (_err_tail(side) if secs > TEARDOWN_BUDGET_SEC + 0.5 else ''))
     if side.lingers:
         note(f'終わる命令は効いたが、OS の後始末が2秒で済まず、プロセスが残っている。{_why_alive(side.p)}。記録の末尾: {_err_tail(side, 700)}')
-    # 窓が終わったあとは Rust の口に届かない（答えを読む糸も終わっている）。在席のファイルは、本物の窓なら窓の Rust が閉じ（§9.677）、この網の代役では TTL で一覧から消える（§9.676）。
+    # 窓が終わったあとは Rust の口に届かない（答えを読む糸も終わっている）。在席・書込役・編集セッションは窓の Rust が閉じる（§9.677・§9.792）。
     # 大事なのは、来ない答えを待って片付けの持ち時間を使い切らないこと（上の「終わる」と「片付けを通った記録」が見る）
-    # 書込役と編集セッションの片付けは Rust（窓は`schedule_owner::leave()`・§9.792）。`test_scowner`が見る。
     log = (LOCAL / 'WaveLog' / 'logs' / 'launcher.log').read_text(encoding='utf-8', errors='replace')
     rec('終了理由が「窓を閉じた」と記録される', sidecar.EXIT_REASON in log)
     tail = log[log.rfind('終了理由'):]
-    rec('同じ片付け（書込役・編集セッション・在席）を通った記録がある', '片付け' in tail and '在席=' in tail,
+    rec('同じ片付け（書込役・編集セッション・在席）を通った記録がある', '片付け' in tail and '編集セッション=' in tail,
         next((ln for ln in tail.splitlines() if '片付け' in ln), '')[-80:])
 
 

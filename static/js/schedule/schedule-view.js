@@ -537,7 +537,7 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
    try{
     /* **読むだけのPOST**（§9.273）。`quiet`を付けないと「保存しています…」の
        帯が出て、確かめただけなのに書き込んだように読める（§3）。
-       サーバー側も`_READ_ONLY_POST_ENDPOINTS`に入れてある（§9.301 ①）。 */
+       サーバー側も`READ_ONLY_POST`に入れてある（§9.301 ①）。 */
     const r=await api('/api/schedule/owner-probe',{method:'POST',quiet:true,
       headers:{'Content-Type':'application/json'},body:'{}'});
     scOwnerProbe=r.probe||null;
@@ -1986,8 +1986,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   // scheduleモードは計画専用の端末、viewモードは閲覧専用のため出さない。
   scState.canStartWork=(am.mode==='edit');
   // §9.61: 履歴(実績)の削除は、測定する端末(edit)と計画盤を整える端末
-  // (schedule)の両方に許す。サーバー側の許可(access_mode.pyの
-  // _ENDPOINT_EXTRA_MODES['measurement.backup_delete'])と必ず揃えること。
+  // (schedule)の両方に許す。サーバー側の許可(access_calc.rsの
+  // EXTRA_MODESの`measurement.backup_delete`)と必ず揃えること。
   // 閲覧モードには出さない。
   scState.canDeleteHistory=(am.mode==='edit'||am.mode==='schedule');
   if(am.mode==='edit'){
@@ -11311,8 +11311,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     パネルには知らせない（画面を割る理由にはしない）。 */
  /* 内容欄の項目を足せる場面か（§9.246 ②）。**scheduleモードだけではない**
     ——保存の口（`POST /api/schedule-content-master`）は`masters`Blueprintに
-    在り、`_WRITE_ALLOWED_MODES['masters']={'edit'}`＋
-    `_ENDPOINT_EXTRA_MODES['masters.schedule_content_master_save']={'schedule'}`
+    在り、`WRITE_ALLOWED`の`masters`＝edit＋
+    `EXTRA_MODES`の`masters.schedule_content_master_save`＝schedule
     なので、**塞がっているのは閲覧モードだけ**。判定はここ1箇所で、
     候補の一覧と案内の文言が同じものを見る（2箇所に置くと、片方だけ直した
     「候補は並ぶのに保存で断られる」状態が作れる）。 */
@@ -11350,7 +11350,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
        以前は`scState.fullControl`（＝scheduleモードだけ）で塞いでいたが、
        スケジュール内容表示マスタの保存は`masters`Blueprint＝**editモード**に
        載っており、`masters.schedule_content_master_save`でscheduleへも
-       開けてある（`backend/access_mode.py`）。塞がっているのは閲覧モード
+       開けてある（`access_calc.rs`）。塞がっているのは閲覧モード
        だけなので、**サーバーが通す操作を画面が断っていた**（§4の逆側）。 */
     const all=canPickContentItems()?contentCandidateKeys():[];
     const seen=new Set(),out=[];

@@ -10,7 +10,7 @@
 出るまで6秒くらい待たされます」）。
 
 出す/出さないの分かれ目は「そのPOSTが**書くのか読むのか**」で、それを知って
-いるのは**サーバー**（`access_mode._READ_ONLY_POST_ENDPOINTS`）。画面へ同じ
+いるのは**サーバー**（`access_calc.rs`の`READ_ONLY_POST`）。画面へ同じ
 一覧を持つと必ず腐るので、**呼ぶ側が`quiet:true`の印を付ける**形にしてある。
 
 ここで固定するのは3つ。**印の付け忘れ・付けすぎを機械で数える**。
@@ -32,23 +32,16 @@ def rec(n, ok, d=''):
     print(('PASS' if ok else 'FAIL') + ': ' + n + (' -- ' + str(d) if d else ''))
 
 
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as appmod  # noqa: E402
-from backend.access_mode import _READ_ONLY_POST_ENDPOINTS as READ_ONLY  # noqa: E402
-
-# ---- サーバーの宣言 -> URL -------------------------------------------------
-post_urls = {}
-for rule in appmod.app.url_map.iter_rules():
-    if 'POST' in (rule.methods or set()):
-        post_urls.setdefault(rule.endpoint, []).append(str(rule.rule))
 # Rust が答える読むだけの POST（Python のルートが無いので名前では引けない・宣言は desktop/core/src/routes.rs の表）
 read_only_urls = {'/api/db-mirror/refresh', '/api/operation-choice-master/used', '/api/query-join/resolve', '/api/query-join-master/probe', '/api/data-source-master/probe',
                   '/api/measurement/records/recopy', '/api/measurement/record-dates',
                   '/api/schedule/owner-probe',  # 書込役が答えるかを確かめる（§9.792・`schedule_owner.rs`）
                   '/api/schedule/sync-now'}   # 共有の予定をいま取り込む（§9.791・`schedule_watcher.rs`）・ 写し直し・日付と直（§9.790・`records_read.rs`）・ 使用回数（§9.759・`operation_choice.rs`）・結合の引き直し（§9.785・`source_read.rs`）・結合の下見（§9.786・`join_master.rs`）
-for e in READ_ONLY:
-    for u in post_urls.get(e, []):
-        read_only_urls.add(u)
+# まだ Python が答える読むだけの POST（名前は`access_calc.rs`の表・道は`routes.rs`の`PYTHON_WRITES`）
+SRC = ROOT / 'desktop' / 'core' / 'src'
+calc = (SRC / 'access_calc.rs').read_text(encoding='utf-8')
+READ_ONLY = re.findall(r'"([\w.]+)"', re.search(r'const READ_ONLY_POST: &\[&str\] =\s*&\[(.*?)\]', calc, re.S).group(1))
+read_only_urls |= {u for u, _bp, e in re.findall(r'\("(/api/[^"]+)", "(\w+)", "([\w.]+)"\)', (SRC / 'routes.rs').read_text(encoding='utf-8')) if e in READ_ONLY}
 rec('前提: 読むだけのPOSTのURLを引ける', len(read_only_urls) >= 5,
     f'{len(read_only_urls)}本: ' + ', '.join(sorted(read_only_urls)))
 

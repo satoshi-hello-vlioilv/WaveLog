@@ -40,7 +40,6 @@ def main():
     py = [p for d in ('backend', 'program') for p in (ROOT / d).rglob('*.py')]
     hit = [str(p.relative_to(ROOT)) for p in py if re.search(r'terminal_store|routes\.terminal|terminal_bp|/api/terminal/', p.read_text(encoding='utf-8'))]
     rec('1 Python のどこにも端末の控えの道・書き手の名前が無い', not hit, ', '.join(hit))
-    rec('1 access_mode に端末の控えの段が無い', "'terminal'" not in (ROOT / 'backend' / 'access_mode.py').read_text(encoding='utf-8'))
 
     # ---- 2. Rust が答える ----
     want = [('GET', '/api/terminal/records'), ('GET', '/api/terminal/settings'), ('GET', '/api/terminal/status'),

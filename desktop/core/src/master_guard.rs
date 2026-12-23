@@ -1,7 +1,7 @@
 //! 書込ガード: Rust の書き手が受けるマスタの書込を通してよいか（P4 の土台の3つ目・§9.745）。
 //!
-//! Python では Flask の `before_request`（`access_mode._guard_write`）が、書込のたびに ①切断 ②モード ③マスタ編集の段 を見て断っていた。
-//! Rust の書き手は Flask を通らないので、同じ判定を**書く前に1回**呼ぶ形にした。判定の骨格は [`crate::access_calc::write_decision`]・
+//! 書込のたびに ①切断 ②モード ③マスタ編集の段 を見て断る。Rust の書き手は**書く前に1回**呼び、
+//! まだ Python が書く口（測定の記録の保存・削除）は、Python へ回す前に [`crate::routes::gate`] が呼ぶ（§9.808）。判定の骨格は [`crate::access_calc::write_decision`]・
 //! マスタ編集の段は [`crate::edit_levels::master_write_check`]（どちらも試験表で Python と突き合わせてある）。ここは材料を集めて渡すだけ。
 //!
 //! 約束:
@@ -71,15 +71,23 @@ pub fn relayed(blueprint: &str, endpoint: &str, login: &str, pc: &str) -> Option
 
 /// この端末の実環境の材料で判定する。
 pub fn live(method: &str, blueprint: &str, endpoint: &str) -> Option<Denied> {
-    let mode = || {
-        let flags = crate::plan_live::live_flags();
-        crate::plan_live::access_service_mode(&flags)
-    };
-    let revoked = live_revocation;
-    check(&Sources { mode: &mode, revoked: &revoked, flags: &crate::plan_live::live_flags }, method, blueprint, endpoint)
+    check(
+        &Sources { mode: &crate::access_service::mode, revoked: &revocation, flags: &crate::plan_live::live_flags },
+        method,
+        blueprint,
+        endpoint,
+    )
 }
 
-fn live_revocation() -> Value {
+/// この端末が切断されていれば断る（モードの切り替え＝Blueprint を持たない口のため）。
+pub fn cut_off() -> Option<Denied> {
+    let revoked = revocation();
+    let (status, error, revoked) = write_decision("POST", None, None, "", &revoked, false, None, false);
+    (status != 0).then_some(Denied { status, error, revoked })
+}
+
+/// この端末に効いている切断の指示（無ければ `null`・読めなければ止めない）。
+pub fn revocation() -> Value {
     let info = crate::plan_live::pc_info();
     revocation_of(&crate::identity::current_login_id(&crate::plan_live::login_values), info.get("name").unwrap_or(&Value::Null))
 }

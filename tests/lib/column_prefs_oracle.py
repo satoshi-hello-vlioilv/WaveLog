@@ -7,7 +7,7 @@ Python 側を消す段（P7）で、この写しだけが残る。
 """
 import json
 
-from backend.access_mode import request_user_id
+from oracle_who import request_user_id
 from backend.db_access import add_missing_columns, ensure_audit_columns, tables
 from backend.quiet import quiet
 from backend.routes.body import Body, any_

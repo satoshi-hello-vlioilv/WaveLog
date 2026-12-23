@@ -1,4 +1,4 @@
-"""watchdog.py: プロセスの寿命（片付けて終わる・明示停止・ハートビート）。
+"""watchdog.py: プロセスの寿命（片付けて終わる・明示停止）。
 
 app.pyから起動制御を切り離したもの。業務機能の変更が起動・停止の挙動へ
 影響しないようにするため、プロセスの寿命に関わる処理はここへ集める。
@@ -11,12 +11,11 @@ app.pyから起動制御を切り離したもの。業務機能の変更が起�
 以前のブラウザ版は「開いているタブが0件になったら終わる」見張り（タブごとのハートビート・
 閉じた通知・猶予8秒／90秒・§9.98）を持っていた。§9.548 でブラウザ版の起動の道を外したので、
 その見張りも外した——窓を閉じれば窓口の入力が閉じるので、推し量る必要が無い。
-ハートビート（`/api/heartbeat`）は**在席と版の知らせ**のために残る（§9.272・§9.515）。
 
 os._exit()を使うのは、別スレッドからsys.exit()を呼んでもそのスレッドが
 終わるだけでプロセス自体は終了しないため(SystemExitはスレッドローカル)。
 """
-from flask import jsonify, request
+from flask import jsonify
 import ctypes
 import faulthandler
 import os
@@ -24,7 +23,7 @@ import sys
 import threading
 import time
 
-from . import core_call
+from . import schedule_sync
 from .logging_setup import launcher_logger
 from .quiet import quiet
 
@@ -53,27 +52,13 @@ def teardown():
  **どれも失敗してよい**（期限で消えるのが本来の保険）。戻り値は片付けた
  内容で、終了ボタンが「何をしたか」を画面へ出せるようにしてある（§4）。
  """
- done={'owner':False,'sessions':[],'presence':False,'errors':[]}
+ done={'owner':False,'sessions':[],'errors':[]}
+ # 書込役をやめ（いちばん効く。次の端末が期限を待たずに引き継げる）、編集セッションを手放し、在席を閉じる（全部 Rust・§9.792・§9.808）
  try:
-  from .access_mode import current_login_id,current_pc_name
-  login,pc=current_login_id(),current_pc_name()
- except Exception as e:
-  login,pc='',''
-  done['errors'].append(f'名乗り: {e}')
- # ① 書込役をやめ（いちばん効く。次の端末が期限を待たずに引き継げる）、編集セッションを手放す（Rust・§9.792）
- try:
-  from . import schedule_sync
   got=schedule_sync.leave()
   done['owner']=bool(got.get('owner'));done['sessions']=got.get('sessions') or []
  except Exception as e:
-  done['errors'].append(f'書込役・編集セッション: {e}')
- # ② 在席を消す
- try:
-  from . import presence
-  presence.leave(login,pc)
-  done['presence']=True
- except Exception as e:
-  done['errors'].append(f'在席: {e}')
+  done['errors'].append(f'書込役・編集セッション・在席: {e}')
  return done
 
 
@@ -91,10 +76,9 @@ def _teardown_within_budget(log):
   log.info('片付け      : 時間切れ（%.1f秒）。共有の目印は期限で消えます',
            TEARDOWN_BUDGET_SEC)
   return {'timeout':True}
- log.info('片付け      : 書込役=%s / 編集セッション=%s / 在席=%s%s',
+ log.info('片付け      : 書込役=%s / 編集セッション=%s%s',
           'やめた' if out.get('owner') else 'なし',
           ('、'.join(out.get('sessions') or []) or 'なし'),
-          '消した' if out.get('presence') else 'なし',
           ('  ※'+' / '.join(out['errors']) if out.get('errors') else ''))
  return out
 
@@ -173,34 +157,7 @@ def _exit(reason,code=0):
  _terminate_now(code)
 
 def install(app):
- """Flaskアプリへハートビート関連のルートを登録する。"""
- @app.post('/api/heartbeat')
- def heartbeat():
-  # ---- 在席(§9.272) ----
-  # **ハートビートに相乗りさせる**——専用の周期を足すと、間隔・失敗時の
-  # 扱い・タブを閉じたときの後始末を2つ持つことになる。
-  # **書くのは裏のスレッド**で、ここは待たない(共有が遅いときに
-  # ハートビートを止めない)。失敗しても ok を返す——在席が出ないことより
-  # 「生きていると言えない」ことのほうが重い(§9.98)。
-  # 【§9.610】「運用中の最新版」の知らせ(§9.515)は外した——通常の配布では何も知らせない。
-  # 使っている人へ知らせるのは推奨の更新の札があるときだけ(下の`update`・§9.609)。
-  try:
-   from . import presence
-   from .access_mode import current_login_id,current_pc_name,current_permission_flags,get_mode
-   role=current_permission_flags().get('role','')
-   presence.touch_async(current_login_id(),current_pc_name(),get_mode(),role,
-                        str(request.args.get('view') or '')[:40])
-  except Exception as _e:
-   quiet('在席を書けない（ハートビートは受け付ける）',_e)
-  # 推奨の更新の知らせ（§9.609）と、更新の置き場の控え（§9.557）。どちらも Rust の`app_update_http.rs`が裏で行い、
-  # ここは前に読んだ答えを受け取るだけ（共有を待たない）。
-  update=None
-  try:
-   update=core_call.get_json('/__core/app-update/beat',timeout=5.0)[1].get('update')
-  except Exception as _e:
-   quiet('推奨の更新の知らせを読めない（知らせは出さない）',_e)
-  return jsonify(ok=True,update=update)
-
+ """明示停止の口を Flask アプリへ登録する。ハートビートは Rust が答える（`presence_service.rs`・§9.808）。"""
  @app.post('/api/shutdown')
  def shutdown():
   """明示停止（開発と網の入口を止める・§9.548）。応答を返してから終了したいので少し遅らせる。

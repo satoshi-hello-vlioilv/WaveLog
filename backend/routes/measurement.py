@@ -6,8 +6,7 @@
 from flask import Blueprint, request, jsonify
 
 from ..db_access import DBS, cfg, qi, connect, cols, tables, records_door, records_path_for, records_paths_holding, note_records_written, NotCopiedYet, QUALITY_DB_KEY, path_exists_safe
-from ..access_mode import request_user_id, request_pc_name
-from .body import body, any_
+from .body import body, any_, USER_KEYS
 from ..repositories.master_repo import (read_equipment_max_strips, read_equipment_kind,
                                         read_equipment_measure_items_off, MEASURE_ITEM_KEYS,
                                         STRIP_LIMIT, DEFAULT_MAX_STRIPS)
@@ -160,14 +159,15 @@ def backup():
   target=records_path_for(x.get('equipment',''),create=True)
   # 書くのは Rust の`records_store.rs`の1か所（§9.776）。**書く先は上で決めた**（設備フォルダ・置き場が未設定なら手元の
   # records.sqlite3）。入力を始めた人・端末は上書きしない(§9.180)——画面の値 → 前の行 → この端末、の順は口の中で決まる。
-  # 更新側は**この端末**の名前（画面が送る`pc_name`は「作った端末」の意味なので混ぜない）。
+  # 直した人・端末も口が決める（本文の名乗り → この端末の人・この端末・§9.808）。
   records_door('/__core/records/save',{
    'path':str(target),'id':x['id'],'equipment':x.get('equipment',''),'lotNo':x.get('lotNo',''),
    'inspectionNo':x.get('inspectionNo',''),'castingNo':x.get('castingNo',''),'status':x.get('status','編集中'),
    'codec':x.get('codec','delimiter-v1'),'payload':x['payload'],
    'created_by':x.text('created_by'),'created_pc':x.text('created_pc'),'created_at':x.text('created_at'),
    # [更新時刻ISO]は**レコード自身の`updatedAt`**(§9.208 ⑤)。[更新日時]は口が押す現地時刻で、画面が持つUTCのISOとは物差しが違う。
-   'updated_at_iso':x.text('updated_at_iso')[:40],'user':request_user_id(x),'pc':request_pc_name()})
+   'updated_at_iso':x.text('updated_at_iso')[:40],
+   **{k:x.get(k) for k in USER_KEYS if x.get(k)}})
   # 設備を後から入れ直した記録は、**前の設備のファイルに置き去りになる**。
   # 結合は記録IDごとに新しい方を採るので画面は正しいが、消さないと古い行が
   # 残り続ける。移した先(target)以外に同じ記録IDがあれば片付ける。

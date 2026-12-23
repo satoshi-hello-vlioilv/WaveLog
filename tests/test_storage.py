@@ -184,11 +184,11 @@ try:
             else (L['localConfigError'] == '' and saved != ''), (L['localConfigError'][:80], saved))
 
     # ---- 10. 置き場はフォルダで書いてもよい（§9.271）-------------------
-    from backend.db_access import resolve_db_file, resolve_schedule_share  # noqa: E402
+    from backend.db_access import resolve_db_file  # noqa: E402
     folder = '\\\\srv\\共有\\Records'
     rec('マスタ・測定データ・作業予定: フォルダを書いたら決まった名前を足す',
         str(resolve_db_file(folder, 'master.sqlite3')).endswith('master.sqlite3') and str(resolve_db_file(folder, 'records.sqlite3')).endswith('records.sqlite3')
-        and resolve_schedule_share(folder) == resolve_db_file(folder, 'schedule.sqlite3'), str(resolve_schedule_share(folder)))
+        and str(resolve_db_file(folder, 'schedule.sqlite3')).endswith('schedule.sqlite3'), str(resolve_db_file(folder, 'schedule.sqlite3')))
     keep = str(resolve_db_file(folder + '\\master.sqlite3', 'master.sqlite3'))
     rec('ファイル名まで書いてあればそのまま', keep.count('master.sqlite3') == 1, keep)
     rec('空欄は None（既定へ落とす）', resolve_db_file('', 'master.sqlite3') is None)

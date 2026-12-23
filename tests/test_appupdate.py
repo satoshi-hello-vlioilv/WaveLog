@@ -35,7 +35,6 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 from backend import paths  # noqa: E402
 from core_ask import ask  # noqa: E402 版を置く・配る・消すのは製品の Rust（`app_update.rs`・§9.800）
-from backend.repositories.master_repo import ROLES, ROLE_DEVELOPER, ROLE_MAINTAINER, role_can  # noqa: E402
 
 R = []
 WORDS = ask('update', 'words')
@@ -194,9 +193,9 @@ rec('親も無ければ届かないと言う', '見つかりません' in (ask('
 rec('届くかを見るだけで置き場を作らない（Windows 以外では UNC の字がフォルダ名になる・§9.557）', not probe.exists())
 
 # ---- 6) 権限 ----
-can = {r: role_can(r, 'app:release') for r in ROLES}
+can = {r: ask('roles', 'role_can', r, 'app:release') for r in ('開発者', 'メンテナンス者', '一般ユーザー', '設備作業者')}
 rec('置く・配るのは開発者・メンテナンス者だけ',
-    can[ROLE_DEVELOPER] and can[ROLE_MAINTAINER] and sum(can.values()) == 2, str(can))
+    can['開発者'] and can['メンテナンス者'] and sum(can.values()) == 2, str(can))
 
 # ---- 7) 置いている間の進み具合・同時に2本・書きかけの片付け（§9.556） ----
 base7 = Path(tempfile.mkdtemp()) / 'share'

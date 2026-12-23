@@ -235,7 +235,7 @@ fn live() -> Result<Ctx, Reply> {
         login: crate::identity::current_login_id(&crate::plan_live::login_values),
         pc: info.get("name").cloned().unwrap_or(Value::Null),
         role: flags["role"].as_str().filter(|s| !s.is_empty()).unwrap_or(DEFAULT).to_string(),
-        mode: crate::plan_live::access_service_mode(&flags),
+        mode: crate::access_service::mode(),
         roles: role_rows(),
         version: running_version().to_string(),
         placed: crate::build_info::placed_short(),

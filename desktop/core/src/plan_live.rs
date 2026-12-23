@@ -7,7 +7,7 @@ use crate::lot_equipment::Rows;
 use crate::lot_identity::Conf;
 use crate::match_io::{work_key, DbsResolve, Matcher};
 use crate::plan_service::Env;
-use crate::{access_repo, access_state, datasource, env, master, paths, query_join};
+use crate::{access_repo, datasource, env, master, paths, query_join};
 use chrono::{Local, NaiveDateTime};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
@@ -45,10 +45,10 @@ fn pc_override() -> String {
     master::path_config_value(&cfg, "pc_name").unwrap_or_default()
 }
 
-/// この端末の名乗りの出どころ（設定 → ホスト名 → 環境変数の順・`access_mode._pc_name_candidates` の写し）。
+/// この端末の名乗りの出どころ（設定 → OS のホスト名 → 環境変数の順）。
 pub(crate) fn pc_candidates() -> crate::identity::Candidates {
     let env_of = |k: &str| std::env::var(k).unwrap_or_default();
-    let host = std::fs::read_to_string("/proc/sys/kernel/hostname").map(|s| s.trim().to_string()).unwrap_or_default();
+    let host = crate::os_names::host();
     let etc = std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string()).unwrap_or_default();
     vec![
         ("設定（共通設定のPC名）".into(), json!(pc_override())),
@@ -59,26 +59,10 @@ pub(crate) fn pc_candidates() -> crate::identity::Candidates {
     ]
 }
 
-/// OS が答えるユーザー名（`getpass.getuser()` の最後の道＝passwd。Windows は環境変数の `USERNAME` で足りる）。
-fn passwd_user() -> String {
-    let uid = std::fs::read_to_string("/proc/self/status")
-        .ok()
-        .and_then(|t| t.lines().find_map(|l| l.strip_prefix("Uid:").and_then(|r| r.split_whitespace().next().map(str::to_string))))
-        .unwrap_or_default();
-    std::fs::read_to_string("/etc/passwd")
-        .ok()
-        .and_then(|t| {
-            t.lines().find_map(|l| {
-                let f: Vec<&str> = l.split(':').collect();
-                (f.len() > 2 && f[2] == uid).then(|| f[0].to_string())
-            })
-        })
-        .unwrap_or_default()
-}
-
+/// ログイン ID の出どころ（OS が答えるユーザー名 → 環境変数）。権限の照合に使う値なので、設定で名乗り直せるようにはしない（§9.272）。
 pub(crate) fn login_values() -> Vec<Value> {
-    let mut v: Vec<Value> = ["USERNAME", "USER", "LOGNAME"].iter().map(|k| json!(std::env::var(k).unwrap_or_default())).collect();
-    v.insert(0, json!(passwd_user())); // Python は `os.getlogin()`→`getpass.getuser()`→環境変数の順
+    let mut v = vec![json!(crate::os_names::user())];
+    v.extend(["USERNAME", "USER", "LOGNAME"].iter().map(|k| json!(std::env::var(k).unwrap_or_default())));
     v
 }
 
@@ -119,8 +103,7 @@ impl Env for Live<'_> {
         Local::now().naive_local().format("%Y-%m-%dT%H:%M:%S%.6f").to_string()
     }
     fn mode(&self) -> String {
-        let flags = self.flags();
-        access_service_mode(&flags)
+        crate::access_service::mode()
     }
     fn flags(&self) -> Value {
         live_flags()
@@ -167,15 +150,6 @@ pub(crate) fn pc_info() -> Value {
 fn names() -> &'static crate::identity::PcNames {
     static N: std::sync::OnceLock<crate::identity::PcNames> = std::sync::OnceLock::new();
     N.get_or_init(crate::identity::PcNames::new)
-}
-
-pub(crate) fn access_service_mode(flags: &Value) -> String {
-    let (mode, started) = crate::access_service::current();
-    if started {
-        mode
-    } else {
-        access_state::initial_mode(flags).map(str::to_string).unwrap_or(mode)
-    }
 }
 
 /// 本番の材料で答える（`GET /api/schedule/plan`）。

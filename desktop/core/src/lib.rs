@@ -84,6 +84,7 @@ pub mod mirror_copy;
 pub mod mirror_service;
 pub mod mirror_state;
 pub mod mirror_targets;
+pub mod os_names;
 pub mod owner_wire;
 pub mod path_config_read;
 pub mod path_config_write;
@@ -229,6 +230,7 @@ pub fn call(ask: &Ask) -> Reply {
 /// 裏の周回を始める（置き場を決めた後に、窓の exe と HTTP の入口が1回ずつ呼ぶ）。どれも失敗しても起動は止めない。
 pub fn start_background() {
     startup::start(); // マスタの用意（読み先を決める前に・§9.806）
+    access_service::start(); // この端末の名乗りとアクセスモード（マスタの権限から・§9.808）
     storage_layout::start(); // いま効いている置き場を決めておく
     mirror_service::start(); // 共有の写し
     log_file::start(); // 大きくなったログの世代を送る
@@ -305,7 +307,10 @@ impl Core {
                 }
                 (py, By::Python)
             }
-            None => (fallback.ask(ask), By::Python),
+            None => match routes::gate(ask) {
+                Some(no) => (no, By::Rust),
+                None => (fallback.ask(ask), By::Python),
+            },
         }
     }
 

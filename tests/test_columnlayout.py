@@ -121,10 +121,7 @@ try:
     both('個人: 帳票の紙も切り替えられる', S, {'user_id': U, 'target': TR, 'scope': 'personal'})
     both('個人: 持っている一覧の数が増える（別の対象）', S, {'user_id': U, 'target': T2, 'scope': 'personal'})
 
-    # ---- Flask に実体が無い ----
-    from backend.access_mode import _SERVED_BY_RUST
-    rec('Flask の書く口は無く、Rust が答える印がある',
-        all('masters.' + n in _SERVED_BY_RUST for n in ('column_layout_master_save', 'column_layout_master_scope')))
+    # ---- 列の顔ぶれ ----
     now = connect(snap(master), True, 'sqlite')
     for t in (LAYOUT, SCOPE):
         rec(f'{t}: 列の顔ぶれが写しと同じ', cols(oc, t) == cols(now, t), (cols(oc, t), cols(now, t)))

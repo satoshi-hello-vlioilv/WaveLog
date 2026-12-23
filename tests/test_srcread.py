@@ -70,7 +70,6 @@ client = flask_app.app.test_client()
 # `master_share`が`_MASTER_PATH`ごと差し替えるので`cfg()`を通らない。
 ALLOWED = {
     'backend/db_access.py': 'cfg() の定義そのもの',
-    'backend/access_mode.py': 'マスタDB（MASTERのみ）',
 }
 
 

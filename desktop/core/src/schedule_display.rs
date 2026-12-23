@@ -149,7 +149,7 @@ fn text(x: &Map<String, Value>, key: &str) -> String {
     }
 }
 
-/// 頼んだ端末の「表示列の編集」（`current_permission_flags().get('columnEdit')`）。
+/// 頼んだ端末の「表示列の編集」。
 pub(crate) fn column_edit_level(c: &Connection) -> Value {
     let login = crate::identity::current_login_id(&crate::plan_live::login_values);
     let info = crate::plan_live::pc_info();

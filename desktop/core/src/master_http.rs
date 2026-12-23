@@ -1,7 +1,6 @@
 //! マスタの書く口（POST）の共通の道具（§9.746・§9.747）。**Rust の書き手が受ける口は、ここの `write`／`reply` を通る**。
 //!
-//! 順番は Python の `access_mode._guard_write` ＋ Flask の before／after_request と同じ:
-//! ガード（`master_guard::live`）→ 書込サイクル（`master_write::run`）→ マスタを開いて書く → 答える。
+//! 順番: 門（`master_guard::live`）→ 書込サイクル（`master_write::run`）→ マスタを開いて書く → 答える。
 //! 断り・失敗の形（403・409・503・400・500）と、共有へ書き出せなかったときの `X-WL-Master-Notice` もここの1箇所。
 
 use crate::table_def::{Fail, TableDef};
@@ -96,7 +95,7 @@ pub struct Wrote<T> {
     pub notice: String,
 }
 
-/// ガード → 書込サイクル → マスタを開いて書く。断りは Python の `_guard_write` と同じ形（403）。
+/// 門 → 書込サイクル → マスタを開いて書く。断りは 403。
 pub fn write<T>(endpoint: &str, uid: &str, f: impl FnOnce(&Connection) -> Result<T, Fail>) -> Result<Wrote<T>, Reply> {
     write_in("masters", endpoint, uid, f)
 }

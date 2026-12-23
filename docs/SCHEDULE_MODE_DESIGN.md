@@ -71,7 +71,7 @@
 ## 3. モード設計
 
 > **実装済み**(フェーズ1): この章の内容(アクセス権限マスタへの3列追加・
-> `permission_flags()`・`backend/access_mode.py`の3モード判定/書込ガード・
+> `permission_flags()`・（当時の）`access_mode`の3モード判定/書込ガード・
 > `GET`/`POST /api/access-mode`・フロントのモードピッカー/入口ガード反転/
 > 現場段取りバッジ)は実装済み。§3.2の5パターンの初期モード判定・
 > `_WRITE_ALLOWED_MODES`のBlueprintガード表・フロントのモードピッカー/
@@ -181,7 +181,7 @@ ALTER TABLE [アクセス権限マスタ] ADD COLUMN [現場段取り対象設�
 > (片方のみの登録でモード切替メニューにスケジュールモードが現れること)
 > を確認済み。
 
-### 3.3 書込ガード(`backend/access_mode.py`)
+### 3.3 書込ガード(いまは Rust の`master_guard.rs`・§9.808。以下は決めたときの設計)
 
 現行の `_guard_write` は「モードが `view` かつ対象Blueprintかつ非GET → 403」。
 これを次の表に置き換える。**Blueprint単位で許可モードを宣言する方式**にし、
@@ -1362,7 +1362,7 @@ for entry in 有効な予定(表示順):
 
 | ファイル | 変更 |
 |---|---|
-| `backend/access_mode.py` | **実装済み**。`schedule` モード追加。`_GUARDED_BLUEPRINTS` → `_WRITE_ALLOWED_MODES` + `_ENDPOINT_EXTRA_MODES`(現場段取り例外、§3.3)。`canSchedule`/`canFieldReorder`/`fieldReorderEquipment` 応答。他モジュールが参照するための`current_permission_flags()`も追加。**フェーズ14で`masters.schedule_column_master_save`を`_ENDPOINT_EXTRA_MODES`へ追加**(§9.18、スケジュール列表示マスタをscheduleモードでも保存可能に) |
+| `access_mode`（§9.808で Rust の`access_service.rs`・`master_guard.rs`へ） | **実装済み**。`schedule` モード追加。`_GUARDED_BLUEPRINTS` → `_WRITE_ALLOWED_MODES` + `_ENDPOINT_EXTRA_MODES`(現場段取り例外、§3.3)。`canSchedule`/`canFieldReorder`/`fieldReorderEquipment` 応答。他モジュールが参照するための`current_permission_flags()`も追加。**フェーズ14で`masters.schedule_column_master_save`を`_ENDPOINT_EXTRA_MODES`へ追加**(§9.18、スケジュール列表示マスタをscheduleモードでも保存可能に) |
 | `backend/repositories/master_repo.py` | **実装済み**(アクセス権限マスタ部分)。`スケジュール可否`・`現場段取り可否`・`現場段取り対象設備` 列追加。`permission_flags()` 追加。**`EQUIPMENT_NAME_REFERENCES`へ新テーブルの`(テーブル名,列名)`を追記**は未実装(§5.0、業務テーブル自体が未実装のため)。**フェーズ8で`field_reorder_terminal_count()`を追加**(§5.0.1、アクセス権限マスタ側の現場段取り対象設備の参照件数)。**フェーズ14で`SCHEDULE_COLUMN_TABLE`(スケジュール列表示マスタ)一式を追加**(§9.18、`ensure_schedule_column_table`/`schedule_columns_for`/`set_schedule_columns`) |
 | `backend/routes/masters.py` | **実装済み**(アクセス権限マスタCRUD部分)。`canSchedule`/`canFieldReorder`/`fieldReorderEquipment` を通す。**フェーズ8で`equipment_master_delete`を拡張**(§5.0.1、`schedule_calc.equipment_reference_counts()`+`master_repo.field_reorder_terminal_count()`を合算し、`force`未指定かつ参照ありなら409、`force:true`で無効化を実行)。**フェーズ12でログインID/PC名の片方だけの登録を許可**(§3.2、両方空欄のみ拒否)し、`canSchedule`/`canFieldReorder`もcanEditと同じ`'可'/'不可'`文字列表記に統一。**フェーズ14で`GET/POST /api/schedule-column-master`を追加**(§9.18) |
 | `backend/db_access.py` | **実装済み**。`SCHEDULE_SHARE_PATH`・`SCHEDULE_CACHE_PATH`(ローカル一時取得先)の解決。`read_backup_rows()`を追加し、`backend/routes/measurement.py`の重複実装(`_read_backup_rows`)を統合(§7.4の実績突合と共用)。`merged_backup_rows()`を追加し、`MEAS_DB`・`RECORDS_BACKUP_EXPORT_PATH`両方の実績を記録IDごとに更新日時の新しい方でマージする(§7.4の実績突合・§6.6の換算係数モデル学習データの両方が共用) |
