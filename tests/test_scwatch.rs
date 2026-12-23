@@ -72,11 +72,13 @@ fn quiet(t: &mut Net, a: &mut App) {
     t.rec("間隔の内側では写さない", n == 1, n.to_string());
     until(|| count(a, "checks") >= 1); // 起動の後の1周目が済むまで（次は60秒後なので、この後に増えたら起こされた分）
     std::thread::sleep(Duration::from_millis(300)); // 待ち: 「写した時刻」と「確かめた時刻」が別の値になるまで
+    let before = count(a, "checks");
     let r = take(a);
     let fresher = r["verifiedAgeSec"].as_f64() < r["snapshotAgeSec"].as_f64();
     t.rec("変わっていなければ「いま取り込む」も写さず、確かめた時刻だけ新しくなる", r["result"] == "same" && r["fetches"] == 1 && fresher, r.to_string());
-    let next = r["checks"].as_i64().unwrap_or(0) + 1;
-    t.rec("「いま取り込む」は裏の周回も起こす", until(|| count(a, "checks") >= next), status(a).to_string());
+    // 頼んだ分と、起こされた裏の周の分で2つ増える（答えの `checks` を元に数えない: 裏の周が答えより先に済んでいることがある）
+    t.rec("「いま取り込む」は裏の周回も起こす", until(|| count(a, "checks") >= before + 2), status(a).to_string());
+    let st = status(a); // 裏の周回が始まった後の答えで見る（起動直後の答えはまだ「見張り中」でない）
     let on = ["enabled", "running", "configured"].iter().all(|k| st[k] == true);
     t.rec(
         "確かめた時刻・設定・見張りの有無を答える",
