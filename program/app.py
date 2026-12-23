@@ -1,6 +1,6 @@
 """app.py: Flask本体の組み立て。
 
-業務APIはほとんど Rust（`desktop/core`）が答える。ここに残るのは backend/routes/ の測定記録の保存・削除と RNE 抽出だけ。
+業務APIはほとんど Rust（`desktop/core`）が答える。ここに残るのは backend/routes/ の測定記録の保存・削除だけ。
 ここではFlaskインスタンスの生成、Blueprintの登録、リクエスト共通処理
 (キャッシュ無効化)、ウォッチドッグの組み込みのみを行う(起動制御と業務
 ロジックを分ける方針。詳細はdocs/ARCHITECTURE.md・docs/REBUILD_PLAN.mdを参照)。
@@ -27,12 +27,10 @@ app=Flask(__name__,
           template_folder=str(APP_ROOT/'templates'),
           static_folder=str(APP_ROOT/'static'))
 
-from backend import watchdog, rne_scheduler, errors
+from backend import watchdog, errors
 from backend.routes.measurement import bp as measurement_bp
-from backend.routes.rne import bp as rne_bp
 
 app.register_blueprint(measurement_bp)
-app.register_blueprint(rne_bp)
 
 # ========================================================================
 # キャッシュの方針(§9.97)
@@ -83,8 +81,6 @@ errors.install(app)
 # **書込の門（切断・モード）はここに無い**——画面からの問い合わせは必ず Rust が先に受け、Python へ回す前に
 # `routes::gate()`が確かめる（§9.808）。書く口を足したら`routes::PYTHON_WRITES`へ載せること。
 watchdog.install(app)
-# 仕掛/品質データのローカル運用(sikalot_source=local)時のみRNE定期抽出を開始。
-rne_scheduler.start()
 
 if __name__=='__main__':
  # **開発と網（テスト）のための HTTP の入口**（§9.548）。利用者はデスクトップ版（起動アイコン → WaveLog.exe）

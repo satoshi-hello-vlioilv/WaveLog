@@ -11,7 +11,7 @@ pyflakes が77件（うち`backend/routes/masters.py`だけで33件の使って�
 import）。使っていないimportは「どこから読んでいるか」を嘘で語り
 （`masters.py`は`cols`/`cfg`/`path_config_rows`を読むように見えたが1つも
 使っていなかった）、使っていない変数は**書いたつもりの処理が動いていない**
-合図（`rne_extract.py`の`last=e`は控えたまま誰も読まなかった）。
+合図（前の`rne_extract.py`の`last=e`は控えたまま誰も読まなかった）。
 
 ------------------------------------------------------------
 約束
@@ -19,7 +19,7 @@ import）。使っていないimportは「どこから読んでいるか」を�
  * 対象は`program/`（直接実行される4本とその道具）・`backend/`・`tests/`の全部。
  * **`# noqa`を書いた行は数えない**——副作用のためのimport
    （`import _pycache_bootstrap`＝`.pyc`の置き場を決める）と、名前を引き継ぐ
-   ためのimport（`atomic_io.cloud_sync_hint`）は使わなくてよいものなので、
+   ためのimport（`path_config.rows`）は使わなくてよいものなので、
    **理由をその行に書いて**除く（flake8の作法。pyflakes自身はnoqaを読まないので
    この網が読む）。理由の無い`noqa`は書かないこと。
  * 網そのものが素通りしないことを確かめる（欠陥を1つ注いで1件になる）。

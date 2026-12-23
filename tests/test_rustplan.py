@@ -16,7 +16,7 @@ Rust に移したのに Python の側が残る（同じ役目を2つ持つ）、
  * Rust が書き手の事実（`OWNS`）を、Python が**書いていない**（1つの事実の書き手は1言語・`data.md`）。
  * 書き手の対応表（`docs/RUST_WRITERS.md`）は今のコードから作った物と同じ（作り直しは
    `python3 tests/lib/rust_progress.py --write`）。移す単位はこの表で切るので、古い表で切らせない。
- * 物差しの数が読める（ルート数・業務の行数・書き手の表の数が 0 でない）。Python の数は移すほど減るので下限を決め打ちせず、
+ * 物差しの数が読める（ルート数・業務の行数が 0 でない）。Python の数は移すほど減るので下限を決め打ちせず、
    数え損ねはルートの合計（Python＋Rust・移しても変わらない）で見る。
  * 窓の自己診断（`desktop/src/selftest.js`）が「Python が答える」と言う口は、Python に**まだある**。自己診断は CI の
    Windows でしか回らないので、口を Rust へ移したことに push の後で気づいた（§9.805）。
@@ -91,7 +91,8 @@ def main():
 
     m = rp.measure()
     print('  物差し: ' + '・'.join(f'{k}={v}' for k, v in m.items()))
-    rec('物差しの数が読める', m['python_routes'] > 0 and m['rust_serve'] > 200 and m['python_logic_lines'] > 0 and m['tables_written_by_python'] > 0, m)
+    rec('物差しの数が読める', m['python_routes'] > 0 and m['rust_serve'] > 200 and m['python_logic_lines'] > 0, m)
+    rec('Python は表へ書かない（書き手は全部 Rust・§9.810）', m['tables_written_by_python'] == 0, m['tables_written_by_python'])
 
     # 欠陥の注入（記憶の中だけ）。前から在る違反に当たって通らないよう、注ぐ前との差で見る
     base = len(found)
@@ -100,8 +101,8 @@ def main():
     rec('注入: Serve なのに Python に残る → 落ちる', len(problems(serve_left, owns, py_routes, writers, md_now, md_saved)) == base + 1)
     shadow_alone = routes + [{'method': 'GET', 'path': '/api/__no_such_route__', 'mode': 'shadow'}]
     rec('注入: 影の相手が無い → 落ちる', len(problems(shadow_alone, owns, py_routes, writers, md_now, md_saved)) == base + 1)
-    written = next(iter(t for t in writers if t != '(式で決まる)'))
-    rec('注入: OWNS を Python が書く → 落ちる', len(problems(routes, owns + [written], py_routes, writers, md_now, md_saved)) == base + 1)
+    written = '注入した表'   # 本物の Python はもう1枚も書かないので、書いていることにして渡す
+    rec('注入: OWNS を Python が書く → 落ちる', len(problems(routes, owns + [written], py_routes, {**writers, written: {'backend.x:y'}}, md_now, md_saved)) == base + 1)
     rec('注入: 対応表が古い → 落ちる', len(problems(routes, owns, py_routes, writers, md_now, md_saved + 'x')) == base + (0 if md_now != md_saved else 1))
 
     print(f'\n結果: {PASS} PASS / {FAIL} FAIL')

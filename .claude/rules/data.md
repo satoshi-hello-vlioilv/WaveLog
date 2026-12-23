@@ -1,4 +1,4 @@
-# データの置き場と共有（131件）
+# データの置き場と共有（132件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -16,6 +16,7 @@
 | デモの仮データ（仕掛・予定）は`demo_seed.rs`の`build()`が**デモの置き場の中にだけ**作る。本物の共有へ向かう既定はデモで塞ぐ | `test_demomode.py` | [§9.737](../../docs/decisions/9.737.md)・[§9.739](../../docs/decisions/9.739.md) |
 | デモモードは起動の設定3つをデモ用の置き場へ差し替えるだけ。印は端末ごと・書くのは`paths::set_demo()`・抜けるのは誰でもどのモードでも | `test_demomode.py`・`test_demoswitch.py` | [§9.736](../../docs/decisions/9.736.md)・[§9.803](../../docs/decisions/9.803.md) |
 | 写す係（周回・錠・状態の控え）は Rust の`mirror_service.rs`の1箇所。Python は`core_call`で呼び、写しの Python は無い | `test_listcache.js`・`test_rustplan.py` | [§9.664](../../docs/decisions/9.664.md) |
+| RNE 抽出は Rust の`rne.rs`（周回）・`rne_extract.rs`（1件＝1プロセス・働き手は同じ exe）。試験は代役の DLL | `test_rneextract.py`・`test_parity.py` | [§9.810](../../docs/decisions/9.810.md) |
 | 読み取り専用のデータソースを開くのは Rust の`tables::cfg()`の1か所（写しを読む）。Python は開かない | `test_srcread.py`・`test_parity.py` | [§9.664](../../docs/decisions/9.664.md)・[§9.809](../../docs/decisions/9.809.md) |
 | 手元の記録で共有に届いていない物は一覧を開いたとき未送信へ戻して送る（`markUnshared()`・サーバーが答えたときだけ） | `test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |
 | サーバーの一覧の行は`inShare`（その版が共有の置き場にあるか）を持つ。`withdrawn`は送り直さない | `test_recshare.py`・`test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |
@@ -136,7 +137,7 @@
 | マスタの保存先は`db/master.sqlite3`に集約 | — | [§9.27](../../docs/decisions/9.27.md) |
 | パス設定・データソースを画面から書くのは Rust の`path_config_write.rs`の1か所。保存できる設定は全部、画面へ返す | `test_storage.py`・`test_datasource.py` | [§9.192](../../docs/decisions/9.192.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 共有上の読み取り専用DBは Rust の写す係（`mirror_service.rs`）が手元へ写し、画面は写しを読む | `test_listcache.js` | [決まり](../../docs/decisions/rules-misc.md) |
-| Windowsは開いているファイルを置き換えられない | `test_atomicio.py` | [§9.108](../../docs/decisions/9.108.md) |
+| Windows は開いているファイルを置き換えさせない。待ってやり直すのは Rust の`atomic_io.rs`の1か所（試験は Windows の CI で回る） | `test_rneextract.py` | [§9.108](../../docs/decisions/9.108.md)・[§9.810](../../docs/decisions/9.810.md) |
 | `sqlite_io.connect()`の接続は`with`を抜けたら閉じる（`_ClosingConnection`）。直に開く所は`finally`で閉じる | `test_dblayer.py`・`test_mastershare.py` | [§9.270](../../docs/decisions/9.270.md)・[§9.563](../../docs/decisions/9.563.md) |
 | 1つの設定ファイル・1つの事実の書き手は1言語（Python と Rust の両方が書かない。読み手は何言語でもよい） | `test_appupdate.py` | [§9.563](../../docs/decisions/9.563.md) |
 | 作り直せるファイルの置き場は`paths.work_dir()`が決める | `test_localwork.py` | [§9.109](../../docs/decisions/9.109.md) |

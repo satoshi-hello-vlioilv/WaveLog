@@ -133,7 +133,6 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `desktop/core/src/path_config_read.rs`・`path_config_write.rs` | 共通設定とデータ接続の画面の口（パス設定・データソース・フォルダを開く・§9.805）。起動のときの種まき・一度きりの引き継ぎ・共有マスタの最初の取り込みは`startup.rs`（§9.806） |
 | `desktop/core/src/storage_layout.rs`・`storage_calc.rs` | 置き場の一覧（どこに在るか・いま効いている値・これから効く値）、`config/local.json`の書き換え、置き場を作る（§9.267・§9.805） |
 | `desktop/core/src/source_capability.rs` | データソース1件の「できること」（§9.163・§9.805） |
-| `backend/routes/rne.py` | RNE抽出の状態表示と手動実行のBlueprint（`masters.py`から分離）。手動実行は「読み直すだけのPOST」として`access_calc.rs`の`READ_ONLY_POST`に`rne.rne_extract_run`で登録 |
 | `desktop/core/src/logs.rs`・`log_file.rs`・`boot_report.rs` | ログ・診断（`/api/logs*`・`/api/boot-report`・`/api/feedback/context`・§9.802）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。ファイルを短くする・世代を送るのは`log_file.rs`の1か所で、書き手（`backend/logging_setup.py`も）は1件ごとに開いて閉じる。消す・区切るは`access_calc.rs`の`WRITE_ALLOWED`でeditへ限定。接続の診断（`/api/db-diagnose`）は`source_read.rs`が持ち、画面は同じ「ログ・診断」に同居する（§9.101） |
 | `desktop/core/src/measure_context.rs` | 測定画面を開くときの材料（品質情報・準備の選択肢・設備の最大条数／区分／使わない入力内容・使用回数・§9.809） |
 | `backend/flags.py` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4）。`flag_of(v,off=OFF_WORDS)`／`text_or(x,key)`。`None`は`None`のまま（「送っていない」）。写しは`tests/test_flags.py`が数える |
@@ -141,10 +140,7 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `backend/db_access.py` | 置き場の答え（`APP_ROOT`/`DB_DIR`・データソースの一覧`DBS`・測定記録を書く先）と、Rust の書く口への頼み方。マスタとデータソースは読むだけの設定として起動時に1回見る（開くのも書くのも Rust） |
 | `desktop/core/src/records_export.rs` | 測定データバックアップ(`records.sqlite3`)の閲覧用複製(定期・差分あり時のみ・§9.777) |
 | `desktop/core/src/access_service.rs`・`master_guard.rs`・`presence_service.rs`・`os_names.rs` | アクセスモードの判定・切替の口／書込の門（Python が書く口も回す前に通す）／ハートビートと在席／OS に聞く PC 名とユーザー名（§9.808） |
-| `backend/navigator_api.py` | SymfoNavi Navigator API(`SymNaviA.dll`)のctypesラッパー(Windows専用、SymfoNavi-Data-Hubから移植) |
-| `backend/rne_extract.py` | RNEから仕掛/品質データをSQLite3として抽出する1ジョブ分のロジック(CSV解析・SQLite書き込み・アトミック公開) |
-| `backend/rne_worker.py` | `rne_extract.extract_one`をサブプロセスとして実行するエントリポイント(`python -m backend.rne_worker`) |
-| `backend/rne_scheduler.py` | 仕掛/品質データのローカル運用(`sikalot_source=local`)時、RNE抽出を定期的に並列実行する背景スレッド |
+| `desktop/core/src/rne.rs`・`rne_extract.rs`・`navigator.rs` | RNE 抽出（§9.810）。周回・手動実行・状態／1件の抽出と働き手（同じ exe の別のプロセス）／`SymNaviA.dll`を呼ぶ側 |
 
 依存方向は `program/sidecar.py`（デスクトップ版）・`backend.launcher.server`（開発と網）→ `program/app.py` → backend.routes.* →
 `backend.db_access`（逆参照なし）。`backend.config` は他へ依存せず、`backend.paths`/`logging_setup`/`watchdog` がこれを参照する。
@@ -182,58 +178,26 @@ API経由でRNE(Navigator問い合わせ定義)を実行し、ローカルSQLite
   `sikalot_source`の切替より常に優先する(従来の開発/検証用の挙動を
   変えないため)。
 
-**抽出パイプライン(`navigator_api.py` → `rne_extract.py`)**
+**抽出の流れ(`navigator.rs` → `rne_extract.rs`)**
 
-- `navigator_api.py`は`SymNaviA.dll`をctypesで直接呼ぶWindows専用の薄い
-  ラッパー(`NaviOpenSession`→`NaviOpenCatalog`→`NaviExecuteCatalog`→
-  `NaviSaveData`(CSV)→`NaviCloseCatalog`→`NaviCloseSession`)。DLLは
-  `C:\NAVIAP`を最優先で探し、無ければ`config/rne_extract/NAVIAP`配下
-  (`dllVC14`/`dllVC14x64`/`debugdllVC14`/`debugdllVC14x64`のいずれか)を
-  Pythonのビット幅に合わせてフォールバック選択する。
-- `rne_extract.extract_one(job, conf, work_dir)`が1ジョブ分の抽出を担う。
-  Navigator APIが書き出した中間CSVを解析し(`read_extract_csv`、
-  cp932→utf-8-sig→utf-8の順でエンコーディングを試す)、全列TEXTの
-  SQLite3として書き込み(`write_sqlite`、`_更新情報`メタデータテーブル
-  付き、`PRAGMA integrity_check`で検証)、ローカルで完成させてから
-  公開先(`db/`配下)へアトミック置換する(`publish`)。
-- 公開先が他プロセス/他PCに開かれ使用中(Windowsのファイル共有違反)の
-  場合は、最大3秒リトライしたのち`{stem}.pending_{timestamp}{suffix}`
-  として保存し、次回の抽出開始時に`apply_pending()`で適用する(強制
-  上書きしない)。公開の都度、直前ファイルを世代管理付きでバックアップ
-  する。
-- 接続情報は`config/rne_extract/symnavim.conf`の`[Connect_*]`セクション
-  から読む(`creds`)。追加データソース(`[ApiOracle]`等)があれば
-  `connect_data_source`で個別接続し、`[ApiOracle]`が無い場合はNavigator
-  接続情報をOracle接続として1回だけ流用する(SymfoNavi-Data-Hub側の実運用
-  を踏襲)。
+- `navigator.rs`は`SymNaviA.dll`を呼ぶ薄い側(`NaviOpenSession`→`NaviOpenCatalog`→`NaviExecuteCatalog`→
+  `NaviSaveData`(CSV)→`NaviCloseCatalog`→`NaviCloseSession`)。DLLは`C:\NAVIAP`を最優先で探し、無ければ
+  `config/rne_extract/NAVIAP`配下(`dllVC14x64`等)から、exe と同じ64bitの物を選ぶ。
+- `rne_extract::extract()`が1件の抽出。中間のCSVを読み(cp932→utf-8の順)、全列TEXTのSQLite3として書き
+  (`_更新情報`の表つき・`PRAGMA integrity_check`で確かめる)、この端末で完成させてから公開先(`db/`配下)と置き換える。
+- 公開先が使われていれば最大3秒待ち、駄目なら`{名前}.pending_{日時}`に置いて次の抽出の始めに当てる(強制しない)。
+  公開のたびに直前の物を控える(5世代)。
+- 接続情報は`symnavim.conf`の`[Default]`か`[Connect_*]`から読む。追加のデータソース(`[ApiOracle]`等)があれば個別に
+  接続し、`[ApiOracle]`が無ければNavigatorの接続情報をOracleの接続として1回だけ使う。
 
-**並列実行と定期スケジューリング(`rne_worker.py` / `rne_scheduler.py`)**
+**働き手と周回(`rne.rs`)**
 
-- Navigator API/COMセッションはプロセス間で安全に共有できないため、
-  ジョブ(SIKALOTNOW・SIKALOTDEF)ごとに独立したサブプロセス
-  (`python -m backend.rne_worker <payload.json> <result.json>`)として
-  実行する。ジョブ数が2件と少ないため、キュー/スロット管理は行わず、
-  ジョブ数と同じ数のスレッド(`rne_scheduler.run_batch`)がそれぞれ
-  サブプロセスの完了をブロック待ちする単純な形にしてある。
-- `sikalot_source=local`のときだけ、`rne_scheduler.start()`が
-  `watchdog.py`と同じ`daemon=True`スレッドパターンで
-  背景スレッドを起動し、起動直後に1回、以降は`rne_extract_interval_sec`
-  (パス設定マスタ、既定900秒=15分、下限60秒にクランプ)ごとに
-  抽出を繰り返す。間隔はループの毎周回で読み直すため、変更の反映に
-  アプリの再起動は不要。
-- **ワーカーの自己タイムアウト**: Navigator APIの呼び出しはネットワーク
-  不調時などに無期限にブロックし得る。`rne_scheduler`側の
-  `subprocess.run(timeout=600)`だけでなく、`rne_worker.py`自身も同じ長さの
-  `threading.Timer`を持ち、時間内に終わらなければ`os._exit()`で自己終了
-  する(環境変数`NAVI_WORKER_TIMEOUT_SEC`で親から同じ値を渡す)。これは
-  親(WaveLog本体)がワーカーの実行中に終了した場合の保険——Windowsの子
-  プロセスは親が消えても自動的には終了しないため、外側のタイムアウトが
-  効かなくなり、Navigatorセッションを握ったまま無期限に居座る孤児プロセスに
-  なり得る。自己タイムアウトにより、その場合でも最悪`NAVI_WORKER_TIMEOUT_SEC`
-  秒で自滅する。強制終了されたワーカー自身の後片付け(作業フォルダ削除)は
-  実行されないため、`rne_scheduler._run_job`側でも呼び出し後に念のため
-  作業フォルダを削除する(タイムアウトが繰り返し発生してもディスクを
-  圧迫しないため)。
+- Navigatorのセッションはプロセスの中で1つなので、1件ごとに別のプロセスにする。働き手は**同じ exe**
+  (`WaveLog.exe --rne-worker <頼む内容> <答え>`)で、窓を作る前に印を見て仕事だけして終わる。
+- 起動直後に1回、以降は`rne_extract_interval_sec`(既定900秒・下限60秒)ごとに回す。回すかと間隔は毎回読み直す。
+- **働き手は自分でも時間を見る**(600秒)。Navigatorの呼び出しが返らないまま止まることがあり、起こした側が先に終わると
+  外からは止められないため。
+- 本物のDLLが無い所(Linux・CI)では、代役`desktop/core/examples/fake_navi.rs`で最後まで通す。
 
 **資材の配置(`config/rne_extract/`)**
 
@@ -256,11 +220,6 @@ API経由でRNE(Navigator問い合わせ定義)を実行し、ローカルSQLite
 最終更新・資材の配置状況を表示し、「今すぐ抽出」で任意のタイミングでも
 走らせられるようにしてある(`/api/rne-extract/status`・`/run`。詳細は
 `docs/decisions/9.50.md`)。
-- サンドボックス等の非Windows環境では`navigator_api.py`がインスタンス化
-  時点で`RuntimeError`を返すため、抽出は毎回失敗ログを残すだけでサーバー
-  自体は問題なく動作する(周辺のロジック——設定切替・スケジューラの間隔
-  制御・SQLite書き込み/アトミック公開/pending適用——はこの環境でも
-  検証済み)。
 
 ### 列表示マスタと include_hidden
 
@@ -1543,7 +1502,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
   （読めないと版を上げた瞬間に全部を写し直すことになる）。
 - **置き場をクラウド同期フォルダ（Box/OneDrive等）に置かない。** 同期のあいだ
   ファイルを掴まれるうえ、写しが毎回クラウドへ上がる。`db_dir` を実ローカルに
-  すること。名前で見分けて起動時に警告する（`atomic_io.cloud_sync_hint()`）。
+  すること。名前で見分けて起動時に警告する（`paths.rs`の`cloud_sync_hint()`）。
 
 設定は パス設定 の `db_mirror_enabled`（既定 auto=有効 / off で従来動作）と
 `db_mirror_interval_sec`（既定60秒・下限10秒）。状態は `GET /api/db-mirror`、
@@ -1662,7 +1621,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 
 | どこに書いてあったか | 何を決めていたか |
 |---|---|
-| `rne_scheduler.JOBS` | 何を抽出するか（RNEファイル・表名） |
+| 抽出の一覧（`JOBS`） | 何を抽出するか（RNEファイル・表名） |
 | `JOBS[].output` | どこへ書くか |
 | `db_access.DBS[].path` | どこを読むか |
 
@@ -1673,8 +1632,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 
 - 読む側は `desktop/core/src/datasource.rs`（Python は `backend/db_access.py` の `data_source_rows()`）、書く側は
   `path_config_write.rs`（画面）と `startup.rs`（種・一度きりの引き継ぎ）。
-- 抽出ジョブは `rne_scheduler.jobs()` がマスタから組み立てる。`JOBS` は
-  読み込み時点のスナップショットで、**新しいコードは `jobs()` を使う**。
+- 抽出の対象は `rne.rs` がマスタの行から組み立てる。
 - 読む先の決め方（`_source_path()`）は
   ①パス設定マスタの個別上書き（`sikalotnow_path` 等）→ ②`sikalot_source`
   が `local` なら出力ファイル → ③共有パス、の順。相対パスは出力なら `db/`、
@@ -1710,7 +1668,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
   探すことになる。
 - 抽出は数十秒かかる。画面は覆わず（操作を止めない）、ヘッダー下の細い帯
   （`#rneProgress`）に進捗を出す。**終わったジョブ数で数える**ので割合が
-  実態を表す —— `backend/rne_scheduler.py` の `_run_batch_inner()` が
+  実態を表す —— `rne.rs` の `run_batch()` が
   実行中でも `jobs[]` を更新し、`/api/rne-extract/status` がそれを返す。
   以前は全ジョブ完了時に一度差し替えるだけで、途中経過が出せなかった。
 - 実行本体は `WL.rne`（`list-view.js`）が持つ。`status()` と

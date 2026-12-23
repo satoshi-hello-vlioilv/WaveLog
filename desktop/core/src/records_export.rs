@@ -17,7 +17,7 @@ use crate::mirror_service::{app_log, service};
 use crate::mirror_state::Level;
 use crate::{datasource, master, paths};
 
-/// 見に行く間隔の既定と下限（秒）。既定は `backend/config.py` の `RECORDS_BACKUP_EXPORT_INTERVAL_SEC`。
+/// 見に行く間隔の既定と下限（秒）。変化があったときだけ写すので、短くしても無駄な複製は増えない。
 const DEFAULT_INTERVAL_SEC: u64 = 600;
 const MIN_INTERVAL_SEC: u64 = 30;
 /// 相手が使用中のあいだ待つ回数と間隔（合わせて10秒。超えたら次の回でやり直す）。

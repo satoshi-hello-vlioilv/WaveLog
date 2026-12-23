@@ -201,7 +201,6 @@ def big_body():
 CASES = [
     # (名前, method, path, query, body, headers)
     ('部品（版付きの JS・長く使い回す）', 'GET', '/static/js/core/base.js', 't=1', b'', None),
-    ('仕掛の抽出の状態', 'GET', '/api/rne-extract/status', '', b'', None),
     ('無いところ（404）', 'GET', '/api/no-such-route', '', b'', None),
     ('400 の理由（日本語）', 'POST', '/api/measurement/backup', '', b'{}', {'Content-Type': 'application/json'}),
     ('約200KBの日本語の POST', 'POST', '/api/measurement/backup/delete', '', big_body(),
@@ -230,20 +229,21 @@ def check_answers(side):
     rec(f'E3 一致した割合 {same}/{len(CASES)}', same == len(CASES))
     # 日本語の問い合わせ文字を読む口は、もう Python に無い（最後の1つは§9.809で Rust へ移した）。Rust の側は自己診断が見る。
     # 40本同時（長い問い合わせが短いものを待たせない・番号で持ち主へ返る）
-    want = direct('GET', '/api/rne-extract/status')[2]
-    ids = [side.ask('GET', '/api/rne-extract/status', f'n={i}') for i in range(40)]
+    # 渡す件数を1本ずつ変える——答えの件数がそのまま「どの問い合わせへの答えか」になる
+    head = {'Content-Type': 'application/json'}
+    ids = [side.ask('POST', '/api/measurement/backup/delete', '', json.dumps({'ids': [f'無い記録{n}' for n in range(i + 1)]}).encode(), head) for i in range(40)]
     got = [side.reply(i) for i in ids]
-    ok = sum(1 for g in got if g and g[0]['status'] == 200 and g[1] == want)
-    rec('E3 40本同時に送っても全部が番号どおりに同じ答え', ok == 40, f'{ok}/40')
+    ok = sum(1 for i, g in enumerate(got) if g and g[0]['status'] == 200 and json.loads(g[1]).get('requested') == i + 1)
+    rec('E3 40本同時に送っても、全部が自分の番号の答えを受け取る', ok == 40, f'{ok}/40')
 
 
 def check_frames(side):
     """枠の約束: 壊れた行は捨てて続ける・print や子プロセスの出力が枠に混ざらない。"""
     side.raw(b'this is not json\n')
     side.raw(b'["not", "an", "object"]\n')
-    r = side.call('GET', '/api/rne-extract/status')
+    r = side.call('POST', '/api/measurement/backup', '', b'{}', {'Content-Type': 'application/json'})
     rec('壊れた行（JSON でない・オブジェクトでない）を捨てて、次の問い合わせに答える',
-        bool(r) and r[0]['status'] == 200)
+        bool(r) and r[0]['status'] == 400)
     code = ('import sys, subprocess; sys.path.insert(0, {prog!r}); import sidecar; '
             'rin, out = sidecar.protocol_streams(); print("noise-print"); '
             'subprocess.run([sys.executable, "-c", "print(\\"child-noise\\")"]); '

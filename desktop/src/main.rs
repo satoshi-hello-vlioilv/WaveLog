@@ -509,6 +509,10 @@ fn start(app: AppHandle, slot: Arc<OnceLock<AppRouter>>, splash: Arc<Splash>, fr
 }
 
 fn main() {
+    // RNE 抽出の働き手として起こされていれば、窓を作らずにそれだけをして終わる（§9.810）
+    if let Some(code) = wavelog_core::rne_extract::worker_main() {
+        std::process::exit(code);
+    }
     // 更新で開き直したとき: 前の窓が終わるのを待つ（「1つだけ起動」が前の窓へ回さないように・§9.555）
     launch::wait_for_previous(Duration::from_secs(15));
     // 配る入口（共有の置き場の直下）から起こされたら、この PC の写しへ渡して終わる（§9.559）。

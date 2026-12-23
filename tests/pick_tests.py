@@ -249,7 +249,7 @@ G['起動'] = ['test_boot', 'test_bootui', 'test_splashorder', 'test_planstrip',
              # §9.544: デスクトップ版の窓口（標準入出力・ポートなし）。起動の背景処理を共有する
              'test_sidecar']
 G['接続'] = ['test_mastershare', 'test_storage', 'test_storageui', 'test_recshare', 'test_dbopen', 'test_datasource', 'test_tablequery',
-             'test_atomicio', 'test_localwork', 'test_dscap',
+             'test_localwork', 'test_dscap',
              'test_qjoin', 'test_qjoinui',
              # §9.258: 測定データは設備ごとに1ファイル（置き場の解決）
              'test_recsplit',
@@ -559,7 +559,6 @@ RULES = [
     ('desktop/core/src/path_config_write.rs', ['test_parity', 'test_rustplan', 'test_storage', 'test_datasource', 'test_dsrestart', 'test_setpage', 'test_boxactual']),
     ('desktop/core/src/storage_layout.rs', ['test_parity', 'test_rustplan', 'test_storage', 'test_storageui', 'test_setpage', 'test_reccopyui', 'test_recshare',
                                             'test_demoswitch']),
-    ('backend/routes/rne.py', g('test_datasource', 'test_setpage', 'test_modeguard')),
     ('templates/bundle.list', ['test_csslint', 'test_loadorder', 'test_globallint', 'test_terminalstore']),
     ('backend/bundle.py', ['test_csslint', 'test_loadorder', 'test_globallint']),
     ('desktop/core/src/bundle.rs', ['test_rustplan']),
@@ -573,7 +572,7 @@ RULES = [
     ('tests/test_startup.py', ['test_startup']),
     ('desktop/core/src/source_capability.rs', ['test_parity', 'test_rustplan', 'test_dscap', 'test_datasource', 'test_dsnav', 'test_boxactual']),
     ('desktop/core/src/mirror_service.rs', g('test_dbopen', 'test_listcache', 'test_boxactual',
-                                             'test_atomicio', 'test_srcread', 'test_rustplan')),
+                                             'test_srcread', 'test_rustplan')),
     # 不要ファイルの掃除（§9.249・§9.789）。消す道具なので、触ったら実物の置き場で確かめる網まで回す。
     ('desktop/core/src/records_read.rs', ['test_recshare', 'test_parity', 'test_rustplan', 'test_recstore', 'test_reccopyui', 'test_recresend', 'test_recshareui',
                                           'test_rptree', 'test_share', 'test_storageui', 'test_lfui']),
@@ -584,9 +583,10 @@ RULES = [
     ('desktop/core/src/master_tables.rs', g('test_rawmaster', 'test_modeguard', 'test_eqstd', 'test_mmlist',
                                             'test_crudroutes', 'test_maint', 'test_mmtable')),
     # 置き換えの粘り(§9.108)は写し・共有JSON・RNE公開の全部が通る土台。
-    ('backend/atomic_io.py', g('test_atomicio', 'test_sclock',
-                               'test_scsync', 'test_datasource')),
-    # 権限区分・マスタ編集の判定もここが持つ（§9.272/§9.322）ので「権限」ごと。
+    ('desktop/core/src/rne.rs', ['test_rneextract', 'test_datasource', 'test_modeguard', 'test_setpage', 'test_wkbg', 'test_sidecar']),
+    ('desktop/core/src/rne_extract.rs', ['test_rneextract', 'test_parity']),
+    ('desktop/core/src/navigator.rs', ['test_rneextract']),
+    ('desktop/core/examples/fake_navi.rs', ['test_rneextract']),
     ('desktop/core/src/measure_context.rs', ['test_srcread', 'test_parity', 'test_choiceusage', 'test_ctxfail', 'test_measitems', 'test_msteps', 'test_rawmaster', 'test_sidecar']),
     ('desktop/core/src/operation_read.rs', g('操業データ', 'test_parity', 'test_rustplan', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite', 'test_opitemwrite', 'test_opitemlayout', 'test_opitemensure')),
     # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
@@ -603,7 +603,7 @@ RULES = [
     ('desktop/core/src/owner_wire.rs', g('test_scowner')),
     ('tests/fixtures/sort_cases.json', g('test_sortpipe', 'test_sortcustom')),
     ('backend/schedule_sync.py', g('test_scwriteback', 'test_sclock', 'test_scsync', 'test_scwritespeed',
-                                   'test_screorder', 'test_scdndhold', 'test_atomicio', 'test_scsession',
+                                   'test_screorder', 'test_scdndhold', 'test_scsession',
                                    'test_scwho', 'test_scowner')),
     ('desktop/core/src/records_export.rs', g('test_share', 'test_flows', 'test_reccopyui',
                                              'test_recsplit', 'test_recstore')),
@@ -631,8 +631,8 @@ RULES = [
     ('backend/paths.py', ['test_parity']),
     #   置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
     ('desktop/core/src/paths.rs', ['test_parity', 'test_rustplan']),
-    ('desktop/core/src/mirror_copy.rs', ['test_parity', 'test_rustplan', 'test_atomicio']),
-    ('desktop/core/src/atomic_io.rs', ['test_parity', 'test_rustplan', 'test_atomicio']),
+    ('desktop/core/src/mirror_copy.rs', ['test_parity', 'test_rustplan']),
+    ('desktop/core/src/atomic_io.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/datasource.rs', ['test_parity', 'test_rustplan', 'test_datasource', 'test_dsrestart', 'test_dsnav']),
     ('desktop/core/src/master.rs', ['test_parity', 'test_rustplan']),
     ('backend/core_call.py', ['test_corecall', 'test_sidecar']),
@@ -816,8 +816,6 @@ RULES = [
     ('backend/changelog.json', g('test_docindex', 'test_boot', '更新履歴')),
     ('desktop/core/src/changelog.rs', ['test_rustplan', 'test_changelog']),
     ('backend/changelog_data.py', g('test_docindex', 'test_boot', '更新履歴')),
-    ('backend/rne_', g('test_datasource', 'test_setpage', 'test_atomicio')),
-    ('backend/navigator_api.py', g('test_datasource')),
     ('backend/launcher/', g('起動')),
 
     # --- 起動まわりの直接実行スクリプト --------------------------------

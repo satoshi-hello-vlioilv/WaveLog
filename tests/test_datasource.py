@@ -8,7 +8,7 @@
 いう1本の流れでしか増えない。ところが以前、その流れは3箇所に分かれて
 ハードコードされていた。
 
-  何を抽出するか  rne_scheduler.JOBS
+  何を抽出するか  抽出の一覧（JOBS）
   どこへ書くか    JOBS[].output
   どこを読むか    db_access.DBS[].path
 
@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT))
 
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 import http_client as client                  # noqa: E402 口は Rust が答える（§9.805）
-from backend import db_access, rne_scheduler  # noqa: E402
+from backend import db_access  # noqa: E402
 
 R = []
 def rec(name, ok, detail=''):
@@ -82,7 +82,8 @@ rec('一覧(DBS)はデータソースマスタから作られる', sorted(db_key
     f'DBS={sorted(db_keys)} / マスタ={sorted(src_keys)}')
 
 # 抽出ジョブも同じ出どころ
-job_names = [j['name'] for j in rne_scheduler.jobs()]
+st = client.get('/api/rne-extract/status').get_json()
+job_names = [o['name'] for o in st['outputs']]
 rec('抽出ジョブも同じマスタから作られる',
     sorted(job_names) == sorted([s['key'] for s in db_access.DATA_SOURCES if s.get('rne')]),
     '/'.join(job_names))
@@ -90,10 +91,10 @@ rec('抽出ジョブも同じマスタから作られる',
 # ---- 2) 既存の2件は今までどおり ----
 # 抽出先(ジョブのoutput)と、ローカル運用で読む先が同じであること。
 # ここがずれると「抽出しているのに読まない」が復活する。
-for job in rne_scheduler.jobs():
+for job in st['outputs']:
     src = next((s for s in db_access.DATA_SOURCES if s['key'] == job['name']), None)
-    same = src is not None and job['output'] == str(rne_scheduler._output_path(src))
-    rec(f'{job["name"]}: 抽出先と出力ファイルの解決が一致する', same, job['output'])
+    same = src is not None and job['path'] == str(db_access.DB_DIR / src['output'])
+    rec(f'{job["name"]}: 抽出先と出力ファイルの解決が一致する', same, job['path'])
 
 # ---- 3) 増やせる ----
 r = client.post('/api/data-source-master', json={
@@ -228,20 +229,15 @@ client.post('/api/path-config-master', json={**SAVED_PATHS,
                                              'rne_assets_dir': '/tmp/wavelog_probe_assets',
                                              'rne_conf_path': '/tmp/wavelog_probe/symnavim.conf',
                                              'user_id': 'test'})
-rec('資材の置き場が保存後すぐ効く（再起動不要）',
-    str(rne_scheduler.assets_dir()) == '/tmp/wavelog_probe_assets', str(rne_scheduler.assets_dir()))
-rec('symnavim.confの場所も保存後すぐ効く',
-    str(rne_scheduler.conf_path()) == '/tmp/wavelog_probe/symnavim.conf', str(rne_scheduler.conf_path()))
-rec('RNEファイルは資材の置き場のrne/配下として解決される',
-    str(rne_scheduler.rne_path('X.RNE')) == '/tmp/wavelog_probe_assets/rne/X.RNE',
-    str(rne_scheduler.rne_path('X.RNE')))
-rec('絶対パスのRNEはそのまま使う',
-    str(rne_scheduler.rne_path('/tmp/abs/Y.RNE')) == '/tmp/abs/Y.RNE')
+rne = lambda: client.get('/api/rne-extract/status').get_json()
+st = rne()
+rec('資材の置き場が保存後すぐ効く（再起動不要）', st['assetsDir'] == '/tmp/wavelog_probe_assets', st['assetsDir'])
+rec('symnavim.confの場所も保存後すぐ効く', st['confPath'] == '/tmp/wavelog_probe/symnavim.conf', st['confPath'])
 # 空欄で既定へ戻す（他のパス設定と同じ互換ポリシー）
 client.post('/api/path-config-master', json={**SAVED_PATHS, 'rne_assets_dir': '',
                                              'rne_conf_path': '', 'user_id': 'test'})
 rec('空欄で保存すると既定へ戻る',
-    str(rne_scheduler.assets_dir()).endswith('config/rne_extract'), str(rne_scheduler.assets_dir()))
+    rne()['assetsDir'].endswith('config/rne_extract'), rne()['assetsDir'])
 # 触ったのはこの2項目だけ、という状態へ戻す（上記のとおり全置換のため）
 client.post('/api/path-config-master', json={**SAVED_PATHS, 'user_id': 'test'})
 rec('検証で触ったパス設定を元へ戻した',
@@ -249,7 +245,8 @@ rec('検証で触ったパス設定を元へ戻した',
 
 # ---- 6) 抽出は一覧に無いものを走らせない ----
 rec('RNE未設定のデータソースは抽出対象にならない',
-    all(j.get('rne') for j in rne_scheduler.jobs()))
+    {o['name'] for o in st['outputs']} == {s['key'] for s in st['sources'] if s['rne']} and any(not s['rne'] for s in st['sources']),
+    str([(s['key'], s['rne']) for s in st['sources']]))
 
 # ---- 7) 役割(§9.87): どれが作業対象/品質かをマスタが持つ ----
 # なぜ要るか: 以前は 'SIKALOTNOW' というキーの文字列を全画面で直接比較して

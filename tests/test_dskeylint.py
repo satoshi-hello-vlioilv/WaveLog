@@ -39,12 +39,9 @@ def rec(name, ok, detail=''):
 #   db_access.py       既定の2件の定義と、役割へ移行するときの対応表そのもの
 #   changelog_data.py  更新履歴の本文（過去の記録なので書き換えない）
 #   master-maint.js    入力欄の例示（「例: SIKALOTNOW」）
-#   rne_extract.py 等  モジュールの説明
 ALLOW_FILES = {
     'backend/db_access.py',
     'backend/changelog_data.py',
-    'backend/rne_extract.py',
-    'backend/rne_scheduler.py',
 }
 # 上のファイル以外でも、この行にキーがあってよいもの（例示のヒント文）
 ALLOW_LINE = re.compile(r'例:\s*SIKALOT|例）|hint:')

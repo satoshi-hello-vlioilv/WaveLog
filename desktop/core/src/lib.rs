@@ -85,6 +85,7 @@ pub mod mirror_copy;
 pub mod mirror_service;
 pub mod mirror_state;
 pub mod mirror_targets;
+pub mod navigator;
 pub mod os_names;
 pub mod owner_wire;
 pub mod path_config_read;
@@ -113,6 +114,8 @@ pub mod records_store;
 pub mod report_block;
 pub mod report_block_read;
 pub mod report_sample;
+pub mod rne;
+pub mod rne_extract;
 pub mod roles;
 pub mod roll;
 pub mod routes;
@@ -239,6 +242,7 @@ pub fn start_background() {
     schedule_watcher::start(); // 共有の予定の見張り
     schedule_owner::start(); // 書込役
     schedule_keep::start(); // 当たった実績を予定へ残す見回り
+    rne::start(); // RNE 抽出の周回（§9.810）
     app_shortcut::start(); // 前の起動アイコンの付け替え（窓の中だけ）
 }
 

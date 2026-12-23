@@ -89,12 +89,12 @@ pub(crate) fn assets_dir(root: &Path, cfg: &Map<String, Value>) -> PathBuf {
     master::path_config_value(cfg, "rne_assets_dir").map_or_else(|| root.join("config").join("rne_extract"), |v| paths::normal(&v))
 }
 
-fn conf_path(root: &Path, cfg: &Map<String, Value>) -> PathBuf {
+pub(crate) fn conf_path(root: &Path, cfg: &Map<String, Value>) -> PathBuf {
     master::path_config_value(cfg, "rne_conf_path").map_or_else(|| assets_dir(root, cfg).join("symnavim.conf"), |v| paths::normal(&v))
 }
 
 /// 抽出の出力ファイル（名前だけなら DB フォルダの下）。
-fn output_path(root: &Path, s: &Source) -> PathBuf {
+pub(crate) fn output_path(root: &Path, s: &Source) -> PathBuf {
     let name = if s.output.is_empty() { format!("{}.sqlite3", s.key.to_lowercase()) } else { s.output.clone() };
     paths::db_dir(root, &std_env).join(paths::normal(&name))
 }
