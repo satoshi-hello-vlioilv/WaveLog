@@ -338,6 +338,16 @@ class Work(T):
         self.assertEqual(by["壊れ"].get("error"), "式が読めません")
         self.assertNotIn("重量", [x["column"] for x in f["fields"] if x.get("calc")], "表にある列の式（作り替え）は計算列ではない")
 
+    def test_whole_numbers_group_as_numbers(self):
+        """整数の列・答えが整数の計算列も段に置ける（§9.796: 字とつないで落ちていた）。小数・字の同じ数と 1 つにまとまる"""
+        ans = self.ask([{"column": "板幅"}])
+        with sqlite3.connect(self.db) as c:
+            want = dict(c.execute("SELECT [板幅], COUNT(*) FROM 実績 GROUP BY 1").fetchall())
+        self.assertEqual({k: cell(ans, [k])[0] for k in ans["orders"][0]}, {f"#{k}": n for k, n in want.items()})
+        self.assertEqual(ans["orders"][0], [f"#{k}" for k in sorted(want)], "小さい順")
+        whole = self.ask([{"column": "整"}], calc={"formulas": {"整": "if([板幅] > 1200, 2, 1)"}, "names": {}})
+        self.assertEqual(whole["orders"][0], ["#1", "#2"], "計算列の整数")
+
     def test_nice_width(self):
         self.assertEqual(pivot.nice_width(0, 100, 100), 10)
         self.assertEqual(pivot.nice_width(523.6, 5974.2, 400), 500)

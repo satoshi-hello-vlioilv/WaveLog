@@ -98,6 +98,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
             }
         }
         ("dash_store", "scene") => dash_store_scene(a),
+        ("dash_pivot", _) => dash_pivot_call(fun, a),
         ("presence_admin", "role_capabilities" | "registered_role") => roles_call(fun, a),
         ("presence_admin", _) => presence_admin_call(fun, a),
         ("source_read", _) => source_read_call(fun, a),
@@ -553,7 +554,8 @@ fn every_case_matches_python() {
                 Ok(got)
                     if &got == want
                         || (area == "formula" && fun == "answer" && same_answer(&got, want))
-                        || (matches!(area.as_str(), "load_factor" | "lf_model" | "schedule_read") && close(&got, want)) => {}
+                        || (matches!(area.as_str(), "load_factor" | "lf_model" | "schedule_read" | "dash_pivot") && close(&got, want)) => {}
+                Ok(got) if area == "dash_pivot" => bad.push(first_diff(&got, want, fun)),
                 Ok(got) => bad.push(format!("{area}.{fun}({}) → Rust {got} / Python {want}", Value::Array(args))),
                 Err(e) => bad.push(e),
             }
@@ -1550,6 +1552,23 @@ fn close(got: &Value, want: &Value) -> bool {
         (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(a, b)| close(a, b)),
         (Value::Object(x), Value::Object(y)) => x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| close(v, w))),
         _ => got == want,
+    }
+}
+
+/// 大きな答えの、最初に違う所（全部を並べると読めない）。
+fn first_diff(got: &Value, want: &Value, at: &str) -> String {
+    match (got, want) {
+        (Value::Array(x), Value::Array(y)) if x.len() == y.len() => match x.iter().zip(y).position(|(a, b)| !close(a, b)) {
+            Some(i) => first_diff(&x[i], &y[i], &format!("{at}[{i}]")),
+            None => at.to_string(),
+        },
+        (Value::Object(x), Value::Object(y)) if x.len() == y.len() && x.keys().all(|k| y.contains_key(k)) => {
+            match x.iter().find(|(k, v)| !close(v, &y[*k])) {
+                Some((k, v)) => first_diff(v, &y[k], &format!("{at}.{k}")),
+                None => at.to_string(),
+            }
+        }
+        _ => format!("{at}: Rust {got} / Python {want}"),
     }
 }
 
@@ -4295,4 +4314,97 @@ fn dash_store_scene(a: &[Value]) -> Value {
         out
     };
     Value::Array(a[1].as_array().unwrap().iter().map(step).collect())
+}
+
+// ---- ダッシュボードの集計（§9.796）: 表の中身から同じ sqlite を作って数える ------------------------------------------------
+fn dash_pivot_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::dash_equip as eq;
+    let empty = Vec::new();
+    match fun {
+        "group_row" => match eq::clean_row(a[0].as_object().unwrap(), a[1] == json!(true)) {
+            Ok(v) => json!(["ok", v]),
+            Err(e) => json!(["err", e]),
+        },
+        "group_views" => {
+            let (rows, names) = (a[0].as_array().unwrap_or(&empty), strs(&a[1]));
+            let sets = eq::sets(rows);
+            let within: Vec<_> =
+                sets.iter().flat_map(|s| s["groups"].as_array().unwrap_or(&empty)).map(|g| eq::members_in(g, &names)).collect();
+            let of = |n: &&str| eq::groups_for(rows, &json!(n));
+            let by_name: Vec<Value> = ["工場別", "ｸﾞﾙｰﾌﾟ", "ライン", "無い"].iter().map(of).collect();
+            json!({"sets": sets, "for": by_name, "in": within})
+        }
+        _ => dash_pivot_scene(a),
+    }
+}
+
+fn dash_pivot_scene(a: &[Value]) -> Value {
+    use wavelog_core::dash_pivot::{fields, query_many, Query};
+    let d = temp_dir("dash_pivot");
+    let files: Vec<PathBuf> = a[0].as_array().unwrap().iter().enumerate().map(|(i, t)| dash_pivot_db(&d, i, t)).collect();
+    let now = chrono::NaiveDateTime::parse_from_str(a[2].as_str().unwrap(), "%Y-%m-%d %H:%M:%S").unwrap();
+    let mut out = Vec::new();
+    for ask in a[1].as_array().unwrap() {
+        let parts: Vec<_> = ask[0].as_array().unwrap().iter().map(|p| dash_pivot_part(p, &files)).collect();
+        let q = &ask[1];
+        let calc = json!({"formulas": {"倍": "[重さ] * 2", "重軽": "if([重量] >= 1000, '重', '軽')", "倍倍": "[倍] + 1", "壊れ": "if(1", "板幅": "[板幅] + 1"},
+                          "names": {"重量": "重さ"}});
+        if q.is_null() {
+            out.push(fields(&parts[0], &calc).unwrap());
+            continue;
+        }
+        let get = |k: &str| q[k].clone();
+        let query = Query {
+            search: get("search"),
+            filters: get("filters"),
+            rows: get("rows"),
+            cols: get("cols"),
+            measures: get("measures"),
+            month: q["month"].as_str().unwrap().into(),
+            spread: q["box"].as_str().unwrap().into(),
+            period: get("period"),
+            calc: get("calc"),
+            equips: strs(&q["equips"]),
+            egroups: get("egroups"),
+            sets: get("sets"),
+        };
+        out.push(match query_many(&parts, &query, now) {
+            Ok(mut v) => {
+                v.as_object_mut().unwrap().remove("timing");
+                v
+            }
+            Err(e) => json!({"error": e.text(), "kind": "invalid"}),
+        });
+    }
+    std::fs::remove_dir_all(&d).ok();
+    Value::Array(out)
+}
+
+fn dash_pivot_db(d: &std::path::Path, i: usize, t: &Value) -> PathBuf {
+    let p = d.join(format!("{i}.sqlite3"));
+    let c = rusqlite::Connection::open(&p).unwrap();
+    let cols: Vec<String> = strs(&t["cols"]).iter().map(|x| format!("[{x}]")).collect();
+    let name = t["table"].as_str().unwrap();
+    c.execute_batch(&format!("CREATE TABLE [{name}] ({})", cols.join(", "))).unwrap();
+    let sql = format!("INSERT INTO [{name}] VALUES ({})", vec!["?"; cols.len()].join(", "));
+    for r in t["rows"].as_array().unwrap() {
+        c.execute(&sql, rusqlite::params_from_iter(r.as_array().unwrap().iter().map(wavelog_core::sqlfn::sql_of))).unwrap();
+    }
+    p
+}
+
+fn dash_pivot_part(p: &Value, files: &[PathBuf]) -> wavelog_core::dash_pivot::Part {
+    use std::sync::Arc;
+    use wavelog_core::{dash_equip::Matcher, dash_keys::Clock, dash_keys::Equip, dash_pivot::Part, dash_pivot::Work};
+    let text = |v: &Value| v.as_str().unwrap_or("").to_string();
+    let e = &p["equip"];
+    let names: Vec<String> = ["CR", "CR2", "L-1", "Ｌ-２", " ", "TLV"].map(String::from).to_vec();
+    let equip = match (e["name"].as_str(), e["column"].as_str()) {
+        (Some(n), _) => Some(Equip::Name(n.into())),
+        (_, Some(c)) => Some(Equip::Column(c.into(), Arc::new(Matcher::new(&names, e["mode"].as_str().unwrap_or("そのまま"))))),
+        _ => None,
+    };
+    let clock = || Arc::new(Clock::new(p["shifts"].as_array().unwrap().iter().map(|r| r.as_array().unwrap().clone()).collect()));
+    let work = p["work"].as_str().map(|b| Work { clock: clock(), basis: b.into(), start: String::new() });
+    Part { path: files[p["db"].as_u64().unwrap() as usize].clone(), work, equip, name: text(&p["name"]), ..Default::default() }
 }

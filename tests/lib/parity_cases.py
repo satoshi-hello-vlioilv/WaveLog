@@ -3610,6 +3610,175 @@ def _dash_panel_cases():
     return out
 
 
+# ---- ダッシュボードの集計（§9.796）: 表の中身と勤務区分を渡し、両方が同じ sqlite を作って数える ------------------------------
+_PV_THREE = [[1, '', '1直', '07:00', '15:00', 1, 1, 0], [2, '', '2直', '15:00', '23:00', 2, 1, 0], [3, '', '3直', '23:00', '07:00', 3, 1, -1]]
+_PV_TWO = [[1, '', '昼', '08:00', '20:00', 1, 1, 0], [2, '', '1直', '22:00', '06:00', 2, 1, 0]]
+_PV_COLS = ['ロット番号', '作業開始', '設備', '区分', '板幅', '重量', '検査日', '備考', '長さ']
+_PV_NOW = '2026-10-02 03:10:00'
+_PV_MASTER = ['CR', 'CR2', 'L-1', 'Ｌ-２', ' ', 'TLV']
+_PV_CALC = {'formulas': {'倍': '[重さ] * 2', '重軽': "if([重量] >= 1000, '重', '軽')", '倍倍': '[倍] + 1', '壊れ': 'if(1', '板幅': '[板幅] + 1'},
+            'names': {'重量': '重さ'}}
+
+
+def _pv_rows(r, n):
+    out = []
+    for i in range(n):
+        d = f'{r.choice([9, 10, 10])}/{r.randint(1, 30)}' if r.random() < .1 else f'{r.choice(["09/2", "10/0"])}{r.randint(1, 9)}'
+        t = f'{r.randint(0, 23)}:{r.randint(0, 59):02d}:00'
+        stamp = r.choice([f'2026/{d} {t}'] * 12 + [f' 2026/{d} {t}', f'2026/{d}', '', None, '不明', '20261001', f'26/{d} {t}', 46000.5, '2026-10-01T08:15'])
+        eq = r.choice(['CR L-1 TLV', 'CR2 L-1', 'ＣＲ２　TLV', 'l-2', 'L-1', 'XYZ 9', '', None, 'TLV'])
+        w = r.choice([round(r.uniform(300, 6000), 1), r.randint(300, 6000), str(r.randint(300, 3000)), '1,234.5', '', None, '空き'])
+        out.append([r.choice([f'L{r.randint(1, 40):03d}', f'l{r.randint(1, 9):03d} ', '', None]), stamp, eq, r.choice(['通常', '通常', '再処理', '試作 ', '', None, 12, '12']),
+                    r.randint(8, 16) * 100, w, r.choice([f'2026/{r.randint(1, 12)}/{r.randint(1, 28)}', '2026年9月5日', '20260928', '26-1-2 8:00', None, 'x']),
+                    r.choice(['', 'ロール替え', None, 'A']), r.choice([r.randint(-5, 40), round(r.gauss(100, 30), 3), 100])])
+    return out
+
+
+def _pv_dbs(r):
+    return [{'table': r.choice(['実績', '品質', 'T9']), 'cols': _PV_COLS, 'rows': _pv_rows(r, n)} for n in (70, 45, 0)]
+
+
+_PV_DIMS = [('@workday', ''), ('@workday', 'ym'), ('@workday', 'year'), ('@shift', ''), ('@equip', ''), ('@egroup', '@panel'), ('@egroup', '工場別'), ('@egroup', '無い'),
+            ('区分', ''), ('板幅', ''), ('重量', ''), ('重量', 'bin'), ('長さ', 'bin'), ('検査日', 'ym'), ('検査日', 'date'), ('検査日', 'month'), ('検査日', 'weekday'),
+            ('検査日', 'year'), ('作業開始', 'hour'), ('作業開始', 'date'), ('倍', ''), ('重軽', ''), ('備考', '変')]
+_PV_AGG = ['count', 'lots', 'sum', 'avg', 'min', 'max', 'n', 'range', 'sd', 'var', 'cv', 'cpk', 'median', 'q1', 'q3', 'iqr', 'pct', 'mode', 'distinct', 'ratio', '変']
+
+
+def _pv_dim(r):
+    col, part = r.choice(_PV_DIMS)
+    d = {'column': col, 'part': part}
+    if part == 'bin' and r.random() < .6:
+        d.update(width=r.choice([0, 250, 7.5, '100', None]), origin=r.choice([None, 0, 33.3]))
+    return d
+
+
+def _pv_measure(r):
+    m = {'agg': r.choice(_PV_AGG), 'column': r.choice(['重量', '長さ', '板幅', '区分', '倍', '倍倍'])}
+    if m['agg'] == 'ratio':
+        m['per'] = r.choice(['長さ', '板幅', '重量'])
+    if m['agg'] == 'cpk':
+        m.update(r.choice([{'lsl': 0}, {'usl': 5000}, {'lsl': '10', 'usl': 4000.5}, {'lsl': 5, 'usl': 5}, {}] if r.random() < .3 else [{'lsl': 0}, {'lsl': 10, 'usl': 200}]))
+    if m['agg'] == 'pct':
+        m['p'] = r.choice([90, 5.5, 200, 'x', None, 2.5])
+    if r.random() < .4:
+        m['show'] = r.choice(['pct_total', 'pct_row', 'pct_col', 'cum', 'diff', 'rank', 'rank', '変'])
+    if r.random() < .25:
+        m['expr'] = r.choice(['÷1000', '(値+1)×2', '1/x', ' ', 'x*100'])
+    if r.random() < .1:
+        m['dec'] = r.choice([1, 2.5, 9, -1, 'a'])
+    return m
+
+
+_PV_FILTERS = [[], [], [], [{'column': '区分', 'op': 'eq', 'value': '通常'}], [{'column': '倍', 'op': 'gte', 'value': '1000'}, {'column': '無い列', 'op': 'eq', 'value': 'x'}],
+               [{'column': '検査日', 'op': 'within_days', 'value': '30'}], [{'column': '区分', 'op': 'eq', 'value': '無い値'}]]
+_PV_PERIOD = [None, None, None] + [{'column': c, 'kind': k, 'n': n} for c, k, n in (
+    ('@workday', 'today', 0), ('@workday', 'yesterday', 0), ('作業開始', 'days', 5), ('検査日', 'this_month', None), ('@workday', 'last_month', '3'), ('検査日', 'month', 8),
+    ('作業開始', 'ahead', 0), ('@workday', 'days', 99999))] + [{'column': '@workday', 'kind': 'range', 'from': '2026-10-05', 'to': '2026-09-20'}, {'column': '作業開始', 'kind': 'range', 'to': '2026-10-01'}]
+_PV_EGROUPS = [None, None, {'groups': [{'name': 'CR系', 'rules': [{'op': 'prefix', 'value': 'ｃｒ'}], 'except': ['CR2']}, {'name': 'L', 'members': ['L-1', 'l-2']}], 'rest': 'other', 'other': ''},
+               {'groups': [{'name': '全部', 'members': []}], 'rest': 'other', 'other': '全部'}, {'groups': [{'name': 'L', 'rules': [{'op': 'regex', 'value': '^l-\\d'}]}], 'rest': 'hide'},
+               {'groups': [{'name': '', 'members': ['CR']}], 'rest': 'hide'}, {'groups': [{'name': 'A', 'members': ['tlv']}, {'name': 'A', 'members': ['CR']}], 'rest': 'keep'}]
+_PV_SETS = {'@panel': [{'name': '手', 'members': ['CR2', 'TLV']}], '工場別': [{'name': '第1', 'members': ['TLV'], 'rules': [{'op': 'contains', 'value': 'L'}, {'op': 'suffix', 'value': '2'}], 'except': ['L-2']},
+                                                                       {'name': '第2', 'members': [], 'rules': [{'op': 'equals', 'value': 'cr'}, {'op': 'regex', 'value': '('}, {'op': '変', 'value': 'x'}]}]}
+
+
+def _pv_query(r):
+    q = {'rows': [_pv_dim(r) for _ in range(r.choice([0, 1, 1, 1, 2, 3]))], 'cols': [_pv_dim(r) for _ in range(r.choice([0, 0, 1, 1, 2]))],
+         'measures': [_pv_measure(r) for _ in range(r.choice([0, 1, 2, 3]))], 'filters': r.choice(_PV_FILTERS), 'search': r.choice(['', '', '', 'L0', None]),
+         'period': r.choice(_PV_PERIOD), 'calc': _PV_CALC, 'month': r.choice(['', '', '2026-10', '2026-09']), 'box': r.choice(['', '', '重量', '長さ']),
+         'equips': r.choice([[], [], [], ['cr2', 'L-1'], ['設備なし']]), 'egroups': r.choice(_PV_EGROUPS), 'sets': _PV_SETS}
+    return q
+
+
+_PV_PLAIN = {'filters': [], 'search': '', 'period': None, 'calc': None, 'month': '', 'equips': [], 'egroups': None}
+
+
+def _pv_parts(r):
+    a, b, z = ({'db': i, 'name': n, 'work': r.choice(['work', 'cal']), 'shifts': s, 'equip': {'name': n}} for i, n, s in ((0, 'CR', _PV_THREE), (1, 'Ｌ-２', _PV_TWO), (2, 'TLV', [])))
+    wip = {'db': 0, 'name': '仕掛', 'equip': {'column': '設備', 'mode': r.choice(['前方一致', 'そのまま'])}}
+    return r.choice([[a], [a, b], [a, b, z], [wip], [wip], [z], [{'db': 1, 'name': '素'}], [a, {'db': 0, 'name': '表違い', 'equip': {'column': '無い'}}]])
+
+
+def _pv_part(p, files):
+    from backend.dashboard import pivot  # 遅延: この領域だけが使う
+    from backend.dashboard.equip_match import EquipmentMatcher  # 遅延: 同上
+    from backend.dashboard.shifts import Clock  # 遅延: 同上
+    eq = p.get('equip')
+    if eq and 'column' in eq:
+        eq = {'column': eq['column'], 'match': EquipmentMatcher(_PV_MASTER, eq.get('mode') or 'そのまま')}
+    work = {'clock': Clock([tuple(x) for x in p['shifts']]), 'basis': p['work'], 'start': ''} if p.get('work') else None
+    return pivot.Part(files[p['db']], preferred_table=p.get('preferred', ''), work=work, equip=eq, name=p['name'])
+
+
+def _pv_ask(parts, q, now):
+    from backend.dashboard import pivot  # 遅延: この領域だけが使う
+    now = datetime.datetime.fromisoformat(now)
+    try:
+        a = pivot.query_many(parts, **{**q, 'today': now.date(), 'now': now})
+    except pivot.PivotError as e:
+        return {'error': str(e), 'kind': 'invalid'}
+    a.pop('timing')
+    return a
+
+
+def _pv_scene(dbs, asks, now):
+    """表を作って、問い合わせ [parts, query] を1つずつ数える。query が None なら `fields()`（組む所の手がかり）"""
+    import sqlite3  # 遅延: この領域だけが使う
+    import tempfile  # 遅延: 同上
+    from backend.dashboard import pivot  # 遅延: この領域だけが使う
+    with tempfile.TemporaryDirectory() as d:
+        files = []
+        for i, t in enumerate(dbs):
+            files.append(str(pathlib.Path(d) / f'{i}.sqlite3'))
+            c = sqlite3.connect(files[-1])
+            c.execute(f"CREATE TABLE [{t['table']}] ({', '.join(f'[{x}]' for x in t['cols'])})")
+            c.executemany(f"INSERT INTO [{t['table']}] VALUES ({', '.join('?' * len(t['cols']))})", t['rows'])
+            c.commit()
+            c.close()
+        out = []
+        for parts, q in asks:
+            ps = [_pv_part(p, files) for p in parts]
+            out.append(_pv_ask(ps, q, now) if q else pivot.fields(ps[0].path, calc=_PV_CALC))
+        return out
+
+
+_PV_GROUPS = [{'name': ' 第1 ', 'set': '工場別', 'equipment': 'CR, ＣＲ、L-1，\nTLV', 'rules': [{'op': 'prefix', 'value': 'L-'}, {'op': 'prefix', 'value': 'L-'}, {'op': 'x', 'value': '1'}, 3], 'except': ['L-9', ''], 'order': '3', 'note': ' あ '},
+              {'name': '', 'equipment': 'CR'}, {'name': 'A', 'equipment': '*'}, {'name': 'A'}, {'name': 'A', 'rulesText': 'L- で始まる\n\n 2 で終わる \nx に当たる（正規表現）\n CR と同じ', 'order': 'x'},
+              {'name': 'A', 'rulesText': 'L- ではじまる'}, {'name': 'A', 'rulesText': 'で始まる'}, {'name': 'A', 'rules': [{'op': 'regex', 'value': '(a+)+'}]},
+              {'name': 'A' * 50, 'set': None, 'equipment': ['a', 'A', ' ', None, 'ｂ'], 'rules': 'x', 'order': 2.9, 'note': None}, {'note': 'n'}, {'except': ['x'], 'rules': [{'op': 'contains', 'value': 'あ'}], 'order': None}, {'rulesText': ''}]
+_PV_GROUP_ROWS = [{'id': 1, '名称': '第1', 'まとめ方': '工場別', '設備': 'CR,L-1', 'ルール': '{"rules": [{"op": "prefix", "value": "CR"}], "except": ["CR2"]}', '表示順': 2, '備考': 'x', 'rev': 3, 'updated_at': 't', 'updated_by': {'a': 1}},
+                  {'id': 2, '名称': '第2', 'まとめ方': '工場別', '設備': '', 'ルール': '{"rules": [{"op": "contains", "value": "Ｌ"}], "except": []}', '表示順': '1'},
+                  {'id': 3, '名称': None, 'まとめ方': '', '設備': 'TLV', 'ルール': '壊れ', '表示順': None}, {'id': 4, '名称': '別', 'まとめ方': 'ライン', '設備': 'cr2', 'ルール': '[]', '表示順': 'a'}]
+
+
+def _pv_group_row(data, partial):
+    from backend.dashboard import equip_groups as eg  # 遅延: この領域だけが使う
+    try:
+        return ['ok', eg.clean_row(data, partial)]
+    except eg.GroupError as e:
+        return ['err', str(e)]
+
+
+def _pv_group_views(rows, names):
+    from backend.dashboard import equip_groups as eg  # 遅延: この領域だけが使う
+    s = eg.sets(rows)
+    return {'sets': s, 'for': [eg.groups_for(rows, n) for n in ('工場別', 'ｸﾞﾙｰﾌﾟ', 'ライン', '無い')], 'in': [eg.members_in(g, names) for x in s for g in x['groups']]}
+
+
+def _dash_pivot_cases(scenes=6, asks=22, seed=9796):
+    import random  # 遅延: この領域だけが使う
+    r = random.Random(seed)
+    out = [('scene', [_pv_dbs(r), [[_pv_parts(r), _pv_query(r)] for _ in range(asks)] + [[[{'db': i, 'name': 'x'}], None] for i in range(3)], _PV_NOW], _pv_scene) for _ in range(scenes)]
+    # 段の鍵が上限（行 2000・列 120）を越えたら、並びの先頭から上限まで
+    wide = {'table': '実績', 'cols': ['a', 'b'], 'rows': [[(i * 11) % 2100, i % 3] for i in range(2100)] + [[1, 9]]}
+    narrow = {'table': '実績', 'cols': ['a', 'b'], 'rows': [[(i * 7) % 150, i % 3] for i in range(150)]}
+    one = {'measures': [{'agg': 'count'}], 'box': 'a', 'cols': []}
+    out += [('scene', [[wide, narrow], [[[{'db': 0, 'name': 'w'}], {**_pv_query(random.Random(1)), **_PV_PLAIN, **one, 'rows': [{'column': 'a'}]}],
+                                       [[{'db': 1, 'name': 'n'}], {**_pv_query(random.Random(1)), **_PV_PLAIN, **one, 'rows': [{'column': 'b'}], 'cols': [{'column': 'a'}]}]], _PV_NOW], _pv_scene)]
+    out += [('group_row', [d, p], _pv_group_row) for d in _PV_GROUPS for p in (False, True)]
+    out += [('group_views', [_PV_GROUP_ROWS, ['CR', 'ＣＲ２', 'CR9', 'l-1', 'TLV', 'X']], _pv_group_views)]
+    return out
+
+
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
          [('search_fold', [v], textnorm.search_fold) for v in _TEXTS]
@@ -3688,7 +3857,7 @@ def cases():
          [('read', [sp], _li_read) for sp in _LI_READS]
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li,
-            'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'records_plan': _rp_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases(), 'table_def': _td_cases(), 'master_guard': _mg_cases(), 'dash_panel': _dash_panel_cases()}
+            'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'records_plan': _rp_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases(), 'table_def': _td_cases(), 'master_guard': _mg_cases(), 'dash_panel': _dash_panel_cases(), 'dash_pivot': _dash_pivot_cases()}
 
 
 

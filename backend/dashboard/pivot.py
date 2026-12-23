@@ -301,7 +301,7 @@ class _Keyer:
             k = sort_key(v)
             if k is None:
                 return ("", (2, 0, ""), BLANK)
-            if isinstance(k, float):
+            if isinstance(k, (int, float)):      # 整数の列・計算列の整数も数（前は字とつないで落ちた・§9.796）
                 t = _num_text(k)
                 return ("#" + t, (0, k, ""), t)
             return ("$" + k, (1, 0, k), k)
