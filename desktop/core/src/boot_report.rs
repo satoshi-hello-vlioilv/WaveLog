@@ -34,6 +34,13 @@ pub fn python_post(ask: &Ask) -> Reply {
     Reply::json(200, &json!({"ok": true}))
 }
 
+/// Python が起動した時刻（秒）。まだ名乗っていなければ None。
+pub(crate) fn python_started() -> Option<f64> {
+    let g = PYTHON.lock().unwrap_or_else(|e| e.into_inner());
+    let at = chrono::NaiveDateTime::parse_from_str(g.as_ref()?.get("startedAt")?.as_str()?, STAMP).ok()?;
+    Some(at.and_local_timezone(Local).earliest()?.timestamp() as f64)
+}
+
 fn python() -> Map<String, Value> {
     PYTHON.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| {
         let why = "Python がまだ名乗っていません（起動の途中か、起動できていません）";

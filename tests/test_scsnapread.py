@@ -7,9 +7,8 @@
 読むのは Rust の `schedule_repo.rs`（§9.798 で Python の読み手を消した）。固定するのは3つ:
   1. 後から足した列が無い写しを**読み取り専用の接続**で読める（無い列は空・列は足さない・ファイルは1バイトも変わらない）
   2. 表そのものが無い写しは空で返す
-  3. 予定の行を書く側（デモ・網の材料の`plan_add()`）は今までどおり表と列を用意する
+  3. 予定の行を書く側（`schedule_plan_write.rs`）は表と列を用意してから書く
 """
-import ast
 import sqlite3
 import sys
 import tempfile
@@ -66,11 +65,13 @@ sqlite3.connect(p).close()
 rec('表が無い写しは空', ask('plan', 'rows', str(p), 'EQ1') == [] and ask('plan', 'row', str(p), 1) is None)
 
 # ---- 3. 書く側は表と列を用意する ----
-tree = ast.parse((ROOT / 'backend' / 'repositories' / 'schedule_repo.py').read_text(encoding='utf-8'))
-rec('書く側（plan_add）は今までどおり ensure_plan_table を通す',
-    any(isinstance(n, ast.FunctionDef) and n.name == 'plan_add'
-        and any(isinstance(s, ast.Call) and getattr(s.func, 'id', '') == 'ensure_plan_table' for s in ast.walk(n))
-        for n in ast.walk(tree)))
+p = old_snapshot()
+new_id = ask('plan', 'add', str(p), {'equipment': 'EQ1', 'kind': 'コメント', 'title': 'あとから足した行'})
+con = sqlite3.connect(p)
+cols = [r[1] for r in con.execute('PRAGMA table_info([作業予定])')]
+added = con.execute('SELECT [予定名称],[状態],[有効] FROM [作業予定] WHERE [予定ID]=?', [new_id]).fetchall()
+con.close()
+rec('書く側は後から足した列を用意してから書く', added == [('あとから足した行', '予定', -1)] and {'親予定ID', '登録端末名', '操作ID', '手入力実績JSON'} <= set(cols), (added, cols))
 
 ng = [n for n, ok in R if not ok]
 print(f'\n== {len(R) - len(ng)}/{len(R)} PASS ==')

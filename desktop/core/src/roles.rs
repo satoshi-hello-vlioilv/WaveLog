@@ -38,7 +38,7 @@ pub fn role_rank(value: &Value) -> i64 {
 pub fn role_can(role: &Value, action: &str, target_role: &Value) -> bool {
     let r = normalize_role(role);
     match action {
-        "app:release" | "presence:forget" => r == DEVELOPER || r == MAINTAINER,
+        "app:release" | "presence:forget" | "demo:use" => r == DEVELOPER || r == MAINTAINER,
         "presence:view" => r != OPERATOR,
         "presence:disconnect" => match r {
             DEVELOPER => true,

@@ -47,7 +47,7 @@
 | 入口は exe 自身（`desktop\\WaveLog.exe`）。写しへ渡す判断は`launch::plan()`の1箇所。写した物から印を外す（配った物は触らない） | `test_shortcut.py` | [§9.554](../../docs/decisions/9.554.md) |
 | program フォルダは`locate::program_dir()`の1箇所（`--program`→環境変数→exe の上→控え） | `test_shortcut.py` | [§9.554](../../docs/decisions/9.554.md) |
 | 前に`Start.vbs`へ作ったショートカットは起動時に入口へ付け替える（`migrate()`・自分の物だけ） | `test_shortcut.py` | [§9.554](../../docs/decisions/9.554.md) |
-| 窓の版は exe を作ったコミット（CI が埋める）。窓だけ古いかは`desktop_shell.stale()`の1箇所 | `test_presence.py` | [§9.552](../../docs/decisions/9.552.md) |
+| 窓の版は exe を作ったコミット（CI が埋める）。窓だけ古いかは Rust の`build_info::stale()`の1箇所 | — | [§9.552](../../docs/decisions/9.552.md)・[§9.803](../../docs/decisions/9.803.md) |
 | 起動アイコンを決めるのは Rust の`app_shortcut.rs`、`.lnk`を作る・読むのは`lnk.rs` | `test_shortcut.py` | [§9.552](../../docs/decisions/9.552.md)・[§9.801](../../docs/decisions/9.801.md) |
 | 窓の自己診断は保存（1つの画面で1本だけ）と印刷の書類も見る。保存の受け手（`on_download`）は**自己診断のときだけ**付ける（付けると既定の案内が消える） | — | [§9.551](../../docs/decisions/9.551.md) |
 | 利用者の起動はデスクトップ版だけ（起動アイコン → この PC の入口の exe）。HTTP の入口`program/app.py`は開発と網のため | `test_faststart.py` | [§9.548](../../docs/decisions/9.548.md) |
@@ -94,7 +94,7 @@
 | データソースは「名称」も再起動待ち | `test_dsrestart.js` | [§9.183](../../docs/decisions/9.183.md) |
 | データソースの読み込み先は「今マスタにある行」から作る | — | [§9.163](../../docs/decisions/9.163.md) |
 | 「どこから読むか」はデータソースの行が1つだけ持つ | `test_datasource.py`・`test_dscap.py` | [§9.168](../../docs/decisions/9.168.md) |
-| 「更新は届いたが再起動していない」をサーバーが答える | — | [§9.200](../../docs/decisions/9.200.md) |
+| 「更新は届いたが再起動していない」は Rust の`build_info.rs`が答える（分からないは`null`・「不要」と言わない） | `test_scsave.js` | [§9.200](../../docs/decisions/9.200.md)・[§9.803](../../docs/decisions/9.803.md) |
 | この端末の呼び名は起動時に1回だけ決めて持つ | `test_pcname.py` | [§9.208](../../docs/decisions/9.208.md) |
 | 資材(JS/CSS)は`?t=`付きなら長期キャッシュへ回す | `test_assetcache.py` | [§9.97](../../docs/decisions/9.97.md) |
 | 仕掛/品質データのローカル運用 | — | [決まり](../../docs/decisions/rules-misc.md) |

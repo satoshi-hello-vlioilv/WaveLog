@@ -46,6 +46,8 @@ try:
     code, j = post('/__core/config/prepare', {})
     code2, j2 = post('/__core/config/prepare', {})
     rec('表の用意は何度呼んでも同じ（ok・移した行は無い）', code == code2 == 200 and j.get('ok') and j2.get('ok') and j2.get('moved') == {}, (j, j2))
+    code, j = post('/__core/config/prepare', {'migrate': True})
+    rec('共有の予定からの引き継ぎは、写しを Rust が自分で取り直して見る（§9.803）', code == 200 and j.get('migrated') is True, j)
 
     # ---- 1. 稼働カレンダー ----
     cal = [{'kind': '曜日', 'weekday': 0, 'active': True, 'start': '08:00', 'end': '17:00'},

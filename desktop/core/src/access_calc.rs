@@ -62,6 +62,7 @@ const EXTRA_MODES: &[(&str, &[&str])] = &[
     ("measurement.backup_delete", &["schedule"]),
     ("core.app_shortcut_create", &["edit", "schedule", "view"]),
     ("core.app_shortcut_decline", &["edit", "schedule", "view"]),
+    ("core.demo_set", &["edit", "schedule", "view"]),
     ("masters.filter_preset_register", &["schedule"]),
     ("masters.filter_preset_delete", &["schedule"]),
     ("masters.filter_preset_use", &["schedule"]),

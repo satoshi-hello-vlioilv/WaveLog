@@ -29,7 +29,9 @@
 
     // 3) API
     const b = await get("/api/build");
-    ok("API が答える（/api/build）", b.r.ok && b.by === "python" && JSON.parse(b.text).version, b.text.slice(0, 80));
+    ok("Rust の API が答える（/api/build）", b.r.ok && b.by === "rust" && JSON.parse(b.text).version, b.text.slice(0, 80));
+    const am = await get("/api/access-mode");
+    ok("Python の API が答える（/api/access-mode）", am.r.ok && am.by === "python" && JSON.parse(am.text).mode, am.text.slice(0, 80));
     const ch = await get("/api/changelog");
     ok("大きな答え（更新履歴）が欠けずに届く", ch.r.ok && JSON.parse(ch.text) && ch.text.length > 100000, ch.text.length + " 字");
     const nf = await get("/api/no-such-route");
@@ -51,9 +53,9 @@
     ok("日本語の問い合わせ文字（Python のアプリが答える）", q.by === "python" && q.r.ok && JSON.parse(q.text).error.includes("無いフォルダ・日本語"), q.text.slice(0, 80));
 
     // 6) 同時の問い合わせが混ざらない
-    const paths = Array.from({ length: 40 }, (_, i) => (i % 2 ? "/api/build" : "/static/js/core/base.js?t=p" + i));
+    const paths = Array.from({ length: 40 }, (_, i) => (i % 2 ? "/api/access-mode" : "/static/js/core/base.js?t=p" + i));
     const all = await Promise.all(paths.map((p) => get(p)));
-    ok("40 本同時でも、それぞれの答えが届く", all.every((x, i) => x.r.ok && (i % 2 ? JSON.parse(x.text).version : x.by === "shell")));
+    ok("40 本同時でも、それぞれの答えが届く", all.every((x, i) => x.r.ok && (i % 2 ? JSON.parse(x.text).mode : x.by === "shell")));
 
     // 6b) バイナリの本文（版の ZIP と同じ十数MB・§9.615）。画面はバイト列で送る（master-update.js）。
     //     メモリ上の File／Blob で何バイト届くかも添える（2026-10-21 の CI ではどれも全部届いた。利用者の窓で0バイトに
@@ -134,11 +136,11 @@
        `CSS ${loaded}/${links.length} 本・--teal=${teal}`);
     fr.remove();
 
-    // 12) 窓の版とショートカット（§9.552）。窓が作ったコミットが中身（Python）へ届き、ショートカットは業務の側（Rust）が
+    // 12) 窓の版とショートカット（§9.552）。窓が作ったコミットを業務の側（Rust）が名乗り、ショートカットは業務の側（Rust）が
     //     Windows の部品で作って読み戻す（作る名前は自己診断の専用・CI の使い捨ての机に置いたまま終わる）
     const bi = JSON.parse((await get("/api/build")).text);
     const info = await (await fetch("/__desktop/info")).json();
-    ok("窓の版: 窓を作ったコミットが中身（Python）へ届く", bi.shell === "desktop" && !!bi.shellCommit && String(info.commit || "").startsWith(bi.shellCommit),
+    ok("窓の版: 窓を作ったコミットを業務の側（Rust）が名乗る", bi.shell === "desktop" && !!bi.shellCommit && String(info.commit || "").startsWith(bi.shellCommit),
        `窓 ${bi.shellCommit} / 配ってある窓 ${bi.shellPlaced || "（名乗りなし）"} / 違う=${bi.shellStale}`);
     // 入口（§9.554）: 窓として動いているのは版ごとの写し（共有の exe・入口から起こしても、写しへ渡っている）
     ok("入口: 窓は この PC の版ごとの写しで動いている（共有の exe を掴まない）",
@@ -157,7 +159,7 @@
 
     // 9) 速さ（参考）: Python へ 30 回・Rust の部品 30 回の平均（ミリ秒）
     const avg = async (url) => { const s = performance.now(); for (let i = 0; i < 30; i++) await (await fetch(url)).arrayBuffer(); return (performance.now() - s) / 30; };
-    const py = await avg("/api/build"), sh = await avg("/static/js/core/base.js?t=speed");
+    const py = await avg("/api/access-mode"), sh = await avg("/static/js/core/base.js?t=speed");
     ok("問い合わせの速さ（参考）", py < 300, `Python ${py.toFixed(1)}ms / Rust の部品 ${sh.toFixed(1)}ms`);
   } catch (e) {
     ok("例外", false, e && (e.stack || e.message || e));

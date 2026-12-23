@@ -30,9 +30,8 @@ import urllib.parse
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
+from core_ask import ask  # noqa: E402 パスを通してから読む
 from own_app import App  # noqa: E402 パスを通してから読む
-from backend.repositories import schedule_repo as sr  # noqa: E402 パスを通してから読む
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
 
 R = []
@@ -85,7 +84,10 @@ def in_share():
 
 
 def add(c, title, position='end'):
-    return sr.plan_add(c, EQ, 'コメント', 'test', position=position, title=title)
+    """製品の書き手（Rust の`schedule_plan_write.rs`）で1行足す。別の接続で書くので、こちらの書きかけを先に確定する。"""
+    c.commit()
+    path = c.execute('PRAGMA database_list').fetchone()[2]
+    return ask('plan', 'add', path, {'equipment': EQ, 'kind': 'コメント', 'title': title, 'position': position})
 
 
 try:
@@ -123,8 +125,6 @@ try:
     # ---- W3〜W5: 狙った行の前へ（サーバーの位置の決め方） ----
     work = tmp / 'pos.sqlite3'
     c = connect(work, False)
-    sr.ensure_plan_table(c)
-    sr.ensure_plan_table(c)
     pid = {n: add(c, n) for n in 'PQRST'}
     c.commit()
 
@@ -155,8 +155,6 @@ try:
     # 次の1本は現場が選ぶ（§9.339）ので、並びの途中のロットが先に済む。前は「この行の前へ」で予定の行だけを +1 しており、
     # 済んだ行と同じ番号になって（同じ番号は ID 順）サーバーの並びで済んだ行が予定の行の前へ割り込んだ。
     c = connect(tmp / 'dup.sqlite3', False)
-    sr.ensure_plan_table(c)
-    sr.ensure_plan_table(c)
     did = {n: add(c, n) for n in 'ABCD'}
     c.execute("UPDATE [作業予定] SET [状態]='完了' WHERE [予定ID]=?", [did['C']])   # 3本目が先に済んだ
     c.commit()
@@ -177,7 +175,6 @@ try:
     # ---- W6: 予定の先頭の前へ入れた設備停止は、表示順の後ろで作業が始まっていても完了にしない（§9.638・§9.643） ----
     # 見分けるのは登録日時ではなく並び: 終わったと読むのは**すぐ後ろの作業ロットが始まった**停止だけ（§9.643）。
     from datetime import datetime, timedelta
-    from core_ask import ask
     now = datetime.now()
     started = (now - timedelta(hours=1)).isoformat(timespec='seconds')
 

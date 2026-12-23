@@ -767,11 +767,6 @@ def scan_pattern_folder(folder,pattern):
  return out,''
 
 
-def pattern_mirror_key(key,equipment):
- """設備ごとのファイルの写しの鍵。設備名は正規化して入れる（綴りのゆれで写しが2つに割れない）。"""
- return f'{key}@{normalize_equipment_name(equipment)}'
-
-
 # まとめて1つのスイッチで切り替える(個別切替は用途が無いため)。
 SIKALOT_SOURCE='local' if _sikalot_source_raw=='local' else 'network'
 # "sikalotnow_path"/"sikalotdef_path"による明示的な上書き(検証用に手元へ
@@ -1056,8 +1051,7 @@ def records_paths_all():
 
 # スケジュール機能(docs/SCHEDULE_MODE_DESIGN.md §4)のデータ本体。共有環境
 # (Box等)上のパスをパス設定マスタの"schedule_share_path"で指定する。
-# 未設定ならNoneのままで、backend/schedule_sync.pyはScheduleNotConfiguredを
-# 送出し、機能自体が無効になる(仕掛/品質データのsikalotnow_path等と同じく、
+# 未設定ならNoneのままで、機能自体が無効になる(仕掛/品質データのsikalotnow_path等と同じく、
 # 検証時はここをローカルの空ファイルへ一時的に切り替えて安全に試せる)。
 # 共有スケジュールのファイル名。**フォルダを指定されたらこの名前を足す**
 # （§9.262、利用者の指示「フォルダがなければフォルダは自動生成し、ファイルも

@@ -149,32 +149,6 @@ _PATH_CONFIG_TEXT_FIELDS=('records_backup_export_path','schedule_share_path',
 # `config/local.json`の側（マスタDB自身の置き場を決める4つ）が入っていな
 # かった。**同じ問いに2つの答えを持たない**（§9.163）ので、組み立ては
 # `storage_layout.layout()`の1箇所へ移し、ここは口だけを持つ。
-def _master_note():
- """マスタの行に添える一言。**共有に置いたときと置いていないときで違う**
- （§9.263）——置いていない端末に「共有で動いています」と書かない。"""
- from .. import master_share
- if master_share.is_shared():
-  return ('共有で動いています。書くときは順番待ち（ロック→取り直し→反映）を通り、'
-          '読むのはこの端末の写しからです。')
- return ('この端末の中だけです。共有フォルダへ移すと、'
-         '書き込みが重ならないよう順番待ちを通る形で動きます。')
-
-def master_share_is_shared():
- from .. import master_share
- return master_share.is_shared()
-
-def _share_kind(path):
- """置き場の種類。'network'／'cloud'／'local'／''（分からない）。"""
- raw=str(path or '')
- if not raw:return ''
- try:
-  if paths.is_network_path(raw):return 'network'
- except Exception as _e:quiet('置き場の種類を確かめられない（分からないものとして続ける）',_e)
- try:
-  if paths.cloud_sync_hint(Path(raw)):return 'cloud'
- except Exception as _e:quiet('置き場の種類を確かめられない（分からないものとして続ける）',_e)
- return 'local'
-
 @bp.get('/api/path-config-master')
 def path_config_master_get():
  try:

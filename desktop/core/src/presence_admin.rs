@@ -217,14 +217,6 @@ pub(crate) fn running_version() -> &'static str {
     })
 }
 
-/// 配ってある窓（`program/WaveLog.build.json`）の短いコミット。名乗りが無ければ空＝比べない。
-fn placed_shell() -> String {
-    let path = crate::env::root().map(|r| r.join("program").join("WaveLog.build.json"));
-    let info = path.and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str::<Value>(&t).ok());
-    let commit = info.map(|v| crate::pyish::py_str_or_empty(&v["commit"])).unwrap_or_default();
-    commit.chars().take(7).collect()
-}
-
 fn role_rows() -> RoleRows {
     let c = crate::master_http::open_master().ok()?;
     let exists = crate::master::has_table(&c, crate::access_repo::PERMISSION_TABLE).ok()?;
@@ -246,7 +238,7 @@ fn live() -> Result<Ctx, Reply> {
         mode: crate::plan_live::access_service_mode(&flags),
         roles: role_rows(),
         version: running_version().to_string(),
-        placed: placed_shell(),
+        placed: crate::build_info::placed_short(),
     })
 }
 

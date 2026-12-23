@@ -204,51 +204,7 @@ try:
     rec('ハートビートの応答は推奨の更新の席だけ（version を返さない・§9.610）',
         r.status_code == 200 and hb.get('ok') is True and 'update' in hb and 'version' not in hb, str(hb))
 
-    # ---- 窓（exe）の版（§9.552、利用者の指示「1と2を進めて」の 1-C） ----------
-    # 窓は Python が止まると起こし直すので、**窓だけ古い**ことが起こる（`.py`の更新時刻では
-    # 「再起動が要る」と言えない）。答えは desktop_shell.stale() の1箇所。
-    from backend import desktop_shell as ds
-    put = {'commit': '3e1b43ed1bd5aee32ff1f2a965502248901a3827'}
-    rec('窓の版: 窓が作ったコミットと配ってある exe が違えば「違う」',
-        ds.stale({'kind': 'desktop', 'commit': '0123456789'}, put) is True
-        and ds.stale({'kind': 'desktop', 'commit': put['commit']}, put) is False)
-    rec('窓の版: 比べられないときは「分からない」（窓の外・名乗らない古い窓・配布の名乗りなし）',
-        ds.stale({'kind': '', 'commit': ''}, put) is None
-        and ds.stale({'kind': 'desktop', 'commit': ''}, put) is None
-        and ds.stale({'kind': 'desktop', 'commit': '0123456789'}, {}) is None)
-    keep_env = {k: os.environ.get(k) for k in ('WAVELOG_SHELL', 'WAVELOG_SHELL_COMMIT')}
-    try:
-        os.environ.pop('WAVELOG_SHELL', None)
-        outside = presence.shell_mark()
-        os.environ['WAVELOG_SHELL'] = 'desktop'
-        os.environ.pop('WAVELOG_SHELL_COMMIT', None)
-        unnamed = presence.shell_mark()
-        os.environ['WAVELOG_SHELL_COMMIT'] = put['commit']
-        named = presence.shell_mark()
-    finally:
-        for k, v in keep_env.items():
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
-    rec('在席へ書く窓の版: 窓の外は空・名乗らない古い窓は「?」・窓は短いコミット',
-        (outside, unnamed, named) == ('', '?', '3e1b43e'), str((outside, unnamed, named)))
-    # 再起動の知らせ（§9.200）も窓だけ古いときに出す。理由は言い分ける（画面の字が変わる）
-    from backend.routes import core as rc
-    keep = (rc._python_changed, ds.stale)
-    try:
-        cases = {}
-        for py, win in ((False, True), (True, True), (False, False), (None, True), (None, None), (False, None)):
-            rc._python_changed, ds.stale = (lambda v=py: v), (lambda v=win: v)
-            cases[(py, win)] = rc._restart_needed()
-    finally:
-        rc._python_changed, ds.stale = keep
-    rec('再起動の知らせ: 窓だけ古いときも出し、理由を言い分ける（中身が先）',
-        cases[(False, True)] == (True, 'window') and cases[(True, True)] == (True, 'python')
-        and cases[(None, True)] == (True, 'window') and cases[(False, False)] == (False, '')
-        and cases[(False, None)] == (False, ''), str(cases))
-    rec('再起動の知らせ: 中身を確かめられなければ「分からない」（不要と言わない）',
-        cases[(None, None)] == (None, ''), str(cases[(None, None)]))
+    # 窓（exe）の版の比べ方と、開き直しの知らせの理由は Rust の`build_info.rs`の試験が見る（§9.552・§9.803）
 
     # ---- 段の宣言 --------------------------------------------------------
     # **3モードとも許すのは意図**（区分は編集可否と別の軸）。宣言を落とすと

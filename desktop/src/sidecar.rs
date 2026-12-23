@@ -61,8 +61,6 @@ impl Sidecar {
             .current_dir(program)
             .env("PYTHONIOENCODING", "utf-8")
             .env("WAVELOG_SHELL", "desktop")
-            // 窓が何から作られたか（§9.552。答えは backend/desktop_shell.py の1箇所）
-            .env("WAVELOG_SHELL_COMMIT", env!("WAVELOG_BUILD_COMMIT"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(stderr);

@@ -113,6 +113,7 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'cleanup.cleanup_run',   # 不要ファイルの掃除（§9.789）
                           'logs.rotate_now','logs.clear_log','logs.delete_lines','logs.delete_old',   # ログの整理（§9.802）
                           'core.app_shortcut_create','core.app_shortcut_decline',   # 起動アイコン（§9.801）
+                          'core.demo_set',   # デモモードの入切（§9.803）
                           # ダッシュボードの組み・セット・外した組み込み（§9.795）
                           'masters.dashboards_create','masters.dashboards_update','masters.dashboards_delete','masters.dashboards_hidden',
                           'masters.dashboard_sets_create','masters.dashboard_sets_update','masters.dashboard_sets_delete',
@@ -280,6 +281,9 @@ _ENDPOINT_EXTRA_MODES={
  # 3モードとも通す（ここを開け忘れると、押しても403で黙って弾かれる）。
  'core.app_shortcut_create':{'edit','view','schedule'},
  'core.app_shortcut_decline':{'edit','view','schedule'},
+ # デモモードの入切（§9.803）。書くのはこの端末の印とデモの置き場だけ。**抜けるのは誰でも**なので、モードでは塞がない
+ # （編集モードだけにしていたあいだ、閲覧・スケジュールで動くデモを終われなかった）。入れるかは役割で見る（`demo_seed.rs`）。
+ 'core.demo_set':{'edit','view','schedule'},
  'masters.filter_preset_register':{'schedule'},
  'masters.filter_preset_delete':{'schedule'},
  'masters.filter_preset_use':{'schedule'},
@@ -524,9 +528,6 @@ def current_permission_flags():
  # ための公開版。_permission_flags()自体は毎回マスタを読み直す(再起動不要
  # ポリシー)ため、呼び出し側でキャッシュしないこと。
  return _permission_flags()
-
-def _permitted():
- return _permission_flags()['canEdit']
 
 def _initial_mode(flags):
  return access_state.initial_mode(flags)

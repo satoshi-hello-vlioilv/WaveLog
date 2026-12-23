@@ -64,9 +64,9 @@ def main():
 
     # ---- 2. 画面とAPIは毎回取り直させる ----
     # 画面(HTML)・更新履歴など Rust が答える物の「毎回取り直させる」は wavelog-core の routes の試験が見る（§9.644）
-    st, v = cc('/api/build')
+    st, v = cc('/api/access-mode')
     rec('APIの応答は毎回取り直させる（古い在庫を見せない）', 'no-store' in v, v)
-    st, v = cc(f'/api/build?t={token}')
+    st, v = cc(f'/api/access-mode?t={token}')
     rec('APIは ?t= が付いていても長期キャッシュしない', 'no-store' in v, v)
 
     # ---- 3. 版の無い資材は長期キャッシュしない ----

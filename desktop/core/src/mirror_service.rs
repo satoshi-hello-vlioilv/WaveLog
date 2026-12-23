@@ -359,6 +359,18 @@ fn body_json(ask: &Ask) -> Value {
     serde_json::from_slice(ask.body).unwrap_or(Value::Null)
 }
 
+/// その元の、いま手元にある写し（無ければ None・写して読まない設定なら元そのもの）。最初の周回は待つ。
+pub(crate) fn local_copy(key: &str, remote: &Path) -> Option<PathBuf> {
+    let lv = live()?;
+    if !lv.cfg.enabled {
+        return remote.exists().then(|| remote.to_path_buf());
+    }
+    if SERVICE.get().is_some() {
+        service().wait_first(FIRST_WAIT_SEC);
+    }
+    copied(&lv.cache, key, &remote.to_string_lossy())
+}
+
 /// 実際に読む場所＝その元ファイルから作った写し。まだ無ければ `path:null`（共有は直接読まない・R8）。写して読まない設定なら元そのもの。
 pub fn read_path_get(ask: &Ask) -> Reply {
     let (key, remote) = (param(ask, "key"), param(ask, "remote"));

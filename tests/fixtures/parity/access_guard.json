@@ -867,6 +867,222 @@ null
 "fn": "write_decision",
 "args": [
 "POST",
+"core.demo_set",
+"core",
+"edit",
+null,
+false,
+null,
+true
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
+"core.demo_set",
+"core",
+"edit",
+null,
+false,
+"断り",
+true
+],
+"want": [
+403,
+"断り",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
+"core.demo_set",
+"core",
+"edit",
+null,
+false,
+null,
+false
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
+"core.demo_set",
+"core",
+"view",
+null,
+false,
+null,
+true
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
+"core.demo_set",
+"core",
+"view",
+null,
+false,
+"断り",
+true
+],
+"want": [
+403,
+"断り",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
+"core.demo_set",
+"core",
+"view",
+null,
+false,
+null,
+false
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
+"core.demo_set",
+"core",
+"schedule",
+null,
+false,
+null,
+true
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
+"core.demo_set",
+"core",
+"schedule",
+null,
+false,
+"断り",
+true
+],
+"want": [
+403,
+"断り",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
+"core.demo_set",
+"core",
+"schedule",
+null,
+false,
+null,
+false
+],
+"want": [
+0,
+"",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
+"core.demo_set",
+"core",
+"bogus",
+null,
+false,
+null,
+true
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
+"core.demo_set",
+"core",
+"bogus",
+null,
+false,
+"断り",
+true
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
+"core.demo_set",
+"core",
+"bogus",
+null,
+false,
+null,
+false
+],
+"want": [
+403,
+"現在のモードでは、この操作は実行できません。",
+null
+]
+},
+{
+"fn": "write_decision",
+"args": [
+"POST",
 "core.x",
 "core",
 "edit",
