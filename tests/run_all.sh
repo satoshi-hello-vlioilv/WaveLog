@@ -75,6 +75,8 @@ test_portdep test_terminalstore test_tscheck test_stoprule test_listtools test_b
 test_formulaparity test_saferegex test_doors test_demomode \
 test_donestops test_doneflow test_strictstart test_lotident test_scload test_sclock"
 # 製品の Rust へ1問ずつ聞く道具（`tests/lib/core_ask.py`・§9.798）。予定の計算の網はサーバーを立てずにここへ聞く。
+# 1台ぶんのアプリを自分で起こす網（`tests/lib/own_app.py`）は、本物の入口 `wavelog-serve` も使う。
+build_serve(){ ( cd "$(cd .. && pwd)/desktop" && cargo build -q -p wavelog-core --features serve --bin wavelog-serve ) || { echo "!! wavelog-serve を作れませんでした" >&2; exit 1; }; }
 build_ask(){ ( cd "$(cd .. && pwd)/desktop" && cargo build -q -p wavelog-core --example ask ) || { echo "!! Rust へ聞く道具（ask）を作れませんでした" >&2; exit 1; }; }
 # **`test_tablequery`は1段目に入れない**（§9.369）。サーバーは要らないが
 # **仕掛の実データが要る**——まっさらな取得では読み込み先が既定の共有パス
@@ -86,7 +88,7 @@ SMOKE_TESTS="test_boot test_bootui test_flows test_sccat test_mcore"
 if [ "$1" = "--pure" ]; then
   JOBS="${WAVELOG_TEST_JOBS:-8}"
   echo "--- 純粋な網（サーバー不要・並列 $JOBS） ---"
-  build_ask
+  build_ask; build_serve
   T0=$(date +%s)
   PURE_OUT="$(mktemp -d)"; export PURE_OUT
   trap 'rm -rf "$PURE_OUT"' EXIT
@@ -236,7 +238,7 @@ INNER=http://127.0.0.1:$INNER_PORT
 RUST_SERVE="$ROOT/desktop/target/debug/wavelog-serve"
 if [ "$SERVE" = rust ]; then
   echo "== Rust の HTTP の入口を作る（cargo build -p wavelog-core --features serve）"
-  ( cd "$ROOT/desktop" && cargo build -q -p wavelog-core --features serve --bin wavelog-serve ) || { echo "!! wavelog-serve を作れませんでした" >&2; exit 1; }
+  build_serve
 fi
 build_ask
 if [ "$SERVE" = rust ]; then
