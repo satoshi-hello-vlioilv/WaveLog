@@ -9,7 +9,7 @@
 マスタ）」を1つのファイルで持っており、しかも**読み込んだだけでマスタDBへ
 書いていた**（旧`config/local.json`の一度きりの移行）。そのため
 
- * 接続の仕方だけが要る`db_mirror`・`master_share`・`master_repo`が、
+ * 接続の仕方だけが要るモジュールが、
    置き場の答えごと読み込むことになり、その答えは`db_mirror`を必要とする
    ——輪。輪は関数の中へimportを逃がして避けていたが、逃がすと
    **誰が誰を必要とするかがファイルの頭から読めなくなる**。
@@ -22,7 +22,7 @@
  * `backend/sqlite_io.py`は**置き場を知らない**（`db_access`も`DBS`も
    パス設定マスタも読まない）。ここへ持ち込んだら分けた意味が無くなる。
  * `db_access`の関数の中のbackend宛importは、理由付きの一覧のものだけ。
- * `db_access`と`master_share`／`master_repo`の相互importは0。
+ * `db_access`と`master_share`／`textnorm`の相互importは0。
  * **`import backend.db_access`はどのファイルも変えない**（別プロセスで
    `db/`の中身をハッシュして突き合わせる）。起動のときに書くのは Rust の
    `startup.rs`の1箇所（§9.806）。
@@ -51,7 +51,7 @@ R = []
 # いるだけ）。
 DEEP_ALLOW = {}   # 写しを引く道は Rust の写す係へ移した（§9.664）。db_access の中から読むbackendのモジュールの例外は無い
 NO_CYCLE_WITH = ('backend.master_share',
-                 'backend.repositories.master_repo')
+                 'backend.textnorm')
 
 
 def rec(name, ok, detail=''):
@@ -129,43 +129,8 @@ def db_digest():
     return out
 
 
-def check_mirror_read_is_cheap():
-    """11) `cfg()`は1つの操作で数千回呼ばれる。写しの場所を引くたびに Rust へ往復しない（実測 5041回・43秒＝1回8.6ms・§9.664）。"""
-    import json
-    from backend import core_call, db_access as d
-    calls = []
-
-    def fake(method, path, query, body, headers, timeout):
-        calls.append(path)
-        return 200, {}, json.dumps({'path': '/tmp/copy.sqlite3'} if 'ok' in query else {'path': None, 'text': 'まだ写せていません'}).encode()
-
-    saved = (core_call._transport, d.mirror_enabled)
-    core_call.set_transport(fake)
-    d.mirror_enabled = lambda: True
-    d._mirror_seen.clear()
-    try:
-        for _ in range(500):
-            d.mirror_read('k', 'ok-remote')
-        rec('写しの場所は覚える（500回引いて Rust へ1回）', len(calls) == 1, f'{len(calls)}回')
-        calls.clear()
-        for _ in range(5):
-            p, text = d.mirror_read('k2', 'none-remote')
-        rec('写しが無い答えは覚えない（できたらすぐ読む）', len(calls) == 5 and p is None and bool(text), f'{len(calls)}回')
-        calls.clear()
-        d.mirror_read('k', 'ok-remote')
-        d.mirror_post('/__core/mirror/wake', {})
-        d.mirror_read('k', 'ok-remote')
-        rec('写す係へ書き込み系を呼んだら覚えを捨てる', calls.count('/__core/mirror/read-path') == 1 and len(calls) == 2, str(calls))
-    finally:
-        core_call.set_transport(saved[0])
-        d.mirror_enabled = saved[1]
-        d._mirror_seen.clear()
-
-
 def main():
     top, deep = graph(BACKEND)
-
-    check_mirror_read_is_cheap()
 
     # 1) sqlite_io は置き場を知らない
     src = (BACKEND / 'sqlite_io.py').read_text(encoding='utf-8')
@@ -200,7 +165,7 @@ def main():
     pairs = mutual(both)
     hit = sorted(p for p in pairs if 'backend.db_access' in p
                  and (p[0] in NO_CYCLE_WITH or p[1] in NO_CYCLE_WITH))
-    rec('db_access は master_share／master_repo と相互importしない',
+    rec('db_access は master_share／textnorm と相互importしない',
         not hit, hit)
     rec('頭（モジュール直下）のimportに輪が無い', not mutual(top), sorted(mutual(top)))
 

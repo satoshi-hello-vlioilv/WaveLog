@@ -79,6 +79,7 @@ pub mod master_sync;
 pub mod master_tables;
 pub mod master_write;
 pub mod match_io;
+pub mod measure_context;
 pub mod mirror;
 pub mod mirror_copy;
 pub mod mirror_service;

@@ -563,42 +563,22 @@ pub fn migrate_quietly(c: &Connection) -> bool {
     })
 }
 
-/// 口 `POST /__core/operation/choice`（`{op: ensure|measure, …}`）。`measure`は測定画面を開くときの一式:
-/// 表と移行をそろえてから、組み込みの欄ごとの選べる値を答える（[`crate::operation_read::measure_choices`]）。
-pub fn op_post(ask: &Ask) -> Reply {
-    let x = match body_of(ask) {
-        Ok(m) => m,
-        Err(r) => return r,
-    };
-    let op = crate::bladeset_log::txt(x.get("op"));
-    let path = match x.get("path").filter(|v| truthy(v)) {
-        Some(p) => std::path::PathBuf::from(py_str(p)),
-        None => match crate::datasource::dbs().map(|d| d.master_path.clone()) {
-            Some(p) => p,
-            None => return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"),
-        },
-    };
-    let run = || -> Result<Value, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        match op.as_str() {
-            "ensure" => tx(&c, || ensure(&c)).map(|made| json!({"ok": true, "created": made})),
-            "measure" => {
-                let created = crate::master_http::ready(&c, &def(), ensure)?;
-                crate::operation_item::ready_once(&c)?;
-                let migrated = migrate_quietly(&c);
-                let choices = crate::operation_read::measure_choices(&c, py_strip(&or_str(x.get("equipment"))))?;
-                Ok(json!({"ok": true, "created": created, "migrated": migrated, "choices": choices}))
-            }
-            other => Err(Fail::Value(format!("知らない操作です: {other}"))),
-        }
-    };
-    match run() {
-        Ok(v) => Reply::json(200, &v),
-        Err(Fail::Value(m)) => Reply::json(400, &json!({"ok": false, "error": m})),
-        Err(e) => Reply::json(500, &json!({"ok": false, "error": e.to_string()})),
-    }
+/// 測定画面を開くときの選択肢の一式。
+pub struct Measure {
+    pub created: bool,
+    pub migrated: bool,
+    pub choices: Value,
+}
+
+/// 表と元の6マスタの1度だけの移行をそろえてから、組み込みの欄ごとの選べる値を答える（[`crate::operation_read::measure_choices`]）。
+pub fn measure(path: &std::path::Path, equipment: &str) -> Result<Measure, Fail> {
+    let c = Connection::open(path)?;
+    c.busy_timeout(std::time::Duration::from_secs(10))?;
+    crate::sqlfn::register(&c)?;
+    let created = crate::master_http::ready(&c, &def(), ensure)?;
+    crate::operation_item::ready_once(&c)?;
+    let migrated = migrate_quietly(&c);
+    Ok(Measure { created, migrated, choices: crate::operation_read::measure_choices(&c, equipment)? })
 }
 
 #[cfg(test)]

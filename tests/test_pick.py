@@ -86,7 +86,7 @@ def main():
         ('backend/watchdog.py', ['test_appquit', 'test_sidecar']),
         ('desktop/core/src/schedule_expand.rs', ['test_sccat', 'test_scbalance', 'test_scsplit']),
         ('static/css/70-schedule.css', ['test_fit', 'test_sccols']),
-        ('backend/repositories/master_repo.py', ['test_master', 'test_crudroutes']),
+        ('desktop/core/src/measure_context.rs', ['test_srcread', 'test_parity']),
         ('static/js/list/list-columns.js', ['test_collayout', 'test_lcpanel', 'test_colsort']),
         ('desktop/core/src/access_calc.rs', ['test_modeguard', 'test_parity']),
     ]

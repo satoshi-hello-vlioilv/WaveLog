@@ -1,7 +1,6 @@
 """app.py: Flask本体の組み立て。
 
-業務API自体は backend/routes/(core/measurement/masters ほか) が持つ。
-データアクセス層は backend/db_access.py・backend/repositories/(master_repo)。
+業務APIはほとんど Rust（`desktop/core`）が答える。ここに残るのは backend/routes/ の測定記録の保存・削除と RNE 抽出だけ。
 ここではFlaskインスタンスの生成、Blueprintの登録、リクエスト共通処理
 (キャッシュ無効化)、ウォッチドッグの組み込みのみを行う(起動制御と業務
 ロジックを分ける方針。詳細はdocs/ARCHITECTURE.md・docs/REBUILD_PLAN.mdを参照)。

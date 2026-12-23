@@ -5,7 +5,7 @@
 """
 from backend.db_access import tables
 from backend.quiet import quiet
-from backend.repositories.master_repo import normalize_equipment_name
+from backend.textnorm import normalize_equipment_name
 
 STOP_REASON_TABLE='設備停止マスタ'
 STOP_EQUIPMENT_ALL='*'

@@ -170,7 +170,7 @@ def main():
     # ---- 3) 仕掛に在るロットは動かさない ----
     # **仕掛には無い列がある**（実測: 仕掛は前工程実績_作業終了_日付を持たない）。在席は仕掛にも在る列だけで見るので、
     # 3つ目の鍵が仕掛に無くても「仕掛にある」と答える。
-    with db_access.connect(db_access.cfg('SIKALOTNOW')['path'], True) as c:
+    with db_access.connect(db_access.DBS['SIKALOTNOW']['path'], True) as c:
         alive = c.execute('SELECT [ロット番号],[鋳造番号] FROM [仕掛] '
                           'WHERE [ロット番号]<>"" LIMIT 1').fetchone()
     if not alive:

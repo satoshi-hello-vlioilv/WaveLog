@@ -6,9 +6,9 @@
 """
 import unicodedata
 
-from backend.repositories.master_repo import tables
+from backend.sqlite_io import tables
 from table_def_oracle import TableDef
-from backend.repositories.master_repo import normalize_equipment_name
+from backend.textnorm import normalize_equipment_name
 import stop_read_oracle as sr
 from backend.quiet import quiet
 

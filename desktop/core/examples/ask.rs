@@ -354,6 +354,13 @@ fn joins(fun: &str, a: &[Value]) -> Result<Value, String> {
     }
 }
 
+/// 測定画面を開くときの選択肢の一式（`measure(マスタ, 設備名)` → `{created, migrated, choices}`・§9.809）。
+fn choices(a: &[Value]) -> Result<Value, String> {
+    let path = Path::new(a[0].as_str().unwrap_or(""));
+    let m = wavelog_core::operation_choice::measure(path, a[1].as_str().unwrap_or("")).map_err(|e| e.to_string())?;
+    Ok(json!({"created": m.created, "migrated": m.migrated, "choices": m.choices}))
+}
+
 /// ログを消す・区切る（`change(置き場, 道の終わりの字, 本文)` → `[状態, 答え]`・§9.802）。
 fn logfile(a: &[Value]) -> Value {
     let x = a[2].as_object().cloned().unwrap_or_default();
@@ -376,6 +383,7 @@ fn main() {
             "logfile" => Ok(logfile(&args)),
             "demo" => demo(fun, &args),
             "joins" => joins(fun, &args),
+            "choices" => choices(&args),
             "startup" => startup_seed(&args),
             "formula" if fun == "names" => Ok(json!(formula::FUNCS.to_vec())),
             _ => parity::call(area, fun, &args),

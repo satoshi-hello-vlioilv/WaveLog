@@ -36,7 +36,6 @@ import sys
 import tempfile
 import threading
 import time
-import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # 窓口と同じ「この端末の作業場所」を使う（在席の手元の置き場・ログを同じ所で見る）。
@@ -59,7 +58,6 @@ if MADE_MASTER:
 
 import app as flask_app  # noqa: E402
 import sidecar  # noqa: E402  program/sidecar.py（枠の読み書き・fd の向け直し）
-from backend.routes.measurement import _CHOICE_KEYS  # noqa: E402
 from backend.watchdog import TEARDOWN_BUDGET_SEC  # noqa: E402
 
 R = []
@@ -116,8 +114,7 @@ class Side:
 
     def _answer_core(self, head):
         """Rust の代役: 写す係は何も写していない・対象も無い、と答える。"""
-        body = json.dumps({'ok': True, 'targets': [], 'items': {}, 'results': [], 'n': 0,
-                           'created': 0, 'migrated': 0, 'choices': {k: [] for _, k in _CHOICE_KEYS}}).encode('utf-8')
+        body = json.dumps({'ok': True, 'targets': [], 'items': {}, 'results': [], 'n': 0}).encode('utf-8')
         out = {'cid': head['cid'], 'status': 200, 'headers': [['Content-Type', 'application/json']], 'len': len(body)}
         self.raw(json.dumps(out).encode('utf-8') + b'\n' + body)
 
@@ -231,11 +228,7 @@ def check_answers(side):
         rec(f'E3 {name}: 直接呼んだときと同じ答え', ok,
             f'{h["status"]} {len(b)}B {digest(b)} / 直接 {want[0]} {len(want[2])}B {digest(want[2])}')
     rec(f'E3 一致した割合 {same}/{len(CASES)}', same == len(CASES))
-    # 問い合わせ文字: 日本語が化けずに届く（測定画面の材料は、受け取った設備名をそのまま答えに書く）
-    eq = '無い設備・日本語＆％'
-    h, b = side.call('GET', '/api/measurement/context', urllib.parse.urlencode({'equipment': eq})) or ({}, b'{}')
-    got = ((json.loads(b).get('diagnostics') or {}).get('matches') or {}).get('操業データ選択肢マスタ') or {}
-    rec('E3 日本語の問い合わせ文字が化けずに届く', h.get('status') == 200 and got.get('filtered_by_equipment') == eq, f"{h.get('status')} {got}")
+    # 日本語の問い合わせ文字を読む口は、もう Python に無い（最後の1つは§9.809で Rust へ移した）。Rust の側は自己診断が見る。
     # 40本同時（長い問い合わせが短いものを待たせない・番号で持ち主へ返る）
     want = direct('GET', '/api/rne-extract/status')[2]
     ids = [side.ask('GET', '/api/rne-extract/status', f'n={i}') for i in range(40)]

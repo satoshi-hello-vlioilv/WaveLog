@@ -6,7 +6,7 @@
 """
 from backend.db_access import path_config_rows
 from path_config_oracle import set_path_config
-from backend.repositories.master_repo import tables
+from backend.sqlite_io import tables
 from backend.quiet import quiet
 from operation_repo_oracle import (
     CHOICE_DEF,

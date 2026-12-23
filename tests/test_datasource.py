@@ -278,14 +278,9 @@ rec('役割が重なる登録は理由付きで弾く',
 purge_probe_rows()
 
 # 存在しないキーを指定したときは、**選べるキーまで**返す(原因に辿り着けるように)
-try:
-    db_access.cfg('NO_SUCH_KEY')
-    rec('存在しないキーは弾かれる', False, '例外が出なかった')
-except ValueError as e:
-    msg = str(e)
-    rec('存在しないキーは弾かれる', True)
-    rec('エラーに指定値と選べるキーが載る',
-        'NO_SUCH_KEY' in msg and (cat.get('workKey') or 'SIKALOTNOW') in msg, msg[:90])
+msg = client.get('/api/tables?db=NO_SUCH_KEY').get_json().get('error') or ''
+rec('存在しないキーは弾かれ、指定値と選べるキーが載る',
+    'NO_SUCH_KEY' in msg and (cat.get('workKey') or 'SIKALOTNOW') in msg, msg[:90])
 
 # ---- 8) 役割の移行: キーを変えてある既存DBでも機能を減らさない ----
 # 実機はキーが既定から変わっていた。役割の対応表(キー→役割)が1件も当たらない

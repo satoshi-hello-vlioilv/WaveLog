@@ -2058,7 +2058,7 @@ async function chooseEquipment(name){
    `visibility`で受ける）。 */
 const EQ_NEW='__new__';
 /* 使える機能で候補を絞る（§9.302）。**判定はサーバーの`features`**を見るだけ
-   （綴りも規則も`master_repo.equipment_allows()`が持つ・§9.163）。
+   （綴りも規則も`line_ops.rs`の`equipment_allows()`が持つ・§9.163）。
    **いま選んでいる設備は落とさない**——落とすと、外した設備を選んでいた端末で
    選択欄が空になり、直す手立てまで画面から消える（§9.15と同じ作法）。
    **`features`が届かない古い応答では絞らない**（fail-open）。 */

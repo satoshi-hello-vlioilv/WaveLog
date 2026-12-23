@@ -38,7 +38,7 @@
     ok("無いところは 404", nf.r.status === 404, nf.r.status);
     const bad = await get("/api/measurement/backup", json("POST", {}));
     const why = (JSON.parse(bad.text).error || "");
-    ok("誤りの答え（400 と日本語の理由）", bad.r.status === 400 && /必須/.test(why), why);
+    ok("Python が答える口も届く（400 と日本語の理由）", bad.by === "python" && bad.r.status === 400 && /必須/.test(why), why);
 
     // 4) 大きな日本語の本文（約 460KB・15.3万字）が往復する——端末の控えの設定へ重ねて読み戻す
     const big = "汚れ位置・発見設備".repeat(17000);
@@ -48,9 +48,9 @@
        `${put.r.status} / ${((back.values || {}).wlSelftestBigV1 || "").length}`);
     await get("/api/terminal/settings", json("POST", { values: { wlSelftestBigV1: null } }));
 
-    // 5) 日本語の問い合わせ文字（まだ Python が答える口で見る。Rust へ移したら別の口へ替える——test_rustplan が言う）
+    // 5) 日本語の問い合わせ文字（受け取った設備名をそのまま答えに書く口で見る）
     const q = await get("/api/measurement/context?equipment=" + encodeURIComponent("無い設備・日本語"));
-    ok("日本語の問い合わせ文字（Python のアプリが答える）", q.by === "python" && q.r.ok && q.text.length > 100
+    ok("日本語の問い合わせ文字が化けずに届く", q.by === "rust" && q.r.ok && q.text.length > 100
        && JSON.parse(q.text).diagnostics.matches["設備マスタ_最大条数"].equipment === "無い設備・日本語", q.text.slice(0, 80));
 
     // 6) 同時の問い合わせが混ざらない

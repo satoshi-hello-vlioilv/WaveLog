@@ -44,7 +44,8 @@ def rec(name, ok, detail=''):
 
 def made():
     """写しを作った回数（起動してから・元ごと）。聞くだけで、材料が変わっていれば作り直しも起きる"""
-    return {k: core_call.core_op('/__core/dashboard/material', {'kind': k})['made'] for k in ('rec', 'plan')}
+    ask = lambda k: json.loads(core_call.call('POST', '/__core/dashboard/material', body=json.dumps({'kind': k}).encode(), headers={'Content-Type': 'application/json'})[2])
+    return {k: ask(k)['made'] for k in ('rec', 'plan')}
 
 
 def counted(before):

@@ -23,7 +23,7 @@ const OPERATOR_TABLE: &str = "オペレータ設備マスタ";
 const ROLL_TABLE: &str = "ロールマスタ";
 const CHOICE_TABLE: &str = "操業データ選択肢マスタ";
 const ACCESS_TABLE: &str = "アクセス権限マスタ";
-const STRIP_LIMIT: i64 = 40;
+pub const STRIP_LIMIT: i64 = 40;
 const STANDARD_MINUTES_MAX: f64 = 1440.0;
 const MAX_LINE_SPEED_MAX: f64 = 100000.0;
 const KINDS: [&str; 2] = ["コイル", "板"];
@@ -65,7 +65,7 @@ const FEATURES: [Feature; 3] = [
     },
 ];
 /// 画面の `WL.measureItem.ALL` と同じ綴り・同じ並び（保存値なので変えない）。
-const MEASURE_KEYS: [&str; 8] = ["全長", "寸法・外観", "板厚・板幅", "ラテラルボー", "バリ", "テレスコープ", "巻ずれ", "フラットネス"];
+pub const MEASURE_KEYS: [&str; 8] = ["全長", "寸法・外観", "板厚・板幅", "ラテラルボー", "バリ", "テレスコープ", "巻ずれ", "フラットネス"];
 /// 入力内容の添え書き（[`MEASURE_KEYS`] と同じ並び。札の字は鍵そのもの）。
 const MEASURE_NOTES: [&str; 8] = [
     "母材（コイル1本ごと）の手入力。手計算・MIN/MAX・前後オフ",

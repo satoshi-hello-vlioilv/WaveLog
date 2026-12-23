@@ -1,8 +1,7 @@
 //! 選択履歴マスタ（設備ごとに、準備で選んだ値の使用回数）を書く側（P4・§9.771）。
 //!
-//! **この表を書くのはここの1か所**（読む側は Python の`choice_usage_for`のまま）。Python の
-//! `master_repo.ensure_choice_usage_table`・`choice_usage_bump` と `routes/measurement.py` の
-//! `POST /api/measurement/choice-usage` の写し。
+//! **この表を書くのはここの1か所**（読む側は[`crate::measure_context`]）。前は Python の
+//! `master_repo.choice_usage_bump` と `routes/measurement.py` の `POST /api/measurement/choice-usage`。
 //!
 //! 約束（Python と同じ）:
 //!   * 数えるのは「設備・項目・値」の組。設備名は全角/半角ゆれを吸収して同じ設備と見る（NFKC＋大文字）
@@ -14,7 +13,7 @@ use crate::{Ask, Reply};
 use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
 
-const TABLE: &str = "選択履歴マスタ";
+pub const TABLE: &str = "選択履歴マスタ";
 
 fn def() -> Result<TableDef, Fail> {
     TableDef::new(
