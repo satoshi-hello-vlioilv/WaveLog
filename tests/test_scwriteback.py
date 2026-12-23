@@ -9,7 +9,7 @@
 物差し（**直す前にも同じ物差しで測った**・前の値は §9.638 の決定記録）:
  W1. 共有ファイルが一時的に読めないとき、書込は古い手元の写しへ書いて共有へ戻すか（＝書き戻し）
  W12. 共有のファイルが0バイトのとき、空の予定で手元の写し・共有を上書きしないか（§9.791。前は上書きした）
- W2. 反映の直前に共有の版の番号が読めないとき、書込は確かめないまま共有へ戻すか
+ W2. 反映の直前に共有の版の番号が読めないとき、書込は確かめないまま共有へ戻すか（Rust の単体試験 `schedule_cycle` が見る）
  W3. 状態欄が空の予定の行（前の版の行）を狙うと、その前に入るか（前は一番下）
  W4. 狙った行が書く前に始まっていたら、その次の予定の前に入るか（前は一番下）
  W5. 狙った行が書く前に完了していても同じ（次の予定の前）。次の予定が無ければ一番下
@@ -18,19 +18,20 @@
  W9. 共有は読めるのに、手元の写しを置き換えられない（Windows で読んでいる最中・WinError 5）とき、
      書込は通り（共有へ届く）、読みも新しい中身を返すか（§9.639。前は「保存できませんでした」が続いた）
 
-**材料は自分で作る**（一時フォルダの共有ファイルと手元の写し）。サーバーは要らない（純粋な網）。
+**材料は自分で作る**。W1・W9・W12 は本物のアプリを2台立てて同じ共有を指させ、画面の口だけで書く（`tests/lib/own_app.py`）。
 ============================================================
 """
 import pathlib
 import shutil
 import sys
 import tempfile
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
-from backend import schedule_sync as ss  # noqa: E402 パスを通してから読む
+from own_app import App  # noqa: E402 パスを通してから読む
 from backend.repositories import schedule_repo as sr  # noqa: E402 パスを通してから読む
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
 
@@ -45,17 +46,34 @@ def rec(name, ok, detail=''):
 EQ = '書き戻し試験設備'
 tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl_writeback_'))
 shared = tmp / 'share' / 'schedule.sqlite3'
-cache = tmp / 'cache' / 'schedule.sqlite3'
-lockdir = tmp / 'share'
-ss.SCHEDULE_SHARE_PATH = shared
-ss.SCHEDULE_CACHE_PATH = cache
-ss._lock_verify_delay_sec = lambda: 0.0
+SYNCING = b'not a database: this file is being synced ...................................'
+apps = []
 
 
-def orders():
+def terminal(pc):
+    """同じ共有を指す1台（書込役は立てず、どちらも自分で書く。見張りは休ませず、読むたびに確かめる）。"""
+    app = App(tmp / pc, {'schedule_share_path': shared, 'pc_name': pc, 'schedule_owner_enabled': 'off', 'schedule_watch_enabled': 'off',
+                         'schedule_lock_verify_delay_ms': 0})
+    apps.append(app)
+    app.mode('schedule')
+    return app
+
+
+def write(app, title):
+    """画面の口で1行足す → (状態コード, 答え)。"""
+    return app.call('/api/schedule/plan/add', {'equipment': EQ, 'kind': 'コメント', 'title': title, 'position': 'end'})
+
+
+def seen(app):
+    """画面の口で読む → (名前の並び, 写しが古いと言っているか)。"""
+    j = app.call('/api/schedule/plan?equipment=' + urllib.parse.quote(EQ))[1]
+    return [e['title'] for e in j.get('entries') or []], any('ローカルキャッシュ' in w for w in j.get('warnings') or [])
+
+
+def in_share():
     c = connect(shared, True)
     try:
-        return [(r[0], r[2], r[11]) for r in sr.plan_rows(c, EQ)]
+        return [r[7] for r in sr.plan_rows(c, EQ)]
     finally:
         c.close()
 
@@ -65,93 +83,36 @@ def add(c, title, position='end'):
 
 
 try:
-    # 材料: 予定3行（A B C）を共有へ
-    ss.with_write('t', 'PC-A', 'test', lambda c: [add(c, n) for n in 'ABC'])
-    rows = orders()
-    rec('材料: 予定が3行', len(rows) == 3, rows)
+    shared.parent.mkdir()
+    a, b = terminal('PC-A'), terminal('PC-B')
+    for n in 'ABC':
+        write(a, n)
+    rec('材料: 予定が3行', seen(a)[0] == list('ABC') and in_share() == list('ABC'), in_share())
 
-    # ---- W1: 別の PC が共有へ D を足した後、こちらの手元の写しは古いまま・共有が一時的に読めない ----
-    stale = cache.read_bytes()            # 3行のときの手元の写し
-    ss.with_write('t', 'PC-B', 'test', lambda c: add(c, 'D'))   # 別の PC が足した（共有は4行）
-    cache.write_bytes(stale)
-    # 共有のファイルが読めない形（Box の同期中に中身が壊れて見える）を、本物のファイルで作る（取り直しは Rust の口・§9.726）
+    # ---- W1: 別の PC が D を足した後、こちらの手元の写しは古いまま・共有が一時的に読めない ----
+    write(b, 'D')
     good = shared.read_bytes()
-    shared.write_bytes(b'not a database: this file is being synced ...................................')
-    err = ''
-    try:
-        ss.with_write('t', 'PC-A', 'test', lambda c: add(c, 'E'))
-    except Exception as e:
-        err = type(e).__name__ + ': ' + str(e)
-    finally:
-        shared.write_bytes(good)
-    c = connect(shared, True)
-    try:
-        names = [r[7] for r in sr.plan_rows(c, EQ)]
-    finally:
-        c.close()
-    rec('W1 共有が読めないときは書かない（古い写しで別の PC の D を消さない）',
-        'D' in names and 'E' not in names and bool(err), {'names': names, 'err': err[:120]})
+    shared.write_bytes(SYNCING)   # Box の同期中に中身が壊れて見える
+    code, j = write(a, 'E')
+    kept = shared.read_bytes() == SYNCING
+    shared.write_bytes(good)
+    rec('W1 共有が読めないときは書かない（古い写しで別の PC の D を消さない）', code == 503 and j.get('error') and kept
+        and in_share() == list('ABCD'), (code, j, in_share()))
 
     # ---- W12: 共有のファイルが0バイト（同期・書き換えの途中）。SQLite には「空の正しい DB」に見える（§9.791） ----
-    before = cache.read_bytes()
     shared.write_bytes(b'')
-    err12 = ''
-    try:
-        ss.with_write('t', 'PC-A', 'test', lambda c: add(c, 'Z'))
-    except ss.ScheduleUnavailableError as e:
-        err12 = str(e)
-    empty = shared.stat().st_size == 0
-    path12, stale12 = ss.fetch_snapshot(force=True)
+    code, j = write(a, 'Z')
+    size, (names, old) = shared.stat().st_size, seen(a)
     shared.write_bytes(good)
-    rec('W12 共有が0バイトのときは書かない（空の予定で共有を上書きしない）', bool(err12) and empty, {'err': err12[:120], 'size0': empty})
-    rec('W12 読みは前の写しのまま（予定が消えて見えない）', stale12 and path12.read_bytes() == before, {'stale': stale12})
-
-    # ---- W2: 取り直しはできたが、反映の直前に共有の版の番号が読めない ----
-    # 取り直しは通し、反映の直前の確かめ（共有の版を読む）だけ失敗させる: 書き換えの最中に共有が読めなくなる
-    err2 = ''
-
-    def add_then_break(c):
-        add(c, 'F')
-        shared.write_bytes(b'not a database: this file is being synced ...................................')
-    try:
-        ss.with_write('t', 'PC-A', 'test', add_then_break)
-    except Exception as e:
-        err2 = type(e).__name__ + ': ' + str(e)
-    finally:
-        shared.write_bytes(good)
-    c = connect(shared, True)
-    try:
-        names2 = [r[7] for r in sr.plan_rows(c, EQ)]
-    finally:
-        c.close()
-    rec('W2 版の番号を確かめられないときは書かない（ほかの PC の書込を踏まない）',
-        'F' not in names2 and bool(err2), {'names': names2, 'err': err2[:120]})
+    rec('W12 共有が0バイトのときは書かない（空の予定で共有を上書きしない）', code == 503 and size == 0, (code, j, size))
+    rec('W12 読みは前の写しのまま（予定が消えて見えない・古いと言う）', len(names) >= 3 and old, (names, old))
 
     # ---- W9: 手元の写しが古いまま残っていても、書込は共有から取り直して通る（§9.639） ----
     # Windows で手元の写しを置き換えられないときの写し込みは Rust の試験（schedule_fetch の settle）が見る。
-    ss.with_write('t', 'PC-B', 'test', lambda c: add(c, 'G'))     # 別の PC が足した（手元の写しは持っていない）
-    cache.write_bytes(stale)
-    err9 = ''
-    try:
-        ss.with_write('t', 'PC-A', 'test', lambda c: add(c, 'H'))
-    except Exception as e:
-        err9 = type(e).__name__ + ': ' + str(e)
-    cache.write_bytes(stale)
-    read_path, read_stale = ss.fetch_snapshot(force=True)
-    c = connect(shared, True)
-    try:
-        names9 = [r[7] for r in sr.plan_rows(c, EQ)]
-    finally:
-        c.close()
-    rec('W9 手元の写しが古くても書込は通る（別の PC の G も残る）',
-        'H' in names9 and 'G' in names9 and 'D' in names9 and not err9,
-        {'names': names9, 'err': err9[:120]})
-    c = connect(read_path, True)
-    try:
-        read_names = [r[7] for r in sr.plan_rows(c, EQ)]
-    finally:
-        c.close()
-    rec('W9 読みも新しい中身を返す（古い写しと言わない）', not read_stale and 'H' in read_names, {'stale': read_stale, 'names': read_names})
+    write(b, 'G')
+    code, j = write(a, 'H')
+    rec('W9 手元の写しが古くても書込は通る（別の PC の D・G も残る）', code == 200 and in_share() == list('ABCDGH'), (code, j, in_share()))
+    rec('W9 読みも新しい中身を返す（古い写しと言わない）', seen(b) == (list('ABCDGH'), False), seen(b))
 
     # ---- W3〜W5: 狙った行の前へ（サーバーの位置の決め方） ----
     work = tmp / 'pos.sqlite3'
@@ -249,6 +210,8 @@ try:
         done_ents[0]['state'] == '予定' and 'stopTimesToSave' not in done_ents[0],
         {k: done_ents[0].get(k) for k in ('state', 'doneReason')})
 finally:
+    for app in apps:
+        app.close()
     shutil.rmtree(tmp, ignore_errors=True)
 
 print(f'== {sum(R)}/{len(R)} PASS ==')

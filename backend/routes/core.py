@@ -200,15 +200,6 @@ def demo_set():
  paths.set_demo(on)
  return jsonify(**_demo_state(),restartNeeded=True,seeded=seeded,imported=imported)
 
-@bp.post('/api/schedule/keep/wake')
-@api_guard('実績の保持を始められません')
-def keep_wake():
- """予定の応答が「まだ残していない実績がある」と言ったとき（`keepPending`）、画面が呼ぶ（§9.734）。
- 残す決まりと書き手は`actual_keep`の見回り1箇所（書込役の端末だけが書く）。ここは起こすだけ。
- 起こしすぎないよう、直近の見回りから`KEEP_WAKE_GAP_SEC`以内なら起こさない。"""
- from .. import actual_keep  # 遅延: 起動の背景処理と同じモジュール（読み込みの順を縛らない）
- return jsonify(ok=True,woke=actual_keep.wake_soon())
-
 # ========================================================================
 # アプリの更新（§9.555、利用者の指示「バージョンごとのデータをこの場所に保存し、
 # アップデートを行う機能を組み込みたい」）

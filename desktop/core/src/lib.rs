@@ -196,6 +196,15 @@ pub fn call(ask: &Ask) -> Reply {
     }
 }
 
+/// 裏の周回を始める（置き場を決めた後に、窓の exe と HTTP の入口が1回ずつ呼ぶ）。どれも失敗しても起動は止めない。
+pub fn start_background() {
+    mirror_service::start(); // 共有の写し
+    cleanup::start(); // 作り直せるファイルの掃除
+    schedule_watcher::start(); // 共有の予定の見張り
+    schedule_owner::start(); // 書込役
+    schedule_keep::start(); // 当たった実績を予定へ残す見回り
+}
+
 /// 呼べるかの確かめ（`GET /__core/ping`）。Python の `core_call` と枠の網が最初に呼ぶ。
 pub fn ping(_ask: &Ask) -> Reply {
     Reply::json(200, &json!({"ok": true, "by": "rust"}))

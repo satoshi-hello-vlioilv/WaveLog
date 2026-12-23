@@ -255,27 +255,6 @@ try:
         rec('中身が空の変数は断る（理由を言い分ける）', '環境変数' in str(e), str(e))
     _os.environ.pop('WL_TEST_ROOT', None)
 
-    # ---- ロックの確認待ちは置き場の種類で変える（§9.267の追補） --------
-    # 一律1.5秒だと、ファイルサーバーでも**予定を1本足すたびに1.2秒**
-    # よけいに待つ（ロックは設備をまたいで1本なので、他の設備を触っている
-    # 人も一緒に待つ）。**明示の設定があればそちらが勝つ。**
-    from backend import schedule_sync as ss
-    from backend.config import (SCHEDULE_LOCK_VERIFY_DELAY_MS_DEFAULT,
-                                SCHEDULE_LOCK_VERIFY_DELAY_NETWORK_MS)
-    _orig_share = ss.SCHEDULE_SHARE_PATH
-    try:
-        ss.SCHEDULE_SHARE_PATH = pathlib.Path(r'\\srv\share\WaveLog\schedule.sqlite3')
-        net = ss._lock_verify_delay_default_ms()
-        ss.SCHEDULE_SHARE_PATH = pathlib.Path(r'C:\Users\me\Box\WaveLog\schedule.sqlite3')
-        cloud = ss._lock_verify_delay_default_ms()
-    finally:
-        ss.SCHEDULE_SHARE_PATH = _orig_share
-    rec('ファイルサーバーでは確認の待ちを短くする',
-        net == SCHEDULE_LOCK_VERIFY_DELAY_NETWORK_MS, f'{net}ms')
-    rec('クラウド同期では今までどおり待つ（結果整合なので短くできない）',
-        cloud == SCHEDULE_LOCK_VERIFY_DELAY_MS_DEFAULT, f'{cloud}ms')
-    rec('置き場の種類で答えが変わる（一律に戻していない）', net != cloud, f'{net}/{cloud}')
-
     # ---- 同じ根の下かは「3つとも決まっているとき」だけ言う ----------
     rows = [{'key': 'master', 'path': '/s/x/master.sqlite3'},
             {'key': 'schedule', 'path': '/s/x/schedule.sqlite3'},

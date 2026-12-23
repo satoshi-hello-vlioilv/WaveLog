@@ -1,20 +1,17 @@
-//! 共有の予定の書込サイクル（`backend/schedule_sync.with_write` の錠・取り直し・版の確かめ・押し出しのファイルの上の仕事・§9.727）。
+//! 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し・§9.727）。Python から入る口は無い（§9.793）。
 //!
-//! `begin`（錠を取る→共有を取り直す→錠を確かめる）→ 呼び手が手元の写しを書き換える（Python の `apply_fn`）→ `end`（共有の版を確かめる→
-//! 版を1つ進める→共有へ押し出す→錠を返す）。**錠のファイル `schedule.lock.json` と共有の予定の書き手はここの1か所**。
-//! どこが共有・手元の写しか・錠の長さ・確かめの待ちは呼び手が渡す（設定の読み出しまで移すのは次の小段）。
-//! 同じ端末の中で書込を1本にする順番（呼び手の錠）は呼び手が持つ。ここは取ってある書込サイクルを番号で預かる。
+//! [`run`] が1サイクル: 錠を取る → 共有を取り直す → 錠を確かめる → 手元の写しを1つの取引で書き換える → 共有の版を確かめる →
+//! 版を1つ進める → 共有へ押し出す → 錠を返す。**錠のファイル `schedule.lock.json` と共有の予定の書き手はここの1か所**。
 
 use crate::master_cycle::{copy_db, verify};
 use crate::master_lock;
 use crate::schedule_fetch::{self, Outcome, Unavailable};
-use crate::{atomic_io, error_reply, plan_prep, schedule_repo, schedule_watch, Ask, Reply};
+use crate::{atomic_io, plan_prep, schedule_repo, schedule_watch};
 use chrono::{Local, NaiveDateTime};
-use rusqlite::{Connection, OpenFlags};
-use serde_json::{json, Map, Value};
-use std::collections::HashMap;
+use rusqlite::Connection;
+use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 pub const LOCK_FILENAME: &str = "schedule.lock.json";
@@ -98,10 +95,6 @@ pub struct Cycle {
     pub fetched: Outcome,
 }
 
-fn open_ro(p: &Path) -> rusqlite::Result<Connection> {
-    Connection::open_with_flags(p, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI)
-}
-
 fn ensure_meta(cache: &Path, now: &str) -> Result<(), Fail> {
     schedule_fetch::create_empty(cache, now).map_err(other)
 }
@@ -154,7 +147,7 @@ impl Cycle {
         let p = &self.place;
         // 反映直前に共有の版を確かめる（二次防御）。**確かめられなければ書かない**（ほかの PC の変更を踏まない）
         if p.shared.try_exists().unwrap_or(false) {
-            let shared_rev = open_ro(&p.shared).map(|c| schedule_repo::revision_of(&c)).map_err(|_| Fail::Unavailable(UNCHECKED.into()))?;
+            let shared_rev = schedule_fetch::shared_revision(&p.shared).map_err(|_| Fail::Unavailable(UNCHECKED.into()))?;
             if shared_rev != self.base_revision {
                 return Err(Fail::Conflict(shared_rev));
             }
@@ -290,89 +283,6 @@ pub fn run<T, E: From<Fail> + From<rusqlite::Error>>(
     }
 }
 
-// ---- 口 ---------------------------------------------------------------------------------------------
-
-#[derive(Default)]
-struct State {
-    next_id: u64,
-    cycles: HashMap<u64, Cycle>,
-}
-
-fn state() -> &'static Mutex<State> {
-    static S: OnceLock<Mutex<State>> = OnceLock::new();
-    S.get_or_init(|| Mutex::new(State { next_id: 1, ..State::default() }))
-}
-
-fn lock() -> std::sync::MutexGuard<'static, State> {
-    state().lock().unwrap_or_else(|e| e.into_inner())
-}
-
-fn body(ask: &Ask) -> Value {
-    serde_json::from_slice(ask.body).unwrap_or(Value::Null)
-}
-
-fn text(v: &Value, k: &str) -> String {
-    v.get(k).and_then(Value::as_str).unwrap_or("").to_string()
-}
-
-fn fail_json(e: &Fail) -> Value {
-    match e {
-        Fail::Held { login, pc, remaining } => json!({"ok": false, "kind": "held", "login": login, "pc": pc, "remaining": remaining}),
-        Fail::Unavailable(t) => json!({"ok": false, "kind": "unavailable", "text": t}),
-        Fail::Conflict(rev) => json!({"ok": false, "kind": "conflict", "revision": rev}),
-    }
-}
-
-/// `POST /__core/schedule/begin`（`{shared, cache, login, pc, ttlSec, verifyDelayMs}`）。取れたら `{ok, id}`。
-pub fn begin_post(ask: &Ask) -> Reply {
-    let b = body(ask);
-    let (shared, cache) = (text(&b, "shared"), text(&b, "cache"));
-    if shared.is_empty() || cache.is_empty() {
-        return error_reply(400, "bad_request", "shared と cache が要ります。");
-    }
-    let n = |k: &str, d: i64| b.get(k).and_then(Value::as_i64).unwrap_or(d);
-    let place = Place {
-        shared: PathBuf::from(shared),
-        cache: PathBuf::from(cache),
-        ttl_sec: n("ttlSec", 30),
-        verify_delay: Duration::from_millis(n("verifyDelayMs", 300).max(0) as u64),
-    };
-    match open(&place, &text(&b, "login"), &text(&b, "pc")) {
-        Err(e) => Reply::json(200, &fail_json(&e)),
-        Ok(cyc) => {
-            let mut s = lock();
-            let id = s.next_id;
-            s.next_id += 1;
-            s.cycles.insert(id, cyc);
-            Reply::json(200, &json!({"ok": true, "id": id}))
-        }
-    }
-}
-
-fn take(b: &Value) -> Option<Cycle> {
-    b.get("id").and_then(Value::as_u64).and_then(|id| lock().cycles.remove(&id))
-}
-
-/// `POST /__core/schedule/end`（`{id, uid}`）。成功は `{ok, revision}`。
-pub fn end_post(ask: &Ask) -> Reply {
-    let b = body(ask);
-    let Some(cyc) = take(&b) else { return error_reply(404, "no_cycle", "その書込サイクルはありません。") };
-    match close(cyc, &text(&b, "uid")) {
-        Ok(rev) => Reply::json(200, &json!({"ok": true, "revision": rev})),
-        Err(e) => Reply::json(200, &fail_json(&e)),
-    }
-}
-
-/// `POST /__core/schedule/abort`（`{id}`）。錠を返し、手元の写しを「確かめた」ことにしない。
-pub fn abort_post(ask: &Ask) -> Reply {
-    if let Some(cyc) = take(&body(ask)) {
-        cyc.abort();
-        // 予定の行を書く口は自分の取引で確定するので、途中で失敗すると一部だけ手元の写しへ入っている。次の読みで取り直す
-        schedule_watch::with(|w| w.invalidate());
-    }
-    Reply::json(200, &json!({"ok": true}))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -466,6 +376,37 @@ mod tests {
         assert!(!p.lock_path().exists());
         std::fs::remove_dir_all(&d).ok();
         std::fs::remove_dir_all(good.shared.parent().unwrap().parent().unwrap()).ok();
+    }
+
+    /// 取り直しはできたのに、反映の直前に共有の版を読めない（同期の途中）: 確かめないまま押し出さない（§9.638）。
+    #[test]
+    fn a_shared_file_broken_before_the_push_is_not_overwritten() {
+        let d = scratch("f");
+        let p = place(&d);
+        let now = at("2026-12-13T10:00:00");
+        Cycle::begin(&p, "a", "PC-A", "tok1", now).unwrap().end("u", now).unwrap();
+        for broken in [&b"not a database, just padding text ...................................."[..], b""] {
+            let good = std::fs::read(&p.shared).unwrap();
+            let c = Cycle::begin(&p, "a", "PC-A", "tok2", now).unwrap();
+            std::fs::write(&p.shared, broken).unwrap();
+            assert!(matches!(c.end("u", now), Err(Fail::Unavailable(_))));
+            assert_eq!(std::fs::read(&p.shared).unwrap(), broken, "踏んでいない");
+            assert!(!p.lock_path().exists(), "断っても錠は返す");
+            std::fs::write(&p.shared, good).unwrap();
+        }
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// 確かめの待ち: ファイルサーバーは短く、クラウド同期は長く（結果整合）。決めた設定があればそれが勝つ（§9.267）。
+    #[test]
+    fn the_recheck_wait_follows_the_kind_of_the_share() {
+        let wait = |shared: &str, cfg: &Map<String, Value>| place_of(Path::new(shared), Path::new("c"), cfg).verify_delay.as_millis();
+        let none = Map::new();
+        assert_eq!(wait(r"\\srv\share\WaveLog\schedule.sqlite3", &none), VERIFY_MS_NETWORK as u128);
+        assert_eq!(wait(r"C:\Users\me\Box\WaveLog\schedule.sqlite3", &none), VERIFY_MS_CLOUD as u128);
+        let mut set = Map::new();
+        set.insert("schedule_lock_verify_delay_ms".into(), "0".into());
+        assert_eq!(wait(r"C:\Users\me\Box\WaveLog\schedule.sqlite3", &set), 0);
     }
 
     /// 書いた錠を、ほぼ同時に取った別の端末が上書きしたら、読み直しで気づいて譲る。

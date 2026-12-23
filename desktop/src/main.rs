@@ -464,13 +464,9 @@ fn start(app: AppHandle, slot: Arc<OnceLock<AppRouter>>, splash: Arc<Splash>, fr
         let text = h["text"].as_str().unwrap_or("起動前の確認をしています");
         splash_p.step(&app_p, "backend", if h["bad"] == true { "warn" } else { "now" }, text);
     });
-    // 共有の写しを作る係（書き手は Rust・§9.664）。Python が起きて写しを読みに来る前に、置き場を決めて周回を始める
+    // Python が起きて共有の写しを読みに来る前に、置き場を決めて裏の周回を始める
     wavelog_core::env::init(&root);
-    wavelog_core::mirror_service::start();
-    // 不要ファイルの定期の掃除（作り直せる物だけ・§9.789）
-    wavelog_core::cleanup::start();
-    wavelog_core::schedule_watcher::start();
-    wavelog_core::schedule_owner::start();
+    wavelog_core::start_background();
     let sup = Supervisor::new(py, program.clone(), locate::local_root().join("logs"), progress);
     let t0 = Instant::now();
     let started = sup.get();

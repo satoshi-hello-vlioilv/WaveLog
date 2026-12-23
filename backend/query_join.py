@@ -1,8 +1,8 @@
 """query_join.py: 完了突合の定義と、当たった行の読み方（§9.193・§9.365）。
 
 一覧に列を足す結合（どれが効くか・行に当てる・まとめ）と、保存する前の下見は Rust（`desktop/core/src/query_join.rs`・
-`join_master.rs`・§9.658・§9.786）。ここに残るのは、予定の行を書く側（`schedule_calc`・`actual_match`・`actual_keep`）が
-まだ Python で使う分だけ:
+`join_master.rs`・§9.658・§9.786）。ここに残るのは、予定の計算の Python（`schedule_calc`・`actual_match`＝ダッシュボードと試験表の正）が
+まだ使う分だけ:
 
   ① 完了突合の定義     `finish_definitions()`（クエリ結合マスタの用途「完了突合」の行）
   ② 当たった行の読み方 `start_time_of()`・`finish_time_of()`・`take_columns()`（作業時間と、予定へ残す値）

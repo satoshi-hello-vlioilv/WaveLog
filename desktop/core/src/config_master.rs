@@ -267,7 +267,7 @@ pub fn migrate(master: &Connection, snapshot: &std::path::Path) -> Result<Map<St
 }
 
 /// 口 `POST /__core/config/prepare`（`{snapshot}`・省けば表の用意だけ）。答え: `{ok:true, moved:{表: 行数}}`。
-/// 呼ぶのは Python の移行（裏の見回り・`actual_keep.sweep_once()`）だけ（書込サイクルの外・Python が直に master へ書いていたのと同じ）。
+/// 呼ぶのは Python の移行（起動の裏の糸・`services._masters()`）だけ（書込サイクルの外・Python が直に master へ書いていたのと同じ）。
 pub fn prepare_post(ask: &Ask) -> Reply {
     let x = match body_of(ask) {
         Ok(m) => m,

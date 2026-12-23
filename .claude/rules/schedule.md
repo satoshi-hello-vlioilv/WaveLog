@@ -37,11 +37,11 @@
 | 実績時刻の列（`__acttime__`・既定は出さない）は出どころを先に固定幅で。出しているあいだ「時刻」は実績を繰り返さない（`deferredTime()`） | `test_doneflowui.js` | [§9.611](../../docs/decisions/9.611.md) |
 | 並べ替えできない理由は`reorderDeniedWhy()`の1箇所（鍵の開始の説明・掴んだときの断り）。できない端末に「並べ替えてください」と言わない | `test_strictreorder.js` | [§9.606](../../docs/decisions/9.606.md) |
 | ロットが完了したら上の設備停止へ時刻（`_settle_stop_times()`・開始と同じ分け方・出どころ「完了で自動」）。前のロットの終わりが分かるまで入れない | `test_donestops.py` | [§9.605](../../docs/decisions/9.605.md) |
-| 自動で入れる時刻は`plan_set_manual_times(keep=True)`（時刻のある行・取消は書かない）。書くのは`actual_keep.persist()` | `test_donestops.py` | [§9.605](../../docs/decisions/9.605.md) |
+| 自動で入れる時刻は時刻のある行・取消へ書かない（`set_manual_times()`の`keep`）。書くのは`schedule_keep.rs`の見回り | `test_donestops.py`・`test_keepactual.py` | [§9.605](../../docs/decisions/9.605.md)・[§9.793](../../docs/decisions/9.793.md) |
 | いまの予定で試すのは`actual_match.trial()`の1箇所（内訳は`TRIAL_KINDS`）。「2件以上は空にする」の定義は完了にしない | `test_boxactual.py` | [§9.596](../../docs/decisions/9.596.md) |
 | 「実績に当たったら」は仕掛に残っても完了。探すのは同じ設備のファイルだけ・明細に無い鍵は仕掛の行（1行のとき）から | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
 | 完了の道は`_done_by_join()`の1本。開始・終了が読めて逆転していなければ作業時間（`join_times()`・手入力と同じ形・人が入れた時刻が先） | `test_boxactual.py`・`test_actualmatch.py` | [§9.595](../../docs/decisions/9.595.md) |
-| 当たった行を予定へ残すのは`actual_keep.persist()`の1箇所（予定を開いたとき＋書込役の裏の見回り・既定15分）。上書きしない・開始と条件も残す | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
+| 当たった行を予定へ残すのは書込役の裏の見回りの1箇所（既定15分）。上書きしない・開始と条件も残す | `test_boxactual.py`・`test_keepactual.py` | [§9.595](../../docs/decisions/9.595.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 固定の列の既定の幅は`scColDefaultW()`の1箇所。書式の決まった列は`sample`を見出しの行で描いて測る（太字・`w`より狭くしない） | `test_fit.js` | [§9.594](../../docs/decisions/9.594.md) |
 | 開始の状態は`startStateOf()`の1箇所（押せる／押せない／出さない）。厳密モードで押せない開始は鍵つきの灰の面で残す（半透明にしない） | `test_strictmode.js` | [§9.592](../../docs/decisions/9.592.md) |
 | 運用モードは作業スケジュールの「運用」の札（いつも出す）から切り替える。口は`/api/schedule/run-mode`、許す端末は`line_ops_decide()` | `test_strictmode.js`・`test_strictstart.py` | [§9.592](../../docs/decisions/9.592.md)・[§9.792](../../docs/decisions/9.792.md) |
@@ -59,10 +59,10 @@
 | 予定の応答の未保存は`keepPending`で言い、画面が`/api/schedule/keep/wake`で見回りを起こす（書き手は見回り1箇所） | `test_keepactual.py` | [§9.734](../../docs/decisions/9.734.md) |
 | 手元の写しを開く前の確かめ・取り直しと共有の場所の決めは Rust の`plan_prep`の1箇所。Python は口`prepare`を1回通す | `test_scwatch.py`・`test_scwriteback.py` | [§9.733](../../docs/decisions/9.733.md)・[§9.791](../../docs/decisions/9.791.md) |
 | 予定を書く口は`plan_change.rs`の`DOORS`の1つの表（書込役が受けるのも同じ）。行を書くのは`schedule_plan_write.rs` | `test_planwrite.py`・`test_scwriteback.py`・`test_scinsertpos.js` | [§9.732](../../docs/decisions/9.732.md)・[§9.792](../../docs/decisions/9.792.md) |
-| 当たった実績を予定の`[実績JSON]`へ残す書き手は Rust の`schedule_keep`の1か所（上書きしない） | `test_keepactual.py`・`test_boxactual.py` | [§9.730](../../docs/decisions/9.730.md) |
+| 何を残すかの答えは`schedule_keep::take()`の1か所（応答の`keepPending`と見回りが同じ答え）。周回も書き手も Rust | `test_keepactual.py`・`test_boxactual.py` | [§9.730](../../docs/decisions/9.730.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 共有の予定の見張りの状態は Rust の`schedule_watch`、周回と「いま取り込む」は`schedule_watcher`の1か所 | `test_scwatch.py`・`test_scwriteback.py` | [§9.729](../../docs/decisions/9.729.md)・[§9.791](../../docs/decisions/9.791.md) |
 | 編集セッションは画面の口も書き手も Rust の`schedule_sessions`の1か所。書く口は`check_session()`で聞く | `test_scsession.py`・`test_scowner.py` | [§9.728](../../docs/decisions/9.728.md)・[§9.791](../../docs/decisions/9.791.md)・[§9.792](../../docs/decisions/9.792.md) |
-| 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し）は Rust の`schedule_cycle::run()`の1箇所（錠の書き手・1取引） | `test_scwriteback.py`・`test_scowner.py` | [§9.727](../../docs/decisions/9.727.md)・[§9.792](../../docs/decisions/9.792.md) |
+| 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し）は Rust の`schedule_cycle::run()`の1箇所。Python から入る口は無い | `test_scwriteback.py`・`test_scowner.py` | [§9.727](../../docs/decisions/9.727.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 共有の予定の写しの取り直しは Rust の`schedule_fetch`の1箇所。表の無いファイル（0バイト）は写さない | `test_scwatch.py`・`test_scwriteback.py` | [§9.726](../../docs/decisions/9.726.md)・[§9.791](../../docs/decisions/9.791.md) |
 | 共有の予定の写しを取り直すかの決めは Rust の`schedule_snapshot`の1箇所（見かけが変わっていたら使わない）。試験表は凍結 | `test_parity.py` | [§9.725](../../docs/decisions/9.725.md) |
 | 仕掛の行を1件ずつ引く道は全行の索引を写さず共有で返す（`cached_arc`）。予定の応答の所要は測ってから直す | `test_rustplan.py` | [§9.724](../../docs/decisions/9.724.md) |

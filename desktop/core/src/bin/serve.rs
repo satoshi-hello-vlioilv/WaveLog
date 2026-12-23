@@ -160,10 +160,7 @@ fn main() {
     // アプリの根＝static/ の親（置き場の答えは env の1箇所・§9.644）
     let root = a.static_dir.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(std::path::Path::new("."));
     wavelog_core::env::init(root);
-    wavelog_core::mirror_service::start();
-    wavelog_core::cleanup::start();
-    wavelog_core::schedule_watcher::start();
-    wavelog_core::schedule_owner::start();
+    wavelog_core::start_background();
     let core = Arc::new(Core::new(a.log_dir));
     let inner = Arc::new(Inner { port: a.inner });
     let static_dir = Arc::new(a.static_dir);

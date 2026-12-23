@@ -34,10 +34,10 @@ import tempfile
 from datetime import datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
-from backend import actual_keep  # noqa: E402 パスを通してから読む
+import plan_rows  # noqa: E402 パスを通してから読む
 from backend import schedule_calc as sc  # noqa: E402 パスを通してから読む
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
 from backend.repositories import schedule_repo as sr  # noqa: E402 パスを通してから読む
@@ -80,19 +80,12 @@ def plan_db(name, rows):
 
 
 def times(c, pid, st, minutes, est=60):
-    sr.plan_set_manual_times(c, pid, 'tester', sc.manual_payload(st.isoformat(), (st + timedelta(minutes=minutes)).isoformat(), est))
-    c.commit()
+    plan_rows.set_times(c, pid, sc.manual_payload(st.isoformat(), (st + timedelta(minutes=minutes)).isoformat(), est, 'tester'))
 
 
 def started(c, pid, at):
     """「始まった」の印（開始判定）を書く。作業も設備停止も同じ1列（[開始判定JSON]）。"""
-    try:
-        n = sr.plan_set_start_flag(c, pid, 'tester', {'at': at.isoformat(timespec='minutes'), 'by': 'tester', 'pc': 'PC-T'})
-    except ValueError as e:
-        print('   （開始の印を書けない: ' + str(e) + '）')
-        n = 0
-    c.commit()
-    return n
+    return plan_rows.set_flag(c, pid, {'at': at.isoformat(timespec='minutes'), 'by': 'tester', 'pc': 'PC-T'})
 
 
 def expand(c, now=NOW):
@@ -112,8 +105,12 @@ def progress(c, pid, action, now):
     entries, minutes_of, _idx = sc.plan_states(c, mc, EQ, now, actual_index={})
     plan = fn(entries, pid, action, now, minutes_of)
     if plan.get('ok'):
-        sc.apply_progress(c, plan, 'tester', 'PC-T')
-        c.commit()
+        if plan.get('flag'):
+            plan_rows.set_flag(c, plan['id'], dict(plan['flag'], by='tester', pc='PC-T'))
+        if plan.get('manual'):
+            plan_rows.set_times(c, plan['id'], dict(plan['manual'], by='tester', pc='PC-T'))
+        if plan.get('next'):
+            plan_rows.set_flag(c, plan['next']['id'], {'at': plan['next']['at'], 'by': 'tester', 'pc': 'PC-T'})
     return plan
 
 
@@ -197,16 +194,10 @@ try:
     s8 = next(e for e in o8['entries'] if e['id'] == i8['S'])
     rec('D8: 測定画面でロットを終えたら、次の設備停止は終えた時刻から作業中',
         s8['state'] == '着手' and act(s8).get('startAt') == a_end.isoformat(timespec='minutes'), (s8['state'], act(s8)))
-    real_with_write, real_writable = actual_keep.schedule_sync.with_write, actual_keep.writable
-    actual_keep.schedule_sync.with_write = lambda uid, pc, who, fn: fn(c8) and c8.commit()
-    actual_keep.writable = lambda: ''
-    try:
-        actual_keep.persist(o8, 'auto:test', 'PC-T')
-    finally:
-        actual_keep.schedule_sync.with_write, actual_keep.writable = real_with_write, real_writable
-    flag = sc.start_flag(sr.plan_row(c8, i8['S'])[24])
-    rec('D8: その開始判定は書込役が残す（控え startFlagToSave は応答へ出さない）',
-        flag and flag.get('at') == a_end.isoformat(timespec='minutes') and not any('startFlagToSave' in e for e in o8['entries']), flag)
+    flag = s8.get('startFlagToSave')
+    rec('D8: その開始判定を残す材料（控え）を持つ（残すのは Rust の見回り・`schedule_keep.rs`）',
+        flag and flag.get('at') == a_end.isoformat(timespec='minutes'), flag)
+    plan_rows.set_flag(c8, i8['S'], flag)
     ents, _m, _x = sc.plan_states(c8, mc, EQ, NOW, actual_index=idx)
     rec('D8: 残したあとは開始の口（plan_states）も同じ答え（作業中）',
         next(e for e in ents if e['id'] == i8['S'])['state'] == '着手')

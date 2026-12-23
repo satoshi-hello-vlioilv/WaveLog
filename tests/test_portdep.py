@@ -126,7 +126,7 @@ def main():
         f'{len(mods)}本')
     # 集め方が緩んでいないこと: 事前確認で数えた要のモジュールが入っている
     for must in ('backend/schedule_sync.py', 'backend/master_share.py', 'backend/presence.py',
-                 'backend/actual_keep.py', 'backend/watchdog.py'):
+                 'backend/watchdog.py'):
         rec(f'共有の層に {must} が入っている', must in names)
 
     unexplained, used = [], set()

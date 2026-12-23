@@ -32,10 +32,11 @@ import tempfile
 from datetime import datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 import os as _os  # noqa: E402
 _os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')  # 予定の行を書く口は Rust（§9.732）
+import plan_rows  # noqa: E402 パスを通してから読む
 from backend import schedule_calc as sc  # noqa: E402 パスを通してから読む
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
 from backend.repositories import schedule_repo as sr  # noqa: E402 パスを通してから読む
@@ -133,9 +134,9 @@ rec('前のロットの終わりの時刻を返す（画面が「〜から」と
 
 # ---- 書く（ルートと同じ段取り）→ M2・M3 ----
 uid, pc = 'tester', 'PC-T'
-sr.plan_set_start_flag(c, IDS['B'], uid, {'at': plan_b['start'], 'by': uid, 'pc': pc}, pc=pc)
+plan_rows.set_flag(c, IDS['B'], {'at': plan_b['start'], 'by': uid, 'pc': pc})
 for st in stops:
-    sr.plan_set_manual_times(c, st['id'], uid, sc.strict_stop_payload(st, uid, pc), pc=pc)
+    plan_rows.set_times(c, st['id'], sc.strict_stop_payload(st, uid, pc))
 c.commit()
 out = sc._expand_plan_with(c, mc, EQ, NOW, sr.plan_rows(c, EQ), actual_index=IDX_A_DONE)
 by = {e['id']: e for e in out['entries'] if not e.get('unplanned')}
@@ -158,8 +159,6 @@ rec('予定の応答は運用モードと一番上のロットを持つ（Bは�
 entries2, minutes_of2, _ = states(IDX_A_DONE)
 again = sc.strict_start_plan(entries2, IDS['B'], NOW, minutes_of2)
 rec('開始済みの行をもう一度開始しても「already」（何も書かない）', again['ok'] and again['already'] and not again['stops'])
-rec('開始判定は2回目で上書きしない（最初に開始した時刻が残る）',
-    sr.plan_set_start_flag(c, IDS['B'], 'other', {'at': '2000-01-01T00:00', 'by': 'other'}) == 0)
 c_plan = sc.strict_start_plan(entries2, IDS['C'], NOW, minutes_of2)
 rec('作業中のロットがあるあいだは次のロットも始めない——理由は「作業中」（並べ替えに行かせない）',
     not c_plan['ok'] and c_plan['code'] == 'busy' and 'LB が作業中' in c_plan['error'] and '並べ替え' not in c_plan['error'], c_plan['error'])

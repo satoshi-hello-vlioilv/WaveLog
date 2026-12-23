@@ -214,7 +214,11 @@ impl Sidecar {
         }
         if !child_done {
             let _ = child.kill();
-            let _ = child.wait();
+            // 止める命令が効いても、OS の後始末が済まずに残ることがある（§9.793）。上限なしで待つと窓が閉じ終わらない
+            let end = Instant::now() + KILL_WAIT;
+            while Instant::now() < end && !matches!(child.try_wait(), Ok(Some(_))) {
+                std::thread::sleep(Duration::from_millis(30));
+            }
         }
         if let Some(p) = real.filter(|p| crate::proc::alive(*p)) {
             crate::proc::kill(p);

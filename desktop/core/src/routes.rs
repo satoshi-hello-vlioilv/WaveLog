@@ -359,6 +359,7 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/api/schedule/sync-status", mode: Mode::Serve, handler: crate::schedule_watcher::status_get },
     Route { method: "POST", path: "/api/schedule/sync-now", mode: Mode::Serve, handler: crate::schedule_watcher::now_post },
     Route { method: "GET", path: "/api/schedule/lock-status", mode: Mode::Serve, handler: crate::schedule_watcher::lock_get },
+    Route { method: "POST", path: "/api/schedule/keep/wake", mode: Mode::Serve, handler: crate::schedule_keep::wake_post },
     Route { method: "GET", path: "/api/schedule/session-status", mode: Mode::Serve, handler: crate::schedule_sessions::status_get },
     Route { method: "GET", path: "/api/schedule/sessions", mode: Mode::Serve, handler: crate::schedule_sessions::all_get },
     Route { method: "POST", path: "/api/schedule/session/acquire", mode: Mode::Serve, handler: crate::schedule_sessions::take_post },
@@ -425,15 +426,8 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/__core/master/startup", mode: Mode::Serve, handler: crate::master_service::startup_post },
     // 手元の写しを開く前の確かめ・取り直し（§9.791。画面の読みは`plan_live`が中で同じ物を呼ぶ）
     Route { method: "POST", path: "/__core/schedule/prepare", mode: Mode::Serve, handler: crate::plan_prep::prepare_post },
-    // 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し。書き手は schedule_cycle.rs の1か所・§9.727）
-    Route { method: "POST", path: "/__core/schedule/begin", mode: Mode::Serve, handler: crate::schedule_cycle::begin_post },
-    Route { method: "POST", path: "/__core/schedule/end", mode: Mode::Serve, handler: crate::schedule_cycle::end_post },
-    Route { method: "POST", path: "/__core/schedule/abort", mode: Mode::Serve, handler: crate::schedule_cycle::abort_post },
-    // 裏で実績を残す見回りが「書いてよい端末か」を聞く・終わるときの片付け（§9.792）
-    Route { method: "GET", path: "/__core/schedule/owner/relaying", mode: Mode::Serve, handler: crate::schedule_owner::relaying_get },
+    // 終わるときの片付け: 書込役をやめ、編集セッションを手放す（§9.792）
     Route { method: "POST", path: "/__core/schedule/leave", mode: Mode::Serve, handler: crate::schedule_owner::leave_post },
-    // 当たった実績を予定の [実績JSON] へ残す（書き手は schedule_keep.rs の1か所・書込サイクルの中だけ・§9.730）
-    Route { method: "POST", path: "/__core/schedule/keep/actual", mode: Mode::Serve, handler: crate::schedule_keep::actual_post },
     // 予定の行（作業予定）を書く側（書き手は schedule_plan_write.rs の1か所・書込サイクルの中だけ・§9.732）
     Route { method: "POST", path: "/__core/schedule/plan/write", mode: Mode::Serve, handler: crate::schedule_plan_write::write_post },
     // 在席のファイルを書く側（自分の在席と接続の記録。書き手は presence_write.rs の1か所・§9.676）

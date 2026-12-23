@@ -11,7 +11,6 @@ use crate::schedule_snapshot::{check_plan, Check};
 use crate::schedule_watch::{self as watch, Watch};
 use crate::{master_lock, mirror_service, Ask, Reply};
 use serde_json::{json, Map, Value};
-use std::path::Path;
 use std::sync::{Condvar, Mutex, Once};
 use std::time::Duration;
 
@@ -19,13 +18,6 @@ use std::time::Duration;
 const FIRST_WAIT_SEC: f64 = 3.0;
 /// 見張らない設定のとき、設定を見に来る間隔の下限（戻したときに再起動なしで効かせる）。
 const OFF_WAIT_SEC: f64 = 30.0;
-
-/// 共有の改訂番号（読めなければ理由）。
-fn shared_revision(shared: &Path) -> Result<i64, String> {
-    let c = schedule_fetch::open_ro(shared).map_err(|e| e.to_string())?;
-    c.query_row("SELECT count(*) FROM sqlite_master", [], |r| r.get::<_, i64>(0)).map_err(|e| e.to_string())?;
-    Ok(crate::schedule_repo::revision_of(&c))
-}
 
 /// 1回ぶんの見張り: `fetched`（写した）／`same`（変化なし）／`paused`（休み中）／`unknown`（確かめられない）／`off`（見張らない）。
 pub fn check(place: &Place, set: Settings) -> &'static str {
@@ -39,7 +31,7 @@ pub fn check(place: &Place, set: Settings) -> &'static str {
         return Check::Paused.word();
     }
     let sig = plan_prep::sig_of(shared); // **読む前に**取る（読んでいるあいだの他の端末の変更を見落とさない）
-    let rev = shared_revision(shared).map_err(|e| watch::with(|w| w.last_error = e)).ok();
+    let rev = schedule_fetch::shared_revision(shared).map_err(|e| watch::with(|w| w.last_error = e)).ok();
     match check_plan(true, true, false, behind, rev, sig, known, mine) {
         Check::Fetch => {}
         Check::Same => {

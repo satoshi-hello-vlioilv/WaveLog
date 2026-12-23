@@ -8,6 +8,7 @@
 """
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 
@@ -61,6 +62,21 @@ def get_json(path, query='', timeout=30.0):
         return status, json.loads(body.decode('utf-8'))
     except ValueError as e:
         raise CoreUnavailable(f'Rust の答えが JSON ではありません（{path}・{status}）') from e
+
+
+def wait_ready(sec=30.0):
+    """Rust が答えるようになるまで待つ（起動の裏の糸だけが使う。網の入口では Python のほうが先に立つ）。答えたら True。"""
+    end = time.monotonic() + sec
+    while has_road():
+        try:
+            if get_json('/__core/ping', timeout=5.0)[0] == 200:
+                return True
+        except CoreUnavailable:
+            pass   # まだ立っていない
+        if time.monotonic() >= end:
+            break
+        time.sleep(0.5)
+    return False
 
 
 def core_op(path, body, timeout=60.0):
