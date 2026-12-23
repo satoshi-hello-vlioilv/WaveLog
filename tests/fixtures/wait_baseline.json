@@ -1,7 +1,4 @@
 {
-  "test_adhoc.js": {
-    "黙る待ち": 1
-  },
   "test_burr.js": {
     "黙る待ち": 1
   },
@@ -18,7 +15,7 @@
     "黙る待ち": 1
   },
   "test_dbequip.js": {
-    "黙る待ち": 4
+    "黙る待ち": 2
   },
   "test_defect.js": {
     "黙る待ち": 1
@@ -33,9 +30,6 @@
     "黙る待ち": 1
   },
   "test_eqsetup.js": {
-    "黙る待ち": 1
-  },
-  "test_filter.js": {
     "黙る待ち": 1
   },
   "test_filterkeep.js": {
@@ -54,7 +48,7 @@
     "黙る待ち": 1
   },
   "test_master.js": {
-    "黙る待ち": 4
+    "黙る待ち": 3
   },
   "test_mcore.js": {
     "黙る待ち": 1

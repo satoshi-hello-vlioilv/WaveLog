@@ -11,7 +11,7 @@
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
 | 換算係数・全設備の俯瞰・過去履歴を画面へ答えるのは Rust の`schedule_read.rs`／`schedule_history.rs`。モデルは控えない（読むたびに作る） | `test_parity.rs`・`test_lfui.js` | [§9.784](../../docs/decisions/9.784.md) |
-| スケジュールメタ（共有の改訂番号）の表を作り版を進めるのは Rust の`schedule_cycle`の1か所。Python は読むだけ | `test_scwatch.rs` | [§9.772](../../docs/decisions/9.772.md) |
+| スケジュールメタ（共有の改訂番号）の表を作り版を進めるのは Rust の`schedule_cycle`の1か所 | `test_scwatch.rs` | [§9.772](../../docs/decisions/9.772.md) |
 | ロットの見分け方は読むのも変えるのも Rust の`lot_identity.rs`の1か所（管理のマスタを直せる端末だけ） | `test_lotident.rs`・`test_parity.rs` | [§9.656](../../docs/decisions/9.656.md)・[§9.807](../../docs/decisions/9.807.md) |
 | 読んで先頭への判定は`WL.lotScan.decide()`の1箇所。動かすのはドラッグ・仕掛一覧と同じ道（`commitPlanOrder()`） | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 読んで先頭へは並べ替えか組み込みのできる端末だけ（`sync()`）。段は一覧の下の棚（表を覆わない）。組み込めない端末は変えず字で言う | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
@@ -55,7 +55,7 @@
 | 自動で入れるのは**この端末の操作で新しくできた境目だけ**（`autoInsertStops()`）。前から在る境目は帯で知らせるだけ | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 「今回は入れない」は後ろのロットの`[停止見送りJSON]`に「停止×前のロット」で1つ（前のロットが替われば効かない） | `test_stoprule.rs`・`test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 初期画面の「作業予定」の帯は1行・高さ固定。数え方と始め方は`WL.scheduleView.digest()`／`start()`の1箇所 | `test_planstrip.js` | [§9.580](../../docs/decisions/9.580.md) |
-| `GET /api/schedule/plan` は Rust だけが答える（`routes::ROUTES`・Python の読み出しは無い）。網は Rust の入口から取る | `test_rustplan.rs` | [§9.735](../../docs/decisions/9.735.md) |
+| `GET /api/schedule/plan` は Rust だけが答える（`routes::ROUTES`）。網は Rust の入口から取る | `test_rustplan.rs` | [§9.735](../../docs/decisions/9.735.md) |
 | 予定の応答の未保存は`keepPending`で言い、画面が`/api/schedule/keep/wake`で見回りを起こす（書き手は見回り1箇所） | `test_keepactual.rs` | [§9.734](../../docs/decisions/9.734.md) |
 | 手元の写しを開く前の確かめ・取り直しと共有の場所の決めは Rust の`plan_prep`の1箇所 | `test_scwatch.rs`・`test_scwriteback.rs` | [§9.733](../../docs/decisions/9.733.md)・[§9.791](../../docs/decisions/9.791.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 予定を書く口は`plan_change.rs`の`DOORS`の1つの表（書込役が受けるのも同じ）。行を書くのは`schedule_plan_write.rs` | `test_planwrite.rs`・`test_scwriteback.rs`・`test_scinsertpos.js` | [§9.732](../../docs/decisions/9.732.md)・[§9.792](../../docs/decisions/9.792.md) |
@@ -63,7 +63,7 @@
 | 共有の予定の見張りの状態は Rust の`schedule_watch`、周回と「いま取り込む」は`schedule_watcher`の1か所 | `test_scwatch.rs`・`test_scwriteback.rs` | [§9.729](../../docs/decisions/9.729.md)・[§9.791](../../docs/decisions/9.791.md) |
 | 手元の写しに触る番は`schedule_fetch::turn()`の1つ（書込は押し出すまで・読み直しは写し終えるまで持つ）。見張りの状態より先に取る | `test_planwrite.rs` | [§9.826](../../docs/decisions/9.826.md) |
 | 編集セッションは画面の口も書き手も Rust の`schedule_sessions`の1か所。書く口は`check_session()`で聞く | `test_scsession.rs`・`test_scowner.rs` | [§9.728](../../docs/decisions/9.728.md)・[§9.791](../../docs/decisions/9.791.md)・[§9.792](../../docs/decisions/9.792.md) |
-| 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し）は Rust の`schedule_cycle::run()`の1箇所。Python から入る口は無い | `test_scwriteback.rs`・`test_scowner.rs` | [§9.727](../../docs/decisions/9.727.md)・[§9.793](../../docs/decisions/9.793.md) |
+| 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し）は Rust の`schedule_cycle::run()`の1箇所 | `test_scwriteback.rs`・`test_scowner.rs` | [§9.727](../../docs/decisions/9.727.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 共有の予定の写しの取り直しは Rust の`schedule_fetch`の1箇所。表の無いファイル（0バイト）は写さない | `test_scwatch.rs`・`test_scwriteback.rs` | [§9.726](../../docs/decisions/9.726.md)・[§9.791](../../docs/decisions/9.791.md) |
 | 共有の予定の写しを取り直すかの決めは Rust の`schedule_snapshot`の1箇所（見かけが変わっていたら使わない）。試験表は凍結 | `test_parity.rs` | [§9.725](../../docs/decisions/9.725.md) |
 | 仕掛の行を1件ずつ引く道は全行の索引を写さず共有で返す（`cached_arc`）。予定の応答の所要は測ってから直す | `test_rustplan.rs` | [§9.724](../../docs/decisions/9.724.md) |

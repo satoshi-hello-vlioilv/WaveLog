@@ -18,7 +18,7 @@
 | 予定の計算の網は製品の関数を直に呼ぶ（材料は`plan_lab.rs`・写しを正にしない）。画面と同じ答えかは`tests/fixtures/`の1つの見本を両方が読む | `test_doneflow.rs`・`test_scload.rs` | [§9.798](../../docs/decisions/9.798.md)・[§9.815](../../docs/decisions/9.815.md) |
 | 計算値の字を`===`で比べない（Chromium の版で`flex-end`が`flow-end`と返る）。意味で受ける | `test_opunit.js` | [§9.741](../../docs/decisions/9.741.md) |
 | 網は製品と同じ Rust の HTTP の入口`wavelog-serve`（5029）1つに通す。起こす・止めるは`tests/lib/server.sh` | `test_faststart.rs` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
-| Python の側を消した単位の試験表は凍結する（`FROZEN`・消す前の答えが正）。凍結した表は作り直さない | `test_parity.rs` | [§9.648](../../docs/decisions/9.648.md) |
+| 試験表は凍結してある（前の Python の答えが正）。作り直さず、決まりを変えたときだけ行を手で直す。問いを減らさない | `test_parity.rs` | [§9.648](../../docs/decisions/9.648.md) |
 | 網の土台は起動時の画面を「仕掛一覧」にして始める（網が作る文脈にも）。既定（ダッシュボード）を見る網は`start:'dashboard'` | `test_homenav.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 網が借りるマスタの行（検証用設備の停止内容）は検証用の置き場が作る（`tests/lib/home.rs`・1本ごとに戻る） | `test_scstop.js` | [§9.595](../../docs/decisions/9.595.md)・[§9.598](../../docs/decisions/9.598.md) |
 | 字の寸法を見る網が落ちたら書体のせいにせず、決め打ちの寸法（px・em の係数・式の変数の`parseFloat`）を疑う | `test_fit.js`・`test_listperf.js` | [§9.594](../../docs/decisions/9.594.md) |

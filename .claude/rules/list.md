@@ -18,7 +18,7 @@
 | 列プリセット3口・表示ルール2口・2表を書くのは Rust の`column_prefs.rs`の1か所。Flask の口は無い | `test_columnprefs.rs`・`test_displayrule.rs` | [§9.768](../../docs/decisions/9.768.md) |
 | 保存したフィルタ7口・その人の印・2表を書くのは Rust の`filter_preset.rs`の1か所。Flask の口は無い | `test_filterpreset.rs`・`test_filtersaved.rs` | [§9.767](../../docs/decisions/9.767.md) |
 | ソートプリセット3口と一覧表示設定の保存を書くのは Rust の`list_prefs.rs`の1か所。Flask の口は無い | `test_listprefs.rs`・`test_colsort.js` | [§9.766](../../docs/decisions/9.766.md) |
-| 一覧の行を返す GET /api/table は Rust（`tableview.rs`・並べ替えが失敗しても一覧は出す・Python の route は無い）。試験表は凍結 | `test_parity.rs` | [§9.659](../../docs/decisions/9.659.md) |
+| 一覧の行を返す GET /api/table は Rust（`tableview.rs`・並べ替えが失敗しても一覧は出す）。試験表は凍結 | `test_parity.rs` | [§9.659](../../docs/decisions/9.659.md) |
 | 一覧の Excel 出力 POST /api/table/export-xlsx は Rust（`xlsx.rs`・全モードで出せる）。試験表は凍結 | `test_xlsxexport.rs`・`test_parity.rs` | [§9.660](../../docs/decisions/9.660.md) |
 | クエリ結合の読む側は Rust の`query_join.rs`（外の答えは`Sources`の1つの口）。試験表は凍結 | `test_parity.rs` | [§9.658](../../docs/decisions/9.658.md) |
 | 列ごとの並べ替えの2段引き・表示ルールの読み出しは`tabledata.rs`・`display_rules.rs`。試験表は凍結 | `test_parity.rs` | [§9.657](../../docs/decisions/9.657.md)・[§9.812](../../docs/decisions/9.812.md) |

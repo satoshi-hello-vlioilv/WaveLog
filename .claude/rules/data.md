@@ -17,7 +17,7 @@
 | デモモードは起動の設定3つをデモ用の置き場へ差し替えるだけ。印は端末ごと・書くのは`paths::set_demo()`・抜けるのは誰でもどのモードでも | `test_demomode.rs`・`test_demoswitch.rs` | [§9.736](../../docs/decisions/9.736.md)・[§9.803](../../docs/decisions/9.803.md) |
 | 写す係（周回・錠・状態の控え）は Rust の`mirror_service.rs`の1箇所 | `test_listcache.js`・`test_parity.rs` | [§9.664](../../docs/decisions/9.664.md)・[§9.812](../../docs/decisions/9.812.md) |
 | RNE 抽出は Rust の`rne.rs`（周回）・`rne_extract.rs`（1件＝1プロセス・働き手は同じ exe）。試験は代役の DLL | `test_rneextract.rs`・`test_parity.rs` | [§9.810](../../docs/decisions/9.810.md) |
-| 読み取り専用のデータソースを開くのは Rust の`tables::cfg()`の1か所（写しを読む）。Python は開かない | `test_srcread.rs`・`test_parity.rs` | [§9.664](../../docs/decisions/9.664.md)・[§9.809](../../docs/decisions/9.809.md) |
+| 読み取り専用のデータソースを開くのは Rust の`tables::cfg()`の1か所（写しを読む） | `test_srcread.rs`・`test_parity.rs` | [§9.664](../../docs/decisions/9.664.md)・[§9.809](../../docs/decisions/9.809.md) |
 | 手元の記録で共有に届いていない物は一覧を開いたとき未送信へ戻して送る（`markUnshared()`・サーバーが答えたときだけ） | `test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |
 | サーバーの一覧の行は`inShare`（その版が共有の置き場にあるか）を持つ。`withdrawn`は送り直さない | `test_recshare.rs`・`test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |
 | 測定データの設備のフォルダは records.sqlite3 を持つものだけ（`_holds_records()`・無いと分かったら外す・確かめられないなら残す） | `test_parity.rs` | [§9.620](../../docs/decisions/9.620.md) |
@@ -36,7 +36,7 @@
 | 書込は全部`api()`から`WL.feedback.request()`へ控える（本文は識別子だけ）。失敗の1通には問い合わせ・そのときのサーバーの記録・共有の状態を入れる | `test_feedback.js`・`test_logs.rs` | [§9.578](../../docs/decisions/9.578.md) |
 | 共有へ書き出せなかったマスタの変更は写しに残し、取り直す前に送り直す（`_settle_pending()`の1箇所）。共有が先に進んでいたら控えへ逃がして言う | `test_mastershare.rs` | [§9.576](../../docs/decisions/9.576.md) |
 | 端末の測定データと設定は端末の控え（`local_root()/terminal`）へも写す。`%TEMP%`・`db/`に置かない | `test_terminalstore.rs` | [§9.545](../../docs/decisions/9.545.md) |
-| 端末の控えは Rust の`terminal.rs`の1か所が読み・書く（GET 3つ＋POST 4つ・モードでも切断でも塞がない）。Python に書き手は無い。試験表は凍結 | `test_terminalstore.rs`・`test_parity.rs`・`test_terminal.js` | [§9.665](../../docs/decisions/9.665.md) |
+| 端末の控えは Rust の`terminal.rs`の1か所が読み・書く（GET 3つ＋POST 4つ・モードでも切断でも塞がない）。試験表は凍結 | `test_terminalstore.rs`・`test_parity.rs`・`test_terminal.js` | [§9.665](../../docs/decisions/9.665.md) |
 | 記録は`updatedAt`の新しいほうを採り、消した印より古い記録は戻さない。突き合わせは`reconcileTerminal()`の1箇所 | `test_terminal.js` | [§9.545](../../docs/decisions/9.545.md) |
 | 設定は画面のJSより先に当てる（`terminal-sync.js`が先頭）。手元で変えて送れていない値は手元が勝つ（値の指紋） | `test_terminal.js` | [§9.545](../../docs/decisions/9.545.md) |
 | 【§9.812で外した】共有の層がポート・問い合わせの出どころを読まない決まり | — | [§9.544](../../docs/decisions/9.544.md)・[§9.812](../../docs/decisions/9.812.md) |
@@ -99,7 +99,7 @@
 | Rust の書き手は書く前に`master_guard::live()`を通す（切断・モード・マスタ編集の段）。試験表で見張る | `test_parity.rs` | [§9.745](../../docs/decisions/9.745.md) |
 | Rust の書き手が共有マスタへ書くときは`master_write::run()`を通す（錠・取り直し・押し出し。本体が失敗しても終わりは通す） | `test_parity.rs` | [§9.743](../../docs/decisions/9.743.md) |
 | 共有マスタの書込サイクルは Rust の`master_write::run()`の1か所。`master_share.py`は開くファイルと共有かの見立てだけ | `test_mastershare.rs`・`test_parity.rs` | [§9.674](../../docs/decisions/9.674.md)・[§9.807](../../docs/decisions/9.807.md) |
-| 起動のときにマスタへ書くのは Rust の`startup.rs`の1か所（種・引き継ぎ・共有の最初の取り込み）。Python の起動は書かない | `test_startup.rs`・`test_mastershare.rs` | [§9.674](../../docs/decisions/9.674.md)・[§9.806](../../docs/decisions/9.806.md)・[§9.813](../../docs/decisions/9.813.md) |
+| 起動のときにマスタへ書くのは Rust の`startup.rs`の1か所（種・引き継ぎ・共有の最初の取り込み） | `test_startup.rs`・`test_mastershare.rs` | [§9.674](../../docs/decisions/9.674.md)・[§9.806](../../docs/decisions/9.806.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 置き場の答えの純粋な判定（種類・絶対パス・検め・同じ根）は Rust の`storage_calc.rs`の1か所。試験表は凍結 | `test_parity.rs` | [§9.669](../../docs/decisions/9.669.md) |
 | 置き場の答えは Rust の`storage_layout.rs`の1箇所。`config/local.json`もここが書く（**デモ中は書かない**） | `test_storage.rs`・`test_storageui.js`・`test_demoswitch.rs` | [§9.267](../../docs/decisions/9.267.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 測定データは設備ごとに1ファイル。書く先と、持っているファイルの答えは Rust の`records_place.rs`の1か所 | `test_recsplit.rs` | [§9.258](../../docs/decisions/9.258.md)・[§9.811](../../docs/decisions/9.811.md) |

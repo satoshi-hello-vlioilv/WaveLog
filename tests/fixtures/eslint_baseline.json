@@ -1,7 +1,4 @@
 {
-  "static/js/list/filters.js": {
-    "no-unused-vars": 5
-  },
   "static/js/list/list-columns.js": {
     "no-unused-vars": 1
   },
@@ -30,7 +27,7 @@
     "no-unused-vars": 1
   },
   "static/js/report/report-dashboard.js": {
-    "no-unused-vars": 3
+    "no-unused-vars": 2
   },
   "static/js/schedule/calendar-view.js": {
     "no-unused-vars": 1
@@ -47,9 +44,6 @@
   "tests/test_actuals.js": {
     "no-empty": 6
   },
-  "tests/test_adhoc.js": {
-    "no-empty": 1
-  },
   "tests/test_audittrail.js": {
     "no-empty": 3
   },
@@ -57,7 +51,7 @@
     "no-empty": 2
   },
   "tests/test_bootreport.js": {
-    "no-empty": 3
+    "no-empty": 2
   },
   "tests/test_burr.js": {
     "no-empty": 2
@@ -104,9 +98,6 @@
   },
   "tests/test_filteractive.js": {
     "no-empty": 2
-  },
-  "tests/test_filtergroup.js": {
-    "no-empty": 3
   },
   "tests/test_filterio.js": {
     "no-empty": 5
@@ -347,7 +338,7 @@
     "no-unused-vars": 2
   },
   "tests/test_stopcat.js": {
-    "no-empty": 2
+    "no-empty": 1
   },
   "tests/test_stopeq.js": {
     "no-empty": 2
