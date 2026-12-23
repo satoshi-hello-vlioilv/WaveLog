@@ -2,8 +2,7 @@
 //! できないか…必要なものはそこから初回起動でコピーされ、アプリのショートカットがデスクトップになければ、許可を求め
 //! つくられる」）。
 //!
-//! 配る版を決めると、共有の置き場の直下に**配る入口**（`<置き場>\WaveLog.exe`）が置かれる（`backend/app_update.py`の
-//! `place_entry()`）。新しい PC にはこの exe へのアドレスだけを渡す。起こされたら:
+//! 配る版を決めると、共有の置き場の直下に**配る入口**（`<置き場>\WaveLog.exe`）が置かれる（`wavelog_core::app_update::set_release()`）。新しい PC にはこの exe へのアドレスだけを渡す。起こされたら:
 //!   1. 入口（共有）: 自分をこの PC の版ごとの写し（`launch::desktop_dir()`）へ写し、`--install-from <置き場>`を付けて
 //!      渡して終わる（共有の exe を掴み続けない・§9.554 と同じ理由）。`shared_entry_dir()`・`handoff_from_share()`
 //!   2. 写しの窓: アプリの中身がまだ無ければ、この PC の決まった場所（`home_app()`＝`%USERPROFILE%\WaveLog`）へ
@@ -12,7 +11,7 @@
 //!   3. そのまま起動する。デスクトップの起動アイコンは、画面が「作りますか」と聞く（`desktop_shortcut.offer()`）。
 //!
 //! **写す先を AppData の外にする理由**（利用者の選択）: Microsoft Store 版の Python は`AppData`への書込をその
-//! Python だけに見える写しへ回す（§9.318）。アプリのフォルダの`config\update.json`は Python が書いて窓が読むので、
+//! Python だけに見える写しへ回す（§9.318）。アプリのフォルダの`config\local.json`などは Python も読み書きするので、
 //! `AppData`の下に置くと窓から見えない。
 //!
 //! すでにこの PC にアプリがあれば（前に使った program フォルダ・`home_app()`）写さず、そのまま使う。
@@ -21,12 +20,10 @@ use crate::{launch, locate, update};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 
-/// 配る入口の名前（`backend/app_update.py`の`ENTRY_EXE`と同じ字）。
-pub const ENTRY: &str = "WaveLog.exe";
-/// 新しい PC へ渡す設定（`app_update.SEED`と同じ字）。
-pub const SEED: &str = "install.json";
-/// 渡す鍵（`app_update.SEED_KEYS`と同じ並び）。共有のマスタの置き場だけ——ほかはその PC の物。
-pub const SEED_KEYS: [&str; 2] = ["master_db_path", "master_share_mode"];
+/// 配る入口の名前・新しい PC へ渡す設定とその鍵は、置く側と同じ物を読む（§9.800）。渡すのは共有のマスタの置き場だけ——ほかはその PC の物。
+pub use wavelog_core::app_update::ENTRY_EXE as ENTRY;
+use wavelog_core::app_update::{ORIGIN_INSTALL, ORIGIN_KEY};
+pub use wavelog_core::paths::{SEED_FILE as SEED, SEED_KEYS};
 /// 写しへ渡すときの引数（どの置き場から入れるか）。
 pub const ARG: &str = "--install-from";
 
@@ -110,7 +107,7 @@ pub fn seed_config(app: &Path, from: &Path) -> Vec<String> {
     said.extend(mirror_seed(&conf, from));
     let mirror = conf.join(update::MIRROR);
     if from != Path::new(update::DEFAULT_DIR) && !mirror.exists() {
-        let text = serde_json::json!({ update::CONFIG_KEY: from.display().to_string(), "from": "install" }).to_string();
+        let text = serde_json::json!({ update::CONFIG_KEY: from.display().to_string(), ORIGIN_KEY: ORIGIN_INSTALL }).to_string();
         let _ = std::fs::write(&mirror, text);
     }
     said

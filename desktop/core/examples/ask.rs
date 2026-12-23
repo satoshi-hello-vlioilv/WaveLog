@@ -1,7 +1,7 @@
 //! 網（Python）が製品の Rust へ1問ずつ聞く道具（§9.798）。**配らない**（`tests/run_all.sh` が作る）。
 //!
 //! 標準入力の1行＝1問 `{"area", "fn", "args"}`、標準出力の1行＝1つの答え `{"ok": …}`／`{"error": …}`。
-//! 純粋な計算は試験表と同じ振り分け（`tests/parity.rs` の `call`）で答える。領域 `plan`・`records` だけは、網が作った**一時のファイル**
+//! 純粋な計算は試験表と同じ振り分け（`tests/parity.rs` の `call`）で答える。領域 `plan`・`records`・`update`・`sql` だけは、網が作った**一時のファイル**
 //! （予定・マスタ・仕掛・設備ごとの実績・測定記録）を渡して、製品の呼び口（[`plan_service::expand`]・[`plan_change::decide_start`]・
 //! [`plan_change::decide_progress`]）をそのまま通す。
 
@@ -19,7 +19,8 @@ use wavelog_core::match_io::{Entry, Matcher, Resolve, Unresolved};
 use wavelog_core::plan_change::{self, Stop};
 use wavelog_core::records_read::{self, Where};
 use wavelog_core::{
-    config_master, equipment_master, formula, lot_identity, plan_service, schedule_plan_write, schedule_repo, sqlfn, tables,
+    app_update, app_update_http, config_master, equipment_master, formula, lot_identity, plan_service, schedule_plan_write, schedule_repo,
+    sqlfn, tables,
 };
 
 /// 網が指定した読み先。`{"<鍵>": {"path": ファイルかフォルダ, "pattern": 型, "preferred": 表}}`
@@ -176,6 +177,41 @@ fn first_column(a: &[Value]) -> Result<Value, String> {
     run().map(Value::Array).map_err(|e| e.to_string())
 }
 
+/// アプリの更新（§9.800）。置き場は網が作った一時のフォルダ。ZIP はファイルの道で渡す。
+fn update(fun: &str, a: &[Value]) -> Result<Value, String> {
+    let s = |i: usize| a.get(i).and_then(Value::as_str).unwrap_or("");
+    let p = |i: usize| Path::new(s(i));
+    let none = Map::new();
+    let map = |i: usize| a.get(i).and_then(Value::as_object).unwrap_or(&none);
+    Ok(match fun {
+        "publish" => {
+            let data = std::fs::read(s(0)).map_err(|e| format!("{}: {e}", s(0)))?;
+            let mut ticks = Vec::new();
+            let out = app_update::publish_zip(&data, s(1), s(2), p(3), &mut |v| ticks.push(v));
+            json!({"out": out, "ticks": ticks})
+        }
+        "versions" => json!(app_update::versions(p(0))),
+        "release" => json!(app_update::release(p(0))),
+        "recommendations" => json!(app_update::recommendations(p(0))),
+        // 渡す設定は、アプリの場所（3つ目）の config で効いている値
+        "set_release" => app_update::set_release(s(0), s(1), &app_update_http::seed_values(p(2)), p(3)),
+        "set_recommend" => app_update::set_recommend(s(0), a[1] == json!(true), s(2), s(3), p(4)),
+        "delete" => app_update::delete_version(s(0), p(1)),
+        "sweep" => json!(app_update::sweep_partial(p(0), app_update::STALE)),
+        "entry_info" => app_update::entry_info(p(0)),
+        "notice_of" => json!(app_update::notice_of(a[0].as_object().map(|_| &a[0]), map(1), s(2), a[3] == json!(true))),
+        "reachable" => json!(app_update_http::reachable(p(0), std::time::Duration::from_secs(1)).err()),
+        "dir_choice" => {
+            let (dir, from) = app_update_http::dir_choice(p(0), s(1));
+            json!([dir.to_string_lossy(), from])
+        }
+        "remember" => json!(app_update_http::remember(p(0), s(1))),
+        "payload_name" => json!(app_update::payload_name(s(0))),
+        "words" => json!({"payload": app_update::PAYLOAD, "defaultDir": app_update::DEFAULT_DIR, "noteMax": app_update::NOTE_MAX}),
+        _ => return Err(format!("update.{fun} がありません")),
+    })
+}
+
 fn plan(fun: &str, a: &[Value]) -> Result<Value, String> {
     use wavelog_core::plan_service::Env;
     let null = Value::Null;
@@ -210,6 +246,7 @@ fn main() {
             "plan" => plan(fun, &args),
             "records" => Ok(records(&args)),
             "sql" => first_column(&args),
+            "update" => update(fun, &args),
             "formula" if fun == "names" => Ok(json!(formula::FUNCS.to_vec())),
             _ => parity::call(area, fun, &args),
         };

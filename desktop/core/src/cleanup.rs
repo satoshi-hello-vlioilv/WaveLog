@@ -8,7 +8,7 @@
 //!     Rust からは見えないまま溜まるので、専用の写しの側の`WaveLog`も同じ決まりで数える（[`Places::twins`]）
 
 use crate::master_cycle::Share;
-use crate::master_http::{body_of, denied};
+use crate::master_http::{body_of, denied, known_only};
 use crate::mirror_service::app_log;
 use crate::mirror_state::Level;
 use crate::{mirror, paths, Ask, Reply};
@@ -614,13 +614,7 @@ fn answer(f: impl FnOnce(&Places, &Policy) -> Value) -> Reply {
 
 /// 本文 → 何を消すか。**知らない項目・知らない種別は断る**——`dryRun`の綴り違いを黙って受けると、数えるつもりで消してしまう。
 pub fn want_of(x: &Map<String, Value>) -> Result<Want, String> {
-    const IDENTITY: [&str; 7] = ["user_id", "userId", "updated_by", "更新者ID", "pc_name", "pcName", "端末名"];
-    let mut odd: Vec<&str> =
-        x.keys().map(String::as_str).filter(|k| !["categories", "dryRun"].contains(k) && !IDENTITY.contains(k)).collect();
-    if !odd.is_empty() {
-        odd.sort_unstable();
-        return Err(format!("知らない項目です: {}", odd.join("、")));
-    }
+    known_only(x, &["categories", "dryRun"])?;
     let keys: Vec<String> = match x.get("categories") {
         None | Some(Value::Null) => Vec::new(),
         Some(Value::Array(a)) => a.iter().map(crate::pyish::py_str_or_empty).collect(),

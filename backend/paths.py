@@ -208,7 +208,7 @@ def expand_path(raw):
 # 決め方は`setting()`の1か所: その PC で決めた値（local.json）→ 共有から渡された値 → 共有から入れた PC なら既定の置き場。
 SEED_FILE='install.json'
 SEED_KEYS=('master_db_path','master_share_mode')
-# 共有のマスタの既定の置き場（利用者の指定・更新の置き場の既定`app_update.DEFAULT_DIR`と同じ共有の下）。
+# 共有のマスタの既定の置き場（利用者の指定・更新の置き場の既定wavelog-core の`app_update::DEFAULT_DIR`と同じ共有の下）。
 DEFAULT_MASTER_PATH=r'\\nlmsrvngy03\工場内共有\検査データ\Masters\master.sqlite3'
 SETTING_SOURCES={'local':'この PC の設定（config/local.json）','seed':'共有の置き場から渡された設定（install.json）',
                  'default':'既定の共有の置き場','':'未設定'}

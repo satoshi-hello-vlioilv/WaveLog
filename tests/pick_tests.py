@@ -633,7 +633,10 @@ RULES = [
     # あちらの網（test_setpage）と「表示」の網（test_uisize）の両方を回す。
     ('backend/desktop_shortcut.py', g('test_shortcut', 'test_setpage', 'test_uisize')),
     ('backend/app_icon.py', g('test_shortcut')),
-    ('backend/app_update.py', g('test_appupdate', 'test_appupdateui', 'test_releaseui', 'test_setpage')),
+    ('desktop/core/src/app_update.rs', g('test_appupdate', 'test_appupdateui', 'test_releaseui', 'test_setpage')),
+    ('desktop/core/src/app_update_http.rs', g('test_appupdate', 'test_appupdateui', 'test_releaseui', 'test_setpage')),
+    ('desktop/core/src/zip_read.rs', g('test_appupdate', 'test_rollio')),
+    ('tests/lib/make_share.py', g('test_appupdate')),
     ('static/js/master/master-update.js', g('test_appupdate', 'test_appupdateui', 'test_releaseui', 'test_setpage')),
     # 終わる前の片付けと終了ボタン（§9.301 ②）も watchdog が持つ。
     ('backend/watchdog.py', g('test_boot', 'test_presence',

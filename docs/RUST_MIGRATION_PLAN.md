@@ -167,4 +167,4 @@ P7 で版の中身（`PAYLOAD`）から `backend`・`program/*.py` が外れ、`
 - `/api/build` は「Python が起動より後に更新されたか」を答える（`_restart_needed`）。Python が無くなる P7 で意味が変わるので、
   そのとき Rust の版の答えに作り直す（いまは P2 の対象にしない）。
 - 版の字（`APP_VERSION`）の置き場: いまは `changelog_data.py` の1行（窓・CI・Python が読む）。P7 で `.py` を消すとき、
-  非 Python のファイル（例 `backend/version.txt`）へ移し、窓の `update.rs`・CI・`app_update` の読み方を同時に替える。
+  非 Python のファイル（例 `backend/version.txt`）へ移し、窓の `update.rs`・CI・版を置く側（`app_update.rs`）の読み方を同時に替える。
