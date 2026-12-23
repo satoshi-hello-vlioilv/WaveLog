@@ -112,7 +112,7 @@ G['操業意匠'] = ['test_oppad', 'test_opui', 'test_opdata', 'test_msteps', 't
                  # §9.247 ①: 選ばせ方そのもの（トグル・メニュー・切替・角丸の踏襲）
                  'test_opwidget']
 G['列'] = ['test_collayout', 'test_colformat', 'test_colrule', 'test_colsort', 'test_lcpanel',
-           'test_colscache', 'test_colsripple', 'test_colsave', 'test_displayrule', 'test_colmenu',
+           'test_tablequery', 'test_colsave', 'test_displayrule', 'test_colmenu',
            'test_colpreset', 'test_formula', 'test_reccols', 'test_rpblocks', 'test_rplayout',
            # §9.489: 元データの列にも「この列の作り方」の式（4画面）
            'test_colsrcfx',
@@ -235,7 +235,7 @@ G['起動'] = ['test_boot', 'test_bootui', 'test_splashorder', 'test_planstrip',
              # §9.410: デスクトップの起動ショートカットとアイコン（入口を作る側）
              'test_shortcut']
 G['接続'] = ['test_mastershare', 'test_storage', 'test_storageui', 'test_recshare', 'test_dbopen', 'test_datasource', 'test_tablequery',
-             'test_localwork', 'test_dscap',
+             'test_localwork',
              'test_qjoin', 'test_qjoinui',
              # §9.258: 測定データは設備ごとに1ファイル（置き場の解決）
              'test_recsplit',
@@ -344,7 +344,7 @@ RULES = [
     ('static/js/measure/design-fix.js', g('test_designfix', 'test_splitlive', 'test_msteps')),
     ('static/js/master/master-maint.js', g('マスタ', 'モーダル', '操業意匠', 'test_rawmaster',
                                     'test_headbar', 'test_datasource',
-                                     'test_qjoinui', 'test_dscap', 'test_blockbuild', 'test_rbmodal',
+                                     'test_qjoinui', 'test_blockbuild', 'test_rbmodal',
                                      # §9.254 (3): 帳票レイアウトマスタ（親子の行き来）
                                      'test_rlmaster',
                                      # §9.286 (7): 説明文の印は WL.markup() の1箇所
@@ -352,7 +352,7 @@ RULES = [
     # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
     ('static/js/master/master-defs.js', g('マスタ', 'モーダル', '操業意匠', 'test_rawmaster',
                                     'test_headbar', 'test_datasource',
-                                     'test_qjoinui', 'test_dscap', 'test_blockbuild', 'test_rbmodal',
+                                     'test_qjoinui', 'test_blockbuild', 'test_rbmodal',
                                      # §9.254 (3): 帳票レイアウトマスタ（親子の行き来）
                                      'test_rlmaster',
                                      # §9.286 (7): 説明文の印は WL.markup() の1箇所
@@ -360,7 +360,7 @@ RULES = [
     # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
     ('static/js/master/master-report.js', g('マスタ', 'モーダル', '操業意匠', 'test_rawmaster',
                                     'test_headbar', 'test_datasource',
-                                     'test_qjoinui', 'test_dscap', 'test_blockbuild', 'test_rbmodal',
+                                     'test_qjoinui', 'test_blockbuild', 'test_rbmodal',
                                      # §9.254 (3): 帳票レイアウトマスタ（親子の行き来）
                                      'test_rlmaster',
                                      # §9.286 (7): 説明文の印は WL.markup() の1箇所
@@ -368,7 +368,7 @@ RULES = [
     # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
     ('static/js/master/master-data.js', g('マスタ', 'モーダル', '操業意匠', 'test_rawmaster',
                                     'test_headbar', 'test_datasource',
-                                     'test_qjoinui', 'test_dscap', 'test_blockbuild', 'test_rbmodal',
+                                     'test_qjoinui', 'test_blockbuild', 'test_rbmodal',
                                      # §9.254 (3): 帳票レイアウトマスタ（親子の行き来）
                                      'test_rlmaster',
                                      # §9.286 (7): 説明文の印は WL.markup() の1箇所
@@ -376,7 +376,7 @@ RULES = [
     # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
     ('static/js/master/master-opdata.js', g('マスタ', 'モーダル', '操業意匠', 'test_rawmaster',
                                     'test_headbar', 'test_datasource',
-                                     'test_qjoinui', 'test_dscap', 'test_blockbuild', 'test_rbmodal',
+                                     'test_qjoinui', 'test_blockbuild', 'test_rbmodal',
                                      # §9.254 (3): 帳票レイアウトマスタ（親子の行き来）
                                      'test_rlmaster',
                                      # §9.286 (7): 説明文の印は WL.markup() の1箇所
@@ -496,7 +496,7 @@ RULES = [
     ('static/css/40-records.css', g('見た目', 'test_recperm', 'test_reccols', 'test_recdel',
                                      'test_eqscope')),
     ('static/css/50-master.css', g('見た目', 'マスタ', '操業意匠', 'test_rbmodal',
-                                   'test_dscap', 'test_qjoinui',
+                                   'test_datasource', 'test_qjoinui',
                                     'test_blockbuild', 'test_rbcells', 'test_rbcatalog')),
     ('static/css/60-report.css', g('見た目', 'test_screport', 'test_rpblocks', 'test_rplayout',
                                    'test_rpprint',
@@ -540,7 +540,7 @@ RULES = [
     ('desktop/core/src/boot_report.rs', ['test_parity', 'test_rustplan', 'test_bootreport', 'test_logclean', 'test_feedback']),
     ('desktop/core/src/query.rs', ['test_rustplan']),
     # 共通設定・データ接続・置き場の口（§9.805）
-    ('desktop/core/src/path_config_read.rs', ['test_parity', 'test_rustplan', 'test_storage', 'test_datasource', 'test_dscap', 'test_setpage', 'test_dsnav']),
+    ('desktop/core/src/path_config_read.rs', ['test_parity', 'test_rustplan', 'test_storage', 'test_datasource', 'test_setpage', 'test_dsnav']),
     ('desktop/core/src/path_config_write.rs', ['test_parity', 'test_rustplan', 'test_storage', 'test_datasource', 'test_dsrestart', 'test_setpage', 'test_boxactual']),
     ('desktop/core/src/storage_layout.rs', ['test_parity', 'test_rustplan', 'test_storage', 'test_storageui', 'test_setpage', 'test_reccopyui', 'test_recshare',
                                             'test_demoswitch']),
@@ -553,7 +553,7 @@ RULES = [
     # 起動のときにマスタへ書くこと（§9.806）
     ('desktop/core/src/startup.rs', ['test_startup', 'test_rustplan', 'test_mastershare', 'test_datasource', 'test_boxactual', 'test_storage']),
     ('tests/test_startup.rs', ['test_startup']),
-    ('desktop/core/src/source_capability.rs', ['test_parity', 'test_rustplan', 'test_dscap', 'test_datasource', 'test_dsnav', 'test_boxactual']),
+    ('desktop/core/src/source_capability.rs', ['test_parity', 'test_rustplan', 'test_datasource', 'test_dsnav', 'test_boxactual']),
     ('desktop/core/src/mirror_service.rs', g('test_dbopen', 'test_listcache', 'test_boxactual',
                                              'test_srcread', 'test_rustplan')),
     # 不要ファイルの掃除（§9.249・§9.789）。消す道具なので、触ったら実物の置き場で確かめる網まで回す。
@@ -609,10 +609,10 @@ RULES = [
     ('tests/lib/kit.rs', RUST_NETS), ('tests/lib/js_text.rs', RUST_NETS), ('tests/lib/css.rs', users('css')),
     ('tests/lib/eslint.rs', users('eslint')), ('tests/lib/ratchet.rs', users('ratchet')),
     # 網の中で立てるアプリ1台・一覧の絞り込み・式の例（§9.817）
-    ('tests/lib/app.rs', users('app') + users('share') + users('finish_lab')), ('tests/lib/share.rs', users('share') + users('finish_lab')),
+    ('tests/lib/app.rs', users('app') + users('share') + users('finish_lab') + users('source_lab')), ('tests/lib/share.rs', users('share') + users('finish_lab')),
     ('tests/lib/script.rs', users('script')), ('tests/fixtures/steps/', users('script')),
     ('tests/lib/finish_lab.rs', users('finish_lab')), ('tests/lib/records.rs', users('records')),
-    ('tests/lib/list_lab.rs', users('list_lab')),
+    ('tests/lib/list_lab.rs', users('list_lab')), ('tests/lib/source_lab.rs', users('source_lab')),
     ('tests/fixtures/formula_cases.json', ['test_formulaparity']),
     ('tests/fixtures/field_reorder_cases.json', ['test_fieldreorder', 'test_strictreorder']),
     ('tests/lib/node.rs', users('node')),
@@ -635,7 +635,7 @@ RULES = [
     ('desktop/core/src/mirror_state.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/mirror_targets.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/xlsx.rs', ['test_parity', 'test_rustplan', 'test_xlsxexport']),
-    ('desktop/core/src/tables.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_colscache', 'test_colsripple']),
+    ('desktop/core/src/tables.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_tablequery']),
     ('desktop/core/src/lot_identity.rs', g('test_parity', 'test_rustplan', 'test_lotident', 'test_filterbarui', 'test_modeguard', 'test_doneflow', 'test_actualmatch')),   # ロットの見分け方の読む側（§9.656）
     ('desktop/core/src/tableview.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_listtoolsui', 'test_filterbarui', 'test_lotident']),   # 一覧の行を返す GET（§9.659）
     ('desktop/core/src/query_join.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_finishjoin']),   # クエリ結合の読む側（§9.658）

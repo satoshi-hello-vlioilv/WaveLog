@@ -71,6 +71,9 @@ impl Drop for Run {
     }
 }
 
+/// 起動の裏の糸（`startup::settle()`）の最後の仕事が、最後に立てる目印。
+pub const LAST_MARK: &str = "__box_actual_join_registered__";
+
 /// 1台のアプリ。手を離すと止まる。
 pub struct App {
     home: PathBuf,
@@ -144,6 +147,12 @@ impl App {
         set_conf(&self.home, key, value);
     }
 
+    /// 起動の裏の仕事（表の用意・引き継ぎ）が終わるまで待つ。マスタの中身を比べる網・表を作り直す網は、先にこれを呼ぶ。
+    pub fn settled(&self) {
+        let mark = |c: Connection| c.query_row("SELECT 1 FROM [パス設定マスタ] WHERE [設定キー]=?1", [LAST_MARK], |_| Ok(())).is_ok();
+        assert!(crate::kit::until(|| mark(self.master())), "起動の裏の仕事が終わらない");
+    }
+
     pub fn at(&self, rel: &str) -> PathBuf {
         self.home.join(rel)
     }
@@ -203,4 +212,34 @@ fn set_conf(home: &Path, key: &str, value: Option<&str>) {
     if let Some(v) = value {
         c.execute("INSERT INTO [パス設定マスタ] ([設定キー],[設定値]) VALUES (?,?)", [key, v]).expect("設定");
     }
+}
+
+/// 問い（`?名前=値&…`）を付けた道。値は URL の書き方へ直す。
+pub fn url(path: &str, query: &[(&str, &str)]) -> String {
+    let safe = |b: u8| b.is_ascii_alphanumeric() || b"-_.~".contains(&b);
+    let code = |v: &str| v.bytes().map(|b| if safe(b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect::<String>();
+    let parts: Vec<String> = query.iter().map(|(k, v)| format!("{k}={}", code(v))).collect();
+    format!("{path}?{}", parts.join("&"))
+}
+
+/// DB の中身ぜんぶ（表の作りと行）を1つの字に。変わっていないことを見る。
+pub fn dump(c: &Connection) -> String {
+    let mut st =
+        c.prepare("SELECT name, COALESCE(sql,'') FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").expect("表の一覧");
+    let list: Vec<(String, String)> =
+        st.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).expect("表の一覧").collect::<Result<_, _>>().expect("表の一覧");
+    let mut out = String::new();
+    for (name, sql) in list {
+        out += &format!("## {sql}\n");
+        if sql.starts_with("CREATE TABLE") {
+            let mut st = c.prepare(&format!("SELECT * FROM [{name}]")).expect("表");
+            let n = st.column_count();
+            let mut rows = st.query([]).expect("行");
+            while let Some(r) = rows.next().expect("行") {
+                let cells: Vec<Sql> = (0..n).map(|i| r.get(i).expect("値")).collect();
+                out += &format!("{cells:?}\n");
+            }
+        }
+    }
+    out
 }

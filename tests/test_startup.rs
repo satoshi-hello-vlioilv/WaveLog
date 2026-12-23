@@ -5,7 +5,7 @@
 //! **共有のマスタ**に役割の無い前の版の種が在れば、共有の側へ届く形で直す（写しへ書くだけだと次の取り込みで消える）／共有の錠を
 //! ほかの PC が持っていても起動は止まらず、共有は変えない。
 
-use crate::app::App;
+use crate::app::{App, LAST_MARK};
 use crate::kit::{head, until, Net, Temp};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
@@ -13,7 +13,6 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 type Map = BTreeMap<String, String>;
-const LAST: &str = "__box_actual_join_registered__"; // 裏の糸の最後の仕事の目印
 
 /// 2列を読む（鍵 → 値）。まだ表が無ければ空。
 fn pairs(path: &Path, sql: &str) -> Map {
@@ -76,7 +75,7 @@ fn own_master(t: &mut Net, dir: &Temp) -> PathBuf {
 
     a.get("/api/access-mode"); // 起動の仕事（種）は最初の答えより先に済む
     t.rec("まっさらな PC で種がそろう（役割つき）", roles(&m) == want, format!("{:?}", roles(&m)));
-    t.rec("裏の仕事が最後まで進む", until(|| settings(&m).contains_key(LAST)), "");
+    t.rec("裏の仕事が最後まで進む", until(|| settings(&m).contains_key(LAST_MARK)), "");
     let got = settings(&m);
     let moved = got.get("rne_extract_interval_sec").is_some_and(|v| v == "600") && got.get("schedule_share_path").is_some_and(|v| v.ends_with("schedule.sqlite3"));
     t.rec("旧い local.json の運用設定を移す（この PC だけの設定は移さない）", moved && !got.contains_key("master_share_mode"), format!("{got:?}"));

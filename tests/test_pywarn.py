@@ -118,7 +118,7 @@ def scan(path):
 
 files = [p for p in sorted(ROOT.rglob('*.py'))
          if not any(part in SKIP_DIRS for part in p.relative_to(ROOT).parts)]
-rec('前提: 走査するPythonファイルがある', len(files) > 40, f'{len(files)}本')
+rec('前提: 製品に残る2本も走査する', {'changelog_data.py', 'sidecar.py'} <= {p.name for p in files}, f'{len(files)}本')
 
 hits = []
 for p in files:

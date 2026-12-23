@@ -572,15 +572,12 @@ pub fn save_post(ask: &Ask) -> Reply {
             let t = py_str_or_empty(&get("clear")).to_lowercase();
             ["1", "true", "yes"].contains(&t.as_str()) || get("clear") == json!(true)
         };
-        let mut fields: BTreeSet<String> =
+        let fields: BTreeSet<String> =
             ["order", "widths", "hidden", "names", "formats", "rules", "formulas", "locks", "sorts", "aligns", "places"]
                 .iter()
                 .filter(|k| x.contains_key(**k))
                 .map(|k| k.to_string())
                 .collect();
-        if clear {
-            fields.clear();
-        }
         if !order.is_null() && !order.is_array() {
             return bad("並び(order)の指定が不正です。");
         }

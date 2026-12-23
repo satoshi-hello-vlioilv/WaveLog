@@ -13,7 +13,7 @@
 | 紙を刷る前に、設備の配置と塊が届くのを待つ（`rpWhenReady()`・届くまで`aria-busy`） | `test_rpmaster.js` | [§9.814](../../docs/decisions/9.814.md) |
 | 記録した項目の候補（帳票・測定実績・ダッシュボードの列）は Rust の`report_block_read.rs`の`field_catalog()`の1か所 | `test_rbcatalog.js`・`test_actimes.rs` | [§9.783](../../docs/decisions/9.783.md) |
 | 項目名を変えたとき帳票ブロックで付け替えるのは、道がちょうど一致するマスだけ（`repoint()`・前方一致で置き換えない） | `test_rbmaster.rs` | [§9.821](../../docs/decisions/9.821.md) |
-| 帳票ブロックマスタを書くのは Rust の`report_block.rs`の1か所（整え方も） | `test_rbmaster.rs`・`test_rbcells.py` | [§9.753](../../docs/decisions/9.753.md) |
+| 帳票ブロックマスタを書くのは Rust の`report_block.rs`の1か所（整え方も） | `test_rbmaster.rs`・`test_rbcells.rs` | [§9.753](../../docs/decisions/9.753.md) |
 | 帳票の左の一覧は「日付 →（現場歴なら直）→ ロット」の木（`WL.reportTree`）。組み立ては`build()`の1箇所、行は縮まない（`flex:none`） | `test_rptree.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 現場歴の日と直はサーバーが答える（`records_read::date_shift()`の1箇所）。代表時刻は作業開始→作業終了→更新時刻 | `test_rptree.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 一括印刷の器は測るあいだも組む（画面の外で紙と同じ箱・`@media print`の中だけに見せる規則を置かない） | `test_rpbulk.js` | [§9.626](../../docs/decisions/9.626.md) |
@@ -64,7 +64,7 @@
 | 「印刷」は画面ごとに1つ。判定は画面が登録で名乗る | — | [§9.233](../../docs/decisions/9.233.md) |
 | 紙にだけ`print-color-adjust:exact`を付ける。説明を先に書かない | `test_rbsample.js`・`test_rpprint.js` | [§9.290](../../docs/decisions/9.290.md) |
 | 帳票印刷の列は「紙専用の選び直し」を持たず、画面（`timeline:<設備>`）をそのまま使う | `test_scprint.js` | [§9.235](../../docs/decisions/9.235.md) |
-| 帳票ブロックの中身は「セル」で持つ。並びに載せずに「出す」は作れない | `test_rbcells.js`・`test_rbcells.py` | [§9.274](../../docs/decisions/9.274.md) |
+| 帳票ブロックの中身は「セル」で持つ。並びに載せずに「出す」は作れない | `test_rbcells.js`・`test_rbcells.rs` | [§9.274](../../docs/decisions/9.274.md) |
 | 帳票ブロックの道は「記録の中の本当の置き場」を答える | — | [§9.285](../../docs/decisions/9.285.md) |
 | 帳票の書式へ渡すのは「地方時へ直した値」。生のISOを渡さない | `test_rbcatalog.js` | [§9.285](../../docs/decisions/9.285.md) |
 | 節の列数は`--rp-cols`が1本で運ぶ。クラスへ数を焼き込まない | `test_rpprint.js` | [§9.289](../../docs/decisions/9.289.md) |
@@ -75,11 +75,11 @@
 | 「行の頭」と「その点を含む行」は別の関数 | — | [§9.283](../../docs/decisions/9.283.md) |
 | 大きさを変える取っ手は四辺＋四隅の8方向 | — | [§9.283](../../docs/decisions/9.283.md) |
 | 塊は名前が鍵。既定の塊と同じ名前の行を作らせない | — | [§9.282](../../docs/decisions/9.282.md) |
-| 「中の並べ方」は表（ピボット）には当てない | `test_rbcells.py`・`test_rpmaster.js` | [§9.282](../../docs/decisions/9.282.md) |
+| 「中の並べ方」は表（ピボット）には当てない | `test_rbcells.rs`・`test_rpmaster.js` | [§9.282](../../docs/decisions/9.282.md) |
 | 盤で組んだマスの並びがあれば、それが紙の正 | — | [§9.278](../../docs/decisions/9.278.md) |
 | 帳票ブロックの窓の見本は「紙と同じ組み立て」で描く | — | [§9.278](../../docs/decisions/9.278.md) |
 | 大きさは「既定」だと欄の名前で言い切る | — | [§9.278](../../docs/decisions/9.278.md) |
-| 表は「ピボット」で組む。軸は名前と値だけを持ち、置き場は盤が決める | `test_rbcells.js`・`test_rbcells.py`・`test_rpprint.js` | [§9.277](../../docs/decisions/9.277.md) |
+| 表は「ピボット」で組む。軸は名前と値だけを持ち、置き場は盤が決める | `test_rbcells.js`・`test_rbcells.rs`・`test_rpprint.js` | [§9.277](../../docs/decisions/9.277.md) |
 | 帳票は「レイアウト（親）＋ブロック（子）」の2枚のマスタで持つ | `test_rlmaster.js` | [§9.254](../../docs/decisions/9.254.md) |
 | 見本のロット1件で帳票を確かめる | `test_rbsample.js` | [§9.253](../../docs/decisions/9.253.md) |
 | 用紙は「大きさ」と「向き」を分けて選ぶ。A4/B4/A3×縦/横 | `test_opsheet.js`・`test_scprint.js` | [§9.252](../../docs/decisions/9.252.md) |

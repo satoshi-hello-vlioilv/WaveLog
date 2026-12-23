@@ -93,7 +93,7 @@
 | 設備停止の入口は`#scStopButtons`の1つ | `test_scstop.js` | [§9.181](../../docs/decisions/9.181.md) |
 | データソースは「名称」も再起動待ち | `test_dsrestart.js` | [§9.183](../../docs/decisions/9.183.md) |
 | データソースの読み込み先は「今マスタにある行」から作る | — | [§9.163](../../docs/decisions/9.163.md) |
-| 「どこから読むか」はデータソースの行が1つだけ持つ | `test_datasource.py`・`test_dscap.py` | [§9.168](../../docs/decisions/9.168.md) |
+| 「どこから読むか」はデータソースの行が1つだけ持つ | `test_datasource.rs` | [§9.168](../../docs/decisions/9.168.md) |
 | 「更新は届いたが再起動していない」は Rust の`build_info.rs`が答える（分からないは`null`・「不要」と言わない） | `test_scsave.js` | [§9.200](../../docs/decisions/9.200.md)・[§9.803](../../docs/decisions/9.803.md) |
 | この端末の呼び名は起動時に1回だけ決めて持つ | `test_pcname.rs` | [§9.208](../../docs/decisions/9.208.md) |
 | 資材(JS/CSS)は`?t=`付きなら長期キャッシュへ回す（`statics.rs`・Rust の単体の試験が見る） | — | [§9.97](../../docs/decisions/9.97.md)・[§9.812](../../docs/decisions/9.812.md) |
