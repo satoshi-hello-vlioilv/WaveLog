@@ -130,7 +130,7 @@ rec('6: 実運用の置き場へ書いていない（デモの外に master.sqli
 
 # 7. 実データの取り込み（§9.759）: 手元の写しだけを複製する・複製の読み先は全部デモの置き場の中・実データのファイルは1つも変えない
 import hashlib  # noqa: E402
-from backend.db_access import ensure_path_config_table, set_path_config  # noqa: E402
+from path_config_oracle import ensure_path_config_table, set_path_config  # noqa: E402
 
 REAL = TMP / 'real'
 REAL.mkdir()

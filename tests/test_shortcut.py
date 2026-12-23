@@ -172,8 +172,8 @@ s = scene(twin={'shortcut_name': 'Store の控え'})
 rec('Store 版の Python が専用の写しへ書いた控えも読む（§9.801）', status(s)['savedName'] == 'Store の控え')
 create(s, '新しい名前')
 rec('書くのは本物の置き場だけ（次からはそちらを読む）', control(s)['shortcut_name'] == '新しい名前' and status(s)['savedName'] == '新しい名前')
-from backend.db_access import PATH_CONFIG_LIVE_KEYS  # noqa: E402
-rec('前の置き場の鍵は残してある（読むために要る）', {'shortcut_name', 'shortcut_icon'} <= set(PATH_CONFIG_LIVE_KEYS))
+_pcw = (ROOT / 'desktop' / 'core' / 'src' / 'path_config_write.rs').read_text(encoding='utf-8')
+rec('前の置き場の鍵は残してある（読むために要る）', '"shortcut_name"' in _pcw and '"shortcut_icon"' in _pcw)
 
 # ---- 6) すでに在るときは上書き・名前を変えたら付け替え（§9.446、利用者の指示） ----
 s = scene(mine=[DN])

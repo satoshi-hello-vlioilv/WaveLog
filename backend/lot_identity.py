@@ -89,8 +89,7 @@ def forget():
 
 def write(c, raw, uid):
     """役割「仕掛」の行へ書く（`c`＝マスタDBの書ける接続）。書いた値（`parse`の形）を返す。行が無ければ ValueError。"""
-    from .db_access import DATA_SOURCE_TABLE, PURPOSE_WORK, ensure_data_source_table   # 遅延: 上と同じ
-    ensure_data_source_table(c)
+    from .db_access import DATA_SOURCE_TABLE, PURPOSE_WORK   # 遅延: 上と同じ（表そのものは Rust が起動のときに用意する・§9.806）
     add_missing_columns(c, DATA_SOURCE_TABLE, ((COLUMN, 'TEXT'),))
     v = parse(raw if isinstance(raw, (str, dict)) else '')
     saved = '' if v['isDefault'] else json.dumps({'keys': v['keys'], 'pass': v['pass']}, ensure_ascii=False)

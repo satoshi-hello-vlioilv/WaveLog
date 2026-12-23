@@ -75,7 +75,12 @@ fn not_shared() -> Reply {
     Reply::json(200, &json!({"ok": false, "kind": "not_shared", "text": "共有のマスタではありません。"}))
 }
 
-/// 共有の元と手元の写しを決める（`mirror` が無ければ共有ではない）。起動時に1回、呼び手が渡す。
+/// 共有の元と手元の写しを決める（`mirror` が無ければ共有ではない）。起動のときに [`crate::startup`] が1回決める。
+pub fn configure(src: PathBuf, mirror: Option<PathBuf>) {
+    lock().share = mirror.map(|mirror| Share { src, mirror });
+}
+
+/// 網が一時の共有を渡す口（製品は起動のときに決める）。
 pub fn configure_post(ask: &Ask) -> Reply {
     let b = body(ask);
     let src = text(&b, "src");
@@ -152,20 +157,22 @@ pub fn refresh_post(ask: &Ask) -> Reply {
     }
 }
 
-/// 起動時の最初の取り込み（書き出せていない変更があれば錠を取って先に送り直す）。失敗しても起動は止めない（呼び手が警告にする）。
-pub fn startup_post(_ask: &Ask) -> Reply {
-    let Some(share) = lock().share.clone() else { return Reply::json(200, &json!({"ok": true, "pulled": false})) };
+/// 起動時の最初の取り込み（書き出せていない変更があれば先に送り直す）。取り込んだら true。
+pub fn first_pull() -> Result<bool, Fail> {
+    let Some(share) = current_share() else { return Ok(false) };
     let env = live_env(&share);
-    let r: Result<bool, Fail> = (|| {
-        if share.pending().is_none() {
-            return share.pull(true, &env.token);
-        }
-        let token = share.acquire_lock("", "", None, &env)?;
-        let r = share.settle_pending(&env).and_then(|(settled, _)| if settled { Ok(true) } else { share.pull(true, &env.token) });
-        share.release_lock(&token);
-        r
-    })();
-    match r {
+    if share.pending().is_none() {
+        return share.pull(true, &env.token);
+    }
+    let token = share.acquire_lock("", "", None, &env)?;
+    let r = share.settle_pending(&env).and_then(|(settled, _)| if settled { Ok(true) } else { share.pull(true, &env.token) });
+    share.release_lock(&token);
+    r
+}
+
+/// 口 `POST /__core/master/startup`（網が最初の取り込みをもう一度走らせる）。
+pub fn startup_post(_ask: &Ask) -> Reply {
+    match first_pull() {
         Ok(p) => Reply::json(200, &json!({"ok": true, "pulled": p})),
         Err(e) => Reply::json(200, &fail_json(&e)),
     }

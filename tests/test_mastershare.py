@@ -215,7 +215,7 @@ try:
             continue
         writes = re.search(r"connect\((?:path|master|DBS\['MASTER'\]\['path'\])\s*,\s*False\)", src) \
             or re.search(r"connect\(DBS\['MASTER'\]\['path'\]\)", src)
-        if not writes:
+        if not writes or f.stem == 'common':          # 開き方の道具（口は持たない・呼ぶ段が載っていればよい）
             continue
         bp = f.parent.name if f.parent.name != 'routes' else f.stem
         if bp not in ms.WRITING_BLUEPRINTS:

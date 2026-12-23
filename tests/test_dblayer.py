@@ -24,8 +24,8 @@
  * `db_access`の関数の中のbackend宛importは、理由付きの一覧のものだけ。
  * `db_access`と`access_mode`／`master_share`／`master_repo`の相互importは0。
  * **`import backend.db_access`はどのファイルも変えない**（別プロセスで
-   `db/`の中身をハッシュして突き合わせる）。書くのは`bootstrap()`だけで、
-   それを呼ぶのは`program/app.py`の1箇所。
+   `db/`の中身をハッシュして突き合わせる）。起動のときに書くのは Rust の
+   `startup.rs`の1箇所（§9.806）。
  * 網そのものが素通りしないことを確かめる（欠陥を注いで落ちる）。
 ============================================================
 """
@@ -35,6 +35,7 @@ import collections
 import hashlib
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -239,11 +240,10 @@ def main():
     else:
         rec('import backend.db_access が db/ の中身を変えない', not changed, changed)
 
-    # 5) 書くのは bootstrap()。呼ぶのは program/app.py の1箇所
-    rec('db_access.bootstrap() がある', 'def bootstrap()' in (BACKEND / 'db_access.py').read_text(encoding='utf-8'))
-    app = '\n'.join(l.split('#')[0] for l in (ROOT / 'program' / 'app.py').read_text(encoding='utf-8').split('\n'))
-    rec('program/app.py が bootstrap() を1回だけ呼ぶ', app.count('db_access.bootstrap()') == 1,
-        app.count('db_access.bootstrap()'))
+    # 5) 起動のときにマスタへ書くのは Rust の`startup.rs`だけ（§9.806）。Python の起動は読むだけ
+    left = [n for n in ('bootstrap', 'set_path_config', 'seed_data_sources', 'register_actual_folder')
+            if re.search(r'\b' + n + r'\(', (BACKEND / 'db_access.py').read_text(encoding='utf-8') + (ROOT / 'program' / 'app.py').read_text(encoding='utf-8'))]
+    rec('Python の起動はマスタへ書かない', not left, left)
 
     # 6) 網そのものが素通りしないこと——欠陥を注いで落ちることを見る
     # **`backend/`の中には置かない**（§9.370）。1段目は8本並列なので、

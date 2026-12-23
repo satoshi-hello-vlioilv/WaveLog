@@ -22,7 +22,7 @@ from urllib.parse import urlencode
 
 from . import core_call, paths
 from .textnorm import normalize_equipment_name
-from .paths import configured_path, load_local_config, local_config_error
+from .paths import configured_path, local_config_error
 from .logging_setup import app_logger
 from .quiet import quiet
 # SQLiteの入出力そのもの（接続・列・後から足す列）は backend/sqlite_io.py が持つ
@@ -31,11 +31,8 @@ from .quiet import quiet
 # sqlite_io から直に読むこと**——置き場の答え（DBS・パス設定マスタ）が要らない
 # のに db_access を読み込むと、分けたはずの輪が戻る。
 from .sqlite_io import (  # noqa: F401 既存の呼び出し互換のための再公開（§9.329）
- ACCESS_SUFFIXES,_reject_access_path,
- _sqlite_now,_sqlite_nz,_sqlite_cstr,_sqlite_val,
  qi,path_exists_safe,_sqlite_ro_uri,connect,
- COLS_CACHE_TTL_SEC,invalidate_cols_cache,cols,tables,
- _already_added,add_missing_columns,AUDIT_COLUMNS,ensure_audit_columns)
+ invalidate_cols_cache,cols,tables,add_missing_columns,ensure_audit_columns)
 
 # DBの置き場所は既定でAPP_ROOT/db。config/local.jsonの"db_dir"で上書き可能
 # (未配置なら従来どおり)。個別ファイルの上書きはDBS['MASTER']['path']/
@@ -179,106 +176,13 @@ SCHEDULE_CACHE_PATH=WORK_DIR/'schedule_cache.sqlite3'
 #    自身が起動直後にDBS/MEAS_DB等の接続先パスを1回だけ確定させる必要が
 #    あり、master_repo.pyはdb_accessに依存する側(逆方向)のため、
 #    db_access.py→master_repo.pyの参照は循環importになってしまう。
-#  - path_config_rows/set_path_configは他マスタのCRUDと同じ形にして
-#    ルートから直接呼べるようにしてある。
+#  - 書くのは Rust（画面からの保存は`path_config_write.rs`・起動のときの用意は`startup.rs`）。ここは読むだけ。
 # ========================================================================
-from .path_config import PATH_CONFIG_TABLE  # noqa: E402 表の名前もpath_configの1箇所
-# プロセス起動時に1回だけ解決し、以後は再起動まで固定する項目(DBの接続先
-# そのものを決めるため、実行中に切り替えると接続先が食い違う恐れがある)。
-# **データソースごとの読み込み先(<キー小文字>_path)はここに並べない**(§9.163)。
-# データソースは利用者が増減できるので、固定で書くと増やしたぶんが漏れる。
-# 名前は source_override_key() が作り、値は path_config_rows() が
-# キーで絞らずに読む（＝登録されたぶんだけ自然に効く）。
-# 下の2件は既定のデータソースぶんで、config/local.json からの一度きりの
-# 移行(_migrate_legacy_path_config)のために名前を残してある。
-PATH_CONFIG_STATIC_KEYS=('sikalot_source','sikalotnow_path','sikalotdef_path','records_backup_export_path','schedule_share_path',
-                         # 測定データの置き場(§9.258)。接続先と同じ扱いで再起動が要る。
-                         # **この一覧に入れ忘れると、保存はできるのに読み出せない**
-                         # ——画面の欄が空のままになり「保存されていない」と読まれる。
-                         'records_share_dir')
-# 呼び出しのたびに読み直せる項目(間隔・タイムアウト値のみで、接続先には
-# 影響しないため、変更を再起動無しで反映できる)。
-# rne_extract_enabled: RNE抽出(定期実行)を動かすかどうか。
-#   'auto'(既定) … sikalot_source=='local' のときだけ動かす(従来どおり)
-#   'on'          … 取得元に関わらず動かす(共有から読みつつローカルも更新する等)
-#   'off'         … 定期実行しない(手動の「今すぐ抽出」は別途いつでも実行できる)
-# 抽出そのものは取得元と独立して動けるようにしてある(§9.50)。
-# 共有上の読み取り専用DBを手元へ写してから読むか(§9.89)。
-#   'auto'(既定)/'on' … 写して読む  /  'off' … 従来どおり共有を直接読む
-# 別PCの別アプリが更新している .sqlite3 を直接読むと、更新と重なったときに
-# 正しく読めない(SQLiteのロックは共有では当てにならない)。詳細は desktop/core/src/mirror_service.rs（§9.664）。
-# 共有スケジュールの見張り(§9.188)。
-#   schedule_watch_enabled  … 'auto'(既定)/'on' … 見張る / 'off' … 読むたびに写す(従来)
-#   schedule_watch_interval_sec … 変化を見る間隔(秒)。写しはこの間だけ「新しい」
-#   schedule_watch_pause_sec    … 写した直後に休む時間(秒)
-PATH_CONFIG_LIVE_KEYS=('rne_extract_interval_sec','rne_extract_enabled','schedule_lock_ttl_sec','schedule_lock_verify_delay_ms',
-                       'rne_assets_dir','rne_conf_path','db_mirror_enabled','db_mirror_interval_sec',
-                       'schedule_watch_enabled','schedule_watch_interval_sec','schedule_watch_pause_sec',
-                       # 共有スケジュールの持ち主(§9.192→§9.269)。既定は on。
-                       'schedule_owner_enabled','schedule_owner_port','schedule_owner_ttl_sec',
-                       # 編集セッションで操作を止めるか(§9.291 ③)。既定は off。
-                       'schedule_session_block',
-                       # 既定の品質データ結合(§9.194)。'off'で解除。既定は on。
-                       'builtin_quality_join',
-                       # 予定に組み込んだロットの元データが変わったときの扱い
-                       # (§9.375、利用者の指示)。'auto'(既定)＝見つけたら更新、
-                       # 'confirm'＝中身を見せてから取り込む。読むのは画面が
-                       # 予定を開いたときなので、再起動は要らない。
-                       'schedule_source_sync',
-                       # 測定データの閲覧用複製を見に行く間隔(§9.202)。複製先の
-                       # パスは接続先と同じ扱い(再起動が要る)だが、間隔だけは
-                       # 呼び出しのたびに読み直すので再起動は要らない。
-                       'records_backup_export_interval_sec',
-                       # 不要ファイルの掃除(§9.249 ①)。既定は入で6時間ごと。
-                       #   cleanup_auto_enabled     … 'on'(既定)/'off'
-                       #   cleanup_interval_sec     … 掃除の間隔(秒)
-                       #   cleanup_keep_days        … 何日以内のものを残すか
-                       #   cleanup_keep_generations … 何世代を残すか
-                       'cleanup_auto_enabled','cleanup_interval_sec',
-                       'cleanup_keep_days','cleanup_keep_generations',
-                       # デスクトップの起動アイコン(§9.410→§9.433)。画面で決めた
-                       # **名前と絵**はここに残す——以前はどこにも保存しておらず、
-                       # 「作る」を押した瞬間だけ使われていたので、画面を切り替えると
-                       # 既定の名前へ戻っていた(利用者の報告)。
-                       #   shortcut_name … デスクトップに出る字(空なら既定の名前)
-                       #   shortcut_icon … 指定した絵のパス(空なら既定の絵)
-                       'shortcut_name','shortcut_icon',
-                       # アプリの更新の置き場(§9.557)。共有の設定（全PCが同じ値を見る）。
-                       # Python は呼ぶたびに読み直し、窓は控え(config/update.json)を次の起動から読む。
-                       'update_dir',
-                       # この端末の呼び名(§9.208 ⑧)。空なら OS から解決する。
-                       # 権限マスタとの照合・監査列・編集セッションの持ち主表示が
-                       # すべてこの1つの答えを見るので、**現場で名乗り直せる**
-                       # 手立てを1つだけ用意しておく。
-                       'pc_name')
-
-def ensure_path_config_table(c):
- names=tables(c);created=False
- if PATH_CONFIG_TABLE not in names:
-  cur=c.cursor()
-  cur.execute('CREATE TABLE [パス設定マスタ] ([設定キー] TEXT PRIMARY KEY, [設定値] TEXT, [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  c.commit();created=True
- ensure_audit_columns(c,PATH_CONFIG_TABLE)
- return created
+# 起動時に1回だけ決まる物（接続先）は`_PATH_CONFIG`、呼ぶたびに読み直す物は`path_config_value()`。鍵の顔ぶれは Rust の
+# `path_config_write.rs`が持つ。
 
 # 表の読み方の答えは`path_config`の1箇所（読み込んでも何も起きない置き場・§9.497の追補3）。
 from .path_config import rows as path_config_rows  # noqa: E402 既存の呼び出し互換のための再公開
-
-def set_path_config(c,key,value,uid):
- """1項目を更新する。valueが空文字/Noneなら行を削除して既定値へ戻す
- (他マスタの完全同期方式と違い、こちらは1キーずつ独立して保存する)。"""
- ensure_path_config_table(c)
- value=str(value).strip() if value not in (None,'') else ''
- cur=c.cursor()
- if not value:
-  cur.execute('DELETE FROM [パス設定マスタ] WHERE [設定キー]=?',[key])
- else:
-  cur.execute('SELECT [設定キー] FROM [パス設定マスタ] WHERE [設定キー]=?',[key])
-  if cur.fetchone():
-   cur.execute('UPDATE [パス設定マスタ] SET [設定値]=?,[更新者ID]=?,[更新日時]=Now() WHERE [設定キー]=?',[value,uid,key])
-  else:
-   cur.execute('INSERT INTO [パス設定マスタ] ([設定キー],[設定値],[登録者ID],[更新者ID],[登録日時],[更新日時]) VALUES (?,?,?,?,Now(),Now())',[key,value,uid,uid])
- c.commit()
 
 def _master_path_config():
  """db/master.sqlite3のパス設定マスタを読み込む。ファイル/テーブルが
@@ -286,11 +190,8 @@ def _master_path_config():
  return _path_config.read(_MASTER_PATH)
 
 def path_config_value(key,default=None):
- """マスタDBから都度読み直して1項目を返す(PATH_CONFIG_LIVE_KEYS向け。
- 呼び出しのたびにdb/master.sqlite3を開き直すため、頻繁に呼ぶ用途には
- 使わないこと)。sikalotnow_path等のPATH_CONFIG_STATIC_KEYSはプロセス
- 起動時に1回だけ解決してDBS等へ反映する設計のため、こちらではなく
- 起動時に確定した値(DBS/SCHEDULE_SHARE_PATH等)を使うこと。"""
+ """マスタDBから都度読み直して1項目を返す（間隔・入切など、再起動なしで効く設定）。
+ 呼ぶたびにマスタを開き直すので、頻繁に呼ぶ用途には使わない。接続先は起動時に決まった値（DBS 等）を使うこと。"""
  v=_master_path_config().get(key)
  return v if v not in (None,'') else default
 
@@ -331,14 +232,8 @@ PURPOSE_ACTUAL='実績'        # 前工程の実績(§9.364)。仕掛から消�
 PURPOSE_SCHEDULE='スケジュール'  # 作業予定の本体(共有スケジュールDB)
 PURPOSE_OTHER=''             # その他(一覧として見るだけ)
 DATA_SOURCE_PURPOSES=(PURPOSE_WORK,PURPOSE_QUALITY,PURPOSE_ACTUAL,PURPOSE_SCHEDULE,PURPOSE_OTHER)
-# 旧い呼び名(§9.193)。保存済みの行をそのまま読めるようにする。**移行は
-# ensure_data_source_table が1回だけ書き換える**が、読む側にも別名を置く
-# ——書き換え前のDBを読み取り専用で開く経路があるため(片方だけだと、
-# そこでは役割が「その他」に落ちて測定も予定投入もできなくなる)。
+# 旧い呼び名(§9.193)。書き換えるのは Rust（起動のとき）。書き換え前の行を読む道があるので、読む側にも別名を置く。
 _PURPOSE_ALIASES={'作業':PURPOSE_WORK}
-# 役割が未設定の既存行を、初回だけこのキーで補う(移行)。ここに載っていない
-# キーは PURPOSE_OTHER のまま＝「一覧として見るだけ」。
-_LEGACY_PURPOSE_BY_KEY={'SIKALOTNOW':PURPOSE_WORK,'SIKALOTDEF':PURPOSE_QUALITY}
 
 def normalize_purpose(raw):
  """保存値・画面からの入力を今の呼び名へ寄せる。知らない値は「その他」。"""
@@ -346,8 +241,7 @@ def normalize_purpose(raw):
  v=_PURPOSE_ALIASES.get(v,v)
  return v if v in DATA_SOURCE_PURPOSES else PURPOSE_OTHER
 
-# 既定の2件。マスタが空のときだけ入れる(初回起動・既存環境の互換)。
-# 出力先/共有パスは下で解決するため、ここではファイル名だけを持つ。
+# 既定の2件（マスタを読めないときの保険）。種として入れるのは Rust の`startup.rs`で、中身は`datasource::default_sources()`と同じ。
 _DEFAULT_DATA_SOURCES=(
  {'key':'SIKALOTNOW','label':'仕掛（現在）','rne':'SIKALOTNOW.RNE','table':'仕掛',
   'output':'sikalotnow.sqlite3','share':'SIKALOTNOW.sqlite3','preferred':'仕掛','order':10,
@@ -381,72 +275,6 @@ def _read_mode_value(raw,key=''):
                        '「全体設定に従う」として扱います。',v,key,
                        '/'.join(x or '空欄' for x in DATA_SOURCE_READ_MODES))
  return READ_MODE_AUTO
-
-def ensure_data_source_table(c):
- names=tables(c);created=False
- if DATA_SOURCE_TABLE not in names:
-  c.cursor().execute(
-   'CREATE TABLE [データソースマスタ] ('
-   '[ソースID] INTEGER PRIMARY KEY AUTOINCREMENT, [キー] TEXT, [表示名] TEXT, '
-   '[RNEファイル] TEXT, [抽出テーブル] TEXT, [出力ファイル] TEXT, [共有パス] TEXT, '
-   '[既定テーブル] TEXT, [表示順] INTEGER, [有効] INTEGER, [役割] TEXT, [読み方] TEXT, '
-   '[一覧表示] INTEGER, '
-   '[登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)')
-  c.commit();created=True
- elif '役割' not in {n for n in cols(c,DATA_SOURCE_TABLE)}:
-  # 既存環境への追加(§9.87)。今までどおり動くよう、役割を補ってから使う。
-  add_missing_columns(c,DATA_SOURCE_TABLE,(('役割','TEXT'),))
-  cur=c.cursor()
-  for key,purpose in _LEGACY_PURPOSE_BY_KEY.items():
-   cur.execute('UPDATE [データソースマスタ] SET [役割]=? WHERE [キー]=?',[purpose,key])
-  # キーを既定から変えている環境では、上の対応表が1件も当たらない。
-  # その場合に役割「作業」が空のままだと、測定も予定投入もできない画面に
-  # なってしまう。**移行で機能を減らさない**ため、表示順が先頭の有効な行を
-  # 作業対象とみなす(以前の「先頭の一覧＝仕掛」という暗黙の扱いと同じ)。
-  # 違っていればマスタ管理 > データソースで選び直せる。
-  cur.execute("SELECT COUNT(*) FROM [データソースマスタ] WHERE [役割]=?",[PURPOSE_WORK])
-  if not int(cur.fetchone()[0] or 0):
-   cur.execute('SELECT [ソースID],[キー] FROM [データソースマスタ] WHERE [有効]<>0 '
-               'ORDER BY [表示順],[キー] LIMIT 1')
-   first=cur.fetchone()
-   if first:
-    cur.execute('UPDATE [データソースマスタ] SET [役割]=? WHERE [ソースID]=?',[PURPOSE_WORK,first[0]])
-    app_logger().warning('データソースマスタに役割を追加しました。既定のキーから変更されているため、'
-                         '表示順が先頭の「%s」を役割「%s」としました。違う場合は'
-                         'マスタ管理 > データソースで選び直してください。',first[1],PURPOSE_WORK)
-  c.commit()
- # 読み方(§9.168)。**行ごとに「どこから読むか」を持つ**——以前は
- # `sikalot_source`(network/local)という**全体の1つのスイッチ**しか無く、
- # 「このソースだけ共有、あのソースだけRNE」が表現できなかった。
- # 空欄＝今までどおり全体設定に従う（既存環境の動きを変えない）。
- if DATA_SOURCE_TABLE in tables(c):
-  add_missing_columns(c,DATA_SOURCE_TABLE,(('読み方','TEXT'),))
- # 一覧に出すかどうか(§9.193)。**「使う/使わない」と「一覧に出す/出さない」は
- # 別のこと**——結合の相手としてだけ読みたいデータ（品質・単価表など）は、
- # 左メニューに並べても押す用が無い。空欄＝出す（既存の行の見え方を変えない）。
- if DATA_SOURCE_TABLE in tables(c):
-  add_missing_columns(c,DATA_SOURCE_TABLE,(('一覧表示','INTEGER'),))
- # 実績との突合キー(§9.364)。**行が持つ**——全体の設定にすると、実績の
- # データソースを差し替えたときにキーだけ前のまま残る。空欄＝既定。
- if DATA_SOURCE_TABLE in tables(c):
-  add_missing_columns(c,DATA_SOURCE_TABLE,(('突合キー','TEXT'),))
- # ロットの見分け方(§9.612)。役割「仕掛」の行が持つ（鍵の列と区別の列・空欄＝既定）。答えは`lot_identity.identity()`。
- if DATA_SOURCE_TABLE in tables(c):
-  add_missing_columns(c,DATA_SOURCE_TABLE,(('ロット識別JSON','TEXT'),))
- # 設備ごとのファイル(§9.595)。**型を持つ行はフォルダを指す**（例: `実績_{設備}.sqlite3`）。
- # 空欄＝今までどおり1つのファイル（既存の行の動きを変えない）。
- if DATA_SOURCE_TABLE in tables(c):
-  add_missing_columns(c,DATA_SOURCE_TABLE,(('ファイル名の型','TEXT'),))
- # 役割の呼び名を今のものへ寄せる(§9.193)。**保存値を1つに保つ**——
- # 読む側の別名(_PURPOSE_ALIASES)だけで済ませると、役割の重なりを見る
- # SQL(`WHERE [役割]=?`)が旧い値の行を見落とし、「仕掛」が2件付いた状態を
- # 作れてしまう(どちらを使うか決められない)。
- if DATA_SOURCE_TABLE in tables(c) and '役割' in {n for n in cols(c,DATA_SOURCE_TABLE)}:
-  cur=c.cursor()
-  for old,new in _PURPOSE_ALIASES.items():
-   cur.execute('UPDATE [データソースマスタ] SET [役割]=? WHERE [役割]=?',[new,old])
-   if cur.rowcount:c.commit()
- return created
 
 def data_source_rows(c,include_disabled=False):
  """{キー: 設定}のリスト。テーブルが無ければ空(読み取り専用接続からも
@@ -500,92 +328,9 @@ def data_source_rows(c,include_disabled=False):
               'filePattern':normalize_file_pattern(r[14])})
  return out
 
-_DATA_SOURCE_SEEDED_KEY='__data_sources_seeded__'
-
-def seed_data_sources(c):
- """1件も無いときだけ既定を入れる。**既存環境の動作を変えないため**の種で、
- 利用者が全部消した状態を勝手に復活させないよう「空のときだけ」に限る
- ……とすると全削除が復活してしまうので、パス設定マスタの移行と同じく
- 一度きりの目印で判定する(_DATA_SOURCE_SEEDED_KEY)。"""
- ensure_data_source_table(c)
- if path_config_rows(c).get(_DATA_SOURCE_SEEDED_KEY):return False
- cur=c.cursor()
- cur.execute('SELECT COUNT(*) FROM [データソースマスタ]')
- if int(cur.fetchone()[0] or 0)==0:
-  for d in _DEFAULT_DATA_SOURCES:
-   cur.execute('INSERT INTO [データソースマスタ] ([キー],[表示名],[RNEファイル],[抽出テーブル],'
-               '[出力ファイル],[共有パス],[既定テーブル],[表示順],[有効],[登録者ID],[更新者ID],'
-               '[登録日時],[更新日時]) VALUES (?,?,?,?,?,?,?,?,-1,?,?,Now(),Now())',
-               [d['key'],d['label'],d['rne'],d['table'],d['output'],d['share'],
-                d['preferred'],d['order'],'seed','seed'])
- set_path_config(c,_DATA_SOURCE_SEEDED_KEY,'done','seed')
- c.commit()
- return True
-
-# ---- 実績の置き場の登録（§9.595、一度きり） --------------------------
-# 利用者の指示「実績データを『\\Nlmsrvngy03\Read\【New】実績』に配置する」「実績_LS4.sqlite3
-# といったような、『実績_＊＊＊.sqlite3』の＊＊＊が設備名となるファイル」。
-# **一度きり**（目印）——登録したあとは他のデータソースと同じで、置き場も型も画面で直せる。
-ACTUAL_FOLDER_REGISTERED_KEY='__actual_folder_registered__'
-ACTUAL_FOLDER_DEFAULT='\\\\Nlmsrvngy03\\Read\\【New】実績'
-ACTUAL_FOLDER_PATTERN='実績_{設備}.sqlite3'  # 型の印は`EQUIPMENT_TOKEN`（下で定義）と同じ字
-ACTUAL_FOLDER_SOURCE_KEY='BOXACT'
-ACTUAL_FOLDER_LABEL='実績（設備ごと）'
-
-def register_actual_folder(c):
- """実績の置き場（設備ごとのファイル）をデータソースマスタへ1行入れる。戻り値: そのキー or None。
-
- 何度呼んでも同じ（目印があれば、型を持つ行のキーを返すだけ）。**既に型を持つ行があれば
- 作らない**（利用者が自分で入れた行が正）。役割は「実績」が空いていればそれ、埋まっていれば
- 「その他」（役割は1件だけ・§9.193）。一覧には出さない（1つの表ではない）。"""
- if paths.demo_active():return None  # デモモードは本物の共有の置き場を登録しない（§9.737）
- ensure_data_source_table(c)
- cur=c.cursor()
- cur.execute("SELECT [キー] FROM [データソースマスタ] WHERE Trim(Coalesce([ファイル名の型],''))<>'' "
-             'ORDER BY [表示順],[ソースID]')
- row=cur.fetchone()
- if row or path_config_rows(c).get(ACTUAL_FOLDER_REGISTERED_KEY):
-  if not path_config_rows(c).get(ACTUAL_FOLDER_REGISTERED_KEY):
-   set_path_config(c,ACTUAL_FOLDER_REGISTERED_KEY,'done','migrate:actual-folder')
-  return str(row[0]) if row else None
- key=ACTUAL_FOLDER_SOURCE_KEY;n=2
- while cur.execute('SELECT 1 FROM [データソースマスタ] WHERE [キー]=?',[key]).fetchone():
-  key=f'{ACTUAL_FOLDER_SOURCE_KEY}{n}';n+=1
- taken=cur.execute('SELECT 1 FROM [データソースマスタ] WHERE [役割]=? AND [有効]<>0',
-                   [PURPOSE_ACTUAL]).fetchone()
- order=int((cur.execute('SELECT Max([表示順]) FROM [データソースマスタ]').fetchone() or [0])[0] or 0)+10
- cur.execute('INSERT INTO [データソースマスタ] ([キー],[表示名],[RNEファイル],[抽出テーブル],'
-             '[出力ファイル],[共有パス],[既定テーブル],[表示順],[有効],[役割],[一覧表示],[ファイル名の型],'
-             '[登録者ID],[更新者ID],[登録日時],[更新日時]) '
-             "VALUES (?,?,'','','',?,'',?,-1,?,0,?,?,?,Now(),Now())",
-             [key,ACTUAL_FOLDER_LABEL,ACTUAL_FOLDER_DEFAULT,order,
-              PURPOSE_OTHER if taken else PURPOSE_ACTUAL,ACTUAL_FOLDER_PATTERN,
-              'migrate:actual-folder','migrate:actual-folder'])
- set_path_config(c,ACTUAL_FOLDER_REGISTERED_KEY,'done','migrate:actual-folder')
- c.commit()
- return key
-
-def adopt_data_source(c,key):
- """起動のあとに入れた1行を、**このプロセスでも**読めるようにする（§9.595の一度きりの登録）。
-
- データソースは起動時に1回だけ決まる（§9.183）が、移行で入れた行まで再起動を待たせると、
- 更新した最初の起動で突き合わせが1回も効かない。**まだ`DBS`に無いキーだけ**足す——
- 既にあるキーの読み先は変えない（再起動待ちの決まりはそのまま）。"""
- if not key or key in DBS:return False
- hit=[r for r in data_source_rows(c) if r['key']==key]
- if not hit:return False
- DATA_SOURCES.append(hit[0])
- DBS[key]=_dbs_entry(hit[0])
- return True
-
 def _master_data_sources():
- """データソースマスタの行を**読むだけ**（種は入れない）。
-
- **種を入れるのは`bootstrap()`**（§9.329）。以前はここが読み込みのその場で
- 表を作って既定の2件を入れており、`import backend.db_access` するだけで
- マスタDBが書き変わっていた。表がまだ無い端末はここで空が返り、呼び出し側が
- `_DEFAULT_DATA_SOURCES`（種と同じ中身）へ落ちるので、**このプロセスの
- 見え方は種を入れた後と同じ**になる。"""
+ """データソースマスタの行を**読むだけ**。種を入れるのは Rust の`startup.rs`（窓は Python を起こす前に済ませる・§9.806）。
+ 表がまだ無ければ空を返し、呼び出し側が`_DEFAULT_DATA_SOURCES`（種と同じ中身）へ落ちる。"""
  try:
   if not _MASTER_PATH.exists():return []
   with connect(_MASTER_PATH,True) as c:
@@ -595,78 +340,8 @@ def _master_data_sources():
   return []
 
 _VALID_SIKALOT_SOURCES=('network','local')
-# 移行済みかどうかの目印。パス設定マスタ自身に1行として保存する(移行専用の
-# 別テーブル/別ファイルを増やさないため)。設定の鍵の一覧に含めていない
-# ため、path_config_value等の通常の参照経路には出てこない。
-# これが無いと、移行後にマスタ管理画面から値を空へ戻して既定に戻しても、
-# 次回起動時に「マスタ側に値が無い(削除された)」→「config/local.jsonから
-# また複製する」を繰り返し、UIでの削除操作が復活してしまう不具合になる。
-_MIGRATION_MARKER_KEY='__legacy_json_migrated__'
-
-def _legacy_path_config_updates():
- """旧config/local.jsonにあった値のうち、パス設定マスタへ移すべきものを返す
- （**読むだけ。1件も書かない**）。まだ移していなければその辞書、済んでいれば
- 空の辞書。sikalot_sourceが'network'/'local'以外の値(誤記・別項目の値の
- 書き間違い等)なら、誤った値をそのまま引き継がず読み捨ててログへ残す。
-
- **書くのは`bootstrap()`**（§9.329）。以前はこの関数が読み込みのその場で
- マスタDBへ書いており、`import backend.db_access` するだけでファイルが
- 変わった——読み込んだだけで何が起きるかが呼ぶ側から読めず、検証も
- 「importしない」以外に避けようがない。読むことと書くことを分ける。"""
- try:
-  legacy=load_local_config()
-  if not legacy:return {}
-  current=_master_path_config()
-  if _MIGRATION_MARKER_KEY in current:return {}
-  updates={}
-  for key in PATH_CONFIG_STATIC_KEYS+PATH_CONFIG_LIVE_KEYS:
-   if key=='sikalot_source':continue
-   value=legacy.get(key)
-   if value not in (None,''):updates[key]=str(value)
-  src=legacy.get('sikalot_source')
-  if src in _VALID_SIKALOT_SOURCES:updates['sikalot_source']=src
-  elif src:
-   app_logger().warning('config/local.jsonのsikalot_source(%r)は"network"/"local"以外の値のため移行しませんでした(値の書き間違いの可能性があります)。マスタ管理 > パス設定から選び直してください。',src)
-  return updates
- except Exception as e:
-  app_logger().warning('config/local.jsonからパス設定マスタの移行内容を読めませんでした: %s',e)
-  return {}
-
-def bootstrap():
- """読み込みでは起こさなかった書込（旧config/local.jsonの一度きりの移行）を
- ここで行う。**アプリの起動が1回だけ呼ぶ**（`app.py`）。
-
- 何度呼んでも同じ（移行済みの目印があれば何もしない）。呼ばれなくても
- 動きは変わらない——移す値は読み込み時に`_PATH_CONFIG`へ重ねてあるので、
- 目印が書かれないまま毎回読み直すだけになる。"""
- done=False
- try:
-  with connect(_MASTER_PATH,False) as c:
-   done=bool(seed_data_sources(c))
- except Exception as e:
-  app_logger().warning('データソースマスタの既定を入れられませんでした: %s',e)
- updates=_legacy_path_config_updates()
- try:
-  if not updates and _MIGRATION_MARKER_KEY in _master_path_config():return done
-  with connect(_MASTER_PATH,False) as c:
-   for key,value in updates.items():
-    set_path_config(c,key,value,'migrate:config/local.json')
-   set_path_config(c,_MIGRATION_MARKER_KEY,'done','migrate:config/local.json')
-  if updates:
-   app_logger().info('config/local.jsonの設定%d件をパス設定マスタへ移行しました: %s',len(updates),sorted(updates))
-  return True
- except Exception as e:
-  app_logger().warning('config/local.jsonからパス設定マスタへの移行に失敗しました: %s',e)
-  return False
-
-# 移す値は**読み込み時に重ねるだけ**（書くのは bootstrap()）。こうしておくと、
-# 目印がまだ書かれていない端末でも、このプロセスは移行後と同じ値で動く。
-_LEGACY_PATH_UPDATES=_legacy_path_config_updates()
-# プロセス起動時に1回だけ読み込むスナップショット。PATH_CONFIG_STATIC_KEYS
-# (接続先を決める項目)はこれを使う。以降にマスタ管理画面から変更しても、
-# このプロセスでは反映されない(再起動が必要。config/local.json時代から
-# 変わらない既存の制約)。
-_PATH_CONFIG={**_master_path_config(),**_LEGACY_PATH_UPDATES}
+# プロセス起動時に1回だけ読み込むスナップショット（接続先を決める項目はこれを使う。変更は再起動から効く）。
+_PATH_CONFIG=_master_path_config()
 def _static_path_cfg(key,default=None):
  v=_PATH_CONFIG.get(key)
  return v if v not in (None,'') else default

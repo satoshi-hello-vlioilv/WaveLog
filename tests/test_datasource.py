@@ -308,28 +308,9 @@ def _legacy_master(rows):
     c.commit()
     return fd.name, c
 
-for title, rows, want in (
-        ('既定のキーなら対応表どおり',
-         [('SIKALOTNOW', '仕掛（現在）', 10), ('SIKALOTDEF', '品質データ', 20)],
-         ('SIKALOTNOW', '品質データ')),
-        ('キーを変えてあっても表示順の先頭が作業対象になる',
-         [('SIKA_A', '仕掛（現在）', 10), ('SIKA_B', '品質データ', 20)],
-         ('SIKA_A', None)),
-):
-    name, conn = _legacy_master(rows)
-    try:
-        db_access.ensure_data_source_table(conn)
-        got = db_access.data_source_rows(conn)
-        work = [x['key'] for x in got if x['purpose'] == db_access.PURPOSE_WORK]
-        rec(f'役割の移行: {title}', work == [want[0]], f'作業={work}')
-    finally:
-        conn.close()
-        pathlib.Path(name).unlink(missing_ok=True)
-
 # 同じキーが2行あると、DBSは辞書なので黙って1つに潰れ、画面には2つ並ぶ。
 name, conn = _legacy_master([('DUP', 'いち', 10), ('DUP', 'に', 20)])
 try:
-    db_access.ensure_data_source_table(conn)
     got = db_access.data_source_rows(conn)
     rec('同じキーの行が2つあっても1件に絞る', len(got) == 1, f'{len(got)}件')
 finally:

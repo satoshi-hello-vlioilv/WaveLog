@@ -4,7 +4,8 @@
 この写しは**Python 版が何と答えていたか**を残し、`test_opchoicewrite.py`（Rust の書き手との突き合わせ）と
 `test_tabledef.py`等の純粋な網が使う。Python 側を消す段（P7）で、この写しも試験表へ畳んで消す。
 """
-from backend.db_access import path_config_rows, set_path_config
+from backend.db_access import path_config_rows
+from path_config_oracle import set_path_config
 from backend.repositories.master_repo import tables
 from backend.quiet import quiet
 from operation_repo_oracle import (

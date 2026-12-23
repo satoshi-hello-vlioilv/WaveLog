@@ -43,7 +43,7 @@ def fresh():
 
 def unmark(c):
     """前の版のマスタを作る（改訂の印を消す）。"""
-    from backend.db_access import ensure_path_config_table
+    from path_config_oracle import ensure_path_config_table
     ensure_path_config_table(c)
     c.execute("DELETE FROM [パス設定マスタ] WHERE [設定キー] LIKE '__op_seed_rev_%'")
 

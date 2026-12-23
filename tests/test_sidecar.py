@@ -23,11 +23,13 @@
 書込役・編集セッションの片付けは窓の Rust（`schedule_owner::leave()`・§9.792）で、`test_scowner`が見る。
 ============================================================
 """
+import contextlib
 import hashlib
 import json
 import os
 import pathlib
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -44,18 +46,16 @@ sys.path.insert(0, str(ROOT))
 
 import apppath  # noqa: F401,E402 `program/` を探索先へ（§9.404）
 
+# まっさらな取得（CI）にはマスタのファイルが無い（用意するのは Rust・§9.806）。測定画面の材料はマスタが在るときだけ答えるので、
+# 無ければ空の物を1つ置き、終わりに片付ける
+MASTER = ROOT / 'db' / 'master.sqlite3'
+MADE_MASTER = not MASTER.exists()
+if MADE_MASTER:
+    MASTER.parent.mkdir(exist_ok=True)
+    with contextlib.closing(sqlite3.connect(MASTER)) as _c:
+        _c.execute('PRAGMA user_version=1')
+        _c.commit()
 
-def _prepare_master():
-    """このプロセスが app を読むより前に、別のプロセスでマスタ（`db/master.sqlite3`）を用意する。
-
-    データソースの役割（仕掛・品質…）は読み込むときに決まり、初期の中身は最初の問い合わせで作られる。まっさらな取得（CI）では
-    この試験の側も子プロセスも役割の無いまま起動し、答えが食い違う。以前は先に回る別の試験が偶然用意していた（§9.665）。"""
-    code = ('import sys; sys.path.insert(0, %r); import apppath, app; c = app.app.test_client(); '
-            'c.get("/api/access-mode"); c.post("/api/measurement/backup", json={})' % str(pathlib.Path(__file__).resolve().parent))
-    subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, timeout=120)
-
-
-_prepare_master()
 import app as flask_app  # noqa: E402
 import sidecar  # noqa: E402  program/sidecar.py（枠の読み書き・fd の向け直し）
 from backend import presence  # noqa: E402
@@ -243,8 +243,8 @@ def check_answers(side):
     # 問い合わせ文字: 日本語が化けずに届く（測定画面の材料は、受け取った設備名をそのまま答えに書く）
     eq = '無い設備・日本語＆％'
     h, b = side.call('GET', '/api/measurement/context', urllib.parse.urlencode({'equipment': eq})) or ({}, b'{}')
-    got = ((json.loads(b).get('diagnostics') or {}).get('matches') or {}).get('設備マスタ_区分') or {}
-    rec('E3 日本語の問い合わせ文字が化けずに届く', h.get('status') == 200 and got.get('equipment') == eq, f"{h.get('status')} {got}")
+    got = ((json.loads(b).get('diagnostics') or {}).get('matches') or {}).get('操業データ選択肢マスタ') or {}
+    rec('E3 日本語の問い合わせ文字が化けずに届く', h.get('status') == 200 and got.get('filtered_by_equipment') == eq, f"{h.get('status')} {got}")
     # 40本同時（長い問い合わせが短いものを待たせない・番号で持ち主へ返る）
     want = direct('GET', '/api/access-mode')[2]
     ids = [side.ask('GET', '/api/access-mode', f'n={i}') for i in range(40)]
@@ -449,6 +449,8 @@ def main():
     finally:
         side.kill()
         shutil.rmtree(LOCAL, ignore_errors=True)
+        if MADE_MASTER:
+            MASTER.unlink(missing_ok=True)
     print(f'\n== {sum(R)}/{len(R)} PASS ==')
     return 0 if all(R) else 1
 

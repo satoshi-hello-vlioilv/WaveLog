@@ -192,14 +192,13 @@ try:
         row()['startColumn'] == START and row()['finishWhen'] == 'hit')
     save(dict(one, purpose='', enabled='有効'))
     rec('完了突合でない行には開始日時列・条件を残さない', row()['startColumn'] == '' and row()['finishWhen'] == 'gone')
+    key, again = (ask('startup', 'seed', str(master), {}, False)['folder'] for _ in range(2))   # 起動の種まき（Rust・§9.806）
     with db_access.connect(master, False) as c:
-        key = db_access.register_actual_folder(c)
-        again = db_access.register_actual_folder(c)
         rows = [r for r in db_access.data_source_rows(c, include_disabled=True) if r.get('filePattern')]
         rec('実績の置き場は一度だけ登録（型・置き場・一覧に出さない）',
-            key == again == db_access.ACTUAL_FOLDER_SOURCE_KEY and len(rows) == 1
-            and rows[0]['filePattern'] == db_access.ACTUAL_FOLDER_PATTERN
-            and rows[0]['share'] == db_access.ACTUAL_FOLDER_DEFAULT and not rows[0]['listed'],
+            (key, again) == ('BOXACT', None) and len(rows) == 1
+            and rows[0]['filePattern'] == '実績_{設備}.sqlite3'
+            and rows[0]['share'] == '\\\\Nlmsrvngy03\\Read\\【New】実績' and not rows[0]['listed'],
             json.dumps(rows, ensure_ascii=False, default=str)[:240])
         c.execute("INSERT INTO [データソースマスタ] ([キー],[表示名],[役割],[表示順],[有効]) VALUES (?,'仕掛','仕掛',1,-1)", [WK])
         c.commit()
