@@ -10,7 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| テーブル生データの6本と表の扱いの定数は Rust の`master_tables.rs`の1か所。消せる表は`RETIRED`だけ | `test_rawmaster.py`・`test_modeguard.py` | [§9.778](../../docs/decisions/9.778.md) |
+| テーブル生データの6本と表の扱いの定数は Rust の`master_tables.rs`の1か所。消せる表は`RETIRED`だけ | `test_rawmaster.rs`・`test_modeguard.rs` | [§9.778](../../docs/decisions/9.778.md) |
 | アクセス権限マスタの一覧も書く口も Rust の`access_master.rs`の1か所（Flask の口は無い）。権限を読む側は表も列も足さない | `test_accessmaster.rs`・`test_roleperm.rs` | [§9.764](../../docs/decisions/9.764.md)・[§9.787](../../docs/decisions/9.787.md) |
 | 設備・ロール・選択肢の親子は、画面へ答える一覧も語彙も書き手のモジュールが持つ（読む側を別に作らない） | `test_parity.py`・`test_eqmaster.rs` | [§9.782](../../docs/decisions/9.782.md) |
 | 設備マスタを書くのは Rust の`equipment_master.rs`の1か所（改名の連動・整え方も）。使っているデータがあれば、消す前に内訳を返す | `test_eqmaster.rs`・`test_strictstart.rs` | [§9.754](../../docs/decisions/9.754.md)・[§9.787](../../docs/decisions/9.787.md) |
@@ -19,9 +19,9 @@
 | 設備停止・行表示・勤務体系・稼働カレンダーを画面へ答える GET 7本は Rust の`stop_read.rs`の1か所。読めないを「0件」にしない | `test_parity.py`・`test_cfgmaster.rs` | [§9.781](../../docs/decisions/9.781.md) |
 | 設備停止の4表（停止内容・分類・内訳・挿入条件）を書くのは Rust の`stop_master.rs`／`stop_rules.rs`。Python は読むだけ・表を作らない | `test_stopmaster.rs` | [§9.750](../../docs/decisions/9.750.md) |
 | 設備停止時間マスタを書くのは Rust の`stop_minutes.rs`の1か所。表が無いあいだは種を読み取り専用で返す | `test_stopmin.rs` | [§9.749](../../docs/decisions/9.749.md) |
-| 行表示マスタを書くのは Rust の`row_style.rs`の1か所。題名の見せ方の語彙もここが持つ | `test_rowstyle.rs`・`test_modeguard.py` | [§9.748](../../docs/decisions/9.748.md) |
+| 行表示マスタを書くのは Rust の`row_style.rs`の1か所。題名の見せ方の語彙もここが持つ | `test_rowstyle.rs`・`test_modeguard.rs` | [§9.748](../../docs/decisions/9.748.md) |
 | ロールマスタを書くのは Rust の`roll.rs`の1か所（Excel の取り込みも）。書く口の道具は`master_http.rs`の1か所 | `test_rollio.py`・`test_roll.js` | [§9.747](../../docs/decisions/9.747.md) |
-| 選択肢リンクマスタを書くのは Rust の`choice_link.rs`の1か所。1段だけ・子で一意 | `test_choicelink.py` | [§9.746](../../docs/decisions/9.746.md) |
+| 選択肢リンクマスタを書くのは Rust の`choice_link.rs`の1か所。1段だけ・子で一意 | `test_choicelink.rs` | [§9.746](../../docs/decisions/9.746.md) |
 | マスタ1表の列定義は Rust の`table_def.rs`の1か所（表ごとに SQL を手で書かない）。試験表は凍結 | `test_parity.py` | [§9.742](../../docs/decisions/9.742.md)・[§9.799](../../docs/decisions/9.799.md) |
 | 現場段取りの対象設備も改名に追従する（`equipment_name_references()`）。画面の比べ方はサーバーと同じ NFKC＋大文字 | `test_fieldreorder.rs`・`test_strictreorder.js` | [§9.606](../../docs/decisions/9.606.md) |
 | 専用の画面が持つ表は`COVERED_BY`へ（同じ呼び名を2つ出さない）。内部データの列の見せ方は`column_views()`（対応表の`views`） | `test_mmlist.js` | [§9.599](../../docs/decisions/9.599.md) |
@@ -48,7 +48,7 @@
 | 測定画面から選択肢マスタへ足せる。既定は足せない | `test_opinline.js` | [§9.323](../../docs/decisions/9.323-1.md) |
 | 設備の有効・無効は「機能ごと」。保存値は「使わない機能」 | `test_eqfeature.js` | [§9.132](../../docs/decisions/9.132.md) |
 | 入力内容も設備ごとに出し分ける。保存値は「使わない入力内容」・**すべては外せない**（400で断り、行き先まで言う） | `test_measitems.js` | [§9.392](../../docs/decisions/9.392.md) |
-| 移行済みの旧マスタは「無ければ作らない」 | `test_rawmaster.py` | [§9.255](../../docs/decisions/9.255.md) |
+| 移行済みの旧マスタは「無ければ作らない」 | `test_rawmaster.rs` | [§9.255](../../docs/decisions/9.255.md) |
 | 設備マスタは表が主役・修正はモーダル | — | [§9.250](../../docs/decisions/9.250.md) |
 | 既定の品質データ結合は解除できる | — | [§9.194](../../docs/decisions/9.194.md) |
 | `.mm-field`の中のチェックボックスに幅を与えないこと | `test_shift.js`・`test_workable.js` | [§9.197](../../docs/decisions/9.197.md) |

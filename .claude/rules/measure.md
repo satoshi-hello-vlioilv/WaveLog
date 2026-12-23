@@ -11,7 +11,7 @@
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
 | 操業データ（項目・選択肢・フォーム）を画面へ答えるのは Rust の`operation_read.rs`の1か所。「この設備で使う項目」もここ | `test_opdata.py`・`test_parity.py` | [§9.783](../../docs/decisions/9.783.md) |
-| 測定画面を開くときの材料は Rust の`measure_context.rs`が1回で答える（選択肢の用意と移行も中で）。読めなくても測定は止めない | `test_srcread.rs`・`test_opchoicewrite.rs`・`test_rawmaster.py` | [§9.783](../../docs/decisions/9.783.md)・[§9.809](../../docs/decisions/9.809.md) |
+| 測定画面を開くときの材料は Rust の`measure_context.rs`が1回で答える（選択肢の用意と移行も中で）。読めなくても測定は止めない | `test_srcread.rs`・`test_opchoicewrite.rs`・`test_rawmaster.rs` | [§9.783](../../docs/decisions/9.783.md)・[§9.809](../../docs/decisions/9.809.md) |
 | 測定記録（`Web測定バックアップ`）の保存と削除の口も行を書くのも Rust の`records_store.rs`の1か所 | `test_recstore.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.776](../../docs/decisions/9.776.md) |
 | 選択履歴マスタ（使用回数）を書くのは Rust の`choice_usage.rs`、読むのは`measure_context.rs`の1か所ずつ。`-`と空は数えない | `test_choiceusage.rs` | [§9.771](../../docs/decisions/9.771.md)・[§9.809](../../docs/decisions/9.809.md) |
 | 操業データ項目マスタの表・種・列は Rust の`operation_item.rs`の1か所が用意する | `test_opitemensure.rs` | [§9.763](../../docs/decisions/9.763.md) |
@@ -53,7 +53,7 @@
 | 測定画面のレールは「通常使うボタン」だけにする | `test_devdigits.js` | [§9.320](../../docs/decisions/9.320.md) |
 | 公差外は完了を止めない。止めるのは「誰が測ったか」だけ | `test_ngdone.js` | [§9.319](../../docs/decisions/9.319.md) |
 | データソースを開く前に存在を確かめない（`cfg()`が答える。§data も見る） | `test_ctxfail.js`・`test_srcread.rs` | [§9.198](../../docs/decisions/9.198.md) |
-| 見本（デモ）は「いまの入力の決まり」に乗せる | `test_rbcells.py`・`test_rbsample.js` | [§9.321](../../docs/decisions/9.321.md) |
+| 見本（デモ）は「いまの入力の決まり」に乗せる | `test_rbcells.rs`・`test_rbsample.js` | [§9.321](../../docs/decisions/9.321.md) |
 | 見本のロットは器の上限まで埋める | `test_rbsample.js` | [§9.254](../../docs/decisions/9.254.md) |
 | 操業データの「自動」項目は式で作れる。評価器は増やさない | `test_opauto.js`・`test_opformula.js` | [§9.256](../../docs/decisions/9.256.md) |
 | 設定窓の見本は`WL.opData.buildPreviewField()`の1本で作る | — | [§9.276](../../docs/decisions/9.276.md) |

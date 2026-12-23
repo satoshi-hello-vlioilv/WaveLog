@@ -88,7 +88,7 @@
 | 在席の純粋な計算（端末キー・版の並べ方・最新版・配布の集計）は Rust の`presence_calc.rs`の1か所（試験表は凍結） | `test_parity.py` | [§9.666](../../docs/decisions/9.666.md) |
 | 在席のファイルを読む側（一覧・記録・切断の指示）は Rust の`presence_files.rs`の1か所（試験表は凍結） | `test_parity.py` | [§9.667](../../docs/decisions/9.667.md) |
 | 在席を書くのは Rust の`presence_service.rs`の1か所（画面のハートビートもここ）。終わるときは`leave_remembered()`が閉じる | `test_presence.rs`・`test_parity.py` | [§9.677](../../docs/decisions/9.677.md)・[§9.808](../../docs/decisions/9.808.md) |
-| 書込の門の表とモード・PC 名の判定は Rust の`access_calc.rs`の1か所。試験表は凍結 | `test_parity.py`・`test_modeguard.py` | [§9.678](../../docs/decisions/9.678.md)・[§9.808](../../docs/decisions/9.808.md) |
+| 書込の門の表とモード・PC 名の判定は Rust の`access_calc.rs`の1か所。試験表は凍結 | `test_parity.py`・`test_modeguard.rs` | [§9.678](../../docs/decisions/9.678.md)・[§9.808](../../docs/decisions/9.808.md) |
 | 区分を変えてよいか・与えてよい段かは Rust の`roles.rs`・`edit_levels.rs`の1か所。試験表は凍結 | `test_parity.py`・`test_roleperm.rs` | [§9.681](../../docs/decisions/9.681.md) |
 | 編集の段と書込の通し方（`master_write_check`）は Rust の`edit_levels.rs`の1か所。試験表は凍結 | `test_parity.py`・`test_roleperm.rs` | [§9.680](../../docs/decisions/9.680.md)・[§9.744](../../docs/decisions/9.744.md) |
 | PC 名とログイン ID を OS に聞くのは Rust の`os_names.rs`の1か所。`COMPUTERNAME`は15文字で切れるので先に見ない | `test_pcname.rs`・`test_parity.py` | [§9.679](../../docs/decisions/9.679.md)・[§9.808](../../docs/decisions/9.808.md) |
@@ -135,10 +135,10 @@
 | 仕掛由来の添え書きは1行・置き場を選べる | — | [§9.233](../../docs/decisions/9.233.md) |
 | 接続先はすべてSQLite（Access接続は廃止） | `test_dbopen.rs` | [決まり](../../docs/decisions/rules-misc.md) |
 | マスタの保存先は`db/master.sqlite3`に集約 | — | [§9.27](../../docs/decisions/9.27.md) |
-| パス設定・データソースを画面から書くのは Rust の`path_config_write.rs`の1か所。保存できる設定は全部、画面へ返す | `test_storage.rs`・`test_datasource.py` | [§9.192](../../docs/decisions/9.192.md)・[§9.805](../../docs/decisions/9.805.md) |
+| パス設定・データソースを画面から書くのは Rust の`path_config_write.rs`の1か所。保存できる設定は全部、画面へ返す | `test_storage.rs`・`test_datasource.rs` | [§9.192](../../docs/decisions/9.192.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 共有上の読み取り専用DBは Rust の写す係（`mirror_service.rs`）が手元へ写し、画面は写しを読む | `test_listcache.js` | [決まり](../../docs/decisions/rules-misc.md) |
 | Windows は開いているファイルを置き換えさせない。待ってやり直すのは Rust の`atomic_io.rs`の1か所（試験は Windows の CI で回る） | `test_rneextract.rs` | [§9.108](../../docs/decisions/9.108.md)・[§9.810](../../docs/decisions/9.810.md) |
 | 網が DB を開いたら必ず閉じる（`with pycopy.db_access.connect()`は抜けたら閉じる・Windows で消せなくなる） | `test_mastershare.rs` | [§9.270](../../docs/decisions/9.270.md)・[§9.563](../../docs/decisions/9.563.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 1つの設定ファイル・1つの事実の書き手は1か所（網の写しは製品のファイルを書かない） | `test_appupdate.rs` | [§9.563](../../docs/decisions/9.563.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 作り直せるファイルの置き場は`paths.work_dir()`が決める | `test_localwork.rs` | [§9.109](../../docs/decisions/9.109.md) |
-| 参照データを増やすときは`データソースマスタ`の1行 | `test_datasource.py` | [決まり](../../docs/decisions/rules-misc.md) |
+| 参照データを増やすときは`データソースマスタ`の1行 | `test_datasource.rs` | [決まり](../../docs/decisions/rules-misc.md) |

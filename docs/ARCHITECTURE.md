@@ -1518,8 +1518,8 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 | 設備停止分類 | 改名の処理は登録側が `id` を見て既に持っていたのに、URLだけ無かった |
 | データソース | `/update` が無く404。さらに `/delete` が `key` しか読まず、画面が送る `id` では消せなかった |
 
-`tests/test_crudroutes.py` が `MASTER_DEFS` を読んで、汎用CRUDのマスタ
-すべてについて4本が404/405でないことを確かめる。**マスタを増やしたときに
+`tests/test_crudroutes.rs` が `MASTER_DEFS` を読んで、汎用CRUDのマスタ
+すべてについて4本が口の表（`routes::ROUTES`）に在ることを確かめる。**マスタを増やしたときに
 落ちる**ので、押して気づく前に分かる。
 
 - **削除の引数は `id` に揃える。** 画面は必ず `{id: item.id}` を送る。自然キー
@@ -1605,7 +1605,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 - RNE資材と `symnavim.conf` の置き場はパス設定マスタの `rne_assets_dir` /
   `rne_conf_path`。共有フォルダに1式だけ置いて全端末で共用できる。
   こちらは呼び出しのたびに読み直すので **再起動不要**。
-- 固定は `tests/test_datasource.py`。
+- 固定は `tests/test_datasource.rs`。
 
 ### 再読込は「読み直し方」を選ばせる（RNE抽出への入口）
 

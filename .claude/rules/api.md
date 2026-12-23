@@ -10,17 +10,17 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| アクセスモードを持ち画面へ答えるのは Rust の`access_service.rs`の1か所。決めていなければ権限から決めて答える | `test_modeguard.py`・`test_roleperm.rs` | [§9.717](../../docs/decisions/9.717.md)・[§9.808](../../docs/decisions/9.808.md) |
-| 業務の口は全部 Rust の`routes::ROUTES`。書く口は`master_http::denied()`で切断とモードを確かめる | `test_modeguard.py`・`test_rustplan.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.808](../../docs/decisions/9.808.md) |
+| アクセスモードを持ち画面へ答えるのは Rust の`access_service.rs`の1か所。決めていなければ権限から決めて答える | `test_modeguard.rs`・`test_roleperm.rs` | [§9.717](../../docs/decisions/9.717.md)・[§9.808](../../docs/decisions/9.808.md) |
+| 業務の口は全部 Rust の`routes::ROUTES`。書く口は`master_http::denied()`で切断とモードを確かめる | `test_modeguard.rs`・`test_rustplan.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.808](../../docs/decisions/9.808.md) |
 | 予定の応答へ鍵を足したら`plan_list()`の`jsonify`にも足す（計算の結果を選んで返している。計算だけ見る網は素通りする） | `test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 在る設備を使用設備に選ぶのは**マスタへ書かない**（端末の設定だけ・`chooseEquipment()`）。マスタへ書くのは新しい名前の登録だけで、書けない端末では押す前に言う | `test_eqsetup.js` | [§9.573](../../docs/decisions/9.573.md) |
 | 画面が呼ぶ道とメソッドはルート表（`routes::ROUTES`）に在る物だけ。網は表を読むだけ（写しを持たない） | `test_tscheck.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.567](../../docs/decisions/9.567.md) |
 | 新しいマスタの口は Rust の`routes::ROUTES`へ足す | `test_rustplan.rs` | [§9.389](../../docs/decisions/9.389.md)・[§9.804](../../docs/decisions/9.804.md) |
 | 「同じ内容をもう1行作る」は**登録とは別のルート**（登録は自然キーで既存行の更新に倒れる） | `test_scstop.js` | [§9.400](../../docs/decisions/9.400.md) |
-| マスタを書く道は Rust の`master_http::write()`／`write_in()`の1本（門 → 書込サイクル → 開く）。Python はマスタを書かない | `test_mastershare.rs`・`test_modeguard.py` | [§9.389](../../docs/decisions/9.389.md)・[§9.807](../../docs/decisions/9.807.md) |
+| マスタを書く道は Rust の`master_http::write()`／`write_in()`の1本（門 → 書込サイクル → 開く）。Python はマスタを書かない | `test_mastershare.rs`・`test_modeguard.rs` | [§9.389](../../docs/decisions/9.389.md)・[§9.807](../../docs/decisions/9.807.md) |
 | 権限区分（開発者／メンテナンス者／一般ユーザー）は「何を触れるか」と別の軸 | — | [§9.272](../../docs/decisions/9.272.md) |
 | 口を足す先は`routes::ROUTES`だけ（Flask は無い）。表に無い道には`kind: no_route`の404で答える | `test_rustplan.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 画面から来る JSON は`master_http::body_of()`で読む。用途ごとの本文は`known_only()`で知らない鍵を断る | `test_modeguard.py` | [§9.811](../../docs/decisions/9.811.md)・[§9.330](../../docs/decisions/9.330.md) |
+| 画面から来る JSON は`master_http::body_of()`で読む。用途ごとの本文は`known_only()`で知らない鍵を断る | `test_modeguard.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.330](../../docs/decisions/9.330.md) |
 | 「送られてきた鍵だけ書く」更新は`sets`/`vals`を組み立てる。`if in x`で分岐を2の冪に増やさない | `test_measitems.js` | [§9.392](../../docs/decisions/9.392.md) |
 | マスタの口の「失敗の受け方」は Rust の`master_http::reply()`の1箇所（断りは400・失敗は500） | `test_storage.rs` | [§9.324](../../docs/decisions/9.324-1.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 区分は4つ。「設備作業者」はマスタを出さない。段は`マスタ編集`の1列 | `test_roleperm.rs`・`test_roleui.js` | [§9.163](../../docs/decisions/9.163.md) |
@@ -29,9 +29,9 @@
 | 更新者IDは名乗るだけ。答えるのは`current_login_id()`の1箇所 | — | [§9.276](../../docs/decisions/9.276.md) |
 | 選択肢の「よく使う順」は並べる余地のある形だけ | — | [§9.248](../../docs/decisions/9.248.md) |
 | タイムラインの「内容」も同じ列レイアウトマスタ | `test_sccols.js` | [§9.246](../../docs/decisions/9.246.md) |
-| スケジュールの編集権は1設備1名。在席を出し、奪えるようにする | `test_modeguard.py`・`test_scsession.rs`・`test_scwho.js` | [§9.211](../../docs/decisions/9.211.md) |
-| 列設定の保存は「送った項目だけ書く」 | `test_colsave.py` | [§9.212](../../docs/decisions/9.212.md) |
+| スケジュールの編集権は1設備1名。在席を出し、奪えるようにする | `test_modeguard.rs`・`test_scsession.rs`・`test_scwho.js` | [§9.211](../../docs/decisions/9.211.md) |
+| 列設定の保存は「送った項目だけ書く」 | `test_colsave.rs` | [§9.212](../../docs/decisions/9.212.md) |
 | 自動／手動のバッジは常に同じ位置に出す | — | [§9.210](../../docs/decisions/9.210.md) |
 | 取り消せない操作を主要動線に置かない | `test_recdel.js` | [§9.221](../../docs/decisions/9.221.md) |
-| 編集可能モード/閲覧モード/スケジュールモード | `test_modeguard.py` | [決まり](../../docs/decisions/rules-misc.md) |
+| 編集可能モード/閲覧モード/スケジュールモード | `test_modeguard.rs` | [決まり](../../docs/decisions/rules-misc.md) |
 | 作業スケジュール表の「見えるもの」はモードで変えない | `test_scmodecols.js` | [§9.246](../../docs/decisions/9.246.md) |

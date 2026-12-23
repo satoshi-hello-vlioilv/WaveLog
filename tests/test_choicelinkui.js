@@ -4,7 +4,7 @@
     汎用性を向上させるために『リンクマスタ』の追加に伴い…」
 
    サーバー（`/api/choice-link-master`の4本と1段だけの規則）は
-   `tests/test_choicelink.py`、**測定画面で実際に絞られるか**は
+   `tests/test_choicelink.rs`、**測定画面で実際に絞られるか**は
    `tests/test_opparent.js`が固定してある。ここが見るのは**盤**。
 
    ここで固定すること。**どれも直す前なら落ちる**ことを確かめてある。

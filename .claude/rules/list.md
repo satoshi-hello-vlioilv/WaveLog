@@ -11,7 +11,7 @@
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
 | クエリ結合の一覧・札の語彙・保存前の下見は Rust の`join_master.rs`、書くのは`join_write.rs`の1か所ずつ | `test_parity.py`・`test_finishjoin.rs`・`test_qjoinui.js` | [§9.786](../../docs/decisions/9.786.md)・[§9.804](../../docs/decisions/9.804.md) |
-| 品質データ分析・接続の診断・結合の下調べは Rust の`quality_analysis.rs`／`source_read.rs`。読む先は`tables::cfg()`の写し | `test_parity.py`・`test_tablequery.py` | [§9.785](../../docs/decisions/9.785.md) |
+| 品質データ分析・接続の診断・結合の下調べは Rust の`quality_analysis.rs`／`source_read.rs`。読む先は`tables::cfg()`の写し | `test_parity.py`・`test_tablequery.rs` | [§9.785](../../docs/decisions/9.785.md) |
 | 列の見せ方・フィルタ・行間を読む GET 8本は Rust の`list_read.rs`の1か所。名前を付けて残す表だけ、読む前に用意する | `test_listread.rs`・`test_parity.py` | [§9.780](../../docs/decisions/9.780.md) |
 | 列レイアウト2表を書くのは Rust の`column_layout.rs`の1か所。Flask の口は無い | `test_columnlayout.rs`・`test_colscope.rs` | [§9.770](../../docs/decisions/9.770.md) |
 | 作業スケジュールの表示の2表（列表示・内容表示）を書くのは Rust の`schedule_display.rs`の1か所。Flask の口は無い | `test_schedisplay.rs`・`test_roleperm.rs` | [§9.769](../../docs/decisions/9.769.md) |
@@ -118,7 +118,7 @@
 | 列幅は「自動／手動／固定」の3つ | `test_collayout.js` | [§9.119](../../docs/decisions/9.119.md) |
 | 紙の列幅を測るときは「作業以外の行も束ねない形で」測る | — | [§9.296](../../docs/decisions/9.296.md) |
 | リンクマスタの盤は「左＝まとまりの入れ物／右＝親子の木」 | `test_choicelinkui.js` | [§9.197](../../docs/decisions/9.197.md) |
-| 親を選ぶと子の候補が絞られる。絞り込みの表はサーバーが答える | `test_choicelink.py`・`test_opparent.js` | [§9.163](../../docs/decisions/9.163.md) |
+| 親を選ぶと子の候補が絞られる。絞り込みの表はサーバーが答える | `test_choicelink.rs`・`test_opparent.js` | [§9.163](../../docs/decisions/9.163.md) |
 | 仮想行の先取りは「画面の高さ」から決める | `test_allrows.js` | [§9.94](../../docs/decisions/9.94.md) |
 | 一覧の文字は`--tbl-fs`。画面ごとに散らさない | — | [§9.296](../../docs/decisions/9.296.md) |
 | 紙の列の幅は「実際に刷る文字」から決められる | — | [§9.294](../../docs/decisions/9.294.md) |
@@ -149,7 +149,7 @@
 | マスタ一覧はカテゴリごとに畳め、移行済みは消せる | — | [§9.250](../../docs/decisions/9.250.md) |
 | マスタの表は並べ替え・列幅調整できる。道具は`WL.columnWidthGrip`を使い回す | — | [§9.250](../../docs/decisions/9.250.md) |
 | 決めることが多い編集窓は段（タブ）に分ける | — | [§9.250](../../docs/decisions/9.250.md) |
-| 専用タブを持たないマスタもマスタ管理の階層で編集する | `test_rawmaster.py` | [§9.249](../../docs/decisions/9.249.md) |
+| 専用タブを持たないマスタもマスタ管理の階層で編集する | `test_rawmaster.rs` | [§9.249](../../docs/decisions/9.249.md) |
 | 足した選ばせ方は`メニュー`と`切替`。`一覧`と同じ顔にしない | — | [§9.247](../../docs/decisions/9.247.md) |
 | 列の並びは「描くときに絞り、保存するときは絞らない」 | `test_colkeep.js` | [§9.248](../../docs/decisions/9.248.md) |
 | 列の絞り込みは「出どころ」と「表示中/非表示中」の2軸 | — | [§9.248](../../docs/decisions/9.248.md) |
@@ -172,14 +172,14 @@
 | 丈の表の列幅は見出しではなく中身から配る | — | [§9.160](../../docs/decisions/9.160.md) |
 | データ一覧も表の規格に載せる | — | [§9.161](../../docs/decisions/9.161.md) |
 | データ一覧の表示列は仕掛一覧と同じパネルを流用する | `test_reccols.js` | [§9.162](../../docs/decisions/9.162.md) |
-| 「この設定でできること」は Rust の`source_capability.rs`の1箇所が答える | `test_dscap.py` | [§9.163](../../docs/decisions/9.163.md) |
+| 「この設定でできること」は Rust の`source_capability.rs`の1箇所が答える | `test_datasource.rs` | [§9.163](../../docs/decisions/9.163.md) |
 | 見出しの操作（列幅・右クリック）は1つの道具を使い回す | — | [§9.164](../../docs/decisions/9.164.md) |
-| クエリ結合は`クエリ結合マスタ`の1行。当てるのは Rust の`query_join.rs`の1箇所（一覧・作業スケジュール・下見が同じ） | `test_qjoin.py`・`test_qjoinui.js` | [§9.193](../../docs/decisions/9.193.md) |
+| クエリ結合は`クエリ結合マスタ`の1行。当てるのは Rust の`query_join.rs`の1箇所（一覧・作業スケジュール・下見が同じ） | `test_qjoin.rs`・`test_qjoinui.js` | [§9.193](../../docs/decisions/9.193.md) |
 | 突合の定義は`クエリ結合マスタ`の1行。用途で使いみちを分ける | `test_finishjoin.rs`・`test_qjoinui.js` | [§9.365](../../docs/decisions/9.365.md) |
 | 利用者が入れた設定を「保存されていない既定」にしない | `test_finishjoin.rs`・`test_qjoinui.js` | [§9.367](../../docs/decisions/9.367.md) |
 | 完了突合は登録された行だけが効く。無ければ変換しない | `test_finishjoin.rs`・`test_actualmatch.rs` | [§9.367](../../docs/decisions/9.367.md) |
 | スケジュール表で使う結合は選べる。保存値は「使わない」側 | `test_finishjoin.rs` | [§9.365](../../docs/decisions/9.365.md) |
-| 結合の仕方は「3つの真偽値」で持つ | `test_qjoin.py`・`test_qjoinui.js` | [§9.194](../../docs/decisions/9.194.md) |
+| 結合の仕方は「3つの真偽値」で持つ | `test_qjoin.rs`・`test_qjoinui.js` | [§9.194](../../docs/decisions/9.194.md) |
 | 突合キーは両側の列を並べて結ぶ | `test_qjoinui.js` | [§9.197](../../docs/decisions/9.197.md) |
 | 表の列の区切りは「隙間の中」へ引く | — | [§9.197](../../docs/decisions/9.197.md) |
 | 列幅は「掴んでいる間と離してから0.3秒」邪魔しない | `test_sctimecols.js` | [§9.197](../../docs/decisions/9.197.md) |
@@ -194,7 +194,7 @@
 | スケジュール表の列の既定は1箇所でだけ判断する | `test_scbar.js`・`test_sctimecols.js` | [§9.207](../../docs/decisions/9.207.md) |
 | 横スクロールする一覧の地と罫線はセルが持つ | — | [§9.208](../../docs/decisions/9.208.md) |
 | 状態を出す欄が失敗したら**理由と次の手立てを字で**出す（印だけ・色だけにしない） | `test_navwords.js` | [§9.450](../../docs/decisions/9.450.md) |
-| 1行も当たらない結合は**行を落とさず失敗として返す**（内部・右外部も）。相手が空なら「空」と名指し | `test_qjoin.py` | [§9.452](../../docs/decisions/9.452.md) |
+| 1行も当たらない結合は**行を落とさず失敗として返す**（内部・右外部も）。相手が空なら「空」と名指し | `test_qjoin.rs` | [§9.452](../../docs/decisions/9.452.md) |
 | 一覧が0行なら**表の中で理由と次の手**を言う（絞った／伏せた／元データが空＝エラー）。答えは`listEmptyNote()` | `test_qjoinui.js` | [§9.452](../../docs/decisions/9.452.md) |
 | 絞って0件なら**効いている条件を出どころつきで並べ、外す手を1つ**。名乗るのは`WL.listHooks.onNarrow()`の提供者 | `test_filter.js` | [§9.453](../../docs/decisions/9.453.md) |
 | 畳んだ左メニューの行き先は浮き出しで示す | `test_nav.js` | [§9.265](../../docs/decisions/9.265.md) |
@@ -207,9 +207,9 @@
 | `minmax(0,1fr)`と`auto`を1つのグリッドに混ぜない | — | [§9.222](../../docs/decisions/9.222.md) |
 | 保存したら窓は閉じる。失敗したら閉じない | — | [§9.222](../../docs/decisions/9.222.md) |
 | 単位を置くのは`placeUnit()`の1箇所、基準は「見えている操作面」 | `test_opunit.js` | [§9.233](../../docs/decisions/9.233.md) |
-| 計算式の列にも表示ルールが効く／他の列だけのルールも当たる | `test_colrule.js`・`test_colsave.py`・`test_sctimecols.js` | [§9.234](../../docs/decisions/9.234.md) |
+| 計算式の列にも表示ルールが効く／他の列だけのルールも当たる | `test_colrule.js`・`test_colsave.rs`・`test_sctimecols.js` | [§9.234](../../docs/decisions/9.234.md) |
 | 予定を描くたびに仕掛一覧を作り直さない | — | [§9.224](../../docs/decisions/9.224.md) |
 | 段（タブ）に分けた窓は、描かれていない段の値を控えから読む | — | [§9.223](../../docs/decisions/9.223.md) |
 | 条の設計カードの3点 | `test_splitlive.js` | [§9.221](../../docs/decisions/9.221.md) |
-| 「どれが仕掛でどれが品質か」はキーでなく`データソースマスタ`の`[役割]` | `test_datasource.py`・`test_dskeylint.rs`・`test_dsnav.js` | [決まり](../../docs/decisions/rules-misc.md) |
+| 「どれが仕掛でどれが品質か」はキーでなく`データソースマスタ`の`[役割]` | `test_datasource.rs`・`test_dskeylint.rs`・`test_dsnav.js` | [決まり](../../docs/decisions/rules-misc.md) |
 | 仕掛から消えたロットは実績で突き合わせる。在席は「仕掛にも在る列」だけで見る | `test_actualmatch.rs` | [§9.364](../../docs/decisions/9.364.md) |

@@ -8,7 +8,7 @@
      ・親の欄をまだ選んでいないとき → **全部出す**（今までどおり）
 
    サーバー側（`/api/operation-form`が`parentField`と`choicesByParent`を
-   先に解いて返すこと）は`tests/test_choicelink.py`が固定してある。
+   先に解いて返すこと）は`tests/test_choicelink.rs`が固定してある。
    **ここが見るのは測定画面**——サーバーが正しく答えていても、画面が
    引かなければ候補は1つも減らない。
 
