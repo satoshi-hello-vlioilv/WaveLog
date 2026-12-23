@@ -61,11 +61,8 @@ impl Sidecar {
             .current_dir(program)
             .env("PYTHONIOENCODING", "utf-8")
             .env("WAVELOG_SHELL", "desktop")
-            // 窓が何から作られたか・どこで動いているか（§9.552。答えは backend/desktop_shell.py の1箇所）
+            // 窓が何から作られたか（§9.552。答えは backend/desktop_shell.py の1箇所）
             .env("WAVELOG_SHELL_COMMIT", env!("WAVELOG_BUILD_COMMIT"))
-            .env("WAVELOG_SHELL_EXE", std::env::current_exe().unwrap_or_default())
-            // 入口（ショートカットの行き先・§9.554）。ショートカットを作る・付け替えるのは Python（desktop_shortcut.py）
-            .env("WAVELOG_SHELL_ENTRY", crate::launch::entry_path())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(stderr);

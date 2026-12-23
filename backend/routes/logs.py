@@ -289,7 +289,6 @@ def boot_environment():
  from ..changelog_data import APP_VERSION
  from ..config import APP_ID, PORT
  from ..launcher import ready
- from .. import paths as P
  env={'version':APP_VERSION,'appId':APP_ID,'port':PORT,
       'python':sys.executable,'pythonVersion':sys.version.split()[0],
       'platform':platform.platform(),'cwd':os.getcwd(),
@@ -300,15 +299,6 @@ def boot_environment():
   env['loginId']=current_login_id();env['pcName']=current_pc_name();env['mode']=get_mode()
  except Exception as e:
   env['identityError']=f'{type(e).__name__}: {e}'
- # **このアプリからしか見えない写しになっていないか**（§9.318）。
- # Microsoft Store 版のPythonは`%LOCALAPPDATA%`への書き込みを私的な写しへ
- # 回すので、**こちらは読めるのにブラウザは読めない**——「在ると書いてあるのに
- # ファイルが見つかりません」の唯一の説明になりうる。**実測で言う**（推測しない）。
- try:
-  env['browserDir']=str(P.browser_dir())
-  env['browserDirReason']=P.browser_dir_reason()
- except Exception as e:
-  env['browserDirError']=f'{type(e).__name__}: {e}'
  try:env['readyMismatch']=list(ready.mismatch() or [])
  except Exception as e:env['readyMismatch']=[f'確かめられませんでした: {e}']
  return env
@@ -403,8 +393,6 @@ def boot_report_text(env,places,records,found_mark,problems=None):
  L.append(f"ポート    : {env.get('port','')}   作業フォルダ: {env.get('cwd','')}")
  mism=env.get('readyMismatch') or []
  L.append('起動前確認: ' + ('済み（刻印あり）' if not mism else '要確認: '+' / '.join(map(str,mism))))
- if env.get('browserDirReason'):
-  L.append('ほかのプログラムが読む置き場: '+str(env.get('browserDir',''))+'（'+str(env['browserDirReason'])+'）')
  L.append('')
  L.append('---- 置き場（いま見に行っている先） ----')
  for p in places:

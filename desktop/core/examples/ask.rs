@@ -1,7 +1,7 @@
 //! 網（Python）が製品の Rust へ1問ずつ聞く道具（§9.798）。**配らない**（`tests/run_all.sh` が作る）。
 //!
 //! 標準入力の1行＝1問 `{"area", "fn", "args"}`、標準出力の1行＝1つの答え `{"ok": …}`／`{"error": …}`。
-//! 純粋な計算は試験表と同じ振り分け（`tests/parity.rs` の `call`）で答える。領域 `plan`・`records`・`update`・`sql` だけは、網が作った**一時のファイル**
+//! 純粋な計算は試験表と同じ振り分け（`tests/parity.rs` の `call`）で答える。領域 `plan`・`records`・`update`・`shortcut`・`sql` だけは、網が作った**一時のファイル**
 //! （予定・マスタ・仕掛・設備ごとの実績・測定記録）を渡して、製品の呼び口（[`plan_service::expand`]・[`plan_change::decide_start`]・
 //! [`plan_change::decide_progress`]）をそのまま通す。
 
@@ -14,13 +14,14 @@ use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
+use wavelog_core::lnk::{Links, Make};
 use wavelog_core::lot_equipment::Rows;
 use wavelog_core::match_io::{Entry, Matcher, Resolve, Unresolved};
 use wavelog_core::plan_change::{self, Stop};
 use wavelog_core::records_read::{self, Where};
 use wavelog_core::{
-    app_update, app_update_http, config_master, equipment_master, formula, lot_identity, plan_service, schedule_plan_write, schedule_repo,
-    sqlfn, tables,
+    app_icon, app_shortcut, app_update, app_update_http, config_master, equipment_master, formula, lot_identity, plan_service,
+    schedule_plan_write, schedule_repo, sqlfn, tables,
 };
 
 /// 網が指定した読み先。`{"<鍵>": {"path": ファイルかフォルダ, "pattern": 型, "preferred": 表}}`
@@ -212,6 +213,60 @@ fn update(fun: &str, a: &[Value]) -> Result<Value, String> {
     })
 }
 
+/// `.lnk` の代わり: 行き先と引数を JSON で書いた字のファイル（本物は Windows の部品でしか作れない・§9.801）。
+/// `refuse` を渡すと、作るのをその理由で断る。
+struct TextLinks(String);
+
+impl Links for TextLinks {
+    fn make(&self, m: &Make) -> Result<(), String> {
+        if !self.0.is_empty() {
+            return Err(self.0.clone());
+        }
+        let v = json!({"target": m.target, "args": m.args, "workdir": m.workdir, "icon": m.icon, "iconIndex": m.icon_index});
+        std::fs::write(m.path, v.to_string()).map_err(|e| e.to_string())
+    }
+    fn read(&self, path: &str) -> Result<String, String> {
+        let Ok(b) = std::fs::read(path) else { return Ok(String::new()) };
+        let v: Value = serde_json::from_slice(&b).map_err(|e| e.to_string())?;
+        Ok(v["target"].as_str().unwrap_or("").into())
+    }
+}
+
+/// 起動アイコン（§9.801）。1つ目が場面 `{root, entry, desktop, public, runtime:[…], asks, why, before:{…}, refuse}`。
+fn shortcut(fun: &str, a: &[Value]) -> Result<Value, String> {
+    let s = |i: usize| a.get(i).and_then(Value::as_str).unwrap_or("");
+    match fun {
+        "safe_name" => return Ok(json!(app_shortcut::safe_name(s(0)))),
+        "rename_from" => return Ok(json!(app_shortcut::rename_from(s(0), s(1)))),
+        "same_path" => return Ok(json!(app_shortcut::same_path(s(0), s(1)))),
+        "default_icon" => return Ok(json!(app_shortcut::default_icon(Path::new(s(0))).map(|p| p.to_string_lossy().into_owned()))),
+        "render" => return Ok(json!(app_icon::render(a[0].as_u64().unwrap_or(48) as usize))),
+        _ => {}
+    }
+    let x = a.first().ok_or("場面がありません")?;
+    let p = |k: &str| PathBuf::from(x[k].as_str().unwrap_or(""));
+    let before = |k: &str| x["before"][k].as_str().unwrap_or("").to_string();
+    let links = TextLinks(x["refuse"].as_str().unwrap_or("").into());
+    let d = app_shortcut::Desk {
+        root: p("root"),
+        entry: p("entry"),
+        desktop: p("desktop"),
+        public: p("public"),
+        runtime: x["runtime"].as_array().into_iter().flatten().filter_map(Value::as_str).map(PathBuf::from).collect(),
+        asks: x["asks"] == json!(true),
+        why: x["why"].as_str().unwrap_or("").into(),
+        before: &before,
+        links: &links,
+    };
+    Ok(match fun {
+        "status" => d.status(s(1)),
+        "create" => d.create(s(1), s(2), "tester", a.get(3) == Some(&json!(true))),
+        "migrate" => json!(d.migrate()),
+        "decline" => json!(d.decline()),
+        _ => return Err(format!("shortcut.{fun} がありません")),
+    })
+}
+
 fn plan(fun: &str, a: &[Value]) -> Result<Value, String> {
     use wavelog_core::plan_service::Env;
     let null = Value::Null;
@@ -247,6 +302,7 @@ fn main() {
             "records" => Ok(records(&args)),
             "sql" => first_column(&args),
             "update" => update(fun, &args),
+            "shortcut" => shortcut(fun, &args),
             "formula" if fun == "names" => Ok(json!(formula::FUNCS.to_vec())),
             _ => parity::call(area, fun, &args),
         };

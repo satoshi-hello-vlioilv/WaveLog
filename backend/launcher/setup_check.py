@@ -22,9 +22,10 @@ import compileall
 import importlib.util
 import subprocess
 import sys
+from pathlib import Path
 
 from ..config import REQUIRED_PACKAGES
-from ..paths import APP_ROOT, PROGRAM_DIR, browser_dir, ensure_local_dirs, runtime_dir
+from ..paths import APP_ROOT, PROGRAM_DIR, ensure_local_dirs, runtime_dir
 from . import ready
 from ..quiet import quiet
 
@@ -72,11 +73,16 @@ RETIRED = (
 )
 # 端末の手元に残る、もう使わない物——ブラウザ版だけが使っていた物（待機画面の写し・進捗・起動中の印）と、
 # ショートカットの補助スクリプト（§9.552。いまは窓〈exe〉が直に作る）。
+# 置き場は手元の`runtime`と、前に「ほかのプログラムからも見える置き場」として選んでいた2つ（§9.496・いまは使わない §9.801）。
+def _local_dirs():
+    return (runtime_dir(), Path.home() / '.wavelog' / 'runtime', APP_ROOT / 'runtime')
+
+
 RETIRED_LOCAL = ('loading.html', 'loading.next.html', 'boot_status.js', 'instance.json', 'make_shortcut.vbs')
 # **デスクトップ版へ移って要らなくなった入口**（§9.559、利用者の指示「デスクトップ版への移行も進んできているので、
 # vbsをはじめ、不要なファイルの整理もお願いします」）。毎日の入口は exe・起動前の確認は起動のたびに窓口が行うので、
 # `Start.vbs`（移行期間の入口）と`update.bat`／`setup_app.py`（手で押す確認）は誰も起こさない。前の置き場・前の名前の物も同じ。
-# 前に`Start.vbs`へ作ったショートカットは、窓の中で起動したときに入口へ付け替わる（`desktop_shortcut.migrate()`・§9.554）。
+# 前に`Start.vbs`へ作ったショートカットは、窓の中で起動したときに入口へ付け替わる（wavelog-core の `app_shortcut::Desk::migrate()`・§9.554）。
 RETIRED_DESKTOP = ('Start.vbs', 'program/update.bat', 'program/setup_app.py', 'update.bat', 'setup.bat', 'setup_app.py')
 
 
@@ -231,7 +237,7 @@ def sweep_shared_leftovers(say=None):
     if _retired_ok():
         for name in RETIRED + RETIRED_DESKTOP:
             _unlink(APP_ROOT / name, '外したファイルを片付けました', say)
-    for d in {runtime_dir(), browser_dir()}:
+    for d in _local_dirs():
         for name in RETIRED_LOCAL:
             _unlink(d / name, 'この端末に残っていた、もう使わないファイルを片付けました', say)
 

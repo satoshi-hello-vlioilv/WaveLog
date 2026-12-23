@@ -45,7 +45,7 @@
 | 写し直しは1本ずつ（錠）。起動は最初の周回を待って読む。更新は`update_mode()`（auto／manual） | `test_parity.py`・`test_listcache.js` | [§9.463](../../docs/decisions/9.463.md) |
 | 【§9.582で改めた】再読込は今すぐ確かめ（変わった元だけ写す）、押した直後に知らせ・結果を字で。画面は写しの更新に気づいて読み直す | `test_listcache.js` | [§9.463](../../docs/decisions/9.463.md) |
 | 【§9.568で改めた】ショートカットの名前と絵は**この PC の控え**（`runtime_dir()/shortcut.json`）。共有のマスタへ置かない | `test_shortcut.py` | [§9.568](../../docs/decisions/9.568.md) |
-| 起動ショートカットの設定を書くのは`desktop_shortcut.remember()`の1箇所（作れたときだけ・鍵は2つだけ） | `test_shortcut.py` | [§9.445](../../docs/decisions/9.445.md) |
+| 起動ショートカットの設定を書くのは`app_shortcut.rs`の`create()`の1箇所（作れたときだけ・鍵は2つだけ） | `test_shortcut.py` | [§9.445](../../docs/decisions/9.445.md) |
 | 同じ名前のショートカットは上書きする。**自分が作った物**（行き先が`Start.vbs`）以外は`overwrite`が真のときだけ | `test_shortcut.py`・`test_uisize.js` | [§9.446](../../docs/decisions/9.446.md) |
 | 名前を変えたら前の物を片付ける（`rename_from()`の1箇所・消すのは自分が作った物だけ） | `test_shortcut.py` | [§9.446](../../docs/decisions/9.446.md) |
 | 共通設定の欄は`data-pc-field`を名乗れば保存に載る。**値は組み立てるときに入れる** | `test_shortcut.py` | [§9.433](../../docs/decisions/9.433.md) |

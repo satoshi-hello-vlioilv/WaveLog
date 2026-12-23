@@ -2,16 +2,15 @@
 #
 # 1. Python の網を Windows で回す（窓口の枠・fd の向け直しは OS で振る舞いが違いうる）
 #      test_portdep（共有の層は画面のポートを知らない）・test_terminalstore（端末の控え）・
-#      test_sidecar（窓口の答えがポートの版と同じ・閉じたら片付けて終わる）・
-#      test_shortcut（ショートカットの判断・短い名前と長い名前を同じ場所と見る・§9.552）
-# 2. cargo test → cargo build --release
+#      test_sidecar（窓口の答えがポートの版と同じ・閉じたら片付けて終わる）
+# 2. cargo test（本物の`.lnk`を作って読み戻す・短い名前と長い名前を同じ場所と見る、もここ・§9.801）→ cargo build --release
 # 3. 作った exe を program/ に置いて起こす（手元へ写して起動する道そのものを通す・§9.548・§9.554）。
 #    3回目は**共有の配る入口から初めての PC へ入れる道**（§9.559）。窓は WAVELOG_SELFTEST に結果を書いて終わる。
 #    結果と exe は Artifacts に置く。
 #
 # 4. **main への push では、通った exe を program/WaveLog.exe として main へ置く**（publish・§9.548）。
 #    現場は main の ZIP を落として上書きするので、exe も同じ ZIP で届く（exe と Python の組がずれない）。
-#    置くのは「窓の元（desktop/・app_icon.py）が前に置いた exe と違う」ときだけ（program/WaveLog.build.json の指紋）。
+#    置くのは「窓の元（desktop/）が前に置いた exe と違う」ときだけ（program/WaveLog.build.json の指紋）。
 #
 # 全件の網はここでは回さない（nets.yml と同じ方針・CLAUDE.md の A）。
 name: desktop
@@ -56,7 +55,7 @@ jobs:
       - name: Python の網（Windows）
         run: |
           $ng = 0
-          foreach ($t in "test_portdep", "test_terminalstore", "test_sidecar", "test_shortcut") {
+          foreach ($t in "test_portdep", "test_terminalstore", "test_sidecar") {
             Write-Host "=== $t"
             python "tests/$t.py"
             if ($LASTEXITCODE -ne 0) { $ng++ }
@@ -167,7 +166,7 @@ jobs:
           New-Item -ItemType Directory -Force $out | Out-Null
           if (Test-Path desktop\target\release\WaveLog.exe) { Copy-Item desktop\target\release\WaveLog.exe $out }
           if (Test-Path "$env:RUNNER_TEMP\selftest.json") { Copy-Item "$env:RUNNER_TEMP\selftest.json" $out }
-          "desktop:$(git rev-parse HEAD:desktop) icon:$(git rev-parse HEAD:backend/app_icon.py)" | Set-Content -NoNewline -Encoding ascii "$out\source.txt"
+          "desktop:$(git rev-parse HEAD:desktop)" | Set-Content -NoNewline -Encoding ascii "$out\source.txt"
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -197,7 +196,7 @@ jobs:
         run: |
           set -euo pipefail
           built="$(cat built/source.txt)"
-          now="desktop:$(git rev-parse HEAD:desktop) icon:$(git rev-parse HEAD:backend/app_icon.py)"
+          now="desktop:$(git rev-parse HEAD:desktop)"
           # 作っているあいだに窓の元が変わった——古い exe で上書きしない（後の版が置く）。
           if [ "$built" != "$now" ]; then echo "窓の元が作った後に変わったので置かない（後の版が置く）"; exit 0; fi
           have="$(python3 -c "import json;print(json.load(open('program/WaveLog.build.json',encoding='utf-8'))['source'])" 2>/dev/null || true)"

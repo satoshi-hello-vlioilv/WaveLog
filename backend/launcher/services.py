@@ -42,14 +42,4 @@ def start(log):
   threading.Thread(target=_masters,name='master-startup',daemon=True).start()
  except Exception as e:
   log.warning('共有マスタの取り込みを始められませんでした: %s',e)
- # 共有スケジュールの見張り・書込役・実績を残す見回りは Rust が持つ（§9.791〜§9.793・窓と HTTP の入口が起動時に始める）。
- # 起動アイコンの付け替え(§9.554)。前に Start.vbs へ作ったショートカットを入口（この PC の exe）へ。
- # 窓の中でだけ・裏で（ショートカットを読むのに窓の副コマンドを起こすので、起動を待たせない）。
- try:
-  from backend import desktop_shortcut  # 遅延: 読めなくても起動は止めない（前の Start.vbs のまま動く）
-  def _move():
-   said=desktop_shortcut.migrate()
-   if said:log.info(said)
-  threading.Thread(target=_move,name='shortcut-migrate',daemon=True).start()
- except Exception as e:
-  log.warning('起動アイコンの付け替えを始められませんでした: %s',e)
+ # 共有スケジュールの見張り・書込役・実績を残す見回り・前の起動アイコンの付け替えは Rust が持つ（§9.791〜§9.793・§9.801・窓と HTTP の入口が起動時に始める）。

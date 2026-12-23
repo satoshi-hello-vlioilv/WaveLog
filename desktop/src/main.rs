@@ -1,8 +1,7 @@
 //! 測定伝送システム（WaveLog）デスクトップ版の窓（Tauri）。設計は docs/DESKTOP_MIGRATION_DESIGN.md、記録は §9.544。
 //!
 //! 役割の分け方:
-//!   - Rust（この exe）: 窓・起動と終了・1つだけ起動・静的ファイル・中身（Python）の監督と起こし直し・外のリンク・
-//!     デスクトップのショートカット（`--lnk`・決めるのは Python・§9.552）
+//!   - Rust（この exe）: 窓・起動と終了・1つだけ起動・静的ファイル・中身（Python）の監督と起こし直し・外のリンク
 //!   - 業務の入口（`wavelog_core`・§9.633）: ルートの表に載せたものは Rust が答え、残りを Python へ回す
 //!     （業務を Python から Rust へ移している途中・docs/RUST_MIGRATION_PLAN.md）
 //!   - Python（program/sidecar.py）: 表に無い画面と API（Flask のアプリそのまま）。**共有DBの管理も Python のまま**
@@ -18,7 +17,6 @@ mod close;
 mod frame;
 mod install;
 mod launch;
-mod lnk;
 mod locate;
 mod proc;
 mod router;
@@ -466,6 +464,7 @@ fn start(app: AppHandle, slot: Arc<OnceLock<AppRouter>>, splash: Arc<Splash>, fr
     });
     // Python が起きて共有の写しを読みに来る前に、置き場を決めて裏の周回を始める
     wavelog_core::env::init(&root);
+    wavelog_core::app_shortcut::set_entry(launch::entry_path());
     wavelog_core::start_background();
     let sup = Supervisor::new(py, program.clone(), locate::local_root().join("logs"), progress);
     let t0 = Instant::now();
@@ -509,10 +508,6 @@ fn start(app: AppHandle, slot: Arc<OnceLock<AppRouter>>, splash: Arc<Splash>, fr
 }
 
 fn main() {
-    // 副コマンド: ショートカットを1件作る／読むだけで終わる（窓・1つだけ起動の仕組みより前に分ける・§9.552）
-    if std::env::args().nth(1).as_deref() == Some(lnk::ARG) {
-        std::process::exit(lnk::run());
-    }
     // 更新で開き直したとき: 前の窓が終わるのを待つ（「1つだけ起動」が前の窓へ回さないように・§9.555）
     launch::wait_for_previous(Duration::from_secs(15));
     // 配る入口（共有の置き場の直下）から起こされたら、この PC の写しへ渡して終わる（§9.559）。

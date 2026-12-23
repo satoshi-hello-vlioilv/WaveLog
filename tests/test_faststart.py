@@ -200,13 +200,13 @@ def main():
         #   ① 新しいほうが在れば古いほうが消える
         #   ② 新しいほうが**無ければ1バイトも触らない**（更新の途中・混ざった配置）
         _real_root = setup_check.APP_ROOT
-        _real_dirs = (setup_check.runtime_dir, setup_check.browser_dir)
+        _real_dirs = setup_check._local_dirs
         with tempfile.TemporaryDirectory() as _td:
             fake = Path(_td)
             try:
                 setup_check.APP_ROOT = fake
                 (fake / 'rt').mkdir()
-                setup_check.runtime_dir = setup_check.browser_dir = lambda: fake / 'rt'
+                setup_check._local_dirs = lambda: (fake / 'rt',)
                 (fake / 'program').mkdir()
                 (fake / 'program' / 'app.py').write_text('new', encoding='utf-8')
                 (fake / 'app.py').write_text('old', encoding='utf-8')          # 片付く
@@ -270,7 +270,7 @@ def main():
                     and (fake / 'rt' / 'ready.json').exists() and not (fake / 'boot_status.js').exists())
             finally:
                 setup_check.APP_ROOT = _real_root
-                setup_check.runtime_dir, setup_check.browser_dir = _real_dirs
+                setup_check._local_dirs = _real_dirs
 
         # ---- 8) 刻印があっても無くても窓口は通る（§9.225・§9.544） ----
         # 刻印は速さの門であって正しさの門ではない。**刻印が無ければ窓口がその場で確認し直す**。

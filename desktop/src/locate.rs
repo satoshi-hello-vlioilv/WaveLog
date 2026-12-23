@@ -5,7 +5,7 @@ use std::env;
 use std::path::{Path, PathBuf};
 
 /// 入口から版ごとの写しへ渡すときの引数（`--program <フォルダ>`・ショートカットも同じ形で渡す・§9.554）。
-pub const PROGRAM_ARG: &str = "--program";
+pub use wavelog_core::app_shortcut::PROGRAM_ARG;
 /// 最後に使った program フォルダの控え（`local_root()/desktop/program.txt`）。
 const REMEMBERED: &str = "program.txt";
 
