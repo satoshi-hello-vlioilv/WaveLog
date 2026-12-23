@@ -22,6 +22,7 @@
 from __future__ import annotations
 import json
 import os
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -207,36 +208,12 @@ def _tables(c) -> set:
 
 
 def _builtin_item_groups() -> dict:
-    """組み込みの操業データ項目の**群**（組み込みキー → 群名）。
-
-    **`pycopy`をimportしないこと**（§9.285 の追補）——`_builtin_block_seeds()`
-    と同じ理由で、ソースの`BUILTIN_SEEDS`を構文木で読む。種は
-    `(組み込みキー, 群, 項目名, 列幅, 必須, 置き場, 群折りたたみ, 表示条件)`で、
-    要るのは0・1番目（どちらも素の文字列）。**形が変わったら読み飛ばす**。"""
-    import ast
-    src_path = ROOT / 'tests' / 'lib' / 'operation_repo_oracle.py'
-    try:
-        tree = ast.parse(src_path.read_text(encoding='utf-8'))
-    except Exception:
-        return {}
-    out = {}
-    for node in tree.body:
-        if not isinstance(node, ast.Assign):
-            continue
-        if not any(getattr(t, 'id', '') == 'BUILTIN_SEEDS' for t in node.targets):
-            continue
-        if not isinstance(node.value, ast.Tuple):
-            continue
-        for el in node.value.elts:
-            if not isinstance(el, ast.Tuple) or len(el.elts) < 2:
-                continue
-            try:
-                key = ast.literal_eval(el.elts[0])
-                grp = ast.literal_eval(el.elts[1])
-            except Exception:
-                continue
-            if isinstance(key, str) and isinstance(grp, str) and key:
-                out[key] = grp
+    """組み込みの操業データ項目の**群**（組み込みキー → 群名）。製品の種（`operation_item.rs` の`BUILTIN_SEEDS`）を字で読む
+    ——写しを持たない。形が変わって1つも読めなければ、その場で止める（黙って何も戻さない、にしない）。"""
+    src = (ROOT / 'desktop' / 'core' / 'src' / 'operation_item.rs').read_text(encoding='utf-8')
+    table = re.search(r'BUILTIN_SEEDS: \[BuiltinSeed; (\d+)\] = \[\n(.*?)\n\];', src, re.S)
+    out = dict(re.findall(r'^ +\("(\w+)", "([^"]+)",', table[2], re.M))
+    assert len(out) == int(table[1]), f'組み込みの種を読めない（{len(out)}/{table[1]}）'
     return out
 
 

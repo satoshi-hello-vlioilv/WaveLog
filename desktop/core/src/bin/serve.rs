@@ -15,10 +15,8 @@ use wavelog_core::{answer, error_reply, statics::static_file, Ask, Reply};
 const WORKERS: usize = 16;
 
 /// 網だけが使う口（製品の表 [`routes::ROUTES`] には無い・§9.813）。画面の口では作れない場面
-/// （前の版のマスタの用意・写しの作り直し・終わるときの片付けだけ）を、起動しているアプリの中で起こす。
+/// （写しの作り直し・終わるときの片付けだけ）を、起動しているアプリの中で起こす。
 static TEST_DOORS: &[Route] = &[
-    Route { method: "POST", path: "/__core/operation/item", handler: wavelog_core::operation_item::op_post },
-    Route { method: "POST", path: "/__core/report-block/op", handler: wavelog_core::report_block::op_post },
     Route { method: "POST", path: "/__core/dashboard/material", handler: wavelog_core::dash_material::material_post },
     Route { method: "POST", path: "/__core/schedule/leave", handler: wavelog_core::life::leave_post },
 ];

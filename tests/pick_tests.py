@@ -424,14 +424,12 @@ RULES = [
     # ロールマスタ（§9.239 ⑥）。マスタの4本セットと判定の両方に効く。
     # 刃組（§9.377）。部材マスタ・ガイダンス・設備停止の連携。
     ('desktop/core/src/bladeset_read.rs', g('刃組', 'test_crudroutes', 'test_rustplan')),
-    ('tests/lib/bladeset_oracle.py', g('刃組')),
     # 設備停止の内訳・時間（§9.389）。設備停止マスタの隣なので「スケジュール」も回す。
     # §9.400: 停止内容の複製（`/duplicate`）もここ。画面は設備停止の一覧から呼ぶ。
     # 一覧の見せ方とフィルタを読む GET 8本（§9.780）
     ('desktop/core/src/list_read.rs', g('フィルタ', 'test_listread', 'test_colscopeui', 'test_colsave', 'test_colrule', 'test_colpreset', 'test_rustplan')),
     # 設備停止・行表示・勤務体系・稼働カレンダーを読む GET 7本（§9.781）
     ('desktop/core/src/stop_read.rs', g('マスタ', 'スケジュール', 'test_crudroutes', 'test_scstop', 'test_stopmaster', 'test_stopmin', 'test_rowstyle', 'test_cfgmaster', 'test_rustplan')),
-    ('tests/lib/stop_read_oracle.py', py_users('stop_read_oracle') + py_users('operation_repo_oracle')),
     ('static/js/bladeset/blade-core.js', g('刃組')),
     ('static/js/bladeset/blade-pick.js', g('刃組', 'マスタ')),
     ('static/js/bladeset/hold-pick.js', g('刃組', 'マスタ')),
@@ -573,7 +571,7 @@ RULES = [
     ('desktop/core/src/navigator.rs', ['test_rneextract']),
     ('desktop/core/examples/fake_navi.rs', ['test_rneextract']),
     ('desktop/core/src/measure_context.rs', ['test_srcread', 'test_parity', 'test_choiceusage', 'test_ctxfail', 'test_measitems', 'test_msteps', 'test_rawmaster']),
-    ('desktop/core/src/operation_read.rs', g('操業データ', 'test_parity', 'test_rustplan', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite', 'test_opitemwrite', 'test_opitemlayout', 'test_opitemensure')),
+    ('desktop/core/src/operation_read.rs', g('操業データ', 'test_parity', 'test_rustplan', '操業意匠', 'test_msteps', 'test_mcore', 'test_opchoicewrite', 'test_opitemwrite', 'test_opitemlayout', 'test_opitemensure')),
     # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
     ('static/js/measure/measure-opdata.js', g('操業データ', '測定', '見た目', 'モーダル', '操業意匠')),
     # 予定を時刻へ置く本体（Python の`schedule_calc.py`は §9.798 で消した）。
@@ -666,17 +664,12 @@ RULES = [
     ('desktop/core/src/report_block_vocab.json', ['test_parity', 'test_rbcells', 'test_rbmaster']),
     ('desktop/core/src/report_sample.rs', ['test_parity', 'test_rbsample', 'test_rbcells', 'test_opdata']),
     ('desktop/core/src/operation_vocab.json', ['test_parity', 'test_opdata', 'test_opitemwrite', 'test_opui']),
-    ('tests/lib/operation_repo_oracle.py', ['test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_seedrevise']),
     ('desktop/core/src/equipment_master.rs', ['test_eqmaster', 'test_eqsetup', 'test_eqfeature', 'test_equse', 'test_measitems', 'test_strictstart', 'test_fieldreorder', 'test_demomode', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/bladeset_log.rs', ['test_bladelog', 'test_bladeset', 'test_bladeui', 'test_partboards', 'test_bladeboard', 'test_rustplan', 'test_modeguard', 'test_scstop']),
     ('desktop/core/src/bladeset_parts.rs', ['test_bladeparts', 'test_bladelog', 'test_bladeset', 'test_bladeui', 'test_partboards', 'test_bladeboard', 'test_ringboard', 'test_bladesets', 'test_rustplan', 'test_modeguard', 'test_scstop']),
     ('desktop/core/src/bladeset_rules.rs', ['test_bladerules', 'test_bladeset', 'test_bladeparts', 'test_bladelog', 'test_bladeui', 'test_bladepick', 'test_holdpick', 'test_partboards', 'test_bladeboard', 'test_bladesets', 'test_rustplan', 'test_modeguard']),
-    ('tests/test_bladerules.py', ['test_bladerules']),
-    ('tests/lib/bladestandard_oracle.py', ['test_bladerules', 'test_bladeset']),
     ('desktop/core/src/operation_choice.rs', ['test_opchoicewrite', 'test_rawmaster', 'test_mcore', 'test_opdata', 'test_opchoice', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/operation_layout.rs', ['test_opitemlayout', 'test_opdata', 'test_opui', 'test_oppad', 'test_rustplan', 'test_modeguard']),
-    ('tests/test_opitemlayout.py', ['test_opitemlayout']),
-    ('tests/test_opitemensure.py', ['test_opitemensure']),
     ('desktop/core/src/access_master.rs', ['test_accessmaster', 'test_roleperm', 'test_roleui', 'test_parity', 'test_modeguard', 'test_rustplan', 'test_presence']),
     ('desktop/core/src/list_prefs.rs', ['test_listprefs', 'test_colsort', 'test_modeguard', 'test_rustplan']),
     ('desktop/core/src/filter_preset.rs', ['test_filterpreset', 'test_filtersaved', 'test_modeguard', 'test_rustplan']),
@@ -684,10 +677,6 @@ RULES = [
     ('desktop/core/src/schedule_display.rs', ['test_schedisplay', 'test_sctimecols', 'test_sccontent', 'test_modeguard', 'test_rustplan']),
     ('desktop/core/src/column_layout.rs', ['test_columnlayout', 'test_colscope', 'test_colsave', 'test_colrule', 'test_sctimecols', 'test_roleperm', 'test_modeguard', 'test_rustplan']),
     ('desktop/core/src/operation_item.rs', ['test_opitemensure', 'test_opitemwrite', 'test_opitemlayout', 'test_opdata', 'test_opchoicewrite', 'test_rustplan', 'test_modeguard']),
-    ('tests/test_opitemwrite.py', ['test_opitemwrite']),
-    ('tests/lib/operation_item_oracle.py', ['test_opitemensure', 'test_seedrevise', 'test_opitemwrite', 'test_opitemlayout']),
-    ('tests/test_bladeparts.py', ['test_bladeparts']),
-    ('tests/lib/bladeparts_oracle.py', ['test_bladeparts', 'test_bladeset']),
     ('desktop/core/src/actuals_read.rs', g('実績', 'test_parity', 'test_rustplan', 'test_actimes', 'test_dashapi', 'test_dashperf')),
     ('desktop/core/src/dash_material.rs', ['test_parity', 'test_rustplan', 'test_actimes', 'test_dashapi', 'test_dashperf', 'test_dashboard']),
     ('desktop/core/src/dash_aggregate.rs', ['test_parity', 'test_rustplan', 'test_dashapi', 'test_dashperf', 'test_dashboard', 'test_dbequip', 'test_dashsrc']),
@@ -782,10 +771,8 @@ RULES = [
     ('desktop/', g('test_boot', 'test_bootui', 'test_rustplan')),
     # §9.634: Python→Rust の試験表（答えの正は Python。写した関数を直したら表を作り直す）
     # 前の Python の写し（§9.813）。読む網が多いので、置き場と試験表の代表で見る
-    ('tests/pycopy/', ['test_parity', 'test_datasource', 'test_terminalstore', 'test_bladeset']),
+    ('tests/pycopy/', ['test_parity', 'test_datasource', 'test_terminalstore']),
     ('tests/lib/parity_cases.py', ['test_parity', 'test_rustplan']),
-    ('tests/lib/table_def_oracle.py', ['test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_bladeparts', 'test_bladerules']),
-    ('tests/lib/rule_cells_oracle.py', ['test_bladerules', 'test_bladeparts']),
     ('tests/fixtures/parity/', ['test_parity', 'test_rustplan']),
     ('program/', g('起動')),
 

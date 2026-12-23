@@ -556,24 +556,6 @@ pub fn look_text(v: Option<&Value>) -> String {
     }
 }
 
-/// 各語彙を並べて返す（試験が Python の定数と突き合わせる）。
-fn vocab() -> Value {
-    json!({
-        "PLACES": PLACES, "SPANS": SPANS, "DEFAULT_SPAN": DEFAULT_SPAN, "GRID_COLS": GRID_COLS, "WIDGETS": WIDGETS,
-        "LAYOUTS": LAYOUTS, "UNIT_PLACES": UNIT_PLACES, "ALIGNS": ALIGNS, "VALUE_FORMATS": VALUE_FORMATS,
-        "LOOK_COLORS": LOOK_COLORS, "LOOK_SHAPES": LOOK_SHAPES, "LOOK_SIZES": LOOK_SIZES,
-        "LOOK_SHAPE_ALIASES": LOOK_SHAPE_ALIASES.iter().map(|(a, b)| json!([a, b])).collect::<Vec<_>>(),
-        "LOOK_DEFAULT": [LOOK_DEFAULT.0, LOOK_DEFAULT.1, LOOK_DEFAULT.2], "ROLE_KEYS": ROLE_KEYS,
-        "CHOICE_ORDERS": CHOICE_ORDERS, "BLANK_TINTS": BLANK_TINTS, "ROUND_MODES": ROUND_MODES,
-        "SOURCE_NOTE_PLACES": SOURCE_NOTE_PLACES, "ITEM_TYPES": ITEM_TYPES, "LIMIT_SOURCE_KEYS": LIMIT_SOURCE_KEYS,
-        "columns": def().all_names(),
-        "ITEM_SEEDS": ITEM_SEEDS.iter().map(|x| json!([x.0, x.1, x.2, x.3, x.4, x.5])).collect::<Vec<_>>(),
-        "BUILTIN_SEEDS": BUILTIN_SEEDS.iter().map(|x| json!([x.0, x.1, x.2, x.3, x.4, x.5, x.6, x.7])).collect::<Vec<_>>(),
-        "QUALITY_NOTE_SEED": [QUALITY_NOTE_SEED.0, QUALITY_NOTE_SEED.1, QUALITY_NOTE_SEED.2, QUALITY_NOTE_SEED.3],
-        "SEED_REVISIONS": SEED_REVISIONS.iter().map(|x| json!([x.0, x.1, x.2, x.3, x.4])).collect::<Vec<_>>(),
-    })
-}
-
 // ---- 項目を書く ------------------------------------------------------------------------------------------------------
 
 /// `int(v)` の失敗の文（`ValueError` の字）。
@@ -869,41 +851,6 @@ pub fn delete_post(ask: &Ask) -> Reply {
         tx(c, || delete(c, id)).map(|n| json!({"ok": true, "deleted": n, "message": "操業データの項目を削除しました。"}))
     });
     reply(r, "操業データ項目マスタの削除に失敗しました")
-}
-
-/// 網だけの口（`/__core/operation/item`・`bin/serve.rs`）。`vocab`＝語彙と表の列（凍結した前の版の定数と突き合わせる）。
-pub fn op_post(ask: &Ask) -> Reply {
-    let x = match body_of(ask) {
-        Ok(m) => m,
-        Err(r) => return r,
-    };
-    match st(x.get("op")).as_str() {
-        "vocab" => Reply::json(200, &json!({"ok": true, "vocab": vocab()})),
-        "ensure" => ensure_door(&x),
-        _ => Reply::json(400, &json!({"error": "操作が分かりません。"})),
-    }
-}
-
-/// 表の用意。マスタのファイル（`path`）を渡されたらそれ、無ければ既定のマスタ。
-fn ensure_door(x: &Map<String, Value>) -> Reply {
-    let path = match x.get("path").filter(|v| truthy(v)) {
-        Some(p) => std::path::PathBuf::from(crate::pyish::py_str(p)),
-        None => match crate::datasource::dbs().map(|d| d.master_path.clone()) {
-            Some(p) => p,
-            None => return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"),
-        },
-    };
-    let run = || -> Result<Value, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        tx(&c, || ensure(&c).map(|made| json!({"ok": true, "created": made})))
-    };
-    match run() {
-        Ok(v) => Reply::json(200, &v),
-        Err(Fail::Value(m)) => Reply::json(400, &json!({"ok": false, "error": m})),
-        Err(e) => Reply::json(500, &json!({"ok": false, "error": e.to_string()})),
-    }
 }
 
 #[cfg(test)]
