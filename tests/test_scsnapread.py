@@ -13,7 +13,7 @@ GET系ルートは共有の**写し**（`schedule_cache.sqlite3`）を開いて�
   1. 後から足した列が無い写しを**読み取り専用の接続**で読める（列は足さない）
   2. 開いたまま差し替えられた写し（DBMOVED）でも読める
   3. 表そのものが無い写しは空で返す
-  4. `plan_rows`／`plan_row`／`plan_child_rows`の中に`ensure_plan_table(`が無い（構文木で数える）
+  4. `plan_rows`／`plan_row`の中に`ensure_plan_table(`が無い（構文木で数える）
 """
 import ast
 import os
@@ -70,7 +70,6 @@ try:
     rec('include_inactive で無効の行も来る', len(sr.plan_rows(c, 'EQ1', include_inactive=True)) == 2)
     one = sr.plan_row(c, rows[0][0])
     rec('plan_row も読める', one is not None and one[4] == 'L0001', str(one)[:80])
-    rec('plan_child_rows は親予定IDの列が無ければ空', sr.plan_child_rows(c, rows[0][0]) == [])
     # **読み取り専用であること**を自分で確かめる（素通りの確認・§9.200）
     try:
         c.execute('ALTER TABLE [作業予定] ADD COLUMN [x] TEXT')
@@ -111,8 +110,7 @@ p = d / 'empty.sqlite3'
 sqlite3.connect(p).close()
 c = connect(p, True)
 try:
-    rec('表が無い写しは空', sr.plan_rows(c, 'EQ1') == [] and sr.plan_row(c, 1) is None
-        and sr.plan_child_rows(c, 1) == [])
+    rec('表が無い写しは空', sr.plan_rows(c, 'EQ1') == [] and sr.plan_row(c, 1) is None)
 finally:
     c.close()
 
@@ -120,11 +118,11 @@ finally:
 tree = ast.parse((ROOT / 'backend' / 'repositories' / 'schedule_repo.py').read_text(encoding='utf-8'))
 bad = []
 for node in ast.walk(tree):
-    if isinstance(node, ast.FunctionDef) and node.name in ('plan_rows', 'plan_row', 'plan_child_rows'):
+    if isinstance(node, ast.FunctionDef) and node.name in ('plan_rows', 'plan_row'):
         for sub in ast.walk(node):
             if isinstance(sub, ast.Call) and getattr(sub.func, 'id', '') == 'ensure_plan_table':
                 bad.append(f'{node.name}:{sub.lineno}')
-rec('plan_rows / plan_row / plan_child_rows は ensure_plan_table を呼ばない', not bad, str(bad))
+rec('plan_rows / plan_row は ensure_plan_table を呼ばない', not bad, str(bad))
 rec('書く側（plan_add）は今までどおり ensure_plan_table を通す',
     any(isinstance(n, ast.FunctionDef) and n.name == 'plan_add'
         and any(isinstance(s, ast.Call) and getattr(s.func, 'id', '') == 'ensure_plan_table' for s in ast.walk(n))

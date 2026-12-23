@@ -44,6 +44,7 @@ for rule in appmod.app.url_map.iter_rules():
 # Rust が答える読むだけの POST（Python のルートが無いので名前では引けない・宣言は desktop/core/src/routes.rs の表）
 read_only_urls = {'/api/db-mirror/refresh', '/api/operation-choice-master/used', '/api/query-join/resolve', '/api/query-join-master/probe',
                   '/api/measurement/records/recopy', '/api/measurement/record-dates',
+                  '/api/schedule/owner-probe',  # 書込役が答えるかを確かめる（§9.792・`schedule_owner.rs`）
                   '/api/schedule/sync-now'}   # 共有の予定をいま取り込む（§9.791・`schedule_watcher.rs`）・ 写し直し・日付と直（§9.790・`records_read.rs`）・ 使用回数（§9.759・`operation_choice.rs`）・結合の引き直し（§9.785・`source_read.rs`）・結合の下見（§9.786・`join_master.rs`）
 for e in READ_ONLY:
     for u in post_urls.get(e, []):

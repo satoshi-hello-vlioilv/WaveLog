@@ -103,15 +103,12 @@ try:
     r = now()
     rec('改訂番号が同じでも、中身が差し替わったら取り込む', r['result'] == 'fetched' and r['lastChangeAgeSec'] is not None and titles() == ['A', 'B', 'C'], r)
 
-    # ---- 3) 写した直後は休む・書込役の答えた番号までは休まない ----
+    # ---- 3) 写した直後は休む（書込役の答えた番号までは休まない、は`test_scowner`が2台で見る） ----
     a.conf(schedule_watch_pause_sec='30')
     other('D')
     r = now()
     rec('取り込んだら休みに入る（設定は開き直さずに効く）', r['result'] == 'fetched' and 25 < (r['pausedForSec'] or 0) <= 30, r)
     rec('休みのあいだは確かめに行かない', now()['result'] == 'paused')
-    rev = other('E')
-    r = a.call('/__core/schedule/caught', {'rev': rev})[1]
-    rec('書込役が書いた番号へ届くまでは、休みを当てにしない', r['result'] == 'fetched' and r['revision'] == rev and titles()[-1] == 'E', r)
     a.conf(schedule_watch_pause_sec='0')
 
     # ---- 4) 見張らない設定 ----
@@ -130,14 +127,14 @@ try:
     r = now()
     rec('共有が読めないときの「いま取り込む」は「分からない」と理由を答える', r['result'] == 'unknown' and r['lastError'] != '', r)
     shared.write_bytes(b'')
-    rec('共有が0バイト（同期の途中）でも、予定が消えて見えない', now()['result'] == 'unknown' and titles() == ['A', 'B', 'C', 'D', 'E'], titles())
+    rec('共有が0バイト（同期の途中）でも、予定が消えて見えない', now()['result'] == 'unknown' and titles() == ['A', 'B', 'C', 'D'], titles())
     # 途中まで届いたファイル（版の番号は読めるが、中の表が壊れている）
     shared.write_bytes(good[:-4096] + b'\xff' * 4096)
     r = now()
     rec('中身が壊れて届いた共有は、写したことにしない', r['result'] == 'unknown' and '壊れて' in r['lastError'], r)
     seen = titles()
     st = status()
-    rec('共有が読めなくても前の写しで出す', seen == ['A', 'B', 'C', 'D', 'E'], seen)
+    rec('共有が読めなくても前の写しで出す', seen == ['A', 'B', 'C', 'D'], seen)
     rec('読めない理由を答える', st['lastError'] != '', st['lastError'])
     shared.write_bytes(good)
     other('F')

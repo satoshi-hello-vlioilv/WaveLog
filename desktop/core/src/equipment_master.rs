@@ -1,7 +1,7 @@
 //! 設備マスタの読み書きと、設備名の改名の連動（P4・§9.754・読む口は§9.782）。
 //!
 //! **この表を書くのはここの1か所**（画面へ答える一覧と語彙もここ・§9.782）。Python の `master_repo.ensure_equipment_master_table`・
-//! `write_equipment_run_mode`・`rename_equipment_references` と、書く POST（登録・更新・削除）の写し。
+//! `rename_equipment_references` と、書く POST（登録・更新・削除）の写し。
 //!
 //! 「掃除」（保存する値の整え方）もここが持つ: 区分（コイル／板）・最大条数（1〜40・空は未設定）・標準時間（分）・最大ライン速度（m/min）・
 //! 使わない機能・使わない入力内容（旧い綴りの読み替えと、全部は外せない断り）・運用モード。読む側が使う同じ整え方は Python に残る
@@ -770,7 +770,7 @@ pub fn names_it(items: &[String], equipment: &Value) -> bool {
     !target.is_empty() && items.iter().any(|x| norm(&json!(x)) == target)
 }
 
-/// 口 `POST /__core/equipment/op`（`{op: ensure|run_mode|seed, …}`）。呼ぶのは Python の読む側（表の用意）・作業スケジュールの運用モードの切り替えだけ。`ensure` は `path`（別のマスタの置き場）も受ける（デモの仮のマスタ・試験の一時の表）。
+/// 口 `POST /__core/equipment/op`（`{op: ensure|seed, …}`）。呼ぶのは Python の読む側（表の用意）とデモの仮のマスタだけ。`ensure` は `path`（別のマスタの置き場）も受ける（デモの仮のマスタ・試験の一時の表）。
 pub fn op_post(ask: &Ask) -> Reply {
     let x = match body_of(ask) {
         Ok(m) => m,
@@ -798,10 +798,6 @@ pub fn op_post(ask: &Ask) -> Reply {
                 let names: Vec<String> =
                     x.get("names").and_then(Value::as_array).map(|a| a.iter().map(item_of).collect()).unwrap_or_default();
                 tx(&c, || seed(&c, &uid, &names)).map(|n| json!({"ok": true, "added": n}))
-            }
-            // 運用モードは自分で取引を持つ
-            "run_mode" => {
-                set_run_mode(&c, &uid, &text_of(x.get("equipment")), &text_of(x.get("mode"))).map(|n| json!({"ok": true, "count": n}))
             }
             other => Err(Fail::Value(format!("知らない操作です: {other}"))),
         }

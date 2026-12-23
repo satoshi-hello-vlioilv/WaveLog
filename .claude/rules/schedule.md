@@ -15,15 +15,15 @@
 | ロットの見分け方（`lot_identity`）の読む側は Rust にも在る（`lot_identity.rs`・書き手は Python）。試験表で見張る | `test_parity.py` | [§9.656](../../docs/decisions/9.656.md) |
 | 読んで先頭への判定は`WL.lotScan.decide()`の1箇所。動かすのはドラッグ・仕掛一覧と同じ道（`commitPlanOrder()`） | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 読んで先頭へは並べ替えか組み込みのできる端末だけ（`sync()`）。段は一覧の下の棚（表を覆わない）。組み込めない端末は変えず字で言う | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
-| 共有を取り直せない・版を確かめられないときは書かない（`with_write()`が503）。古い写しで共有を上書きしない | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md) |
+| 共有を取り直せない・版を確かめられないときは書かない（`schedule_cycle`が503）。古い写しで共有を上書きしない | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 取り直した写しで手元の写しを置き換えられない（読んでいる最中）だけなら断らない。中身を写し込む（`schedule_fetch`・§9.726） | `test_scwriteback.py` | [§9.639](../../docs/decisions/9.639.md) |
-| 「この行の前」の[表示順]は`_insert_order_before()`の1箇所（空の状態も予定・狙いが始まったら次の予定の前） | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md) |
+| 「この行の前」の[表示順]は`schedule_plan_write.rs`の1箇所（空の状態も予定・狙いが始まったら次の予定の前） | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 設備停止が終わったと読むのは**すぐ後ろの作業ロットが始まった**ときだけ（`_settle_passed_stops()`・登録日時で見分けない） | `test_doneflow.py`・`test_scwriteback.py` | [§9.643](../../docs/decisions/9.643.md) |
 | 時刻未登録の済んだ設備停止は終わりの候補（`timesHint.end`）の席＝相手のロットのすぐ上（`passedTimeOf()`） | `test_stopkeepui.js` | [§9.643](../../docs/decisions/9.643.md) |
 | 位置を指定して入れるときは後ろの行を状態を問わずずらす（`plan_add()`・`表示順`を重ねない。同じ番号はID順で前後が崩れる） | `test_scwriteback.py` | [§9.643](../../docs/decisions/9.643.md) |
 | 表を描き直す・予定の面を移すときはスクロールを`scrollMark()`／`scrollBack()`で控えて戻す（目印は見えている最初の行） | `test_scscrollkeep.js` | [§9.640](../../docs/decisions/9.640.md) |
 | 落とす先の相手は`insertTargetEntry()`（固定した行も含む）。さかのぼり「なし」は済んだ行を1件も出さない | `test_scinsertpos.js` | [§9.638](../../docs/decisions/9.638.md) |
-| 予定へロットを入れる道は`_plan_add_op()`の1本。設計設備の確かめは`lot_equipment`の1箇所（仕掛の行が先） | `test_lotequip.js` | [§9.637](../../docs/decisions/9.637.md) |
+| 予定へロットを入れる道は`plan_change.rs`の`add_op()`の1本。設計設備の確かめは`lot_equipment`の1箇所（仕掛の行が先） | `test_lotequip.js` | [§9.637](../../docs/decisions/9.637.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 入っているほかの設備のロットは注意と行の`equipmentIssue`（「設備違い」）で名指す。画面は送る前に除く | `test_lotequip.js` | [§9.637](../../docs/decisions/9.637.md) |
 | 動かせる予定（固定していない・未着手の親）どうしは予定の並びで出す（`keepPlanOrder()`）。時刻で決めた席は残し、中身を配列の順で埋める | `test_scdndhold.js` | [§9.613](../../docs/decisions/9.613.md) |
 | 書込の応答と予定の読みは共有の改訂番号（`revision`）を持つ。自分が書いた番号より古い読みは当てずに読み直す（`planBehind()`・待ち切れたら字で言う） | `test_scdndhold.js` | [§9.613](../../docs/decisions/9.613.md) |
@@ -44,7 +44,7 @@
 | 当たった行を予定へ残すのは`actual_keep.persist()`の1箇所（予定を開いたとき＋書込役の裏の見回り・既定15分）。上書きしない・開始と条件も残す | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
 | 固定の列の既定の幅は`scColDefaultW()`の1箇所。書式の決まった列は`sample`を見出しの行で描いて測る（太字・`w`より狭くしない） | `test_fit.js` | [§9.594](../../docs/decisions/9.594.md) |
 | 開始の状態は`startStateOf()`の1箇所（押せる／押せない／出さない）。厳密モードで押せない開始は鍵つきの灰の面で残す（半透明にしない） | `test_strictmode.js` | [§9.592](../../docs/decisions/9.592.md) |
-| 運用モードは作業スケジュールの「運用」の札（いつも出す）から切り替える。口は`/api/schedule/run-mode`、許す端末は`line_ops_allowed()` | `test_strictmode.js`・`test_strictstart.py` | [§9.592](../../docs/decisions/9.592.md) |
+| 運用モードは作業スケジュールの「運用」の札（いつも出す）から切り替える。口は`/api/schedule/run-mode`、許す端末は`line_ops_decide()` | `test_strictmode.js`・`test_strictstart.py` | [§9.592](../../docs/decisions/9.592.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 帯の字を落とすしきい値（em）は字の大きさを変えたら測り直す（13.5pxで107em／89em・§9.612） | `test_scbar.js` | [§9.591](../../docs/decisions/9.591.md)・[§9.612](../../docs/decisions/9.612.md) |
 | 厳密モードの一番上のロットは`strict_top()`の1箇所（予定の応答の`strictTop`・開始の口）。画面は数え直さず押せる「開始」を一番上だけに | `test_strictstart.py`・`test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 開始の口は`/api/schedule/plan/start`の1本。測定画面を開く関門が予定・帯・仕掛のどの道でも聞く（通常モードは書かない） | `test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
@@ -58,11 +58,11 @@
 | `GET /api/schedule/plan` は Rust だけが答える（`routes::ROUTES`・Python の読み出しは無い）。網は Rust の入口から取る | `test_rustplan.py` | [§9.735](../../docs/decisions/9.735.md) |
 | 予定の応答の未保存は`keepPending`で言い、画面が`/api/schedule/keep/wake`で見回りを起こす（書き手は見回り1箇所） | `test_keepactual.py` | [§9.734](../../docs/decisions/9.734.md) |
 | 手元の写しを開く前の確かめ・取り直しと共有の場所の決めは Rust の`plan_prep`の1箇所。Python は口`prepare`を1回通す | `test_scwatch.py`・`test_scwriteback.py` | [§9.733](../../docs/decisions/9.733.md)・[§9.791](../../docs/decisions/9.791.md) |
-| 予定の行（`作業予定`）を書く側は Rust の`schedule_plan_write`の1か所（マスタを読んで決める所だけ Python） | `test_scwriteback.py`・`test_scinsertpos.js` | [§9.732](../../docs/decisions/9.732.md) |
+| 予定を書く口は`plan_change.rs`の`DOORS`の1つの表（書込役が受けるのも同じ）。行を書くのは`schedule_plan_write.rs` | `test_planwrite.py`・`test_scwriteback.py`・`test_scinsertpos.js` | [§9.732](../../docs/decisions/9.732.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 当たった実績を予定の`[実績JSON]`へ残す書き手は Rust の`schedule_keep`の1か所（上書きしない） | `test_keepactual.py`・`test_boxactual.py` | [§9.730](../../docs/decisions/9.730.md) |
 | 共有の予定の見張りの状態は Rust の`schedule_watch`、周回と「いま取り込む」は`schedule_watcher`の1か所 | `test_scwatch.py`・`test_scwriteback.py` | [§9.729](../../docs/decisions/9.729.md)・[§9.791](../../docs/decisions/9.791.md) |
-| 編集セッションは画面の口も書き手も Rust の`schedule_sessions`の1か所。Python は書く口の入口で聞くだけ | `test_scsession.py`・`test_scowner.py` | [§9.728](../../docs/decisions/9.728.md)・[§9.791](../../docs/decisions/9.791.md) |
-| 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し）は Rust の`schedule_cycle`の1箇所（錠の書き手）。Python は口の呼び手 | `test_scwriteback.py`・`test_scowner.py` | [§9.727](../../docs/decisions/9.727.md) |
+| 編集セッションは画面の口も書き手も Rust の`schedule_sessions`の1か所。書く口は`check_session()`で聞く | `test_scsession.py`・`test_scowner.py` | [§9.728](../../docs/decisions/9.728.md)・[§9.791](../../docs/decisions/9.791.md)・[§9.792](../../docs/decisions/9.792.md) |
+| 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し）は Rust の`schedule_cycle::run()`の1箇所（錠の書き手・1取引） | `test_scwriteback.py`・`test_scowner.py` | [§9.727](../../docs/decisions/9.727.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 共有の予定の写しの取り直しは Rust の`schedule_fetch`の1箇所。表の無いファイル（0バイト）は写さない | `test_scwatch.py`・`test_scwriteback.py` | [§9.726](../../docs/decisions/9.726.md)・[§9.791](../../docs/decisions/9.791.md) |
 | 共有の予定の写しを取り直すかの決めは Rust の`schedule_snapshot`の1箇所（見かけが変わっていたら使わない）。試験表は凍結 | `test_parity.py` | [§9.725](../../docs/decisions/9.725.md) |
 | 仕掛の行を1件ずつ引く道は全行の索引を写さず共有で返す（`cached_arc`）。予定の応答の所要は測ってから直す | `test_rustplan.py` | [§9.724](../../docs/decisions/9.724.md) |
@@ -109,7 +109,7 @@
 | 換算係数の1件ごとの実績と見積・要約は Rust の`load_factor.rs`の`points()`の1箇所（見積は予定と同じ`estimate_work()`） | `test_parity.py`・`test_lfui.js` | [§9.543](../../docs/decisions/9.543.md) |
 | 外れ値の判定は`outlier_flags()`の1箇所（推定と散布図の点が同じ答えを読む） | `test_parity.py` | [§9.543](../../docs/decisions/9.543.md) |
 | 予定を時刻へ置くのは`_Placer`の1箇所。`cursor`が空（稼働帯が尽きた）なら以降は`_unplaced()`——**例外で止めない** | `test_scload.py` | [§9.522](../../docs/decisions/9.522.md) |
-| 実際の時刻を入れてよいかは`line_ops_allowed()`の1箇所（編集モードは時刻の鍵だけ）。画面は`canEnterTimes`を読む。「時刻入力」は操作の列に必ず出す | `test_sctimesedit.js` | [§9.518](../../docs/decisions/9.518.md) |
+| 実際の時刻を入れてよいかは`line_ops_decide()`の1箇所（編集モードは時刻の鍵だけ）。画面は`canEnterTimes`を読む。「時刻入力」は操作の列に必ず出す | `test_sctimesedit.js` | [§9.518](../../docs/decisions/9.518.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 区分の列を外しているときは操作の列が「✓完了」「作業中」を字で言う（字は`categoryOf()`）。区分の列があれば出さない | `test_sctimesedit.js` | [§9.518](../../docs/decisions/9.518.md) |
 | 仕掛から消えたロット・後ろの作業が始まった設備停止は**完了**。時刻が無ければ`timesNeeded`（`_times_prompts()`の1箇所） | `test_actualmatch.py`・`test_sctimes.js` | [§9.514](../../docs/decisions/9.514.md) |
 | 実際の時刻は`[手入力実績JSON]`の1列（測定データと別）。検めるのは`manual_payload()`、登録で状態も完了 | `test_actualmatch.py` | [§9.514](../../docs/decisions/9.514.md) |
@@ -178,7 +178,7 @@
 | 設備停止の行き先は`設備停止マスタ`の`[連携機能]`。行は持たない・語彙はサーバー | `test_bladeset.py`・`test_bladeui.js` | [§9.377](../../docs/decisions/9.377.md) |
 | 行き先の的は題名の横に別に立てる（行いっぱいは「選ぶ」・ダブルクリックは「直す」） | `test_bladeui.js` | [§9.377](../../docs/decisions/9.377.md) |
 | 予定の写しは「画面に出している項目だけ」元データから取り込み直す。空は「変わった」と読まない | `test_srcsync.js` | [§9.375](../../docs/decisions/9.375.md) |
-| 写しへ書き戻すのは`plan_merge_detail()`の1箇所。渡した鍵だけ重ね、作業の行だけ | `test_srcsync.js` | [§9.375](../../docs/decisions/9.375.md) |
+| 写しへ書き戻すのは`merge_detail()`（`schedule_plan_write.rs`）の1箇所。渡した鍵だけ重ね、作業の行だけ | `test_srcsync.js` | [§9.375](../../docs/decisions/9.375.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 外した予定は「仕掛にまだ在るとき」だけ一覧へ戻す。在席は3値・不明なら戻す | `test_wipgone.js` | [§9.368](../../docs/decisions/9.368.md) |
 | 選んだ予定のロット番号はつないでコピーできる。つなぎ方は`WL.lotCopy.joinLots()`の1箇所 | `test_lotcopy.js` | [§9.368](../../docs/decisions/9.368.md) |
 | 書込が失敗したら必ず理由を言う。`onFailure`があることを「知らせた」と数えない（見出しは`SC_OP_LABEL`の1箇所） | `test_scfail.js` | [§9.372](../../docs/decisions/9.372.md) |

@@ -30,11 +30,10 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 # noqa: E402 は「ROOT を sys.path へ入れてから import する」ため（ほかの網と同じ作法）。
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                                  # noqa: E402 パスを通してから読む
+import http_client as client                             # noqa: E402 パスを通してから読む（口へは HTTP で聞く）
 from backend import db_access, actual_match, query_join  # noqa: E402 パスを通してから読む
 
 R = []
@@ -45,26 +44,6 @@ def rec(name, ok, detail=''):
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
 
-client = flask_app.app.test_client()
-
-
-class _Reply:
-    def __init__(self, status, body):
-        self.status_code, self._body = status, body
-
-    def get_json(self):
-        return self._body
-
-
-def plan_get(path, body=None):
-    """予定の応答・結合の下調べ・結合の一覧と下見は Rust の入口が答える（§9.735・§9.785・§9.786・Python の側は消した）。"""
-    import urllib.error, urllib.parse, urllib.request
-    data = None if body is None else json.dumps(body).encode('utf-8')
-    try:
-        with urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + urllib.parse.quote(path, safe='/?=&'), data, timeout=60) as f:
-            return _Reply(f.status, json.loads(f.read().decode('utf-8')))
-    except urllib.error.HTTPError as e:
-        return _Reply(e.code, json.loads(e.read().decode('utf-8') or '{}'))
 EQ = 'テスト設備A'
 TAG = 'FJ' + str(os.getpid())
 made_joins = []
@@ -115,7 +94,7 @@ def find(lot):
     pid = mine.get(lot)
     if pid is None:
         return None
-    r = plan_get('/api/schedule/plan?equipment=' + EQ)
+    r = client.get('/api/schedule/plan?equipment=' + EQ)
     for e in ((r.get_json() or {}).get('entries') or []):
         if str(e.get('id')) == str(pid):
             return e
@@ -123,7 +102,7 @@ def find(lot):
 
 
 def joins_now():
-    return ((plan_get('/api/query-join-master').get_json() or {}).get('items') or [])
+    return ((client.get('/api/query-join-master').get_json() or {}).get('items') or [])
 
 
 def cleanup():
@@ -161,7 +140,7 @@ def cleanup():
 
 def main():
     mode('edit')
-    got = plan_get('/api/query-join-master').get_json() or {}
+    got = client.get('/api/query-join-master').get_json() or {}
 
     # ---- 1) 用途がある ----
     keys = [p.get('key') for p in (got.get('purposes') or [])]
@@ -281,7 +260,7 @@ def main():
 
     # ---- 7) 下見は相手の側を見る ----
     mode('edit')
-    full = (plan_get('/api/query-join-master/probe', {
+    full = (client.post('/api/query-join-master/probe', {
         'name': '(下見)', 'left': db_access.WORK_DB_KEY, 'right': db_access.ACTUAL_DB_KEY,
         'purpose': '完了突合', 'finishColumn': '前工程実績_作業終了_日時',
         'keys': [{'left': 'ロット番号', 'right': '材料ロット'}],
@@ -295,7 +274,7 @@ def main():
         pr.get('ok') is True and pr.get('matched') >= 3 and pr.get('finishReadable') >= 3,
         json.dumps({k: pr.get(k) for k in ('ok', 'matched', 'finishReadable', 'table', 'reason')},
                    ensure_ascii=False)[:200])
-    pr2 = (plan_get('/api/query-join-master/probe', {
+    pr2 = (client.post('/api/query-join-master/probe', {
         'name': '(下見)', 'left': db_access.WORK_DB_KEY, 'right': db_access.ACTUAL_DB_KEY,
         'purpose': '完了突合', 'finishColumn': '',
         'keys': [{'left': 'ロット番号', 'right': '材料ロット'}]}).get_json() or {}).get('result') or {}
@@ -317,9 +296,9 @@ def main():
     rec('「使わない」が保存される',
         bool(mine_row) and mine_row[0].get('useInSchedule') is False,
         str(mine_row and mine_row[0].get('useInSchedule')))
-    all_keys = (plan_get('/api/query-join/keys?db=' + db_access.WORK_DB_KEY
+    all_keys = (client.get('/api/query-join/keys?db=' + db_access.WORK_DB_KEY
                          + '&builtin=0').get_json() or {})
-    sc_keys = (plan_get('/api/query-join/keys?db=' + db_access.WORK_DB_KEY
+    sc_keys = (client.get('/api/query-join/keys?db=' + db_access.WORK_DB_KEY
                         + '&builtin=0&for=schedule').get_json() or {})
     names_all = [x.get('name') for x in (all_keys.get('joins') or [])]
     names_sc = [x.get('name') for x in (sc_keys.get('joins') or [])]

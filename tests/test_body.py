@@ -46,8 +46,6 @@ R = []
 FREE_SPEC = {
     ('path_config.py', 'path_config_master_update'):
         '鍵は設定の表と、登録済みデータソースぶんの <キー>_path から決まる',
-    ('schedule.py', '_write_response'):
-        '全部の書込ルートが通る共通処理。読むのは「誰が・どの端末で」と、中継へ渡す生の本文だけ',
 }
 
 

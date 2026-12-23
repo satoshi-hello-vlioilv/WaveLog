@@ -57,7 +57,7 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `program/sidecar.py` | **デスクトップ版の窓口**(§9.544)。標準入出力の枠(JSON 1行＋生の本文)で問い合わせを受け、Flaskはそのまま WSGI で呼ぶ。標準出力は枠だけ(何より先に fd 1 を標準エラーへ)。刻印が食い違えば起動前の確認を通す。入力が閉じたら`watchdog._exit()`の同じ片付けを通って終わる |
 | `backend/launcher/setup_check.py` | 起動前の確認一式(部品の導入・バイトコードの事前コンパイル・旧DB取り込み・外した物の片付け〈`RETIRED`・`RETIRED_DESKTOP`〉)。窓口（`sidecar._prepare()`）が刻印が食い違ったときに通る |
 | `backend/launcher/ready.py` | 「この端末では確認が済んでいる」刻印(`%LOCALAPPDATA%\WaveLog\runtime\ready.json`)。**速さのための門であって正しさの門ではない**ので、食い違ったら止めずに確認し直す |
-| `backend/launcher/services.py` | 起動したあと裏で回す処理(共有DBの写し・共有スケジュールの見張り・書込役)の開始の1箇所。窓口と開発・網の入口が同じ`start()`を呼ぶ |
+| `backend/launcher/services.py` | 起動したあと裏で回す処理(共有マスタの最初の取り込み・実績を残す見回り)の開始の1箇所。共有DBの写し・予定の見張り・書込役は Rust が起こす。窓口と開発・網の入口が同じ`start()`を呼ぶ |
 | `backend/launcher/server.py` | **開発と網の HTTP の入口**（`python3 program/app.py`・127.0.0.1:5029）。利用者の起動の道ではない。止めるのは`/api/shutdown` |
 | `backend/boot_status.py` | 起動の段の顔ぶれ（中身の6段`STEPS`・画面の4段`BROWSER_STEPS`）。アプリ内の起動の覆いと base.js の分母が読む |
 | `templates/index.html` の `#appBoot` / `static/css/95-boot.css` | アプリ内の起動オーバーレイ。**画面が組み上がるまで本体を見せない**(下記) |

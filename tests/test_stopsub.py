@@ -8,7 +8,7 @@
   「設備停止マスタから、時間を切り離して、設備停止時間マスタに分割し…
    そうした方が集計の時にすっきり集計しやすくなる」
 
-固定するのは7つ:
+固定するのは5つ:
   1. **3階層が成り立つ**——サブは`[停止理由ID]`で親を指し、
      **親が違えば同じ名前のサブが両立する**（「刃組待ち>刃出し」と
      「段取り待ち>刃出し」は別物）。親の無いIDでは登録できない。
@@ -19,16 +19,10 @@
   4. 時間マスタは**種が入り、0以下と重複を断り、分の小さい順**で返る。
   5. **スライダーの範囲は選択肢そのものから**作る（別の設定値にしない）。
      選択肢が1件以下なら`None`＝画面はスライダーを出さない。
-  6. `stop_reason_id_of()`が**(対象設備,名称)で親を引ける**——予定の行は
-     停止理由IDを持たず名称の写ししか無いので、ここが唯一の親探し。
-     全設備（`'*'`）の行も引ける。
-  7. `plan_set_stop_sub()`は**設備停止の行だけ**を触る（作業の行の明細JSONは
-     仕掛の写しで、別物を入れると写しが消えたようにしか見えない）。
-
 サーバーは要らない（1段目・§9.337）。
 
 **書く側（登録・改名・既定の印・論理削除・複製）は Rust（§9.750）** なので、ここでは表へ素の SQL で行を置き、
-**読む側**（`stop_*_rows`・既定の答え・親探し・写しの形）だけを見る。書く側は HTTP を通す`test_stopmaster.py`が見張る。
+**読む側**（`stop_*_rows`・既定の答え）だけを見る。予定へ入れる写しと親探しは Rust の`plan_spec.rs`の単体試験（§9.792）。書く側は HTTP を通す`test_stopmaster.py`が見張る。
 """
 import sys
 import tempfile
@@ -131,19 +125,12 @@ order = [(r[2], int(r[8] or 0)) for r in so.stop_sub_rows(c, blade)]
 rec('並びは「親 → その子」（画面が木を組み直さずに描ける）',
     order.index(('交換', s_ring)) == order.index(('ゴムリング', 0)) + 1, order)
 rec('1段目だけを数える（3件のまま。2段目を足しても増えない）', so.stop_sub_counts(c) == {blade: 3, setup: 1}, so.stop_sub_counts(c))
-rec('親をたどれる', (sr.stop_sub_parent_of(c, k_ring) or [None] * 3)[2] == 'ゴムリング')
-rec('1段目の親は None', sr.stop_sub_parent_of(c, s_ring) is None)
-d1 = sr.stop_sub_detail(sr.stop_sub_row(c, s_ring))
-d2 = sr.stop_sub_detail(sr.stop_sub_row(c, k_ring), sr.stop_sub_row(c, s_ring))
-rec('1段目の写しは stopSub だけ', d1.get('stopSub') == 'ゴムリング' and 'stopSub2' not in d1, d1)
-rec('2段目の写しは stopSub＝親／stopSub2＝自分', d2.get('stopSub') == 'ゴムリング' and d2.get('stopSub2') == '交換', d2)
-
 # 消した行（論理削除＝有効0）は一覧から外れるが、読めば出る（予定が指している名前を出すため）
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_fing, '有効', 0)
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', k_fing, '有効', 0)
 rec('消したサブは一覧から外れる', [r[2] for r in so.stop_sub_rows(c, blade)] == ['ゴムリング', '交換', '刃出し'],
     [r[2] for r in so.stop_sub_rows(c, blade)])
-rec('消した行も stop_sub_row では読める', (sr.stop_sub_row(c, s_fing) or [None] * 6)[2] == 'フィンガー')
+rec('消した行も stop_sub_row では読める', (so.stop_sub_row(c, s_fing) or [None] * 6)[2] == 'フィンガー')
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', s_fing, '有効', -1)
 setf(c, '設備停止サブカテゴリマスタ', 'サブカテゴリID', k_ring, '有効', 0)
 
@@ -193,45 +180,6 @@ rec('スライダーの範囲は選択肢そのもの（最小〜最大）',
     and sl['step'] == float(so.STOP_MINUTES_STEP), sl)
 rec('分の小さい順に返る（表示順で並べ替えさせない）',
     so.stop_minutes_values(c) == sorted(so.stop_minutes_values(c)), so.stop_minutes_values(c))
-
-# ---------------------------------------------------------------------------
-# 6. 親探しは (対象設備,名称) の1箇所
-# ---------------------------------------------------------------------------
-rec('名称と設備から親IDを引ける', sr.stop_reason_id_of(c, 'テスト設備A', '刃組待ち') == blade)
-rec('別の設備からは引けない', sr.stop_reason_id_of(c, 'テスト設備B', '刃組待ち') is None)
-all_id = reason(c, '*', '全設備の停止')
-rec('全設備（*）の行はどの設備からも引ける',
-    sr.stop_reason_id_of(c, 'テスト設備B', '全設備の停止') == all_id)
-setf(c, '設備停止マスタ', '停止理由ID', blade, '有効', 0)
-rec('消した停止は親として引けない', sr.stop_reason_id_of(c, 'テスト設備A', '刃組待ち') is None)
-
-# ---------------------------------------------------------------------------
-# 7. 予定の内訳を直せるのは設備停止の行だけ
-# ---------------------------------------------------------------------------
-share = fresh()
-sr.ensure_plan_table(share)
-cur = share.cursor()
-cur.execute("INSERT INTO [作業予定] ([設備名],[表示順],[種別],[予定名称],[明細JSON],[有効]) "
-            "VALUES (?,?,?,?,?,-1)", ['テスト設備A', 1, '作業', '', '{"lotNo":"L1"}'])
-work_id = cur.lastrowid
-cur.execute("INSERT INTO [作業予定] ([設備名],[表示順],[種別],[予定名称],[明細JSON],[有効]) "
-            "VALUES (?,?,?,?,?,-1)", ['テスト設備A', 2, '設備停止', '刃組待ち', ''])
-stop_id = cur.lastrowid
-share.commit()
-
-ok, why = refused(lambda: sr.plan_set_stop_sub(share, work_id, 'u', ''))
-rec('作業の行には内訳を入れられない（仕掛の写しを潰さない）',
-    ok and '設備停止の行だけ' in why, why)
-cur.execute('SELECT [明細JSON] FROM [作業予定] WHERE [予定ID]=?', [work_id])
-rec('断られた作業の行の明細JSONは1文字も変わっていない',
-    cur.fetchone()[0] == '{"lotNo":"L1"}')
-
-n = sr.plan_set_stop_sub(share, stop_id, 'u', '')
-cur.execute('SELECT [明細JSON] FROM [作業予定] WHERE [予定ID]=?', [stop_id])
-rec('設備停止の行は「内訳なし」へ戻せる', n == 1 and (cur.fetchone()[0] or '') == '')
-
-ok, why = refused(lambda: sr.plan_set_stop_sub(share, 999999, 'u', ''))
-rec('無い予定は断る', ok and '予定が見つかりません' in why, why)
 
 bad = sum(1 for _n, ok in R if not ok)
 print(f'\n{len(R) - bad} PASS / {bad} FAIL')

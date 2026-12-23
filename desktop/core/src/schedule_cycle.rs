@@ -192,6 +192,104 @@ fn push(cache: &Path, shared: &Path) -> Result<(), Fail> {
     r
 }
 
+// ---- 見張りへ覚えさせながら回す --------------------------------------------------------------------------
+
+const TTL_DEFAULT: i64 = 30;
+/// 錠を読み直すまでの待ちの既定。クラウド同期は結果整合なので長く待たないと確かめにならない。
+const VERIFY_MS_CLOUD: i64 = 1500;
+const VERIFY_MS_NETWORK: i64 = 300;
+
+/// いまの設定での場所と時間（決めた設定があればそれが勝つ）。
+pub fn place_of(shared: &Path, cache: &Path, cfg: &Map<String, Value>) -> Place {
+    let cloud = !crate::paths::cloud_sync_hint(&shared.to_string_lossy()).is_empty();
+    let delay = plan_prep::int_of(cfg, "schedule_lock_verify_delay_ms", if cloud { VERIFY_MS_CLOUD } else { VERIFY_MS_NETWORK });
+    Place {
+        shared: shared.into(),
+        cache: cache.into(),
+        ttl_sec: plan_prep::int_of(cfg, "schedule_lock_ttl_sec", TTL_DEFAULT),
+        verify_delay: Duration::from_millis(delay.max(0) as u64),
+    }
+}
+
+/// サイクルを開く。取り直したので、見張りにも「写しは最新」と覚えさせる。
+pub fn open(place: &Place, login: &str, pc: &str) -> Result<Cycle, Fail> {
+    let token = crate::master_service::new_token();
+    let sig = plan_prep::sig_of(&place.shared); // **取り直す前に**取る（取り直しているあいだの他の端末の変更を見落とさない）
+    let cyc = Cycle::begin(place, login, pc, &token, Local::now().naive_local())?;
+    let (revision, sig) = match &cyc.fetched {
+        Outcome::Fresh { revision } => (*revision, sig),
+        _ => (0, None),
+    };
+    let pause = plan_prep::live_settings().pause_sec;
+    schedule_watch::with(|w| w.mark_verified(schedule_watch::clock(), Some(revision), true, sig, pause));
+    Ok(cyc)
+}
+
+/// サイクルを閉じて共有へ押し出す。押し出せたら**手元の写しが正**（次の読みで写し直さない・§9.188）。
+/// 押し出せなかったら、手元の写しにだけ変更が残っているので「確かめた」ことにしない（次の読みで取り直す・§9.792）。
+pub fn close(cyc: Cycle, uid: &str) -> Result<i64, Fail> {
+    let shared = cyc.place.shared.clone();
+    let r = cyc.end(uid, Local::now().naive_local());
+    match &r {
+        Ok(rev) => {
+            let sig = plan_prep::sig_of(&shared);
+            schedule_watch::with(|w| w.mark_verified(schedule_watch::clock(), Some(*rev), false, sig, 0.0));
+        }
+        Err(_) => schedule_watch::with(|w| w.invalidate()),
+    }
+    r
+}
+
+const TURN: Duration = Duration::from_secs(5);
+
+fn my_turn() -> Option<std::sync::MutexGuard<'static, ()>> {
+    static ONE: Mutex<()> = Mutex::new(());
+    let end = std::time::Instant::now() + TURN;
+    loop {
+        match ONE.try_lock() {
+            Ok(g) => return Some(g),
+            Err(std::sync::TryLockError::Poisoned(e)) => return Some(e.into_inner()),
+            Err(_) if std::time::Instant::now() >= end => return None,
+            Err(_) => std::thread::sleep(Duration::from_millis(10)),
+        }
+    }
+}
+
+/// 開く → `f` が手元の写しを**1つの取引で**書き換える → 閉じる。`f` が断ったら取引ごと戻し、共有へは何も出さない。
+/// 同じ端末の中の書込は1本ずつ順番に通す（書込役は何台もの頼みを同時に受ける。錠の取り合いにすると「編集中」と断ることになる）。
+/// 待つのは [`TURN`] まで——頼んだ側は12秒で諦めるので、それより長く並ばせず、錠の断り（423・もう一度）に任せる。
+pub fn run<T, E: From<Fail> + From<rusqlite::Error>>(
+    place: &Place,
+    login: &str,
+    pc: &str,
+    uid: &str,
+    f: impl FnOnce(&Connection) -> Result<T, E>,
+) -> Result<(T, i64), E> {
+    let _one = my_turn();
+    let cyc = open(place, login, pc)?;
+    let write = || -> Result<T, E> {
+        let mut c = Connection::open(&place.cache)?;
+        c.busy_timeout(Duration::from_secs(10))?;
+        crate::sqlfn::register(&c)?;
+        let tx = c.transaction()?;
+        let v = f(&tx)?;
+        tx.commit()?;
+        Ok(v)
+    };
+    // 途中で落ちても（パニック）錠は返す。返さないと、ほかの端末が期限まで待たされる
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(write)) {
+        Ok(Ok(v)) => Ok((v, close(cyc, uid)?)),
+        Ok(Err(e)) => {
+            cyc.abort();
+            Err(e)
+        }
+        Err(p) => {
+            cyc.abort();
+            std::panic::resume_unwind(p)
+        }
+    }
+}
+
 // ---- 口 ---------------------------------------------------------------------------------------------
 
 #[derive(Default)]
@@ -226,7 +324,6 @@ fn fail_json(e: &Fail) -> Value {
 }
 
 /// `POST /__core/schedule/begin`（`{shared, cache, login, pc, ttlSec, verifyDelayMs}`）。取れたら `{ok, id}`。
-/// 取り直したので、見張りにも「写しは最新」と覚えさせる。
 pub fn begin_post(ask: &Ask) -> Reply {
     let b = body(ask);
     let (shared, cache) = (text(&b, "shared"), text(&b, "cache"));
@@ -240,17 +337,9 @@ pub fn begin_post(ask: &Ask) -> Reply {
         ttl_sec: n("ttlSec", 30),
         verify_delay: Duration::from_millis(n("verifyDelayMs", 300).max(0) as u64),
     };
-    let token = crate::master_service::new_token();
-    let sig = plan_prep::sig_of(&place.shared); // **取り直す前に**取る（取り直しているあいだの他の端末の変更を見落とさない）
-    match Cycle::begin(&place, &text(&b, "login"), &text(&b, "pc"), &token, Local::now().naive_local()) {
+    match open(&place, &text(&b, "login"), &text(&b, "pc")) {
         Err(e) => Reply::json(200, &fail_json(&e)),
         Ok(cyc) => {
-            let (revision, sig) = match &cyc.fetched {
-                Outcome::Fresh { revision } => (*revision, sig),
-                _ => (0, None),
-            };
-            let pause = plan_prep::live_settings().pause_sec;
-            schedule_watch::with(|w| w.mark_verified(schedule_watch::clock(), Some(revision), true, sig, pause));
             let mut s = lock();
             let id = s.next_id;
             s.next_id += 1;
@@ -268,14 +357,8 @@ fn take(b: &Value) -> Option<Cycle> {
 pub fn end_post(ask: &Ask) -> Reply {
     let b = body(ask);
     let Some(cyc) = take(&b) else { return error_reply(404, "no_cycle", "その書込サイクルはありません。") };
-    let shared = cyc.place.shared.clone();
-    match cyc.end(&text(&b, "uid"), Local::now().naive_local()) {
-        // 押し出したので**手元の写しが正**。次の読みで写し直さない（§9.188）
-        Ok(rev) => {
-            let sig = plan_prep::sig_of(&shared);
-            schedule_watch::with(|w| w.mark_verified(schedule_watch::clock(), Some(rev), false, sig, 0.0));
-            Reply::json(200, &json!({"ok": true, "revision": rev}))
-        }
+    match close(cyc, &text(&b, "uid")) {
+        Ok(rev) => Reply::json(200, &json!({"ok": true, "revision": rev})),
         Err(e) => Reply::json(200, &fail_json(&e)),
     }
 }

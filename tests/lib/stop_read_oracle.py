@@ -5,8 +5,19 @@
 """
 from backend.db_access import tables
 from backend.quiet import quiet
-from backend.repositories.schedule_repo import (_STOP_SUB_COLS, STOP_EQUIPMENT_ALL, STOP_REASON_TABLE, STOP_SUB_ROOT, STOP_SUB_TABLE,
-                                                stop_equipment_list, stop_sub_row)
+from backend.repositories.schedule_repo import STOP_EQUIPMENT_ALL, STOP_REASON_TABLE, stop_equipment_list
+
+STOP_SUB_TABLE='設備停止サブカテゴリマスタ'
+STOP_SUB_ROOT=0   # 親なしは 0（NULL にすると UNIQUE が1件も止めない）
+_STOP_SUB_COLS=('[サブカテゴリID],[停止理由ID],[名称],[標準所要分],[表示順],[有効],'
+                '[更新日時],[更新者ID],[親サブカテゴリID],[既定]')
+
+def stop_sub_row(c_master,sub_id):
+ """1件。**無効化済みも返す**(消えた内訳を参照している予定の名前を出すため)。"""
+ if STOP_SUB_TABLE not in tables(c_master):return None
+ cur=c_master.cursor()
+ cur.execute(f'SELECT {_STOP_SUB_COLS} FROM [設備停止サブカテゴリマスタ] WHERE [サブカテゴリID]=?',[sub_id])
+ return cur.fetchone()
 
 STOP_CATEGORY_TABLE='設備停止分類マスタ'
 

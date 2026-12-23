@@ -167,8 +167,8 @@ def seed_plan(uid='demo'):
             if taken[eq] >= PLAN_PER_EQUIPMENT:
                 continue
             taken[eq] += 1
-            schedule_repo.plan_add(c, eq, '作業', uid, lot_no=r['ロット番号'], inspection_no=r['検査番号'],
-                                   casting_no=r['鋳造番号'], detail=dict(r), estimate_minutes=PLAN_MINUTES)
+            schedule_repo.plan_add(c, eq, '作業', uid, lotNo=r['ロット番号'], inspectionNo=r['検査番号'],
+                                   castingNo=r['鋳造番号'], detail=dict(r), estimateMinutes=PLAN_MINUTES)
     finally:
         c.close()
 

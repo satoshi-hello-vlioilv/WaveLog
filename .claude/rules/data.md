@@ -106,7 +106,7 @@
 | 編集セッションは「名乗る役」。止める役はやめた | `test_scowner.py`・`test_scwho.js` | [§9.291](../../docs/decisions/9.291.md) |
 | 同期のタイミングはチップを押すと開く。秒読みはしない | — | [§9.292](../../docs/decisions/9.292.md) |
 | 終わる前に片付ける。片付けは`watchdog.teardown()`の1箇所 | `test_appquit.js`・`test_scowner.py` | [§9.108](../../docs/decisions/9.108.md) |
-| 書込役が応答しないときは、理由を見分けて引き取れる | `test_appquit.js`・`test_scowner.py` | [§9.163](../../docs/decisions/9.163.md) |
+| 書込役が応答しないときは、理由を見分けて引き取れる（`schedule_owner.rs`の1箇所。頼まれた書込は頼んだ端末のモードと権限で見る） | `test_appquit.js`・`test_scowner.py` | [§9.163](../../docs/decisions/9.163.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 「いつのデータか」に答えるチップは1つ。畳んだ先に打つ手を2つ置く | `test_scbar.js` | [§9.292](../../docs/decisions/9.292.md) |
 | 説明の量は`hintHtml()`の1箇所で決める | — | [§9.274](../../docs/decisions/9.274.md) |
 | 表の切り替えはヘッダーのバッジ1つ。器（`#tabs`）は動かさない | — | [§9.288](../../docs/decisions/9.288.md) |
@@ -116,7 +116,7 @@
 | 選ぶ的は行いっぱい。印は押す物ではない。全選択は文字のボタン | `test_scpick.js` | [§9.363](../../docs/decisions/9.363.md) |
 | 選んでからまとめて動かせる | `test_multidrag.js`・`test_scpick.js` | [§9.177](../../docs/decisions/9.177.md) |
 | 共有スケジュールは「変わったときだけ」取り込む | `test_scwatch.py`・`test_scwatchui.js` | [§9.188](../../docs/decisions/9.188.md) |
-| 共有スケジュールへ書くのは1台だけにできる | `test_scowner.py` | [§9.192](../../docs/decisions/9.192.md) |
+| 共有スケジュールへ書くのは1台だけにできる（頼めなければ自分で書く。届いたあとの失敗では別の行き先へ頼み直さない） | `test_scowner.py` | [§9.192](../../docs/decisions/9.192.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 読んだデータは「何として使うか」を選べる | — | [§9.193](../../docs/decisions/9.193.md) |
 | 遅い書き込みには「保存しています…」を出す | `test_savechip.js`・`test_savechip.py` | [§9.273](../../docs/decisions/9.273.md) |
 | 設定の保存の状態は`WL.saveState`が1箇所に出す | — | [§9.212](../../docs/decisions/9.212.md) |

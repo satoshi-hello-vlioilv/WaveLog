@@ -8,9 +8,9 @@
 //!   * 読むだけの GET は通す（材料を読みに行かない）
 //!   * 材料は**必要になるまで読まない**（権限はマスタ DB を開くので、切断・モードで断る書込のために開かない）
 //!   * 切断の指示が読めないときは断らない（Python と同じ fail-open）
-//!   * 中継（予定の持ち主への中継）は扱わない。マスタの書込は常にこの端末の判定
+//!   * 書込役へ頼まれた予定の書込だけは [`relayed`]（頼んだ端末の切断だけを見る）。マスタの書込は常にこの端末の判定
 
-use crate::access_calc::write_decision;
+use crate::access_calc::{write_decision, FIELD_REORDER};
 use crate::edit_levels::{master_write_check, MASTER_WRITE_BLUEPRINTS};
 use serde_json::Value;
 
@@ -38,7 +38,10 @@ pub fn check(src: &Sources, method: &str, blueprint: &str, endpoint: &str) -> Op
     }
     let revoked = (src.revoked)();
     let mode = (src.mode)();
-    let decide = |reason: Option<&str>| write_decision(method, Some(endpoint), Some(blueprint), &mode, &revoked, false, reason, false);
+    // 編集モードから並べ替えられるのは現場段取りの端末だけ（ほかの口では権限を読まない）
+    let field =
+        mode == "edit" && FIELD_REORDER.contains(&endpoint) && (src.flags)().get("canFieldReorder").is_some_and(crate::pyish::truthy);
+    let decide = |reason: Option<&str>| write_decision(method, Some(endpoint), Some(blueprint), &mode, &revoked, false, reason, field);
     // まず「マスタ編集の段」なしで見る。ほかの門（切断・モード）で断るなら権限を読まずに済む（権限はマスタ DB を開くので）。
     let (status, error, rev) = decide(None);
     if status != 0 {
@@ -58,6 +61,14 @@ pub fn check(src: &Sources, method: &str, blueprint: &str, endpoint: &str) -> Op
     (status != 0).then_some(Denied { status, error, revoked: rev })
 }
 
+/// 書込役が頼まれた書込: 頼んだ端末が切断されていれば断る。モードの門は頼んだ端末が自分で通っている
+/// （書込役のモードで見直すと、書込役は編集モードのことが多いので予定の書込が全部断られる）。
+pub fn relayed(blueprint: &str, endpoint: &str, login: &str, pc: &str) -> Option<Denied> {
+    let revoked = revocation_of(&Value::from(login), &Value::from(pc));
+    let (status, error, revoked) = write_decision("POST", Some(endpoint), Some(blueprint), "", &revoked, true, None, false);
+    (status != 0).then_some(Denied { status, error, revoked })
+}
+
 /// この端末の実環境の材料で判定する。
 pub fn live(method: &str, blueprint: &str, endpoint: &str) -> Option<Denied> {
     let mode = || {
@@ -69,11 +80,14 @@ pub fn live(method: &str, blueprint: &str, endpoint: &str) -> Option<Denied> {
 }
 
 fn live_revocation() -> Value {
-    let Some((dir, _)) = crate::presence_service::place() else { return Value::Null };
     let info = crate::plan_live::names().resolve(false, &crate::plan_live::pc_candidates);
-    let pc = info.get("name").cloned().unwrap_or(Value::Null);
-    let login = crate::identity::current_login_id(None, &crate::plan_live::login_values);
-    let key = crate::presence_calc::terminal_key(&login, &pc);
+    revocation_of(&crate::identity::current_login_id(&crate::plan_live::login_values), info.get("name").unwrap_or(&Value::Null))
+}
+
+/// 名乗り（ログイン ID・PC 名）の端末に効いている切断の指示（無ければ `null`）。
+fn revocation_of(login: &Value, pc: &Value) -> Value {
+    let Some((dir, _)) = crate::presence_service::place() else { return Value::Null };
+    let key = crate::presence_calc::terminal_key(login, pc);
     crate::presence_files::revocation(&dir, &key, chrono::Local::now().naive_local()).unwrap_or(Value::Null)
 }
 

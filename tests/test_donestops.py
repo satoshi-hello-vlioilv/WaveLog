@@ -144,7 +144,7 @@ try:
     _o3, by3 = expand(c3)
     rec('3: 前のロットがまだ終わっていなければ入れない（分かったときに入れる）',
         not (by3[ids3['S1']].get('actual') or {}).get('startAt') and 'stopTimesToSave' not in by3[ids3['S1']], by3[ids3['S1']].get('actual'))
-    sr.plan_update(c3, ids3['A'], 'tester', state='完了')
+    c3.execute("UPDATE [作業予定] SET [状態]='完了' WHERE [予定ID]=?", (ids3['A'],))
     c3.commit()
     _o3b, by3b = expand(c3)
     rec('3: 前のロットが完了でも終わりの時刻が分からなければ入れない（時刻の登録を促すまま）',

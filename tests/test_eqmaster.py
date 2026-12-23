@@ -8,7 +8,6 @@
  4. 更新: IDが無いは400・送らない鍵は今の値のまま・別の設備の名前に変えるのは409
  5. 改名すると、設備名を字で持つ内部マスタ（アクセス権限の現場段取り対象設備）も追従する
  6. 削除は無効化（行は残る）・同じ名前の登録は選択を求め（409）、復元と「別の設備として登録」ができる・退避した名前へ参照が追従する
- 7. 口（運用モードの書き込み・知らない設備と字は400）
 """
 import os, sys, json, sqlite3, urllib.request, urllib.error
 
@@ -122,13 +121,6 @@ try:
     rec('別の設備として登録: 古い行は退避名へ・参照も退避名へ・新しい行が有効',
         code == 200 and r.get('registered') is True and retired.startswith(NEW + '(旧') and (item(NEW) or {}).get('id') != i1['id']
         and got.get('zea' + SFX) == retired and r.get('retiredReferences') == 2, (code, r, got))
-    # ---- 7 ----
-    code, m = post('/__core/equipment/op', {'op': 'run_mode', 'equipment': N2, 'mode': 'strict', 'uid': 't'})
-    rec('口: 運用モードを書く', code == 200 and m.get('count') == 1 and (item(N2) or {}).get('runMode') == 'strict', (code, m))
-    code, m = post('/__core/equipment/op', {'op': 'run_mode', 'equipment': '無い設備' + SFX, 'mode': 'strict'})
-    rec('口: 知らない設備は400', code == 400 and '設備マスタに' in m.get('error', ''), (code, m))
-    code, m = post('/__core/equipment/op', {'op': 'run_mode', 'equipment': N2, 'mode': '厳しい'})
-    rec('口: 語彙に無い字は400', code == 400 and '運用モードは' in m.get('error', ''), (code, m))
 finally:
     # 試験で作った行を後片付け（無効化では行が残るので、素の SQL で消す）
     try:

@@ -59,13 +59,49 @@ pub struct Opened {
 
 /// 写しを確かめて開く（予定・俯瞰・過去履歴が同じ道を通る）。機能が設定されていなければ `None`、取り直せず写しも無ければ 503。
 pub fn open(env: &dyn Env) -> Result<Option<Opened>, Reply> {
+    try_open(env).map_err(|text| Reply::json(503, &json!({"error": text})))
+}
+
+/// [`open`] の、読めない理由を字で返す版。
+pub fn try_open(env: &dyn Env) -> Result<Option<Opened>, String> {
     let stale = match env.prepare() {
         crate::plan_prep::Prep::Ready { stale } => stale,
         crate::plan_prep::Prep::NotConfigured => return Ok(None),
-        crate::plan_prep::Prep::Unavailable(text) => return Err(Reply::json(503, &json!({"error": text}))),
+        crate::plan_prep::Prep::Unavailable(text) => return Err(text),
     };
     let (Some(shared), Some(master)) = (env.shared(), env.master()) else { return Ok(None) };
     Ok(Some(Opened { shared, master, stale }))
+}
+
+/// 予定を展開する（計画外の実績も合わせる）。画面へ答える側と、並べ替えてよい行を決める書く側（[`crate::plan_change`]）が同じ答えを使う。
+#[allow(clippy::too_many_arguments)]
+pub fn expand(
+    env: &dyn Env,
+    shared: &Connection,
+    master: &Connection,
+    equipment: &Value,
+    conf: &Conf,
+    defs: &[Value],
+    history: Option<&Value>,
+    history_hours: f64,
+) -> Result<Value, String> {
+    let rows = env.backup_rows();
+    let model = lf_model::compute_model(&rows, equipment, &env.stamp()).unwrap_or(None);
+    let lookup = |d: &Value, p: &Value| env.lookup(d, p, defs);
+    read_expand(&Source {
+        shared,
+        master,
+        equipment,
+        now: env.now(),
+        index: &build_actual_index(&rows),
+        conf,
+        lookup: &lookup,
+        model: model.as_ref(),
+        history,
+        history_hours: json!(history_hours),
+        include_unplanned: true,
+        datetime_cols: true,
+    })
 }
 
 pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
@@ -87,25 +123,8 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
     timings.insert("snapshot".into(), json!(ms(t)));
     let revision = json!(sr::revision_of(&shared));
     let eq_val = json!(equipment);
-    let rows = env.backup_rows();
-    let conf = env.conf();
-    let model = lf_model::compute_model(&rows, &eq_val, &env.stamp()).unwrap_or(None);
-    let defs = env.finish_defs();
-    let lookup = |d: &Value, p: &Value| env.lookup(d, p, &defs);
-    let mut result = match read_expand(&Source {
-        shared: &shared,
-        master: &master,
-        equipment: &eq_val,
-        now: env.now(),
-        index: &build_actual_index(&rows),
-        conf: &conf,
-        lookup: &lookup,
-        model: model.as_ref(),
-        history: history_val.as_ref(),
-        history_hours: json!(history_hours),
-        include_unplanned: true,
-        datetime_cols: true,
-    }) {
+    let (conf, defs) = (env.conf(), env.finish_defs());
+    let mut result = match expand(env, &shared, &master, &eq_val, &conf, &defs, history_val.as_ref(), history_hours) {
         Ok(v) => v,
         Err(e) => return crate::error_reply(500, "plan_expand", &e),
     };

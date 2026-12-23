@@ -1,6 +1,6 @@
 """予定の応答（GET /api/schedule/plan）を組み立てる**純粋な部分**（P5(ac)・§9.712）。
 
-共有の読み出し・実績を予定へ残す書込・端末の権限は呼び手（`routes/schedule.py`）が済ませ、
+共有の読み出し・実績を予定へ残す書込・端末の権限は呼び手（Rust の`plan_service.rs`）が済ませ、
 その答えをここへ渡す。ここは**何も読まない・書かない**（Rust の `plan_response.rs` と同じ手順で答える）。
 """
 from . import schedule_calc

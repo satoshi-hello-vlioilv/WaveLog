@@ -355,7 +355,6 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/roll-master/import", mode: Mode::Serve, handler: crate::roll::import_post },
     Route { method: "POST", path: "/api/roll-master/delete-all", mode: Mode::Serve, handler: crate::roll::delete_all_post },
     Route { method: "POST", path: "/api/roll-master/delete", mode: Mode::Serve, handler: crate::roll::delete_post },
-    // 予定の応答（Python が答え、Rust も答えて違いだけ記録する・§9.722）
     // 共有の見張り・編集セッション（§9.791）
     Route { method: "GET", path: "/api/schedule/sync-status", mode: Mode::Serve, handler: crate::schedule_watcher::status_get },
     Route { method: "POST", path: "/api/schedule/sync-now", mode: Mode::Serve, handler: crate::schedule_watcher::now_post },
@@ -367,6 +366,18 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/schedule/session/take-over", mode: Mode::Serve, handler: crate::schedule_sessions::seize_post },
     Route { method: "POST", path: "/api/schedule/session/release", mode: Mode::Serve, handler: crate::schedule_sessions::drop_post },
     Route { method: "GET", path: "/api/schedule/plan", mode: Mode::Serve, handler: crate::plan_live::plan_get },
+    // 予定を書く7本・運用モード・書込役（§9.792）
+    Route { method: "POST", path: "/api/schedule/plan/add", mode: Mode::Serve, handler: crate::plan_change::post },
+    Route { method: "POST", path: "/api/schedule/plan/update", mode: Mode::Serve, handler: crate::plan_change::post },
+    Route { method: "POST", path: "/api/schedule/plan/delete", mode: Mode::Serve, handler: crate::plan_change::post },
+    Route { method: "POST", path: "/api/schedule/plan/reorder", mode: Mode::Serve, handler: crate::plan_change::post },
+    Route { method: "POST", path: "/api/schedule/plan/batch", mode: Mode::Serve, handler: crate::plan_change::post },
+    Route { method: "POST", path: "/api/schedule/plan/start", mode: Mode::Serve, handler: crate::plan_change::post },
+    Route { method: "POST", path: "/api/schedule/plan/progress", mode: Mode::Serve, handler: crate::plan_change::post },
+    Route { method: "POST", path: "/api/schedule/run-mode", mode: Mode::Serve, handler: crate::plan_change::run_mode_post },
+    Route { method: "GET", path: "/api/schedule/owner-status", mode: Mode::Serve, handler: crate::schedule_owner::status_get },
+    Route { method: "POST", path: "/api/schedule/owner-probe", mode: Mode::Serve, handler: crate::schedule_owner::probe_post },
+    Route { method: "POST", path: "/api/schedule/owner-take", mode: Mode::Serve, handler: crate::schedule_owner::take_post },
     // 予定を読む残り3つ（換算係数・俯瞰ボード・過去履歴・§9.784）
     Route { method: "GET", path: "/api/schedule/load-factors", mode: Mode::Serve, handler: crate::schedule_read::load_factors_get },
     Route { method: "GET", path: "/api/schedule/overview", mode: Mode::Serve, handler: crate::schedule_read::overview_get },
@@ -418,20 +429,13 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/__core/schedule/begin", mode: Mode::Serve, handler: crate::schedule_cycle::begin_post },
     Route { method: "POST", path: "/__core/schedule/end", mode: Mode::Serve, handler: crate::schedule_cycle::end_post },
     Route { method: "POST", path: "/__core/schedule/abort", mode: Mode::Serve, handler: crate::schedule_cycle::abort_post },
-    // 共有の予定の編集セッション（設備ごとの助言的な錠。書き手は schedule_sessions.rs の1か所・§9.728）
-    Route { method: "POST", path: "/__core/schedule/session/check", mode: Mode::Serve, handler: crate::schedule_sessions::check_post },
-    Route {
-        method: "POST",
-        path: "/__core/schedule/session/release-mine",
-        mode: Mode::Serve,
-        handler: crate::schedule_sessions::release_mine_post,
-    },
+    // 裏で実績を残す見回りが「書いてよい端末か」を聞く・終わるときの片付け（§9.792）
+    Route { method: "GET", path: "/__core/schedule/owner/relaying", mode: Mode::Serve, handler: crate::schedule_owner::relaying_get },
+    Route { method: "POST", path: "/__core/schedule/leave", mode: Mode::Serve, handler: crate::schedule_owner::leave_post },
     // 当たった実績を予定の [実績JSON] へ残す（書き手は schedule_keep.rs の1か所・書込サイクルの中だけ・§9.730）
     Route { method: "POST", path: "/__core/schedule/keep/actual", mode: Mode::Serve, handler: crate::schedule_keep::actual_post },
     // 予定の行（作業予定）を書く側（書き手は schedule_plan_write.rs の1か所・書込サイクルの中だけ・§9.732）
     Route { method: "POST", path: "/__core/schedule/plan/write", mode: Mode::Serve, handler: crate::schedule_plan_write::write_post },
-    // 書込役に書いてもらったあと、写しをそこまで追い付かせる（§9.613）
-    Route { method: "POST", path: "/__core/schedule/caught", mode: Mode::Serve, handler: crate::schedule_watcher::caught_post },
     // 在席のファイルを書く側（自分の在席と接続の記録。書き手は presence_write.rs の1か所・§9.676）
     // 現在のアクセスモード（持つのはここの1か所・§9.717）
     Route { method: "GET", path: "/__core/access/mode", mode: Mode::Serve, handler: crate::access_service::mode_get },

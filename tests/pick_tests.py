@@ -558,12 +558,11 @@ RULES = [
     # §9.324 R1: 表の列定義（CREATE・足す・読む・書く）の器。3つのRepoが乗る。
     ('backend/repositories/table_def.py', g('マスタ', '操業データ', '異常位置', 'test_rpmaster',
                                               'test_rpblocks', 'test_rbmodal', 'test_rollio')),
-    ('backend/routes/schedule.py', g('スケジュール', 'test_modeguard', 'test_crudroutes', 'test_lfui', 'test_lotequip')),
     ('backend/lot_equipment.py', g('test_lotequip', 'test_plandup', 'test_scbar')),
     # §9.588: 設備停止の挿入条件（判定表の保存・見送り）と、判定表の共通の部品
     ('backend/rule_cells.py', g('test_stoprule', 'test_bladeset', 'test_holdpick', 'test_bladepick')),
-    # §9.588: 厳密モードの開始の口（一番上のロット・上の設備停止の時刻）
-    ('backend/routes/schedule_start.py', g('test_strictstart', 'test_modeguard', 'test_routesplit', 'test_doneflow')),
+    # §9.612: ロットの見分け方（開始の口は Rust・§9.792）
+    ('backend/routes/schedule_start.py', g('test_lotident', 'test_filterbarui', 'test_modeguard', 'test_routesplit')),
     ('backend/routes/measurement.py', g('測定', 'test_modeguard', 'test_reccopyui',
                                         # §9.317: 参照データが読めなくても測定は始められる
                                         'test_recsplit', 'test_srcread', 'test_ctxfail')),
@@ -635,10 +634,11 @@ RULES = [
     # 完了突合で当たった実績を予定へ残す（開いたとき・裏の見回り・§9.595）。
     ('backend/actual_keep.py', g('test_boxactual', 'test_actualmatch', 'test_finishjoin', 'test_donestops', 'test_doneflow')),
     ('backend/sort_order.py', g('列', 'test_tablequery')),
-    # 共有スケジュールの持ち主(§9.192)。書込の入口(routes/schedule.py)と
-    # 書込ガード(access_mode.py)の両方に手が入るので、権限の網も回す。
-    ('backend/schedule_owner.py', g('test_scowner', 'test_modeguard', 'test_appquit',
-                                    'スケジュール')),
+    # 予定を書く口と書込役（§9.792）。書く口には画面の網がぜんぶ乗る。
+    ('desktop/core/src/plan_change.rs', g('スケジュール', 'test_planwrite', 'test_scowner', 'test_modeguard', 'test_lotequip')),
+    ('desktop/core/src/plan_spec.rs', g('test_planwrite', 'test_plandup', 'test_stopflow', 'test_scframe', 'test_sccomment')),
+    ('desktop/core/src/schedule_owner.rs', g('test_scowner', 'test_appquit', 'test_scbar')),
+    ('desktop/core/src/owner_wire.rs', g('test_scowner')),
     ('tests/fixtures/sort_cases.json', g('test_sortpipe', 'test_sortcustom')),
     ('backend/schedule_sync.py', g('test_scwriteback', 'test_sclock', 'test_scsync', 'test_scwritespeed',
                                    'test_screorder', 'test_scdndhold', 'test_atomicio', 'test_scsession',
@@ -796,14 +796,14 @@ RULES = [
     ('desktop/core/src/plan_service.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_live.rs', ['test_rustplan']),
     ('desktop/core/src/plan_prep.rs', ['test_scwatch', 'test_scwriteback', 'test_scowner']),
-    ('desktop/core/src/schedule_plan_write.rs', ['test_scwriteback', 'test_scinsertpos', 'test_plandup', 'test_stopsub', 'test_strictstart', 'test_doneflow', 'test_donestops']),
+    ('desktop/core/src/schedule_plan_write.rs', ['test_scwriteback', 'test_scinsertpos', 'test_plandup', 'test_planwrite', 'test_strictstart', 'test_doneflow', 'test_donestops']),
     ('desktop/core/src/schedule_keep.rs', ['test_keepactual', 'test_boxactual', 'test_doneflow']),
     ('tests/test_keepactual.py', ['test_keepactual']),
     ('desktop/core/src/schedule_watch.rs', ['test_scwatch', 'test_scwriteback', 'test_scwatchui']),
     ('desktop/core/src/schedule_watcher.rs', ['test_scwatch', 'test_scwatchui', 'test_scowner', 'test_logs']),
-    ('tests/lib/own_app.py', ['test_scwatch', 'test_scsession', 'test_recshare']),
+    ('tests/lib/own_app.py', ['test_scwatch', 'test_scsession', 'test_recshare', 'test_scowner', 'test_planwrite']),
     ('desktop/core/src/schedule_sessions.rs', ['test_scsession', 'test_scowner', 'test_scwho']),
-    ('desktop/core/src/schedule_cycle.rs', ['test_scwriteback', 'test_scowner', 'test_scwatch']),
+    ('desktop/core/src/schedule_cycle.rs', ['test_scwriteback', 'test_planwrite', 'test_scowner', 'test_scwatch']),
     ('desktop/core/src/schedule_fetch.rs', ['test_scwatch', 'test_scwriteback', 'test_scowner']),
     ('desktop/core/src/schedule_snapshot.rs', ['test_parity']),
     ('desktop/core/src/records_plan.rs', ['test_parity', 'test_rustplan']),

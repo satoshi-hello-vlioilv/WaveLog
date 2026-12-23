@@ -86,7 +86,7 @@ pub fn apply_start_flag(entry: &mut Value, actual: &Value, raw: &Value) {
     entry["actual"] = Value::Object(base);
 }
 
-fn is_work_parent(e: &Value) -> bool {
+pub fn is_work_parent(e: &Value) -> bool {
     text(e, "kind") == "作業" && get(e, "parentId").is_null()
 }
 

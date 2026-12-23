@@ -18,6 +18,7 @@ os._exit()を使うのは、別スレッドからsys.exit()を呼んでもその
 """
 from flask import jsonify, request
 import ctypes
+import faulthandler
 import os
 import sys
 import threading
@@ -58,21 +59,14 @@ def teardown():
  except Exception as e:
   login,pc='',''
   done['errors'].append(f'名乗り: {e}')
- # ① 書込役をやめる（いちばん効く。次の端末が期限を待たずに引き継げる）
- try:
-  from . import schedule_owner
-  if schedule_owner.is_owner():
-   schedule_owner.resign()
-   done['owner']=True
- except Exception as e:
-  done['errors'].append(f'書込役: {e}')
- # ② 編集セッションを手放す
+ # ① 書込役をやめ（いちばん効く。次の端末が期限を待たずに引き継げる）、編集セッションを手放す（Rust・§9.792）
  try:
   from . import schedule_sync
-  done['sessions']=schedule_sync.release_my_sessions(login,pc)
+  got=schedule_sync.leave()
+  done['owner']=bool(got.get('owner'));done['sessions']=got.get('sessions') or []
  except Exception as e:
-  done['errors'].append(f'編集セッション: {e}')
- # ③ 在席を消す
+  done['errors'].append(f'書込役・編集セッション: {e}')
+ # ② 在席を消す
  try:
   from . import presence
   presence.leave(login,pc)
@@ -150,6 +144,12 @@ def _arm_hard_exit(code,delay=None):
   _hard_exit(code)
  t=threading.Thread(target=guard,name='hard-exit',daemon=True)
  t.start()
+ # 上の見張りも Python の糸なので、実行権（GIL）を握ったまま固まられると動けない。もう1段は C の糸で待ち、
+ # **全部の糸がどこで止まっているかを標準エラーへ書いてから**終わらせる（§9.792 の追補・windows CI で3回目の「終わらない」）
+ try:
+  faulthandler.dump_traceback_later(wait+1.0,exit=True)
+ except Exception as _e:
+  quiet('C の見張りを立てられない（標準エラーが無い等。Python の見張りだけで続ける）',_e)
  return t
 
 

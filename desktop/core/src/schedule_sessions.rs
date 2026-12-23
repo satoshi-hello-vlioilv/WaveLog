@@ -9,7 +9,7 @@ use crate::master_http::{body_of, denied};
 use crate::master_lock::isoformat;
 use crate::presence_files::parse_naive;
 use crate::pyish::{py_str_or_empty, py_strip};
-use crate::{atomic_io, env, error_reply, master, paths, plan_live, plan_prep, Ask, Reply};
+use crate::{atomic_io, master, plan_live, plan_prep, Ask, Reply};
 use chrono::{Duration as Span, Local, NaiveDateTime};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
@@ -187,49 +187,6 @@ pub fn release_mine(path: &Path, login: &str, pc: &str, env: &Env) -> Result<Vec
 
 // ---- 口 ---------------------------------------------------------------------------------------------
 
-fn body(ask: &Ask) -> Value {
-    serde_json::from_slice(ask.body).unwrap_or(Value::Null)
-}
-
-fn fail_json(e: &Fail) -> Value {
-    match e {
-        Fail::Held { equipment, login, pc } => json!({"ok": false, "kind": "held", "equipment": equipment, "login": login, "pc": pc}),
-        Fail::Error(t) => json!({"ok": false, "kind": "error", "text": t}),
-    }
-}
-
-/// 口の共通: 本文から（置き場・設備・名乗り・長さ）を取り、`f` を呼ぶ。
-fn door(ask: &Ask, f: impl Fn(&Path, &Value, &Env) -> Result<Value, Fail>) -> Reply {
-    let b = body(ask);
-    let shared = s(&b, "shared");
-    if shared.is_empty() {
-        return error_reply(400, "bad_request", "shared が要ります。");
-    }
-    let sleep = || std::thread::sleep(VERIFY_DELAY);
-    let env = Env { now: Local::now().naive_local(), token: crate::master_service::new_token(), wait: &sleep };
-    match f(&path_of(Path::new(&shared)), &b, &env) {
-        Ok(v) => Reply::json(200, &v),
-        Err(e) => Reply::json(200, &fail_json(&e)),
-    }
-}
-
-/// `POST /__core/schedule/session/check`（`{shared, equipment, login, pc}`）→ `{ok}`（自分が持つ・誰も持たない）か、
-/// ほかの端末が持っていれば `{ok:false, kind:"held", …}`。予定を書く口（Python）の入口の確かめ。
-pub fn check_post(ask: &Ask) -> Reply {
-    door(ask, |p, b, env| {
-        let (eq, live) = (s(b, "equipment"), read_live(p, env.now));
-        match live.get(&eq) {
-            got if own_or_free(got, &s(b, "login"), &s(b, "pc")) => Ok(json!({"ok": true})),
-            got => Err(held(&eq, got)),
-        }
-    })
-}
-
-/// `POST /__core/schedule/session/release-mine`→ `{ok, released:[設備名]}`。
-pub fn release_mine_post(ask: &Ask) -> Reply {
-    door(ask, |p, b, env| release_mine(p, &s(b, "login"), &s(b, "pc"), env).map(|r| json!({"ok": true, "released": r})))
-}
-
 // ---- 画面の口（§9.791）--------------------------------------------------------------------------------
 
 /// 自分が取ったことがあるか（終わるときに手放しに行くかを、共有を開かずに決める）。
@@ -237,8 +194,7 @@ static TOOK: AtomicBool = AtomicBool::new(false);
 
 /// 編集セッションで操作を止めるか（既定は止めない・§9.291）。呼ぶたびに読み直すので、設定を変えたら次の巡回で効く。
 fn blocking() -> bool {
-    let cfg = env::root().map(|r| master::path_config(r, &paths::std_env)).unwrap_or_default();
-    master::path_config_value(&cfg, "schedule_session_block").is_some_and(|v| v.trim().eq_ignore_ascii_case("on"))
+    master::path_config_value(&plan_prep::live_config(), "schedule_session_block").is_some_and(|v| v.trim().eq_ignore_ascii_case("on"))
 }
 
 fn no(status: u16, error: impl Into<String>) -> Reply {
@@ -250,7 +206,7 @@ fn shared_sessions() -> Option<PathBuf> {
 }
 
 const WHICH: &str = "どの設備か指定してください(equipment)。";
-const NOT_CONFIGURED: &str = "schedule_share_pathが未設定のため、スケジュール機能は無効です。";
+pub const NOT_CONFIGURED: &str = "schedule_share_pathが未設定のため、スケジュール機能は無効です。";
 
 /// 1件の答え（持ち主・期限・自分のものか）。
 fn seen(e: &Value, login: &str, pc: &str) -> Map<String, Value> {
@@ -401,22 +357,38 @@ pub fn drop_post(ask: &Ask) -> Reply {
     r
 }
 
-/// 窓が終わるとき: この端末が取った編集セッションを全部手放す。ふだんは画面が閉じる前に自分で返すので、これは届かなかった
-/// ときの受け皿（Python の片付けは窓の入力が閉じた後で、もう口に届かない）。共有が遅くても閉じるのを待たせない。
-pub fn release_at_exit() {
+/// 予定を書く前の確かめ: 止める設定で、ほかの端末がこの設備を編集中なら断り（423）。既定は止めない（§9.291）。
+/// `mode` は書く端末のモード（書込役は**頼んだ端末の**モードで見る。自分のモードで見ると、頼まれた書込だけ排他が外れる）。
+pub fn blocked(equipment: &str, mode: &str, login: &str, pc: &str) -> Option<Reply> {
+    if equipment.is_empty() || !matches!(mode, "schedule" | "edit") || !blocking() {
+        return None;
+    }
+    let live = read_live(&shared_sessions()?, Local::now().naive_local());
+    let e = live.get(equipment);
+    if own_or_free(e, login, pc) {
+        return None;
+    }
+    let (status, mut v) = refused(held(equipment, e));
+    v["retryAfterSec"] = json!(RETRY_AFTER_SEC);
+    Some(Reply::json(status, &v))
+}
+
+/// 終わるとき: この端末が取った編集セッションを全部手放す（戻りは手放した設備）。ふだんは画面が閉じる前に自分で返すので、
+/// これは届かなかったときの受け皿。共有が遅くても閉じるのを待たせない。
+pub fn release_at_exit() -> Vec<String> {
     if !TOOK.swap(false, Ordering::Relaxed) {
-        return;
+        return Vec::new();
     }
     let (done, wait) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        if let Some(path) = shared_sessions() {
+        let mine = shared_sessions().map(|path| {
             let (login, pc) = plan_live::me();
             let env = Env { now: Local::now().naive_local(), token: crate::master_service::new_token(), wait: &|| {} };
-            let _ = release_mine(&path, &login, &pc, &env);
-        }
-        let _ = done.send(());
+            release_mine(&path, &login, &pc, &env).unwrap_or_default()
+        });
+        let _ = done.send(mine.unwrap_or_default());
     });
-    let _ = wait.recv_timeout(EXIT_BUDGET);
+    wait.recv_timeout(EXIT_BUDGET).unwrap_or_default()
 }
 
 #[cfg(test)]

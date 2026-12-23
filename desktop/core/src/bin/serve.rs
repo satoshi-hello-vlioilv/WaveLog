@@ -4,7 +4,7 @@
 //! （`Core::answer`）——ルートの表に載ったものは Rust、表に無いものは**内側の Python**（`program/app.py` を
 //! `WAVELOG_HTTP_PORT` で別のポートに立てたもの）へそのまま渡す。JS の網はこの入口を叩けば、窓と同じ道を通る。
 //!
-//! 使い方: wavelog-serve --port 5029 --inner 5030 --static ../static [--log-dir ../tests/log]
+//! 使い方: wavelog-serve --port 5029 --inner 5028 --static ../static [--log-dir ../tests/log]
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
@@ -110,7 +110,7 @@ struct Args {
 }
 
 fn args() -> Result<Args, String> {
-    let mut a = Args { port: 5029, inner: 5030, static_dir: PathBuf::from("static"), log_dir: None };
+    let mut a = Args { port: 5029, inner: 5028, static_dir: PathBuf::from("static"), log_dir: None };
     let mut it = std::env::args().skip(1);
     while let Some(k) = it.next() {
         let mut v = || it.next().ok_or(format!("{k} の値がありません"));
@@ -163,6 +163,7 @@ fn main() {
     wavelog_core::mirror_service::start();
     wavelog_core::cleanup::start();
     wavelog_core::schedule_watcher::start();
+    wavelog_core::schedule_owner::start();
     let core = Arc::new(Core::new(a.log_dir));
     let inner = Arc::new(Inner { port: a.inner });
     let static_dir = Arc::new(a.static_dir);

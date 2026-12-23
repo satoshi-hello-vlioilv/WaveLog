@@ -134,12 +134,15 @@ impl Env for Live<'_> {
 
 /// この端末の権限（名乗りは起動のあと覚えた PC 名とログイン ID・マスタは読み取り専用で開く。マスタが無ければ既定）。
 pub(crate) fn live_flags() -> Value {
-    let Some(d) = datasource::dbs() else { return crate::roles::default_permission_flags() };
     let info = names().resolve(false, &pc_candidates);
-    let pc = info.get("name").cloned().unwrap_or(Value::Null);
-    let login = crate::identity::current_login_id(None, &login_values);
-    match open_ro(&d.master_path) {
-        Some(c) => access_repo::permission_flags(&c, &login, &pc),
+    let login = crate::identity::current_login_id(&login_values);
+    flags_of(&login, info.get("name").unwrap_or(&Value::Null))
+}
+
+/// 名乗り（ログイン ID・PC 名）からの権限。書込役が、頼んだ端末の権限を引くのにも使う。
+pub(crate) fn flags_of(login: &Value, pc: &Value) -> Value {
+    match datasource::dbs().and_then(|d| open_ro(&d.master_path)) {
+        Some(c) => access_repo::permission_flags(&c, login, pc),
         None => crate::roles::default_permission_flags(),
     }
 }
@@ -147,7 +150,7 @@ pub(crate) fn live_flags() -> Value {
 /// この端末の名乗り（ログイン ID・PC 名）。
 pub(crate) fn me() -> (String, String) {
     let info = names().resolve(false, &pc_candidates);
-    let login = crate::identity::current_login_id(None, &login_values);
+    let login = crate::identity::current_login_id(&login_values);
     (crate::pyish::py_str_or_empty(&login), crate::pyish::py_str_or_empty(info.get("name").unwrap_or(&Value::Null)))
 }
 

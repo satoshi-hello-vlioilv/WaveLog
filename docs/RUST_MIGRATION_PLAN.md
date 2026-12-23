@@ -62,7 +62,7 @@
 
 窓の枠（`frame.rs`）でも HTTP でも **同じハンドラ** が答える。JS の網は HTTP の入口を叩く（いまの `program/app.py` の役目）。
 P0 で `wavelog-serve`（`desktop/core/src/bin/serve.rs`）を入れた。表に無い問い合わせは、内側に立てた `program/app.py`
-（`WAVELOG_HTTP_PORT=5030`）へそのまま渡す。網は `WAVELOG_SERVE=rust tests/run_all.sh …` でこの入口を通る。
+（`WAVELOG_HTTP_PORT=5028`）へそのまま渡す。網は `WAVELOG_SERVE=rust tests/run_all.sh …` でこの入口を通る。
 ポートを開くのは開発と網のときだけで、利用者の起動はいままでどおり窓だけ（§9.548）。
 
 ### 3.5 Rust の置き場

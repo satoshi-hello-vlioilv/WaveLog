@@ -109,6 +109,19 @@ fn sql_of(v: &Value) -> Result<Sql, Fail> {
     })
 }
 
+/// 見積の分。空は「上書き無し」（標準の分で展開する）、数の字は数へ。読めない字は断る
+/// ——そのまま入れると、その設備の予定が1件も開けなくなる（展開が数として読めずに止まる・§9.792）。
+fn minutes_sql(v: Option<&Value>) -> Result<Sql, Fail> {
+    match v {
+        Some(Value::String(t)) if t.trim().is_empty() => Ok(Sql::Null),
+        Some(Value::String(t)) => match t.trim().parse::<f64>() {
+            Ok(n) if n.is_finite() => Ok(Sql::Real(n)),
+            _ => value(&format!("見積の分は数で入れてください（{t}）。")),
+        },
+        v => sql_of(v.unwrap_or(&Value::Null)),
+    }
+}
+
 fn chars_upto(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
 }
@@ -267,7 +280,7 @@ pub fn update(c: &Connection, id: i64, who: &Who, fields: &Map<String, Value>) -
     {
         if let Some(v) = fields.get(key) {
             sets.push_str(&format!("[{col}]=?,"));
-            params.push(sql_of(v)?);
+            params.push(if key == "estimateMinutes" { minutes_sql(Some(v))? } else { sql_of(v)? });
         }
     }
     if sets.is_empty() {
@@ -290,11 +303,11 @@ pub fn delete(c: &Connection, id: i64, who: &Who) -> Result<usize, Fail> {
 // ---- 並べ替え -----------------------------------------------------------------------------------------
 
 /// 画面から来る ID は数でも数字の文字でもよい（SQLite が列の型で比べるのと同じ読み方）。
-fn id_of(v: &Value) -> Option<i64> {
+pub fn id_of(v: &Value) -> Option<i64> {
     v.as_i64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
 }
 
-fn ids_of(v: Option<&Value>) -> Option<Vec<i64>> {
+pub fn ids_of(v: Option<&Value>) -> Option<Vec<i64>> {
     v.and_then(Value::as_array).map(|a| a.iter().filter_map(id_of).collect())
 }
 
@@ -480,7 +493,7 @@ pub fn insert(c: &Connection, who: &Who, spec: &Value) -> Result<i64, Fail> {
     };
     let has_op = columns(c)?.iter().any(|h| h == "操作ID");
     let op_id = s("opId").trim().to_string();
-    let est = spec.get("estimateMinutes").map(sql_of).transpose()?.unwrap_or(Sql::Null);
+    let est = minutes_sql(spec.get("estimateMinutes"))?;
     let fixed = spec.get("fixedStart").map(sql_of).transpose()?.unwrap_or(Sql::Null);
     let mut params: Vec<Sql> = vec![
         Sql::Text(equipment.clone()),
@@ -541,40 +554,10 @@ fn run(c: &Connection, who: &Who, op: &Value) -> Result<Value, Fail> {
             n(set_manual_times(c, id, who, op.get("payload").unwrap_or(&null), op.get("keep").and_then(Value::as_bool).unwrap_or(false)))
         }
         "start_flag" => n(set_start_flag(c, id, who, op.get("payload").unwrap_or(&null))),
-        "stop_skips" => n(set_stop_skips(c, id, who, op.get("skips").unwrap_or(&null))),
-        "frame" => n(set_frame(c, id, who, &op.get("label").map(str_of).unwrap_or_default(), op.get("frame").unwrap_or(&null))),
-        "merge_detail" => merge_detail(c, id, who, op.get("changes").unwrap_or(&null)).map(|(n, warn)| json!({"n": n, "warn": warn})),
-        "detail_text" => n(set_detail_text(
-            c,
-            id,
-            who,
-            &op.get("kind").map(str_of).unwrap_or_default(),
-            &op.get("kindError").map(str_of).unwrap_or_default(),
-            &op.get("payload").map(str_of).unwrap_or_default(),
-        )),
-        "update" => n(update(c, id, who, op.get("fields").and_then(Value::as_object).unwrap_or(&Map::new()))),
-        "delete" => n(delete(c, id, who)),
-        "reorder" => {
-            let given = ids_of(op.get("orderedIds")).unwrap_or_default();
-            let reorderable = ids_of(op.get("reorderableIds"));
-            let base = ids_of(op.get("baseIds"));
-            n(reorder(c, &op.get("equipment").map(str_of).unwrap_or_default(), &given, who, reorderable.as_deref(), base.as_deref()))
-        }
-        "insert" => insert(c, who, op).map(|id| json!({"id": id})),
-        "add_child" => {
-            let t = |k: &str| op.get(k).map(str_of).unwrap_or_default();
-            add_child(
-                c,
-                id,
-                &t("equipment"),
-                who,
-                &t("lotNo"),
-                &t("inspectionNo"),
-                &t("castingNo"),
-                op.get("detail").unwrap_or(&null),
-                op.get("order").and_then(Value::as_i64),
-            )
-            .map(|id| json!({"id": id}))
+        "add" => {
+            let master = op.get("master").map(str_of).unwrap_or_default();
+            let open = || crate::master::open(Path::new(&master)).map_err(|e| Fail::Db(e.to_string()));
+            crate::plan_spec::add(c, &open, who, op.as_object().unwrap_or(&Map::new())).map(|id| json!({"id": id}))
         }
         other => Err(Fail::Db(format!("知らない操作です: {other}"))),
     }
@@ -588,7 +571,7 @@ fn fail_json(e: &Fail) -> Value {
     }
 }
 
-/// 1つの取引で開いて書く（失敗なら全部やめる）。
+/// 1つの取引で開いて書く（失敗なら全部やめる）。書込サイクルを Python が回す道（実績を残す見回り・デモの仮の予定）が使う。
 pub fn write_file(cache: &Path, who: &Who, op: &Value) -> Result<Value, Fail> {
     let mut c = Connection::open(cache)?;
     sqlfn::register(&c)?;
@@ -857,25 +840,21 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         let w = who();
         assert_eq!(write_file(&path, &w, &json!({"op":"ensure"})).unwrap()["created"], json!(true));
-        let id = write_file(&path, &w, &json!({"op":"insert","equipment":"E","kind":"作業"})).unwrap()["id"].as_i64().unwrap();
+        let id = write_file(&path, &w, &json!({"op":"add","equipment":"E","kind":"作業"})).unwrap()["id"].as_i64().unwrap();
         assert!(id > 0);
         // 子ロットの途中で壊れたら親も残さない（1つの取引）
         let n =
             |p: &Path| -> i64 { Connection::open(p).unwrap().query_row("SELECT Count(*) FROM [作業予定]", [], |r| r.get(0)).unwrap() };
         let before = n(&path);
-        let r = write_file(&path, &w, &json!({"op":"insert","equipment":"E","kind":"作業","estimateMinutes":[1]}));
+        let r = write_file(&path, &w, &json!({"op":"add","equipment":"E","kind":"作業","estimateMinutes":[1]}));
         assert!(r.is_err());
         assert_eq!(n(&path), before);
         assert_eq!(fail_json(&Fail::Value("x".into()))["kind"], "value");
         assert_eq!(fail_json(&Fail::Stale { order: vec![1], uid: "u".into(), pc: "p".into() })["kind"], "stale");
         assert_eq!(fail_json(&Fail::Db("d".into()))["kind"], "error");
-        let v = write_file(&path, &w, &json!({"op":"update","id":id.to_string(),"fields":{"remark":"r"}})).unwrap();
+        let v = write_file(&path, &w, &json!({"op":"start_flag","id":id.to_string(),"payload":{"at":"2026-01-01T08:00"}})).unwrap();
         assert_eq!(v["n"], 1, "数字の文字の ID も読む");
         assert!(matches!(write_file(&path, &w, &json!({"op":"nope"})), Err(Fail::Db(_))), "知らない操作は断る");
-        let kid = write_file(&path, &w, &json!({"op":"add_child","id":id,"lotNo":"K"})).unwrap()["id"].as_i64().unwrap();
-        let c = Connection::open(&path).unwrap();
-        let parent: i64 = c.query_row("SELECT [親予定ID] FROM [作業予定] WHERE [予定ID]=?", [kid], |r| r.get(0)).unwrap();
-        assert_eq!(parent, id);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -2342,7 +2342,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   await loadOverviewBoard();
  }
  /* 現場段取り(並べ替え)の可否を、今表示している設備に対して判定し直す。
-    サーバー(routes/schedule.py plan_reorder)と同じく
+    サーバー(plan_change.rs の reorder)と同じく
     「現場段取り可 かつ 現場段取り対象設備 == この設備」でのみ許可する。
     権限はあるのに対象設備が違う/未設定のときは、黙って無効にせず理由を出す
     (マスタ管理で直せる内容なので、何を直せばよいか分かる文言にする)。 */
@@ -10651,7 +10651,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  /* 実際の時刻を入れられるか（§9.518、利用者の指示「時刻を入れるボタンが『操作』になく、
     どうにもできない」→ 選択「その場で入れられる」）。**予定の並びを変える権利とは別の軸**
     ——起きたことの記録なので、編集モードでも権限のある端末なら入れられる。
-    **答えはサーバー**（`canEnterTimes`・`routes/schedule.py`の`line_ops_allowed()`）で、
+    **答えはサーバー**（`canEnterTimes`・`line_ops.rs`の1箇所）で、
     画面はモードを見て決めない。入れられない理由もサーバーの字（`timesDenied`）。 */
  function timesEditable(){
   return !!scState.canEnterTimes&&!sessionBlocked();

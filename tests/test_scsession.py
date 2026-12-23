@@ -9,13 +9,12 @@
  2. **他端末が持っていれば取れない**（423・誰が持っているか・何秒後にもう一度か）
  3. 期限が切れたら別の端末が取れる
  4. 返せば空く（返せるのは自分の分だけ・置き場や設備が無くても断らない）
- 5. 予定を書く口の入口（`require_session`）は、**他端末が持っているときだけ**弾く
+ 5. 予定を書く口の入口は、**他端末が持っているときだけ**弾く
  6. **在席一覧**は生きているセッションだけを返し、`mine`を正しく答える
  7. **強制的に奪える**。奪われた側は延長できなくなる（次の延長で読み取り専用へ落ちる）
  8. 許すのは予定を触れるモードだけ（返すのはどのモードからでも）・止めるか（`blocking`）は設定をその場で読む
 """
 import json
-import os
 import pathlib
 import shutil
 import sys
@@ -24,9 +23,7 @@ import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
-os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')  # 予定を書く口の入口の確かめは Rust の口を呼ぶ
 from own_app import App  # noqa: E402 パスを通してから読む
-from backend import schedule_sync as ss  # noqa: E402 パスを通してから読む
 
 R = []
 
@@ -55,28 +52,26 @@ def sessions(app):
     return app.call('/api/schedule/sessions')[1]
 
 
-def may_write(who):
-    """予定を書く口の入口の確かめ（Python 側）が通るか。"""
-    try:
-        ss.require_session(EQ, *who)
-        return True
-    except ss.SessionHeldError as e:
-        return str(e)
+def may_write(app):
+    """止める設定のとき、この端末は予定を書けるか（書けなければ断りの文）。"""
+    app.conf(schedule_session_block='on')
+    code, j = app.call('/api/schedule/plan/add', {'equipment': EQ, 'kind': 'コメント', 'title': 'x'})
+    app.conf(schedule_session_block=None)
+    return True if code == 200 else j.get('error')
 
 
 try:
     share.mkdir()
-    a, b = (App(tmp / n, {'schedule_share_path': share, 'pc_name': n}) for n in ('PC-A', 'PC-B'))
+    a, b = (App(tmp / n, {'schedule_share_path': share, 'pc_name': n, 'schedule_owner_enabled': 'off', 'schedule_lock_verify_delay_ms': 0}) for n in ('PC-A', 'PC-B'))
     apps += [a, b]
     for x in apps:
         x.mode('schedule')
     me = sessions(a)['me']
-    A, B = (me['loginId'], 'PC-A'), (me['loginId'], 'PC-B')
-    ss.SCHEDULE_SHARE_PATH = share / 'schedule.sqlite3'
+    A = (me['loginId'], 'PC-A')
 
     # ---- 1) 取れる／延長できる ----
     rec('誰も持っていなければ「空き」', status(a) == {'ok': True, 'configured': True, 'held': False}, status(a))
-    rec('誰も持っていなければ書ける', may_write(A) is True)
+    rec('誰も持っていなければ書ける', may_write(a) is True)
     code, got = ask(a, 'acquire')
     rec('誰も持っていなければ取れる', code == 200 and got['equipment'] == EQ and got['blocking'] is False and status(a)['mine'] is True, got)
     code, again = ask(a, 'heartbeat')
@@ -90,8 +85,8 @@ try:
     rec('他端末から見ると「自分のものではない」', status(b)['held'] is True and status(b)['mine'] is False, status(b))
 
     # ---- 5) 予定を書く口の入口 ----
-    rec('自分が持っていれば書ける', may_write(A) is True)
-    rec('他端末が持っていれば書けず、同じ言い方で断る', may_write(B) == no['error'], may_write(B))
+    rec('自分が持っていれば書ける', may_write(a) is True)
+    rec('他端末が持っていれば書けず、同じ言い方で断る', may_write(b) == no['error'], may_write(b))
 
     # ---- 6) 在席一覧 ----
     ask(b, 'acquire', 'あ設備')
@@ -106,7 +101,7 @@ try:
     rec('編集権を奪え、誰から奪ったかを答える', code == 200 and took['takenFrom'] == {'login': A[0], 'pc': 'PC-A'}, took)
     rec('奪ったあとは奪った側が持ち主・在席一覧にも跡が残る', status(b)['mine'] is True and sessions(a)['sessions'][0]['takenFrom'] == took['takenFrom'])
     rec('奪われた側は延長できない（気づかないまま書き続けない）', ask(a, 'heartbeat')[0] == 423)
-    rec('奪われた側の書込は弾かれ、奪った側は書ける', may_write(A) is not True and may_write(B) is True)
+    rec('奪われた側の書込は弾かれ、奪った側は書ける', may_write(a) is not True and may_write(b) is True)
 
     # ---- 4) 返す ----
     rec('他端末の分は返せない', ask(a, 'release') == (200, {'ok': True}) and status(b)['held'] is True)
@@ -120,11 +115,12 @@ try:
     held = json.loads(file.read_text(encoding='utf-8'))
     held[EQ]['expires_at'] = '2020-01-01T00:00:00'
     file.write_text(json.dumps(held), encoding='utf-8')
-    rec('期限が切れたら在席から消え、書ける', sessions(a)['sessions'] == [] and may_write(A) is True)
+    rec('期限が切れたら在席から消え、書ける', sessions(a)['sessions'] == [] and may_write(a) is True)
     rec('期限切れなら別の端末が取れる', ask(a, 'acquire')[0] == 200)
 
     # ---- 終わるときの片付け ----
-    rec('終わるときは自分の分だけ全部返す', ss.release_my_sessions(*B) == [] and ss.release_my_sessions(*A) == [EQ] and status(a)['held'] is False)
+    gone = [x.call('/__core/schedule/leave', {})[1]['sessions'] for x in (b, a)]
+    rec('終わるときは自分の分だけ全部返す', gone == [[], [EQ]] and status(a)['held'] is False, gone)
 
     # ---- 8) 止めるかは設定をその場で読む ----
     a.conf(schedule_session_block='on')

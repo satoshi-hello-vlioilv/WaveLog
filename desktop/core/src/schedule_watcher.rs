@@ -142,15 +142,17 @@ pub fn now_post(_ask: &Ask) -> Reply {
     ok_with(live_status(), json!({"result": got}))
 }
 
-/// `POST /__core/schedule/caught`（`{rev}`）: 書込役が「改訂番号 `rev` まで書いた」と答えた（§9.613）。覚えて、すぐ取り込みに行く。
+/// 書込役が「改訂番号 `rev` まで書いた」と答えた（§9.613）。覚えて、すぐ取り込みに行く。
 ///
 /// 頼んで書いたあと、手元の写しは**まだ書く前のまま**のことがある。覚えた番号に写しが届くまでは、休みも見かけも当てにしない。
-pub fn caught_post(ask: &Ask) -> Reply {
-    let b: Value = serde_json::from_slice(ask.body).unwrap_or(Value::Null);
-    if let Some(rev) = b.get("rev").and_then(Value::as_i64) {
+pub fn caught(rev: Option<i64>) {
+    if let Some(rev) = rev {
         watch::with(|w| w.expect_revision(rev));
     }
-    now_post(ask)
+    if let Some(p) = plan_prep::place() {
+        check(&p, live_settings());
+    }
+    wake();
 }
 
 /// `GET /api/schedule/lock-status`（書込の錠をいま誰が持っているか・読むだけ）。

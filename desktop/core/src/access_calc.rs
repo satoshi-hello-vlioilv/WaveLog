@@ -96,7 +96,7 @@ const READ_ONLY_POST: &[&str] = &[
 ];
 
 const LOCAL_ONLY: &[&str] = &["presence"];
-const FIELD_REORDER: &[&str] = &["schedule.plan_reorder"];
+pub const FIELD_REORDER: &[&str] = &["schedule.plan_reorder"];
 const SELF_LIFECYCLE: &[&str] = &["app_quit", "shutdown"];
 const USELESS_PC_NAMES: &[&str] =
     &["", "localhost", "localhost.localdomain", "local", "unknown", "(none)", "none", "127.0.0.1", "::1", "ip6-localhost"];
