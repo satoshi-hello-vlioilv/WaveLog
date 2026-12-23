@@ -11,6 +11,7 @@ use crate::schedule_snapshot::{check_plan, Check};
 use crate::schedule_watch::{self as watch, Watch};
 use crate::{master_lock, mirror_service, Ask, Reply};
 use serde_json::{json, Map, Value};
+use std::path::Path;
 use std::sync::{Condvar, Mutex, Once};
 use std::time::Duration;
 
@@ -25,20 +26,16 @@ pub fn check(place: &Place, set: Settings) -> &'static str {
     static ONE: Mutex<()> = Mutex::new(());
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let Some(shared) = place.shared.as_deref().filter(|_| set.enabled) else { return Check::Off.word() };
-    let mine = local_revision(&place.cache);
-    let (paused, behind, known) = watch::with(|w| (w.checked(watch::clock()), w.behind(mine), w.signature));
-    if paused && !behind {
-        return Check::Paused.word();
+    let paused = watch::with(|w| w.checked(watch::clock()));
+    let (got, _) = decide(place, shared, paused);
+    if got != Check::Fetch {
+        return got.word();
     }
-    let sig = plan_prep::sig_of(shared); // **読む前に**取る（読んでいるあいだの他の端末の変更を見落とさない）
-    let rev = schedule_fetch::shared_revision(shared).map_err(|e| watch::with(|w| w.last_error = e)).ok();
-    match check_plan(true, true, false, behind, rev, sig, known, mine) {
-        Check::Fetch => {}
-        Check::Same => {
-            watch::with(|w| w.mark_verified(watch::clock(), rev, false, sig, 0.0));
-            return Check::Same.word();
-        }
-        other => return other.word(), // 共有が読めない。写しがあるなら黙って使い続ける
+    // 写すのは番を取ってから（書込の途中の写しを置き換えない・§9.826）。待つあいだに書込が終わっていれば、写し直さない
+    let Some(_turn) = schedule_fetch::turn() else { return Check::Unknown.word() };
+    let (got, sig) = decide(place, shared, false);
+    if got != Check::Fetch {
+        return got.word();
     }
     watch::with(|w| {
         // 取れずに前の写しで続けるときは「写した」と言わない（理由は見張りが覚える）
@@ -48,6 +45,22 @@ pub fn check(place: &Place, set: Settings) -> &'static str {
         w.last_change_at = watch::clock();
         "fetched"
     })
+}
+
+/// 共有と手元の写しを見比べて決める。→（決め, 読む前に取った共有の見かけ）。変わっていなければ「確かめた」と覚える。
+fn decide(place: &Place, shared: &Path, paused: bool) -> (Check, Option<watch::Sig>) {
+    let mine = local_revision(&place.cache);
+    let (behind, known) = watch::with(|w| (w.behind(mine), w.signature));
+    if paused && !behind {
+        return (Check::Paused, None);
+    }
+    let sig = plan_prep::sig_of(shared); // **読む前に**取る（読んでいるあいだの他の端末の変更を見落とさない）
+    let rev = schedule_fetch::shared_revision(shared).map_err(|e| watch::with(|w| w.last_error = e)).ok();
+    let got = check_plan(true, true, false, behind, rev, sig, known, mine);
+    if got == Check::Same {
+        watch::with(|w| w.mark_verified(watch::clock(), rev, false, sig, 0.0));
+    }
+    (got, sig) // 共有が読めなければ `Unknown`。写しがあるなら黙って使い続ける
 }
 
 /// 画面へ出す状態。**覚えていることは画面に書く**——黙って古い写しを見せると「他の PC の変更が来ない」と受け取られる。

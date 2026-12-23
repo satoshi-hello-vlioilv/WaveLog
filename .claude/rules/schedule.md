@@ -1,4 +1,4 @@
-# 作業スケジュール（194件）
+# 作業スケジュール（195件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -61,6 +61,7 @@
 | 予定を書く口は`plan_change.rs`の`DOORS`の1つの表（書込役が受けるのも同じ）。行を書くのは`schedule_plan_write.rs` | `test_planwrite.rs`・`test_scwriteback.rs`・`test_scinsertpos.js` | [§9.732](../../docs/decisions/9.732.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 何を残すかの答えは`schedule_keep::take()`の1か所（応答の`keepPending`と見回りが同じ答え）。周回も書き手も Rust | `test_keepactual.rs`・`test_boxactual.rs` | [§9.730](../../docs/decisions/9.730.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 共有の予定の見張りの状態は Rust の`schedule_watch`、周回と「いま取り込む」は`schedule_watcher`の1か所 | `test_scwatch.rs`・`test_scwriteback.rs` | [§9.729](../../docs/decisions/9.729.md)・[§9.791](../../docs/decisions/9.791.md) |
+| 手元の写しに触る番は`schedule_fetch::turn()`の1つ（書込は押し出すまで・読み直しは写し終えるまで持つ）。見張りの状態より先に取る | `test_planwrite.rs` | [§9.826](../../docs/decisions/9.826.md) |
 | 編集セッションは画面の口も書き手も Rust の`schedule_sessions`の1か所。書く口は`check_session()`で聞く | `test_scsession.rs`・`test_scowner.rs` | [§9.728](../../docs/decisions/9.728.md)・[§9.791](../../docs/decisions/9.791.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し）は Rust の`schedule_cycle::run()`の1箇所。Python から入る口は無い | `test_scwriteback.rs`・`test_scowner.rs` | [§9.727](../../docs/decisions/9.727.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 共有の予定の写しの取り直しは Rust の`schedule_fetch`の1箇所。表の無いファイル（0バイト）は写さない | `test_scwatch.rs`・`test_scwriteback.rs` | [§9.726](../../docs/decisions/9.726.md)・[§9.791](../../docs/decisions/9.791.md) |
