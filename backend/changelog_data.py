@@ -4,7 +4,7 @@
 意味のある変更をコミットするたびに APP_VERSION を上げ、**`changelog.json` の
 先頭へ新しい1行（1版1行）を追記すること**(新しい順・§9.644)。更新履歴の本文は
 データへ出した——Python も Rust（`/api/changelog`）も同じファイルを読む。
-**APP_VERSION の行はここに残す**（窓・CI・`app_update.version_in()` がこの1行を読む約束）。
+**APP_VERSION の行はここに残す**（窓・CI・版を置く側（wavelog-core の `changelog::app_version()`）がこの1行を読む約束）。
 
 **利用者に見える変更が無い版は `'dev': True` を付ける**(§9.336、REVIEW 3-12)。
 現場の人が開く「更新履歴」に、テストの名前や§番号や中のファイル名が並ぶのを
@@ -27,7 +27,7 @@
 import json as _json
 import pathlib as _pathlib
 
-APP_VERSION='2.689.0'
+APP_VERSION='2.690.0'
 
 def is_dev(entry):
     """その版が「開発の記録」か。**答えるのはここだけ**(§9.163)。

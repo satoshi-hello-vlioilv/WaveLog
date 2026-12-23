@@ -19,7 +19,7 @@
 | 窓の外へ開くのは`http`・`https`・`mailto`だけ（`outside_ok()`の1箇所）。`file:`は開かない | — | [§9.629](../../docs/decisions/9.629.md) |
 | 選んだファイルを送る本文はバイト列（`arrayBuffer()`）。`File`をそのまま本文にしない（窓で0バイトで届いた） | — | [§9.615](../../docs/decisions/9.615.md) |
 | 推奨の更新の札は置き場の`recommend.json`（版ごと・書くのは`set_recommend()`）。窓の読む`release.json`に入れない | `test_appupdate.py` | [§9.609](../../docs/decisions/9.609.md) |
-| 推奨の更新を知らせるかは`app_update.notice_of()`の1箇所（配る版に札・この PC が違う版・開発の作業ツリーでは出さない） | `test_appupdate.py`・`test_releaseui.js` | [§9.609](../../docs/decisions/9.609.md) |
+| 推奨の更新を知らせるかはRust の`app_update::notice_of()`の1箇所（配る版に札・この PC が違う版・開発の作業ツリーでは出さない） | `test_appupdate.py`・`test_releaseui.js` | [§9.609](../../docs/decisions/9.609.md) |
 | 画面の「開き直して更新」は窓の`/__desktop/restart`（`launch::restart()`・いまの exe を`--after-pid`で起こし直す） | `test_releaseui.js` | [§9.609](../../docs/decisions/9.609.md) |
 | 起動画面はいまの段だけを塗る（後の段の知らせは控え、前の段が済んだら当てる・済んだ段は塗り直さない・帯は下げない）。答えは`desktop/splash`の`take()` | `test_splashorder.js` | [§9.606](../../docs/decisions/9.606.md) |
 | 版の段は`splash.version()`（字は起動画面の1箇所）。向きは`update::direction()`、開き直す窓へは`--updated`を渡す | `test_splashorder.js`・`test_boot.py` | [§9.606](../../docs/decisions/9.606.md) |
@@ -30,7 +30,7 @@
 | Python を止めるときは本物（起動の合図の`pid`）が終わるまで待つ。入口（別名）だけを見ない | `test_appupdate.py` | [§9.571](../../docs/decisions/9.571.md) |
 | 版の確かめ（`update::peek()`）は Python の起動と同時に進める。違えば Python を止めて（写しを手放してから）`apply()`、起こし直す | `test_appupdate.py` | [§9.561](../../docs/decisions/9.561.md) |
 | 終わる入口は×だけ。閉じる前に聞くのは`close.rs`の`Gate`（名乗った画面だけ・2秒で閉じる） | `test_appquit.js` | [§9.556](../../docs/decisions/9.556.md) |
-| 版を置く進み具合は`app_update.progress()`の1箇所。同時に1本・書きかけは1時間より古い物だけ片付ける | `test_appupdate.py`・`test_appupdateui.js` | [§9.556](../../docs/decisions/9.556.md) |
+| 版を置く進み具合は`app_update_http::progress()`の1箇所。同時に1本・書きかけは1時間より古い物だけ片付ける | `test_appupdate.py`・`test_appupdateui.js` | [§9.556](../../docs/decisions/9.556.md) |
 | 更新の置き場は local.json → 共有の設定 → 入れた元（`from: install`）→ 既定の順（Python と窓が同じ順） | `test_appupdate.py` | [§9.557](../../docs/decisions/9.557.md)・[§9.561](../../docs/decisions/9.561.md) |
 | 置き場は見るだけで作らない（作るのは版を置くとき）。網は一時の置き場を渡す | `test_appupdate.py` | [§9.557](../../docs/decisions/9.557.md) |
 | 新しい PC には共有の**配る入口**（`<置き場>\WaveLog.exe`）のアドレスだけ渡す。入口と渡す設定（`install.json`）は配る版を決めたときに置く | `test_appupdate.py`・`test_appupdateui.js` | [§9.559](../../docs/decisions/9.559.md) |
@@ -39,9 +39,9 @@
 | 起動アイコンの既定の名前は「WaveLog」。前の既定の名前の控えは決めた名前と読まない（`chosen_name()`の1箇所） | `test_shortcut.py` | [§9.627](../../docs/decisions/9.627.md) |
 | 起動アイコンが無ければ作るか聞く。答えは`desktop_shortcut.offer()`の1箇所。在るかは**行き先**で見る（名前で見ない・みんなのデスクトップも） | `test_shortcut.py` | [§9.559](../../docs/decisions/9.559.md)・[§9.568](../../docs/decisions/9.568.md) |
 | 外した入口（Start.vbs・update.bat・setup_app.py）は`RETIRED_DESKTOP`。`.git`のある作業ツリーは触らない | `test_faststart.py` | [§9.559](../../docs/decisions/9.559.md) |
-| 更新の置き場と配る版は`app_update.py`、各PCをそろえるのは窓の`update::check_and_apply()`の1箇所 | `test_appupdate.py` | [§9.555](../../docs/decisions/9.555.md) |
+| 置き場と配る版は Rust の`app_update.rs`の1か所。各PCをそろえるのは窓の`update::check_and_apply()` | `test_appupdate.py` | [§9.555](../../docs/decisions/9.555.md)・[§9.800](../../docs/decisions/9.800.md) |
 | そろえるのは Python を起こす前。届かなければ3秒で打ち切りいまの版で起動。sha256 を全部確かめ、途中で失敗したら全部戻す | `test_appupdate.py` | [§9.555](../../docs/decisions/9.555.md) |
-| 版を消すのは`app_update.delete_version()`の1箇所。配っている版は断る。名前を変えてから消し、その間に配る版に選ばれたら戻す | `test_appupdate.py` | [§9.584](../../docs/decisions/9.584.md) |
+| 版を消すのは`app_update::delete_version()`の1箇所。配っている版は断る。名前を変えてから消し、その間に配る版に選ばれたら戻す | `test_appupdate.py` | [§9.584](../../docs/decisions/9.584.md) |
 | 画面で消すのは「版を整理する」の整理中だけ（ふだんの行は「この版を配る」だけ・整理中は配るを伏せる） | `test_appupdateui.js` | [§9.584](../../docs/decisions/9.584.md) |
 | 版に入れるのは`PAYLOAD`だけ。`db`・`config`は版に入れず、入れ替えでも触らない。同じ版の置き直しは断る | `test_appupdate.py` | [§9.555](../../docs/decisions/9.555.md) |
 | 入口は exe 自身（`desktop\\WaveLog.exe`）。写しへ渡す判断は`launch::plan()`の1箇所。写した物から印を外す（配った物は触らない） | `test_shortcut.py` | [§9.554](../../docs/decisions/9.554.md) |

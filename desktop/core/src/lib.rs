@@ -17,6 +17,8 @@ pub mod access_state;
 pub mod actual_lookup;
 pub mod actual_source;
 pub mod actuals_read;
+pub mod app_update;
+pub mod app_update_http;
 pub mod atomic_io;
 pub mod bladeset_log;
 pub mod bladeset_parts;
@@ -144,6 +146,7 @@ pub mod tableview;
 pub mod terminal;
 pub mod xlsx;
 pub mod xlsx_read;
+pub mod zip_read;
 
 // P1（§9.634）: Python から移した純粋な関数。答えが Python と同じかは試験表（tests/fixtures/parity）が見る
 pub mod access_master;

@@ -1,5 +1,5 @@
 //! Excel（.xlsx）を読む（`backend/xlsx_io.py` の `read_sheet()` の写し・§9.747）。**追加のライブラリを使わない**
-//! （zip は `flate2` の inflate・XML は自前の小さな読み手）。ロールマスタの取り込みが使う。
+//! （zip は [`crate::zip_read`]・XML は自前の小さな読み手）。ロールマスタの取り込みが使う。
 //!
 //! 読み方の決めごと（Python と同じ）:
 //!   * **Excel が吐く形をそのまま受ける**: 文字列は共有文字列（`t="s"`）・`inlineStr`・数式の結果（`str`）のどれでも来る
@@ -7,9 +7,8 @@
 //!   * 1枚目のシートは `sheet1.xml` と決め打ちしない（`workbook.xml` の並び → rels → 実体）
 //!   * 値は**すべて文字列**（型を決めるのは呼ぶ側）。壊れたファイルは例外でなく**理由**で断る
 
-use flate2::read::DeflateDecoder;
+use crate::zip_read::{entries, read_entry};
 use std::collections::BTreeMap;
-use std::io::Read;
 
 /// 読めなかった理由（人に見せる字）。
 #[derive(Debug, PartialEq, Eq)]
@@ -24,63 +23,6 @@ pub struct Sheet {
 
 fn err<T>(m: &str) -> Result<T, Error> {
     Err(Error(m.to_string()))
-}
-
-// ---------------------------------------------------------------- zip
-
-fn le16(b: &[u8], at: usize) -> Option<usize> {
-    Some(u16::from_le_bytes(b.get(at..at + 2)?.try_into().ok()?) as usize)
-}
-
-fn le32(b: &[u8], at: usize) -> Option<usize> {
-    Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?) as usize)
-}
-
-struct Entry {
-    name: String,
-    method: usize,
-    size: usize,
-    offset: usize,
-}
-
-/// 中央ディレクトリを読む。zip として読めなければ `None`。
-fn entries(b: &[u8]) -> Option<Vec<Entry>> {
-    // 末尾から終端レコード（PK\x05\x06）を探す（コメントがあっても 65535＋22 バイト以内）
-    let from = b.len().saturating_sub(65_557);
-    let eocd = (from..b.len().checked_sub(22)? + 1).rev().find(|&i| b[i..].starts_with(&[0x50, 0x4b, 0x05, 0x06]))?;
-    let count = le16(b, eocd + 10)?;
-    let mut at = le32(b, eocd + 16)?;
-    let mut out = Vec::new();
-    for _ in 0..count {
-        if !b.get(at..)?.starts_with(&[0x50, 0x4b, 0x01, 0x02]) {
-            return None;
-        }
-        let (method, size) = (le16(b, at + 10)?, le32(b, at + 20)?);
-        let (n, x, c) = (le16(b, at + 28)?, le16(b, at + 30)?, le16(b, at + 32)?);
-        let offset = le32(b, at + 42)?;
-        let name = String::from_utf8_lossy(b.get(at + 46..at + 46 + n)?).to_string();
-        out.push(Entry { name, method, size, offset });
-        at += 46 + n + x + c;
-    }
-    Some(out)
-}
-
-fn read_entry(b: &[u8], e: &Entry) -> Option<Vec<u8>> {
-    let at = e.offset;
-    if !b.get(at..)?.starts_with(&[0x50, 0x4b, 0x03, 0x04]) {
-        return None;
-    }
-    let start = at + 30 + le16(b, at + 26)? + le16(b, at + 28)?;
-    let raw = b.get(start..start + e.size)?;
-    match e.method {
-        0 => Some(raw.to_vec()),
-        8 => {
-            let mut out = Vec::new();
-            DeflateDecoder::new(raw).read_to_end(&mut out).ok()?;
-            Some(out)
-        }
-        _ => None,
-    }
 }
 
 // ---------------------------------------------------------------- XML（要素の木だけ・名前の前置きは捨てる）

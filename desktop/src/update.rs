@@ -1,7 +1,7 @@
 //! 更新（§9.555）——共有の置き場で「配る版」を読み、手元のアプリのフォルダをその版にそろえる。
 //!
 //! 置き場（`update_dir()`・既定は利用者の指定した共有フォルダ）:
-//!   `release.json`          … 配る版（`{"version": "2.442.0", …}`）。決めるのはメンテナンス者（`backend/app_update.py`）
+//!   `release.json`          … 配る版（`{"version": "2.442.0", …}`）。決めるのはメンテナンス者（`wavelog_core::app_update`）
 //!   `versions\<版>\`         … 版ごとの中身と `manifest.json`（全ファイルの道・大きさ・sha256・入れ替える項目 `payload`）
 //!
 //! 窓が起動画面の中で、**中身（Python）を起こす前に**行う（動いている Python のファイルを入れ替えない）:
@@ -19,13 +19,11 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::Duration;
 
-/// 置き場の既定（利用者の指定・`backend/app_update.py` の `DEFAULT_DIR` と同じ字）。
-pub const DEFAULT_DIR: &str = r"\\nlmsrvngy03\工場内共有\検査データ\Apps\WaveLog";
-/// 置き場を変える鍵（Python と同じ）。`config/local.json`（この PC だけ）と `config/update.json`（共有の設定の控え）が持つ。
-pub const CONFIG_KEY: &str = "update_dir";
-/// 共有の設定（パス設定マスタの `update_dir`・画面で変える）の控え。窓は Python を起こす前に置き場を知る必要があり、
-/// マスタ（SQLite）は読まないので、Python が `config/update.json` へ写しておく（`app_update.remember()`・§9.557）。
-pub const MIRROR: &str = "update.json";
+/// 置き場の既定・置き場を変える鍵・共有の設定の控え・版の字と道の欠片の決まりは、版を置く側と同じ物を読む（§9.800）。
+/// 控え（`config/update.json`）は共有の設定（パス設定マスタの `update_dir`）の写し。窓は起動のとき、マスタを開く前に
+/// 置き場を知る必要があるので、動いている間に書いておく（`app_update_http::remember()`・§9.557）。
+use wavelog_core::app_update::plain_name;
+pub use wavelog_core::app_update::{safe_version, CONFIG_KEY, DEFAULT_DIR, MIRROR};
 /// 共有に届くのを待つ長さ。届かない UNC は OS が数十秒待たせることがある（起動を待たせない）。
 pub const REACH: Duration = Duration::from_secs(3);
 /// 手元の作業場所（`<アプリ>\.update`）。
@@ -64,7 +62,7 @@ pub enum Outcome {
 }
 
 /// 置き場。`config/local.json` の `update_dir`（この PC だけの上書き）→ `config/update.json`（共有の設定か、入れた元の控え）→ 既定。
-/// 順は Python の `app_update.update_dir()` と同じ。`%VAR%` は展開する。
+/// 順は版を置く側（`app_update_http::dir_choice()`）と同じ。`%VAR%` は展開する。
 pub fn update_dir(app_root: &Path) -> PathBuf {
     let conf = app_root.join("config");
     let given = ["local.json", MIRROR].iter().map(|f| config_value(&conf.join(f))).find(|s| !s.is_empty()).unwrap_or_default();
@@ -110,20 +108,7 @@ fn expand_vars(s: &str) -> String {
 /// 手元の版（`backend\changelog_data.py` の `APP_VERSION='…'`）。読めなければ None。
 pub fn local_version(app_root: &Path) -> Option<String> {
     let text = std::fs::read_to_string(app_root.join("backend").join("changelog_data.py")).ok()?;
-    text.lines().find_map(|l| {
-        let rest = l.strip_prefix("APP_VERSION")?.trim_start().strip_prefix('=')?.trim();
-        let q = rest.chars().next().filter(|c| *c == '\'' || *c == '"')?;
-        let v = &rest[1..];
-        Some(v[..v.find(q)?].to_string())
-    })
-}
-
-/// 版の字として使えるか（数字で始まり、英数字・点・ハイフンだけ・Python と同じ）。道に混ぜる前に確かめる。
-pub fn safe_version(v: &str) -> bool {
-    !v.is_empty()
-        && v.len() <= 41
-        && v.starts_with(|c: char| c.is_ascii_digit())
-        && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+    wavelog_core::changelog::app_version(&text)
 }
 
 /// `f` を別の糸で動かし、`wait` で打ち切る（届かない共有で起動を止めない）。
@@ -164,12 +149,6 @@ fn sha256_of(p: &Path) -> std::io::Result<String> {
 
 /// 入れ替えない置き場（データ・設定）。Windows の名前は大文字小文字を区別しないので、比べるときも区別しない（§9.629）。
 const KEEP: [&str; 2] = ["db", "config"];
-
-/// 目録の道の 1 つの欠片として使ってよい名前: 空でなく、`.` で始まらず（`.`・`..`・`.update` を断る）、
-/// 区切り（`/`・`\`）とドライブの `:` を持たない。前は `/` だけで切り、欠片の中の `\` を通した（Windows では外へ出る道になる・§9.629）
-fn plain_name(p: &str) -> bool {
-    !p.is_empty() && !p.starts_with('.') && !p.contains(['/', '\\', ':'])
-}
 
 /// 版のフォルダを `stage` へ写し、manifest どおりか（大きさ・sha256）を全部確かめる。戻り値は入れ替える項目。
 pub fn stage(src: &Path, stage: &Path, progress: &dyn Fn(Step)) -> Result<Vec<String>, String> {

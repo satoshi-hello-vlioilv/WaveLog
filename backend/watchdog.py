@@ -24,6 +24,7 @@ import sys
 import threading
 import time
 
+from . import core_call
 from .logging_setup import launcher_logger
 from .quiet import quiet
 
@@ -191,20 +192,13 @@ def install(app):
                         str(request.args.get('view') or '')[:40])
   except Exception as _e:
    quiet('在席を書けない（ハートビートは受け付ける）',_e)
-  # 更新の置き場の控え（§9.557）。共有の設定を変えたら、開いたままの PC も10分以内に拾い、
-  # 次の起動から窓が新しい置き場を見る。10分に1回だけ裏で書く（ここは待たない）。
-  try:
-   from . import app_update  # 遅延: 寿命の口（watchdog）が起動のときにマスタの読み方を引き込まない
-   app_update.remember_soon()
-  except Exception as _e:
-   quiet('更新の置き場の控えを書けない（窓は前の控えか既定を読む）',_e)
-  # 推奨の更新の知らせ（§9.609）。配る版に推奨の札があり、この PC が違う版なら答えに載せる。
-  # 裏で1分に1回読み直した値を返すだけ（ここは共有を読みに行かない）。
+  # 推奨の更新の知らせ（§9.609）と、更新の置き場の控え（§9.557）。どちらも Rust の`app_update_http.rs`が裏で行い、
+  # ここは前に読んだ答えを受け取るだけ（共有を待たない）。
   update=None
   try:
-   update=app_update.notice_soon()
+   update=core_call.get_json('/__core/app-update/beat',timeout=5.0)[1].get('update')
   except Exception as _e:
-   quiet('推奨の更新の知らせを読めない（知らせは前のまま）',_e)
+   quiet('推奨の更新の知らせを読めない（知らせは出さない）',_e)
   return jsonify(ok=True,update=update)
 
  @app.post('/api/shutdown')

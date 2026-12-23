@@ -117,6 +117,12 @@ pub fn path_config(root: &Path, env: paths::Env) -> Map<String, Value> {
     path_config_at(&local_path_of(root, env, &paths::master_db_file(root, env)))
 }
 
+/// [`path_config`] の、**読めなかったことを区別する**版。マスタがまだ無い・開けないなら `None`（「設定が空」ではない）。
+pub fn path_config_known(root: &Path, env: paths::Env) -> Option<Map<String, Value>> {
+    let at = local_path_of(root, env, &paths::master_db_file(root, env));
+    at.exists().then(|| read_path_config(&at).ok()).flatten()
+}
+
 /// 1項目。空なら None。
 pub fn path_config_value(cfg: &Map<String, Value>, key: &str) -> Option<String> {
     cfg.get(key).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string)

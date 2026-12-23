@@ -135,7 +135,7 @@ _PATH_CONFIG_TEXT_FIELDS=('records_backup_export_path','schedule_share_path',
                           # デスクトップの起動アイコン(§9.433)。名前も絵も
                           # **決めたら残す**——押した瞬間だけの値にしない。
                           'shortcut_name','shortcut_icon',
-                          # アプリの更新の置き場(§9.557)。空欄なら既定(app_update.DEFAULT_DIR)
+                          # アプリの更新の置き場(§9.557)。空欄なら既定(app_update.rs の DEFAULT_DIR)
                           'update_dir')
 
 

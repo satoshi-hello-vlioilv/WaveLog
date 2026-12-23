@@ -43,6 +43,14 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/", mode: Mode::Serve, handler: crate::index::home },
     // 更新履歴（本文は backend/changelog.json・版は changelog_data.py の APP_VERSION・§9.644）
     Route { method: "GET", path: "/api/changelog", mode: Mode::Serve, handler: crate::changelog::changelog },
+    // アプリの更新（§9.800）。版を置く・配る・消すのは app_update.rs の1か所。beat はハートビートを受ける Python が聞く
+    Route { method: "GET", path: "/api/app/update", mode: Mode::Serve, handler: crate::app_update_http::status_get },
+    Route { method: "GET", path: "/api/app/update/progress", mode: Mode::Serve, handler: crate::app_update_http::progress_get },
+    Route { method: "POST", path: "/api/app/update/publish", mode: Mode::Serve, handler: crate::app_update_http::publish_post },
+    Route { method: "POST", path: "/api/app/update/release", mode: Mode::Serve, handler: crate::app_update_http::release_post },
+    Route { method: "POST", path: "/api/app/update/recommend", mode: Mode::Serve, handler: crate::app_update_http::recommend_post },
+    Route { method: "POST", path: "/api/app/update/delete", mode: Mode::Serve, handler: crate::app_update_http::delete_post },
+    Route { method: "GET", path: "/__core/app-update/beat", mode: Mode::Serve, handler: crate::app_update_http::beat_get },
     // ログの閲覧（読む4つ。書き換えと起動の状況は Python のまま・§9.648）
     Route { method: "GET", path: "/api/logs", mode: Mode::Serve, handler: crate::logs::read_get },
     Route { method: "GET", path: "/api/logs/files", mode: Mode::Serve, handler: crate::logs::files_get },

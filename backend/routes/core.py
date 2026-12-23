@@ -7,7 +7,7 @@ from flask import Blueprint, request, jsonify, Response
 import subprocess, time
 
 from ..config import APP_ID, PORT
-from .. import app_icon, app_update, demo_seed, desktop_shell, desktop_shortcut, paths
+from .. import app_icon, demo_seed, desktop_shell, desktop_shortcut, paths
 # 更新者IDは名乗るだけ・答えるのは1箇所（§9.276 ③）。**読み込み時に入れる**
 # ——関数の中の import を増やさない（§9.349）。輪は作らない（access_mode は
 # routes を知らない）。
@@ -15,7 +15,6 @@ from ..access_mode import current_login_id, current_permission_flags
 from ..repositories.master_repo import ROLE_DEFAULT, role_can
 from ..changelog_data import APP_VERSION
 from ..paths import APP_ROOT as BASE
-from ..logging_setup import app_logger
 from ..quiet import quiet
 from .body import any_, body, flag
 from .common import api_guard
@@ -200,76 +199,5 @@ def demo_set():
  paths.set_demo(on)
  return jsonify(**_demo_state(),restartNeeded=True,seeded=seeded,imported=imported)
 
-# ========================================================================
-# アプリの更新（§9.555、利用者の指示「バージョンごとのデータをこの場所に保存し、
-# アップデートを行う機能を組み込みたい」）
-# ------------------------------------------------------------------------
-# **判定と置き方は`app_update.py`の1箇所**。画面はここの答えを出すだけ。版を置く・配る版を
-# 決めるのは開発者・メンテナンス者（`role_can('app:release')`）——全PCの中身が入れ替わる操作。
-# 各PCがそろえるのは窓（`desktop/src/update.rs`）の役目で、ここ（動いている Python）は入れ替えない。
-# ========================================================================
-def _release_role():
- role=(current_permission_flags() or {}).get('role') or ROLE_DEFAULT
- return role,role_can(role,'app:release')
-
-@bp.get('/api/app/update')
-@api_guard('更新の状態を読めません')
-def app_update_status():
- role,can=_release_role()
- return jsonify(**app_update.status(),role=role,canRelease=can)
-
-@bp.post('/api/app/update/publish')
-@api_guard('版を置けません')
-def app_update_publish():
- """ZIP（本文そのまま）を検めて置き場へ置く。ファイル名は`?name=`（記録に残すだけ）。"""
- role,can=_release_role()
- if not can:
-  return jsonify(error=f'版を置けるのは開発者・メンテナンス者だけです（この端末は「{role}」）。'),403
- data=request.get_data(cache=False)
- if not data:
-  return jsonify(error='ZIP ファイルが届いていません。'),400
- out=app_update.run_publish(data,request.args.get('name',''),current_login_id())
- return jsonify(**out),(200 if out.get('ok') else 409 if out.get('busy') else 400)
-
-@bp.get('/api/app/update/progress')
-@api_guard('進み具合を読めません')
-def app_update_progress():
- """いま置いている版の進み具合（画面は置き終わるまでこれを問い合わせて描く・§9.556）。"""
- return jsonify(**app_update.progress())
-
-@bp.post('/api/app/update/release')
-@api_guard('配る版を決められません')
-def app_update_release():
- role,can=_release_role()
- if not can:
-  return jsonify(error=f'配る版を決められるのは開発者・メンテナンス者だけです（この端末は「{role}」）。'),403
- x=body({'version':str},strict=True)
- out=app_update.set_release(x.text('version'),current_login_id())
- return jsonify(**out),(200 if out.get('ok') else 400)
-
-@bp.post('/api/app/update/recommend')
-@api_guard('推奨の札を変えられません')
-def app_update_recommend():
- """版に推奨の更新の札を付ける／外す（§9.609）。札のある版を配ると、古い版で使っている PC に知らせが出る。"""
- role,can=_release_role()
- if not can:
-  return jsonify(error=f'推奨の札を付けられるのは開発者・メンテナンス者だけです（この端末は「{role}」）。'),403
- x=body({'version':str,'on':flag,'note':str},strict=True)
- out=app_update.set_recommend(x.text('version'),x.flag('on'),x.text('note'),current_login_id())
- return jsonify(**out),(200 if out.get('ok') else 400)
-
-@bp.post('/api/app/update/delete')
-@api_guard('版を消せません')
-def app_update_delete():
- """置いてある版を置き場から消す（§9.584）。配っている版は`app_update.delete_version()`が断る。
-    取り消せない操作なので、誰がどの版を消したかをログに残す。"""
- role,can=_release_role()
- if not can:
-  return jsonify(error=f'版を消せるのは開発者・メンテナンス者だけです（この端末は「{role}」）。'),403
- x=body({'version':str},strict=True)
- out=app_update.delete_version(x.text('version'))
- if out.get('ok'):
-  app_logger().info('アプリの版 %s を置き場から消しました（%s）',out['version'],current_login_id() or '名乗りなし')
- return jsonify(**out),(200 if out.get('ok') else 400)
-
+# アプリの更新（/api/app/update・§9.555）は Rust が答える（wavelog-core の app_update_http・§9.800）。
 # 更新履歴（/api/changelog）は Rust が答える（wavelog-core の changelog・§9.644）。本文は backend/changelog.json

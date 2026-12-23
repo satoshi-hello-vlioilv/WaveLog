@@ -17,6 +17,17 @@ pub fn body_of(ask: &Ask) -> Result<Map<String, Value>, Reply> {
     }
 }
 
+/// 本文に**宣言していない項目が無いか**（名乗りの鍵は通す）。綴り違いを黙って捨てると「押したのに効かない」になるので断る。
+pub fn known_only(x: &Map<String, Value>, keys: &[&str]) -> Result<(), String> {
+    const IDENTITY: [&str; 7] = ["user_id", "userId", "updated_by", "更新者ID", "pc_name", "pcName", "端末名"];
+    let mut odd: Vec<&str> = x.keys().map(String::as_str).filter(|k| !keys.contains(k) && !IDENTITY.contains(k)).collect();
+    if odd.is_empty() {
+        return Ok(());
+    }
+    odd.sort_unstable();
+    Err(format!("知らない項目です: {}", odd.join("、")))
+}
+
 /// 更新者（本文の指定 → この端末のログイン ID・Python の `request_user_id`）。
 pub fn user_id(x: &Map<String, Value>) -> String {
     user_id_or(x, || crate::pyish::py_str_or_empty(&crate::identity::current_login_id(&crate::plan_live::login_values)))
