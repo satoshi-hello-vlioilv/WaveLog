@@ -664,7 +664,7 @@
    comboCache.set(source.endpoint,list);return list;
   }catch(e){comboCache.set(source.endpoint,[]);return []}
  }
- /* 「すべての設備」を表す保存値。backend/repositories/master_repo.py の
+ /* 「すべての設備」を表す保存値。サーバー（`line_ops.rs`）の
     FIELD_REORDER_ALL と必ず同じにすること(判定はサーバー側と画面側の
     両方にあり、片方だけ変えると権限の見え方と実際が食い違う)。 */
  const EQUIPMENT_ALL='*';

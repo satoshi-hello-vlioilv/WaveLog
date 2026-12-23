@@ -18,7 +18,6 @@ import hashlib
 import json as _json
 import threading
 import time
-from urllib.parse import urlencode
 
 from . import core_call, paths
 from .textnorm import normalize_equipment_name
@@ -52,44 +51,11 @@ DB_DIR=paths.db_dir()
 WORK_DIR=paths.work_dir()
 # デモモードでは本物の共有（社内サーバー）へ向かわせない——相対で書かれた読み先もデモの置き場の中で引く（§9.737）。
 SIKA_DIR=paths.demo_root()/'source' if paths.demo_active() else Path(r"\\Nlmsrvngy03\Read\【New】仕掛\台帳")
-class NotCopiedYet(RuntimeError):
- """共有の元を、まだ手元へ写せていない（共有は直接読まない・R8）。文はそのまま画面へ出す。"""
-
-def mirror_enabled():
- """写して読むかどうか（パス設定マスタ`db_mirror_enabled`・既定は有効）。切っていれば元を直に読むので Rust を呼ばない。"""
- v=str(path_config_value('db_mirror_enabled','auto') or 'auto').strip().lower()
- return v not in ('off','no','false','0')
-
-# `cfg()`は1つの操作で数千回呼ばれる熱い経路（実測 5041回/45秒・Rust への往復は1回8.6ms）。見つかった写しの場所だけを
-# 短く覚える。古い世代のファイルは読み手が読み終えるまで残る（§9.108）ので、この間に台帳が進んでも読める。
-MIRROR_SEEN_SEC=1.0
-_mirror_seen={}
-
-def mirror_read(key,remote):
- """実際に読む場所と、写せていない理由の文 -> (Path or None, 文)。写しを作るのは Rust の写す係（§9.664）。
- 起動して最初の周回が済むまでは待つ（前回の起動の写しを出さない）。写しがまだ無ければ None（共有は直接読まない）。"""
- if not mirror_enabled() or not core_call.has_road():return Path(remote),''   # 道が無い＝写す係がいない使い方（窓・網の入口では必ず有る）
- ck=(key,str(remote))
- hit=_mirror_seen.get(ck)
- if hit and time.monotonic()<hit[0]:return hit[1],''
- status,doc=core_call.get_json('/__core/mirror/read-path',urlencode({'key':key,'remote':str(remote)}),timeout=40.0)
- if status!=200:raise core_call.CoreUnavailable(f'写しの場所を引けません（{status}）')
- p=doc.get('path')
- if not p:return None,str(doc.get('text') or '')   # 写しが無い答えは覚えない（できたらすぐ読む）
- _mirror_seen[ck]=(time.monotonic()+MIRROR_SEEN_SEC,Path(p))
- return Path(p),''
-
-def mirror_local(key,remote):
- """`mirror_read()`の写し。まだ無ければ`NotCopiedYet`（文は画面へそのまま出す）。"""
- p,text=mirror_read(key,remote)
- if p is None:raise NotCopiedYet(text)
- return p
-
+# 読み取り専用のデータソースを開くのは Rust の`tables::cfg()`の1か所（写しを読む・§9.582）。Python は開かない（§9.809）。
 
 def mirror_post(path,body=None,timeout=60.0):
  """写す係への書き込み系の呼び出し（再読込・今すぐ確かめる・書いたファイルを知らせる・起こす）。答えの JSON を返す。"""
  if not core_call.has_road():return {}
- _mirror_seen.clear()   # 写し直しや書いたファイルの知らせのあとは、場所を聞き直す
  status,_h,raw=core_call.call('POST',path,'',_json.dumps(body or {}).encode('utf-8'),{'Content-Type':'application/json'},timeout=timeout)
  try:return _json.loads(raw.decode('utf-8'))
  except ValueError as e:raise core_call.CoreUnavailable(f'写す係の答えが JSON ではありません（{path}・{status}）') from e
@@ -103,35 +69,6 @@ def records_door(route,body,timeout=60.0):
  except ValueError as e:raise RuntimeError(f'書き込み役の答えが JSON ではありません（{route}・{status}）') from e
  if status!=200 or not isinstance(out,dict) or not out.get('ok'):
   raise RuntimeError(str((out or {}).get('error') or f'書き込みに失敗しました（{route}・{status}）') if isinstance(out,dict) else f'書き込みに失敗しました（{route}・{status}）')
- return out
-
-
-def cfg(k):
- """そのデータソースの設定。**読む場所は写し(あれば)を指す**(§9.89)。
-
- 共有上の .sqlite3 は別PCの別アプリが更新しており、直接読むと更新と
- 重なったときに正しく読めない。Rust の写す係（§9.664）が手元へ写しているので、
- 読むときはそちらを見る。設定として保存されている元のパスは
- ['path_remote'] に残す(パス設定画面・接続診断はこちらを使う)。"""
- if k not in DBS:
-  # **何が正しいのかまで書く。** 以前は「不正です」だけを返しており、
-  # データソースマスタでキーを変えた端末では、左メニューに残った古いキーの
-  # ボタンがこの文言だけを出して原因に辿り着けなかった(実機で発生)。
-  raise ValueError(f'データベース指定が不正です（指定: {k or "(空欄)"} / '
-                   f'選べるのは: {"、".join(DBS)}）。'
-                   'マスタ管理 > データソースの「キー」と合っているか確認してください。')
- entry=DBS[k]
- if entry.get('role')!='readonly':return entry
- if entry.get('pattern'):
-  # 設備ごとのファイル(§9.595)。**フォルダは1つの表として開けない**——読むのは Rust の`tables::cfg_for_key()`。
-  raise ValueError(f'データソース「{entry.get("label") or k}」は設備ごとのファイルです'
-                   f'（フォルダ「{entry["path"]}」・型「{entry["pattern"]}」）。'
-                   '一覧としては開けません（完了突合の相手として使います）。')
- # **共有は直接読まない**（§9.582・docs/SHARED_READ.md の R8）。写しがまだ無ければ理由を言って断る
- # （以前は写しが無い・引けないと共有の元を返していた＝DataRelay の置き換えを止めうる読み方）。
- local=mirror_local(k,entry['path'])
- if Path(local)==Path(entry['path']):return entry
- out=dict(entry);out['path_remote']=entry['path'];out['path']=Path(local);out['mirrored']=True
  return out
 
 
@@ -171,11 +108,6 @@ SCHEDULE_CACHE_PATH=WORK_DIR/'schedule_cache.sqlite3'
 #    MASTER_DEFS、key:pathConfig)から編集できるよう、db/master.sqlite3の
 #    テーブルとして持つ(他の各種マスタと同じくキー1件=1行、値の無い項目は
 #    行自体が無い＝既定値を使う、という互換ポリシー)。
-#  - 本来ならbackend/repositories/master_repo.pyへ置く各種マスタと同じ
-#    層だが、ここに置く（master_repo.pyへ置けない）理由: このモジュール
-#    自身が起動直後にDBS/MEAS_DB等の接続先パスを1回だけ確定させる必要が
-#    あり、master_repo.pyはdb_accessに依存する側(逆方向)のため、
-#    db_access.py→master_repo.pyの参照は循環importになってしまう。
 #  - 書くのは Rust（画面からの保存は`path_config_write.rs`・起動のときの用意は`startup.rs`）。ここは読むだけ。
 # ========================================================================
 # 起動時に1回だけ決まる物（接続先）は`_PATH_CONFIG`、呼ぶたびに読み直す物は`path_config_value()`。鍵の顔ぶれは Rust の
@@ -208,8 +140,6 @@ def path_config_value(key,default=None):
 # ため「抽出しているのに読まない」状態が作れてしまった。
 # 1行=1データソースにして、作る側と読む側を隣り合う欄に置く。
 #
-# パス設定マスタと同じくここ(db_access.py)に自己完結させる。master_repo.py
-# は db_access に依存する側なので、あちらへ置くと循環importになる。
 # ========================================================================
 DATA_SOURCE_TABLE='データソースマスタ'
 # ---- 役割(§9.87) -------------------------------------------------------

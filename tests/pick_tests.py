@@ -587,7 +587,7 @@ RULES = [
     ('backend/atomic_io.py', g('test_atomicio', 'test_sclock',
                                'test_scsync', 'test_datasource')),
     # 権限区分・マスタ編集の判定もここが持つ（§9.272/§9.322）ので「権限」ごと。
-    ('backend/repositories/master_repo.py', g('マスタ', '列', '権限', 'test_workable', 'test_oplimit', 'test_strictstart', 'test_boxactual', 'test_filtersaved')),
+    ('desktop/core/src/measure_context.rs', ['test_srcread', 'test_parity', 'test_choiceusage', 'test_ctxfail', 'test_measitems', 'test_msteps', 'test_rawmaster', 'test_sidecar']),
     ('desktop/core/src/operation_read.rs', g('操業データ', 'test_parity', 'test_rustplan', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite', 'test_opitemwrite', 'test_opitemlayout', 'test_opitemensure')),
     # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
     ('static/js/measure/measure-opdata.js', g('操業データ', '測定', '見た目', 'モーダル', '操業意匠')),
@@ -624,7 +624,7 @@ RULES = [
     # 終わる前の片付けと終了ボタン（§9.301 ②）も watchdog が持つ。
     ('backend/watchdog.py', g('test_boot', 'test_presence',
                               'test_appquit', 'test_scowner', 'test_sidecar')),
-    # 在席（§9.272）。権限区分の判定は master_repo 側にあるので「権限」ごと。
+    # 在席（§9.272）。
     ('backend/errors.py', g('test_error')),
     ('backend/paths.py', g('test_setpage', 'test_dbopen', 'test_datasource',
                            'test_localwork', '起動')),

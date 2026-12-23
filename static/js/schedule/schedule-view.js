@@ -10952,7 +10952,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
 
  /* ---------- 設備ごとのスケジュール列表示マスタ(§9.18新設) ----------
     分割/ポップアップ表示の仕掛一覧に出す列を設備ごとに選べるようにする
-    (backend/repositories/master_repo.pyのSCHEDULE_COLUMN_TABLE)。1件も
+    (Rust の`schedule_display.rs`)。1件も
     選ばれていない設備は「未設定=全列表示」(他マスタと同じ互換ポリシー)。
     list-view.js renderGrid()はwindow.scColumnAllowlist()を呼んでフィルタ
     する(関数の定義は1箇所、列フィルタ自体の実装はlist-view.js側のみ)。 */
@@ -11052,7 +11052,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  /* ---------- 設備ごとの「内容」欄の項目(スケジュール内容表示マスタ) ----------
     タイムライン各行の「内容」に何をどの順で出すかを選ぶ。仕掛一覧の表示列
     (上のスケジュール列表示マスタ)とは目的も選ぶ数も違うため別マスタにした
-    (backend/repositories/master_repo.pyのSCHEDULE_CONTENT_TABLE)。
+    (Rust の`schedule_display.rs`)。
     選んだ順序がそのまま表示順になるので、追加順を保った配列で扱う。 */
  let scContentPrefs={equipment:'',items:null};
  async function loadScheduleContentPrefs(){

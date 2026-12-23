@@ -23,6 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tests', 'lib'))
 from backend.db_access import connect                      # noqa: E402
+from core_ask import ask                                      # noqa: E402
 import operation_repo_oracle as op      # noqa: E402
 import operation_choice_oracle as oc                       # noqa: E402
 import operation_item_oracle as oi                         # noqa: E402
@@ -199,13 +200,13 @@ try:
     same_tables('消したあと表の中身が同じ')
     code, r = post(CH + '/delete', {})
     rec('削除: IDなしは400', code == 400, (code, r))
-    # ---- 8 表の用意の口 ----
+    # ---- 8 表の用意 ----
     seed_dir = Path(tempfile.mkdtemp())
     seeded = seed_dir / 's.sqlite3'
     sqlite3.connect(seeded).close()
-    c1, r1 = post('/__core/operation/choice', {'op': 'ensure', 'path': str(seeded)})
-    c2, r2 = post('/__core/operation/choice', {'op': 'ensure', 'path': str(seeded)})
-    rec('表の用意の口: 空の表を作り、2度目は作らない', c1 == 200 and c2 == 200 and r1.get('created') is True and r2.get('created') is False, (r1, r2))
+    measure = lambda path, eq='': ask('choices', 'measure', str(path), eq)   # 測定画面を開くときの一式（製品の Rust を直に呼ぶ）
+    r1, r2 = measure(seeded), measure(seeded)
+    rec('表の用意: 空の表を作り、2度目は作らない', r1['created'] is True and r2['created'] is False, (r1['created'], r2['created']))
     have = [r[1] for r in sqlite3.connect(seeded).execute('PRAGMA table_info([操業データ選択肢マスタ])')]
     want = list(oc.CHOICE_DEF.all_names())
     rec('Rust が作った表の列が Python の定義と同じ（名前と並び）', have == want, (have, want))
@@ -214,7 +215,7 @@ try:
     got = connect(seeded, False, 'sqlite')
     pick = lambda cn: sorted((d['選択肢名'], d['値'], d['表示順'], d['有効'], d['登録者ID']) for d in oc.CHOICE_DEF.fetch(cn))
     rec('種の行が Python 版と同じ', pick(got) == pick(ref) and len(pick(got)) == sum(len(v) for _, v in op.CHOICE_SEEDS), (len(pick(got)), len(pick(ref))))
-    # ---- 9 測定画面の口（元の6マスタの1度だけの移行・欄ごとの選べる値） ----
+    # ---- 9 測定画面の選択肢（元の6マスタの1度だけの移行・欄ごとの選べる値） ----
     old = seed_dir / 'old.sqlite3'
     with sqlite3.connect(old) as o:
         o.executescript("""
@@ -235,27 +236,24 @@ CREATE TABLE [スプール種別マスタ]([スプールID] INTEGER PRIMARY KEY,
     moved_py = oc.migrate_legacy_choice_masters(py)
     fields = lambda cn: (sorted((d['選択肢名'], d['値'], d['表示順'], d['よみ'], d['対象設備'], d['登録者ID']) for d in oc.CHOICE_DEF.fetch(cn)),
                          sorted((d['組み込みキー'], d['選択肢名'] or '') for d in op.ITEM_DEF.fetch(cn) if d['組み込みキー']))
-    measure = lambda eq='': post('/__core/operation/choice', {'op': 'measure', 'equipment': eq, 'path': str(old)})
-    c3, r3 = measure('LS4')
+    r3 = measure(old, 'LS4')
     rs_db = connect(old, False, 'sqlite')
-    rec('移行: 読めない元表（列が違う）があるあいだは印を立てず、在るぶんは写す・Python 版と同じ', c3 == 200 and r3['migrated'] is False
-        and moved_py is False and fields(rs_db) == fields(py) and any(x[1] == '独自' for x in fields(py)[0]), (c3, r3.get('error'), fields(rs_db)[0][:4], fields(py)[0][:4]))
+    rec('移行: 読めない元表（列が違う）があるあいだは印を立てず、在るぶんは写す・Python 版と同じ', r3['migrated'] is False
+        and moved_py is False and fields(rs_db) == fields(py) and any(x[1] == '独自' for x in fields(py)[0]), (fields(rs_db)[0][:4], fields(py)[0][:4]))
     for cn in (rs_db, py):
         cn.executescript('DROP TABLE [スプール種別マスタ]; CREATE TABLE [スプール種別マスタ]([種別名] TEXT,[表示順] INTEGER,[有効] INTEGER);'
                          "INSERT INTO [スプール種別マスタ] VALUES('紙管',1,-1);")
-    c5, r5 = measure('LS4')
+    r5 = measure(old, 'LS4')
     rec('移行: 直ったら続きから写して印を立てる・表の中身が Python 版と同じ', oc.migrate_legacy_choice_masters(py) and r5['migrated'] is True
-        and fields(rs_db) == fields(py), (r5.get('error'), fields(rs_db)[0][:4], fields(py)[0][:4]))
+        and fields(rs_db) == fields(py), (fields(rs_db)[0][:4], fields(py)[0][:4]))
     want = {k: op.choice_values(py, op.builtin_choice_name(py, k)) for _g, k in op.LEGACY_CHOICE_GROUPS}
     want['operatorForEquipment'] = op.choice_values(py, op.builtin_choice_name(py, 'operator'), equipment='LS4')
     rec('欄ごとの選べる値が Python 版と同じ（オペレータは設備で絞った顔ぶれも）', r5['choices'] == want and want['operatorForEquipment'] != want['operator']
         and all(want.values()), (r5['choices'], want))
     for cn in (rs_db, py):
         cn.execute("DELETE FROM [操業データ選択肢マスタ] WHERE [選択肢名]='オペレータ'"); cn.commit()
-    c6, r6 = measure()
+    r6 = measure(old)
     rec('移行は1度だけ（利用者が全部消した選択肢を復活させない）', r6['migrated'] is False and r6['choices']['operator'] == [], r6)
-    c4, r4 = post('/__core/operation/choice', {'op': 'zzz', 'path': str(seeded)})
-    rec('知らない操作は断る', c4 == 400, (c4, r4))
 finally:
     try:
         with sqlite3.connect(master) as c:

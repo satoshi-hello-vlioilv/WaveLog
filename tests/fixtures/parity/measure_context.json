@@ -1,0 +1,4368 @@
+[
+{
+"fn": "quality",
+"args": [
+"",
+"L1"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"",
+"12"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [無関係]([ロット番号] TEXT);",
+"L1"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [無関係]([ロット番号] TEXT);",
+"12"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [無関係]([ロット番号] TEXT);",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [無関係]([ロット番号] TEXT);",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [無関係]([ロット番号] TEXT);",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [無関係]([ロット番号] TEXT);",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''),('L2',NULL,NULL,NULL,NULL,NULL,NULL,NULL);",
+"L1"
+],
+"want": {
+"quality": [
+{
+"発生設備": "EQ",
+"登録日時": "2026-09-03 10:00:00",
+"異常内容": "キズ",
+"コメント": "前後の空白",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+}
+],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''),('L2',NULL,NULL,NULL,NULL,NULL,NULL,NULL);",
+"12"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''),('L2',NULL,NULL,NULL,NULL,NULL,NULL,NULL);",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''),('L2',NULL,NULL,NULL,NULL,NULL,NULL,NULL);",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''),('L2',NULL,NULL,NULL,NULL,NULL,NULL,NULL);",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''),('L2',NULL,NULL,NULL,NULL,NULL,NULL,NULL);",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''); CREATE TABLE [仕掛]([ロット番号] TEXT,[コメント] TEXT); INSERT INTO [仕掛] VALUES('L1','仕掛から');",
+"L1"
+],
+"want": {
+"quality": [
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "仕掛から",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+}
+],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''); CREATE TABLE [仕掛]([ロット番号] TEXT,[コメント] TEXT); INSERT INTO [仕掛] VALUES('L1','仕掛から');",
+"12"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''); CREATE TABLE [仕掛]([ロット番号] TEXT,[コメント] TEXT); INSERT INTO [仕掛] VALUES('L1','仕掛から');",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''); CREATE TABLE [仕掛]([ロット番号] TEXT,[コメント] TEXT); INSERT INTO [仕掛] VALUES('L1','仕掛から');",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''); CREATE TABLE [仕掛]([ロット番号] TEXT,[コメント] TEXT); INSERT INTO [仕掛] VALUES('L1','仕掛から');",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質情報]([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT); INSERT INTO [品質情報] VALUES ('L1','EQ','2026-09-03 10:00:00','キズ',' 前後の空白　','','',''); CREATE TABLE [仕掛]([ロット番号] TEXT,[コメント] TEXT); INSERT INTO [仕掛] VALUES('L1','仕掛から');",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [B保留一覧]([LTNO] TEXT,[コメント詳細] TEXT,[xコメントx] TEXT); INSERT INTO [B保留一覧] VALUES('L1','a','b'); CREATE TABLE [a品質b]([ltno] INTEGER,[コメント] TEXT); INSERT INTO [a品質b] VALUES(12,'数'),(12,'数2');",
+"L1"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [B保留一覧]([LTNO] TEXT,[コメント詳細] TEXT,[xコメントx] TEXT); INSERT INTO [B保留一覧] VALUES('L1','a','b'); CREATE TABLE [a品質b]([ltno] INTEGER,[コメント] TEXT); INSERT INTO [a品質b] VALUES(12,'数'),(12,'数2');",
+"12"
+],
+"want": {
+"quality": [
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "数",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "数2",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+}
+],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [B保留一覧]([LTNO] TEXT,[コメント詳細] TEXT,[xコメントx] TEXT); INSERT INTO [B保留一覧] VALUES('L1','a','b'); CREATE TABLE [a品質b]([ltno] INTEGER,[コメント] TEXT); INSERT INTO [a品質b] VALUES(12,'数'),(12,'数2');",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [B保留一覧]([LTNO] TEXT,[コメント詳細] TEXT,[xコメントx] TEXT); INSERT INTO [B保留一覧] VALUES('L1','a','b'); CREATE TABLE [a品質b]([ltno] INTEGER,[コメント] TEXT); INSERT INTO [a品質b] VALUES(12,'数'),(12,'数2');",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [B保留一覧]([LTNO] TEXT,[コメント詳細] TEXT,[xコメントx] TEXT); INSERT INTO [B保留一覧] VALUES('L1','a','b'); CREATE TABLE [a品質b]([ltno] INTEGER,[コメント] TEXT); INSERT INTO [a品質b] VALUES(12,'数'),(12,'数2');",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [B保留一覧]([LTNO] TEXT,[コメント詳細] TEXT,[xコメントx] TEXT); INSERT INTO [B保留一覧] VALUES('L1','a','b'); CREATE TABLE [a品質b]([ltno] INTEGER,[コメント] TEXT); INSERT INTO [a品質b] VALUES(12,'数'),(12,'数2');",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ﾛｯﾄ番号] TEXT,[異常内容] INTEGER,[コメント] REAL,[発生設備] TEXT); INSERT INTO [品質] VALUES('L1',0,1.0,'0'),('L1',3,0.0,''),('L1',7,1e20,'x'),('L1 ',1,2.5,'空白つき');",
+"L1"
+],
+"want": {
+"quality": [
+{
+"発生設備": "0",
+"登録日時": "",
+"異常内容": "",
+"コメント": "1.0",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "3",
+"コメント": "",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "x",
+"登録日時": "",
+"異常内容": "7",
+"コメント": "1e+20",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+}
+],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ﾛｯﾄ番号] TEXT,[異常内容] INTEGER,[コメント] REAL,[発生設備] TEXT); INSERT INTO [品質] VALUES('L1',0,1.0,'0'),('L1',3,0.0,''),('L1',7,1e20,'x'),('L1 ',1,2.5,'空白つき');",
+"12"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ﾛｯﾄ番号] TEXT,[異常内容] INTEGER,[コメント] REAL,[発生設備] TEXT); INSERT INTO [品質] VALUES('L1',0,1.0,'0'),('L1',3,0.0,''),('L1',7,1e20,'x'),('L1 ',1,2.5,'空白つき');",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ﾛｯﾄ番号] TEXT,[異常内容] INTEGER,[コメント] REAL,[発生設備] TEXT); INSERT INTO [品質] VALUES('L1',0,1.0,'0'),('L1',3,0.0,''),('L1',7,1e20,'x'),('L1 ',1,2.5,'空白つき');",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ﾛｯﾄ番号] TEXT,[異常内容] INTEGER,[コメント] REAL,[発生設備] TEXT); INSERT INTO [品質] VALUES('L1',0,1.0,'0'),('L1',3,0.0,''),('L1',7,1e20,'x'),('L1 ',1,2.5,'空白つき');",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ﾛｯﾄ番号] TEXT,[異常内容] INTEGER,[コメント] REAL,[発生設備] TEXT); INSERT INTO [品質] VALUES('L1',0,1.0,'0'),('L1',3,0.0,''),('L1',7,1e20,'x'),('L1 ',1,2.5,'空白つき');",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([別の列] TEXT); INSERT INTO [品質] VALUES('L1');",
+"L1"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([別の列] TEXT); INSERT INTO [品質] VALUES('L1');",
+"12"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([別の列] TEXT); INSERT INTO [品質] VALUES('L1');",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([別の列] TEXT); INSERT INTO [品質] VALUES('L1');",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([別の列] TEXT); INSERT INTO [品質] VALUES('L1');",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([別の列] TEXT); INSERT INTO [品質] VALUES('L1');",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([製造ロット番号] TEXT,[登録日時] TIMESTAMP,[保留設定日] DATE); INSERT INTO [品質] VALUES('L1','2026-01-02 03:04:05','2026-01-02');",
+"L1"
+],
+"want": {
+"quality": [
+{
+"発生設備": "",
+"登録日時": "2026-01-02 03:04:05",
+"異常内容": "",
+"コメント": "",
+"最終処置": "",
+"保留設定日": "2026-01-02",
+"保留解除": ""
+}
+],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([製造ロット番号] TEXT,[登録日時] TIMESTAMP,[保留設定日] DATE); INSERT INTO [品質] VALUES('L1','2026-01-02 03:04:05','2026-01-02');",
+"12"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([製造ロット番号] TEXT,[登録日時] TIMESTAMP,[保留設定日] DATE); INSERT INTO [品質] VALUES('L1','2026-01-02 03:04:05','2026-01-02');",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([製造ロット番号] TEXT,[登録日時] TIMESTAMP,[保留設定日] DATE); INSERT INTO [品質] VALUES('L1','2026-01-02 03:04:05','2026-01-02');",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([製造ロット番号] TEXT,[登録日時] TIMESTAMP,[保留設定日] DATE); INSERT INTO [品質] VALUES('L1','2026-01-02 03:04:05','2026-01-02');",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([製造ロット番号] TEXT,[登録日時] TIMESTAMP,[保留設定日] DATE); INSERT INTO [品質] VALUES('L1','2026-01-02 03:04:05','2026-01-02');",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] REAL,[コメント] TEXT); INSERT INTO [品質] VALUES(12.0,'r'),(12.5,'s');",
+"L1"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] REAL,[コメント] TEXT); INSERT INTO [品質] VALUES(12.0,'r'),(12.5,'s');",
+"12"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] REAL,[コメント] TEXT); INSERT INTO [品質] VALUES(12.0,'r'),(12.5,'s');",
+"12.0"
+],
+"want": {
+"quality": [
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "r",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+}
+],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] REAL,[コメント] TEXT); INSERT INTO [品質] VALUES(12.0,'r'),(12.5,'s');",
+"12.5"
+],
+"want": {
+"quality": [
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "s",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+}
+],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] REAL,[コメント] TEXT); INSERT INTO [品質] VALUES(12.0,'r'),(12.5,'s');",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] REAL,[コメント] TEXT); INSERT INTO [品質] VALUES(12.0,'r'),(12.5,'s');",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] TEXT,[コメント] TEXT); WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<60) INSERT INTO [品質] SELECT 'L1','c'||i FROM n;",
+"L1"
+],
+"want": {
+"quality": [
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c1",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c2",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c3",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c4",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c5",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c6",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c7",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c8",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c9",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c10",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c11",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c12",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c13",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c14",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c15",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c16",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c17",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c18",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c19",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c20",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c21",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c22",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c23",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c24",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c25",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c26",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c27",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c28",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c29",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c30",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c31",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c32",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c33",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c34",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c35",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c36",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c37",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c38",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c39",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c40",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c41",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c42",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c43",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c44",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c45",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c46",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c47",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c48",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c49",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+},
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "c50",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+}
+],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] TEXT,[コメント] TEXT); WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<60) INSERT INTO [品質] SELECT 'L1','c'||i FROM n;",
+"12"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] TEXT,[コメント] TEXT); WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<60) INSERT INTO [品質] SELECT 'L1','c'||i FROM n;",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] TEXT,[コメント] TEXT); WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<60) INSERT INTO [品質] SELECT 'L1','c'||i FROM n;",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] TEXT,[コメント] TEXT); WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<60) INSERT INTO [品質] SELECT 'L1','c'||i FROM n;",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [品質]([ロット番号] TEXT,[コメント] TEXT); WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<60) INSERT INTO [品質] SELECT 'L1','c'||i FROM n;",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE \"品質x]y\"([ロット番号] TEXT); INSERT INTO \"品質x]y\" VALUES('L1');",
+"L1"
+],
+"want": {
+"quality": [],
+"error": "unrecognized token: \"]\""
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE \"品質x]y\"([ロット番号] TEXT); INSERT INTO \"品質x]y\" VALUES('L1');",
+"12"
+],
+"want": {
+"quality": [],
+"error": "unrecognized token: \"]\""
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE \"品質x]y\"([ロット番号] TEXT); INSERT INTO \"品質x]y\" VALUES('L1');",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": "unrecognized token: \"]\""
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE \"品質x]y\"([ロット番号] TEXT); INSERT INTO \"品質x]y\" VALUES('L1');",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": "unrecognized token: \"]\""
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE \"品質x]y\"([ロット番号] TEXT); INSERT INTO \"品質x]y\" VALUES('L1');",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE \"品質x]y\"([ロット番号] TEXT); INSERT INTO \"品質x]y\" VALUES('L1');",
+"無い"
+],
+"want": {
+"quality": [],
+"error": "unrecognized token: \"]\""
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE VIEW [品質] AS SELECT 1 AS [ロット番号];",
+"L1"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE VIEW [品質] AS SELECT 1 AS [ロット番号];",
+"12"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE VIEW [品質] AS SELECT 1 AS [ロット番号];",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE VIEW [品質] AS SELECT 1 AS [ロット番号];",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE VIEW [品質] AS SELECT 1 AS [ロット番号];",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE VIEW [品質] AS SELECT 1 AS [ロット番号];",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [HOLD品質HOLD]([Lot ltno No] TEXT,[コメント] TEXT); INSERT INTO [HOLD品質HOLD] VALUES('L1','小文字の別名');",
+"L1"
+],
+"want": {
+"quality": [
+{
+"発生設備": "",
+"登録日時": "",
+"異常内容": "",
+"コメント": "小文字の別名",
+"最終処置": "",
+"保留設定日": "",
+"保留解除": ""
+}
+],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [HOLD品質HOLD]([Lot ltno No] TEXT,[コメント] TEXT); INSERT INTO [HOLD品質HOLD] VALUES('L1','小文字の別名');",
+"12"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [HOLD品質HOLD]([Lot ltno No] TEXT,[コメント] TEXT); INSERT INTO [HOLD品質HOLD] VALUES('L1','小文字の別名');",
+"12.0"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [HOLD品質HOLD]([Lot ltno No] TEXT,[コメント] TEXT); INSERT INTO [HOLD品質HOLD] VALUES('L1','小文字の別名');",
+"12.5"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [HOLD品質HOLD]([Lot ltno No] TEXT,[コメント] TEXT); INSERT INTO [HOLD品質HOLD] VALUES('L1','小文字の別名');",
+""
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "quality",
+"args": [
+"CREATE TABLE [HOLD品質HOLD]([Lot ltno No] TEXT,[コメント] TEXT); INSERT INTO [HOLD品質HOLD] VALUES('L1','小文字の別名');",
+"無い"
+],
+"want": {
+"quality": [],
+"error": null
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+"LS4"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS4",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS4",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS4",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+"ls3"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "ls3",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "ls3",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "ls3",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+"LS5"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS5",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS5",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS5",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+"LS6"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS6",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS6",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS6",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+"LS7"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS7",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS7",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS7",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+"LS8"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS8",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS8",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS8",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+"LS9"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS9",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS9",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS9",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+"A"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "A",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "A",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "A",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+"B"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "B",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "B",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "B",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+""
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+"無い"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "無い",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "無い",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "無い",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"",
+"　ＬＳ４　"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "　ＬＳ４　",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "　ＬＳ４　",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "　ＬＳ４　",
+"value": []
+}
+},
+"tables": []
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+"LS4"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS4",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS4",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS4",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+"ls3"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "ls3",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "ls3",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "ls3",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+"LS5"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS5",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS5",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS5",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+"LS6"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS6",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS6",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS6",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+"LS7"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS7",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS7",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS7",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+"LS8"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS8",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS8",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS8",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+"LS9"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS9",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS9",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS9",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+"A"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "A",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "A",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "A",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+"B"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "B",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "B",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "B",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+""
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+"無い"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "無い",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "無い",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "無い",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);",
+"　ＬＳ４　"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "　ＬＳ４　",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "　ＬＳ４　",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "　ＬＳ４　",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+"LS4"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS4",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS4",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS4",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+"ls3"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "ls3",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "ls3",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "ls3",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+"LS5"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS5",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS5",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS5",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+"LS6"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS6",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS6",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS6",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+"LS7"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS7",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS7",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS7",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+"LS8"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS8",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS8",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS8",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+"LS9"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS9",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS9",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS9",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+"A"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "A",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "A",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "A",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+"B"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "B",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "B",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "B",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+""
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+"無い"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "無い",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "無い",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "無い",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);",
+"　ＬＳ４　"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "　ＬＳ４　",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "　ＬＳ４　",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "　ＬＳ４　",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+"LS4"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS4",
+"value": 24,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS4",
+"value": "コイル"
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS4",
+"value": [
+"全長",
+"ラテラルボー"
+]
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 24,
+"equipment_kind": "コイル",
+"measure_items_off": [
+"全長",
+"ラテラルボー"
+],
+"choice_usage": {
+"operator": {
+"山田": 9,
+"佐藤": 5
+},
+"gauge": {
+"M": 0,
+"N": 0,
+"O": 2
+}
+}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+"ls3"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "ls3",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "ls3",
+"value": "板"
+},
+"設備マスタ_無効入力内容": {
+"equipment": "ls3",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "板",
+"measure_items_off": [],
+"choice_usage": {
+"operator": {
+"鈴木": 1
+}
+}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+"LS5"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS5",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS5",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS5",
+"value": [
+"板厚・板幅",
+"巻ずれ"
+]
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [
+"板厚・板幅",
+"巻ずれ"
+],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+"LS6"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS6",
+"value": 12,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS6",
+"value": "板"
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS6",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 12,
+"equipment_kind": "板",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+"LS7"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS7",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS7",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS7",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+"LS8"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS8",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS8",
+"value": "板"
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS8",
+"value": [
+"全長",
+"寸法・外観",
+"板厚・板幅",
+"ラテラルボー",
+"バリ",
+"テレスコープ",
+"巻ずれ",
+"フラットネス"
+]
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "板",
+"measure_items_off": [
+"全長",
+"寸法・外観",
+"板厚・板幅",
+"ラテラルボー",
+"バリ",
+"テレスコープ",
+"巻ずれ",
+"フラットネス"
+],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+"LS9"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS9",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS9",
+"value": "コイル"
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS9",
+"value": [
+"寸法・外観"
+]
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "コイル",
+"measure_items_off": [
+"寸法・外観"
+],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+"A"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "A",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "A",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "A",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+"B"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "B",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "B",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "B",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+""
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+"無い"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "無い",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "無い",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "無い",
+"value": []
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT,[区分] TEXT,[最大条数] INTEGER,[無効入力内容] TEXT,[有効] INTEGER);CREATE TABLE [選択履歴マスタ]([ID] INTEGER PRIMARY KEY,[設備名] TEXT,[項目] TEXT,[値] TEXT,[使用回数] INTEGER);INSERT INTO [設備マスタ] VALUES(1,'LS4','コイル',24,'母材,ラテラルボー,知らない',-1),(2,'ＬＳ３','板',0,'板厚',NULL),(3,'ls5','別',99,'板厚、板幅,巻ずれ',1),(4,'LS6','板',10,'バリ',0),(5,'LS6',' 板 ','12','',1),(6,'LS7',NULL,NULL,NULL,1),(7,'LS4','板',5,'バリ',1),(8,'','板',5,'バリ',1),(9,'LS8','板',-3,'全長,寸法・外観,板厚・板幅,ラテラルボー,バリ,テレスコープ,巻ずれ,フラットネス',1),(10,'LS9','コイル','x','丈毎',1);INSERT INTO [選択履歴マスタ]([設備名],[項目],[値],[使用回数]) VALUES('LS4','operator','山田',3),('ＬＳ４','operator','佐藤','5'),('ls4','operator',' 山田 ',9),('LS4','gauge','',1),('LS4','','x',1),('LS4','gauge','M',NULL),('LS4','gauge','N','abc'),('LS4','gauge','O',2.9),('LS3','operator','鈴木',1),('','operator','無所属',1),(NULL,'operator','空',1);",
+"　ＬＳ４　"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "　ＬＳ４　",
+"value": 24,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "　ＬＳ４　",
+"value": "コイル"
+},
+"設備マスタ_無効入力内容": {
+"equipment": "　ＬＳ４　",
+"value": [
+"全長",
+"ラテラルボー"
+]
+}
+},
+"tables": [
+"設備マスタ",
+"選択履歴マスタ"
+]
+},
+"max_strips": 24,
+"equipment_kind": "コイル",
+"measure_items_off": [
+"全長",
+"ラテラルボー"
+],
+"choice_usage": {
+"operator": {
+"山田": 9,
+"佐藤": 5
+},
+"gauge": {
+"M": 0,
+"N": 0,
+"O": 2
+}
+}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+"LS4"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS4",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS4",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS4",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+"ls3"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "ls3",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "ls3",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "ls3",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+"LS5"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS5",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS5",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS5",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+"LS6"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS6",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS6",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS6",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+"LS7"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS7",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS7",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS7",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+"LS8"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS8",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS8",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS8",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+"LS9"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS9",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS9",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS9",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+"A"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "A",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "A",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "A",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+"B"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "B",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "B",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "B",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+""
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+"無い"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "無い",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "無い",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "無い",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[有効] INTEGER); INSERT INTO [設備マスタ] VALUES('LS4',1);",
+"　ＬＳ４　"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "　ＬＳ４　",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "　ＬＳ４　",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "　ＬＳ４　",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+"LS4"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS4",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS4",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS4",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+"ls3"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "ls3",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "ls3",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "ls3",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+"LS5"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS5",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS5",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS5",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+"LS6"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS6",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS6",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS6",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+"LS7"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS7",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS7",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS7",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+"LS8"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS8",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS8",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS8",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+"LS9"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS9",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS9",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS9",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+"A"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "A",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "A",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "A",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+"B"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "B",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "B",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "B",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+""
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+"無い"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "無い",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "無い",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "無い",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] INTEGER,[区分] TEXT); INSERT INTO [設備マスタ] VALUES('LS4',7,'板');",
+"　ＬＳ４　"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "　ＬＳ４　",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "　ＬＳ４　",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "　ＬＳ４　",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [選択履歴マスタ]([設備名] TEXT,[項目] TEXT); INSERT INTO [選択履歴マスタ] VALUES('LS4','a');",
+"LS4"
+],
+"want": {
+"error": "no such column: 値"
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [選択履歴マスタ]([設備名] TEXT,[項目] TEXT); INSERT INTO [選択履歴マスタ] VALUES('LS4','a');",
+"ls3"
+],
+"want": {
+"error": "no such column: 値"
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [選択履歴マスタ]([設備名] TEXT,[項目] TEXT); INSERT INTO [選択履歴マスタ] VALUES('LS4','a');",
+"LS5"
+],
+"want": {
+"error": "no such column: 値"
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [選択履歴マスタ]([設備名] TEXT,[項目] TEXT); INSERT INTO [選択履歴マスタ] VALUES('LS4','a');",
+"LS6"
+],
+"want": {
+"error": "no such column: 値"
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [選択履歴マスタ]([設備名] TEXT,[項目] TEXT); INSERT INTO [選択履歴マスタ] VALUES('LS4','a');",
+"LS7"
+],
+"want": {
+"error": "no such column: 値"
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [選択履歴マスタ]([設備名] TEXT,[項目] TEXT); INSERT INTO [選択履歴マスタ] VALUES('LS4','a');",
+"LS8"
+],
+"want": {
+"error": "no such column: 値"
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [選択履歴マスタ]([設備名] TEXT,[項目] TEXT); INSERT INTO [選択履歴マスタ] VALUES('LS4','a');",
+"LS9"
+],
+"want": {
+"error": "no such column: 値"
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [選択履歴マスタ]([設備名] TEXT,[項目] TEXT); INSERT INTO [選択履歴マスタ] VALUES('LS4','a');",
+"A"
+],
+"want": {
+"error": "no such column: 値"
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [選択履歴マスタ]([設備名] TEXT,[項目] TEXT); INSERT INTO [選択履歴マスタ] VALUES('LS4','a');",
+"B"
+],
+"want": {
+"error": "no such column: 値"
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [選択履歴マスタ]([設備名] TEXT,[項目] TEXT); INSERT INTO [選択履歴マスタ] VALUES('LS4','a');",
+"無い"
+],
+"want": {
+"error": "no such column: 値"
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [選択履歴マスタ]([設備名] TEXT,[項目] TEXT); INSERT INTO [選択履歴マスタ] VALUES('LS4','a');",
+"　ＬＳ４　"
+],
+"want": {
+"error": "no such column: 値"
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+"LS4"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS4",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS4",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS4",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+"ls3"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "ls3",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "ls3",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "ls3",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+"LS5"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS5",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS5",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS5",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+"LS6"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS6",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS6",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS6",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+"LS7"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS7",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS7",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS7",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+"LS8"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS8",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS8",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS8",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+"LS9"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "LS9",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "LS9",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "LS9",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+"A"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "A",
+"value": 12,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "A",
+"value": "コイル"
+},
+"設備マスタ_無効入力内容": {
+"equipment": "A",
+"value": [
+"寸法・外観"
+]
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 12,
+"equipment_kind": "コイル",
+"measure_items_off": [
+"寸法・外観"
+],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+"B"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "B",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "B",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "B",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+""
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+"無い"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "無い",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "無い",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "無い",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+},
+{
+"fn": "facts",
+"args": [
+"CREATE TABLE [設備マスタ]([設備名] TEXT,[最大条数] TEXT,[区分] TEXT,[無効入力内容] TEXT,[有効] TEXT); INSERT INTO [設備マスタ] VALUES('A',' １２ ','コイル','寸法・外観、寸法・外観','0'),('B','1_0','コイル','母材/丈毎','');",
+"　ＬＳ４　"
+],
+"want": {
+"diagnostics": {
+"matches": {
+"設備マスタ_最大条数": {
+"equipment": "　ＬＳ４　",
+"value": 40,
+"limit": 40
+},
+"設備マスタ_区分": {
+"equipment": "　ＬＳ４　",
+"value": ""
+},
+"設備マスタ_無効入力内容": {
+"equipment": "　ＬＳ４　",
+"value": []
+}
+},
+"tables": [
+"設備マスタ"
+]
+},
+"max_strips": 40,
+"equipment_kind": "",
+"measure_items_off": [],
+"choice_usage": {}
+}
+}
+]

@@ -126,7 +126,7 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 |---|---|
 | `program/app.py` | Flask本体の組み立て。Blueprint登録・キャッシュ無効化ヘッダ・ウォッチドッグ組み込みのみ |
 | `desktop/core/src/source_read.rs` | データソースの下調べ（接続を1段ずつ試す`/api/db-diagnose`・クエリ結合の引き当て`/api/query-join/keys`・`/api/query-join/resolve`・§9.785）。一覧の行は`tableview.rs`、表と列の名前は`tables.rs` |
-| `backend/routes/measurement.py` | 測定コンテキスト・マスタ診断・バックアップAPI |
+| `backend/routes/measurement.py` | 測定記録の保存と削除（書く先を決めて Rust の`records_store.rs`へ頼む） |
 | `desktop/core/src/quality_analysis.rs` | 品質データ分析（`/api/quality/analysis`・§9.785） |
 | `desktop/core/src/dash_api.rs` ほか`dash_*.rs` | ダッシュボードの口（数える・列の札・元の並び・設備の木・設備グループ・§9.797）。元は`dash_sources.rs`、1枚の答えは`dash_answer.rs`、集計は`dash_pivot.rs`、作業の区間・稼働率は`dash_work.rs`、ガントといまの作業は`dash_ops.rs`、ABC は`dash_abc.rs`、組み・セットは`dash_store.rs` |
 | `desktop/core/src/join_write.rs` | クエリ結合マスタの書き手（登録・更新・削除・既定の結合の切り替え）と、起動のときの一度きりの引き継ぎ（§9.804）。読む側は`query_join.rs`・`join_master.rs`。マスタの口（前の Blueprint `masters`）はこれで全部 Rust になった（権限の表の鍵`masters.<関数名>`は`access_calc.rs`に残る） |
@@ -135,10 +135,10 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `desktop/core/src/source_capability.rs` | データソース1件の「できること」（§9.163・§9.805） |
 | `backend/routes/rne.py` | RNE抽出の状態表示と手動実行のBlueprint（`masters.py`から分離）。手動実行は「読み直すだけのPOST」として`access_calc.rs`の`READ_ONLY_POST`に`rne.rne_extract_run`で登録 |
 | `desktop/core/src/logs.rs`・`log_file.rs`・`boot_report.rs` | ログ・診断（`/api/logs*`・`/api/boot-report`・`/api/feedback/context`・§9.802）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。ファイルを短くする・世代を送るのは`log_file.rs`の1か所で、書き手（`backend/logging_setup.py`も）は1件ごとに開いて閉じる。消す・区切るは`access_calc.rs`の`WRITE_ALLOWED`でeditへ限定。接続の診断（`/api/db-diagnose`）は`source_read.rs`が持ち、画面は同じ「ログ・診断」に同居する（§9.101） |
-| `backend/repositories/master_repo.py` | マスタの**読む側**だけ（設備の列・アクセス権限の計算と書込を通すかの判定・選択履歴）。書くのは表ごとに Rust の1か所。Flaskに依存しない |
+| `desktop/core/src/measure_context.rs` | 測定画面を開くときの材料（品質情報・準備の選択肢・設備の最大条数／区分／使わない入力内容・使用回数・§9.809） |
 | `backend/flags.py` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4）。`flag_of(v,off=OFF_WORDS)`／`text_or(x,key)`。`None`は`None`のまま（「送っていない」）。写しは`tests/test_flags.py`が数える |
 | `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（この1行を窓・CI・Python が読む）と更新履歴の本文（`changelog.json`・1版1行。リリースごとに更新・§9.645） |
-| `backend/db_access.py` | `DBS`(接続先定義)・`APP_ROOT`/`DB_DIR`(パス基準)・`connect`/`cols`/`tables`/`qi`(SQLite専用。`.accdb`/`.mdb`は対処を添えて拒否)・監査列・バックアップテーブル整備・パス設定マスタ(`PATH_CONFIG_TABLE`、旧`config/local.json`。仕掛/品質データの読み込み先・共有パス・各種間隔設定を`db/master.sqlite3`側で管理し、`master_repo.py`と同じ形のCRUDヘルパを提供する) |
+| `backend/db_access.py` | 置き場の答え（`APP_ROOT`/`DB_DIR`・データソースの一覧`DBS`・測定記録を書く先）と、Rust の書く口への頼み方。マスタとデータソースは読むだけの設定として起動時に1回見る（開くのも書くのも Rust） |
 | `desktop/core/src/records_export.rs` | 測定データバックアップ(`records.sqlite3`)の閲覧用複製(定期・差分あり時のみ・§9.777) |
 | `desktop/core/src/access_service.rs`・`master_guard.rs`・`presence_service.rs`・`os_names.rs` | アクセスモードの判定・切替の口／書込の門（Python が書く口も回す前に通す）／ハートビートと在席／OS に聞く PC 名とユーザー名（§9.808） |
 | `backend/navigator_api.py` | SymfoNavi Navigator API(`SymNaviA.dll`)のctypesラッパー(Windows専用、SymfoNavi-Data-Hubから移植) |
@@ -147,16 +147,9 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `backend/rne_scheduler.py` | 仕掛/品質データのローカル運用(`sikalot_source=local`)時、RNE抽出を定期的に並列実行する背景スレッド |
 
 依存方向は `program/sidecar.py`（デスクトップ版）・`backend.launcher.server`（開発と網）→ `program/app.py` → backend.routes.* →
-backend.repositories.master_repo → backend.db_access`（逆参照なし）。
-`backend.routes.measurement` は
-`backend.repositories.master_repo` の読み取り関数(`hidden_columns_for_db`/
-`read_*_names`/`ensure_*_master`)に依存する。`backend.config` は他へ
-依存せず、`backend.paths`/`logging_setup`/`watchdog` がこれを参照する。
-`backend.changelog_data` は独立。`program/app.py`・`backend.routes.*` からは絶対
-import(`from backend.xxx import ...`)、`backend` 内のモジュール同士は
-相対import(`from .db_access import ...`、`backend.routes.*` からは
-`from ..db_access import ...`、`from ..repositories.master_repo import ...`)
-で参照する。
+`backend.db_access`（逆参照なし）。`backend.config` は他へ依存せず、`backend.paths`/`logging_setup`/`watchdog` がこれを参照する。
+`backend.changelog_data` は独立。`program/app.py`・`backend.routes.*` からは絶対import(`from backend.xxx import ...`)、
+`backend` 内のモジュール同士は相対import(`from .db_access import ...`)で参照する。
 
 > **`backend/` を `app/` へリネームしない**: Pythonは同名のパッケージを
 > モジュールより優先するため、`app/` パッケージを作ると `app.py` が
@@ -375,7 +368,7 @@ API経由でRNE(Navigator問い合わせ定義)を実行し、ローカルSQLite
 - 列を増やさないのは、既存行の移行が要るうえ、判定する場所が
   **サーバー2箇所・画面2箇所**あり、全部直さないと「画面は並べ替え可と出すのに
   APIが403」という食い違いが起きるため。判定は
-  `master_repo.field_reorder_equipment_allows()`（サーバー）と
+  `line_ops.rs`の`equipment_allows()`（サーバー）と
   `WL.fieldReorderAllows()`（画面、access-mode.js）の**2つだけ**に集約し、
   同じ規則で書く。片方を変えたら必ずもう片方も変える。
 - 入力欄はマスタ管理のタグ入力（`equipment-multi-text`）。「すべての設備」を
@@ -528,7 +521,7 @@ Box等のクラウド同期フォルダへ複製し、他端末はそれを閲�
 - 測定データを設備ごとに共有へ置く設定（`records_share_dir`・§9.258）が
   あるときは写さない（理由は共通設定の置き場の行が言う）。
 
-**アクセス権限マスタ（`master_repo.py`のACCESS_PERMISSION_TABLE）**
+**アクセス権限マスタ（書くのは`access_master.rs`・読むのは`access_repo.rs`）**
 
 - `ログインID`×`PC名`の組み合わせ（完全一致、表記ゆれはNFKC正規化+大文字化で
   吸収）で編集可否を管理する。他マスタと同じソフトデリート方式のテーブルで、
@@ -1569,7 +1562,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 ### 設備マスタの「区分」（コイル／板）は空欄が既定
 
 設備が扱う材料の形をコイル（巻いたまま）／板（切板）で持つ。設備マスタの
-`[区分]`（TEXT1列、`master_repo.EQUIPMENT_KIND_COLUMN`）で、選択肢は
+`[区分]`（TEXT1列、`equipment_master.rs`の`KINDS`）で、選択肢は
 `KINDS`（`equipment_master.rs`・コイル／板）。
 
 - **空欄（`''`）は「未設定」で、正常な状態。** 既に登録してある設備は
@@ -1636,7 +1629,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 ```
 
 書式はアクセス権限マスタの `[現場段取り対象設備]`
-（`master_repo.FIELD_REORDER_ALL`）と**同じ**にしてある。画面の入力欄も同じ
+（`line_ops.rs`）と**同じ**にしてある。画面の入力欄も同じ
 タグ入力（`equipment-multi-text`）を使う。列は増やさず TEXT 1列のままで、
 **判定は `schedule_repo.stop_equipment_*` の5関数に集約**する。
 

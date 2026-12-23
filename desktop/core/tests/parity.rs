@@ -133,6 +133,7 @@ pub fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("line_ops", _) => line_ops_call(fun, a),
         ("access_state", _) => access_state_call(fun, a),
         ("access_repo", _) => access_repo_call(fun, a),
+        ("measure_context", _) => measure_context_call(fun, a),
         ("identity", _) => identity_call(fun, a),
         ("records_plan", _) => records_plan_call(fun, a),
         ("finish_columns", _) => finish_call(fun, a),
@@ -3358,6 +3359,38 @@ fn master_guard_call(a: &[Value]) -> Value {
     match check(&Sources { mode: &m, revoked: &r, flags: &f }, &text(0), &text(1), &text(2)) {
         None => json!([0, "", null]),
         Some(d) => json!([d.status, d.error, d.revoked]),
+    }
+}
+
+/// 測定画面の材料（`args` は [作る SQL, ロット番号か設備名]）。SQL の誤りは、rusqlite が後ろに足す問い合わせの字を落として比べる。
+fn measure_context_call(fun: &str, a: &[Value]) -> Value {
+    let dir = temp_dir("context");
+    let path = dir.join("t.sqlite3");
+    let (sql, word) = (a[0].as_str().unwrap_or(""), a[1].as_str().unwrap_or(""));
+    rusqlite::Connection::open(&path).and_then(|c| c.execute_batch(&format!("PRAGMA user_version=1;{sql}"))).expect("材料");
+    let short: fn(String) -> String = |m| m.split(" in SELECT").next().unwrap_or("").to_string();
+    let r = measure_context_answer(fun, &path, word, short);
+    let _ = std::fs::remove_dir_all(&dir);
+    r
+}
+
+fn measure_context_answer(fun: &str, path: &std::path::Path, word: &str, short: fn(String) -> String) -> Value {
+    use wavelog_core::{measure_context as mc, tables};
+    if fun == "quality" {
+        if word.is_empty() {
+            return json!({"quality": [], "error": null}); // ロット番号が無ければ読みに行かない（口と同じ）
+        }
+        return match mc::quality_rows(path, word) {
+            Ok(rows) => json!({"quality": rows, "error": null}),
+            Err(f) => json!({"quality": [], "error": short(f.msg)}),
+        };
+    }
+    let c = tables::open_ro(path).expect("開ける");
+    let mut out = serde_json::Map::new();
+    out.insert("diagnostics".into(), json!({"matches": {}, "tables": tables::table_names(&c).expect("表")}));
+    match mc::equipment_facts(&c, word, &mut out) {
+        Ok(()) => Value::Object(out),
+        Err(f) => json!({"error": short(f.msg)}),
     }
 }
 

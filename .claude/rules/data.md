@@ -16,7 +16,7 @@
 | デモの仮データ（仕掛・予定）は`demo_seed.rs`の`build()`が**デモの置き場の中にだけ**作る。本物の共有へ向かう既定はデモで塞ぐ | `test_demomode.py` | [§9.737](../../docs/decisions/9.737.md)・[§9.739](../../docs/decisions/9.739.md) |
 | デモモードは起動の設定3つをデモ用の置き場へ差し替えるだけ。印は端末ごと・書くのは`paths::set_demo()`・抜けるのは誰でもどのモードでも | `test_demomode.py`・`test_demoswitch.py` | [§9.736](../../docs/decisions/9.736.md)・[§9.803](../../docs/decisions/9.803.md) |
 | 写す係（周回・錠・状態の控え）は Rust の`mirror_service.rs`の1箇所。Python は`core_call`で呼び、写しの Python は無い | `test_listcache.js`・`test_rustplan.py` | [§9.664](../../docs/decisions/9.664.md) |
-| 写しの場所は`mirror_read()`が1秒だけ覚える（`cfg()`は数千回・Rust への往復は1回8.6ms） | `test_dblayer.py` | [§9.664](../../docs/decisions/9.664.md) |
+| 読み取り専用のデータソースを開くのは Rust の`tables::cfg()`の1か所（写しを読む）。Python は開かない | `test_srcread.py`・`test_parity.py` | [§9.664](../../docs/decisions/9.664.md)・[§9.809](../../docs/decisions/9.809.md) |
 | 手元の記録で共有に届いていない物は一覧を開いたとき未送信へ戻して送る（`markUnshared()`・サーバーが答えたときだけ） | `test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |
 | サーバーの一覧の行は`inShare`（その版が共有の置き場にあるか）を持つ。`withdrawn`は送り直さない | `test_recshare.py`・`test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |
 | 測定データの設備のフォルダは records.sqlite3 を持つものだけ（`_holds_records()`・無いと分かったら外す・確かめられないなら残す） | `test_parity.py` | [§9.620](../../docs/decisions/9.620.md) |

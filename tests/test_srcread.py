@@ -16,7 +16,7 @@
 
  ① **`DBS`から直に引いていた**（`/api/measurement/context`・
     `/api/quality/analysis`）。`DBS`が持つのは設定に書いてある元のパス＝
-    **共有そのもの**で、`cfg()`が`db_mirror`の写しへ差し替える。一覧
+    **共有そのもの**で、`cfg()`が手元の写しへ差し替える。一覧
     （`/api/table`）は`cfg()`を通るので、**同じ端末でも一覧は出るのに
     測定画面だけ開けない**という分かりにくい形になっていた。
 
@@ -29,179 +29,118 @@
 さらに、品質情報が読めないだけで**測定画面ごと開けなくなっていた**
 （例外が`loadMeasurementContext`まで伝わり、記録の初回保存も走らない）。
 
-ここで固定するのは次の6つ。
- 1. 読み取り専用のデータソースを`DBS`から直に引かない（許可一覧の外で）
- 2. 測定コンテキストは**写しから読む**（写しと実物の中身を食い違わせて見分ける）
- 3. 【§9.785で移した】品質データ分析も写しから読む（test_tablequery.py）
- 4. **存在確認で送出しない**——`Path.exists()`がWinError 5を投げても開ける
- 5. **品質が読めなくても測定は続く**（200で返り、理由がdiagnosticsに載る）
- 6. 読めなかったことを黙らない（理由とパスを返す）
+いまは全部 Rust が答える（`measure_context.rs`・§9.809）。ここで固定するのは:
+ 1. 測定画面の材料は**写しから読む**（写しの中身だけを書き換えて見分ける）
+ 2. **品質が読めなくても測定は続く**（200で返り、理由とパスが diagnostics に載り、ログにも残る）
+ 3. 写しがまだ無くても測定画面は開く（共有は直接読まない・§9.582）
+②の「存在確認が拒まれる」形は Linux では作れないので、ここでは見ていない（Rust は拒まれたら「分からない」として先へ進む）。
+品質データ分析が写しから読むことは test_tablequery.py が見る。
 
-2は**中身をわざと食い違わせる**（§9.268）。「読む先を答える関数」だけを
-見る網は、呼ぶ側がその答えを使っていなくても通る。
+1は**中身をわざと食い違わせる**（§9.268）。「読む先を答える関数」だけを見る網は、呼ぶ側がその答えを使っていなくても通る。
 ============================================================
 """
-import ast
 import pathlib
 import sqlite3
 import sys
 import tempfile
+import time
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                                     # noqa: E402
-from backend import db_access as d                          # noqa: E402
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+from own_app import App  # noqa: E402
 
 R = []
+
+
 def rec(n, ok, x=''):
-    R.append((n, ok, x))
+    R.append((n, bool(ok)))
     print(('PASS' if ok else 'FAIL') + ': ' + n + (' -- ' + str(x) if x else ''))
 
 
-client = flask_app.app.test_client()
-
-# ------------------------------------------------------------------
-# 1. lint: 読み取り専用のデータソースを DBS から直に引かない
-# ------------------------------------------------------------------
-# **許可は理由付きで数える**（§9.96 と同じ作法）。`DBS['MASTER']`は
-# 対象外——マスタは role!='readonly' で、共有に置いたときの写しは
-# `master_share`が`_MASTER_PATH`ごと差し替えるので`cfg()`を通らない。
-ALLOWED = {
-    'backend/db_access.py': 'cfg() の定義そのもの',
-}
+LOT = 'SRCREAD1'
 
 
-def _dbs_lookups(path):
-    """そのファイルの `DBS[...]` / `DBS.get(...)` のうち、
-    **'MASTER' 以外**を引いているものを数える。"""
-    try:
-        tree = ast.parse(path.read_text(encoding='utf-8'))
-    except SyntaxError:
-        return []
-    out = []
-
-    def is_dbs(node):
-        return (isinstance(node, ast.Name) and node.id in ('DBS', '_DBS'))
-
-    for n in ast.walk(tree):
-        key = None
-        if isinstance(n, ast.Subscript) and is_dbs(n.value):
-            key = n.slice
-        elif (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
-              and n.func.attr == 'get' and is_dbs(n.func.value) and n.args):
-            key = n.args[0]
-        if key is None:
-            continue
-        if isinstance(key, ast.Constant) and key.value == 'MASTER':
-            continue
-        out.append(getattr(n, 'lineno', 0))
-    return out
-
-
-bad = []
-for f in sorted((ROOT / 'backend').rglob('*.py')):
-    rel = f.relative_to(ROOT).as_posix()
-    if rel in ALLOWED:
-        continue
-    hits = _dbs_lookups(f)
-    if hits:
-        bad.append(f'{rel}:{",".join(map(str, hits))}')
-rec('読み取り専用のデータソースをDBSから直に引いていない（cfg()を通す）',
-    not bad, ' / '.join(bad) if bad else '許可: ' + str(len(ALLOWED)) + '件')
-
-# ------------------------------------------------------------------
-# 材料を自分で用意する（§9.291 ①）
-# ------------------------------------------------------------------
-QKEY = d.QUALITY_DB_KEY
-tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl-srcread-'))
-SHARE = tmp / 'share' / 'SIKADEF.sqlite3'
-MIRROR = tmp / 'mirror' / 'SIKADEF.mirror.sqlite3'
-
-
-def seed(path, lot, comment):
+def seed(path, comment):
     path.parent.mkdir(parents=True, exist_ok=True)
     c = sqlite3.connect(str(path))
-    c.execute('CREATE TABLE [品質情報] ([ロット番号] TEXT,[発生設備] TEXT,'
-              '[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,'
+    c.execute('CREATE TABLE [品質情報] ([ロット番号] TEXT,[発生設備] TEXT,[登録日時] TEXT,[異常内容] TEXT,[コメント] TEXT,'
               '[最終処置] TEXT,[保留設定日] TEXT,[保留解除] TEXT)')
-    c.execute('INSERT INTO [品質情報] VALUES (?,?,?,?,?,?,?,?)',
-              (lot, 'EQ', '2026-09-03 10:00:00', 'キズ', comment, '', '', ''))
+    c.execute('INSERT INTO [品質情報] VALUES (?,?,?,?,?,?,?,?)', (LOT, 'EQ', '2026-09-03 10:00:00', 'キズ', comment, '', '', ''))
     c.commit()
     c.close()
 
 
-LOT = 'SRCREAD1'
-# **中身を食い違わせる**——どちらを読んだかは中身でしか見分けられない。
-seed(SHARE, LOT, '共有を直接読んだ')
-seed(MIRROR, LOT, '写しから読んだ')
-
-orig_entry = dict(d.DBS.get(QKEY) or {}) if QKEY else None
-orig_read_path = d.mirror_read
-ok_setup = bool(QKEY and orig_entry)
-if ok_setup:
-    d.DBS[QKEY] = dict(orig_entry, path=SHARE, role='readonly', preferred='品質情報')
-    d.mirror_read = lambda key, remote: ((MIRROR, '') if key == QKEY else orig_read_path(key, remote))
-rec('検証の材料を用意できた（役割「品質」のデータソースが在る）', ok_setup,
-    f'key={QKEY}')
-
-
-def context(lot=LOT):
-    return client.get(f'/api/measurement/context?lot={lot}&equipment=')
+def copies(app):
+    """この端末の写しのうち、品質情報を持つ物（写す係が作った実物）。"""
+    out = []
+    for p in (app.home / 'db').rglob('*.sqlite3'):
+        c = sqlite3.connect(f'file:{p}?mode=ro', uri=True)
+        try:
+            if c.execute("SELECT 1 FROM sqlite_master WHERE name='品質情報'").fetchone():
+                out.append(p)
+        except sqlite3.Error:
+            continue   # 書いている最中・別の形の物は対象外
+        finally:
+            c.close()
+    return out
 
 
+def until(fn, sec=20):
+    end = time.monotonic() + sec
+    while True:
+        v = fn()
+        if v or time.monotonic() > end:
+            return v
+        time.sleep(0.1)  # 待ち: 写す係の1周目（上限は sec）
+
+
+tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl-srcread-'))
+apps = []
 try:
-    # --- 2. 測定コンテキストは写しから読む ---
-    r = context()
-    j = r.get_json() or {}
-    got = [q.get('コメント') for q in (j.get('quality') or [])]
-    rec('測定コンテキストは写しから読む（共有を直接開かない）',
-        r.status_code == 200 and got == ['写しから読んだ'],
-        f'{r.status_code} {got} {j.get("diagnostics",{}).get("quality_error","")}')
+    share = tmp / 'share' / 'SIKADEF.sqlite3'
+    seed(share, '共有を直接読んだ')
+    a = App(tmp / 'a', {'sikalotdef_path': str(share)})
+    apps.append(a)
+    context = lambda app, lot=LOT, eq='': app.call('/api/measurement/context?' + urllib.parse.urlencode({'lot': lot, 'equipment': eq}))
+    words = lambda j: [q.get('コメント') for q in (j.get('quality') or [])]
 
-    # --- 3. 品質データ分析 --- は Rust が答える（§9.785）。読む先は一覧と同じ`tables::cfg()`で、
-    #     写しを読んでいることは test_tablequery.py が動いているサーバーへ聞いて見る。
+    # --- 1. 写しから読む（写しの中身だけを書き換えて、どちらを読んだかを見分ける） ---
+    got = until(lambda: copies(a))
+    rec('検証の材料を用意できた（写す係が品質データを写した）', got, len(got))
+    for p in got:
+        c = sqlite3.connect(str(p))
+        c.execute("UPDATE [品質情報] SET [コメント]='写しから読んだ'")
+        c.commit()
+        c.close()
+    code, j = context(a)
+    rec('測定画面の材料は写しから読む（共有を直接開かない）', code == 200 and words(j) == ['写しから読んだ'], (code, words(j), j.get('diagnostics', {}).get('quality_error')))
+    rec('品質情報は決まった7項目で、無い値は空文字', set(j['quality'][0]) == {'発生設備', '登録日時', '異常内容', 'コメント', '最終処置', '保留設定日', '保留解除'}
+        and j['quality'][0]['最終処置'] == '', j['quality'][:1])
+    code, j = context(a, lot='無いロット')
+    rec('当たらないロットは空（失敗にしない）', code == 200 and words(j) == [] and 'quality_error' not in j['diagnostics'], (code, j.get('quality')))
 
-    # --- 4. Path.exists が WinError 5 を投げても開ける ---
-    real_exists = pathlib.Path.exists
-    denied = {'n': 0}
-
-    def boom(self, *a, **k):
-        # 共有の読み取り専用フォルダーで実際に起きる形（WinError 5）。
-        if str(self) in (str(SHARE), str(MIRROR)):
-            denied['n'] += 1
-            raise PermissionError(5, 'アクセスが拒否されました。', str(self))
-        return real_exists(self, *a, **k)
-
-    pathlib.Path.exists = boom
-    try:
-        r = context()
-        j = r.get_json() or {}
-        got = [q.get('コメント') for q in (j.get('quality') or [])]
-    finally:
-        pathlib.Path.exists = real_exists
-    rec('存在確認が WinError 5 でも測定コンテキストは開ける',
-        r.status_code == 200 and got == ['写しから読んだ'],
-        f'{r.status_code} exists呼び出し={denied["n"]} {got}')
-
-    # --- 5. 品質が読めなくても測定は続く（理由は返す） ---
-    d.mirror_read = lambda key, remote: ((tmp / 'missing' / 'none.sqlite3', '') if key == QKEY else orig_read_path(key, remote))
-    r = context()
-    j = r.get_json() or {}
+    # --- 2. 品質が読めなくても測定は続く（理由は返す） ---
+    for p in got:
+        p.write_bytes(b'broken' * 2000)
+    code, j = context(a)
     diag = j.get('diagnostics') or {}
-    rec('品質が読めなくても測定コンテキストは200で返る（測定を止めない）',
-        r.status_code == 200, f'{r.status_code}')
-    rec('読めなかった理由とパスを返す（黙って0件にしない）',
-        bool(diag.get('quality_error')) and bool(diag.get('quality_path')),
-        str(diag.get('quality_error'))[:70])
-    rec('マスタ由来の中身は今までどおり返る（品質の失敗に巻き込まれない）',
-        isinstance(j.get('max_strips'), int) and 'tables' in diag,
-        f'max_strips={j.get("max_strips")} tables={len(diag.get("tables") or [])}')
+    rec('品質が読めなくても 200 で返る（測定を止めない）', code == 200 and words(j) == [], code)
+    rec('読めなかった理由とパスを返す（黙って0件にしない）', bool(diag.get('quality_error')) and bool(diag.get('quality_path')), str(diag.get('quality_error'))[:70])
+    log = ''.join(p.read_text(encoding='utf-8') for p in (a.home / 'local').rglob('app.log'))
+    rec('読めなかったことをログにも残す', '品質情報を読めませんでした' in log)
+    rec('マスタ由来の中身は今までどおり返る（品質の失敗に巻き込まれない）', j.get('max_strips') == 40 and diag.get('tables') and j.get('burr_types')
+        and 'operation_choices_error' not in diag, (j.get('max_strips'), len(diag.get('tables') or []), j.get('burr_types')))
+
+    # --- 3. まだ写せていない（共有に無い）ときも測定画面は開く ---
+    b = App(tmp / 'b', {'sikalotdef_path': str(tmp / 'nothing' / 'x.sqlite3')})
+    apps.append(b)
+    code, j = context(b, eq='ＬＳ４')
+    rec('写しがまだ無くても 200 で、品質の欄が空になるだけ', code == 200 and words(j) == [] and j.get('burr_types'), (code, j.get('quality')))
+    rec('日本語の設備名が化けずに届く', j['diagnostics']['matches']['設備マスタ_区分']['equipment'] == 'ＬＳ４', j['diagnostics']['matches'])
 finally:
-    if ok_setup:
-        d.DBS[QKEY] = orig_entry
-    d.mirror_read = orig_read_path
+    for x in apps:
+        x.close()
     import shutil
     shutil.rmtree(tmp, ignore_errors=True)
 

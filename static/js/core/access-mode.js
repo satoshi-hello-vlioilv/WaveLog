@@ -62,7 +62,7 @@ openReportView()がwindow.loadViewModeRecordsを呼ぶ(コア/拡張ファイル
  };
 
  /* 現場段取り対象設備の書式(空/'*'/カンマ区切り)を解く。
-    **backend/repositories/master_repo.py の field_reorder_equipment_* と
+    **サーバー（`line_ops.rs`）の field_reorder_equipment_* と
     同じ規則**にすること。画面が「並べ替え可」と出したのにAPIが403を返す、
     という食い違いはここがずれると必ず起きる。 */
  const EQUIPMENT_ALL='*';

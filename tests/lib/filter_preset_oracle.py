@@ -10,7 +10,7 @@ import json
 
 from oracle_who import request_user_id
 from backend.db_access import add_missing_columns, ensure_audit_columns, tables
-from backend.repositories.master_repo import normalize_equipment_name
+from backend.textnorm import normalize_equipment_name
 from backend.routes.body import Body, any_
 from list_read_oracle import FILTER_PRESET_TABLE, FILTER_PERSONAL_TABLE, filter_preset_members
 

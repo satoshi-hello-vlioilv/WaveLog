@@ -77,16 +77,3 @@ def wait_ready(sec=30.0):
             break
         time.sleep(0.5)
     return False
-
-
-def core_op(path, body, timeout=60.0):
-    """Rust の口（`POST /__core/…`・`{op, …}`）を呼んで答えを返す。断り・失敗はその文の`ValueError`。"""
-    status, _h, raw = call('POST', path, body=json.dumps(body, ensure_ascii=False).encode('utf-8'),
-                           headers={'Content-Type': 'application/json'}, timeout=timeout)
-    try:
-        out = json.loads(raw.decode('utf-8'))
-    except ValueError as e:
-        raise CoreUnavailable(f'Rust の答えが JSON ではありません（{path}・{status}）') from e
-    if status == 200 and isinstance(out, dict) and out.get('ok'):
-        return out
-    raise ValueError(str((out.get('error') if isinstance(out, dict) else '') or f'Rust が {status} を返しました（{path}）'))
