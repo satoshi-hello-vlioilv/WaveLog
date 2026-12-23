@@ -1,37 +1,21 @@
-"""masters/dashboard.py: ダッシュボード（§9.628。LotScope のグリッドのパネルの移植）の API。
+"""masters/dashboard.py: ダッシュボード（§9.628。LotScope のグリッドのパネルの移植）の API のうち、**数える側と設備グループ**。
 
-組み（ダッシュボード）・セット・外した組み込み・設備グループは master.sqlite3（`backend/dashboard/store.py`）。パネルの数は
-`backend/dashboard/answer.py`（集計）と`ops.py`（稼働・ABC 分析）。ここは受け付けて形を返すだけ。
+パネルの数は`backend/dashboard/answer.py`（集計）と`ops.py`（稼働・ABC 分析）。ここは受け付けて形を返すだけ。
+組み・セット・外した組み込みの口（`/api/dashboards`・`/api/dashboard-sets`・`/api/dashboards-hidden`）は Rust（`dash_store.rs`・§9.795）。
 
-書いてよいか:
-    組み・セット … 「見せ方」の保存（一覧の列・フィルタと同じ）なのでマスタ編集の段は掛けない（`MASTER_EDIT_EXEMPT_ENDPOINTS`）。
-                    置き場ごとの門は`store.Who.gate()`（共通デフォルト＝開発者・共通＝現場のマスタを書ける端末・自分だけ＝本人）
-    設備グループ … 現場のマスタ（マスタ編集の段が掛かる）
+書いてよいか: 設備グループは現場のマスタ（マスタ編集の段が掛かる）。
 読むだけの POST（パネルの数・列の札）は`_READ_ONLY_POST_ENDPOINTS`・`NON_MASTER_ENDPOINTS`に載せる（錠を取らない・どのモードでも）。
 """
 from datetime import datetime
 
 from flask import current_app, jsonify, request
 
-from ...access_mode import current_login_id, current_permission_flags, revocation_now
+from ...access_mode import current_login_id
 from ...db_access import DBS, connect
-from ...quiet import quiet
 from ...repositories import dashboard_repo as repo
-from ...repositories.master_repo import ROLE_DEVELOPER, master_edit_capabilities, normalize_role
 from ...dashboard import answer, equip_groups, layout, ops, pivot, sources, store
 from ..body import any_, body
 from ._base import bp
-
-
-def _who():
- try:
-  flags = current_permission_flags()
-  role = flags.get('role', '')
-  common = master_edit_capabilities(role, flags.get('masterEditStored', '')).get('canEditFieldMaster')
-  return store.Who(current_login_id(), common, normalize_role(role) == ROLE_DEVELOPER, revocation_now())
- except Exception as e:
-  quiet('権限を読めない（自分だけの保存だけ許す）', e)
-  return store.Who(current_login_id(), False, False)
 
 
 def _read(fn):
@@ -40,15 +24,13 @@ def _read(fn):
 
 
 def _call(fn, ok_status=200, after=None):
- """書く口の共通: 決まりに合わなければ 400・権限が無ければ 403・ほかの PC が先に直したら 409（今の行）・見つからなければ 404。
+ """書く口の共通: 決まりに合わなければ 400・ほかの PC が先に直したら 409（今の行）・見つからなければ 404。
     after(書いた答え) … 確定して接続を閉じてから作る答え（数えるために別の接続を開くもの。書いている最中に開くと錠を待つ）"""
  try:
   with connect(DBS['MASTER']['path'], False) as c:
    out = fn(c)
   answer.forget()
   return jsonify(after(out) if after else out), ok_status
- except store.Forbidden as e:
-  return jsonify(error=str(e)), 403
  except repo.Conflict as e:
   return jsonify(error=str(e), current=e.row), 409
  except repo.NotFound as e:
@@ -65,67 +47,6 @@ def _base_rev(x):
   return int(v) if v not in (None, '') else None
  except (TypeError, ValueError):
   return None
-
-
-_LAYOUT_SPEC = {'name': any_, 'scope': any_, 'standard': any_, 'body': any_, 'note': any_, 'base_rev': any_}
-
-
-# ---------------------------------------------------------------- ダッシュボードの組み
-@bp.get('/api/dashboards')
-def dashboards_list():
- """並び（自分の ID → 共通 → 共通デフォルト〈置いた物 → 組み込み〉）・いま開く標準・書ける置き場"""
- return jsonify(_read(lambda c: store.layouts(c, _who())))
-
-
-@bp.post('/api/dashboards')
-def dashboards_create():
- """{name, scope: default|all|me, standard, body: {rows, panels}, note} を新しいダッシュボードとして置く"""
- x = body(_LAYOUT_SPEC)
- return _call(lambda c: store.layout_create(c, _who(), dict(x.raw)), 201)
-
-
-@bp.put('/api/dashboards/<int:item_id>')
-def dashboards_update(item_id):
- """名前・中身（上書き）・標準・備考を直す。base_rev が今の版と違えば 409（ほかの PC が先に直した）"""
- x = body(_LAYOUT_SPEC)
- return _call(lambda c: store.layout_update(c, _who(), item_id, {k: v for k, v in x.raw.items() if k != 'base_rev'}, _base_rev(x)))
-
-
-@bp.delete('/api/dashboards/<int:item_id>')
-def dashboards_delete(item_id):
- x = body({'base_rev': any_}, silent=True)
- return _call(lambda c: store.remove(c, _who(), item_id, _base_rev(x), layout.LAYOUT_SOURCE))
-
-
-@bp.put('/api/dashboards-hidden')
-def dashboards_hidden():
- """組み込みのダッシュボードを外す・戻す。{scope: default|me, keys: [外す組み込みの鍵]}（空なら全部戻す）"""
- x = body({'scope': any_, 'keys': any_})
- return _call(lambda c: store.hide_builtins(c, _who(), x.get('scope'), x.get('keys') if isinstance(x.get('keys'), list) else []))
-
-
-# ---------------------------------------------------------------- セット
-@bp.get('/api/dashboard-sets')
-def dashboard_sets_list():
- return jsonify(_read(lambda c: store.sets(c, _who())))
-
-
-@bp.post('/api/dashboard-sets')
-def dashboard_sets_create():
- x = body(_LAYOUT_SPEC)
- return _call(lambda c: store.set_create(c, _who(), dict(x.raw)), 201)
-
-
-@bp.put('/api/dashboard-sets/<int:item_id>')
-def dashboard_sets_update(item_id):
- x = body(_LAYOUT_SPEC)
- return _call(lambda c: store.set_update(c, _who(), item_id, {k: v for k, v in x.raw.items() if k != 'base_rev'}, _base_rev(x)))
-
-
-@bp.delete('/api/dashboard-sets/<int:item_id>')
-def dashboard_sets_delete(item_id):
- x = body({'base_rev': any_}, silent=True)
- return _call(lambda c: store.remove(c, _who(), item_id, _base_rev(x), layout.SET_SOURCE))
 
 
 # ---------------------------------------------------------------- パネルの数・列の札・元の並び
@@ -222,4 +143,4 @@ def equipgroups_update():
 @bp.post('/api/masters/equipgroups/delete')
 def equipgroups_delete():
  x = body({'id': any_, 'user_id': any_, 'base_rev': any_})
- return _call(lambda c: repo.delete(c, repo.EQUIP_GROUP, _group_id(x), _base_rev(x)), after=lambda _: _group_listing())
+ return _call(lambda c: repo.delete(_group_id(x), _base_rev(x)), after=lambda _: _group_listing())

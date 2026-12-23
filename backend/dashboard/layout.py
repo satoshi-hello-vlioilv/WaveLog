@@ -1,21 +1,11 @@
 # -*- coding: utf-8 -*-
-"""layout.py: ダッシュボードの組み（グリッド・パネル・セット・組み込み）の決まり（§9.628。LotScope の services/dashboard.py と
-services/pivot_presets.py の置き場の決まりを移したもの）。
+"""layout.py: ダッシュボードのパネル1枚の決まり（§9.628）。**数える側（answer・ops・pivot）が使う形へ掃除する**だけ。
 
-パネルの数は、どの形もサーバーの集計 1 か所（pivot.query_many）で数える（routes/dashboard.py の /api/dashboard/query）。
-ここはダッシュボードの組みの決まりと、組み込みの標準。
-
-置き場の決まり（集計表の組み方のプリセットと同じ。LotScope の pivot_presets）:
-    共通デフォルト … 全員の分の既定。書けるのは開発者だけ（アクセス権限の区分）
-    共通 … 全員の分。書けるのはマスタを書ける端末
-    ID   … ログイン ID ごとの分。その ID の本人だけが見て・書ける
-    組み込み … このコードに書いた共通デフォルト（だれも書き換えられない。直して保存すると入れ替える）
-    標準 … 範囲ごとに 1 つ。その ID の標準 → 共通の標準 → 共通デフォルトの標準
-マスタの行: {id, 名前, 元, 範囲, ログインID, 標準, 中身, 備考, rev, updated_at, updated_by}（backend/repositories/dashboard_repo.py）
+ダッシュボードの組み・セット・組み込み・置き場は Rust（`desktop/core/src/dash_layout.rs`・`dash_store.rs`・§9.795）。パネルの掃除
+（`clean_panel()`）は、数える側が Rust へ移るまで両方に在り、試験表（`dash_panel`）で同じ答えかを見張る。
 """
 from __future__ import annotations
 
-import json
 import re
 
 from . import aggregate, formula
@@ -31,16 +21,12 @@ def is_source(src):
     return bool(_SOURCE.fullmatch(str(src or "")))
 
 
-FIELDS = ["名前", "元", "範囲", "ログインID", "標準", "中身", "備考"]
-SCOPES = {"default": "共通デフォルト", "all": "共通", "me": "ID"}          # 画面の言葉 → マスタの値（並びは標準を決める順の逆）
-MAX_BYTES = 64 * 1024
-NAME_MAX = 40
 # グラフの形（画面の CHARTS と同じ鍵。版 3.27.0 で 5 → 14・版 3.39.0 で 24・版 3.48.0 で積み上げ横棒の 2 つを足して 26・版 3.50.0 でウォーターフォールを足して 27。登録は lotlist-pivot-charts.js の DEFS）
 CHARTS = ("time", "line", "area", "control", "xbar", "swimlane", "column", "bar", "lollipop", "pareto", "stack", "stack100", "hstack", "hstack100", "stackarea", "donut",
           "treemap", "sankey", "hist", "box", "violin", "heat", "scatter", "bubble", "diag45", "combo", "waterfall", "none")
 
 
-class PresetError(ValueError):
+class LayoutError(ValueError):
     pass
 
 
@@ -56,80 +42,6 @@ def _dims(v):
                     x[k] = d[k]
             out.append(x)
     return out
-
-
-def clean_row(data, login, partial=False, body_text=None, source_ok=None):
-    """画面から来た値 → マスタの行。scope は all（共通）か me（その ID）。partial は直すとき（来た物だけ）。
-    body_text … 中身を確かめて JSON 字にする関数（既定は組み方の clean_body。ダッシュボード〈services/dashboard.py〉は自分の形で）"""
-    d = data or {}
-    row = {}
-    if not partial or "name" in d:
-        name = str(d.get("name") or "").strip()
-        if not name:
-            raise PresetError("名前を入れてください。")
-        if len(name) > NAME_MAX:
-            raise PresetError(f"名前は {NAME_MAX} 字までです。")
-        row["名前"] = name
-    if not partial:
-        src = d.get("source")
-        if not source_ok(src):
-            raise PresetError("元が違います。")
-        scope = d.get("scope")
-        if scope not in SCOPES:
-            raise PresetError("置き場（all か me）が違います。")
-        if scope == "me" and not login:
-            raise PresetError("ログイン ID が分からないので、ID ごとには保存できません。")
-        row.update({"元": src, "範囲": SCOPES[scope], "ログインID": login if scope == "me" else ""})
-    if not partial or "body" in d:
-        row["中身"] = body_text(d.get("body"))
-    if not partial or "standard" in d:
-        row["標準"] = "1" if d.get("standard") else ""
-    if not partial or "note" in d:
-        row["備考"] = str(d.get("note") or "")[:200]
-    return row
-
-
-def scope_of(row):
-    return next((k for k, v in SCOPES.items() if v == row.get("範囲")), "me")
-
-
-def group_of(row):
-    """名前・標準を 1 つに決める組（元・範囲・持ち主）"""
-    return (row.get("元"), row.get("範囲"), row.get("ログインID") if row.get("範囲") == SCOPES["me"] else "")
-
-
-def visible(row, login):
-    """この ID に見せる行か（共通デフォルト・共通は全員・ID の分は本人だけ）"""
-    return row.get("範囲") in (SCOPES["all"], SCOPES["default"]) or (bool(login) and row.get("範囲") == SCOPES["me"] and row.get("ログインID") == login)
-
-
-def can_edit(row, login, common_ok, default_ok=False):
-    """書いてよいか（共通デフォルトは開発者・共通はマスタの権限・ID の分は本人）"""
-    scope = scope_of(row)
-    return default_ok if scope == "default" else common_ok if scope == "all" else (bool(login) and row.get("ログインID") == login)
-
-
-def view(row, login="", common_ok=False, default_ok=False, body_of=None):
-    """マスタの行 → 画面の形。中身が壊れていれば body は {}（body_of は中身の字 → dict）。"""
-    try:
-        body = body_of(row.get("中身") or "{}")
-    except ValueError:
-        body = {}
-    return {"id": row.get("id"), "name": row.get("名前", ""), "source": row.get("元", ""), "scope": scope_of(row),
-            "login": row.get("ログインID", ""), "standard": row.get("標準") == "1", "body": body, "note": row.get("備考", ""),
-            "rev": row.get("rev", 1), "updatedAt": row.get("updated_at", ""), "updatedBy": row.get("updated_by") or {},
-            "canEdit": can_edit(row, login, common_ok, default_ok), "builtin": False}
-
-
-def standard_for(rows, source, login):
-    """この ID・この元で当てる標準（ID の標準 → 共通の標準 → 共通デフォルトの標準 → 無し）。rows はマスタの行"""
-    mine = [r for r in rows if r.get("元") == source and r.get("標準") == "1" and visible(r, login)]
-    for scope in ("me", "all", "default"):
-        hit = next((r for r in mine if r.get("範囲") == SCOPES[scope]), None)
-        if hit:
-            return hit
-    return None
-
 
 
 MAX_FILTERS = 20
@@ -168,26 +80,16 @@ PERIODS_KEYS = tuple(PERIODS)
 #   board の order.tree・glist … 行を設備グループの見出しの下にまとめる・グループの手で並べた順
 # 版 3.48.0（利用者の要望 2026-10-21 の 3 回目）:
 #   eorder … 設備を手で並べた順（設備の名前の並び。並びに無い設備は後ろに今の順。合わせた表は order.manual）
-# 置き場: マスタ dashboards（集計表の組み方のプリセットと同じ列・同じ決まり: 共通デフォルト・共通・ID・標準。元はいつも "dash"）。
-LAYOUT_NAME = "dashboards"
-LAYOUT_SOURCE = "dash"
 GRID_COLS = 12
-ROWS_MIN, ROWS_MAX, ROWS_DEFAULT = 4, 16, 8
-MAX_PANELS = 24
+ROWS_MAX = 16
 EXTRA_VISUALS = ("kpi", "board", "gantt", "abc", "slicer", "now")
 # 版 3.52.0（利用者の要望 2026-10-23）:
 #   visual slicer … パネルに置くスライサー。行の段 1 つ（body.rows[0]＝列）の値と数を出し、押した値で同じデータのほかのパネルを絞る
 #                    （選んだ値はこの PC の見え方。数え方はふつうのパネルと同じ集計）
-#   レイアウトの slicer … 道具の行の帯のスライサー: {off: 帯を出さない（効きもしない）, parts: 出す物 ["period"（期間の札）, "date"（日付）, "equip"（設備）] の部分}
-SLICER_PARTS = ("period", "date", "equip")
 OPS_VISUALS = ("gantt", "abc", "now")   # 稼働（ガントチャートと稼働率）・ABC 分析と換算係数（版 3.46.0。services/operation.py）・いまの作業（§9.630 ④）
 SORTS = ("", "desc", "asc")
 TOP_MAX = 60
 _ID = re.compile(r"[A-Za-z0-9_-]{1,16}")
-
-
-class LayoutError(PresetError):
-    pass
 
 
 def _int(v, lo, hi, default):
@@ -228,7 +130,6 @@ def _period(v):
 def _day(v):
     t = str(v or "")[:10]
     return t if re.fullmatch(r"\d{4}-\d{2}-\d{2}", t) else ""
-
 
 
 def clean_calc(v):
@@ -352,10 +253,10 @@ def clean_fmt(v):
     if not isinstance(v, dict):
         return None
     out = {}
-    for k, choices in (("labels", LABELS), ("xdate", XDATES), ("xrot", XROTS), ("unit", UNITS), ("legend", LEGENDS), ("size", SIZES),
-                       ("palette", PALETTES), ("kpi", KPI_LOOKS)):
+    for k, choices, default in (("labels", LABELS, "auto"), ("xdate", XDATES, "auto"), ("xrot", XROTS, "auto"), ("unit", UNITS, "auto"),
+                                ("legend", LEGENDS, "auto"), ("size", SIZES, "m"), ("palette", PALETTES, ""), ("kpi", KPI_LOOKS, "num")):
         x = str(v.get(k) or "")
-        if x in choices and x not in ("auto", "", "m", "num"):
+        if x in choices and x != default:      # 既定は項目ごと（unit の m＝百万 は既定ではない・§9.795）
             out[k] = x
     d = _int(v.get("digits"), -1, 4, -1)
     if d >= 0:
@@ -689,328 +590,5 @@ def abc_lims(v):
     return xs[:ABC_LIMS_MAX] or [ABC_A, ABC_B]
 
 
-def clean_slicer(v):
-    """レイアウトの帯のスライサーの設定（版 3.52.0）→ {off, parts}。既定（出す・期間と設備）なら空"""
-    v = v if isinstance(v, dict) else {}
-    parts = [x for x in SLICER_PARTS if x in (v.get("parts") if isinstance(v.get("parts"), list) else SLICER_PARTS)]
-    out = {}
-    if v.get("off") is True:
-        out["off"] = True
-    if parts != list(SLICER_PARTS):
-        out["parts"] = parts
-    return out
-
-
-def overlaps(a, b):
-    return a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]
-
-
-def clean_layout(body):
-    """ダッシュボードの中身（dict か JSON 字）→ (dict, JSON 字)。パネルが重なる・多すぎる・大きすぎれば LayoutError"""
-    if isinstance(body, str):
-        try:
-            body = json.loads(body)
-        except ValueError as e:
-            raise LayoutError("中身の形が違います。") from e
-    if not isinstance(body, dict):
-        raise LayoutError("中身の形が違います。")
-    rows = _int(body.get("rows"), ROWS_MIN, ROWS_MAX, ROWS_DEFAULT)
-    raw = body.get("panels") if isinstance(body.get("panels"), list) else []
-    if len(raw) > MAX_PANELS:
-        raise LayoutError(f"パネルは {MAX_PANELS} 枚までです。")
-    panels, ids = [], set()
-    for i, p in enumerate(raw):
-        x = clean_panel(p, i, rows)
-        while x["id"] in ids:
-            x["id"] = f"p{len(ids) + i + 2}"
-        ids.add(x["id"])
-        hit = next((q for q in panels if overlaps(q, x)), None)
-        if hit:
-            raise LayoutError(f"パネル「{x['title'] or x['id']}」と「{hit['title'] or hit['id']}」が重なっています。")
-        panels.append(x)
-    out = {"rows": rows, "panels": panels}
-    sc = clean_slicer(body.get("slicer"))
-    if sc:
-        out["slicer"] = sc
-    if str(body.get("replaces") or "") in BUILTIN_KEYS:
-        out["replaces"] = body["replaces"]      # 組み込みのダッシュボードと入れ替えた物（版 3.48.0。その組み込みの代わりに出す）
-    text = json.dumps(out, ensure_ascii=False, sort_keys=True)
-    if len(text.encode("utf-8")) > MAX_BYTES * 2:
-        raise LayoutError("ダッシュボードが大きすぎます。")
-    return out, text
-
-
-def clean_layout_row(data, login, partial=False):
-    """画面から来た値 → マスタ dashboards の行（集計表の組み方と同じ列・決まり。中身だけダッシュボードの形）"""
-    try:
-        return clean_row({**(data or {}), "source": LAYOUT_SOURCE}, login, partial,
-                                       body_text=lambda b: clean_layout(b)[1], source_ok=lambda s: s == LAYOUT_SOURCE)
-    except PresetError as e:
-        raise LayoutError(str(e)) from None
-
-
-def builtin_named(row):
-    """組み込みと同じ名前で、自分の ID か共通デフォルトに置く行なら、その組み込みの鍵（無ければ ""）。版 3.49.0（利用者の要望 2026-10-21 の 4 回目の 1:
-    組み込みの「標準」を直して同じ名前「標準」で保存しても上書きにならず、「標準」が 2 つ 3 つに増えた）。共通は組み込みより先に並ぶ別の段なので入れ替えない"""
-    if row.get("範囲") not in (SCOPES["default"], SCOPES["me"]):
-        return ""
-    name = str(row.get("名前") or "").strip()
-    return next((b["key"] for b in BUILTIN_LAYOUTS if b["name"] == name), "")
-
-
-def with_builtin_replace(row, old=None):
-    """行の中身に replaces（入れ替える組み込みの鍵）を入れる: 組み込みと同じ名前で置く物は、その組み込みの代わり（上書き）にする。
-    old … 直すときの前の行（名前・範囲・中身の無い所を補う）。中身を書かない（名前だけ・標準だけを直す）ときも、前の中身に入れて書く"""
-    whole = {**(old or {}), **row}
-    key = builtin_named(whole)
-    if not key:
-        return row
-    body = clean_layout(whole.get("中身") or "{}")[0]
-    if body.get("replaces") == key:
-        return row
-    return {**row, "中身": clean_layout({**body, "replaces": key})[1]}
-
-
-def layout_view(row, login="", common_ok=False, default_ok=False):
-    """マスタの行 → 画面の形（中身が壊れていれば panels は空）"""
-    v = view(row, login, common_ok, default_ok, body_of=lambda t: clean_layout(t)[0])
-    return v if v["body"] else {**v, "body": {"rows": ROWS_DEFAULT, "panels": []}}
-
-
-# ---------------------------------------------------------------- ダッシュボードのセット（版 3.46.0。利用者の要望 2026-10-21 の 7）
-# いくつかのダッシュボードを 1 つの束（セット）にして、道具の行のタブで切り替える。置き場はダッシュボードと同じマスタ dashboards（元 "dashset"）で、
-# 決まりもダッシュボード・集計表の組み方と同じ: 共通デフォルト（開発者が作る標準のセット。いくつでも）・共通・自分の ID（個人の切り替えのパターン）と、
-# 範囲ごとの ★標準（アプリを開いたときのセット。自分 → 共通 → 共通デフォルトの順に決まる）。
-# 中身: {items: [ダッシュボードの id（数の字）か組み込みの "b:鍵"]}（並びがタブの順。見えないダッシュボードは画面が飛ばす）
-SET_SOURCE = "dashset"
-MAX_SET_ITEMS = 12
-_SET_ITEM = re.compile(r"\d{1,9}|b:[A-Za-z0-9_-]{1,32}")
-
-
-def clean_set_body(body):
-    """セットの中身（dict か JSON 字）→ (dict, JSON 字)。ダッシュボードが 1 つも無い・多すぎれば LayoutError"""
-    if isinstance(body, str):
-        try:
-            body = json.loads(body)
-        except ValueError as e:
-            raise LayoutError("セットの中身の形が違います。") from e
-    raw = body.get("items") if isinstance(body, dict) else None
-    items = list(dict.fromkeys(str(x) for x in (raw if isinstance(raw, list) else []) if _SET_ITEM.fullmatch(str(x))))
-    if not items:
-        raise LayoutError("セットに入れるダッシュボードを 1 つ以上選んでください。")
-    if len(items) > MAX_SET_ITEMS:
-        raise LayoutError(f"セットに入れられるダッシュボードは {MAX_SET_ITEMS} までです。")
-    out = {"items": items}
-    return out, json.dumps(out, ensure_ascii=False)
-
-
-def clean_set_row(data, login, partial=False):
-    """画面から来た値 → マスタ dashboards の行（元 dashset。名前・範囲・標準はダッシュボードと同じ決まり）"""
-    try:
-        return clean_row({**(data or {}), "source": SET_SOURCE}, login, partial,
-                                       body_text=lambda b: clean_set_body(b)[1], source_ok=lambda s: s == SET_SOURCE)
-    except PresetError as e:
-        raise LayoutError(str(e)) from None
-
-
-def set_view(row, login="", common_ok=False, default_ok=False):
-    v = view(row, login, common_ok, default_ok, body_of=lambda t: clean_set_body(t)[0])
-    return v if v["body"] else {**v, "body": {"items": []}}
-
-
-# ---------------------------------------------------------------- 組み込みのダッシュボード（共通デフォルト。開発者がコードに書く）
-# §9.628: 前の生産管理ダッシュボードの3つの画面（稼働状況・自設備・自由集計）を、同じグリッドのパネルで作り直した（機能を減らさない）。
-# 元は鍵ではなく役割（role:仕掛）と rec（測定データ）・plan（作業予定）で書く——データソースのキーを変えても同じ表が開く。
-# 自設備の設備は MINE（この端末の使用設備。画面が問い合わせる前に置き換える・static/js/dash/dashboard.js）。
+# 自設備の印（この端末の使用設備。画面が問い合わせる前に置き換える・static/js/dash/dashboard.js）
 MINE = "@mine"
-WORK_TIME = "作業時間（分）"
-
-
-def _pv(pid, x, y, w, h, title, visual, source, rows=(), cols=(), measures=({"agg": "lots"},), grand=None, **kw):
-    return {"id": pid, "x": x, "y": y, "w": w, "h": h, "title": title, "visual": visual, "source": source,
-            "body": {"rows": list(rows), "cols": list(cols), "measures": list(measures), "grand": visual in ("none", "kpi") if grand is None else grand,
-                     "labels": True}, **kw}
-
-
-# 組み込みの書式（§9.628 の採点）: 積み上げは段の数も（合計だけでは内訳が乗せないと分からない）・平均の分は整数（58.33 分と出ていた）
-STACK_LABELS = {"labels": "both"}
-WHOLE_MIN = {"digits": 0}
-UNIT_EQUIP = {"utext": "台"}
-
-
-def _f(column, op, value):
-    return {"column": column, "op": op, "value": value}
-
-
-def _days(n):
-    return {"column": "@workday", "kind": "days", "n": n}
-
-
-def _bgroup(title, measure):
-    """自設備の合わせた表のまとまり 1 つ（直近 30 日の完了・棒。設備は表全体の equips＝この端末の設備）"""
-    return {"title": title, "source": "rec", "equip": "", "filters": [DONE], "search": "", "period": _days(30), "basis": "work",
-            "measure": measure, "cols": [], "look": "bar", "total": False, "zero": False, "color": ""}
-
-
-def _side(role, title, equips):
-    """自設備の比べるデータ 1 つ（直近 30 日の完了の平均作業時間）"""
-    return {"title": title, "role": role, "build": "as", "source": "rec", "equips": list(equips), "filters": [DONE], "search": "",
-            "period": _days(30), "basis": "work", "key": {"column": "状態", "part": ""}, "measure": {"agg": "avg", "column": WORK_TIME}}
-
-
-def _status_board():
-    """稼働状況の表（前の画面の「設備の稼働状況」）: 設備ごとの予定・作業中・完了の件数、残りの見込、遅れのいちばん長い作業"""
-    def g(title, measure, look, filters=(), cols=(), **kw):
-        return {"title": title, "source": "plan", "equip": "", "filters": list(filters), "search": "", "period": None, "basis": "work",
-                "measure": measure, "cols": list(cols), "look": look, "total": True, "zero": False, "color": "", **kw}
-    return {"rows": {"column": "@equip", "part": ""},
-            "groups": [g("予定の件数", {"agg": "count"}, "stack", cols=[{"column": "状態", "part": ""}]),
-                       g("残りの見込", {"agg": "sum", "column": "見積（分）"}, "bar", [_f("状態", "eq", "予定")]),
-                       g("遅れ", {"agg": "max", "column": "遅れ（分）"}, "signal", limits={"warn": 1, "alert": 60, "dir": "high"})],
-            "order": {"by": "value", "group": 2, "dir": "desc", "list": [], "hide": []}}
-
-
-# ★標準が無いときに開く組み込み（§9.630 ④: 「生産の状況」。前は稼働状況・§9.64）
-BUILTIN_DEFAULT = "b:home"
-TODAY = {"column": "@workday", "kind": "today"}
-THIS_MONTH = {"column": "@workday", "kind": "this_month"}
-# 品種（§9.630 ④ 利用者の指示）: 用途名 × 縦割り数（丈数）× 横割り数（条数）。ABC 分析は 3 つの列の組み合わせで分ける
-KIND_COLS = ["用途名", "縦割り数（丈数）", "横割り数（条数）"]
-# 生産性: 良品重量の合計 ÷ 作業時間の合計（分）× 60 ＝ kg/時（aggregate の ratio。1 行ずつの比の平均にしない）
-PRODUCTIVITY = {"agg": "ratio", "column": "良品重量", "per": WORK_TIME, "expr": "×60", "dec": 1}
-
-BUILTIN_LAYOUTS = [
-    # 最初の画面（BUILTIN_DEFAULT・§9.630 ④）: 本日と今月の数・予定と実績のガント（行の名前の下にいまの作業と予定完了）・今月の ABC
-    # 読む順は依頼の順（いまの作業 → 本日 → 今月 → 予定と実績 → ABC）。段は 9（1536×864 でもガントの行と ABC の 8 品種が潰れない・§9.630 の 5 回目の採点）
-    {"key": "home", "name": "生産の状況", "body": {"rows": 9, "panels": [
-        _pv("now", 0, 0, 4, 2, "いまの作業", "now", "plan", measures=[{"agg": "count"}]),
-        _pv("todayLots", 4, 0, 4, 1, "本日の作業ロット", "kpi", "rec", period=TODAY),
-        _pv("todayWeight", 8, 0, 4, 1, "本日の良品重量", "kpi", "rec", measures=[{"agg": "sum", "column": "良品重量"}], period=TODAY, fmt={"utext": "kg"}),
-        _pv("monthLots", 4, 1, 4, 1, "今月の作業本数", "kpi", "rec", period=THIS_MONTH, fmt={"utext": "本"}),
-        _pv("monthRate", 8, 1, 4, 1, "今月の生産性", "kpi", "rec", measures=[PRODUCTIVITY], period=THIS_MONTH, fmt={"utext": "kg/時"}),
-        # いまの作業は左上の 1 枚が言う（ガントの行の名前の下にくり返さない）
-        _pv("planGantt", 0, 2, 12, 3, "本日の予定と実績", "gantt", "plan", measures=[{"agg": "count"}], period=TODAY, ops={"plan": True, "nowRow": False}),
-        # 負荷比は本数比と並ぶと読み分けにくいので伏せる（占有時間・換算係数・換算本数は残す。基準が何に効くか読めるように）。
-        # 設備の札も伏せる（設備で絞るのはダッシュボードの帯の1か所）
-        _pv("monthAbc", 0, 5, 12, 4, "今月の品種の ABC 分析（用途名 × 丈数 × 条数）", "abc", "rec", measures=[{"agg": "count"}], period=THIS_MONTH,
-            ops={"cls": KIND_COLS, "qty": "lots", "hide": ["lshare", "tabs"]}),
-    ]}},
-    # 前の既定（§9.64）。前の「稼働状況」: 作業予定と進み具合（予定・作業中・遅れ）と、きょうの作業の棒（ガント）
-    {"key": "status", "name": "稼働状況", "body": {"rows": 8, "panels": [
-        _pv("running", 0, 0, 3, 1, "稼働中の設備", "kpi", "plan", measures=[{"agg": "distinct", "column": "設備名"}], filters=[_f("状態", "eq", "着手")],
-            fmt=UNIT_EQUIP),
-        _pv("pending", 3, 0, 3, 1, "残っている予定", "kpi", "plan", measures=[{"agg": "count"}], filters=[_f("状態", "eq", "予定")]),
-        _pv("late", 6, 0, 3, 1, "遅れている設備", "kpi", "plan", measures=[{"agg": "distinct", "column": "設備名"}], filters=[_f("遅れ（分）", "gt", "0")], fmt=UNIT_EQUIP),
-        _pv("doneToday", 9, 0, 3, 1, "本日の完了", "kpi", "rec", period={"column": "@workday", "kind": "today"}, filters=[DONE]),
-        {"id": "board", "x": 0, "y": 1, "w": 6, "h": 3, "title": "設備の稼働状況", "visual": "board", "noTotal": True, **_status_board()},
-        _pv("gantt", 6, 1, 6, 3, "きょうの作業", "gantt", "rec", measures=[{"agg": "count"}],
-            period={"column": "@workday", "kind": "today"}),
-        # 表とガントは中身なりの高さ。空いた下の段に直近の完了を設備ごとに（§9.628 の採点: 上の 2 枚の下が 6 割空いていた）
-        _pv("trend14", 0, 4, 12, 4, "直近 14 日の完了（本・設備ごと）", "time", "rec", rows=[{"column": "@workday"}], cols=[{"column": "@equip"}],
-            period=_days(14), filters=[DONE], fmt=STACK_LABELS),
-    ]}},
-    # いまの仕掛と前日・今月の完了をスクロールせずに見る（LotScope の「標準」と同じ並び。名前は中身で言う）
-    {"key": "standard", "name": "仕掛と完了", "body": {"rows": 8, "panels": [
-        _pv("wipTotal", 0, 0, 4, 1, "仕掛ロット数", "kpi", "role:仕掛"),
-        _pv("workTotal", 4, 0, 4, 1, "前日の完了", "kpi", "rec", period=YESTERDAY, filters=[DONE]),
-        _pv("workMonth", 8, 0, 4, 1, "今月の完了", "kpi", "rec", period={"column": "@workday", "kind": "this_month"}, filters=[DONE]),
-        # 縦棒（§9.628 の 9 回目の採点で Y4・82 点。横棒は用途名が少ないとパネルの 7 割が空いた）
-        _pv("wipPurpose", 0, 1, 5, 4, "用途名ごとの仕掛ロット数", "column", "role:仕掛", rows=[{"column": "用途名"}], sort="desc", top=15),
-        _pv("workDays", 0, 5, 12, 3, "直近 14 日の完了（本）", "time", "rec", rows=[{"column": "@workday"}], period=_days(14), filters=[DONE]),
-        {"id": "board", "x": 5, "y": 1, "w": 7, "h": 4, "title": "設備ごとの仕掛と前日の実績", "visual": "board", "noTotal": True, **board_default()},
-    ]}},
-    # 前の「自設備」: この端末の使用設備にしぼった直近 30 日の完了の実績
-    {"key": "mine", "name": "自設備", "body": {"rows": 8, "panels": [
-        _pv("mineLots", 0, 0, 3, 1, "完了ロット", "kpi", "rec", equips=[MINE], period=_days(30), filters=[DONE]),
-        _pv("mineSum", 3, 0, 3, 1, "合計作業時間", "kpi", "rec", measures=[{"agg": "sum", "column": WORK_TIME}], equips=[MINE], period=_days(30), filters=[DONE]),
-        # 前の画面の「全設備平均との差（速い・遅い）」: この端末の設備の平均を実績、全設備の平均を基準に合わせ、差を添える
-        _pv("mineAvg", 6, 0, 3, 1, "平均作業時間", "kpi", "rec", measures=[{"agg": "avg", "column": WORK_TIME}],
-            link={"sides": [_side("actual", "この端末の設備", [MINE]), _side("base", "全設備", [])], "extra": ["diff"]}),
-        _pv("mineDays", 9, 0, 3, 1, "作業した日", "kpi", "rec", measures=[{"agg": "distinct", "column": "作業日"}], equips=[MINE], period=_days(30), filters=[DONE],
-            fmt={"utext": "日"}),
-        _pv("mineKind", 0, 1, 6, 4, "品種ごとの平均作業時間（分）", "bar", "rec", rows=[{"column": "品種"}], measures=[{"agg": "avg", "column": WORK_TIME}],
-            equips=[MINE], period=_days(30), filters=[DONE], sort="desc", top=12, fmt=WHOLE_MIN),
-        # オペレータごと: 合わせた表（ロット数と平均作業時間を棒で。前は数字だけの表で、隣の棒グラフと見比べにくかった・§9.628 の 7 回目の採点）。
-        # 計は上の数字のパネル（完了ロット・平均作業時間）が言う（同じ数を 2 か所に出さない）
-        {"id": "mineOp", "x": 6, "y": 1, "w": 6, "h": 4, "title": "オペレータごとの実績", "visual": "board", "noTotal": True, "equips": [MINE],
-         "rows": {"column": "オペレータ", "part": ""},
-         "groups": [_bgroup("完了ロット数", {"agg": "lots"}), _bgroup("平均作業時間", {"agg": "avg", "column": WORK_TIME})],
-         "order": {"by": "value", "group": 0, "dir": "desc", "list": [], "hide": []}},
-        _pv("mineTrend", 0, 5, 12, 3, "日ごとの完了（本）", "time", "rec", rows=[{"column": "@workday"}], equips=[MINE], period=_days(30), filters=[DONE]),
-    ]}},
-    # 前の「自由集計」の4つのよく使う組み合わせ（設備別効率・人数別内訳・品種別作業時間・月次推移）。自由な組み合わせはパネルを直して作る
-    {"key": "analysis", "name": "作業時間の分析", "body": {"rows": 8, "panels": [
-        _pv("eqEff", 0, 0, 6, 4, "設備ごとの平均作業時間（分・人数ごと）", "column", "rec", rows=[{"column": "@equip"}], cols=[{"column": "作業人数"}],
-            measures=[{"agg": "avg", "column": WORK_TIME}], period={"column": "@workday", "kind": "this_month"}, filters=[DONE], fmt=WHOLE_MIN),
-        # 隣の「設備ごとの平均作業時間」と同じ軸（横＝設備・色＝人数）。前は横が人数・色が設備で、2 枚を見比べるとき軸を読み替えた（§9.628 の 7 回目の採点）
-        _pv("crew", 6, 0, 6, 4, "設備ごとの完了（本・人数ごと）", "stack", "rec", rows=[{"column": "@equip"}], cols=[{"column": "作業人数"}],
-            period={"column": "@workday", "kind": "this_month"}, filters=[DONE], fmt=STACK_LABELS),
-        _pv("kind", 0, 4, 6, 4, "品種ごとの平均作業時間（分）", "bar", "rec", rows=[{"column": "品種"}], measures=[{"agg": "avg", "column": WORK_TIME}],
-            period={"column": "@workday", "kind": "this_month"}, filters=[DONE], sort="desc", top=15, fmt=WHOLE_MIN),
-        _pv("monthly", 6, 4, 6, 4, "月ごとの推移（本）", "time", "rec", rows=[{"column": "@workday", "part": "ym"}], cols=[{"column": "@equip"}],
-            period=_days(365), filters=[DONE], fmt=STACK_LABELS),
-    ]}},
-]
-
-
-BUILTIN_KEYS = tuple(b["key"] for b in BUILTIN_LAYOUTS)
-
-
-def builtin_layouts(skip=()):
-    """組み込みのダッシュボード → 画面の形（id は "b:鍵"。中身はコードの物）。skip … 出さない組み込みの鍵（外した・入れ替えた物）"""
-    return [{"id": f"b:{b['key']}", "name": b["name"], "source": LAYOUT_SOURCE, "scope": "default", "login": "", "standard": False,
-             "body": clean_layout(b["body"])[0], "note": "", "rev": 0, "updatedAt": "", "updatedBy": {}, "canEdit": False, "builtin": True}
-            for b in BUILTIN_LAYOUTS if b["key"] not in skip]
-
-
-# ---------------------------------------------------------------- 組み込みを外す・入れ替える（版 3.48.0。利用者の要望 2026-10-21 の 3 回目の 1）
-# 組み込み（コードに書いた標準）は、次の 2 つで一覧から退ける（コードは書き換えない。消した物は戻せる）:
-#   入れ替える … 組み込みを直して保存すると、中身に replaces（組み込みの鍵）を持つダッシュボードとして置き、その組み込みの代わりに出す
-#                （セットのタブ "b:鍵" もそれを開く）。置き場は共通デフォルト（開発者＝全員）か自分の ID（自分だけ）
-#   外す     … マスタ dashboards の元 "dashoff" の行（中身 {keys: [外す組み込みの鍵]}）。共通デフォルト（開発者＝全員）・自分の ID（自分だけ）
-HIDE_SOURCE = "dashoff"
-HIDE_NAME = "外した組み込み"
-
-
-def clean_hide_body(body):
-    if isinstance(body, str):
-        try:
-            body = json.loads(body)
-        except ValueError:
-            body = {}
-    keys = [k for k in dict.fromkeys(str(x) for x in ((body or {}).get("keys") or []) if isinstance(body, dict)) if k in BUILTIN_KEYS]
-    out = {"keys": keys}
-    return out, json.dumps(out, ensure_ascii=False)
-
-
-def clean_hide_row(data, login):
-    try:
-        return clean_row({**(data or {}), "source": HIDE_SOURCE}, login, False,
-                                       body_text=lambda b: clean_hide_body(b)[1], source_ok=lambda s: s == HIDE_SOURCE)
-    except PresetError as e:
-        raise LayoutError(str(e)) from None
-
-
-def hidden_rows(rows, login):
-    """この ID に効く「外した組み込み」の行（共通デフォルト・自分の ID）"""
-    return [r for r in rows if r.get("元") == HIDE_SOURCE and visible(r, login)]
-
-
-def builtin_skip(rows, login):
-    """一覧に出さない組み込みの鍵 → (外した鍵 {鍵: 範囲}, 入れ替えた鍵 set)。rows はマスタの行（見える物だけを見る）"""
-    off = {}
-    for r in hidden_rows(rows, login):
-        for k in clean_hide_body(r.get("中身") or "{}")[0]["keys"]:
-            off.setdefault(k, scope_of(r))
-    swapped = set()
-    for r in rows:
-        if r.get("元") == LAYOUT_SOURCE and visible(r, login):
-            try:
-                k = json.loads(r.get("中身") or "{}").get("replaces")
-            except (TypeError, ValueError, AttributeError):
-                k = None
-            if k in BUILTIN_KEYS:
-                swapped.add(k)
-            elif builtin_named(r):            # 版 3.49.0 より前に、組み込みと同じ名前で置いた物も入れ替えた物として扱う
-                swapped.add(builtin_named(r))
-    return off, swapped

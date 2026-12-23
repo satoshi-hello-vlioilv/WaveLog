@@ -154,6 +154,12 @@
     Object.assign(DS, { list: d.items || [], login: d.login || "", canEditCommon: !!d.canEditCommon, canEditDefault: !!d.canEditDefault,
       standardId: d.standardId, rowsRange: d.rowsRange || [4, 16], hidden: d.hidden || [] });
   }
+  /** 断られた理由を言い、並びを読み直す（ほかの PC が先に直していたとき、次に押せば今の版で消せる・§9.795） */
+  async function refused(what, r) {
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 409) { await loadList(); await loadSets(); paintBar(); say(`${what}: ほかの PC が先に直しました。いまの内容を読み直したので、確かめてからもう一度押してください`); return; }
+    say(`${what}: ${d.error || r.status}`);
+  }
   /* ---------------- セット（版 3.46.0。利用者の要望 2026-10-21 の 7）: いくつかのダッシュボードの束を、道具の行のタブで切り替える。
      置き場は /api/dashboard-sets（共通デフォルト＝開発者の標準のセット・共通・自分のパターンと ★標準。ダッシュボードと同じ決まり）。
      いま使っているセットはこの PC に覚える（tpa.dash.v1 の set。"" はセットを使わない）。覚えが無ければ ★標準のセット ---------------- */
@@ -710,8 +716,8 @@
       if (DS.confirm !== "remove") { DS.confirm = "remove"; popEl.innerHTML = pickHtml(); return; }
       DS.confirm = ""; const it = current(); closePop();
       if (!it.builtin) {
-        const r = await WL.dashKit.fetch(`/api/dashboards/${it.id}?rev=${it.rev}`, { method: "DELETE" });
-        if (!r.ok) { say("消せませんでした: " + ((await r.json().catch(() => ({}))).error || r.status)); return; }
+        const r = await WL.dashKit.fetch(`/api/dashboards/${it.id}?base_rev=${it.rev}`, { method: "DELETE" });
+        if (!r.ok) { await refused("消せませんでした", r); return; }
       }
       // 組み込み・組み込みを入れ替えた物は、組み込みも一覧から外す（コードの物は消せないので外す。戻せる）
       const key = it.builtin ? String(it.id).slice(2) : (it.replaces || "").slice(2);
@@ -721,8 +727,8 @@
     }
     if (t.hasAttribute("data-db-unswap")) {        // 入れ替えた物を消して、組み込みに戻す
       const it = current(); closePop();
-      const r = await WL.dashKit.fetch(`/api/dashboards/${it.id}?rev=${it.rev}`, { method: "DELETE" });
-      if (!r.ok) { say("戻せませんでした: " + ((await r.json().catch(() => ({}))).error || r.status)); return; }
+      const r = await WL.dashKit.fetch(`/api/dashboards/${it.id}?base_rev=${it.rev}`, { method: "DELETE" });
+      if (!r.ok) { await refused("戻せませんでした", r); return; }
       await loadList(); open(it.replaces); say(`組み込みの「${it.name}」に戻しました`); return;
     }
     if (t.dataset.dbUnhide) {                       // 外した組み込みを戻す
@@ -754,8 +760,8 @@
     if (st && t.hasAttribute("data-db-setdel")) {
       if (DS.confirm !== "setdel") { DS.confirm = "setdel"; popEl.innerHTML = pickHtml(); return; }
       DS.confirm = ""; closePop();
-      const r = await WL.dashKit.fetch(`/api/dashboard-sets/${st.id}?rev=${st.rev}`, { method: "DELETE" });
-      if (!r.ok) { say("消せませんでした: " + ((await r.json().catch(() => ({}))).error || r.status)); return; }
+      const r = await WL.dashKit.fetch(`/api/dashboard-sets/${st.id}?base_rev=${st.rev}`, { method: "DELETE" });
+      if (!r.ok) { await refused("消せませんでした", r); return; }
       await loadSets(); useSet(DS.setId); say(`セット「${st.name}」を消しました`); return;
     }
     const mid = popEl && popEl.dataset.panel;

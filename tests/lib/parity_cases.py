@@ -37,6 +37,7 @@ from backend.dashboard import num_expr  # noqa: E402
 # 表は Python が作る（答えの正は Python）が、移し終えて Python の側を消した単位は作り直せない。その表は**そのまま正**として残し、
 # Rust だけが合わせ続ける（`test_parity.py` は在ることと中身が空でないことだけ見る）。
 FROZEN = {
+    'dash_store': '§9.795: ダッシュボードの組み・セット・外した組み込みの置き場（作る・直す・消す・外す・並び・★標準・組み込みとの入れ替え・権限と版の断り）。消す前の backend/dashboard/store.py と layout.py の答え',
     'actuals': '§9.794: 測定実績の一覧の行（現場日・直・予定の実績で補う時刻・期間の絞り込み）・項目の値・候補と、ダッシュボードが数える写しの行（測定データ・作業予定）。消す前の backend/actuals.py と dashboard/sources.py の答え',
     'date_shift': '§9.642（凍結は§9.794）: 代表時刻 → 太陽暦の日・現場歴の日・直。消す前の backend/actuals.py の答え',
     'schedule_snapshot': '§9.725（凍結は§9.791）: 共有の予定の写しを取り直すかの決め（使ってよいか・見張り1回ぶん）。消す前の backend/schedule_snapshot.py の答え',
@@ -3523,6 +3524,92 @@ def _sx_cases():
     return out
 
 
+# ---- §9.795: ダッシュボードのパネル1枚の掃除（数える側〈Python〉が使い終わるまで両方に在る）--------------------------------------
+_DP_ANY = [None, '', ' ', 0, 1, -3, 7.9, '3', ' 5 ', '1.5', 'x', True, False, [], {}, 99999, '品種', '板厚 ']
+_DP_DIM = [{'column': '品種'}, {'column': '@equip', 'part': ''}, {'column': '@workday', 'part': 'ym'}, {'column': '板厚', 'width': 0.5, 'origin': 1},
+           {'column': '幅', 'width': True, 'part': 5}, {'column': ''}, {'column': 3}, '品種', None]
+_DP_MEAS = [{'agg': 'lots'}, {'agg': 'count', 'column': 'x', 'show': 'cum'}, {'agg': 'sum', 'column': '重量', 'expr': '÷1000', 'dec': 1.5}, {'agg': 'avg'},
+            {'agg': 'avg', 'column': '重量', 'expr': 'x+', 'dec': '2'}, {'agg': 'pct', 'column': '重量', 'p': 89.5}, {'agg': 'pct', 'column': '重量', 'p': 'z'},
+            {'agg': 'pct', 'column': '重量', 'p': 250}, {'agg': 'cpk', 'column': '厚', 'lsl': 1}, {'agg': 'cpk', 'column': '厚', 'lsl': 2, 'usl': 1},
+            {'agg': 'cpk', 'column': '厚'}, {'agg': 'ratio', 'column': '重量', 'per': '分', 'expr': '×60'}, {'agg': 'ratio', 'column': '重量'},
+            {'agg': 'nazo', 'column': '重量'}, {'agg': 'distinct', 'column': '品種', 'show': 'nazo'}, {'agg': 'max', 'column': 12, 'dec': -4}, None, 'lots']
+_DP_FILTER = [{'column': '状態', 'op': 'eq', 'value': '完了'}, {'column': ' 状態 ', 'op': ' in ', 'value': '["a"]', 'key': 'date'}, {'column': '日', 'op': 'in', 'value': 3, 'key': 'week'},
+              {'column': '', 'op': 'eq'}, {'column': '厚', 'op': 'gt', 'value': 0.5}, {'column': '厚', 'op': 'empty'}, {'column': '厚', 'op': 'eq', 'value': True}, None]
+_DP_PERIOD = [None, {'column': '@workday', 'kind': 'days', 'n': 30}, {'column': '@workday', 'kind': 'days', 'n': '9999'}, {'column': '', 'kind': 'today'},
+              {'column': '日', 'kind': 'nazo'}, {'column': '日', 'kind': 'range', 'from': '2026-10-09', 'to': '2026-10-01T09:00'}, {'column': '日', 'kind': 'range', 'to': '2026-10-01'},
+              {'column': '日', 'kind': 'range', 'from': '10/1'}, 'today']
+_DP_EGROUP = [None, {'mode': 'sum'}, {'mode': 'sum', 'name': ' 計 ', 'rest': 'hide'}, {'mode': 'panel', 'groups': [{'name': 'A', 'members': ['1', ' 1', 2, None]}, {'name': ''}]},
+              {'mode': 'panel', 'groups': []}, {'mode': 'master', 'set': '工場', 'rest': 'other'}, {'mode': 'master'}, {'mode': ''}, []]
+_DP_FMT = [None, {'unit': 'm', 'size': 'm', 'kpi': 'num', 'labels': 'auto'}, {'unit': 'man', 'size': 'l', 'kpi': 'bar', 'labels': 'both', 'xrot': 45, 'palette': 'cud'},
+           {'digits': 2, 'ymin': 5, 'ymax': 3, 'target': '10', 'grid': False}, {'digits': -1, 'ymin': 'a', 'ymax': 3, 'grid': 0},
+           {'refs': [{'value': 1, 'label': ' 上限 ', 'color': '#ff0000'}, {'value': None}, 3, {'value': '2', 'color': 'red'}]},
+           {'colors': {'A': '#123abc', ' ': '#123abc', 'B': 'blue', 'C': '#12345'}, 'series': {'A': {'label': 'off', 'dash': True, 'kind': 'line', 'axis': 'right'}, 'B': {'dash': 1}, '': {'dash': True}, 'C': 3}},
+           {'num': ' #,##0.0 ', 'numUi': {'cat': 'num', 'dec': 9, 'sep': 0, 'neg': 'tri', 'pre': ' ¥', 'suf': None}, 'align': 'center', 'valign': 'x', 'nsize': 'xl', 'bold': 'off', 'ncolor': '#000000'},
+           {'num': '0', 'numUi': {'cat': 'nazo'}, 'bold': 'on', 'expr': '÷1000', 'utext': ''}, {'expr': 'alert(1)', 'utext': ' 本ですよとても長い単位の名前 '}, 'x']
+_DP_LINK = [None, {'sides': [{'source': 'rec', 'key': {'column': '@workday'}, 'measure': {'agg': 'sum', 'column': '重量', 'show': 'cum'}, 'role': 'target', 'build': 'cum'},
+                             {'source': 'plan', 'key': {'column': '予定日'}, 'title': ' 予定 ', 'role': 'x', 'equips': ['1号']}], 'extra': ['rate', 'diff', 'x']},
+            {'sides': [{'source': 'rec', 'key': {'column': '日'}}]}, {'sides': [{'source': 'rec', 'key': {'column': '日'}}, {'source': 'rec'}]},
+            {'sides': [{'source': 'rec', 'key': {'column': '日'}}, 3]}, {'sides': [{'source': 'zzz', 'key': {'column': '日'}}, {'source': 'rec', 'key': {'column': '日'}}]}, {'sides': []}]
+_DP_CALC = [None, {'formulas': {'比': '[重量]/[分]', '空': ' '}, 'names': {'重量': '重さ'}, 'own': ['比', '無い']}, {'formulas': {}}, '{"formulas":{"a":"1"}}']
+_DP_OPS = [None, {}, {'start': '開始', 'end': ' 終了 ', 'label': 'ロット', 'color': '', 'span': 'lead', 'plan': True, 'nowRow': False, 'refPeriod': {'kind': 'last_month'}},
+           {'cls': ['用途', '丈', '', '用途', '条', '厚', '幅'], 'qty': 'time', 'base': 'top', 'hide': ['tabs', 'share', 'x'], 'rankBy': 'each', 'lims': [90, 50.123456, 'a', 0, 120, 50.12346]},
+           {'cls': '品種', 'a': 60, 'plan': 1, 'nowRow': 0}, {'cls': ['品種'], 'lims': [], 'b': 0}, {'lims': [70, 90]}]
+_DP_GROUP = [{'source': 'role:仕掛', 'title': '仕掛'}, {'source': 'rec', 'measure': {'agg': 'avg', 'column': '分'}, 'look': 'signal', 'limits': {'warn': 1, 'alert': '60', 'dir': 'low'}, 'total': False, 'zero': 1,
+              'cols': [{'column': '@shift'}, {'column': 'a'}, {'column': 'b'}], 'color': '#abcdef'}, {'source': 'rec', 'limits': {'dir': 'low'}, 'color': 'red', 'look': 'x'}, {'source': 'rec:'}, 5]
+_DP_ORDER = [None, {'by': 'name', 'dir': 'asc', 'group': 9}, {'by': 'manual', 'list': ['b', 'a', ' ', 3, None], 'hide': ['c'], 'tree': ' 工場 ', 'glist': ['東']}, {'by': 'x', 'tree': ' '}]
+_DP_VISUAL = ['time', 'column', 'none', 'kpi', 'board', 'gantt', 'abc', 'now', 'slicer', 'diag45', 'nazo', None]
+_DP_SOURCE = ['rec'] * 6 + ['plan', 'role:仕掛', 'src:main', 'src:main:表 1', 'src:main:表1', 'role:x', 'src:', '', None, 'rec\n']
+
+
+def _dp_panel(r):
+    """でたらめなパネル1枚（種は決まっている）。どの欄も「正しい物・惜しい物・違う型」から選ぶ"""
+    few = lambda xs, n: [r.choice(xs) for _ in range(r.randint(0, n))]  # noqa: E731
+    p = {'id': r.choice(['p1', 'a_b-3', 'だめ', '', None, 12, 'x' * 17]), 'title': r.choice(['題', ' 前後 ', '', None, '長' * 70, 5]), 'visual': r.choice(_DP_VISUAL),
+         'source': r.choice(_DP_SOURCE)}
+    for k in 'xywh':
+        p[k] = r.choice([0, 1, 3, 5, 12] + _DP_ANY)
+    pools = {'equip': _DP_ANY, 'search': _DP_ANY, 'basis': ['cal', 'work', None], 'period': _DP_PERIOD, 'egroup': _DP_EGROUP, 'fmt': _DP_FMT, 'link': _DP_LINK + [None] * 6, 'calc': _DP_CALC,
+             'ops': _DP_OPS, 'order': _DP_ORDER, 'frame': ['card', 'tint', 'emph', 'x', None], 'emph': _DP_ANY, 'noslice': [True, 1, None], 'noTotal': [True, 1, None], 'sort': ['desc', 'asc', 'x', None],
+             'top': _DP_ANY, 'esplit': ['series', 'facet', '', 'x'], 'rows': _DP_DIM}
+    for k, pool in pools.items():
+        if r.random() < 0.45:
+            p[k] = r.choice(pool)
+    p['filters'] = few(_DP_FILTER, 3)
+    p['equips'] = few(['1号', ' 1号', '2号', '', None, 3], 4)
+    p['eorder'] = few(['2号', '1号', None], 2)
+    if p['visual'] == 'board' or r.random() < 0.05:
+        p['groups'] = few(_DP_GROUP[:3] * 4 + _DP_GROUP[3:], 5)
+    p['body'] = r.choice([None, 'x'] + [{'rows': few(_DP_DIM, 4), 'cols': few(_DP_DIM, 2), 'measures': few(_DP_MEAS, 7), 'sub': r.choice(_DP_ANY), 'chartAt': r.choice(_DP_ANY)}] * 12)
+    if isinstance(p['body'], dict):
+        for k in ('grand', 'labels'):
+            if r.random() < 0.4:
+                p['body'][k] = r.choice(_DP_ANY)
+    return p
+
+
+def _dp_clean(p, i, rows):
+    from backend.dashboard import layout  # 遅延: この領域だけが使う
+    try:
+        return ['ok', layout.clean_panel(p, i, rows)]
+    except layout.LayoutError as e:
+        return ['err', str(e)]
+
+
+def _dash_panel_cases():
+    import random  # 遅延: この領域だけが使う
+    r = random.Random(9795)
+    out = [('clean_panel', [_dp_panel(r), i % 5, 4 + i % 13], _dp_clean) for i in range(500)]
+    out += [('clean_panel', [p, 0, 8], _dp_clean) for p in [None, [], 'x', {}, {'source': 'rec', 'visual': 'board'}]]
+    fields = {'measures': ('body', 'measures', _DP_MEAS), 'rows': ('body', 'rows', _DP_DIM)}
+    for _, (a, b, pool) in fields.items():
+        out += [('clean_panel', [{'source': 'rec', 'visual': 'none', a: {b: [x]}}, 0, 8], _dp_clean) for x in pool]
+    for k, pool in (('fmt', _DP_FMT), ('egroup', _DP_EGROUP), ('period', _DP_PERIOD), ('link', _DP_LINK), ('calc', _DP_CALC)):
+        out += [('clean_panel', [{'source': 'rec', 'visual': 'none', k: x}, 0, 8], _dp_clean) for x in pool]
+    out += [('clean_panel', [{'source': 'rec', 'visual': 'abc', 'ops': x}, 0, 8], _dp_clean) for x in _DP_OPS]
+    out += [('clean_panel', [{'source': x, 'visual': 'none'}, 0, 8], _dp_clean) for x in _DP_SOURCE]
+    return out
+
+
 def cases():
     tn = [('normalize_equipment_name', [v], textnorm.normalize_equipment_name) for v in _TEXTS] + \
          [('search_fold', [v], textnorm.search_fold) for v in _TEXTS]
@@ -3601,7 +3688,7 @@ def cases():
          [('read', [sp], _li_read) for sp in _LI_READS]
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li,
-            'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'records_plan': _rp_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases(), 'table_def': _td_cases(), 'master_guard': _mg_cases()}
+            'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'records_plan': _rp_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases(), 'table_def': _td_cases(), 'master_guard': _mg_cases(), 'dash_panel': _dash_panel_cases()}
 
 
 

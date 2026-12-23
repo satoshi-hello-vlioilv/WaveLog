@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT))
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                       # noqa: E402 パスを通してから読む
 from backend.core_call import core_op  # noqa: E402 パスを通してから読む
-from backend.dashboard import answer, layout  # noqa: E402 パスを通してから読む
+from backend.dashboard import answer  # noqa: E402 パスを通してから読む
 
 R = []
 client = flask_app.app.test_client()
@@ -54,8 +54,9 @@ def counted(before):
 
 
 def home_panels():
-    body = next(b for b in layout.BUILTIN_LAYOUTS if 'b:' + b['key'] == layout.BUILTIN_DEFAULT)['body']
-    return body['panels']
+    """★標準が無いときに開く組み込みのパネル（中身は Rust が持つ・§9.795）"""
+    b = json.loads((ROOT / 'desktop/core/src/dash_builtins.json').read_text(encoding='utf-8'))
+    return next(x for x in b['layouts'] if 'b:' + x['key'] == b['default'])['body']['panels']
 
 
 def show_once():

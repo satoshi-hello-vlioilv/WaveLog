@@ -35,11 +35,14 @@ sys.path.insert(0, str(ROOT))
 
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                       # noqa: E402 パスを通してから読む
+from backend import core_call  # noqa: E402 パスを通してから読む
 from backend.dashboard import answer, layout, sources  # noqa: E402 パスを通してから読む
 from backend.sqlite_io import qi  # noqa: E402 パスを通してから読む
 
 R = []
 client = flask_app.app.test_client()
+# 組み込みのダッシュボード（中身は Rust が持つ・§9.795）
+BUILTINS = json.loads((ROOT / 'desktop/core/src/dash_builtins.json').read_text(encoding='utf-8'))
 TAG = 'DASHAPI'
 # 「いま」はきょうの昼に止める。記録は 07:00〜10:30 に置くので、壁時計のままだと夜明け前（0時〜現場日の始まり）は
 # 記録が「まだ来ない時刻」・前の作業日に入り、作業日の段とガントと平均が数えられなかった（UTC 0:05 と 1:25 に落ちた）
@@ -49,6 +52,13 @@ NOW = datetime.now().replace(hour=12, minute=0, second=0, microsecond=0)
 def rec(name, ok, detail=''):
     R.append(bool(ok))
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + str(detail)) if detail else ''))
+
+
+def store(method, path, body=None):
+    """組み・セット・外した組み込みの口（Rust・§9.795）→ (状態, 本文)"""
+    st, _h, raw = core_call.call(method, path, body=json.dumps(body, ensure_ascii=False).encode('utf-8') if body is not None else b'',
+                                 headers={'Content-Type': 'application/json'})
+    return st, json.loads(raw.decode('utf-8') or 'null') or {}
 
 
 def mode(m):
@@ -65,10 +75,10 @@ def check_sources():
 
 
 def check_list():
-    j = client.get('/api/dashboards').get_json() or {}
+    _, j = store('GET', '/api/dashboards')
     ids = [x['id'] for x in j.get('items') or [] if x.get('builtin')]
     rec('組み込みの5つが並ぶ（生産の状況が先頭・§9.630 ④）', ids == ['b:home', 'b:status', 'b:standard', 'b:mine', 'b:analysis'], ids)
-    rec('★が無ければ組み込みの「生産の状況」が開く（§9.630 ④）', j.get('standardId') == layout.BUILTIN_DEFAULT == 'b:home', j.get('standardId'))
+    rec('★が無ければ組み込みの「生産の状況」が開く（§9.630 ④）', j.get('standardId') == BUILTINS['default'] == 'b:home', j.get('standardId'))
     return [x for x in j.get('items') or [] if x.get('builtin')]
 
 
@@ -128,10 +138,9 @@ def check_fields():
 
 
 def _mk(name, scope='me', standard=False):
-    r = client.post('/api/dashboards', json={'name': name, 'scope': scope, 'standard': standard,
+    return store('POST', '/api/dashboards', {'name': name, 'scope': scope, 'standard': standard,
                                              'body': {'rows': 8, 'panels': [{'id': 'a', 'x': 0, 'y': 0, 'w': 4, 'h': 2, 'title': 't', 'visual': 'kpi',
                                                                              'source': 'rec', 'body': {'measures': [{'agg': 'lots'}]}}]}})
-    return r.status_code, r.get_json() or {}
 
 
 def check_save(made):
@@ -145,30 +154,33 @@ def check_save(made):
     st3, b = _mk(TAG + '2', standard=True)
     if st3 == 201:
         made.append(b['id'])
-    j = client.get('/api/dashboards').get_json() or {}
+    _, j = store('GET', '/api/dashboards')
     stars = [x['id'] for x in j['items'] if x.get('standard') and x['scope'] == 'me']
     rec('★は置き場ごとに1つ（後から立てた物）', stars == [b.get('id')], stars)
     rec('自分の★が開く', j.get('standardId') == b.get('id'), j.get('standardId'))
-    r = client.put(f"/api/dashboards/{a['id']}", json={'name': TAG + '1b', 'base_rev': a['rev'] + 5})
-    rec('古い版で直すと 409（今の行を返す）', r.status_code == 409 and (r.get_json() or {}).get('current'), r.status_code)
-    rev = next(x['rev'] for x in (client.get('/api/dashboards').get_json() or {})['items'] if x['id'] == a['id'])   # ★を降ろした分も版が上がる
-    r = client.put(f"/api/dashboards/{a['id']}", json={'name': TAG + '1b', 'base_rev': rev})
-    rec('今の版なら直せる（版が上がる）', r.status_code == 200 and (r.get_json() or {}).get('rev', 0) > rev, r.status_code)
+    path = f"/api/dashboards/{a['id']}"
+    st, j = store('PUT', path, {'name': TAG + '1b', 'base_rev': a['rev'] + 5})
+    rec('古い版で直すと 409（今の行を返す）', st == 409 and j.get('current'), st)
+    rev = next(x['rev'] for x in store('GET', '/api/dashboards')[1]['items'] if x['id'] == a['id'])   # ★を降ろした分も版が上がる
+    st, j = store('PUT', path, {'name': TAG + '1b', 'base_rev': rev})
+    rec('今の版なら直せる（版が上がる）', st == 200 and j.get('rev', 0) > rev, st)
+    # 画面は消すときも持っている版を送る。前は名前が食い違って（rev と base_rev）突き合わせていなかった（§9.795）
+    st, _ = store('DELETE', f'{path}?base_rev={rev}')
+    rec('ほかの PC が直した後の、古い版での削除は 409（消さない）', st == 409 and any(x['id'] == a['id'] for x in store('GET', '/api/dashboards')[1]['items']), st)
 
 
 def check_hidden_and_sets(made):
-    r = client.put('/api/dashboards-hidden', json={'scope': 'me', 'keys': ['analysis']})
-    j = client.get('/api/dashboards').get_json() or {}
-    rec('組み込みを自分の一覧から外せる', r.status_code == 200 and 'b:analysis' not in [x['id'] for x in j['items']]
-        and [h['id'] for h in j.get('hidden') or []] == ['b:analysis'], r.status_code)
-    client.put('/api/dashboards-hidden', json={'scope': 'me', 'keys': []})
-    j = client.get('/api/dashboards').get_json() or {}
+    st, _ = store('PUT', '/api/dashboards-hidden', {'scope': 'me', 'keys': ['analysis']})
+    _, j = store('GET', '/api/dashboards')
+    rec('組み込みを自分の一覧から外せる', st == 200 and 'b:analysis' not in [x['id'] for x in j['items']]
+        and [h['id'] for h in j.get('hidden') or []] == ['b:analysis'], st)
+    store('PUT', '/api/dashboards-hidden', {'scope': 'me', 'keys': []})
+    _, j = store('GET', '/api/dashboards')
     rec('外した組み込みを戻せる', 'b:analysis' in [x['id'] for x in j['items']])
-    r = client.post('/api/dashboard-sets', json={'name': TAG + 'S', 'scope': 'me', 'body': {'items': ['b:standard', 'b:status']}})
-    s = r.get_json() or {}
-    rec('セットを置ける', r.status_code == 201 and s.get('body', {}).get('items') == ['b:standard', 'b:status'], (r.status_code, s.get('error')))
-    if r.status_code == 201:
-        client.delete(f"/api/dashboard-sets/{s['id']}")
+    st, s = store('POST', '/api/dashboard-sets', {'name': TAG + 'S', 'scope': 'me', 'body': {'items': ['b:standard', 'b:status']}})
+    rec('セットを置ける', st == 201 and s.get('body', {}).get('items') == ['b:standard', 'b:status'], (st, s.get('error')))
+    if st == 201:
+        store('DELETE', f"/api/dashboard-sets/{s['id']}?base_rev={s['rev']}")
 
 
 def check_groups():
@@ -256,7 +268,7 @@ def check_rec_values():
         rec('ガント: 区間の分かる作業 2本・終わりの無い作業は「いま動いている」か理由つき', st == 200 and eq.get('count') == 3
             and len(eq.get('ops') or []) >= 2, (st, eq.get('count'), len(eq.get('ops') or []), a.get('error')))
         # §9.630 ④: 生産性＝良品重量の合計 ÷ 作業時間の合計（分）× 60 ＝ (300+600)/(30+60)×60 ＝ 600 kg/時（1 行ずつの比の平均ではない）
-        home = next(d for d in layout.BUILTIN_LAYOUTS if d['key'] == 'home')
+        home = next(d for d in BUILTINS['layouts'] if d['key'] == 'home')
         hp = {x['id']: x for x in home['body']['panels']}
         st, a = query({**hp['monthRate'], 'equips': ['テスト設備A'], 'filters': [{'column': '状態', 'op': 'eq', 'value': '完了'}]})
         grand = next((c['v'] for c in a.get('cells') or [] if not c['r'] and not c['c']), None)
@@ -269,7 +281,7 @@ def check_rec_values():
         rec('ABC の品種は 用途名 × 丈数 × 条数 の組み合わせ', st == 200 and keys and all(len(k or []) == 3 for k in keys) and ['用途X', '2丈', '3条'] in [[str(v) for v in k] for k in keys],
             (st, keys, a.get('error')))
         # 自設備の平均は全設備の平均と比べる（前の画面の「全設備平均との差」）: 自 45分・全 (30+60+90)/3=60分 → 差 −15分
-        mine = next(d for d in layout.BUILTIN_LAYOUTS if d['key'] == 'mine')
+        mine = next(d for d in BUILTINS['layouts'] if d['key'] == 'mine')
         panel = next(p for p in mine['body']['panels'] if p['id'] == 'mineAvg')
         st, a = query(_as_screen(panel, 'テスト設備A'))
         grand = next((c['v'] for c in a.get('cells') or [] if not c['r'] and not c['c']), None)
@@ -293,7 +305,7 @@ def check_plan_layer():
           _entry(3, '作業', '予定', f'{day} 12:30:00', f'{day} 13:30:00'),
           _entry(4, '設備停止', '予定', f'{day} 13:30:00', f'{day} 14:00:00', title='段取り替え')]
     with material(PLAN_NAMES, {'テスト設備A': es}):
-        home = next(d for d in layout.BUILTIN_LAYOUTS if d['key'] == 'home')
+        home = next(d for d in BUILTINS['layouts'] if d['key'] == 'home')
         hp = {x['id']: x for x in home['body']['panels']}
         st, a = query(hp['planGantt'])
         eq = (a.get('equips') or [{}])[0]
@@ -355,7 +367,7 @@ def check_source_state(tmp=None):
     with tempfile.TemporaryDirectory() as d:
         far = str(pathlib.Path(d) / 'まだ無い元.sqlite3')
         rec('置き場が空の元は unset', sources.source_state('DASHAPI_X', {'path': ''}) == 'unset')
-        from backend import core_call, db_access
+        from backend import db_access
         want = 'copying' if db_access.mirror_enabled() and core_call.has_road() else 'ready'
         got = sources.source_state('DASHAPI_X', {'path': far})
         rec(f'写しがまだ無い元は {want}（待たずに答える）', got == want, got)
@@ -381,8 +393,8 @@ def main():
         check_view_mode()
     finally:
         for i in made:
-            client.delete(f'/api/dashboards/{i}')
-        client.put('/api/dashboards-hidden', json={'scope': 'me', 'keys': []})
+            store('DELETE', f'/api/dashboards/{i}')
+        store('PUT', '/api/dashboards-hidden', {'scope': 'me', 'keys': []})
     print(f'\n== {sum(R)}/{len(R)} PASS ==')
     sys.exit(0 if all(R) else 1)
 

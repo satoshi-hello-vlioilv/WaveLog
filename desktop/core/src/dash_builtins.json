@@ -1,0 +1,649 @@
+{
+ "default": "b:home",
+ "board": {
+  "rows": {"column": "@equip", "part": ""},
+  "groups": [
+   {
+    "title": "仕掛ロット数",
+    "source": "role:仕掛",
+    "equip": "",
+    "filters": [],
+    "search": "",
+    "period": null,
+    "basis": "work",
+    "measure": {"agg": "lots"},
+    "cols": [],
+    "look": "bar",
+    "total": true,
+    "zero": false,
+    "color": ""
+   },
+   {
+    "title": "",
+    "source": "rec",
+    "equip": "",
+    "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+    "search": "",
+    "period": {"column": "@workday", "kind": "yesterday", "n": 7},
+    "basis": "work",
+    "measure": {"agg": "lots"},
+    "cols": [{"column": "@shift", "part": ""}],
+    "look": "heat",
+    "total": true,
+    "zero": true,
+    "color": ""
+   }
+  ],
+  "order": {"by": "value", "group": 0, "dir": "desc", "list": [], "hide": []}
+ },
+ "layouts": [
+  {
+   "key": "home",
+   "name": "生産の状況",
+   "body": {
+    "rows": 9,
+    "panels": [
+     {
+      "id": "now",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 2,
+      "title": "いまの作業",
+      "visual": "now",
+      "source": "plan",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "count"}], "grand": false, "labels": true}
+     },
+     {
+      "id": "todayLots",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "title": "本日の作業ロット",
+      "visual": "kpi",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "lots"}], "grand": true, "labels": true},
+      "period": {"column": "@workday", "kind": "today"}
+     },
+     {
+      "id": "todayWeight",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "title": "本日の良品重量",
+      "visual": "kpi",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "sum", "column": "良品重量"}], "grand": true, "labels": true},
+      "period": {"column": "@workday", "kind": "today"},
+      "fmt": {"utext": "kg"}
+     },
+     {
+      "id": "monthLots",
+      "x": 4,
+      "y": 1,
+      "w": 4,
+      "h": 1,
+      "title": "今月の作業本数",
+      "visual": "kpi",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "lots"}], "grand": true, "labels": true},
+      "period": {"column": "@workday", "kind": "this_month"},
+      "fmt": {"utext": "本"}
+     },
+     {
+      "id": "monthRate",
+      "x": 8,
+      "y": 1,
+      "w": 4,
+      "h": 1,
+      "title": "今月の生産性",
+      "visual": "kpi",
+      "source": "rec",
+      "body": {
+       "rows": [],
+       "cols": [],
+       "measures": [{"agg": "ratio", "column": "良品重量", "per": "作業時間（分）", "expr": "×60", "dec": 1}],
+       "grand": true,
+       "labels": true
+      },
+      "period": {"column": "@workday", "kind": "this_month"},
+      "fmt": {"utext": "kg/時"}
+     },
+     {
+      "id": "planGantt",
+      "x": 0,
+      "y": 2,
+      "w": 12,
+      "h": 3,
+      "title": "本日の予定と実績",
+      "visual": "gantt",
+      "source": "plan",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "count"}], "grand": false, "labels": true},
+      "period": {"column": "@workday", "kind": "today"},
+      "ops": {"plan": true, "nowRow": false}
+     },
+     {
+      "id": "monthAbc",
+      "x": 0,
+      "y": 5,
+      "w": 12,
+      "h": 4,
+      "title": "今月の品種の ABC 分析（用途名 × 丈数 × 条数）",
+      "visual": "abc",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "count"}], "grand": false, "labels": true},
+      "period": {"column": "@workday", "kind": "this_month"},
+      "ops": {"cls": ["用途名", "縦割り数（丈数）", "横割り数（条数）"], "qty": "lots", "hide": ["lshare", "tabs"]}
+     }
+    ]
+   }
+  },
+  {
+   "key": "status",
+   "name": "稼働状況",
+   "body": {
+    "rows": 8,
+    "panels": [
+     {
+      "id": "running",
+      "x": 0,
+      "y": 0,
+      "w": 3,
+      "h": 1,
+      "title": "稼働中の設備",
+      "visual": "kpi",
+      "source": "plan",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "distinct", "column": "設備名"}], "grand": true, "labels": true},
+      "filters": [{"column": "状態", "op": "eq", "value": "着手"}],
+      "fmt": {"utext": "台"}
+     },
+     {
+      "id": "pending",
+      "x": 3,
+      "y": 0,
+      "w": 3,
+      "h": 1,
+      "title": "残っている予定",
+      "visual": "kpi",
+      "source": "plan",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "count"}], "grand": true, "labels": true},
+      "filters": [{"column": "状態", "op": "eq", "value": "予定"}]
+     },
+     {
+      "id": "late",
+      "x": 6,
+      "y": 0,
+      "w": 3,
+      "h": 1,
+      "title": "遅れている設備",
+      "visual": "kpi",
+      "source": "plan",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "distinct", "column": "設備名"}], "grand": true, "labels": true},
+      "filters": [{"column": "遅れ（分）", "op": "gt", "value": "0"}],
+      "fmt": {"utext": "台"}
+     },
+     {
+      "id": "doneToday",
+      "x": 9,
+      "y": 0,
+      "w": 3,
+      "h": 1,
+      "title": "本日の完了",
+      "visual": "kpi",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "lots"}], "grand": true, "labels": true},
+      "period": {"column": "@workday", "kind": "today"},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}]
+     },
+     {
+      "id": "board",
+      "x": 0,
+      "y": 1,
+      "w": 6,
+      "h": 3,
+      "title": "設備の稼働状況",
+      "visual": "board",
+      "noTotal": true,
+      "rows": {"column": "@equip", "part": ""},
+      "groups": [
+       {
+        "title": "予定の件数",
+        "source": "plan",
+        "equip": "",
+        "filters": [],
+        "search": "",
+        "period": null,
+        "basis": "work",
+        "measure": {"agg": "count"},
+        "cols": [{"column": "状態", "part": ""}],
+        "look": "stack",
+        "total": true,
+        "zero": false,
+        "color": ""
+       },
+       {
+        "title": "残りの見込",
+        "source": "plan",
+        "equip": "",
+        "filters": [{"column": "状態", "op": "eq", "value": "予定"}],
+        "search": "",
+        "period": null,
+        "basis": "work",
+        "measure": {"agg": "sum", "column": "見積（分）"},
+        "cols": [],
+        "look": "bar",
+        "total": true,
+        "zero": false,
+        "color": ""
+       },
+       {
+        "title": "遅れ",
+        "source": "plan",
+        "equip": "",
+        "filters": [],
+        "search": "",
+        "period": null,
+        "basis": "work",
+        "measure": {"agg": "max", "column": "遅れ（分）"},
+        "cols": [],
+        "look": "signal",
+        "total": true,
+        "zero": false,
+        "color": "",
+        "limits": {"warn": 1, "alert": 60, "dir": "high"}
+       }
+      ],
+      "order": {"by": "value", "group": 2, "dir": "desc", "list": [], "hide": []}
+     },
+     {
+      "id": "gantt",
+      "x": 6,
+      "y": 1,
+      "w": 6,
+      "h": 3,
+      "title": "きょうの作業",
+      "visual": "gantt",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "count"}], "grand": false, "labels": true},
+      "period": {"column": "@workday", "kind": "today"}
+     },
+     {
+      "id": "trend14",
+      "x": 0,
+      "y": 4,
+      "w": 12,
+      "h": 4,
+      "title": "直近 14 日の完了（本・設備ごと）",
+      "visual": "time",
+      "source": "rec",
+      "body": {"rows": [{"column": "@workday"}], "cols": [{"column": "@equip"}], "measures": [{"agg": "lots"}], "grand": false, "labels": true},
+      "period": {"column": "@workday", "kind": "days", "n": 14},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+      "fmt": {"labels": "both"}
+     }
+    ]
+   }
+  },
+  {
+   "key": "standard",
+   "name": "仕掛と完了",
+   "body": {
+    "rows": 8,
+    "panels": [
+     {
+      "id": "wipTotal",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "title": "仕掛ロット数",
+      "visual": "kpi",
+      "source": "role:仕掛",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "lots"}], "grand": true, "labels": true}
+     },
+     {
+      "id": "workTotal",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "title": "前日の完了",
+      "visual": "kpi",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "lots"}], "grand": true, "labels": true},
+      "period": {"column": "@workday", "kind": "yesterday"},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}]
+     },
+     {
+      "id": "workMonth",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "title": "今月の完了",
+      "visual": "kpi",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "lots"}], "grand": true, "labels": true},
+      "period": {"column": "@workday", "kind": "this_month"},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}]
+     },
+     {
+      "id": "wipPurpose",
+      "x": 0,
+      "y": 1,
+      "w": 5,
+      "h": 4,
+      "title": "用途名ごとの仕掛ロット数",
+      "visual": "column",
+      "source": "role:仕掛",
+      "body": {"rows": [{"column": "用途名"}], "cols": [], "measures": [{"agg": "lots"}], "grand": false, "labels": true},
+      "sort": "desc",
+      "top": 15
+     },
+     {
+      "id": "workDays",
+      "x": 0,
+      "y": 5,
+      "w": 12,
+      "h": 3,
+      "title": "直近 14 日の完了（本）",
+      "visual": "time",
+      "source": "rec",
+      "body": {"rows": [{"column": "@workday"}], "cols": [], "measures": [{"agg": "lots"}], "grand": false, "labels": true},
+      "period": {"column": "@workday", "kind": "days", "n": 14},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}]
+     },
+     {
+      "id": "board",
+      "x": 5,
+      "y": 1,
+      "w": 7,
+      "h": 4,
+      "title": "設備ごとの仕掛と前日の実績",
+      "visual": "board",
+      "noTotal": true,
+      "rows": {"column": "@equip", "part": ""},
+      "groups": [
+       {
+        "title": "仕掛ロット数",
+        "source": "role:仕掛",
+        "equip": "",
+        "filters": [],
+        "search": "",
+        "period": null,
+        "basis": "work",
+        "measure": {"agg": "lots"},
+        "cols": [],
+        "look": "bar",
+        "total": true,
+        "zero": false,
+        "color": ""
+       },
+       {
+        "title": "",
+        "source": "rec",
+        "equip": "",
+        "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+        "search": "",
+        "period": {"column": "@workday", "kind": "yesterday", "n": 7},
+        "basis": "work",
+        "measure": {"agg": "lots"},
+        "cols": [{"column": "@shift", "part": ""}],
+        "look": "heat",
+        "total": true,
+        "zero": true,
+        "color": ""
+       }
+      ],
+      "order": {"by": "value", "group": 0, "dir": "desc", "list": [], "hide": []}
+     }
+    ]
+   }
+  },
+  {
+   "key": "mine",
+   "name": "自設備",
+   "body": {
+    "rows": 8,
+    "panels": [
+     {
+      "id": "mineLots",
+      "x": 0,
+      "y": 0,
+      "w": 3,
+      "h": 1,
+      "title": "完了ロット",
+      "visual": "kpi",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "lots"}], "grand": true, "labels": true},
+      "equips": ["@mine"],
+      "period": {"column": "@workday", "kind": "days", "n": 30},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}]
+     },
+     {
+      "id": "mineSum",
+      "x": 3,
+      "y": 0,
+      "w": 3,
+      "h": 1,
+      "title": "合計作業時間",
+      "visual": "kpi",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "sum", "column": "作業時間（分）"}], "grand": true, "labels": true},
+      "equips": ["@mine"],
+      "period": {"column": "@workday", "kind": "days", "n": 30},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}]
+     },
+     {
+      "id": "mineAvg",
+      "x": 6,
+      "y": 0,
+      "w": 3,
+      "h": 1,
+      "title": "平均作業時間",
+      "visual": "kpi",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "avg", "column": "作業時間（分）"}], "grand": true, "labels": true},
+      "link": {
+       "sides": [
+        {
+         "title": "この端末の設備",
+         "role": "actual",
+         "build": "as",
+         "source": "rec",
+         "equips": ["@mine"],
+         "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+         "search": "",
+         "period": {"column": "@workday", "kind": "days", "n": 30},
+         "basis": "work",
+         "key": {"column": "状態", "part": ""},
+         "measure": {"agg": "avg", "column": "作業時間（分）"}
+        },
+        {
+         "title": "全設備",
+         "role": "base",
+         "build": "as",
+         "source": "rec",
+         "equips": [],
+         "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+         "search": "",
+         "period": {"column": "@workday", "kind": "days", "n": 30},
+         "basis": "work",
+         "key": {"column": "状態", "part": ""},
+         "measure": {"agg": "avg", "column": "作業時間（分）"}
+        }
+       ],
+       "extra": ["diff"]
+      }
+     },
+     {
+      "id": "mineDays",
+      "x": 9,
+      "y": 0,
+      "w": 3,
+      "h": 1,
+      "title": "作業した日",
+      "visual": "kpi",
+      "source": "rec",
+      "body": {"rows": [], "cols": [], "measures": [{"agg": "distinct", "column": "作業日"}], "grand": true, "labels": true},
+      "equips": ["@mine"],
+      "period": {"column": "@workday", "kind": "days", "n": 30},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+      "fmt": {"utext": "日"}
+     },
+     {
+      "id": "mineKind",
+      "x": 0,
+      "y": 1,
+      "w": 6,
+      "h": 4,
+      "title": "品種ごとの平均作業時間（分）",
+      "visual": "bar",
+      "source": "rec",
+      "body": {"rows": [{"column": "品種"}], "cols": [], "measures": [{"agg": "avg", "column": "作業時間（分）"}], "grand": false, "labels": true},
+      "equips": ["@mine"],
+      "period": {"column": "@workday", "kind": "days", "n": 30},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+      "sort": "desc",
+      "top": 12,
+      "fmt": {"digits": 0}
+     },
+     {
+      "id": "mineOp",
+      "x": 6,
+      "y": 1,
+      "w": 6,
+      "h": 4,
+      "title": "オペレータごとの実績",
+      "visual": "board",
+      "noTotal": true,
+      "equips": ["@mine"],
+      "rows": {"column": "オペレータ", "part": ""},
+      "groups": [
+       {
+        "title": "完了ロット数",
+        "source": "rec",
+        "equip": "",
+        "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+        "search": "",
+        "period": {"column": "@workday", "kind": "days", "n": 30},
+        "basis": "work",
+        "measure": {"agg": "lots"},
+        "cols": [],
+        "look": "bar",
+        "total": false,
+        "zero": false,
+        "color": ""
+       },
+       {
+        "title": "平均作業時間",
+        "source": "rec",
+        "equip": "",
+        "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+        "search": "",
+        "period": {"column": "@workday", "kind": "days", "n": 30},
+        "basis": "work",
+        "measure": {"agg": "avg", "column": "作業時間（分）"},
+        "cols": [],
+        "look": "bar",
+        "total": false,
+        "zero": false,
+        "color": ""
+       }
+      ],
+      "order": {"by": "value", "group": 0, "dir": "desc", "list": [], "hide": []}
+     },
+     {
+      "id": "mineTrend",
+      "x": 0,
+      "y": 5,
+      "w": 12,
+      "h": 3,
+      "title": "日ごとの完了（本）",
+      "visual": "time",
+      "source": "rec",
+      "body": {"rows": [{"column": "@workday"}], "cols": [], "measures": [{"agg": "lots"}], "grand": false, "labels": true},
+      "equips": ["@mine"],
+      "period": {"column": "@workday", "kind": "days", "n": 30},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}]
+     }
+    ]
+   }
+  },
+  {
+   "key": "analysis",
+   "name": "作業時間の分析",
+   "body": {
+    "rows": 8,
+    "panels": [
+     {
+      "id": "eqEff",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 4,
+      "title": "設備ごとの平均作業時間（分・人数ごと）",
+      "visual": "column",
+      "source": "rec",
+      "body": {
+       "rows": [{"column": "@equip"}],
+       "cols": [{"column": "作業人数"}],
+       "measures": [{"agg": "avg", "column": "作業時間（分）"}],
+       "grand": false,
+       "labels": true
+      },
+      "period": {"column": "@workday", "kind": "this_month"},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+      "fmt": {"digits": 0}
+     },
+     {
+      "id": "crew",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 4,
+      "title": "設備ごとの完了（本・人数ごと）",
+      "visual": "stack",
+      "source": "rec",
+      "body": {"rows": [{"column": "@equip"}], "cols": [{"column": "作業人数"}], "measures": [{"agg": "lots"}], "grand": false, "labels": true},
+      "period": {"column": "@workday", "kind": "this_month"},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+      "fmt": {"labels": "both"}
+     },
+     {
+      "id": "kind",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 4,
+      "title": "品種ごとの平均作業時間（分）",
+      "visual": "bar",
+      "source": "rec",
+      "body": {"rows": [{"column": "品種"}], "cols": [], "measures": [{"agg": "avg", "column": "作業時間（分）"}], "grand": false, "labels": true},
+      "period": {"column": "@workday", "kind": "this_month"},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+      "sort": "desc",
+      "top": 15,
+      "fmt": {"digits": 0}
+     },
+     {
+      "id": "monthly",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 4,
+      "title": "月ごとの推移（本）",
+      "visual": "time",
+      "source": "rec",
+      "body": {"rows": [{"column": "@workday", "part": "ym"}], "cols": [{"column": "@equip"}], "measures": [{"agg": "lots"}], "grand": false, "labels": true},
+      "period": {"column": "@workday", "kind": "days", "n": 365},
+      "filters": [{"column": "状態", "op": "eq", "value": "完了"}],
+      "fmt": {"labels": "both"}
+     }
+    ]
+   }
+  }
+ ]
+}
