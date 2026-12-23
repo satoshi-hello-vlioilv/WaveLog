@@ -25,7 +25,7 @@
 """
 import json
 
-from backend.db_access import add_missing_columns, cols, ensure_audit_columns, tables
+from pycopy.db_access import add_missing_columns, cols, ensure_audit_columns, tables
 import rule_cells_oracle as rule_cells
 
 TABLE = '設備停止挿入条件マスタ'

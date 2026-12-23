@@ -127,7 +127,7 @@
 | 窓は先に出してから中身を組み立てる。`initialHidden`の`null`は「保存値が正」 | `test_actuals.js` | [§9.292](../../docs/decisions/9.292.md) |
 | 紙の文字は「余っているぶんだけ大きく」。幅と文字は必ず同じ比率で動かす | — | [§9.292](../../docs/decisions/9.292.md) |
 | 一覧を広く使う印は`body.sc-wide`の1つ。戻る道は必ず1つ見えている | `test_scbar.js` | [§9.292](../../docs/decisions/9.292.md) |
-| 後から足した列を「無ければ足す」のは`db_access.add_missing_columns()`の1箇所 | `test_ddllint.py` | [§9.216](../../docs/decisions/9.216.md) |
+| 後から列を足すのは Rust の`table_def::add_columns()`の1箇所（別の端末と重なっても落ちない） | `test_rustplan.py` | [§9.216](../../docs/decisions/9.216.md)・[§9.813](../../docs/decisions/9.813.md) |
 | ピッチ判定の塊は器の幅で段を切り替える | `test_rptext.js` | [§9.320](../../docs/decisions/9.320.md) |
 | 使用設備は`WL.equipment`が1箇所で書き、変わったら知らせる | `test_dbequip.js` | [§9.285](../../docs/decisions/9.285.md) |
 | 仕掛の生の列は`source.<列名>`。「まとめて1つの鍵」の入れ物は`.`で割らない | — | [§9.285](../../docs/decisions/9.285.md) |

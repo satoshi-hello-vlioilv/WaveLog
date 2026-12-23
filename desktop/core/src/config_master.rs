@@ -105,7 +105,8 @@ pub fn ensure_shift(c: &Connection) -> Result<(), Fail> {
          [登録日時] DATETIME, [更新日時] DATETIME)",
         "CREATE UNIQUE INDEX [UX_勤務体系設備マスタ] ON [勤務体系設備マスタ] ([勤務体系ID],[設備名])",
     )?;
-    crate::stop_master::add_column(c, SEGMENT, "日付補正", "INTEGER")
+    crate::table_def::add_columns(c, SEGMENT, [("日付補正", "INTEGER")])?;
+    Ok(())
 }
 
 /// 旧い値の移し替え（何度呼んでも同じ）。①勤務体系の単一の`適用設備`を設備割当の表へ ②旧フラットな勤務形態マスタを体系・区分へ（体系が1つも無いときだけ）。
@@ -221,7 +222,7 @@ pub(crate) fn prepare_missing(c: &Connection) -> Result<bool, Fail> {
     Ok(false)
 }
 
-// ---- 共有 DB からの一度きりの引き継ぎ（Python の目印つき一度きりの移行が頼む）--------------------------------------------
+// ---- 共有 DB からの一度きりの引き継ぎ（起動のとき [`crate::startup`] が頼む）--------------------------------------------
 
 /// 引き継ぐ表（Python の`CONFIG_MASTER_TABLES`と同じ並び）。
 const MIGRATED: [&str; 8] = [CALENDAR, "設備停止マスタ", "設備停止分類マスタ", OVERRIDE, FLAT, PATTERN, SEGMENT, ASSIGN];

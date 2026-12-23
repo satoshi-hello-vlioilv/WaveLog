@@ -189,7 +189,6 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/operation-item-master", handler: crate::operation_item::register_post },
     Route { method: "POST", path: "/api/operation-item-master/update", handler: crate::operation_item::update_post },
     Route { method: "POST", path: "/api/operation-item-master/delete", handler: crate::operation_item::delete_post },
-    Route { method: "POST", path: "/__core/operation/item", handler: crate::operation_item::op_post },
     Route { method: "GET", path: "/api/schedule-column-master", handler: crate::list_read::get },
     Route { method: "GET", path: "/api/schedule-content-master", handler: crate::list_read::get },
     Route { method: "GET", path: "/api/column-layout-master", handler: crate::list_read::get },
@@ -221,8 +220,6 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/operation-item-master/layout", handler: crate::operation_layout::layout_post },
     Route { method: "POST", path: "/api/operation-item-master/record-layout", handler: crate::operation_layout::record_layout_post },
     Route { method: "POST", path: "/api/operation-item-master/group", handler: crate::operation_layout::group_post },
-    Route { method: "POST", path: "/__core/report-block/op", handler: crate::report_block::op_post },
-    Route { method: "POST", path: "/__core/dashboard/material", handler: crate::dash_material::material_post },
     // ダッシュボードの組み・セット・外した組み込み（§9.795）
     Route { method: "GET", path: "/api/dashboards", handler: crate::dash_store::layouts_get },
     Route { method: "POST", path: "/api/dashboards", handler: crate::dash_store::layouts_post },
@@ -317,7 +314,6 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/db-mirror/refresh", handler: crate::mirror_service::refresh_post },
     // 共有マスタの書込サイクル（錠・取り込み・押し出し。書き手は master_cycle.rs の1か所・§9.673）
     // 終わるときの片付け: 書込役をやめ、編集セッションを手放す（§9.792）
-    Route { method: "POST", path: "/__core/schedule/leave", handler: crate::life::leave_post },
     // RNE 抽出の状態と手動実行（§9.810）
     Route { method: "GET", path: "/api/rne-extract/status", handler: crate::rne::status_get },
     Route { method: "POST", path: "/api/rne-extract/run", handler: crate::rne::run_post },

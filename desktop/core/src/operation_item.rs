@@ -871,7 +871,7 @@ pub fn delete_post(ask: &Ask) -> Reply {
     reply(r, "操業データ項目マスタの削除に失敗しました")
 }
 
-/// Python が呼ぶ口（`/__core/operation/item`）。`vocab`＝語彙とテーブルの列（試験が Python の定数と突き合わせる）。
+/// 網だけの口（`/__core/operation/item`・`bin/serve.rs`）。`vocab`＝語彙と表の列（凍結した前の版の定数と突き合わせる）。
 pub fn op_post(ask: &Ask) -> Reply {
     let x = match body_of(ask) {
         Ok(m) => m,
@@ -884,7 +884,7 @@ pub fn op_post(ask: &Ask) -> Reply {
     }
 }
 
-/// Python が呼ぶ「表の用意」。開いているマスタのファイル（`path`）を渡されたらそれ、無ければ既定のマスタ。
+/// 表の用意。マスタのファイル（`path`）を渡されたらそれ、無ければ既定のマスタ。
 fn ensure_door(x: &Map<String, Value>) -> Reply {
     let path = match x.get("path").filter(|v| truthy(v)) {
         Some(p) => std::path::PathBuf::from(crate::pyish::py_str(p)),

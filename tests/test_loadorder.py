@@ -2,7 +2,7 @@
 
 起動ローダー（templates/index.html）は以前、17→28本のファイル名を自分で並べて
 いた。マスタ管理を5本に分けた（§9.324 R3）ことで**順番に意味のある組**
-（定義 → 盤 → 専用画面）が増えたので、一覧を `backend/routes/core.py` へ移し、
+（定義 → 盤 → 専用画面）が増えたので、一覧を `templates/bundle.list` へ移し、
 テンプレートはそれを描くだけにした。ここで固定するのは5つ:
   1. `static/js` の全部が **1度ずつ** 載っている（足したのに読まれない／2度読む、を作らない）
   2. 順の約束——`core/base.js` が先頭・`core/access-mode.js` が末尾・マスタ管理は
@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.bundle import load as _load_bundle  # noqa: E402
+from pycopy.bundle import load as _load_bundle  # noqa: E402
 JS_FILES = _load_bundle()['js']  # 読み込み順の唯一の定義は templates/bundle.list（§9.644）
 
 R = []

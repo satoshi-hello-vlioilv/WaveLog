@@ -41,7 +41,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 from core_ask import ask                                            # noqa: E402 パスを通してから読む
 from plan_lab import Lab                                            # noqa: E402 パスを通してから読む
-from backend import db_access                                       # noqa: E402 パスを通してから読む
+from pycopy import db_access                                       # noqa: E402 パスを通してから読む
 from own_app import App  # noqa: E402 パスを通してから読む
 
 R = []

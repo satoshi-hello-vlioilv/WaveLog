@@ -1,14 +1,14 @@
 //! 計算列の式（画面の `WL.formula`・`static/js/list/list-formula.js`）を、サーバーと同じ答えで計算する
 //! （`backend/dashboard/formula.py` の写し・§9.636）。
 //!
-//! 答えの正は Python（Python は画面の JavaScript と `test_formulaparity` で突き合わせてある）。JavaScript と同じ答えにする決まり:
+//! 答えの正は画面の JavaScript（`test_formulaparity` と凍結した試験表が突き合わせる）。同じ答えにする決まり:
 //! - 字は **UTF-16 の単位**で持つ（`U16`）。長さ・位置・切り出しは単位で数える（Python は surrogatepass で割れた字も持つ）
 //! - 数は倍精度の実数。字にするときは JavaScript の `String(数)`（`js_num_text`）・計算の結果は 15 桁へ丸める（`tidy`）
 //! - 正規表現は JavaScript の書き方を `fancy-regex` の書き方へ読み替える（`translate`）。`\d` `\w` `\b` は ASCII、`\s` は JS の空白、
 //!   `.` は改行以外、`$` は字の終わり。空の照合の続け方は Python の `re.sub`・`finditer` と同じ（`matches`）
 //! - 壊れた式は読むとき（`parse`）に断り、行ごとの失敗はその行だけ空（`Formula::run` が `Null`）
 //!
-//! SQLite へ関数として登録する所（`register`）は、接続を Rust が持つ P3 で写す。
+//! SQLite へ関数として登録するのは [`crate::sqlfn`]。
 
 use crate::pyish::{py_float, py_strip};
 use crate::safe_regex;

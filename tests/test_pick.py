@@ -52,7 +52,7 @@ def main():
 
     # 3. 監視対象のソースは必ずどれかの規則に当たるか。
     watched = []
-    watched += sorted(str(p.relative_to(ROOT)) for p in (ROOT / 'backend').rglob('*.py'))
+    watched += sorted(str(p.relative_to(ROOT)) for d in ('backend', 'tests/pycopy') for p in (ROOT / d).rglob('*.py'))
     # 領域フォルダ（§9.334）なので **rglob**（`glob`は3-9以降0本・§9.335）
     watched += sorted(str(p.relative_to(ROOT)) for p in (ROOT / 'static/js').rglob('*.js'))
     watched += sorted(str(p.relative_to(ROOT)) for p in (ROOT / 'static/css').glob('*.css'))
@@ -116,15 +116,15 @@ def main():
         f'{len(got)}/{len(files)}本')
 
     # 10. 受け皿(FALLBACKS)は名指しのある file へは足さない。
-    #     足し合わせにすると`backend/`の受け皿が全backendへ乗り、
-    #     1つの部品を直しただけで起動まわりまで付いてくる。
+    #     足し合わせにすると受け皿がその置き場の全部へ乗り、
+    #     1つの部品を直しただけで関係の薄い網まで付いてくる。
     #     一度そう書いて17本になった(受け皿を分けて9本)。
     over = [t for t in ('test_faststart', 'test_planstrip', 'test_bootflash') if t in got]
     rec('受け皿は名指しのあるファイルへ足さない', not over,
         '混ざった: ' + ' '.join(over) if over else f'{len(got)}本')
 
     # 11. 受け皿しか当たらないファイルは、その受け皿ぶんだけ選ばれる。
-    got4, _ = P.pick(['backend/__init__.py'])            # 受け皿しか当たらない
+    got4, _ = P.pick(['static/js/zz-new.js'])            # 受け皿しか当たらない
     rec('受け皿しか当たらないファイルも0件にならない',
         len(got4) > len(P.ALWAYS), f'{len(got4)}本')
 

@@ -30,8 +30,7 @@
 
 製品は `desktop/`（窓と業務・Rust）・`static/`・`templates/` と、できあがった exe を置く `program/`。
 ルート直下に置くのは動かせない2つ(`.gitignore`/`eslint.config.mjs`)だけ。`backend/` に残るのは版の1行
-(`changelog_data.py`)・更新履歴の本文(`changelog.json`)・**網だけが使う Python の写し**と、前の版の窓のための物で、
-いまの製品は読まない(§9.812)。
+(`changelog_data.py`)と更新履歴の本文(`changelog.json`)だけ。網が使う前の Python の写しは `tests/pycopy/` に在る(§9.813)。
 ローカルDBファイルは `db/` フォルダへまとめている(全体の一覧は `README.md` を参照)。
 
 ## 起動基盤
@@ -46,7 +45,7 @@
 | 共有の置き場の`WaveLog.exe`（配る入口） | **新しい PC へ渡すアドレス**(§9.559)。「この版を配る」で置かれる。起こされたらこの PC の写しへ渡し、アプリが無ければ`%USERPROFILE%\WaveLog`へ配る版を写して起動する（`desktop/src/install.rs`）。共有のマスタの置き場は`install.json`から`config/local.json`へ写す |
 | `program/WaveLog.exe` | デスクトップ版の本体（`desktop/`から作る）。**main へは CI（`desktop.yml`の`publish`）が置く**。作った元の指紋は`program/WaveLog.build.json` |
 | `desktop/`（Rust・Tauri） | **デスクトップ版の窓**(§9.546)。窓・1つだけ起動・`/static/`の直配り・版の入れ替え・外のリンクは Edge。自前の仕組み`wavelog`で画面の問い合わせを受け、`desktop/core`へ渡す。起動画面`desktop/splash`は`#appBoot`と同じ色。CI は`.github/workflows/desktop.yml`（Windows・本物の WebView2 の自己診断） |
-| `program/sidecar.py` | **前の版の窓（VER2.701.0 まで）だけが使う**。新しい exe が main に載る前に版を配っても起動できるように、`app.py`・`backend/launcher/` などと一式で1つの版だけ残してある（§9.812・消すのは§9.813）。いまの窓は起こさない |
+| `program/sidecar.py` | **目印だけ**。前の版の窓が、アプリのフォルダをこのファイルで見つける（§9.812・§9.813）。中身を足さない |
 | `desktop/core/src/life.rs` | 始まりと終わり。起動の記録・前の版が残した物の片付け／書込役・編集セッション・在席の片付け（3秒で見切る） |
 | `templates/boot.json` | 起動の段の顔ぶれ（画面の4段）。アプリ内の起動の覆いと base.js の分母が読む |
 | `templates/index.html` の `#appBoot` / `static/css/95-boot.css` | アプリ内の起動オーバーレイ。**画面が組み上がるまで本体を見せない**(下記) |
@@ -121,8 +120,8 @@
 | `desktop/core/src/access_service.rs`・`master_guard.rs`・`presence_service.rs`・`os_names.rs` | アクセスモードの判定・切替の口／書込の門／ハートビートと在席／OS に聞く PC 名とユーザー名（§9.808） |
 | `desktop/core/src/rne.rs`・`rne_extract.rs`・`navigator.rs` | RNE 抽出（§9.810）。周回・手動実行・状態／1件の抽出と働き手（同じ exe の別のプロセス）／`SymNaviA.dll`を呼ぶ側 |
 
-`backend/` に残る `.py` は、`changelog_data.py`（版の1行。窓・CI・網が読む）と、網が「前の Python と同じ答えか」を
-見るための写し（`paths`・`flags`・`textnorm`・`db_access` の設定の節など）と、前の版の窓が使う物だけ。いまの製品は読まない。
+配る物に残る `.py` は2つだけ: `backend/changelog_data.py`（版の1行。窓・CI・網が読む）と `program/sidecar.py`
+（前の版の窓のための目印）。どちらも、全部の PC が新しい窓になったら無くせる（P8・[計画](RUST_MIGRATION_PLAN.md)）。
 
 ### 仕掛/品質データのローカル運用(RNE定期抽出)
 
@@ -646,7 +645,7 @@ UI は「入力内容」セレクトをチップへ置換する（面積は増�
 | 管理 | マスタ管理 | `index.html`（静的、`#openMasterMaint`） |
 
 - DB一覧の置き場所は `/api/catalog` の **`role`** で決まる。DBを増やすときは
-  `db_access.py` の `DBS` に `role` を付ければ自動で正しいグループに入る。
+  `データソースマスタ` へ1行足せば（`desktop/core/src/datasource.rs`）自動で正しいグループに入る。
 - ただし **`role==='master'` のDBはサイドバーへ項目を作らない**。以前は
   「マスタ一覧」（生テーブルの汎用グリッド）と「マスタ管理」（編集画面）が
   別々の入口に並んでいて紛らわしかったため、生テーブル閲覧はマスタ管理画面の
@@ -1132,7 +1131,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 - **`connect(path, readonly=True)` は存在確認をせず、まず開く。**
   失敗したときだけ `path_exists_safe()` で理由を切り分け、
   「無い」なら `FileNotFoundError`、「確かめられなかった」なら共有の到達性を
-  促す文面にする（`backend/db_access.py`）。
+  促す文面にする。
 - **存在確認が要る場所では `path_exists_safe()` を使う。** 戻り値は
   `True` / `False` / **`None`（確かめられなかった）** の3値。`None` を「無い」と
   同じ扱いにしない——共有が不調なだけで、開けば読めることがある。
@@ -1153,8 +1152,8 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
   相当で失敗させても DB を開けること）。
 
 なお **DB キーからパスへの解決は起動時に1回だけ**で、リクエストのたびの I/O は
-無い（`db_access.py` の `DBS` を import 時に組み立てる）。`cfg(k)` は辞書引き
-だけなので、この種の不具合の原因になり得るのは「開く直前に足したファイル
+無い（`desktop/core/src/datasource.rs` の `dbs()`）。`tables::cfg(k)` は表引きと
+写しの場所の確かめだけなので、この種の不具合の原因になり得るのは「開く直前に足したファイル
 アクセス」の側である。
 
 ### 想定外の失敗は「調べられる形」で返す
@@ -1396,7 +1395,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 
 | どこ | 何を使うか |
 |---|---|
-| バックエンド | `db_access.WORK_DB_KEY` / `QUALITY_DB_KEY` |
+| サーバー側（Rust） | `datasource.rs` の `Dbs::purpose_key(役割)` |
 | フロント | `WL.dataSource.isWork(key)` / `.isQuality(key)` / `.workKey()` |
 
 既存環境への移行は Rust（`path_config_write.rs` の `ensure()`・起動のとき）が一度だけ行う。まずキーの
@@ -1577,17 +1576,17 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 |---|---|
 | 抽出の一覧（`JOBS`） | 何を抽出するか（RNEファイル・表名） |
 | `JOBS[].output` | どこへ書くか |
-| `db_access.DBS[].path` | どこを読むか |
+| 接続先の一覧（`DBS[].path`） | どこを読むか |
 
 増やすには両方を直す必要があり、しかも **抽出先と読込先を別々に書けた** ため
 「抽出しているのに読まない」設定が作れた。いまは `データソースマスタ`
 （`db/master.sqlite3`）の1行が1データソースで、**作る側と読む側が必ず同じ行に
 並ぶ**。`DBS` も抽出ジョブもここから作られる。
 
-- 読む側は `desktop/core/src/datasource.rs`（Python は `backend/db_access.py` の `data_source_rows()`）、書く側は
+- 読む側は `desktop/core/src/datasource.rs`、書く側は
   `path_config_write.rs`（画面）と `startup.rs`（種・一度きりの引き継ぎ）。
 - 抽出の対象は `rne.rs` がマスタの行から組み立てる。
-- 読む先の決め方（`_source_path()`）は
+- 読む先の決め方（`datasource.rs` の `source_path()`）は
   ①パス設定マスタの個別上書き（`sikalotnow_path` 等）→ ②`sikalot_source`
   が `local` なら出力ファイル → ③共有パス、の順。相対パスは出力なら `db/`、
   共有なら仕掛の共有フォルダを基点にする（現場は「ファイル名だけ」を入れる

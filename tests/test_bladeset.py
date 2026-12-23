@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.db_access import connect, cols, tables            # noqa: E402
+from pycopy.db_access import connect, cols, tables            # noqa: E402
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 import stop_read_oracle as so                                   # noqa: E402  設備停止の読み方の凍結した Python 版（§9.781）
 import bladeset_oracle as bs                                    # noqa: E402  読む側の Python 版の写し（製品は Rust・§9.779）
@@ -209,7 +209,7 @@ ost.standard_delete(c3, srow['id'])
 rec('消すと既定値へ戻るだけ（画面は開ける）',
     bs.standard_for(c3, EQ)['values']['arborLen'] == bs.STANDARD_DEFAULTS['arborLen'])
 # 「できない」が切の語彙に載っている（載せ忘れると保存できない欄になる）
-from backend.flags import OFF_WORDS, flag_of                    # noqa: E402
+from pycopy.flags import OFF_WORDS, flag_of                    # noqa: E402
 rec('「できない」は切の語彙に載っている', 'できない' in OFF_WORDS and flag_of('できない') is False)
 
 # ---------------------------------------------------------------------------

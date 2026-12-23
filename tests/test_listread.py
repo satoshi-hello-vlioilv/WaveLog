@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, 'tests', 'lib')]
-from backend.db_access import connect                      # noqa: E402
+from pycopy.db_access import connect                      # noqa: E402
 import list_read_oracle as lo                              # noqa: E402
 
 B = 'http://127.0.0.1:5029'
@@ -79,9 +79,8 @@ try:
     code, got = http('/api/column-layout-master', {'target': T})
     rec('この端末の「表示列の編集」が応答に載る', {'columnEdit', 'canEditOwnColumns', 'canEditCommonColumns'} <= set(got), sorted(got))
     # ---- 3. 消した物 ----
-    left = [n for n in ('columns.py', 'filters.py') if os.path.exists(os.path.join(ROOT, 'backend', 'routes', 'masters', n))]
     doors = {n: http(f'/__core/{n}/ensure', body={'op': 'preset'})[0] for n in ('column-prefs', 'filter-preset', 'list-prefs')}
-    rec('Flask の読む口と、用意の口が無い', not left and all(v in (404, 405) for v in doors.values()), (left, doors))
+    rec('用意だけをする口が無い', all(v in (404, 405) for v in doors.values()), doors)
 finally:
     for path, key, body in (('/api/filter-presets', 'id', {}), ('/api/sort-presets', 'id', {})):
         for x in http(path, {'db': U, 'user': U})[1].get('items', []):

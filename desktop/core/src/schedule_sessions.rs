@@ -1,9 +1,9 @@
 //! 共有の予定の編集セッション（`backend/schedule_sync` の `acquire_session`・`take_over_session`・`release_session`・
 //! `release_my_sessions` の**書く側**・§9.728）。設備ごとに「いま誰が編集しているか」を `schedule.sessions.json` に置く助言的な錠。
 //!
-//! **このファイルの書き手はここの1か所**。画面の口もここ（§9.791）で、Python に残るのは書込の入口の確かめ（読むだけ）。データ本体の整合は
+//! **このファイルの書き手はここの1か所**。画面の口もここ（§9.791）。データ本体の整合は
 //! 書込サイクル（`schedule_cycle`・錠と改訂番号）が最後の防御で、これは「同じ設備を2人が同時にいじり始めない」ための UX の安全策。
-//! 画面の口は共有の場所と名乗りを自分で引く。`/__core/…`の口は呼び手が渡す。「いま」・合言葉・確かめの待ちは `Env` で受ける（試験で固定するため）。
+//! 「いま」・合言葉・確かめの待ちは `Env` で受ける（試験で固定するため）。
 
 use crate::master_http::{body_of, denied};
 use crate::master_lock::isoformat;

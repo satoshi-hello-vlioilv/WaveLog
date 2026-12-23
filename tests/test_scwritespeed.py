@@ -44,7 +44,7 @@ per=single_total/3
 # 待ちを下回らないこと**で見る（通っていなければ待ちより速く終わる）。
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent.parent))
-from backend.db_access import path_config_value as _pc       # noqa: E402
+from pycopy.db_access import path_config_value as _pc       # noqa: E402
 _wait_ms = float(_pc('schedule_lock_verify_delay_ms') or 300)   # 決めていなければファイルサーバー向けの300ms（`schedule_cycle::place_of()`）
 rec('個別書込1件あたりの固定費は変わらない(排他制御は維持)',
     per > _wait_ms * 0.9,

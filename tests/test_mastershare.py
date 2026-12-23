@@ -208,11 +208,6 @@ try:
     rec('6: 共有が消えても読みは写しで続く', code == 200 and value(mirror) in json.dumps(got, ensure_ascii=False), code)
     shutil.move(str(share) + '.gone', str(share))
 
-    # ---- 7. マスタを書くのは Rust だけ ---------------------------------------------
-    opens = [(f.relative_to(ROOT).as_posix(), hit) for d in ('backend', 'program') for f in (ROOT / d).rglob('*.py')
-             for hit in re.findall(r"\bconnect\((?:DBS\['MASTER'\]\['path'\]|_MASTER_PATH|master|master_path)\b[^)]*\)", f.read_text(encoding='utf-8'))]
-    rec('7: Python はマスタを読み取り専用でだけ開く', opens and all(',True)' in h.replace(' ', '') for _f, h in opens), opens)
-
     # ---- 8. 書き出せなかった変更 ----------------------------------------------------
     got = write_unpushed(a, share, mirror, '801')
     rec('8: 書き出せなくても保存は通り、画面へ言う', got[0] == 200 and '書き出せません' in got[2], got)

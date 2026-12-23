@@ -8,8 +8,8 @@ Python 側を消す段（P7）で、この写しだけが残る。
 import json
 
 from oracle_who import request_user_id
-from backend.db_access import add_missing_columns, ensure_audit_columns, tables
-from backend.quiet import quiet
+from pycopy.db_access import add_missing_columns, ensure_audit_columns, tables
+from pycopy.quiet import quiet
 from py_body import Body, any_
 from list_read_oracle import (
     COLUMN_LAYOUT_TABLE, COLUMN_PRESET_TABLE, DISPLAY_RULE_TABLE, RULE_COLORS, RULE_EXPR_MAX, column_presets,

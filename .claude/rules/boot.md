@@ -57,7 +57,7 @@
 | 【§9.812で外した】窓の Python の探し方（PATH の順）と版（`protocol`）の確かめ | — | [§9.546](../../docs/decisions/9.546.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.559で外した】Start.vbs は移行期間のため入口の exe を起こすだけ（写さない）。起動できなければ理由と次の一手 | `test_faststart.py` | [§9.548](../../docs/decisions/9.548.md)・[§9.554](../../docs/decisions/9.554.md) |
 | 起動画面（`desktop/splash`）は`#appBoot`と同じトークン・同じ地。アイコンは`app_icon.rs`が描く（`.ico`を置かない） | `test_boot.py` | [§9.546](../../docs/decisions/9.546.md) |
-| 前の版の窓が使う Python 一式は1字も変えない（新しい exe が全部の PC に行くまで残す・§9.813 で消す） | `test_faststart.py` | [§9.544](../../docs/decisions/9.544.md)・[§9.812](../../docs/decisions/9.812.md) |
+| `program/sidecar.py`は目印だけ（前の版の窓がアプリのフォルダを見つけるのに使う）。中身を足さない | `test_faststart.py` | [§9.544](../../docs/decisions/9.544.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 裏の仕事を始めるのは`wavelog_core::start()`の1箇所（窓も HTTP の入口も通る） | `test_faststart.py` | [§9.544](../../docs/decisions/9.544.md)・[§9.793](../../docs/decisions/9.793.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.559で外した】update.bat は**版を最初に言う**（`ready.version_note()`の1箇所・前回の刻印と比べる） | — | [§9.497](../../docs/decisions/9.497.md) |
 | 【§9.559で外した】update.bat は確かめる前に作り直せる物を片付ける（`file_cleanup.run_for_update()`）。ショートカットの絵は残す | — | [§9.497](../../docs/decisions/9.497.md) |
@@ -68,7 +68,7 @@
 | 【§9.812で外した】起動前の確認（`setup_check`） | — | [§9.431](../../docs/decisions/9.431.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】起動前の確認の刻印（`ready.json`） | — | [§9.415](../../docs/decisions/9.415.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】再確認の理由の1文（`ready.diff()`） | — | [§9.415](../../docs/decisions/9.415.md)・[§9.812](../../docs/decisions/9.812.md) |
-| `program/`に置くのは exe・作った元の指紋・前の版の窓が使う物だけ。**直下に`.py`も`.bat`も置かない** | `test_faststart.py` | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md) |
+| `program/`に置くのは exe・作った元の指紋・目印だけ。**直下に`.py`も`.bat`も置かない** | `test_faststart.py` | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 直下に残すのは、移すと**黙って効かなくなる**`.gitignore`／`eslint.config.mjs`だけ（Start.vbs は§9.559で外した） | `test_faststart.py` | [§9.406](../../docs/decisions/9.406.md) |
 | 前の版の`__pycache__`は「不要ファイルの掃除」で消せる（いまの版は作らない） | `test_cleanup.py` | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】`_pycache_bootstrap`・`_approot`の順の決まり | — | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md) |

@@ -67,7 +67,7 @@
 ```
 program/      配る exe（CI が main へ置きます）
 desktop/      デスクトップ版の窓と、業務（desktop/core）。Rust
-backend/      バージョンと更新履歴、テストが使う Python の写し、前の版の窓のための物（いまの版は使いません）
+backend/      バージョンと更新履歴
 static/       画面（js/ は領域ごとのフォルダ・css/ は連結して配ります）
 templates/    画面の骨格
 config/       DB の置き場所の設定の雛形

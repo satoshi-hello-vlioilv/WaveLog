@@ -3,7 +3,7 @@
 //!
 //! ここが持つのは**周回をまたぐ状態**——元ごとの直近の結果（`state`）・続けて届かない回数・次の周回を早める時刻・書き手の印の見届け。
 //! 時計・待ち・設定は引数で受ける（試験表が時間を固定できる）。ログは `logs` へ積むだけで、出すのは呼ぶ側。
-//! **書き手はまだ Python**（c3 で周回ごと切り替える）。
+//! 使うのは周回（[`crate::mirror_service`]）。
 
 use crate::mirror::entry;
 use crate::mirror_copy::{refresh_core, remote_stat, MarkTracker, Opts, Signature, STAT_RETRY_SEC};

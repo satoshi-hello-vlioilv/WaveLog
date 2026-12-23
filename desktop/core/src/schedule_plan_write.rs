@@ -31,6 +31,12 @@ impl From<rusqlite::Error> for Fail {
     }
 }
 
+impl From<crate::table_def::Fail> for Fail {
+    fn from(e: crate::table_def::Fail) -> Self {
+        Fail::Db(e.to_string())
+    }
+}
+
 fn value<T>(text: &str) -> Result<T, Fail> {
     Err(Fail::Value(text.to_string()))
 }
@@ -65,21 +71,11 @@ fn columns(c: &Connection) -> rusqlite::Result<Vec<String>> {
 
 /// 表が無ければ作り、後から足した列が無ければ足す。作ったら `true`。
 pub fn ensure_table(c: &Connection) -> Result<bool, Fail> {
-    let have = columns(c)?;
-    if have.is_empty() {
+    if columns(c)?.is_empty() {
         c.execute_batch(&format!("{CREATE}; CREATE INDEX [IX_作業予定_設備順] ON [作業予定] ([設備名],[表示順]);"))?;
         return Ok(true);
     }
-    for (name, ty) in ADDED {
-        if !have.iter().any(|h| h == name) {
-            // 別の端末が今まさに足したときは「列が重複」で断られる。もう在るので続ける。
-            if let Err(e) = c.execute(&format!("ALTER TABLE [{TABLE}] ADD COLUMN [{name}] {ty}"), []) {
-                if !columns(c)?.iter().any(|h| h == name) {
-                    return Err(e.into());
-                }
-            }
-        }
-    }
+    crate::table_def::add_columns(c, TABLE, ADDED)?;
     Ok(false)
 }
 

@@ -10,7 +10,7 @@
 
 約束
  * 製品のコード（`desktop/` の Rust・窓の画面・`templates`・`static`）は Python を起こさない（`Command::new` の行き先）。
- * `desktop/`・`templates`・`static` に Python は無い（`program/`・`backend/` に残る前の版の窓のための物は `test_faststart` が見る）。
+ * `desktop/`・`templates`・`static` に Python は無い。`program/`・`backend/` に残るのは前の版の窓が読む2つだけ。
  * 業務の口は1つの表（`routes.rs` の `ROUTES`）で、同じ口が2行に無い。
  * 網そのものが素通りしないこと: 欠陥を**記憶の中で**注ぎ、落ちるのを見る。
 ============================================================
@@ -59,10 +59,17 @@ def main():
 
     py = sorted(p.relative_to(ROOT).as_posix() for d in ('desktop/src', 'desktop/core', 'templates', 'static') for p in (ROOT / d).rglob('*.py'))
     rec('窓と画面の置き場に Python は無い', not py, py)
+    # 残すのは、前の版の窓が読む2つ（版の1行・アプリのフォルダの目印）だけ
+    left = sorted(p.relative_to(ROOT).as_posix() for d in ('program', 'backend') for p in (ROOT / d).rglob('*.py'))
+    rec('配る物に残る Python は、前の版の窓が読む物だけ', left == ['backend/changelog_data.py', 'program/sidecar.py'], left)
 
     rows = rust_routes.read()
     rec('業務の口は1つの表に在り、同じ口が2行に無い', len(rows) > 200 and not twice(rows), (len(rows), twice(rows)))
     rec('注入: 同じ口をもう1行足せば見つける', twice(rows + rows[:1]) == rows[:1])
+
+    # 後から列を足す窓口は1つ（§9.315: 読んでから足すまでに別の端末が足すと「列が重複」で落ちる。備えは窓口が持つ）
+    adds = [f for f, src in product_rust() for _ in re.findall(r'ADD COLUMN', without_tests(src))]
+    rec('後から列を足す文は table_def.rs の1か所だけ', adds == ['desktop/core/src/table_def.rs'], adds)
 
     odd = [p for _, p in rows if p != p.lower() or (p.endswith('/') and p != '/') or ' ' in p]
     rec('口の道の綴りが1つ（小文字・末尾の / 無し）', not odd, odd)

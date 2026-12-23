@@ -6,8 +6,7 @@
 //!   * 測定データの行は測定実績の一覧（[`crate::actuals_read`]）、作業予定の行は作業スケジュールの俯瞰と同じ読み方。ここで数え直さない
 //!   * 行の無い設備も表を持つ（数は 0 と答える・「無い」と断らない）
 //!
-//! 数えるのは Python の`backend/dashboard/`（口`POST /__core/dashboard/material`が写しの場所を渡す）。
-//! 行の形は凍結した試験表（`actuals`）で見張る。
+//! 数えるのは [`crate::dash_pivot`]。行の形は凍結した試験表（`actuals`）で見張る。
 
 use crate::actuals_read::{self as ar, first, Item};
 use crate::filter_sql::qi;
@@ -468,7 +467,7 @@ pub fn plan_times() -> Arc<Map<String, Value>> {
     material(Kind::Plan).map(|m| m.times).unwrap_or_default()
 }
 
-/// 口 `POST /__core/dashboard/material`（`{kind: rec|plan}`）→ `{path, tables: [[設備, 表]…], made}`。用意できなければ `fail`。
+/// 網だけの口 `POST /__core/dashboard/material`（`{kind: rec|plan}`）→ `{path, tables: [[設備, 表]…], made}`。用意できなければ `fail`。
 pub fn material_post(ask: &Ask) -> Reply {
     let x = match body_of(ask) {
         Ok(x) => x,

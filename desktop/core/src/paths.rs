@@ -1,8 +1,8 @@
-//! 置き場の答え（`backend/paths.py` の写し・§9.647）。Python が正（試験表 `tests/fixtures/parity/paths.json`）。
+//! 置き場の答え（§9.647）。前の版と同じ答えかは試験表 `tests/fixtures/parity/paths.json` が見る。
 //!
-//! 写したのは**純粋に決まる答え**だけ: `config/local.json` の読み方・環境変数の展開・マスタ／DB の置き場・ログと実行時の置き場。
+//! `config/local.json` の読み方・環境変数の展開・マスタ／DB の置き場・ログと実行時の置き場。
 //! 環境変数は引数の関数で受ける（試験が環境を書き換えずに済む）。窓や HTTP の入口が使うときは `std_env`。
-//! 作り直せるファイルの置き場（`work_dir`・ネットワーク／クラウド同期の検出）は Windows の API を使うので P3 で移す。
+//! 作り直せるファイルの置き場（`work_dir`）は、ネットワーク／クラウド同期の上かどうかで決める。
 //!
 //! 写し方で変えなかった所（Python と同じ）:
 //!   * 設定は「その PC の `local.json` → 共有から渡された `install.json` → 既定」の順（`setting`）。

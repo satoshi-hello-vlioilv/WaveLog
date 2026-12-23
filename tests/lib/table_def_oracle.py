@@ -28,7 +28,7 @@ UPDATE・INSERTを全部そこから作る。**読むのは名前**（`d['繰返
   ・`add_missing()`は`db_access.add_missing_columns()`を通す（§9.315。
     同時に走っても壊れない窓口はあちらの1箇所）。
 """
-from backend.db_access import add_missing_columns, tables, cols
+from pycopy.db_access import add_missing_columns, tables, cols
 
 AUDIT = (('登録者ID', 'TEXT'), ('更新者ID', 'TEXT'),
          ('登録日時', 'DATETIME'), ('更新日時', 'DATETIME'))

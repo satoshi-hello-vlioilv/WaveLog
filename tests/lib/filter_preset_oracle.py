@@ -9,8 +9,8 @@ Python 側を消す段（P7）で、この写しだけが残る。
 import json
 
 from oracle_who import request_user_id
-from backend.db_access import add_missing_columns, ensure_audit_columns, tables
-from backend.textnorm import normalize_equipment_name
+from pycopy.db_access import add_missing_columns, ensure_audit_columns, tables
+from pycopy.textnorm import normalize_equipment_name
 from py_body import Body, any_
 from list_read_oracle import FILTER_PRESET_TABLE, FILTER_PERSONAL_TABLE, filter_preset_members
 

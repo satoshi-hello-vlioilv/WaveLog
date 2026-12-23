@@ -334,9 +334,7 @@ pub fn rows_get(ask: &Ask) -> Reply {
 
 /// 監査列（登録者ID・更新者ID）が無ければ足す。
 fn ensure_audit(c: &Connection, table: &str) -> Result<(), Fail> {
-    for name in ["登録者ID", "更新者ID"] {
-        crate::stop_master::add_column(c, table, name, "TEXT")?;
-    }
+    crate::table_def::add_columns(c, table, ["登録者ID", "更新者ID"].map(|n| (n, "TEXT")))?;
     Ok(())
 }
 

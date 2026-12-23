@@ -70,11 +70,7 @@ pub fn ensure_rule(c: &Connection) -> Result<bool, Fail> {
         c.execute("CREATE INDEX [IX_表示ルールマスタ] ON [表示ルールマスタ] ([ルール名],[表示順])", [])?;
         true
     };
-    let mut st = c.prepare(&format!("PRAGMA table_info([{RULE}])"))?;
-    let have = st.query_map([], |r| r.get::<_, String>(1))?.collect::<Result<Vec<_>, _>>()?;
-    if !have.iter().any(|n| n == "列の値") {
-        c.execute(&format!("ALTER TABLE [{RULE}] ADD COLUMN [列の値] TEXT"), [])?;
-    }
+    crate::table_def::add_columns(c, RULE, [("列の値", "TEXT")])?;
     Ok(made)
 }
 

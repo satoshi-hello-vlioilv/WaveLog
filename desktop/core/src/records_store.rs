@@ -38,17 +38,7 @@ pub fn ensure(c: &Connection) -> Result<(), Fail> {
             [],
         )?;
     }
-    let have = crate::master::columns(c, TABLE)?;
-    for (name, ty) in AUDIT {
-        if have.iter().any(|h| h == name) {
-            continue;
-        }
-        match c.execute(&format!("ALTER TABLE [{TABLE}] ADD COLUMN [{name}] {ty}"), []) {
-            Ok(_) => {}
-            Err(e) if e.to_string().to_lowercase().contains("duplicate column name") => {}
-            Err(e) => return Err(e.into()),
-        }
-    }
+    crate::table_def::add_columns(c, TABLE, AUDIT)?;
     Ok(())
 }
 

@@ -6,12 +6,13 @@
 ------------------------------------------------------------
 - **入口は1つ**: 毎日の入口は exe。押せる形の起動スクリプト（.vbs・.bat）も、リポジトリ直下の .py も置かない。
 - **外した物の残りは片付ける**: 上書きコピーで消えずに残る前の入口を、窓が起動のたびに片付ける（`life.rs`の`RETIRED`）。
-- **前の版の窓でも動く**: VER2.701.0 までの窓は `program/sidecar.py` を子として起こす。新しい exe が main に載るまでの間に
-  版を配っても起動できるように、その Python 一式を1つの版だけ残す（消すのは§9.813）。
+- **前の版の窓とつながる**: VER2.701.0 までの窓は `program/sidecar.py` の在るフォルダをアプリと見て、それを子として起こす。
+  その目印は残し、起こされたら「開き直してください」を前の約束の枠で返す（理由の分からない失敗にしない）。
 ============================================================
 """
-import hashlib
+import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -42,21 +43,23 @@ scripts = sorted(str(p.relative_to(ROOT)) for d in (ROOT, PROGRAM) for g in ('*.
 rec('起動スクリプトを1本も置かない（入口は exe だけ）', not scripts, ', '.join(scripts))
 stray = sorted(p.name for p in ROOT.glob('*.py'))
 rec('リポジトリ直下に .py を置かない（§9.406）', not stray, ', '.join(stray))
+have = sorted(p.name for p in PROGRAM.iterdir() if p.is_file())
+rec('program/ に在るのは exe とその作った元、前の版の窓のための目印だけ', have == ['WaveLog.build.json', 'WaveLog.exe', 'sidecar.py'], have)
+
 # 動かせない2つ。**移すと落ちるのではなく「黙って効かなくなる」**ので、在ることを機械で押さえる（§9.406の実測: eslint は 306件→0件）
 rec('.gitignore と eslint.config.mjs は直下', (ROOT / '.gitignore').exists() and (ROOT / 'eslint.config.mjs').exists())
 
-# 前の版の窓（VER2.701.0 まで）は、ここに並ぶ Python を子として起こして動く。中身が main に載ってから新しい exe が載るまでの約30分に
-# 版を配ると「前の exe ＋ この版の中身」になるので、1つの版だけ残す（§9.812）。**1字も変えない**——変えたら、前の窓とつないで
-# 確かめた網（この版で外した`test_sidecar.py`）の答えが当てにならなくなる。
-LEGACY = ('backend/app_module.py', 'backend/boot_status.py', 'backend/config.py', 'backend/core_call.py', 'backend/errors.py',
-          'backend/launcher/__init__.py', 'backend/launcher/ready.py', 'backend/launcher/server.py', 'backend/launcher/services.py',
-          'backend/launcher/setup_check.py', 'backend/logging_setup.py', 'backend/schedule_sync.py', 'backend/watchdog.py',
-          'program/_approot.py', 'program/_pycache_bootstrap.py', 'program/app.py', 'program/requirements.txt', 'program/sidecar.py')
-mark = hashlib.sha256(b''.join((ROOT / n).read_bytes().replace(b'\r\n', b'\n') for n in LEGACY if (ROOT / n).is_file())).hexdigest()
-rec('前の版の窓が使う Python 一式は、確かめた時のまま', mark == 'd9af2f3d99670dbe465b9aa561b214be6142d65ae056050053973f029fd049b5', mark)
-have = sorted('program/' + p.name for p in PROGRAM.iterdir() if p.is_file())
-want = sorted([n for n in LEGACY if n.startswith('program/')] + ['program/WaveLog.build.json', 'program/WaveLog.exe'])
-rec('program/ に在るのは exe とその作った元、前の版の窓が使う物だけ', have == want, have)
+# 前の版の窓が目印を起こしたとき: 1行目の枠が `fatal` で、理由と次の一手を言い、自分で終わる（入力は開いたまま＝前の窓と同じ）
+p = subprocess.Popen([sys.executable, '-X', 'utf8', 'program/sidecar.py'], cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+out, err = p.stdout.read(), p.stderr.read()
+code = p.wait(timeout=10)
+p.stdin.close()
+head = json.loads(out.split(b'\n', 1)[0] or b'{}')
+rec('前の版の窓が目印を起こすと、枠1つで「開き直してください」と言って終わる',
+    code == 0 and head.get('event') == 'fatal' and head.get('id') == 0 and head.get('len') == 0 and '開き直してください' in head.get('error', '')
+    and out.count(b'\n') == 1 and not err, (code, head, err[-200:]))
+rec('目印は標準の部品だけで動く（前の版の PC に何が入っているかに頼らない）',
+    set(re.findall(r'^\s*(?:import|from)\s+(\w+)', (PROGRAM / 'sidecar.py').read_text(encoding='utf-8'), re.M)) == {'json', 'sys'})
 
 print(f'\n== {sum(R)}/{len(R)} PASS ==')
 sys.exit(0 if all(R) else 1)

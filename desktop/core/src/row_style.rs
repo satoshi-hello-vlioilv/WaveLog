@@ -45,18 +45,7 @@ pub fn ensure(c: &Connection) -> Result<(), Fail> {
         )?;
         c.execute("CREATE UNIQUE INDEX [UX_行表示マスタ_区分キー] ON [行表示マスタ] ([区分キー])", [])?;
     }
-    let have = crate::master::columns(c, TABLE)?;
-    for name in TITLE_COLUMNS {
-        if have.iter().any(|h| h == name) {
-            continue;
-        }
-        match c.execute(&format!("ALTER TABLE [{TABLE}] ADD COLUMN [{name}] TEXT"), []) {
-            Ok(_) => {}
-            // 別の端末が今まさに足したとき
-            Err(e) if e.to_string().to_lowercase().contains("duplicate column name") => {}
-            Err(e) => return Err(e.into()),
-        }
-    }
+    crate::table_def::add_columns(c, TABLE, TITLE_COLUMNS.map(|n| (n, "TEXT")))?;
     Ok(())
 }
 

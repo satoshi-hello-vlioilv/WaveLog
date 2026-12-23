@@ -5,7 +5,7 @@
 Rust の書き手との突き合わせは`test_bladeparts.py`（同じ操作を両方へ流して行の中身を比べる）。
 Python 側を消す段（P7）で、この写しも試験表へ畳んで消す。
 """
-from backend.flags import flag_of
+from pycopy.flags import flag_of
 import bladeset_oracle as _bs
 from bladeset_oracle import (
     ALL_EQUIPMENTS,

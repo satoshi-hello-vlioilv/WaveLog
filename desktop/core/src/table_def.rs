@@ -41,6 +41,25 @@ pub fn q(name: &str) -> String {
     format!("[{}]", name.replace(']', "]]"))
 }
 
+/// 表に無い列だけ足す。戻り値は実際に足した列名。**後から列を足す窓口はここの1つ**（`tests/test_rustplan.py` が見る）。
+/// 読んでから足すまでのあいだに、別の端末や別の問い合わせが同じ列を足すことがある。「列が重複」で断られたら、もう在るので続ける（§9.315）。
+/// ほかの失敗はそのまま返す（列が無いまま進むと、離れた所で「そんな列は無い」と落ちる）。
+pub fn add_columns<'a>(c: &Connection, table: &str, wanted: impl IntoIterator<Item = (&'a str, &'a str)>) -> Result<Vec<String>, Fail> {
+    let have = crate::master::columns(c, table)?;
+    let mut added = Vec::new();
+    for (name, ty) in wanted {
+        if have.iter().any(|h| h == name) {
+            continue;
+        }
+        match c.execute(&format!("ALTER TABLE {} ADD COLUMN {} {ty}", q(table), q(name)), []) {
+            Ok(_) => added.push(name.to_string()),
+            Err(e) if e.to_string().to_lowercase().contains("duplicate column name") => {}
+            Err(e) => return Err(e.into()),
+        }
+    }
+    Ok(added)
+}
+
 #[derive(Debug, Clone)]
 pub struct TableDef {
     pub table: String,
@@ -104,22 +123,9 @@ impl TableDef {
         Ok(())
     }
 
-    /// 無い列だけ足す。戻り値は実際に足した列名。別の端末が今まさに足したときは「列が重複」で断られるので、もう在れば続ける。
+    /// 無い列だけ足す。戻り値は実際に足した列名。
     pub fn add_missing(&self, c: &Connection) -> Result<Vec<String>, Fail> {
-        let have = crate::master::columns(c, &self.table)?;
-        let mut added = Vec::new();
-        let wanted = self.columns.iter().map(|(n, t)| (n.as_str(), t.as_str())).chain(AUDIT.iter().copied());
-        for (name, ty) in wanted {
-            if have.iter().any(|h| h == name) {
-                continue;
-            }
-            match c.execute(&format!("ALTER TABLE {} ADD COLUMN {} {ty}", q(&self.table), q(name)), []) {
-                Ok(_) => added.push(name.to_string()),
-                Err(e) if e.to_string().to_lowercase().contains("duplicate column name") => {}
-                Err(e) => return Err(e.into()),
-            }
-        }
-        Ok(added)
+        add_columns(c, &self.table, self.columns.iter().map(|(n, t)| (n.as_str(), t.as_str())).chain(AUDIT))
     }
 
     /// 表が無ければ作り、在れば足りない列を足す。
@@ -312,5 +318,17 @@ mod tests {
             "CREATE TABLE [試験マスタ] ([試験ID] INTEGER PRIMARY KEY AUTOINCREMENT, [名前] TEXT, [順] INTEGER, \
              [登録者ID] TEXT, [更新者ID] TEXT, [登録日時] DATETIME, [更新日時] DATETIME)"
         );
+    }
+
+    /// 同時に足されたとき（調べたときは無く、足すときには在る）は続け、ほかの失敗は返す（§9.315）。
+    #[test]
+    fn a_column_added_meanwhile_is_not_an_error_but_others_are() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute("CREATE TABLE [T] ([id] INTEGER)", []).unwrap();
+        // 同じ列を2回望む＝2回目は「調べたあとに誰かが足した」のと同じ形になる
+        assert_eq!(add_columns(&c, "T", [("a", "TEXT"), ("a", "TEXT"), ("b", "TEXT")]).unwrap(), ["a", "b"]);
+        assert!(add_columns(&c, "T", [("a", "TEXT")]).unwrap().is_empty(), "もう在れば何もしない");
+        c.execute_batch("PRAGMA query_only=ON").unwrap();
+        assert!(add_columns(&c, "T", [("c", "TEXT")]).is_err(), "書けないときは黙って進まない");
     }
 }

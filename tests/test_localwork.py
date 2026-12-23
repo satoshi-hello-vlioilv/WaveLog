@@ -27,7 +27,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend import db_access, paths  # noqa: E402
+from pycopy import db_access, paths  # noqa: E402
 
 R = []
 

@@ -43,7 +43,7 @@ const API='http://127.0.0.1:5029';
 const EQ='テスト設備A';
 const OTHER={login:'other_user',pc:'OTHER-PC'};
 
-/* 在席ファイルは共有スケジュールDBと同じ場所（backend/schedule_sync.py の
+/* 在席ファイルは共有スケジュールDBと同じ場所（Rust の schedule_watcher.rs の
    `_sessions_path()`）。作業コピーの場所はランナーが環境変数で渡す。 */
 const SHARE=process.env.WAVELOG_FIXTURE_SHARE||'';
 const SESSIONS=SHARE?path.join(path.dirname(SHARE),'schedule.sessions.json'):'';

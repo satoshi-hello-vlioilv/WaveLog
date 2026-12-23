@@ -47,7 +47,7 @@ CAP = ROOT / 'tests' / 'visual' / 'capture.js'
 SRC_DIRS = [ROOT / 'static' / 'js', ROOT / 'templates']
 
 # ARCHITECTURE.md が名前で指しているが、リポジトリに無くてよいもの。
-# **理由の書けるものだけ**残す（`test_dblayer` の `DEEP_ALLOW` と同じ作法）。
+# **理由の書けるものだけ**残す。
 # 理由が「旧名」なら本文にも「旧」と書いてあること。
 ARCH_ALLOW = {
     'app.css': '連結して返す束の名前（`/css/app.css`）。実体は static/css/NN-*.css',

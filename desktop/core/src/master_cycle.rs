@@ -302,10 +302,6 @@ pub struct Cycle {
 }
 
 impl Cycle {
-    pub fn share_ref(&self) -> Share {
-        self.share.clone()
-    }
-
     /// 取った錠を返すだけで閉じる（押し出さない。途中で投げられた・落ちたときの後片付け）。
     pub fn abort(self) {
         self.share.release_lock(&self.token);

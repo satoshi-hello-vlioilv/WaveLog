@@ -6,11 +6,11 @@
 """
 import unicodedata
 
-from backend.sqlite_io import tables
+from pycopy.sqlite_io import tables
 from table_def_oracle import TableDef
-from backend.textnorm import normalize_equipment_name
+from pycopy.textnorm import normalize_equipment_name
 import stop_read_oracle as sr
-from backend.quiet import quiet
+from pycopy.quiet import quiet
 
 ITEM_TABLE = '操業データ項目マスタ'
 CHOICE_TABLE = '操業データ選択肢マスタ'

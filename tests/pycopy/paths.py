@@ -33,12 +33,11 @@ import sys
 LOCAL_DIR_NAME='WaveLog'
 from .quiet import quiet
 
-APP_ROOT=Path(__file__).resolve().parent.parent
+APP_ROOT=Path(__file__).resolve().parents[2]
 # **直接実行するPythonと、その連れ（部品の一覧・デスクトップ版の本体`WaveLog.exe`）の置き場**（§9.404・§9.548）。
 # リポジトリ直下に並んでいたものを1つ下げた——現場の人がエクスプローラで開く
 # 場所に、触ってよい物（`db/`・`config/`）と触らない物が混ざっていた。
 # **答えるのはここ1箇所**（起動スクリプトのbat/vbsだけは自分で綴りを持つ）。
-PROGRAM_DIR=APP_ROOT/'program'
 
 # ========================================================================
 # 任意の設定ファイル(config/local.json)によるブートストラップ設定の上書き
@@ -48,7 +47,7 @@ PROGRAM_DIR=APP_ROOT/'program'
 #    ため、config/local.jsonでの上書きが唯一の設定手段として残る
 #    (ブートストラップ専用の最小限のファイル)。
 #  - それ以外(仕掛/品質データの読み込み先・共有パス・各種間隔設定)は
-#    db/master.sqlite3側のパス設定マスタ(backend/db_access.pyの
+#    db/master.sqlite3側のパス設定マスタ(db_access.pyの
 #    PATH_CONFIG_TABLE)へ移行済みで、マスタ管理画面から編集する。
 #    config/local.jsonに残っていた値は初回起動時に一度だけパス設定マスタへ
 #    自動移行される(db_access.py の _migrate_legacy_path_config)。
@@ -195,8 +194,6 @@ SEED_FILE='install.json'
 SEED_KEYS=('master_db_path','master_share_mode')
 # 共有のマスタの既定の置き場（利用者の指定・更新の置き場の既定wavelog-core の`app_update::DEFAULT_DIR`と同じ共有の下）。
 DEFAULT_MASTER_PATH=r'\\nlmsrvngy03\工場内共有\検査データ\Masters\master.sqlite3'
-SETTING_SOURCES={'local':'この PC の設定（config/local.json）','seed':'共有の置き場から渡された設定（install.json）',
-                 'default':'既定の共有の置き場','':'未設定'}
 
 def seed_config():
  """窓が写した「共有の置き場から渡す設定」。写しが無ければ None（共有の置き場から入れた PC ではない）。"""

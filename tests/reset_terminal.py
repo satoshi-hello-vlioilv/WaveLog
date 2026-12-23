@@ -15,7 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend import paths  # noqa: E402
+from pycopy import paths  # noqa: E402
 
 # 控えの置き場は Rust（`desktop/core/src/terminal.rs` の `store_path()`・§9.665）と同じ: `local_root()/terminal/terminal.sqlite3`
 p = paths.local_root() / 'terminal' / 'terminal.sqlite3'

@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 from own_app import App                        # noqa: E402
 import records_store_oracle as ro              # noqa: E402
-from backend.db_access import connect          # noqa: E402
+from pycopy.db_access import connect          # noqa: E402
 
 R = []
 USER, PC = 'rs_user', 'RS-PC'

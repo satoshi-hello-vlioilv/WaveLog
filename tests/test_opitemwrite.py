@@ -18,8 +18,8 @@ from pathlib import Path
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tests', 'lib'))
-from backend.db_access import connect                      # noqa: E402
-from backend.flags import flag_of, text_or                 # noqa: E402
+from pycopy.db_access import connect                      # noqa: E402
+from pycopy.flags import flag_of, text_or                 # noqa: E402
 import operation_repo_oracle as op      # noqa: E402
 import operation_item_oracle as oi                         # noqa: E402
 

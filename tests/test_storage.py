@@ -33,7 +33,6 @@ import os
 import pathlib
 import shutil
 import sqlite3
-import subprocess
 import sys
 import tempfile
 
@@ -184,7 +183,7 @@ try:
             else (L['localConfigError'] == '' and saved != ''), (L['localConfigError'][:80], saved))
 
     # ---- 10. 置き場はフォルダで書いてもよい（§9.271）-------------------
-    from backend.db_access import resolve_db_file  # noqa: E402
+    from pycopy.db_access import resolve_db_file  # noqa: E402
     folder = '\\\\srv\\共有\\Records'
     rec('マスタ・測定データ・作業予定: フォルダを書いたら決まった名前を足す',
         str(resolve_db_file(folder, 'master.sqlite3')).endswith('master.sqlite3') and str(resolve_db_file(folder, 'records.sqlite3')).endswith('records.sqlite3')
@@ -197,12 +196,6 @@ try:
     box.mkdir()
     shutil.copy(app.home / 'db' / 'master.sqlite3', box / 'master.sqlite3')
     lc.write_text(json.dumps({'master_db_path': str(box), 'master_share_mode': 'off'}), encoding='utf-8')
-    out = subprocess.run([sys.executable, '-c', 'import pathlib; from backend import paths; '
-                          f'paths.local_config_path = lambda: pathlib.Path({str(lc)!r}); '
-                          'from backend import db_access; print(db_access._MASTER_PATH_CONFIGURED)'],
-                         cwd=str(ROOT), capture_output=True, text=True, timeout=120)
-    got = (out.stdout or '').strip().splitlines()[-1:] or [(out.stderr or '')[-160:]]
-    rec('Python もフォルダ指定でその中の master.sqlite3 を開く', got[0] == str(box / 'master.sqlite3'), got[0])
     app.restart()
     app.mode('edit')
     pc = app.call('/api/path-config-master')[1]

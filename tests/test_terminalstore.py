@@ -35,13 +35,6 @@ def rec(name, ok, detail=''):
 def main():
     rs = (ROOT / 'desktop' / 'core' / 'src' / 'terminal.rs').read_text(encoding='utf-8')
 
-    # ---- 1. Python に書き手が無い ----
-    rec('1 terminal_store.py は無い', not (ROOT / 'backend' / 'terminal_store.py').exists())
-    rec('1 routes/terminal.py は無い', not (ROOT / 'backend' / 'routes' / 'terminal.py').exists())
-    py = [p for d in ('backend', 'program') for p in (ROOT / d).rglob('*.py')]
-    hit = [str(p.relative_to(ROOT)) for p in py if re.search(r'terminal_store|routes\.terminal|terminal_bp|/api/terminal/', p.read_text(encoding='utf-8'))]
-    rec('1 Python のどこにも端末の控えの道・書き手の名前が無い', not hit, ', '.join(hit))
-
     # ---- 2. Rust が答える ----
     want = [('GET', '/api/terminal/records'), ('GET', '/api/terminal/settings'), ('GET', '/api/terminal/status'),
             ('POST', '/api/terminal/records/get'), ('POST', '/api/terminal/records/put'),
@@ -68,14 +61,14 @@ def main():
     rec('4 表は書く側が作る（CREATE TABLE IF NOT EXISTS が4つ）', create.count('CREATE TABLE IF NOT EXISTS') == 4)
 
     # ---- 5. 置き場 ----
-    from backend import paths
+    from pycopy import paths
     p = paths.local_root() / 'terminal'
     rec('5 置き場は端末の作業場所（local_root()/terminal）', 'local_root.join("terminal").join(FILE_NAME)' in rs, str(p))
     rec('5 %TEMP%（tempfile.gettempdir()直下）でも db/（Box・共有）でもない',
         p != pathlib.Path(tempfile.gettempdir()) and ROOT / 'db' not in p.parents)
 
     # ---- 6. 画面のJSの先頭 ----
-    from backend.bundle import load as _load_bundle
+    from pycopy.bundle import load as _load_bundle
     first = _load_bundle()['js'][0]
     rec('6 控えを当てる JS は画面のJSのいちばん先', first == 'core/terminal-sync.js', first)
 

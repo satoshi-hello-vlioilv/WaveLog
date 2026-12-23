@@ -16,7 +16,7 @@ from pathlib import Path
 
 from . import paths
 from .paths import local_config_error
-# SQLiteの入出力そのもの（接続・列・後から足す列）は backend/sqlite_io.py が持つ
+# SQLiteの入出力そのもの（接続・列・後から足す列）は sqlite_io.py が持つ
 # （§9.329）。ここから名前を再公開しているのは、`db_access.connect(...)` 等で
 # 呼んでいる既存の約100箇所を1つも書き換えないため。**新しく書くコードは
 # sqlite_io から直に読むこと**——置き場の答え（DBS・パス設定マスタ）が要らない

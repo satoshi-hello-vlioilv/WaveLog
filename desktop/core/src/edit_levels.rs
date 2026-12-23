@@ -90,16 +90,6 @@ pub fn master_edit_capabilities(role: &Value, stored: &Value) -> Value {
            "adminMasters": ADMIN_MASTER_KEYS})
 }
 
-/// タブのキー → `admin`（管理のマスタ）／`field`（現場のマスタ）。
-pub fn master_scope_of(key: &Value) -> &'static str {
-    let k = py_str_or_empty(key);
-    if ADMIN_MASTER_KEYS.contains(&py_strip(&k)) {
-        "admin"
-    } else {
-        "field"
-    }
-}
-
 /// その区分にその段を与えてよいか。`(ok, 理由)`。
 pub fn master_edit_check(role: &Value, level: &Value) -> (bool, String) {
     let r = normalize_role(role);

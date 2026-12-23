@@ -33,7 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-from backend import paths  # noqa: E402
+from pycopy import paths  # noqa: E402
 from core_ask import ask  # noqa: E402 版を置く・配る・消すのは製品の Rust（`app_update.rs`・§9.800）
 
 R = []

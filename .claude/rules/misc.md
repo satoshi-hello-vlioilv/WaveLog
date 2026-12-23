@@ -15,7 +15,7 @@
 | 答える口は`routes::ROUTES`の1箇所、答えは`wavelog_core::answer()`（窓も HTTP の入口も通る） | `test_rustplan.py` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】影の比較（`Shadow`） | — | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】書き手の対応表と物差し（`rust_progress.py`） | — | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 製品は Rust だけ。`backend/`・`program/`に残る`.py`は、版の1行・網の写し・前の版の窓のための物 | `test_rustplan.py` | [§9.632](../../docs/decisions/9.632.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 製品は Rust だけ。配る物に残る`.py`は、前の版の窓が読む2つ（版の1行・目印）だけ | `test_rustplan.py` | [§9.632](../../docs/decisions/9.632.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
 | ダッシュボードが数える写しを作るのは Rust の`dash_material.rs`の1か所。材料の指紋が同じなら作らない・元ごとに1本 | `test_dashperf.py`・`test_actimes.py`・`test_parity.py` | [§9.631](../../docs/decisions/9.631.md)・[§9.794](../../docs/decisions/9.794.md) |
 | パネルの元の状態は Rust の`state_of()`の1箇所（ready・copying・unset）。写し中は選べて字で言い、選べないのは置き場が未設定の元だけ | `test_dashsrc.js`・`test_dashapi.py` | [§9.630](../../docs/decisions/9.630.md) |
 | 予定と実績のガントは`ops.plan`（元は作業予定）。実績の棒は行の実績（出どころは列「実績の出どころ」）、予定の枠はまだ終わっていない行（作業中は作業開始＋見積） | `test_parity.py` | [§9.630](../../docs/decisions/9.630.md) |
@@ -41,7 +41,7 @@
 | 畳んでよいのは「言い回し」だけ。単位・できること・取り違えを防ぐ事実は別 | — | [§9.255](../../docs/decisions/9.255.md) |
 | 製品は Python の部品を持たない。網の道具は`tests/requirements.txt`（`pyflakes`だけ） | `test_noaccess.py` | [§9.268](../../docs/decisions/9.268.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 折り返す横並びの器へ「1行ぶんの物」を入れるときは`flex:1 0 100%` | — | [§9.250](../../docs/decisions/9.250.md) |
-| 画面が出す「切」の呼び名は`flags.OFF_WORDS`へ全部並べる | `test_bladeset.py`・`test_flags.py` | [§9.377](../../docs/decisions/9.377.md) |
+| 画面が出す「切」の呼び名は`flags.OFF_WORDS`へ全部並べる | `test_bladeset.py`・`test_parity.py` | [§9.377](../../docs/decisions/9.377.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 「選ばない」の札は値を持たない | `test_opblank.js` | [§9.286](../../docs/decisions/9.286.md) |
 | 札の「字」は`WL.optionBlankLabel`、「未選択か」は値で見る | `test_opblank.js` | [§9.288](../../docs/decisions/9.288.md) |
 | 説明文の印を解くのは`WL.markup()`の1箇所 | `test_changelog.py`・`test_changelogui.js` | [§9.286](../../docs/decisions/9.286.md) |

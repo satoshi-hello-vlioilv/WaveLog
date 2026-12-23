@@ -162,7 +162,7 @@ _SHIFT_EQUIPMENT = ('テスト設備A', 'テスト設備B', 'テスト設備C', 
 # 「管理者が登録した1行」の代わりを務める。**誰の・どの端末か**は
 # `current_login_id()`／`current_pc_name()`が答える1箇所なので、
 # ここでは推測せず**ランナーがAPIから取って環境変数で渡す**
-# （`backend`をimportしない・§9.285の追補）。
+# （`pycopy`をimportしない・§9.285の追補）。
 _PERMISSION_LOGIN_ENV = 'WAVELOG_FIXTURE_LOGIN'
 _PERMISSION_PC_ENV = 'WAVELOG_FIXTURE_PC'
 _PERMISSION_ROLE = '開発者'
@@ -209,7 +209,7 @@ def _tables(c) -> set:
 def _builtin_item_groups() -> dict:
     """組み込みの操業データ項目の**群**（組み込みキー → 群名）。
 
-    **`backend`をimportしないこと**（§9.285 の追補）——`_builtin_block_seeds()`
+    **`pycopy`をimportしないこと**（§9.285 の追補）——`_builtin_block_seeds()`
     と同じ理由で、ソースの`BUILTIN_SEEDS`を構文木で読む。種は
     `(組み込みキー, 群, 項目名, 列幅, 必須, 置き場, 群折りたたみ, 表示条件)`で、
     要るのは0・1番目（どちらも素の文字列）。**形が変わったら読み飛ばす**。"""
@@ -243,7 +243,7 @@ def _builtin_item_groups() -> dict:
 def _builtin_block_seeds() -> dict:
     """既定の帳票ブロックの種（組み込みキー → (`[内容]`, `[内訳列数]`)）。Rust の書き手が読む JSON と同じ1つを読む。
 
-    **`backend`をimportしないこと**（§9.285 の追補）——`backend.db_access`は import しただけで`config/local.json`の移行や
+    **`pycopy`をimportしないこと**（§9.285 の追補）——`pycopy.db_access`は import しただけで`config/local.json`の移行や
     接続先の解決を走らせ、`fix_master()`の書込の最中へ別の接続が割り込む（左メニューから仕掛のボタンが消えた・実測）。
     種は`(組み込みキー, 幅, 行数, 内訳列数, 内容, 種別, 文字)`の並び。"""
     src = ROOT / 'desktop' / 'core' / 'src' / 'report_block_seeds.json'

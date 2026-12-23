@@ -32,7 +32,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 from core_ask import ask  # noqa: E402 パスを通してから読む
 from own_app import App  # noqa: E402 パスを通してから読む
-from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
+from pycopy.sqlite_io import connect  # noqa: E402 パスを通してから読む
 
 R = []
 

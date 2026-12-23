@@ -120,7 +120,7 @@ try:
     rec('読めない停止理由IDは400で断る', bad == 400, bad)
 
     # ---- 5. 換算係数の上書き ----
-    from backend import db_access
+    from pycopy import db_access
     def rows():
         # 効いている行（上書きID・設備・因子・水準・係数）
         mc = db_access.connect(db_access.DBS['MASTER']['path'], True)

@@ -6,7 +6,7 @@
 use crate::master_http::{blank, body_of, int_of, reply, tx, user_id, write};
 use crate::pyish::{py_float, py_str, py_str_or_empty, truthy};
 use crate::rule_cells;
-use crate::table_def::Fail;
+use crate::table_def::{add_columns, Fail};
 use crate::{Ask, Reply};
 use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
@@ -166,17 +166,6 @@ fn tidy(rows: &Value) -> Vec<Map<String, Value>> {
     out
 }
 
-fn add_column(c: &Connection, name: &str, ty: &str) -> Result<(), Fail> {
-    if crate::master::columns(c, TABLE)?.iter().any(|h| h == name) {
-        return Ok(());
-    }
-    match c.execute(&format!("ALTER TABLE [{TABLE}] ADD COLUMN [{name}] {ty}"), []) {
-        Ok(_) => Ok(()),
-        Err(e) if e.to_string().to_lowercase().contains("duplicate column name") => Ok(()),
-        Err(e) => Err(e.into()),
-    }
-}
-
 /// 表を作る（無ければ）・後から足した列と記録者の列を足す。
 pub fn ensure(c: &Connection) -> Result<(), Fail> {
     if !crate::master::has_table(c, TABLE)? {
@@ -189,9 +178,7 @@ pub fn ensure(c: &Connection) -> Result<(), Fail> {
         )?;
         c.execute(&format!("CREATE INDEX [IX_{TABLE}_停止] ON [{TABLE}] ([停止理由ID],[表示順])"), [])?;
     }
-    for (n, t) in [("列JSON", "TEXT"), ("式", "TEXT"), ("組立JSON", "TEXT"), ("登録者ID", "TEXT"), ("更新者ID", "TEXT")] {
-        add_column(c, n, t)?;
-    }
+    add_columns(c, TABLE, ["列JSON", "式", "組立JSON", "登録者ID", "更新者ID"].map(|n| (n, "TEXT")))?;
     Ok(())
 }
 

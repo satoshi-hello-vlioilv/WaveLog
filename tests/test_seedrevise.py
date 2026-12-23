@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 
-from backend.db_access import connect                           # noqa: E402
+from pycopy.db_access import connect                           # noqa: E402
 import operation_repo_oracle as op           # noqa: E402
 import operation_item_oracle as oi                              # noqa: E402（種の改めは Rust へ移した・凍結した Python 版で確かめる・§9.763）
 
@@ -55,7 +55,7 @@ def dec(c):
 def main():
     c = fresh()
     rec('1. 新しく作るマスタは種が2桁', dec(c) == [2], dec(c))
-    from backend.db_access import path_config_rows
+    from pycopy.db_access import path_config_rows
     rec('1b. 新しく作るマスタにも改訂の印が立つ（後で選んだ1桁を上書きしない）',
         bool(path_config_rows(c).get('__op_seed_rev_slit_clearance_dec2__')))
 

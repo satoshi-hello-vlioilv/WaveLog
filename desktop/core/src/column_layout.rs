@@ -80,17 +80,7 @@ pub fn ensure_layout(c: &Connection) -> Result<bool, Fail> {
         d.create(c)?;
         true
     };
-    let have = crate::master::columns(c, LAYOUT)?;
-    for (name, ty) in EXTRA {
-        if have.iter().any(|h| h == name) {
-            continue;
-        }
-        match c.execute(&format!("ALTER TABLE [{LAYOUT}] ADD COLUMN [{name}] {ty}"), []) {
-            Ok(_) => {}
-            Err(e) if e.to_string().to_lowercase().contains("duplicate column name") => {}
-            Err(e) => return Err(e.into()),
-        }
-    }
+    crate::table_def::add_columns(c, LAYOUT, EXTRA)?;
     // 鍵は(対象,列名)から(対象,列名,所有者ID)へ張り直す（所有者を足した以上、古い鍵では同じ列の個人設定を作れない）
     let mut st = c.prepare(&format!("PRAGMA index_list([{LAYOUT}])"))?;
     let idx = st.query_map([], |r| r.get::<_, String>(1))?.collect::<rusqlite::Result<Vec<_>>>()?;

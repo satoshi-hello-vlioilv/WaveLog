@@ -21,7 +21,7 @@ TMP = pathlib.Path(tempfile.mkdtemp(prefix='wl-demo-'))
 os.environ['LOCALAPPDATA'] = str(TMP / 'local')
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 from core_ask import AskError, ask  # noqa: E402
-from backend import paths  # noqa: E402
+from pycopy import paths  # noqa: E402
 
 R = []
 
@@ -146,7 +146,7 @@ def make_db(path, ddl, rows=()):
 
 make_db(REAL / 'master.sqlite3', 'CREATE TABLE [設備マスタ]([設備ID] INTEGER PRIMARY KEY,[設備名] TEXT)',
         ["INSERT INTO [設備マスタ]([設備名]) VALUES ('実設備1')", "INSERT INTO [設備マスタ]([設備名]) VALUES ('実設備2')"])
-from backend.db_access import connect  # noqa: E402
+from pycopy.db_access import connect  # noqa: E402
 with connect(REAL / 'master.sqlite3', False, 'sqlite') as c:
     ensure_path_config_table(c)
     for k, v in (('schedule_share_path', r'\\share\sched'), ('update_dir', r'\\share\upd'), ('records_share_dir', r'\\share\rec'),

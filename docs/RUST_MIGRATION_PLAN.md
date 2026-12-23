@@ -81,8 +81,8 @@
 | **P4 マスタ** | 表の群ごと（設備・操業データ・ロール・刃組・帳票・フィルタ・列・アクセス権限・結合） | 群ごとに切り替え・Python の群を消す | **済み**（口が全部 Rust になったのは§9.811） |
 | **P5 予定** | 予定の展開・共有スケジュールの書込サイクル・書込役・見張り・突合・履歴・換算係数 | 1つの単位として切り替え（いちばん危ない段） | **済み**（口が全部 Rust になったのは§9.811） |
 | **P6 残り** | 測定記録・更新の置き場・ショートカット・Excel・RNE（Navigator DLL・64bit） | 全ルートが Rust（Python のルートが 0） | **済み**（§9.811） |
-| **P7 製品の Python の撤去** | `program/sidecar.py`・`program/app.py`・flask・`locate::python()`・`protocol`・Store 版の決まり・`requirements.txt`・`backend/` の空になった束 | 窓が Python を起こさない・`backend/`・`program/` に `.py` が 0 | **済み**（§9.812）。前の版の窓が使う Python 一式は、新しい exe が載るまでの間のために1つの版だけ残し、§9.813 で消す |
-| **P8 網と道具** | 製品を直に読む網 83本→`cargo test`／HTTP 越しの Python の網→JS か `cargo test`／`run_all.sh`・`make_fixture.py`・`pick_tests.py`・lint の網→Rust の道具（`cargo xtask` 等）。CI を差し替える | `tests/`・`.github/` から Python が 0 | **途中**（§9.813 から: 網の写しを `tests/` へ・版の字の置き場・網を `cargo test` へ） |
+| **P7 製品の Python の撤去** | `program/sidecar.py`・`program/app.py`・flask・`locate::python()`・`protocol`・Store 版の決まり・`requirements.txt`・`backend/` の空になった束 | 窓が Python を起こさない・`backend/`・`program/` に `.py` が 0 | **済み**（§9.812）。残るのは前の版の窓が読む2つ（版の1行 `backend/changelog_data.py`・目印 `program/sidecar.py`）だけ（§9.813） |
+| **P8 網と道具** | 製品を直に読む網 83本→`cargo test`／HTTP 越しの Python の網→JS か `cargo test`／`run_all.sh`・`make_fixture.py`・`pick_tests.py`・lint の網→Rust の道具（`cargo xtask` 等）。CI を差し替える | `tests/`・`.github/` から Python が 0 | **途中**（§9.813: 網の写しを `tests/pycopy/` へ移した。残り: 網を `cargo test` へ・道具・版の字の置き場） |
 
 **P2 を終えた時点で実測し、続けるかをもう一度決める**（移した行数あたりの日数・影の不一致の出方・exe の大きさ）。
 
@@ -148,7 +148,7 @@ P7 で版の中身（`PAYLOAD`）から `backend`・`program/*.py` が外れ、`
 |---|---|---|---|
 | Python が答えるルート | 273 | **0** | 0 |
 | 製品が動かす Python のプロセス | 1（窓が起こす） | **0** | 0 |
-| `backend/`・`program/` の Python | 117 本・48,264 行 | 28 本・2,937 行（いまの製品は読まない。前の版の窓のための 17 本は§9.813 で消す） | 0 |
+| `backend/`・`program/` の Python | 117 本・48,264 行 | 2 本・54 行（前の版の窓が読む物だけ・§9.813） | 0 |
 | Rust（`desktop/core`＋窓） | 約3,100 行（窓だけ） | 65,129 行＋2,099 行 | — |
 | `tests/` の Python | 121 本・27,278 行 | 159 本・32,761 行 | 0（P8） |
 
