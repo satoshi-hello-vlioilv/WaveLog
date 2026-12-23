@@ -1,6 +1,6 @@
 """パス設定マスタへ1項目を書く道具（§9.806 で消した`backend/db_access.py`の版）。凍結した Python 版の書き手と、前の版のマスタを作る網が使う。"""
-from backend.db_access import ensure_audit_columns, tables
-from backend.path_config import PATH_CONFIG_TABLE
+from pycopy.db_access import ensure_audit_columns, tables
+from pycopy.path_config import PATH_CONFIG_TABLE
 
 
 def ensure_path_config_table(c):

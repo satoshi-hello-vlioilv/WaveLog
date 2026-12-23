@@ -17,9 +17,9 @@ from operation_repo_oracle import (
     normalize_source_note, normalize_auto_value, normalize_choice_order, normalize_blank_tint,
     normalize_round_mode, BUILTIN_SEEDS, PLACE_MOTHER, PLACE_QUALITY, SPAN_UNIT,
 )
-from backend.sqlite_io import tables
-from backend.quiet import quiet
-from backend.db_access import path_config_rows
+from pycopy.sqlite_io import tables
+from pycopy.quiet import quiet
+from pycopy.db_access import path_config_rows
 from path_config_oracle import set_path_config
 
 

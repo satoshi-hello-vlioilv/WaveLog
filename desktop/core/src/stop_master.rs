@@ -15,7 +15,7 @@
 
 use crate::master_http::{blank, body_of, int_of, reply, tx, user_id, write, write_in};
 use crate::pyish::{py_str_or_empty, truthy};
-use crate::table_def::Fail;
+use crate::table_def::{add_columns, Fail};
 use crate::textnorm::normalize_equipment_name;
 use crate::{Ask, Reply};
 use rusqlite::types::Value as Sql;
@@ -158,18 +158,6 @@ pub(crate) fn link_label(key: &str) -> &'static str {
 
 // ---- 表を作る ---------------------------------------------------------------------------------------------------------
 
-pub(crate) fn add_column(c: &Connection, table: &str, name: &str, ty: &str) -> Result<(), Fail> {
-    if crate::master::columns(c, table)?.iter().any(|h| h == name) {
-        return Ok(());
-    }
-    match c.execute(&format!("ALTER TABLE [{table}] ADD COLUMN [{name}] {ty}"), []) {
-        Ok(_) => Ok(()),
-        // 別の端末が今まさに足したとき
-        Err(e) if e.to_string().to_lowercase().contains("duplicate column name") => Ok(()),
-        Err(e) => Err(e.into()),
-    }
-}
-
 /// 設備停止マスタ（停止内容）。無ければ作り、在れば連携機能の列を足す。
 pub fn ensure_reason(c: &Connection) -> Result<(), Fail> {
     if !crate::master::has_table(c, REASON)? {
@@ -182,7 +170,8 @@ pub fn ensure_reason(c: &Connection) -> Result<(), Fail> {
         c.execute("CREATE UNIQUE INDEX [UX_設備停止マスタ_名称] ON [設備停止マスタ] ([設備名],[名称])", [])?;
         return Ok(());
     }
-    add_column(c, REASON, "連携機能", "TEXT")
+    add_columns(c, REASON, [("連携機能", "TEXT")])?;
+    Ok(())
 }
 
 /// 設備停止分類マスタ。**作るときだけ**既定の分類と、既に停止内容で使われている分類を入れる。
@@ -235,8 +224,7 @@ pub fn ensure_sub(c: &Connection) -> Result<(), Fail> {
         )?;
         return Ok(());
     }
-    add_column(c, SUB, "親サブカテゴリID", "INTEGER")?;
-    add_column(c, SUB, "既定", "INTEGER")?;
+    add_columns(c, SUB, [("親サブカテゴリID", "INTEGER"), ("既定", "INTEGER")])?;
     // 足した列の NULL は0（親なし）へ。NULL のままだと自然キーの照合も UNIQUE も効かない。
     c.execute("UPDATE [設備停止サブカテゴリマスタ] SET [親サブカテゴリID]=0 WHERE [親サブカテゴリID] IS NULL", [])?;
     // 古い索引（親を含まない）は張り替える（索引は導出物・行は触らない）。張り替えられなくても続ける（重複の見張りが緩むだけ）。

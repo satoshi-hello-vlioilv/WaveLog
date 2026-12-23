@@ -72,12 +72,12 @@
 | 元データは「見る」と「取り込む」を分ける。見るのは全端末・書くのは書ける端末だけ | `test_scperm.js` | [§9.378](../../docs/decisions/9.378.md) |
 | 写す対象の数え上げは`mirror_targets.rs`の1か所（この端末が書くファイルは写さない）。試験表は凍結 | `test_parity.py` | [§9.662](../../docs/decisions/9.662.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 写す係の結果の扱いと周回は`mirror_state.rs`の`Book`の1か所。試験表は凍結 | `test_parity.py` | [§9.663](../../docs/decisions/9.663.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 置き場の答えは Rust の`paths.rs`の1か所（環境は引数）。`backend/paths.py`は網の写し（試験表で見張る） | `test_parity.py` | [§9.647](../../docs/decisions/9.647.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 置き場の答えは Rust の`paths.rs`の1か所（環境は引数）。網の写し`tests/pycopy/paths.py`は試験表で見張る | `test_parity.py` | [§9.647](../../docs/decisions/9.647.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
 | `config/local.json`のパスは環境変数を展開する。保存は書いたまま | — | [§9.268](../../docs/decisions/9.268.md) |
 | `config/local.json`を読めなかったことを黙らないこと | — | [§9.271](../../docs/decisions/9.271.md) |
 | 置き場はフォルダで書いてよい。答えるのは`resolve_db_file()`の1箇所 | — | [§9.271](../../docs/decisions/9.271.md) |
-| 画面から来る「入/切」は`flags.flag_of()`の1箇所で真偽へ直す | `test_flags.py` | [§9.324](../../docs/decisions/9.324-1.md) |
-| SQLiteの入出力は`backend/sqlite_io.py`、置き場の答えは`db_access`、書込は`bootstrap()` | `test_dblayer.py` | [§9.329](../../docs/decisions/9.329.md) |
+| 画面から来る「入/切」は Rust の`flags.rs`の1箇所で真偽へ直す | `test_parity.py` | [§9.324](../../docs/decisions/9.324-1.md)・[§9.813](../../docs/decisions/9.813.md) |
+| 網の道具（置き場・SQLite を開く）は`tests/pycopy/`。製品は使わない・機能を足さない | `test_rustplan.py` | [§9.329](../../docs/decisions/9.329.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 作業予定を「読む側」は写しに書かない | `test_scsnapread.py` | [§9.325](../../docs/decisions/9.325.md) |
 | 接続の記録は端末ごとに1ファイル（`presence/history/`）。書くのはその端末だけ・TTLより長く途切れたら新しい接続 | `test_presence.py` | [§9.513](../../docs/decisions/9.513.md) |
 | 運用中の最新版・最新でない端末・利用者ごとの合計は`fleet_summary()`の1箇所。版は数で比べ、版が空は要更新 | `test_presence.py`・`test_presenceui.js` | [§9.513](../../docs/decisions/9.513.md) |
@@ -99,7 +99,7 @@
 | Rust の書き手は書く前に`master_guard::live()`を通す（切断・モード・マスタ編集の段）。試験表で見張る | `test_parity.py` | [§9.745](../../docs/decisions/9.745.md) |
 | Rust の書き手が共有マスタへ書くときは`master_write::run()`を通す（錠・取り直し・押し出し。本体が失敗しても終わりは通す） | `test_parity.py` | [§9.743](../../docs/decisions/9.743.md) |
 | 共有マスタの書込サイクルは Rust の`master_write::run()`の1か所。`master_share.py`は開くファイルと共有かの見立てだけ | `test_mastershare.py`・`test_parity.py` | [§9.674](../../docs/decisions/9.674.md)・[§9.807](../../docs/decisions/9.807.md) |
-| 起動のときにマスタへ書くのは Rust の`startup.rs`の1か所（種・引き継ぎ・共有の最初の取り込み）。Python の起動は書かない | `test_startup.py`・`test_mastershare.py`・`test_dblayer.py` | [§9.674](../../docs/decisions/9.674.md)・[§9.806](../../docs/decisions/9.806.md) |
+| 起動のときにマスタへ書くのは Rust の`startup.rs`の1か所（種・引き継ぎ・共有の最初の取り込み）。Python の起動は書かない | `test_startup.py`・`test_mastershare.py` | [§9.674](../../docs/decisions/9.674.md)・[§9.806](../../docs/decisions/9.806.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 置き場の答えの純粋な判定（種類・絶対パス・検め・同じ根）は Rust の`storage_calc.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.669](../../docs/decisions/9.669.md) |
 | 置き場の答えは Rust の`storage_layout.rs`の1箇所。`config/local.json`もここが書く（**デモ中は書かない**） | `test_storage.py`・`test_storageui.js`・`test_demoswitch.py` | [§9.267](../../docs/decisions/9.267.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 測定データは設備ごとに1ファイル。書く先と、持っているファイルの答えは Rust の`records_place.rs`の1か所 | `test_recsplit.py` | [§9.258](../../docs/decisions/9.258.md)・[§9.811](../../docs/decisions/9.811.md) |
@@ -138,7 +138,7 @@
 | パス設定・データソースを画面から書くのは Rust の`path_config_write.rs`の1か所。保存できる設定は全部、画面へ返す | `test_storage.py`・`test_datasource.py` | [§9.192](../../docs/decisions/9.192.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 共有上の読み取り専用DBは Rust の写す係（`mirror_service.rs`）が手元へ写し、画面は写しを読む | `test_listcache.js` | [決まり](../../docs/decisions/rules-misc.md) |
 | Windows は開いているファイルを置き換えさせない。待ってやり直すのは Rust の`atomic_io.rs`の1か所（試験は Windows の CI で回る） | `test_rneextract.py` | [§9.108](../../docs/decisions/9.108.md)・[§9.810](../../docs/decisions/9.810.md) |
-| `sqlite_io.connect()`の接続は`with`を抜けたら閉じる（`_ClosingConnection`）。直に開く所は`finally`で閉じる | `test_dblayer.py`・`test_mastershare.py` | [§9.270](../../docs/decisions/9.270.md)・[§9.563](../../docs/decisions/9.563.md) |
+| 網が DB を開いたら必ず閉じる（`with pycopy.db_access.connect()`は抜けたら閉じる・Windows で消せなくなる） | `test_mastershare.py` | [§9.270](../../docs/decisions/9.270.md)・[§9.563](../../docs/decisions/9.563.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 1つの設定ファイル・1つの事実の書き手は1か所（網の写しは製品のファイルを書かない） | `test_appupdate.py` | [§9.563](../../docs/decisions/9.563.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 作り直せるファイルの置き場は`paths.work_dir()`が決める | `test_localwork.py` | [§9.109](../../docs/decisions/9.109.md) |
 | 参照データを増やすときは`データソースマスタ`の1行 | `test_datasource.py` | [決まり](../../docs/decisions/rules-misc.md) |

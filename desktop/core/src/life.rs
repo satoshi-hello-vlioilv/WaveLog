@@ -178,7 +178,7 @@ fn leave() -> (bool, Vec<String>) {
     got
 }
 
-/// `POST /__core/schedule/leave` → `{owner, sessions}`（終わるときの片付けだけをする。網が2台の受け渡しを確かめる）。
+/// 網だけの口 `POST /__core/schedule/leave` → `{owner, sessions}`（終わるときの片付けだけをする。網が2台の受け渡しを確かめる）。
 pub fn leave_post(_ask: &Ask) -> Reply {
     let (was, sessions) = leave();
     Reply::json(200, &json!({"ok": true, "owner": was, "sessions": sessions}))

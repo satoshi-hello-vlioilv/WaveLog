@@ -45,7 +45,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 # noqa: E402 は「ROOT を sys.path へ入れてから import する」ため（ほかの網と同じ作法）。
 import http_client as client                               # noqa: E402 パスを通してから読む（口へは HTTP で聞く）
 from core_ask import ask                                    # noqa: E402 パスを通してから読む
-from backend import db_access                # noqa: E402 パスを通してから読む
+from pycopy import db_access                # noqa: E402 パスを通してから読む
 
 R = []
 

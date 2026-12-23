@@ -523,7 +523,7 @@ mod tests {
         assert_eq!(settings(&d, 0).unwrap(), json!({"rev": 0, "revs": {}, "values": {}}));
         let s = status(&d).unwrap();
         assert_eq!((s["records"].clone(), s["deleted"].clone(), s["origins"].clone()), (json!(0), json!(0), json!([])));
-        // ファイルがあっても表が無ければ空（Python が作る前）
+        // ファイルがあっても表が無ければ空（控えを作る前）
         Connection::open(store_path(&d)).unwrap().execute_batch("CREATE TABLE x(a)").unwrap();
         assert_eq!(index(&d).unwrap(), json!([]));
         assert_eq!(status(&d).unwrap()["settingsRev"], json!(0));

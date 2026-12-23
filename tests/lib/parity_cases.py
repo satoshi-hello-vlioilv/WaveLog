@@ -22,7 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / 'tests' / 'fixtures' / 'parity'
 sys.path.insert(0, str(ROOT))
 
-from backend import db_access, flags, master_share, path_config, paths, textnorm  # noqa: E402
+from pycopy import db_access, flags, master_share, path_config, paths, textnorm  # noqa: E402
 
 # ---- 凍結した表（Python の側を消したので、消す前の答えで固定した領域）--------------------------------------------------
 # 表は Python が作る（答えの正は Python）が、移し終えて Python の側を消した単位は作り直せない。その表は**そのまま正**として残し、
@@ -327,7 +327,7 @@ _DS_CFGS = [{}, {'k1_path': ' /x/y.sqlite3 '}, {'key2_path': ''}, {'k1_path': 'r
 
 def _m_dspath(entry, cfgmap, local):
     import unittest.mock as mock
-    from backend import db_access
+    from pycopy import db_access
     s = dict(entry)
     with mock.patch.object(db_access, 'DB_DIR', pathlib.Path('/db')), mock.patch.object(db_access, 'SIKA_DIR', pathlib.Path('/sika')), \
             mock.patch.object(db_access, 'SIKALOT_SOURCE', 'local' if local else 'network'):

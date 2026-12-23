@@ -26,7 +26,7 @@ rec('仕掛と品質で別々の列構成が返る',a1['columns']!=b1['columns']
     f"仕掛先頭={a1['columns'][:3]} 品質先頭={b1['columns'][:3]}")
 
 # --- 2. 値が正しい列名へ紐づく(実DBと突き合わせ) ---
-import backend.db_access as dba
+import pycopy.db_access as dba
 for key,t in (('SIKALOTNOW',NOW),('SIKALOTDEF',DEF)):
     # page_sizeはサーバー側で最低50に切り上げられる(tableview.rsのclamp)。
     # 実DB側も同じ件数で取って突き合わせる。

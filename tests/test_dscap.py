@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT))
 
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 import http_client as client  # noqa: E402 口は Rust が答える（§9.805）
-from backend import db_access  # noqa: E402
+from pycopy import db_access  # noqa: E402
 
 R = []
 def rec(name, ok, detail=''):

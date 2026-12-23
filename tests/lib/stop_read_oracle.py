@@ -3,9 +3,9 @@
 
 製品では Rust の`stop_read.rs`が答える。ここは書き手の試験・約束の試験が「正」として使う写しで、直さない（P7 で一緒に消す）。
 """
-from backend.db_access import tables
-from backend.quiet import quiet
-from backend.textnorm import normalize_equipment_name
+from pycopy.db_access import tables
+from pycopy.quiet import quiet
+from pycopy.textnorm import normalize_equipment_name
 
 STOP_REASON_TABLE='設備停止マスタ'
 STOP_EQUIPMENT_ALL='*'

@@ -226,7 +226,7 @@ fn shift_segment_rows_without_offset(c: &Connection, pattern_id: &Value) -> Vec<
 }
 
 /// 勤務区分の一覧（`shift_rows`・形は旧フラット構造のまま＋8番目に日付補正）。該当設備の体系が複数なら表示順で最初の1件。
-/// Python は先に旧い勤務形態マスタから体系へ**移行する**（書く）。ここは書かないので、**移行が済んでいない**
+/// 旧い勤務形態マスタから体系への移行（[`crate::config_master`]）は起動のときに済む。ここは書かないので、**移行が済んでいない**
 /// （体系が空で旧表に有効な行がある）ときは `Err` で知らせる。
 pub fn shift_rows(c: &Connection, equipment: &Value) -> Result<Vec<Vec<Value>>, String> {
     let patterns = shift_pattern_rows(c, equipment);

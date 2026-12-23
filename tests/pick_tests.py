@@ -38,11 +38,6 @@ ALWAYS = ['test_patchlint', 'test_globallint', 'test_dskeylint', 'test_csslint',
           'test_docindex', 'test_pywarn', 'test_hintlint',
           # §9.604: 窓の言葉（英字の小見出し・「OK」の確かめる窓）を字で読む（1秒未満・150か所）
           'test_modalwords',
-          # §9.315: 後から足した列を「無ければ足す」のは1箇所。マスタを1つ
-          # 足した人がここを通さずに書くと、同じ不具合が別の列で戻る。
-          'test_ddllint',
-          # §9.324 R4: 真偽の読み方の写しが残っていないか（1秒未満）
-          'test_flags',
           # §9.337: テストの層（純粋/煙/全件）が崩れていないか。**ここが崩れると
           # CIの1段目が静かに減る**ので、どのファイルを触っても見る（1秒未満）。
           'test_layers',
@@ -52,18 +47,14 @@ ALWAYS = ['test_patchlint', 'test_globallint', 'test_dskeylint', 'test_csslint',
           'test_tscheck',
           # §9.522 REVIEW 3-22: 長い関数の本数・超過行数が増えていないか（数秒）
           'test_funclen',
-          # §9.329 REVIEW 3-2: db_access の層と、読み込みの副作用（1秒未満）
-          'test_dblayer',
           # §9.633・§9.812: 製品は Rust だけ（どこに Python を足しても見つける・1秒未満）
           'test_rustplan',
           # §9.332: 紙まわりの写しが増えていないこと
           'test_printcore',
-          # §9.324 R3: JSの読み込み順は core.py の JS_FILES の1箇所（static/js と突き合わせる）
+          # §9.324 R3: JSの読み込み順は templates/bundle.list の1箇所（static/js と突き合わせる）
           'test_loadorder',
           # §9.347 REVIEW 3-15: 固定待ちとハーネスの写しが増えていないか（1秒未満）
-          'test_waitlint',
-          # §9.349 REVIEW 3-21: 関数の中の import が増えていないか（輪を隠す道）
-          'test_importlint']
+          'test_waitlint']
 
 # 束ねた呼び名。右辺は実際のテスト名。
 G = {}
@@ -546,12 +537,10 @@ RULES = [
     ('desktop/core/src/storage_layout.rs', ['test_parity', 'test_rustplan', 'test_storage', 'test_storageui', 'test_setpage', 'test_reccopyui', 'test_recshare',
                                             'test_demoswitch']),
     ('templates/bundle.list', ['test_csslint', 'test_loadorder', 'test_globallint', 'test_terminalstore']),
-    ('backend/bundle.py', ['test_csslint', 'test_loadorder', 'test_globallint']),
     ('desktop/core/src/bundle.rs', ['test_rustplan']),
     ('desktop/core/src/env.rs', ['test_rustplan']),
 
     # --- サーバー(その他) --------------------------------------------
-    ('backend/db_access.py', g('接続', '一覧', 'test_setpage', 'test_boxactual', 'test_parity', 'test_dblayer')),
     # データソースの「できること」の判定(§9.163・§9.805)
     # 起動のときにマスタへ書くこと（§9.806）
     ('desktop/core/src/startup.rs', ['test_startup', 'test_rustplan', 'test_mastershare', 'test_datasource', 'test_boxactual', 'test_storage']),
@@ -609,9 +598,6 @@ RULES = [
     ('tests/lib/server.sh', [ALL]),
     ('tests/lib/http_client.py', ['test_dashapi', 'test_dashperf', 'test_qjoin', 'test_finishjoin', 'test_actualmatch', 'test_datasource', 'test_dscap']),
     # 在席（§9.272）。
-    ('backend/paths.py', g('test_setpage', 'test_dbopen', 'test_datasource',
-                           'test_localwork', '起動')),
-    ('backend/paths.py', ['test_parity']),
     #   置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
     ('desktop/core/src/paths.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/mirror_copy.rs', ['test_parity', 'test_rustplan']),
@@ -619,7 +605,6 @@ RULES = [
     ('desktop/core/src/datasource.rs', ['test_parity', 'test_rustplan', 'test_datasource', 'test_dsrestart', 'test_dsnav']),
     ('desktop/core/src/master.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/routes.rs', ['test_rustplan', 'test_tscheck', 'test_terminalstore', 'test_scsave']),
-    ('backend/paths.py', ['test_demomode']),
     ('desktop/core/src/demo_seed.rs', ['test_demomode', 'test_demoswitch', 'test_demoui', 'test_modeguard', 'test_rustplan']),
     ('desktop/core/src/build_info.rs', ['test_scsave', 'test_demoswitch', 'test_bootreport', 'test_bootui', 'test_presence', 'test_rustplan']),
     ('tests/test_demomode.py', ['test_demomode']),
@@ -639,7 +624,6 @@ RULES = [
     ('desktop/core/src/display_rules.rs', ['test_parity', 'test_rustplan', 'test_displayrule', 'test_colrule']),   # 表示ルールの読む側（§9.657）
     ('desktop/core/src/sqlfn.rs', ['test_parity', 'test_rustplan', 'test_listtoolsui', 'test_filtersavedui']),   # SQL 関数の登録（§9.655）
     ('desktop/core/src/tabledata.rs', ['test_parity', 'test_rustplan', 'test_listtoolsui', 'test_filtersavedui']),   # スライサー（§9.655）
-    ('backend/path_config.py', ['test_parity']),
     ('desktop/core/src/mirror.rs', ['test_parity', 'test_rustplan', 'test_listcache']),
     ('templates/boot.json', ['test_boot', 'test_bootui', 'test_rustplan']),
     ('desktop/core/src/index.rs', ['test_rustplan', 'test_terminalstore', 'test_boot']),
@@ -647,7 +631,6 @@ RULES = [
     ('tests/fixtures/parity/presence_admin.json', ['test_parity']),
     ('desktop/core/src/presence_calc.rs', ['test_parity', 'test_rustplan', 'test_presence', 'test_presenceui']),
     ('desktop/core/src/master_service.rs', ['test_parity', 'test_rustplan', 'test_mastershare']),
-    ('backend/master_share.py', ['test_mastershare', 'test_storage', 'test_modeguard', 'test_parity']),
     ('desktop/core/src/master_cycle.rs', ['test_parity', 'test_rustplan', 'test_mastershare']),
     ('desktop/core/src/table_def.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/master_write.rs', ['test_parity', 'test_rustplan', 'test_mastershare']),
@@ -697,7 +680,7 @@ RULES = [
     ('tests/lib/column_layout_oracle.py', ['test_columnlayout', 'test_colscope', 'test_displayrule']),
     ('desktop/core/src/operation_item.rs', ['test_opitemensure', 'test_opitemwrite', 'test_opitemlayout', 'test_opdata', 'test_opchoicewrite', 'test_rustplan', 'test_modeguard']),
     ('tests/test_opitemwrite.py', ['test_opitemwrite']),
-    ('tests/lib/operation_item_oracle.py', ['test_opitemensure', 'test_seedrevise', 'test_ddllint', 'test_opitemwrite', 'test_opitemlayout', 'test_opchoicewrite']),
+    ('tests/lib/operation_item_oracle.py', ['test_opitemensure', 'test_seedrevise', 'test_opitemwrite', 'test_opitemlayout', 'test_opchoicewrite']),
     ('tests/test_opchoicewrite.py', ['test_opchoicewrite']),
     ('tests/lib/operation_choice_oracle.py', ['test_opchoicewrite']),
     ('tests/test_bladeparts.py', ['test_bladeparts']),
@@ -799,19 +782,19 @@ RULES = [
     ('backend/changelog_data.py', g('test_docindex', 'test_boot', '更新履歴')),
 
     # --- 起動まわりの直接実行スクリプト --------------------------------
-    # 前の版の窓が使う Python（§9.812・消すのは§9.813）
+    # 前の版の窓のための目印（§9.812・§9.813）
     ('program/sidecar.py', g('起動')),
     # デスクトップ版の窓（§9.544・Rust）。起動画面の色と段・製品の決まりを見る網を回す
     # （Rust そのものは cargo test と CI の自己診断・.github/workflows/desktop.yml）。
     ('desktop/', g('test_boot', 'test_bootui', 'test_rustplan')),
     # §9.634: Python→Rust の試験表（答えの正は Python。写した関数を直したら表を作り直す）
+    # 前の Python の写し（§9.813）。読む網が多いので、置き場と試験表の代表で見る
+    ('tests/pycopy/', ['test_parity', 'test_storage', 'test_datasource', 'test_localwork', 'test_dbopen', 'test_csslint', 'test_loadorder', 'test_bladeset']),
     ('tests/lib/parity_cases.py', ['test_parity', 'test_rustplan']),
     ('tests/lib/filter_lab.py', ['test_listtools', 'test_filtersaved', 'test_displayrule']),
     ('tests/lib/table_def_oracle.py', ['test_opchoicewrite', 'test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_bladeparts', 'test_bladerules', 'test_bladelog']),
     ('tests/lib/rule_cells_oracle.py', ['test_stoprule', 'test_bladerules', 'test_bladeparts']),
     ('tests/fixtures/parity/', ['test_parity', 'test_rustplan']),
-    ('backend/textnorm.py', ['test_parity']),
-    ('backend/flags.py', ['test_parity']),
     ('tests/test_formulaparity.py', ['test_parity']),
     ('program/', g('起動')),
 
@@ -849,7 +832,6 @@ RULES = [
     ('tests/lib/py_body.py', ['test_columnlayout', 'test_columnprefs', 'test_filterpreset']),
     ('tests/fixtures/tscheck_baseline.json', ['test_tscheck']),
     ('tests/fixtures/color_baseline.json', ['test_csslint']),
-    ('tests/fixtures/import_baseline.json', ['test_importlint']),
     ('tests/fixtures/funclen_baseline.json', ['test_funclen']),
     ('tests/fixtures/wait_baseline.json', ['test_waitlint']),
     ('tests/requirements.txt', ['test_pyflakes']),
@@ -858,11 +840,10 @@ RULES = [
 
 # 受け皿。**上のRULESにひとつも当たらなかったファイルだけ**が、ここの
 # 上から順に見て最初に当たったものを取る。
-# **足し合わせにしないこと**——`backend/`の受け皿を全backendへ足すと、
-# ログの Rust（`logs.rs`）を直しただけで起動まわりのテストまで付いてきて、
+# **足し合わせにしないこと**——受け皿をその置き場の全部へ足すと、
+# 1つの部品を直しただけで関係の薄いテストまで付いてきて、
 # 絞り込みが名ばかりになる(実際に一度そう書いた。17本→9本の差)。
 FALLBACKS = [
-    ('backend/', g('起動', '権限')),
     ('static/js/', g('一覧', '見た目')),
     ('static/css/', g('見た目')),
 ]

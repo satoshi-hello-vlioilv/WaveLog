@@ -31,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.db_access import connect, cols                    # noqa: E402
+from pycopy.db_access import connect, cols                    # noqa: E402
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 import stop_read_oracle as so                                  # noqa: E402  画面へ答える読み方の凍結した Python 版（製品は Rust・§9.781）
 

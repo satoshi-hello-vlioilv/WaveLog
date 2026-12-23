@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from backend.db_access import connect, DBS   # noqa: E402
+from pycopy.db_access import connect, DBS   # noqa: E402
 
 R = []
 

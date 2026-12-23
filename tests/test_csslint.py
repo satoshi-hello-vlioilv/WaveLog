@@ -22,7 +22,7 @@ ROOT=pathlib.Path(__file__).resolve().parent.parent
 # BOOT_CSS_FILES(描画をブロックする)と、残りの BODY_CSS_FILES(ブロックしない)。
 # カスケードの順序は「起動用 → 本体」なので、この順に連結して検査する。
 def _bundle_list(name):
-    # 見出し [name] の下の行（# から後ろは説明）。読み方は backend/bundle.py と同じ約束
+    # 見出し [name] の下の行（# から後ろは説明）。読み方は tests/pycopy/bundle.py と同じ約束
     out,cur=[],None
     for raw in (ROOT/'templates/bundle.list').read_text(encoding='utf-8').splitlines():
         line=raw.split('#',1)[0].strip()

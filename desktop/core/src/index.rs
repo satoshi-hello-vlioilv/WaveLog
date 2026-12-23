@@ -188,7 +188,7 @@ mod tests {
         assert_eq!(terminal_settings(&dir), json!({"rev": 0, "revs": {}, "values": {}}), "控えがまだ無い");
         let c = rusqlite::Connection::open(dir.join("terminal").join("terminal.sqlite3")).unwrap();
         c.execute_batch("CREATE TABLE [端末の設定] ([名前] TEXT PRIMARY KEY, [値] TEXT, [通し番号] INTEGER NOT NULL);").unwrap();
-        assert_eq!(terminal_settings(&dir), json!({"rev": 0, "revs": {}, "values": {}}), "メタの表が無くても空と同じ（Python が作る前）");
+        assert_eq!(terminal_settings(&dir), json!({"rev": 0, "revs": {}, "values": {}}), "メタの表が無くても空と同じ（控えを作る前）");
         c.execute_batch(
             "CREATE TABLE [端末の控えメタ] ([名前] TEXT PRIMARY KEY, [値] TEXT);\
              INSERT INTO [端末の控えメタ] VALUES ('settings_rev','3');\

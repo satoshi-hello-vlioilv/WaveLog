@@ -1626,7 +1626,6 @@ fn edit_levels_call(fun: &str, a: &[Value]) -> Value {
         "master_edit_effective" => json!(el::master_edit_effective(&arg(0), &arg(1))),
         "master_edit_can" => json!(el::master_edit_can(&arg(0), &text(1), &arg(2))),
         "master_edit_capabilities" => el::master_edit_capabilities(&arg(0), &arg(1)),
-        "master_scope_of" => json!(el::master_scope_of(&arg(0))),
         "master_edit_check" => pair(el::master_edit_check(&arg(0), &arg(1))),
         "master_write_scope" => json!(el::master_write_scope(&arg(0), &arg(1))),
         "master_write_check" => pair(el::master_write_check(&arg(0), &arg(1), &arg(2), &arg(3))),
@@ -2909,7 +2908,6 @@ fn schedule_view_call(fun: &str, a: &[Value]) -> Value {
                 Err(_) => json!("Err"),
             }
         }
-        "find_plan_target" => sv::find_plan_target(&list(0), &arg(1), &arg(2), &arg(3), &arg(4)).unwrap_or(Value::Null),
         _ => json!(format!("Rust に schedule_view.{fun} がありません")),
     }
 }

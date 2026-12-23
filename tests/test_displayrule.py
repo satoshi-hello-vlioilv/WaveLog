@@ -19,7 +19,7 @@
 import sys,tempfile
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from backend.db_access import connect
+from pycopy.db_access import connect
 sys.path.insert(0,str(Path(__file__).resolve().parent/'lib'))
 import list_read_oracle as mr  # 読む側も Rust へ移した（§9.780）
 import column_layout_oracle as co2  # 列レイアウトの書き手も凍結した Python 版（§9.770）

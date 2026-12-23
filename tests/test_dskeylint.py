@@ -36,24 +36,17 @@ def rec(name, ok, detail=''):
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
 # キーを持っていてよい場所。
-#   db_access.py       既定の2件の定義と、役割へ移行するときの対応表そのもの
-#   changelog_data.py  更新履歴の本文（過去の記録なので書き換えない）
+#   datasource.rs      既定の2件の定義そのもの
 #   master-maint.js    入力欄の例示（「例: SIKALOTNOW」）
 ALLOW_FILES = {
-    'backend/db_access.py',
-    'backend/changelog_data.py',
+    'desktop/core/src/datasource.rs',
 }
 # 上のファイル以外でも、この行にキーがあってよいもの（例示のヒント文）
 ALLOW_LINE = re.compile(r'例:\s*SIKALOT|例）|hint:')
 
-def strip_comments_py(text):
-    """Pythonの # コメントと docstring を空白へ潰す（行番号は保つ）。"""
-    out = re.sub(r'("""|\'\'\')[\s\S]*?\1',
-                 lambda m: re.sub(r'[^\n]', ' ', m.group(0)), text)
-    return re.sub(r'#[^\n]*', lambda m: ' ' * len(m.group(0)), out)
-
 def strip_comments_js(text):
-    """JSの // と /* */ を空白へ潰す（行番号は保つ）。"""
+    """JS・Rust の // と /* */ を空白へ潰す（行番号は保つ）。"""
+    text = text.split('#[cfg(test)]\nmod tests')[0]      # Rust の単体の試験は製品に入らない
     out = re.sub(r'/\*[\s\S]*?\*/',
                  lambda m: re.sub(r'[^\n]', ' ', m.group(0)), text)
     return re.sub(r'//[^\n]*', lambda m: ' ' * len(m.group(0)), out)
@@ -80,9 +73,9 @@ rec('画面のコードがデータソースのキーを決め打ちしていな
     ' / '.join(hits[:6]))
 
 # ---- 2) サーバー ----
-py = sorted((ROOT / 'backend').rglob('*.py'))
-hits = scan(py, strip_comments_py)
-rec('サーバーのコードがデータソースのキーを決め打ちしていない', not hits,
+rs = sorted((ROOT / 'desktop' / 'core' / 'src').rglob('*.rs'))
+hits = scan(rs, strip_comments_js)
+rec('業務（Rust）のコードがデータソースのキーを決め打ちしていない', not hits,
     ' / '.join(hits[:6]))
 
 # ---- 3) テンプレート ----
@@ -98,9 +91,8 @@ rec('HTMLがデータソースのキーを決め打ちしていない', not hits
 
 # ---- 4) 判定の入口が1箇所に集まっている ----
 # ここが消えると、また各所でキー比較を書き始めることになる。
-db_access = (ROOT / 'backend' / 'db_access.py').read_text(encoding='utf-8')
-rec('サーバー側の判定の入口がある（WORK_DB_KEY / QUALITY_DB_KEY）',
-    'WORK_DB_KEY=' in db_access and 'QUALITY_DB_KEY=' in db_access)
+rec('業務の側の判定の入口がある（役割から引く）',
+    'PURPOSE_WORK' in (ROOT / 'desktop' / 'core' / 'src' / 'datasource.rs').read_text(encoding='utf-8'))
 base_js = (ROOT / 'static' / 'js' / 'core' / 'base.js').read_text(encoding='utf-8')
 rec('画面側の判定の入口がある（WL.dataSource）',
     'window.WL.dataSource=' in base_js

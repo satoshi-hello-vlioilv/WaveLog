@@ -6,9 +6,9 @@
 """
 import json
 
-from backend.db_access import tables
-from backend.textnorm import normalize_equipment_name
-from backend.quiet import quiet
+from pycopy.db_access import tables
+from pycopy.textnorm import normalize_equipment_name
+from pycopy.quiet import quiet
 
 FILTER_PRESET_TABLE='フィルタプリセットマスタ'
 

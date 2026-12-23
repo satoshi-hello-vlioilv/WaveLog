@@ -226,12 +226,7 @@ pub(crate) fn set_path_config(c: &Connection, key: &str, value: &str, uid: &str)
             [],
         )?;
     }
-    let have = crate::master::columns(c, "パス設定マスタ")?;
-    for (n, ty) in crate::table_def::AUDIT {
-        if !have.iter().any(|h| h == n) {
-            c.execute(&format!("ALTER TABLE [パス設定マスタ] ADD COLUMN [{n}] {ty}"), [])?;
-        }
-    }
+    crate::table_def::add_columns(c, "パス設定マスタ", crate::table_def::AUDIT)?;
     let value = value.trim();
     if value.is_empty() {
         c.execute("DELETE FROM [パス設定マスタ] WHERE [設定キー]=?", [key])?;
@@ -510,8 +505,7 @@ pub fn rename_references(c: &Connection, old: &str, new: &str, uid: &str) -> Res
 
 // ---- 口と POST ---------------------------------------------------------------------------------------------------------
 
-/// 口 `POST /__core/report-block/op`（`{op: ensure|rename|catalog, …}`）。`catalog`は帳票に出せる項目の候補（Python の測定実績の一覧・
-/// ダッシュボードが読む・[`crate::report_block_read::catalog_doc`]）。
+/// 網だけの口 `POST /__core/report-block/op`（`{op: ensure|rename, …}`・`bin/serve.rs`）。
 pub fn op_post(ask: &Ask) -> Reply {
     let x = match body_of(ask) {
         Ok(m) => m,
@@ -521,9 +515,6 @@ pub fn op_post(ask: &Ask) -> Reply {
         return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。");
     };
     let run = || -> Result<Value, Fail> {
-        if s(&x, "op") == "catalog" {
-            return crate::report_block_read::catalog_doc(py_strip(&s(&x, "equipment")));
-        }
         let c = Connection::open(&path)?;
         c.busy_timeout(std::time::Duration::from_secs(10))?;
         crate::sqlfn::register(&c)?;

@@ -18,8 +18,8 @@ from pathlib import Path
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tests', 'lib'))
-from backend.db_access import connect                      # noqa: E402
-from backend.flags import flag_of, text_or                 # noqa: E402
+from pycopy.db_access import connect                      # noqa: E402
+from pycopy.flags import flag_of, text_or                 # noqa: E402
 import bladeset_oracle as bs                               # noqa: E402  読む側の Python 版の写し（§9.779）
 import bladeparts_oracle as orc                            # noqa: E402
 

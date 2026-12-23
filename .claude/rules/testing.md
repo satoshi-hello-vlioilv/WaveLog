@@ -51,7 +51,7 @@
 | 実績を置く網は自分で消す。「作業中」を見る網は開始を打刻してから保存する（一時保存だけでは「予定」のまま） | `test_scsync.js`・`test_startwork.js` | [§9.351](../../docs/decisions/9.351.md) |
 | 注ぎ込んだ見本の記録は**その場で消す**。後片付けを最後にまとめると、あいだの節が別の材料を見る | `test_rpblocks.js` | [§9.393](../../docs/decisions/9.393.md) |
 | 節の頭で**前の節が開けた窓を閉じる**。「押せない」は`elementFromPoint`で何に覆われたかを出す | `test_tolscale.js` | [§9.394](../../docs/decisions/9.394.md) |
-| 文書が指す名前・撮る道具の選択子は実在させる。関数の中の`import`は増やさない（理由は`# 遅延:`） | `test_docindex.py`・`test_importlint.py` | [§9.349](../../docs/decisions/9.349.md) |
+| 文書が指す名前・撮る道具の選択子は実在させる | `test_docindex.py` | [§9.349](../../docs/decisions/9.349.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 規則の表の「固定する網」には**実在するテストだけ**を書く（無い名は見張られていると読ませる） | `test_docindex.py` | [§9.522](../../docs/decisions/9.522.md) |
 | 押した結果を待つ条件は**押した物そのもの**で書く（「どれか1つ」「骨組みが出た」は押す前から成り立つ） | `test_stopsubui.js`・`test_filteractive.js` | [§9.522](../../docs/decisions/9.522.md) |
 | 理由の無い固定待ちは**0**、ブラウザの起動は土台の1箇所（本は`run()`）。待ちは`wait.js`の道具で | `test_waitlint.py` | [§9.347](../../docs/decisions/9.347.md)・[§9.451](../../docs/decisions/9.451.md) |
@@ -68,8 +68,8 @@
 | テストが開く／取りに行く`static/js`の道は領域つきで実在するURL（`/static/js/…`）。取れた中身が短ければ落とす | `test_loadorder.py` | [§9.334](../../docs/decisions/9.334.md) |
 | テストは3層（`--pure`＝サーバー不要・並列／`--smoke`＝各1本／全件は指示があったときだけ）。一覧の宣言は`run_all.sh`の1箇所 | `test_layers.py` | [§9.337](../../docs/decisions/9.337.md) |
 | 1段目（純粋な網）は「まっさらな取得で通る」ものだけ。確かめ方は`git archive` | `test_layers.py` | [§9.369](../../docs/decisions/9.369.md) |
-| 「物が無い」を欠陥として記録しない。測れないなら前提を作るか、測っていないと書く | `test_ddllint.py`・`test_layers.py` | [§9.369](../../docs/decisions/9.369.md) |
-| 並列で回している網に、共有の`db/`の差分を自分のせいにさせない | `test_dblayer.py` | [§9.369](../../docs/decisions/9.369.md) |
+| 「物が無い」を欠陥として記録しない。測れないなら前提を作るか、測っていないと書く | `test_layers.py` | [§9.369](../../docs/decisions/9.369.md)・[§9.813](../../docs/decisions/9.813.md) |
+| 並列で回している網に、共有の`db/`の差分を自分のせいにさせない | — | [§9.369](../../docs/decisions/9.369.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 更新履歴は版ごとに「利用者向け／開発の記録（`'dev':True`）」。判定は`changelog_data.is_dev()`の1箇所、画面は`e.dev`を読むだけ | `test_changelog.py`・`test_changelogui.js` | [§9.336](../../docs/decisions/9.336.md) |
 | 画面のJSの`no-undef`は0件。globalsは実物から作るので、IIFEで閉じると外からの呼び出しが出る | `test_eslint.py` | [§9.354](../../docs/decisions/9.354.md) |
 | 画面のJS32本は全部閉じてある。土台は短い名前のまま`window.X=X`で明示公開、他は`WL.<領域>` | `test_globallint.py`・`test_eslint.py` | [§9.359](../../docs/decisions/9.359.md) |

@@ -8,10 +8,20 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
+use wavelog_core::routes::{self, Route};
 use wavelog_core::{answer, error_reply, statics::static_file, Ask, Reply};
 
 /// 同時に答える本数。長い問い合わせ（RNE の抽出・共有の書込サイクル）のあいだも、ほかの問い合わせに答える。
 const WORKERS: usize = 16;
+
+/// 網だけが使う口（製品の表 [`routes::ROUTES`] には無い・§9.813）。画面の口では作れない場面
+/// （前の版のマスタの用意・写しの作り直し・終わるときの片付けだけ）を、起動しているアプリの中で起こす。
+static TEST_DOORS: &[Route] = &[
+    Route { method: "POST", path: "/__core/operation/item", handler: wavelog_core::operation_item::op_post },
+    Route { method: "POST", path: "/__core/report-block/op", handler: wavelog_core::report_block::op_post },
+    Route { method: "POST", path: "/__core/dashboard/material", handler: wavelog_core::dash_material::material_post },
+    Route { method: "POST", path: "/__core/schedule/leave", handler: wavelog_core::life::leave_post },
+];
 
 struct Args {
     port: u16,
@@ -58,7 +68,11 @@ fn reply_to(req: &mut tiny_http::Request, static_dir: &std::path::Path) -> (Repl
     if let Err(e) = req.as_reader().read_to_end(&mut body) {
         return (error_reply(400, "bad_body", &format!("本文を読めません: {e}")), "shell");
     }
-    (answer(&Ask { method: &method, path, query, headers, body: &body }), "rust")
+    let ask = Ask { method: &method, path, query, headers, body: &body };
+    match routes::find(TEST_DOORS, &method, path) {
+        Some(door) => (routes::run(door, &ask), "test"),
+        None => (answer(&ask), "rust"),
+    }
 }
 
 fn main() {

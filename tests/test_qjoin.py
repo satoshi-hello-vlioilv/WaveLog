@@ -37,7 +37,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 import http_client                                          # noqa: E402 パスを通してから読む（口へは HTTP で聞く）
-from backend import db_access                               # noqa: E402
+from pycopy import db_access                               # noqa: E402
 
 R = []
 

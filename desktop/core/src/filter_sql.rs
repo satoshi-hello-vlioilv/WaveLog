@@ -2,7 +2,7 @@
 //!
 //! **答えはここ1箇所**——一覧・スライサー・色付けの数・ダッシュボードの集計が同じ読み方・同じ SQL を使う。
 //! 条件は `[{column, op, value}]`。値はいつも `?` で渡し、SQL の字へは列の名前（`qi()` で囲む）しか入れない。
-//! SQL の中の `CStr`・`NumOf`・`ToDate` は接続へ登録する関数（Python は `sqlite_io.connect()`。Rust は P3 で同じ物を登録する）。
+//! SQL の中の `CStr`・`NumOf`・`ToDate` は接続へ登録する関数（[`crate::sqlfn::register`]）。
 
 use crate::pyish::{py_dumps, py_float, py_str, py_str_or_empty, py_str_or_none_empty, py_strip, truthy, Date};
 use crate::sort_order::num_of;

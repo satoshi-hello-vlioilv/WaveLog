@@ -46,7 +46,7 @@
 | 一体型の空きは専用の目標・上限（`integGapMin/Max`）。目標0＝空きを作らない・上限0＝判定しない（`holdBand(M,'integ')`） | `test_bladesets.js`・`test_bladeset.py` | [§9.532](../../docs/decisions/9.532.md) |
 | 一体型の潤滑リングは刃組基準値の切り替え（既定は載せない）。載せるときは両端に普通のスペーサーで座を作る（`integParts()`） | `test_bladesets.js` | [§9.532](../../docs/decisions/9.532.md) |
 | 区間の軸の並びは`axisRun()`の1箇所（模式図・拡大図・立体図が読む）。図ごとに並びを組まない | `test_bladesets.js` | [§9.532](../../docs/decisions/9.532.md) |
-| 真偽の項目の呼び名は`STANDARD_FLAG_WORDS`の1箇所。切の側は`flags.OFF_WORDS`にも並べる | `test_bladeset.py`・`test_flags.py` | [§9.532](../../docs/decisions/9.532.md) |
+| 真偽の項目の呼び名は`STANDARD_FLAG_WORDS`の1箇所。切の側は`flags.OFF_WORDS`にも並べる | `test_bladeset.py`・`test_parity.py` | [§9.532](../../docs/decisions/9.532.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 刃組の盤の高さを決めた欄は上下の余白0（土台の余白7px＋枠線で字の席が1行より狭い）。規則は72-bladeset.cssの1つ | `test_partboards.js` | [§9.531](../../docs/decisions/9.531.md) |
 | 判定表の頭・刃組基準値の節に番号を付けない。決める順は矢印と並びが言う | `test_partboards.js` | [§9.531](../../docs/decisions/9.531.md) |
 | スペーサー・フィンガーの在庫表は`stockTable()`の1本。同じ寸法の2行目は作らない（【§9.603で改めた】保存は足元） | `test_partboards.js` | [§9.531](../../docs/decisions/9.531.md) |

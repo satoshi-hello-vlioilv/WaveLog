@@ -57,9 +57,9 @@ import re
 import unicodedata
 
 import rule_cells_oracle as rule_cells
-from backend.flags import flag_of, OFF_WORDS
+from pycopy.flags import flag_of, OFF_WORDS
 from table_def_oracle import TableDef
-from backend.textnorm import normalize_equipment_name
+from pycopy.textnorm import normalize_equipment_name
 
 # ---------------------------------------------------------------------------
 # 設備の照合（1行1設備。`roll.rs` と同じ約束）

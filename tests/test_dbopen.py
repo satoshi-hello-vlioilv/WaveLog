@@ -35,7 +35,7 @@ import sqlite3, sys, pathlib, tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend.db_access import connect, tables, path_exists_safe   # noqa: E402
+from pycopy.db_access import connect, tables, path_exists_safe   # noqa: E402
 
 R = []
 def rec(name, ok, detail=''):
@@ -100,7 +100,7 @@ except Exception as e:
 # ---- 4) URIの組み立て: 絶対パスにresolve()を掛けない ----
 # resolve()はWindowsでは実ファイルアクセス(GetFinalPathNameByHandle)で、
 # 共有が不安定だとここでも落ちる。UNCを別表記へ書き換えもする。
-from backend.db_access import _sqlite_ro_uri   # noqa: E402
+from pycopy.db_access import _sqlite_ro_uri   # noqa: E402
 pathlib.Path.resolve = boom
 try:
     uri = _sqlite_ro_uri(tmp)

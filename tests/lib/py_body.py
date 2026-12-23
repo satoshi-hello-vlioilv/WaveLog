@@ -5,7 +5,7 @@
 
 型の印: `str`（前後の空白を落とす）・`int`・`float`・`flag`（入/切の呼び名も）・`list`・`dict`・`any_`（そのまま）
 """
-from backend.flags import flag_of
+from pycopy.flags import flag_of
 
 # 型の印。`str`/`int`/`float`/`list`/`dict` は組み込みの型をそのまま使う
 # （読む人が調べずに分かる）。組み込みに無い2つだけ名前を持つ。

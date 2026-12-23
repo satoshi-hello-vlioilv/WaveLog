@@ -1,7 +1,7 @@
 //! 予定の行を画面へ渡す形にする段（P5(g)・§9.690）。
 //!
 //! 消した `backend/schedule_calc.py` の `_record_key`・`_entry_of_row`・`_assign_work_dates`（現場歴の日付）・`_copy_parent_times`・
-//! `_finalize_actuals`／`_actual_view`（実績の見せ方）・`find_plan_target` を、同じ手順で答える。
+//! `_finalize_actuals`／`_actual_view`（実績の見せ方）を、同じ手順で答える。
 //! 予定の行は JSON（`Value`）の並びで、手順の途中で行を書き換える。
 //! 時刻の字はタイムゾーンの無い形だけ読む（`schedule_state::parse_dt`）。
 
@@ -216,36 +216,4 @@ pub fn assign_work_dates(entries: &mut [Value], specific: &[Row], global: &[Row]
         e["workDate"] = json!((dt + Duration::days(off)).date().format("%Y-%m-%d").to_string());
     }
     Ok(())
-}
-
-fn strict_work(e: &Value) -> bool {
-    text(e, "kind") == "作業" && get(e, "parentId").is_null()
-}
-
-/// 開始するロットの予定の行（計画外を除く親の作業）。IDがあればそれ、無ければロット番号＋鋳造番号＋製造材質、鍵が欠けていればロット番号が1本だけ合うとき。
-pub fn find_plan_target(entries: &[Value], plan_id: &Value, lot_no: &Value, casting_no: &Value, mfg_material: &Value) -> Option<Value> {
-    let work: Vec<&Value> = entries.iter().filter(|e| strict_work(e) && !truthy(get(e, "unplanned"))).collect();
-    if !plan_id.is_null() && plan_id.as_str() != Some("") {
-        return work.into_iter().find(|e| py_str(get(e, "id")) == py_str(plan_id)).cloned();
-    }
-    let lot = normalize_match_key(lot_no);
-    if lot.is_empty() {
-        return None;
-    }
-    let keys = |e: &Value| -> Key {
-        let d = or_empty_obj(get(e, "detail"));
-        [
-            normalize_match_key(first_truthy(&[get(&d, "lotNo"), get(e, "lotNo")])),
-            normalize_match_key(first_truthy(&[get(&d, "castingNo"), get(e, "castingNo")])),
-            normalize_match_key(get(&d, "mfgMaterial")),
-        ]
-    };
-    let (cast, mat) = (normalize_match_key(casting_no), normalize_match_key(mfg_material));
-    if !cast.is_empty() && !mat.is_empty() {
-        if let Some(h) = work.iter().find(|e| keys(e) == [lot.clone(), cast.clone(), mat.clone()]) {
-            return Some((*h).clone());
-        }
-    }
-    let same: Vec<&&Value> = work.iter().filter(|e| keys(e)[0] == lot).collect();
-    (same.len() == 1).then(|| (*same[0]).clone())
 }

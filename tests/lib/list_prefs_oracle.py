@@ -7,8 +7,8 @@ Python 側を消す段（P7）で、この写しだけが残る。
 """
 import json
 
-from backend.db_access import ensure_audit_columns, tables
-from backend.textnorm import normalize_equipment_name
+from pycopy.db_access import ensure_audit_columns, tables
+from pycopy.textnorm import normalize_equipment_name
 from list_read_oracle import SORT_PRESET_TABLE, LIST_VIEW_TABLE, normalize_row_gap, normalize_sort_keys
 
 

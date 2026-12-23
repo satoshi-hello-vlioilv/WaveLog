@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-from backend.db_access import connect                           # noqa: E402
+from pycopy.db_access import connect                           # noqa: E402
 from core_ask import ask                                        # noqa: E402 並べ替えてよい設備かは製品の Rust へ聞く
 
 allows = lambda stored, eq: ask('line_ops', 'field_reorder_equipment_allows', stored, eq)   # noqa: E731

@@ -23,7 +23,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
+from pycopy.sqlite_io import connect  # noqa: E402 パスを通してから読む
 from filter_lab import picked  # noqa: E402 絞り込みを組むのは Rust の`filter_sql.rs`
 
 R = []

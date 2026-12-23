@@ -4,8 +4,8 @@
 **Python 版が何と答えていたか**を残し、`test_choiceusage.py`（Rust の書き手との突き合わせ）が使う。Python 側を消す段（P7）で、
 この写しだけが残る。
 """
-from backend.db_access import ensure_audit_columns, tables
-from backend.textnorm import normalize_equipment_name
+from pycopy.db_access import ensure_audit_columns, tables
+from pycopy.textnorm import normalize_equipment_name
 
 TABLE = '選択履歴マスタ'
 

@@ -28,7 +28,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-from backend import db_access                              # noqa: E402
+from pycopy import db_access                              # noqa: E402
 from core_ask import ask                                  # noqa: E402 条件を整えるのは Rust の`filter_sql.rs`
 from filter_lab import picked                             # noqa: E402
 
@@ -130,7 +130,7 @@ try:
         len(kept) == FILTERS_MAX and any('越えた3件' in x for x in ign), (len(kept), ign))
     # ---- 8 ----
     import tempfile, os
-    from backend import sqlite_io
+    from pycopy import sqlite_io
     fd, tmp = tempfile.mkstemp(suffix='.sqlite3'); os.close(fd)
     try:
         with sqlite_io.connect(pathlib.Path(tmp)) as c:
