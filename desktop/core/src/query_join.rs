@@ -1,4 +1,4 @@
-//! データソース同士のクエリ結合の読む側（`backend/query_join.py` の `definitions_for`・`apply_joins`・`summarize` と
+//! データソース同士のクエリ結合の読む側（消した `backend/query_join.py` の `definitions_for`・`apply_joins`・`summarize` と
 //! `master_repo.query_joins` の写し・§9.658）。
 //!
 //! 持つのは: **どの結合が効くか**（`definitions_for`）・**行へ当てる**（`apply_joins`）・

@@ -1,4 +1,4 @@
-# 検証（テスト）（68件）
+# 検証（テスト）（69件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -13,6 +13,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 予定の計算・突き合わせの網は製品の Rust へ`core_ask.ask()`で聞く（写しの Python を正にしない）。サーバー不要なので1段目 | `test_doneflow.py`・`test_scload.py` | [§9.798](../../docs/decisions/9.798.md) |
 | 計算値の字を`===`で比べない（Chromium の版で`flex-end`が`flow-end`と返る）。意味で受ける | `test_opunit.js` | [§9.741](../../docs/decisions/9.741.md) |
 | 網は Rust の HTTP の入口（外 5029）＋内側の Python（5028）に通す（既定・§9.644）。止めるのは両方のポートが空くまで | — | [§9.633](../../docs/decisions/9.633.md) |
 | Python の側を消した単位の試験表は凍結する（`FROZEN`・消す前の答えが正）。凍結した表は作り直さない | `test_parity.py` | [§9.648](../../docs/decisions/9.648.md) |

@@ -1,7 +1,7 @@
 //! 「この端末は予定を現場で動かせるか」の純粋な判定（P5(ad)・§9.713）。
 //!
 //! `backend/repositories/master_repo.py` の `field_reorder_equipment_list`・`field_reorder_equipment_allows`・
-//! `line_ops_decide` を同じ手順で答える。モードと権限の値は呼び手が渡す（ここは何も読まない）。**まだ誰も呼ばない**。
+//! `line_ops_decide` を同じ手順で答える。モードと権限の値は呼び手が渡す（ここは何も読まない）。
 
 use crate::pyish::{py_str_or_empty, py_strip, truthy};
 use crate::textnorm::normalize_equipment_name;

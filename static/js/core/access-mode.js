@@ -17,7 +17,7 @@
 
 view・schedule端末はどちらもこの端末で測定データを書き込まない前提のため、
 データ一覧はこの端末のIndexedDBではなく共有の測定データ（全設備の設備ごとのファイルの写し・
-閲覧用の複製・この端末の分を merged_backup_rows() で結んだもの。§9.616で閲覧用の複製1本から改めた）
+閲覧用の複製・この端末の分を records_read.rs が結んだもの。§9.616で閲覧用の複製1本から改めた）
 から読む。report-dashboard.jsの
 openReportView()がwindow.loadViewModeRecordsを呼ぶ(コア/拡張ファイル側の
 1箇所を直接編集する形で連携。詳細はreport-dashboard.js側のコメント参照)。 */

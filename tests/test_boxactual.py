@@ -25,20 +25,23 @@
  8. 一度きりの登録（データソース・定義）は何度呼んでも1件
  9. 写しの係・できることの判定・下見がフォルダを1つの表として開かない
 
-**材料は一時の置き場に作り、本物の置き場へ書かない**（§9.504）。差し替えた設定は finally で戻す。
+**材料は一時の置き場に作り、本物の置き場へ書かない**（§9.504）。
 最後に**物差し**（実績のある予定のうち、時刻つきで完了になった数）を出す。
 ============================================================
 """
 import json
 import pathlib
+import shutil
 import sqlite3
 import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-from backend import db_access, actual_match, query_join, schedule_calc  # noqa: E402 パスを通してから読む
+from core_ask import ask                                            # noqa: E402 パスを通してから読む
+from plan_lab import Lab                                            # noqa: E402 パスを通してから読む
+from backend import db_access                                       # noqa: E402 パスを通してから読む
 from backend import source_capability                               # noqa: E402 パスを通してから読む
 from backend.repositories import master_repo                                     # noqa: E402 パスを通してから読む
 
@@ -90,124 +93,87 @@ DEF = {'id': -1, 'name': 'BOX実績突合（網）', 'purpose': '完了突合', 
        'keys': [{'left': l, 'right': r} for l, r in master_repo.BOX_ACTUAL_JOIN_KEYS],
        'columns': [], 'prefix': '', 'finishColumn': END, 'startColumn': START, 'finishWhen': 'hit'}
 
-saved = {'defs': query_join.finish_definitions, 'work': actual_match.WORK_DB_KEY}
-db_access.DBS[WK] = {'path': WIP, 'label': '仕掛（網）', 'role': 'readonly', 'preferred': '仕掛',
-                     'purpose': 'その他', 'listed': False, 'pattern': '', 'engine': 'sqlite'}
-db_access.DBS[AK] = {'path': FOLDER, 'label': '実績（網）', 'role': 'readonly', 'preferred': '',
-                     'purpose': 'その他', 'listed': False, 'pattern': PATTERN, 'engine': 'sqlite'}
-query_join.finish_definitions = lambda: [dict(DEF)]
-actual_match.WORK_DB_KEY = WK
-# 写しは作らない（一時の置き場をそのまま読む。写す係は Rust・作法は Rust の試験が見る）。
-actual_match.forget()
+lab = Lab('LS4')
+lab.sources = {WK: {'path': str(WIP), 'preferred': '仕掛'}, AK: {'path': str(FOLDER), 'pattern': PATTERN, 'preferred': ''}}
+lab.work = WK
 
 
-def plan(pid, lot, cast, box=None, state='予定'):
-    detail = {'lotNo': lot, 'castingNo': cast}
-    if box:
-        detail['BOX番号'] = box
-    return ({'id': pid, 'kind': '作業', 'parentId': None, 'state': state, 'actual': None,
-             'lotNo': lot, 'castingNo': cast, 'inspectionNo': '', 'equipment': 'LS4'}, detail)
+def run_plan(lot, cast, box=None, state='予定', stored=None, equipment='LS4', **more):
+    """予定1行を展開した答え（製品の Rust が一時の仕掛と実績のファイルを読む）。`more` は定義の差し替え。"""
+    lab.defs = more.pop('defs', [dict(DEF, **more)])
+    cols = {'鋳造番号': cast, '状態': state, '実績JSON': stored, '設備名': equipment}
+    detail = {'castingNo': cast, 'mfgMaterial': '', **({'BOX番号': box} if box else {})}
+    return lab.plan(f'p{len(list(lab.tmp.iterdir()))}', [('X', '作業', lot, 60, cols, detail)]).expand(equipment=equipment)[1].get('X')
 
 
-def run_plan(entry, detail, stored=None):
-    schedule_calc._apply_actual_source(entry, detail, stored)
-    entry['manual'] = schedule_calc.join_times(entry)
-    return entry
+def times_of(e):
+    a = e.get('actual') or {}
+    return a.get('startAt'), a.get('endAt')
 
 
 try:
     # ---- 1. 型 ------------------------------------------------------------
-    rec('型は {設備} を1つと DB の拡張子を持つものだけ（全角の括弧も読む）',
-        db_access.normalize_file_pattern('実績_｛設備｝.sqlite3') == PATTERN
-        and db_access.normalize_file_pattern('実績.sqlite3') == ''
-        and db_access.normalize_file_pattern('実績_{設備}_{設備}.sqlite3') == ''
-        and db_access.normalize_file_pattern('実績_{設備}.txt') == ''
-        and db_access.normalize_file_pattern('sub/実績_{設備}.sqlite3') == '')
-    rec('ファイル名から設備名を切り出す（大小・全角半角を吸収）',
-        db_access.equipment_of_file(PATTERN, '実績_LS4.sqlite3') == 'LS4'
-        and db_access.equipment_of_file(PATTERN, '実績_ＬＳ４.SQLITE3') == 'LS4'
-        and db_access.equipment_of_file(PATTERN, '実績_.sqlite3') == ''
-        and db_access.equipment_of_file(PATTERN, '仕掛_LS4.sqlite3') == '')
-    files = db_access.pattern_files(AK)
-    rec('フォルダの中の型に合うファイルだけ数える（設備ごとに1つ）',
-        sorted(v[0] for v in files.values()) == ['LS4', 'LS5'], json.dumps(sorted(files), ensure_ascii=False))
-    try:
-        db_access.cfg(AK)
-        rec('フォルダを1つの表として開かない（理由を言って断る）', False)
-    except ValueError as e:
-        rec('フォルダを1つの表として開かない（理由を言って断る）', '設備ごとのファイル' in str(e), str(e))
-    try:
-        db_access.cfg_for(AK, 'LS9')
-        rec('設備のファイルが無ければ、見つかった設備まで言って断る', False)
-    except db_access.NoEquipmentFile as e:
-        rec('設備のファイルが無ければ、見つかった設備まで言って断る', 'LS4' in str(e) and 'LS5' in str(e), str(e))
-    got = db_access.cfg_for(AK, 'ｌｓ４')
-    rec('設備名で引くと、その設備の1ファイルを指す', got['path'].name == '実績_ＬＳ４.sqlite3', str(got['path']))
-    # 写す対象の数え上げ（設備ごとに1つずつ・フォルダは写さない）は Rust の試験表が見る（mirror_targets・§9.662）
+    shapes = [ask('tables', 'normalize_file_pattern', x) for x in
+              ('実績_｛設備｝.sqlite3', '実績.sqlite3', '実績_{設備}_{設備}.sqlite3', '実績_{設備}.txt', 'sub/実績_{設備}.sqlite3')]
+    rec('型は {設備} を1つと DB の拡張子を持つものだけ（全角の括弧も読む）', shapes == [PATTERN, '', '', '', ''], str(shapes))
+    names = [ask('tables', 'equipment_of_file', PATTERN, x) for x in
+             ('実績_LS4.sqlite3', '実績_ＬＳ４.SQLITE3', '実績_.sqlite3', '仕掛_LS4.sqlite3')]
+    rec('ファイル名から設備名を切り出す（大小・全角半角を吸収）', names == ['LS4', 'LS4', '', ''], str(names))
+    files = ask('tables', 'scan_pattern_folder', PATTERN, sorted(p.name for p in FOLDER.iterdir()))
+    rec('フォルダの中の型に合うファイルだけ数える（設備ごとに1つ）', sorted(f[0] for f in files) == ['LS4', 'LS5'], json.dumps(files, ensure_ascii=False))
+    p9 = run_plan('L1', 'C1', 'B1', equipment='LS9')
+    rec('設備のファイルが無ければ当てず、見つかった設備まで言う', p9['state'] == '予定' and not p9['actualSource']
+        and 'LS4' in p9['missingReason'] and 'LS5' in p9['missingReason'], p9['missingReason'])
+    rec('設備名のゆれ（半角・小文字）でも、その設備の1ファイルに当たる',
+        (run_plan('L1', 'C1', 'B1', equipment='ｌｓ４') or {}).get('state') == '完了')
 
     # ---- 2〜5. 突き合わせ -------------------------------------------------
-    p1 = run_plan(*plan(1, 'L1', 'C1', 'B1'))
+    p1 = run_plan('L1', 'C1', 'B1')
     rec('仕掛に残っていても、実績に当たれば完了（実績に当たったら）',
         p1['state'] == '完了' and p1['finishWhen'] == 'hit' and p1['missingFromWork'] is None,
         json.dumps({k: p1.get(k) for k in ('state', 'finishWhen', 'missingFromWork', 'doneReason')},
                    ensure_ascii=False))
     rec('開始・終了の時刻が作業時間になる（分にそろえ、出どころは実績データ）',
-        (p1['manual'] or {}).get('startAt') == '2026-10-01T08:00'
-        and (p1['manual'] or {}).get('endAt') == '2026-10-01T09:30'
-        and (p1['manual'] or {}).get('endFrom') == schedule_calc.JOIN_TIMES_FROM,
-        json.dumps(p1['manual'], ensure_ascii=False))
+        times_of(p1) == ('2026-10-01T08:00', '2026-10-01T09:30') and p1['actual'].get('endFrom') == '実績データ',
+        json.dumps(p1['actual'], ensure_ascii=False))
     rec('当たった行の値を持ち帰る（相手の全列）', (p1['actualSource'] or {}).get('BOX実績_重量') == '512')
-    p2 = run_plan(*plan(2, 'L2', 'C2', 'B2'))
+    p2 = run_plan('L2', 'C2', 'B2')
     rec('別の設備のファイルにだけあるロットには当てない（仕掛にあるので予定のまま）',
         p2['state'] == '予定' and p2['missingFromWork'] is False and not p2['actualSource'],
         json.dumps({k: p2.get(k) for k in ('state', 'missingFromWork', 'missingReason')}, ensure_ascii=False))
-    p3 = run_plan(*plan(3, 'L3', 'C3', 'B3'))
+    p3 = run_plan('L3', 'C3', 'B3')
     rec('仕掛から消えたロットも当たれば完了・時刻つき（書式の違う日時も読む）',
-        p3['state'] == '完了' and (p3['manual'] or {}).get('startAt') == '2026-10-02T10:00'
-        and (p3['manual'] or {}).get('endAt') == '2026-10-02T11:15', json.dumps(p3['manual'], ensure_ascii=False))
-    p5 = run_plan(*plan(5, 'L5', 'C5'))
+        p3['state'] == '完了' and times_of(p3) == ('2026-10-02T10:00', '2026-10-02T11:15'), json.dumps(p3['actual'], ensure_ascii=False))
+    p5 = run_plan('L5', 'C5')
     rec('明細に BOX番号 が無ければ、いまの仕掛の行から補って当てる',
-        p5['state'] == '完了' and (p5['manual'] or {}).get('endAt') == '2026-10-03T13:50',
+        p5['state'] == '完了' and times_of(p5)[1] == '2026-10-03T13:50',
         json.dumps({'state': p5['state'], 'reason': p5['missingReason']}, ensure_ascii=False))
-    p7 = run_plan(*plan(7, 'L7', 'C7', 'B7'))
+    p7 = run_plan('L7', 'C7', 'B7')
     rec('終わりが始まりより前の時刻は作業時間にしない（完了にはする）',
-        p7['state'] == '完了' and p7['manual'] is None)
-    p8 = run_plan(*plan(8, 'L8', 'C8', 'B8'))
+        p7['state'] == '完了' and times_of(p7) == (None, None) and p7['timesNeeded'])
+    p8 = run_plan('L8', 'C8', 'B8')
     rec('仕掛から消えて実績にも無いロットは今までどおり（完了・時刻は人が入れる）',
-        p8['state'] == '完了' and not p8['actualSource'] and p8['manual'] is None)
-    done = run_plan(*plan(9, 'L1', 'C1', 'B1', state='取消'))
+        p8['state'] == '完了' and not p8['actualSource'] and times_of(p8) == (None, None) and p8['timesNeeded'])
+    done = run_plan('L1', 'C1', 'B1', state='取消')
     rec('計画者が確定した取消は動かさない', done['state'] == '取消' and not done['actualSource'])
 
     # ---- 5b. 相手が2件以上（§9.596） ---------------------
-    DEF['multi'] = 'blank'
-    actual_match.forget()
-    pb = run_plan(*plan(1, 'L1', 'C1', 'B1'))
-    DEF['multi'] = 'first'
-    rec('「空にする」なら同じ鍵が2件ある行には当てない（理由の種類は ambiguous）',
-        pb['state'] == '予定' and not pb['actualSource'],
+    pb = run_plan('L1', 'C1', 'B1', multi='blank')
+    rec('「空にする」なら同じ鍵が2件ある行には当てない（予定のまま・理由を言う）',
+        pb['state'] == '予定' and not pb['actualSource'] and '2件' in str(pb.get('missingReason')),
         json.dumps({k: pb.get(k) for k in ('state', 'missingReason')}, ensure_ascii=False))
-    one = actual_match.lookup(plan(1, 'L1', 'C1', 'B1')[1], plan(1, 'L1', 'C1', 'B1')[0],
-                              [dict(DEF, multi='blank')])
-    rec('判定は種類を名乗る（字を読み比べない）', one['code'] == actual_match.CODE_AMBIGUOUS, one['code'])
     # いまの予定で試す（内訳の数え方）は Rust（`join_master.rs`・試験表 join_master・§9.786）。
 
     # ---- 6. 残す形 ---------------------------------------------------------
     # 形を作るのは Rust（`schedule_keep::take()`・単体試験が見る）。ここは、その形を読み戻すと同じ答えになること。
     pay = {'values': p1['actualSource'], 'finishedAt': p1['finishedAt'], 'startedAt': p1['startedAt'],
            'joinName': p1['finishedBy'], 'finishWhen': p1['finishWhen']}
-    back = schedule_calc.saved_actual_source(json.dumps(pay, ensure_ascii=False))
-    rec('残す形に開始・完了・条件が入り、読み戻すと同じ',
-        back['startedAt'] == p1['startedAt'] and back['finishedAt'] == p1['finishedAt']
-        and back['finishWhen'] == 'hit' and back['values'].get('BOX実績_重量') == '512',
-        json.dumps({k: pay.get(k) for k in ('startedAt', 'finishedAt', 'finishWhen', 'joinName')},
-                   ensure_ascii=False))
-    # 相手のファイルから消えたあとでも、残した写しで同じ答え（保持の値打ち）。
-    query_join.finish_definitions = lambda: []
-    kept = run_plan(*plan(1, 'L1', 'C1', 'B1'), stored=json.dumps(pay, ensure_ascii=False))
-    query_join.finish_definitions = lambda: [dict(DEF)]
-    rec('相手から消えても、残した写しで完了・時刻つきのまま',
-        kept['state'] == '完了' and kept['actualSourceSaved'] and (kept['manual'] or {}).get('endAt') == '2026-10-01T09:30'
-        and kept['doneReason'] == schedule_calc.DONE_BY_HIT, kept['doneReason'])
+    # 相手のファイルから消えたあとでも（定義を外しても）、残した写しで同じ答え（保持の値打ち）。
+    kept = run_plan('L1', 'C1', 'B1', stored=json.dumps(pay, ensure_ascii=False), defs=[])
+    rec('残す形に開始・完了・条件が入り、読み戻すと同じ（相手から消えても完了・時刻つきのまま）',
+        all(kept[k] == p1[k] for k in ('state', 'startedAt', 'finishedAt', 'finishWhen', 'doneReason')) and kept['actualSourceSaved']
+        and kept['actualSource'].get('BOX実績_重量') == '512' and times_of(kept) == times_of(p1),
+        json.dumps({k: kept.get(k) for k in ('state', 'startedAt', 'finishedAt', 'finishWhen', 'doneReason')}, ensure_ascii=False))
 
     # ---- 7・8. 定義とデータソースの登録（一時のマスタ） ---------------------
     master = TMP / 'master.sqlite3'
@@ -251,22 +217,19 @@ try:
         json.dumps(cap, ensure_ascii=False)[:240])
 
     # ---- 10. 予定へ残す値（§9.605） ----------------------
-    actual_match.forget()
-    query_join.finish_definitions = lambda: [dict(DEF, take='times')]
-    pt = run_plan(*plan(3, 'L3', 'C3', 'B3'))
+    pt = run_plan('L3', 'C3', 'B3', take='times')
     rec('「開始・終了の時刻だけ」なら予定へ残す値は2列だけ（相手の列は6）',
-        sorted((pt['actualSource'] or {}).keys()) == sorted([START, END]) and pt['manual'] is not None,
-        json.dumps(pt['actualSource'], ensure_ascii=False))
-    query_join.finish_definitions = lambda: [dict(DEF, take='some', columns=['BOX実績_重量'])]
-    ps = run_plan(*plan(3, 'L3', 'C3', 'B3'))
+        sorted((pt['actualSource'] or {}).keys()) == sorted([START, END]) and all(times_of(pt)), json.dumps(pt['actualSource'], ensure_ascii=False))
+    ps = run_plan('L3', 'C3', 'B3', take='some', columns=['BOX実績_重量'])
     rec('「選んだ列も残す」は選んだ列に作業時間の2列をいつも足す（外せない）',
         sorted((ps['actualSource'] or {}).keys()) == sorted([START, END, 'BOX実績_重量']),
         json.dumps(ps['actualSource'], ensure_ascii=False))
-    query_join.finish_definitions = lambda: [dict(DEF)]
+
+    def names_of(**more):
+        return ask('finish_columns', 'finish_column_names', [dict(DEF, **more)])
     rec('残す値の名前は内容欄の候補になる（「すべて」は当たった行から拾う）',
-        query_join.finish_column_names([dict(DEF, take='times')]) == [START, END]
-        and query_join.finish_column_names([dict(DEF, take='some', columns=['BOX実績_重量'], prefix='実績_')])
-        == ['実績_' + START, '実績_' + END, '実績_BOX実績_重量'] and query_join.finish_column_names([dict(DEF)]) == [])
+        names_of(take='times') == [START, END] and names_of() == []
+        and names_of(take='some', columns=['BOX実績_重量'], prefix='実績_') == ['実績_' + START, '実績_' + END, '実績_BOX実績_重量'])
     # 「一覧に足す」行の相手が設備ごとのファイルなら当てずに名指す も Rust（試験表 query_join・join_master）。
     with db_access.connect(TMP / 'master2.sqlite3', False) as c2:
         j2 = master_repo.query_join_save(c2, dict(DEF, name='残す値', take='times', columns=['BOX実績_重量'],
@@ -286,18 +249,13 @@ try:
 
     # ---- 物差し --------------------------------------------------------------
     with_actual = [p1, p3, p5, p7]
-    timed = [p for p in with_actual if p['state'] == '完了' and p.get('manual')]
+    timed = [p for p in with_actual if p['state'] == '完了' and all(times_of(p))]
     wrong = [p for p in (p2,) if p['state'] == '完了']
     print(f'物差し: 実績のある予定 {len(with_actual)}件のうち時刻つきで完了 {len(timed)}件'
           f'（時刻が逆転して登録しない 1件）・別の設備へ取り違え {len(wrong)}件')
     rec('物差し: 時刻の読める3件は全部時刻つきで完了・取り違え0件', len(timed) == 3 and not wrong)
 finally:
-    query_join.finish_definitions = saved['defs']
-    actual_match.WORK_DB_KEY = saved['work']
-    db_access.DBS.pop(WK, None)
-    db_access.DBS.pop(AK, None)
-    actual_match.forget()
-    import shutil
+    shutil.rmtree(lab.tmp, ignore_errors=True)
     shutil.rmtree(TMP, ignore_errors=True)
     rec('一時の置き場を片付けた', not TMP.exists())
 

@@ -3,10 +3,8 @@
  "backend/errors.py": 1,
  "backend/launcher/ready.py": 1,
  "backend/launcher/server.py": 1,
- "backend/load_factor.py": 1,
  "backend/paths.py": 1,
  "backend/presence.py": 2,
- "backend/query_join.py": 1,
  "backend/repositories/master_repo.py": 3,
  "backend/repositories/schedule_repo.py": 4,
  "backend/rne_extract.py": 1,
@@ -15,7 +13,6 @@
  "backend/routes/logs.py": 11,
  "backend/routes/path_config.py": 19,
  "backend/routes/rne.py": 3,
- "backend/schedule_calc.py": 1,
  "backend/sort_order.py": 1,
  "backend/storage_layout.py": 12,
  "backend/watchdog.py": 5

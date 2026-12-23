@@ -33,29 +33,6 @@ def normalize_equipment_kind(value):
  s=str(value or '').strip()
  return s if s in EQUIPMENT_KINDS else ''
 
-# ---------------------------------------------------------------------------
-# 作業スケジュールの運用モード（§9.588、利用者の指示「運用のモードを現状が『通常モード』だとすると
-# 『厳密モード』というものを作り、ロットの開始を作業スケジュール一覧の一番上のロットからしか
-# できないようにする」）。**設備ごと**——ラインごとに運用の仕方が違ってよい（全部を厳密にしたければ
-# 全部の設備で選ぶ）。保存値は鍵（'strict'）で、**空欄＝通常**（既存の設備は今までどおり動く）。
-# 語彙と説明はサーバーが答える（§9.163・画面へ書き写さない）。
-# ---------------------------------------------------------------------------
-RUN_MODE_COLUMN='運用モード'
-RUN_MODE_NORMAL='normal'
-RUN_MODE_STRICT='strict'
-# 札の一言は**短く**（設備マスタの窓の札・長いと見切れる）。くわしい説明は欄の`more`（`master-defs.js`）。
-RUN_MODES=(
- (RUN_MODE_NORMAL,'通常','どのロットからでも開始できます'),
- (RUN_MODE_STRICT,'厳密','一番上のロットからだけ開始します'),
-)
-RUN_MODE_KEYS=tuple(k for k,_l,_n in RUN_MODES)
-
-def normalize_run_mode(value):
- """入力を保存値へ。鍵・呼び名のどちらでも受け、知らないもの・空は通常（保存は空）。"""
- s=str(value or '').strip()
- for k,l,_n in RUN_MODES:
-  if s in (k,l):return '' if k==RUN_MODE_NORMAL else k
- return ''
 
 def _read_equipment_value(c,equipment,column,normalize,default,what):
  """設備名から1列の値を引く（**読み方はここ1箇所**・§9.588で4本の写しを畳んだ）。
@@ -73,10 +50,6 @@ def _read_equipment_value(c,equipment,column,normalize,default,what):
  except Exception as _e:quiet(f'列を読めない（{what}）',_e)
  return default
 
-def read_equipment_run_mode(c,equipment):
- """この設備の運用モード（'normal'／'strict'）。**答えはここ1箇所**——予定の応答・開始の口が同じ答えを見る。"""
- return _read_equipment_value(c,equipment,RUN_MODE_COLUMN,lambda v:normalize_run_mode(v) or RUN_MODE_NORMAL,
-                              RUN_MODE_NORMAL,'運用モードは通常として扱う')
 # 測定データの構造上の上限。測定値の配列も画面の条ストリップ(20行×2列)も40条で
 # 組んであるため、設備ごとの設定はこれを超えられない。
 STRIP_LIMIT=40
@@ -89,83 +62,6 @@ def clamp_max_strips(value):
  except Exception as _e:quiet('数として読めない（既定で続ける）',_e);return DEFAULT_MAX_STRIPS
  if n<1:return DEFAULT_MAX_STRIPS
  return min(n,STRIP_LIMIT)
-
-# 1ロットあたりの標準時間(分)。§9.114。
-# **実績が1件も無いときの保険**で、実績から作る換算係数モデル
-# (backend/load_factor.py)が組めるようになったらそちらが優先される。
-# 空欄('')は「未設定」——他マスタと同じ互換ポリシーで、入れ直させない。
-STANDARD_MINUTES_COLUMN='標準時間分'
-# 上限は現実的な1作業の長さ。**入力ミスの歯止め**で、これを超える値を
-# 入れるとタイムラインが何日も先まで伸びて読めなくなる(丸1日=1440分)。
-STANDARD_MINUTES_MAX=1440.0
-
-# ---------------------------------------------------------------------------
-# 最大ライン速度（§9.231 ①、利用者の指示「設備マスタに最大ライン速度を追加」）
-# ---------------------------------------------------------------------------
-# **単位はm/min**。空欄＝未設定で、未設定を「0」と読まないこと（§9.114の
-# 「空欄は未設定であって0ではない」と同じ）——0m/minのラインは無いので、
-# 0を受け入れると「速度の上限0」という押しても何も入らない設定が作れる。
-MAX_LINE_SPEED_COLUMN='最大ライン速度'
-MAX_LINE_SPEED_MAX=100000.0
-
-# ---------------------------------------------------------------------------
-# 使える機能（§9.302、利用者の指示「設備マスタの有効・無効機能を実装して
-# ください。有効無効の範囲については機能別に分けて変更できるようにしたい」）
-# ---------------------------------------------------------------------------
-# これまでの`[有効]`は**全部か無か**だった（マスタ画面の「削除」が0を書く）。
-# ところが現場でいちばん多いのは「もうこのラインでは測らないし予定も組まない
-# が、**過去のデータは見たいし帳票も刷りたい**」——全部か無かでは表せない。
-#
-# **保存するのは「使わない機能」のほう**（`[無効機能]`。カンマ区切り）。
-# 空欄＝すべて使える、が既定になるので:
-#  ・**触っていない現場は1つも変わらない**（§9.132）
-#  ・**あとで機能を1つ足しても、既存の設備で黙って無効にならない**
-#    （「使う機能」を保存する形だと、足した機能が全設備で最初から無効になる）
-#
-# `[有効]=0`（マスタ画面の「削除」）は**今までどおり全部無効**。機能別は
-# その上に乗る2段目で、置き換えではない。
-EQUIPMENT_DISABLED_COLUMN='無効機能'
-# 綴りは保存値なので変えないこと（変えると保存済みの設定が「知らない機能」になる・§9.204）。
-# 呼び名・説明・外したら何が起きるかは、画面へ答える Rust の`equipment_master.rs`の`FEATURES`が持つ（§9.782）。
-EQUIPMENT_FEATURE_KEYS=('measure','schedule','report')
-
-
-def normalize_equipment_features(value):
- """入力を保存値（**使わない機能**のカンマ区切り）へ。
-
- 受けるのは「使わない機能の並び」（リストでもカンマ区切りでも）。
- **知らない綴りは捨てる**——保存値が語彙から外れると、画面のチェックに
- 現れないまま効き続ける（押しても外せない設定になる）。
- 全部を無効にするのは**許す**——「この設備はもうどこにも出さない」は
- 現場が選べてよい（そのことは画面が文字で書く・§4）。
- """
- if value is None:return ''
- if isinstance(value,(list,tuple,set)):items=list(value)
- else:items=str(value).replace('、',',').split(',')
- out=[]
- for x in items:
-  k=str(x or '').strip()
-  if k in EQUIPMENT_FEATURE_KEYS and k not in out:out.append(k)
- return ','.join(k for k in EQUIPMENT_FEATURE_KEYS if k in out)
-
-
-def equipment_disabled_features(value):
- """保存値 → 無効な機能の集合。"""
- return set(normalize_equipment_features(value).split(',')) - {''}
-
-
-def equipment_allows(disabled_value,feature):
- """この設備をその機能で使ってよいか。**判定はここ1箇所**（§9.163）
- ——画面もルートもこの答えを見るだけで、綴りから自分で判断しない。
-
- `feature`が空（＝機能を指定しない問い合わせ）は**常に真**——設備マスタの
- 編集画面や、名前の綴り寄せ・改名の追跡は「使えるかどうか」とは別の話で、
- ここで絞ると**無効にした設備のロールや過去の設定が引けなくなる**。
- """
- f=str(feature or '').strip()
- if not f:return True
- if f not in EQUIPMENT_FEATURE_KEYS:return True   # 知らない機能では絞らない
- return f not in equipment_disabled_features(disabled_value)
 
 
 # ---------------------------------------------------------------------------
@@ -245,31 +141,6 @@ def read_equipment_measure_items_off(c,equipment):
  return []
 
 
-def normalize_max_line_speed(value):
- """入力を保存値へ。空欄・数にならないもの・0以下はNone(=未設定)。"""
- s=str(value if value is not None else '').strip()
- if not s:return None
- try:n=float(s)
- except Exception as _e:quiet('数として読めない（既定で続ける）',_e);return None
- if not (n>0):return None
- return round(min(n,MAX_LINE_SPEED_MAX),1)
-
-def normalize_standard_minutes(value):
- """入力を保存値へ。空欄・数にならないもの・0以下はNone(=未設定)。
- **0を「0分」として保存しない**——0分の作業は無いので、入力ミス
- (空欄のつもりで0)を仕様として受け入れると予定が全部同時刻に潰れる。"""
- s=str(value if value is not None else '').strip()
- if not s:return None
- try:n=float(s)
- except Exception as _e:quiet('数として読めない（既定で続ける）',_e);return None
- if not (n>0):return None
- return round(min(n,STANDARD_MINUTES_MAX),1)
-
-def read_equipment_standard_minutes(c,equipment):
- """設備名から1ロットあたりの標準時間(分)を引く。未設定・不正ならNone。
- 読み取り専用接続でも使う(テーブル・列が無ければNone)。"""
- return _read_equipment_value(c,equipment,STANDARD_MINUTES_COLUMN,normalize_standard_minutes,None,'標準時間は無いものとして扱う')
-
 def core_door(c,route,body,what):
  """Rust の書く口（`POST /__core/…`）を呼ぶ。開いている接続のファイルを`path`で渡す（デモの仮のマスタ・試験の一時の表も同じ道）。
  届かない・断られたときは`None`（呼び手は読めるぶんだけ読む）。口が理由を言って断ったときは ValueError。"""
@@ -295,10 +166,6 @@ def equipment_door(c,body):
  """設備マスタを書く口（`POST /__core/equipment/op`・書くのは Rust の`equipment_master.rs`の1か所・§9.754）。"""
  return core_door(c,'/__core/equipment/op',body,'設備マスタ')
 
-def ensure_equipment_master_table(c):
- """設備マスタの表を用意する。**作るのは Rust の口**（読む側はここから呼ぶだけ・口に届かなければ在るものだけ読む）。作ったときだけ True。"""
- out=equipment_door(c,{'op':'ensure'})
- return bool(out and out.get('created'))
 
 def read_equipment_max_strips(c,equipment):
  """設備名から最大条数を引く。読み取り専用接続でも使う(テーブルが無ければ既定)。"""
@@ -314,27 +181,6 @@ def read_equipment_kind(c,equipment):
  """
  return _read_equipment_value(c,equipment,EQUIPMENT_KIND_COLUMN,normalize_equipment_kind,'','設備区分は空として扱う')
 
-def equipment_master_rows(c,feature=None):
- """有効な設備の行。**`feature`を渡すのは「人に選ばせる候補」を作るときだけ**
- （§9.302）——名前の綴り寄せ・改名の追跡・存在確認では渡さないこと。
- 絞ると、その機能を切った設備のロールや過去の設定が引けなくなる。
-
- 戻り値の末尾に`[無効機能]`・`[無効入力内容]`・`[運用モード]`が付く（既存の添字は1つも
- 動かさない。§9.392・§9.588で1つずつ足した）。"""
- ensure_equipment_master_table(c)
- if EQUIPMENT_MASTER_TABLE not in tables(c):return []   # 表を作るのは Rust の口（届かなければ無いものとして読む・§9.754）
- cur=c.cursor()
- # 全行取得後にPython側で有効判定する。
- cur.execute('SELECT [設備ID],[設備名],[表示順],[有効],[更新日時],[更新者ID],[最大条数],[区分],[標準時間分],'
-             '[最大ライン速度],[無効機能],[無効入力内容],[運用モード] FROM [設備マスタ] ORDER BY [表示順],[設備名]')
- rows=[]
- for r in cur.fetchall():
-  active=True if r[3] is None else bool(r[3])
-  if not (active and str(r[1] or '').strip()):continue
-  # **`[有効]=0`は今までどおり全部無効**。機能別はその上に乗る2段目。
-  if not equipment_allows(r[10] if len(r)>10 else '',feature):continue
-  rows.append(r)
- return rows
 
 # ========================================================================
 # 移行が済んでアプリがもう読まない表（オペレータ・機器・スプール種別・内径種別・バリ揃え・コイル止め・勤務形態）の一覧は

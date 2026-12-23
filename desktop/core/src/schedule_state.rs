@@ -1,8 +1,8 @@
 //! 予定の行の状態と時刻の読み書きの純粋な部分（P5(c)・§9.686）。
 //!
-//! `backend/schedule_calc.py` の `derive_state`・`saved_actual_source`（予定に保存した完了突合を読む）・`join_times`（突合の時刻を作業時間の形へ）・
+//! 消した `backend/schedule_calc.py` の `derive_state`・`saved_actual_source`（予定に保存した完了突合を読む）・`join_times`（突合の時刻を作業時間の形へ）・
 //! `manual_times`／`manual_payload`（手で入れた実際の時刻を読む・検めて保存する形にする）を、同じ手順で答える。
-//! ファイル・共有・「いま」を読まない（`manual_payload` の「いま」は引数）。**まだ誰も呼ばない**。
+//! ファイル・共有・「いま」を読まない（`manual_payload` の「いま」は引数）。
 //!
 //! 日時の字（`_parse_dt`）は `YYYY-MM-DD`・`YYYY-MM-DDTHH[:MM[:SS[.f]]]`（区切りは `T` か空白）。ブラウザが送る `Z` 終わり・`±HH[:MM]` つきの字は
 //! Python と同じく端末の時刻（`chrono::Local`）へ直して読む（§9.723）。

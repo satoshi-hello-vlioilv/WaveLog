@@ -1,7 +1,7 @@
 //! 予定の応答（`GET /api/schedule/plan`）を組み立てる純粋な部分（P5(ac)・§9.712）。
 //!
-//! `backend/plan_response.py` と同じ手順で答える。共有の読み出し・実績を予定へ残す書込・端末の権限は
-//! 呼び手が済ませて渡す（ここは何も読まない・書かない）。**まだ誰も呼ばない**。
+//! 消した `backend/plan_response.py` と同じ手順で答える。共有の読み出し・実績を予定へ残す書込・端末の権限は
+//! 呼び手が済ませて渡す（ここは何も読まない・書かない）。
 
 use crate::lot_identity::Conf;
 use crate::pyish::{py_float, py_str, truthy};

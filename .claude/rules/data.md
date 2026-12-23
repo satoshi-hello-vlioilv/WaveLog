@@ -27,7 +27,7 @@
 | 閲覧・スケジュールモードの一覧も同じ`rows_of()`を読む。他の PC の分が入るかは答えの`shared`、副題が言う | `test_recshare.py` | [§9.616](../../docs/decisions/9.616.md) |
 | 測定を開くときは同じ記録IDの新しいほう（手元・共有・`latestRecordFor()`）。完了なら聞く。空は無いときだけ | `test_recshareui.js` | [§9.616](../../docs/decisions/9.616.md) |
 | 一覧は共有が新しければ状態も共有側で見せる（一覧の写しだけ・中身は開くときに取り込む） | `test_recshareui.js` | [§9.616](../../docs/decisions/9.616.md) |
-| 「ファイル名の型」（`{設備}`）で設備ごとのファイル。設備で引くのは`cfg_for()`の1箇所。フォルダは1つの表として開かない | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
+| 「ファイル名の型」（`{設備}`）で設備ごとのファイル。設備で引くのは Rust の`tables::cfg_for_key()`の1箇所。フォルダは1つの表として開かない | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
 | 型のデータソースは写しの係が設備ごとに1ファイルずつ写す（鍵`<鍵>@<設備>`）。フォルダを読めない理由は変わったときだけ記録へ | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
 | 共有の元は「共有の写し方の約束」（`docs/SHARED_READ.md`・3つのアプリに同じ文）で写す。目印を見る・置き換えを許す開き方・写した後に見直す | `test_parity.py` | [§9.582](../../docs/decisions/9.582.md) |
 | 共有は直接読まない（写しが無ければ`NotCopiedYet`＝503・`copying`、画面は写し終えたら開き直す）。「再読込」は変わった元だけ写す（`force`は無い） | `test_parity.py`・`test_listcache.js` | [§9.582](../../docs/decisions/9.582.md) |

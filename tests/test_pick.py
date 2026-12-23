@@ -84,7 +84,7 @@ def main():
         ('backend/routes/logs.py', ['test_logs', 'test_logview']),
         ('static/js/core/log-view.js', ['test_logview', 'test_logs']),
         ('backend/watchdog.py', ['test_appquit', 'test_sidecar']),
-        ('backend/schedule_calc.py', ['test_sccat', 'test_scbalance', 'test_scsplit']),
+        ('desktop/core/src/schedule_expand.rs', ['test_sccat', 'test_scbalance', 'test_scsplit']),
         ('static/css/70-schedule.css', ['test_fit', 'test_sccols']),
         ('backend/repositories/master_repo.py', ['test_master', 'test_crudroutes']),
         ('static/js/list/list-columns.js', ['test_collayout', 'test_lcpanel', 'test_colsort']),

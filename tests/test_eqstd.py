@@ -4,7 +4,7 @@
 ============================================================
 なぜ要るか
 ------------------------------------------------------------
-スケジュールの見積は実績から作る換算係数モデル（backend/load_factor.py）が
+スケジュールの見積は実績から作る換算係数モデル（`desktop/core/src/load_factor.rs`）が
 出す。だが**実績が1件も無い立ち上げ時**はモデルが組めず、全設備一律の
 暫定既定値（120分）になっていた。設備によって1ロットの所要はまるで違うので、
 そのままでは最初のスケジュールが使い物にならない。
@@ -21,15 +21,15 @@
  5. **実績があるときはモデルが優先**される（標準時間で上書きされない）
 ============================================================
 """
-import pathlib, sys
+import pathlib
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                                   # noqa: E402
-from backend import db_access, load_factor, schedule_calc  # noqa: E402
-from backend.repositories import master_repo as mr         # noqa: E402
+from core_ask import ask  # noqa: E402
 
 R = []
 def rec(name, ok, detail=''):
@@ -113,17 +113,6 @@ def main():
         cleanup()
         snapshot()
 
-        # ---- 1) 正規化: 空欄・0・負・文字は「未設定」 ----
-        cases = [('', None), (None, None), ('0', None), ('-5', None), ('あ', None),
-                 ('30', 30.0), ('45.5', 45.5), (90, 90.0)]
-        bad = [f'{v!r}→{mr.normalize_standard_minutes(v)}(期待{w})'
-               for v, w in cases if mr.normalize_standard_minutes(v) != w]
-        rec('空欄・0・負・文字は未設定として扱う', not bad, ' / '.join(bad))
-        # 上限で頭打ち（丸1日を超える入力は打ち間違い）。
-        rec('現実的でない大きさは上限で止める',
-            mr.normalize_standard_minutes('99999') == mr.STANDARD_MINUTES_MAX,
-            str(mr.normalize_standard_minutes('99999')))
-
         # ---- 2) 登録・取得・編集・空欄へ戻す ----
         r = core_post('/api/equipment-master', {'name': NAME, 'standardMinutes': 45, 'user_id': 'tests'})
         rec('標準時間を付けて設備を登録できる', bool(r.get('ok')), str(r)[:120])
@@ -146,90 +135,40 @@ def main():
         rec('空欄に戻すと未設定になる（0分にならない）',
             bool(it) and it.get('standardMinutes') == '', repr(it and it.get('standardMinutes')))
 
-        # ---- 3) 実績が無いときの見積 ----
-        # **モデルが組めない状態を作る。** 実データに実績があるかどうかは
-        # 環境次第なので、get_model を差し替えて「無い」を確実に作る。
-        # (差し替えないと、実績のある環境では 5) と同じ経路しか通らず、
-        #  この検証が何も確かめないまま通ってしまう。)
-        orig_get_model = load_factor.get_model
-        conn = None
-        try:
-            from backend.repositories import schedule_repo as sr
-            sr.migrate_config_masters_from_shared()
-            conn = sr.config_master_conn()
+        # ---- 1) 正規化: 0・負・文字は「未設定」・大きすぎる値は上限で止める（丸1日を超える入力は打ち間違い） ----
+        def saved(v):
+            r = core_post('/api/equipment-master/update', {'id': it['id'], 'name': NAME, 'standardMinutes': v, 'user_id': 'tests'})
+            return (find() or {}).get('standardMinutes') if r.get('ok') else r
 
-            core_post('/api/equipment-master/update', {'id': it['id'], 'name': NAME, 'standardMinutes': 33, 'user_id': 'tests'})
+        bad = [f'{v!r}→{got!r}(期待{w!r})' for v, w in (('0', ''), ('-5', ''), ('あ', ''), ('30', 30.0), ('45.5', 45.5), (90, 90.0))
+               if (got := saved(v)) != w]
+        rec('0・負・文字は未設定として扱う', not bad, ' / '.join(bad))
+        rec('現実的でない大きさは上限（1440分）で止める', saved('99999') == 1440, str(saved('99999')))
 
-            load_factor.get_model = lambda *a, **k: None
-            got = load_factor.estimate_work(conn, NAME, {})
-            rec('実績が無ければ設備の標準時間を使う',
-                got.get('minutes') == 33.0 and got.get('basis') == 'equipment-standard',
-                f"{got.get('minutes')}分 / {got.get('basis')}")
+        # ---- 3〜5) 予定の見積（製品の Rust に聞く。材料は設備マスタの1行と実績のモデル） ----
+        #   ① その設備自身の実績モデル(equipment)
+        #   ② 設備マスタの標準時間(equipment-standard)
+        #   ③ 全設備をまとめたモデル(pooled)
+        #   ④ 全体の暫定既定値(default)
+        def model(basis, t0):
+            return {'T0': t0, 'factors': {}, 'counts': {}, 'boundaries': {}, 'sigmaLog': 0.0, 'basis': basis, 'n': 25, 'equipment': NAME}
 
-            # 予定の見積解決まで通す（source が画面へそのまま出る）。
-            est = schedule_calc.resolve_estimate(
-                conn, NAME, {'kind': '作業', 'title': 'L0001', 'estimateMinutes': None, 'detail': {}})
-            rec('予定の見積の出どころが equipment-standard になる',
-                est.get('minutes') == 33.0 and est.get('source') == 'equipment-standard',
-                f"{est.get('minutes')}分 / {est.get('source')}")
+        def estimate(standard, m=None, name=NAME):
+            row = {'kind': '作業', 'title': 'L0001', 'estimateMinutes': None, 'detail': {}}
+            e = ask('plan_estimate', 'resolve', [], [[NAME, -1, standard]], [], name, m, [row])[0]
+            return e['minutes'], e['source']
 
-            # ---- 4) 未設定なら従来どおりの暫定既定値 ----
-            core_post('/api/equipment-master/update', {'id': it['id'], 'name': NAME, 'standardMinutes': '', 'user_id': 'tests'})
-            got = load_factor.estimate_work(conn, NAME, {})
-            rec('標準時間が未設定なら暫定既定値のまま',
-                got.get('minutes') == load_factor.DEFAULT_ESTIMATE_MINUTES
-                and got.get('basis') == 'default',
-                f"{got.get('minutes')}分 / {got.get('basis')}")
-
-            # ---- 5) 優先順位（ここが設計の要点） ----
-            #   ① その設備自身の実績モデル(equipment)
-            #   ② 設備マスタの標準時間(equipment-standard)
-            #   ③ 全設備をまとめたモデル(pooled)
-            #   ④ 全体の暫定既定値(default)
-            core_post('/api/equipment-master/update', {'id': it['id'], 'name': NAME, 'standardMinutes': 33, 'user_id': 'tests'})
-
-            def model(basis, t0):
-                return {'T0': t0, 'factors': {}, 'counts': {}, 'boundaries': {},
-                        'sigmaLog': 0.0, 'basis': basis, 'n': 25, 'equipment': NAME}
-
-            # ①>② その設備自身の実績が溜まったら、標準時間では上書きしない
-            # （上書きすると、実績が集まっても精度が上がらない）。
-            load_factor.get_model = lambda *a, **k: model('equipment', 200.0)
-            got = load_factor.estimate_work(conn, NAME, {})
-            rec('その設備自身の実績モデルは標準時間より優先される',
-                got.get('minutes') == 200.0 and got.get('basis') == 'equipment',
-                f"{got.get('minutes')}分 / {got.get('basis')}")
-
-            # ②>③ **他の設備まで混ぜた統計(pooled)より標準時間を先にする。**
-            # pooledは設備ごとの差をならした値で、1ロットの所要が設備で
-            # まるで違うからこそ「設備単位で持たせたい」という要望だった。
-            # ここを逆にすると、他設備の実績がある現場ではこの設定が
-            # 一度も効かない（＝機能として死ぬ）。
-            load_factor.get_model = lambda *a, **k: model('pooled', 500.0)
-            got = load_factor.estimate_work(conn, NAME, {})
-            rec('全設備をまとめたモデルより設備の標準時間が優先される',
-                got.get('minutes') == 33.0 and got.get('basis') == 'equipment-standard',
-                f"{got.get('minutes')}分 / {got.get('basis')}")
-
-            # ③>④ 標準時間が未設定なら、pooledはそのまま使う（無い値の
-            # ために実績を捨てない）。
-            core_post('/api/equipment-master/update', {'id': it['id'], 'name': NAME, 'standardMinutes': '', 'user_id': 'tests'})
-            got = load_factor.estimate_work(conn, NAME, {})
-            rec('標準時間が未設定ならまとめたモデルをそのまま使う',
-                got.get('minutes') == 500.0 and got.get('basis') == 'pooled',
-                f"{got.get('minutes')}分 / {got.get('basis')}")
-        finally:
-            load_factor.get_model = orig_get_model
-            if conn is not None:
-                conn.close()
-
-        # ---- 6) 列が無い古いDBでも落ちない ----
-        # 他マスタと同じ互換ポリシー。読めなければ「未設定」で済ませる。
-        with db_access.connect(db_access.DBS['MASTER']['path'], False) as c:
-            rec('知らない設備名を引いてもNoneで済む',
-                mr.read_equipment_standard_minutes(c, '存在しない設備XYZ') is None)
-            rec('設備名が空でもNoneで済む',
-                mr.read_equipment_standard_minutes(c, '') is None)
+        for name, got, want in (
+                ('実績が無ければ設備の標準時間を使う', estimate(33), (33.0, 'equipment-standard')),
+                ('標準時間が未設定なら暫定既定値のまま', estimate(None), (120, 'default')),
+                # 上書きすると、実績が集まっても精度が上がらない
+                ('その設備自身の実績モデルは標準時間より優先される', estimate(33, model('equipment', 200.0)), (200.0, 'model')),
+                # pooled は設備ごとの差をならした値。逆にすると、他設備の実績がある現場ではこの設定が一度も効かない
+                ('全設備をまとめたモデルより設備の標準時間が優先される', estimate(33, model('pooled', 500.0)), (33.0, 'equipment-standard')),
+                ('標準時間が未設定ならまとめたモデルをそのまま使う', estimate(None, model('pooled', 500.0)), (500.0, 'model')),
+                ('知らない設備名・空の設備名でも暫定既定値で済む', (estimate(33, name='存在しない設備XYZ'), estimate(33, name='')),
+                 ((120, 'default'), (120, 'default')))):
+            rec(name, got == want, f'{got}（期待 {want}）')
     finally:
         cleanup()
 

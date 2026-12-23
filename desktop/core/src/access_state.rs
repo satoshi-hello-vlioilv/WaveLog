@@ -2,7 +2,7 @@
 //!
 //! `backend/access_state.py` と同じ手順で、起動時のモード・切り替えてよいモード・`GET /api/access-mode` の応答・
 //! `POST /api/access-mode` の可否を答える。権限（`flags`）と端末の名乗りは呼び手が渡す。
-//! 持ち続けるモードは `ModeHolder` が1つだけ持つ（起動時に1回決め、切り替えは可否を通ったときだけ）。**まだ誰も呼ばない**。
+//! 持ち続けるモードは `ModeHolder` が1つだけ持つ（起動時に1回決め、切り替えは可否を通ったときだけ）。
 
 use crate::edit_levels::{column_edit_capabilities, master_edit_capabilities};
 use crate::pyish::{py_str, py_strip, truthy};

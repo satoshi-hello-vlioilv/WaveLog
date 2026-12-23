@@ -1,6 +1,6 @@
 //! 換算係数のモデルを作る側（P5(y)・§9.708）。
 //!
-//! `backend/load_factor.py` の `completed_training_rows`（完了した測定の記録から学習に使う行を集める）と
+//! 消した `backend/load_factor.py` の `completed_training_rows`（完了した測定の記録から学習に使う行を集める）と
 //! `_compute_model`（設備ごと → 全設備まとめ の順で `_fit`）を、測定バックアップの行（`merge_backup_rows` の答え）から作る。
 //! 推定の計算そのもの（`load_factor::fit`）は §9.682。**読むだけ・キャッシュは持たない**（いつも今の記録から作る）。
 

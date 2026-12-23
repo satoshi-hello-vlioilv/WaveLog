@@ -1,8 +1,8 @@
 //! 予定1本の見積の解決（P5(l)・§9.695）。
 //!
-//! `backend/schedule_calc.py` の `resolve_estimate` を、同じ分岐の順で答える。設備停止マスタの標準時間と
+//! 消した `backend/schedule_calc.py` の `resolve_estimate` を、同じ分岐の順で答える。設備停止マスタの標準時間と
 //! 換算係数モデルによる作業の見積（`load_factor.estimate_work`）は**呼び手が関数で渡す**。同じ展開のあいだは
-//! 設備停止の標準時間を停止内容ごとに1回しか引かない（Python の `memo['stopMinutes']` と同じ）。**まだ誰も呼ばない**。
+//! 設備停止の標準時間を停止内容ごとに1回しか引かない（Python の `memo['stopMinutes']` と同じ）。
 
 use crate::pyish::{py_float, py_str, truthy};
 use serde_json::{json, Value};

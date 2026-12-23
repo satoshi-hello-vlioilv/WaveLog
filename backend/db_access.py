@@ -22,7 +22,7 @@ import threading
 import time
 from urllib.parse import urlencode
 
-from . import core_call, paths, records_plan
+from . import core_call, paths
 from .textnorm import normalize_equipment_name
 from .paths import configured_path, load_local_config, local_config_error
 from .logging_setup import app_logger
@@ -90,11 +90,6 @@ def mirror_local(key,remote):
  if p is None:raise NotCopiedYet(text)
  return p
 
-def mirror_has_copy(key,remote):
- """いま読める写しがあるか（待たない・写さない）。写して読まない端末は真。"""
- if not mirror_enabled() or not core_call.has_road():return True
- status,doc=core_call.get_json('/__core/mirror/has-copy',urlencode({'key':key,'remote':str(remote)}))
- return bool(status==200 and doc.get('ok'))
 
 def mirror_post(path,body=None,timeout=60.0):
  """写す係への書き込み系の呼び出し（再読込・今すぐ確かめる・書いたファイルを知らせる・起こす）。答えの JSON を返す。"""
@@ -115,12 +110,6 @@ def records_door(route,body,timeout=60.0):
   raise RuntimeError(str((out or {}).get('error') or f'書き込みに失敗しました（{route}・{status}）') if isinstance(out,dict) else f'書き込みに失敗しました（{route}・{status}）')
  return out
 
-def mirror_records_targets():
- """共有の測定データのうち、この端末が書かないファイル -> [(鍵, Path)]（答えは Rust の`records_targets()`・§9.662）。"""
- if not core_call.has_road():return []
- status,doc=core_call.get_json('/__core/mirror/records-targets')
- if status!=200:return []
- return [(k,Path(p)) for k,p in doc.get('targets') or []]
 
 def cfg(k):
  """そのデータソースの設定。**読む場所は写し(あれば)を指す**(§9.89)。
@@ -139,7 +128,7 @@ def cfg(k):
  entry=DBS[k]
  if entry.get('role')!='readonly':return entry
  if entry.get('pattern'):
-  # 設備ごとのファイル(§9.595)。**フォルダは1つの表として開けない**——読むのは`cfg_for()`。
+  # 設備ごとのファイル(§9.595)。**フォルダは1つの表として開けない**——読むのは Rust の`tables::cfg_for_key()`。
   raise ValueError(f'データソース「{entry.get("label") or k}」は設備ごとのファイルです'
                    f'（フォルダ「{entry["path"]}」・型「{entry["pattern"]}」）。'
                    '一覧としては開けません（完了突合の相手として使います）。')
@@ -175,7 +164,7 @@ _MASTER_PATH_CONFIGURED=paths.master_db_file()
 from . import master_share as _master_share
 from . import path_config as _path_config
 _MASTER_PATH=_master_share.configure(_MASTER_PATH_CONFIGURED)
-MEAS_DB=resolve_db_file(configured_path('records_db_path'),'records.sqlite3') or resolve_local_db('records.sqlite3',['測定データ.sqlite3','Measurement.sqlite3']); MEAS_ENGINE='sqlite'
+MEAS_DB=resolve_db_file(configured_path('records_db_path'),'records.sqlite3') or resolve_local_db('records.sqlite3',['測定データ.sqlite3','Measurement.sqlite3'])
 # 共有スケジュールDBのローカル作業コピー。**共有から取り直せる**ので
 # WORK_DIR側(§9.109)。毎回の取得で丸ごと置き換えるため、共有・クラウド
 # 同期フォルダーの上にあると置き換えを拒まれる(§9.108)。
@@ -777,70 +766,14 @@ def scan_pattern_folder(folder,pattern):
   return out,f'フォルダ「{folder}」を一覧できません（{e}）'
  return out,''
 
-_PATTERN_LIST_TTL=30.0
-_pattern_list_cache={}
-_pattern_list_said={}
-_pattern_list_lock=threading.Lock()
-def pattern_files(key):
- """型を持つデータソースの、フォルダにある**設備ごとのファイル**。{設備名(正規化): (設備名, 元のパス)}。
- フォルダの一覧は30秒だけ使い回す（予定の1行ごとに共有のフォルダを見に行かない）。読めなければ空。"""
- entry=DBS.get(key) or {}
- pattern=entry.get('pattern') or ''
- if not pattern:return {}
- folder=Path(entry['path'])
- now=time.time()
- with _pattern_list_lock:
-  hit=_pattern_list_cache.get(key)
-  if hit and hit[0]==str(folder) and now-hit[1]<_PATTERN_LIST_TTL:return hit[2]
- out,err=scan_pattern_folder(folder,pattern)
- with _pattern_list_lock:
-  # 読めない理由は**変わったときだけ**記録へ残す（写しの係が毎周呼ぶので、同じ1行で埋めない）。
-  said=_pattern_list_said.get(key)
-  _pattern_list_said[key]=err
-  _pattern_list_cache[key]=(str(folder),now,out)
- if err and err!=said:app_logger().warning('データソース「%s」: %s',key,err)
- return out
-
-def source_pattern(key):
- """そのデータソースが設備ごとのファイルなら {'folder': 置き場, 'pattern': 型}、違えば None。
- **型の有無を聞くのはここ**（`DBS`を直に見ない・読み先は`cfg()`／`cfg_for()`）。"""
- entry=DBS.get(key) or {}
- if not entry.get('pattern'):return None
- return {'folder':entry['path'],'pattern':entry['pattern']}
-
-def no_pattern_file_text(key):
- """型に合うファイルが1つも無いときの文（下見・突合の説明が同じ字を出す）。"""
- sp=source_pattern(key) or {}
- return f'フォルダ「{sp.get("folder")}」に、型「{sp.get("pattern")}」に合うファイルがありません。'
 
 def pattern_mirror_key(key,equipment):
  """設備ごとのファイルの写しの鍵。設備名は正規化して入れる（綴りのゆれで写しが2つに割れない）。"""
  return f'{key}@{normalize_equipment_name(equipment)}'
 
-class NoEquipmentFile(LookupError):
- """型に合うフォルダに、その設備のファイルが無い。"""
-
-def cfg_for(k,equipment):
- """そのデータソースの、**この設備の**設定。型が無ければ`cfg(k)`と同じ。
- 型があれば、フォルダから設備名の一致するファイルを選び、その写しを指す（共有は直接読まない・R8）。
- 無ければ`NoEquipmentFile`（理由つき）。"""
- entry=DBS.get(k) or {}
- if not entry.get('pattern'):return cfg(k)
- files=pattern_files(k)
- hit=files.get(normalize_equipment_name(equipment))
- if not hit:
-  raise NoEquipmentFile(f'「{entry["path"]}」に{entry["pattern"].replace(EQUIPMENT_TOKEN,str(equipment or "（設備なし）"))}がありません'
-                        f'（見つかった設備: {"、".join(v[0] for v in files.values()) or "なし"}）。')
- mkey=pattern_mirror_key(k,hit[0])
- local=mirror_local(mkey,hit[1])
- out=dict(entry);out['path_remote']=hit[1];out['path']=Path(local);out['mirrored']=Path(local)!=hit[1]
- out['equipment']=hit[0]
- return out
 
 # まとめて1つのスイッチで切り替える(個別切替は用途が無いため)。
 SIKALOT_SOURCE='local' if _sikalot_source_raw=='local' else 'network'
-SIKALOTNOW_LOCAL_PATH=DB_DIR/"sikalotnow.sqlite3"
-SIKALOTDEF_LOCAL_PATH=DB_DIR/"sikalotdef.sqlite3"
 # "sikalotnow_path"/"sikalotdef_path"による明示的な上書き(検証用に手元へ
 # 複製したファイルを指す、等)はsikalot_sourceの切替より常に優先する
 # (従来からの開発/検証用の上書き挙動を変えないため)。上書き先の拡張子が
@@ -909,7 +842,7 @@ def _dbs_entry(s):
          # 左メニューに並べるか(§9.193)。**読むこと自体は止めない**
          # ——結合の相手として引くのはこのフラグと無関係。
          "listed":bool(s.get('listed',True)),
-         # 設備ごとのファイル(§9.595)。あれば`path`はフォルダで、読むのは`cfg_for()`。
+         # 設備ごとのファイル(§9.595)。あれば`path`はフォルダで、読むのは Rust の`tables::cfg_for_key()`。
          "pattern":s.get('filePattern') or '',
          "engine":"sqlite","source":s}
 
@@ -1026,10 +959,6 @@ def invalidate_records_dirs_cache():
  with _records_dirs_lock:
   _records_dirs_cache['paths']=None;_records_dirs_cache['ts']=0.0
 
-def records_share_files():
- """共有に置かれている設備ごとの測定データファイル。**この名前で公開する**
- のは写す係（Rust）が写す対象を作るため（§9.268）。"""
- return _records_share_files()
 
 def _holds_records(folder):
  """そのフォルダが測定データのファイルを持つか（§9.620）。**無いと分かったフォルダだけ外す**——置き場には
@@ -1092,17 +1021,10 @@ def records_paths_holding(ids):
   if hit:out[path]=hit
  return out
 
-# ---------- 閲覧は手元の写しから（§9.268、利用者の指摘） ----------
-# 「閲覧は複数人が同時にアクセスするため、直接閲覧はデータ書き込み更新を
-#  阻害する要因になるはず」——そのとおりだった。作業予定・仕掛/品質・マスタは
-# 既に手元の写しから読む形になっていて、**測定データだけが取り残されていた**。
-# SQLiteの読み手は読んでいるあいだSHAREDロックを持つので、閲覧端末が増える
-# ほど測定端末の書込(EXCLUSIVEが要る)が待たされる。SMB越しのロックは元々
-# 当てにならないので、なおさら重なりを減らすほうがよい。
-#
-# **自分が書いたファイルは写しから読まない。** 写しは間隔ぶん古いので、
-# 自分の書込が自分に見えなくなる。書いた先をこのプロセスが覚えておき、
-# そこだけは実物を読む(1ファイル1書き手なので、自分の書込と競合しない)。
+# ---------- この端末が書いたファイル（§9.268） ----------
+# 測定データの閲覧は手元の写しから（読み手が共有のファイルの錠を持つと、測定端末の書込を待たせる）。**自分が書いたファイルだけは
+# 写しでなく実物を読む**——写しは間隔ぶん古く、自分の書込が自分に見えなくなる。読み方を決めるのは Rust の`records_read.rs`で、
+# ここは「書いた」と知らせるだけ（1ファイルにつき1回）。
 _records_written_here=set()
 _records_written_lock=threading.Lock()
 
@@ -1116,35 +1038,11 @@ def note_records_written(path):
  try:mirror_post('/__core/mirror/written',{'path':str(path)},timeout=5.0)
  except Exception as _e:quiet('写す係へ書いたファイルを知らせられない（次の周回まで写す対象に残る）',_e)
 
-def records_written_here():
- with _records_written_lock:
-  return set(_records_written_here)
-
-def mirror_read_path(key,real):
- """写しの場所（無ければNone）。`records_plan.read_plan()`へ渡す読み手。"""
- local,_why=mirror_read(key,real)
- return Path(local) if local is not None else None
-
-def records_read_plan():
- """測定データの置き場ごとに (実物, 実際に開くファイル or None)（§9.268・§9.582）。
-
- ほかの端末が書くファイルは**手元の写し**を指す。写しがまだ無ければ None——**共有は直接読まない**
- （docs/SHARED_READ.md の R8。以前は実物を読んでいた）。写し終えた周回から読む。
- **自分が書いたぶんと、この端末のMEAS_DBは常に実物**（写す対象ではない）。"""
- return records_plan.read_plan(records_paths_all(),mirror_records_targets(),records_written_here(),mirror_read_path)
 
 def records_copy_report():
  """共有の測定データの1ファイルごとの読み方と、写せない理由（§9.619）。答えは Rust の`records_read::copy_report()`（§9.790）。"""
  return core_call.get_json('/__core/records/copy-report')[1].get('files') or []
 
-def records_read_paths():
- """測定データを**読む**ときに実際に開くファイル（§9.268）。まだ写せていない置き場は入らない
- （数は`records_read_plan()`が答える）。同じファイルは1回だけ。"""
- out=[];seen=set()
- for _real,use in records_read_plan():
-  if use is None or str(use) in seen:continue
-  seen.add(str(use));out.append(use)
- return out
 
 def records_paths_all():
  """測定データを**読む**ときに見るファイルの全部。
@@ -1154,7 +1052,7 @@ def records_paths_all():
  記録も消えないようにするため(片方だけを見る形にすると、移行した瞬間に
  それまでの記録が画面から消える)。同じファイルは1回だけ。
  """
- return records_plan.paths_all(_records_share_files(),MEAS_DB,RECORDS_BACKUP_EXPORT_PATH)
+ return list(dict.fromkeys(p for p in [*_records_share_files(),MEAS_DB,RECORDS_BACKUP_EXPORT_PATH] if p is not None))
 
 # スケジュール機能(docs/SCHEDULE_MODE_DESIGN.md §4)のデータ本体。共有環境
 # (Box等)上のパスをパス設定マスタの"schedule_share_path"で指定する。
@@ -1205,141 +1103,3 @@ SCHEDULE_SHARE_FROM=('path-config' if _schedule_share_override
 # となり、**自分で保存しただけのデータに「新しい版あり」が付いていた**
 # (実機で報告)。同じ物差しの列を1本足して、そちらで比べる。
 # 表を作る・行を書くのは Rust の`records_store.rs`の1か所（§9.776）。ここは読むだけ（表が無ければ空）。
-
-def read_backup_rows(path):
- # [Web測定バックアップ]テーブルを読み取り専用で読む共通処理。
- # backend/routes/measurement.py(PC引継ぎ用/閲覧モード一覧)と
- # backend/schedule_calc.py(実績突合、docs/SCHEDULE_MODE_DESIGN.md §7.4)が
- # 共用する。書き込みは一切行わない。戻り値: (行のlist of dict, path)。
- # ファイル自体が無ければ (None, path)。
- # 存在確認そのものが例外の発生源にならないようにする(path_exists_safe)。
- # 「無い」と分かったときだけ打ち切り、**確かめられなかったときは開きにいく**
- # ——共有越しでは stat だけ失敗して open は成功することがあるため
- # (WinError 59。読めるかどうかは実際に開いた結果で決める)。
- if path is None or path_exists_safe(path) is False:return None,path
- with connect(path,True) as c:
-  if 'Web測定バックアップ' not in tables(c):return [],path
-  # **監査列が無い古いDBでもそのまま読む**(§9.180)。列の有無で分岐せず、
-  # 無い列は NULL を選ぶ(マスタ側の column_layout_for と同じ作法)。
-  have={x for x in cols(c,'Web測定バックアップ')}
-  col=lambda n:('['+n+']') if n in have else 'NULL'
-  cur=c.cursor()
-  cur.execute('SELECT [記録ID],[設備],[ロット番号],[検査番号],[鋳造番号],[状態],[更新日時],[圧縮形式],[ペイロード],'
-              +col('登録者ID')+','+col('登録端末名')+','+col('更新者ID')+','+col('更新端末名')+','
-              +col('登録日時')+','+col('更新時刻ISO')+' FROM [Web測定バックアップ] ORDER BY [更新日時] DESC')
-  rows=cur.fetchall()
- def at(v):
-  try:return v.isoformat() if v else None
-  except Exception:return str(v or '') or None
- return [{'id':str(r[0] or ''),'equipment':str(r[1] or ''),'lotNo':str(r[2] or ''),'inspectionNo':str(r[3] or ''),'castingNo':str(r[4] or ''),'status':str(r[5] or ''),'updated_at':at(r[6]),'codec':str(r[7] or ''),'payload':str(r[8] or ''),
-          'created_by':str(r[9] or ''),'created_pc':str(r[10] or ''),
-          'updated_by':str(r[11] or ''),'updated_pc':str(r[12] or ''),
-          'created_at':at(r[13]),
-          # レコード自身の更新時刻(画面が持つ`updatedAt`と同じ物差し)。
-          # 古い行には無いので空になる——**空を「同じ」と読まないこと**。
-          'record_updated_at':str(r[14] or '')} for r in rows],path
-
-# ---------- 実績バックアップ読込のキャッシュ(docs/decisions/9.41.md) ----------
-# RECORDS_BACKUP_EXPORT_PATHは閲覧用複製(Box等のネットワーク共有)を指すのが
-# 普通で、merged_backup_rows()は毎回そのテーブルを**全件**読む。作業スケジュールの
-# 俯瞰ボードは設備数だけexpand_plan()を回すため、10設備なら同じ全件読込が10回
-# 走っていた(load_factorのモデル計算も設備ごとに読むため、実測では1画面で
-# read_backup_rows()が60回)。共有越しではこれがそのまま待ち時間になる。
-#
-# 中身は「測定端末が保存したときだけ」変わる。ファイルの署名(更新時刻+サイズ)で
-# 変化を検出し、変わっていなければ読み直さない。TTL内は署名の確認(stat)すら
-# 省く(statも共有越しでは往復が発生するため)。
-BACKUP_ROWS_CACHE_TTL_SEC=20.0
-_backup_rows_cache={'rows':None,'ts':0.0,'sig':None}
-_backup_rows_lock=threading.Lock()
-
-def _backup_sources_signature():
- # **読む先の署名**（§9.268）——写しから読むなら、変わったかどうかも写しで
- # 見る。実物で見ると、写しがまだ古いのに「変わった」と判断して同じ写しを
- # 読み直すことになる。
- sig=[]
- for path in records_read_paths():
-  try:
-   st=path.stat();sig.append((str(path),st.st_mtime_ns,st.st_size))
-  except Exception:
-   sig.append((str(path),None,None))
- return tuple(sig)
-
-def invalidate_backup_rows_cache():
- # 測定データを保存した直後など、次の読込で必ず取り直したいときに呼ぶ。
- # 署名でも変化は拾えるが、同一秒内の連続書込を取りこぼさないよう
- # 明示的に捨てられる口を用意しておく。
- with _backup_rows_lock:
-  _backup_rows_cache['rows']=None;_backup_rows_cache['ts']=0.0;_backup_rows_cache['sig']=None
-  # ファイルごとの覚えも捨てる——同一秒内の連続保存はstatの署名で拾えない
-  # ことがあるので、明示的に捨てる口ではここも空にする。
-  _backup_file_cache.clear()
-
-# ファイルごとの読み結果を、そのファイルの署名で覚える。
-# 設備ごとに分けた(§9.258)ことで読む対象がN本になったので、**1台が保存する
-# たびにN本すべてを読み直す**形にすると、設備が増えるほど一覧が重くなる。
-# 変わったファイルだけ読み直す。
-_backup_file_cache={}
-
-def _backup_file_rows(path):
- try:
-  st=path.stat();sig=(st.st_mtime_ns,st.st_size)
- except Exception as _e:
-  # 署名が取れないときは覚えない(共有越しではstatだけ失敗する。§9.188)。
-  quiet('見かけ（更新時刻・大きさ）を取れない（分からないものとして続ける）',_e)
-  sig=None
- if sig is not None:
-  hit=_backup_file_cache.get(str(path))
-  if hit is not None and hit[0]==sig:return hit[1]
- try:
-  items,_=read_backup_rows(path)
- except Exception as _e:
-  quiet('控えのファイルを読めない（この1件を飛ばす）',_e)
-  items=None
- rows=items or []
- if sig is not None:_backup_file_cache[str(path)]=(sig,rows)
- return rows
-
-def _merged_backup_rows_uncached():
- # 読む対象は records_paths_all() が答える1箇所(§9.258)——設備ごとの
- # 測定データ・この端末のMEAS_DB・閲覧用複製(Box等)の全部から
- # [Web測定バックアップ]を集め、記録IDごとに
- # 更新日時が新しい方を残す。schedule_calc.py(実績突合、§7.4)・
- # load_factor.py(換算係数モデルの学習、§6.6)が共用する。どちらの端末
- # (書込端末そのもの/閲覧・スケジュール専用端末)から呼んでも同じ実績が
- # 見える。
- # `inShare`＝その版が共有の置き場（設備ごとのフォルダ）にあるか（§9.621）。この端末の db/records.sqlite3 にしか
- # 無い版は False——画面は「共有に届いていない」として送り直す（他の PC からは見えないため）。置き場が未設定なら全部 True。
- share=str(RECORDS_SHARE_DIR) if RECORDS_SHARE_DIR is not None else None
- return records_plan.merged(records_read_plan(),share,_backup_file_rows)
-
-def merged_backup_rows(force=False):
- # MEAS_DB(書込端末のローカルrecords.sqlite3)とRECORDS_BACKUP_EXPORT_PATH
- # (閲覧用複製、Box等)の両方から[Web測定バックアップ]を集め、記録IDごとに
- # 更新日時が新しい方を残す。schedule_calc.py(実績突合、§7.4)・
- # load_factor.py(換算係数モデルの学習、§6.6)が共用する。どちらの端末
- # (書込端末そのもの/閲覧・スケジュール専用端末)から呼んでも同じ実績が
- # 見える。結果は上記のとおりキャッシュする(§9.41)。
- now=time.time()
- if not force:
-  with _backup_rows_lock:
-   cached=_backup_rows_cache['rows']
-   if cached is not None and (now-_backup_rows_cache['ts'])<BACKUP_ROWS_CACHE_TTL_SEC:
-    return cached
- # **写しを取り直す合図を送る**（§9.268）。ここは「20秒の覚えが切れた／
- # 明示的に取り直したい」瞬間なので、背景スレッドを起こしておくと次の
- # 読みでは新しい写しが読める（このリクエストは待たせない）。
- try:mirror_post('/__core/mirror/wake',timeout=5.0)
- except Exception as _e:quiet('写しの取り直しを起こせない（次の巡回で写す）',_e)
- sig=_backup_sources_signature()
- if not force:
-  with _backup_rows_lock:
-   cached=_backup_rows_cache['rows']
-   if cached is not None and _backup_rows_cache['sig']==sig:
-    # 中身は変わっていない。読み直さず、鮮度だけ更新して使い回す。
-    _backup_rows_cache['ts']=now
-    return cached
- rows=_merged_backup_rows_uncached()
- with _backup_rows_lock:
-  _backup_rows_cache['rows']=rows;_backup_rows_cache['ts']=time.time();_backup_rows_cache['sig']=sig
- return rows

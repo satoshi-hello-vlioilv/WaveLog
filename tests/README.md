@@ -1,7 +1,7 @@
 # tests — 回帰テスト
 
 ```
-tests/run_all.sh --pure    # 1) サーバー不要の網だけ・並列（48本・20秒）
+tests/run_all.sh --pure    # 1) サーバー不要の網だけ・並列（66本・40秒）
 tests/run_all.sh --smoke   # 2) 起動・一覧・スケジュール・測定 各1本（93秒）
 tests/run_all.sh           # 3) 全件（約39分・**利用者が指示したときだけ**）
 tests/run_all.sh --changed # 変更ファイルに関係するものだけ（§9.103）
@@ -20,9 +20,17 @@ tests/run_all.sh test_sccat test_roll   # 名前を並べるとそれだけ
 
 | 層 | 中身 | 実測 | サーバー |
 | --- | --- | --- | --- |
-| `--pure` | 静的検査・Python単体 48本 | 20秒（並列8） | **要らない** |
+| `--pure` | 静的検査・Python単体・予定の計算 66本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
 | `--smoke` | `test_boot` / `test_bootui` / `test_flows` / `test_sccat` / `test_mcore` | 93秒 | 要る |
 | （既定） | 全件 | 約39分 | 要る |
+
+**予定の計算・突き合わせは製品の Rust へ聞く**（§9.798）。`tests/lib/core_ask.py` の `ask(領域, 関数, 引数…)` が
+`desktop/core/examples/ask.rs` を起こして1問ずつ聞く。一時の予定とマスタから展開・開始・終了まで頼むなら
+`tests/lib/plan_lab.py`。`run_all.sh` は毎回作り直す。`python3 test_….py` を直に回すときは先に:
+
+```
+cd desktop && cargo build -q -p wavelog-core --example ask
+```
 
 **`--pure` に載せてよいのは「まっさらな取得（DBも設定もサーバーも無い）で
 そのまま通る」ものだけ。** 一覧は `run_all.sh` の `PURE_TESTS` の1箇所で、

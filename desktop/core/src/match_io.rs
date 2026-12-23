@@ -1,9 +1,9 @@
-//! 完了突合を**実際のファイルの上で**引く道（`backend/actual_match.py` の `_load`・`_cached`・`work_row`・`_hit_result`・`lookup`・
+//! 完了突合を**実際のファイルの上で**引く道（消した `backend/actual_match.py` の `_load`・`_cached`・`work_row`・`_hit_result`・`lookup`・
 //! P5(z)・§9.709）。P5(t)〜(u)の判定の流れ（[`crate::actual_lookup`]）と索引の作り方（[`crate::actual_source`]）を、
 //! **開いた SQLite ファイル・版の控え・当たった行の返し方**でつなぐ。
 //!
 //! 読む先の決め方（データソースの鍵 → ファイル・設備ごとのファイルの選び方・共有の写し）は呼び手が渡す（[`Resolve`]）。
-//! **まだ誰も呼ばない**。答えの正は Python で、試験表（`match_io`）で突き合わせる。
+//! 答えは凍結した試験表（`match_io`）で見張る。
 //!
 //! Python との違い（意図したもの）: 開くのはいつも読み取り専用（Python は役割が「読み取り専用」でないとき、無いファイルを作る）。
 //! DATETIME の列は字のまま読む（`actual_source` と同じ）。

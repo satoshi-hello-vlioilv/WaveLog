@@ -34,7 +34,6 @@ sys.path.insert(0, str(ROOT))
 import os as _os  # noqa: E402
 _os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')  # 予定の行を書く口は Rust（§9.732）
 from backend.db_access import connect, cols                    # noqa: E402
-from backend.repositories import schedule_repo as sr           # noqa: E402
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 import stop_read_oracle as so                                  # noqa: E402  画面へ答える読み方の凍結した Python 版（製品は Rust・§9.781）
 
@@ -97,7 +96,7 @@ def setf(c, table, key, kid, col, val):
 
 c = fresh()
 rec('表が無いあいだ読む側は空で答える（作らない・§9.750）',
-    so.stop_sub_rows(c) == [] and sr.stop_reason_rows(c) == [] and so.stop_sub_counts(c) == {}
+    so.stop_sub_rows(c) == [] and so.stop_sub_counts(c) == {}
     and so.stop_default_sub(c, 1) is None and so.stop_default_minutes(c, 1) is None)
 rec('分類は種の行を返す（IDは無い）', [r[1] for r in so.stop_category_rows(c)][:4] == ['保全', '段取り', '待ち', '突発']
     and all(r[0] is None for r in so.stop_category_rows(c)), [r[1] for r in so.stop_category_rows(c)])

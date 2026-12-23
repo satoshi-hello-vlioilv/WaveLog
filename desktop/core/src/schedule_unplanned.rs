@@ -1,8 +1,8 @@
 //! 計画外の実績の合成と、「完了にならない理由」（P5(d)・§9.687）。
 //!
-//! `backend/schedule_calc.py` の `unplanned_entries`（予定に載っていないのに実績が上がっている記録を、作業スケジュール上でも「作業中」「完了」として
+//! 消した `backend/schedule_calc.py` の `unplanned_entries`（予定に載っていないのに実績が上がっている記録を、作業スケジュール上でも「作業中」「完了」として
 //! 見せる合成の行・§9.33）と `advance_note`（予定が完了に繰り上がらない理由・§9.462）・`_unplanned_detail` を、同じ手順で答える。
-//! 実績の索引（`schedule_actuals::Index`）と「いま」を引数で受ける。ファイル・共有は読まない。**まだ誰も呼ばない**。
+//! 実績の索引（`schedule_actuals::Index`）と「いま」を引数で受ける。ファイル・共有は読まない。
 
 use crate::pyish::{py_float, py_str_or_empty, py_strip, truthy};
 use crate::schedule_actuals::{normalize_match_key, record_finished, Index};

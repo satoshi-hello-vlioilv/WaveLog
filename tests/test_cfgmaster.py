@@ -127,9 +127,11 @@ try:
     # ---- 5. 換算係数の上書き ----
     from backend.repositories import schedule_repo as sr
     def rows():
+        # 効いている行（上書きID・設備・因子・水準・係数）
         mc = sr.config_master_conn()
         try:
-            return sr.load_factor_override_rows(mc, EQ)
+            return mc.cursor().execute('SELECT [上書きID],[設備名],[因子],[水準],[係数] FROM [負荷率上書きマスタ] '
+                                       'WHERE [設備名]=? AND ([有効] IS NULL OR [有効]<>0) ORDER BY [因子],[水準]', [EQ]).fetchall()
         finally:
             mc.close()
     O = '/api/schedule/load-factors/override'

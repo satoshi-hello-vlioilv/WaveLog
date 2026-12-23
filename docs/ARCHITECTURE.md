@@ -139,7 +139,6 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `backend/flags.py` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4）。`flag_of(v,off=OFF_WORDS)`／`text_or(x,key)`。`None`は`None`のまま（「送っていない」）。写しは`tests/test_flags.py`が数える |
 | `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（この1行を窓・CI・Python が読む）と更新履歴の本文（`changelog.json`・1版1行。リリースごとに更新・§9.645） |
 | `backend/db_access.py` | `DBS`(接続先定義)・`APP_ROOT`/`DB_DIR`(パス基準)・`connect`/`cols`/`tables`/`qi`(SQLite専用。`.accdb`/`.mdb`は対処を添えて拒否)・監査列・バックアップテーブル整備・パス設定マスタ(`PATH_CONFIG_TABLE`、旧`config/local.json`。仕掛/品質データの読み込み先・共有パス・各種間隔設定を`db/master.sqlite3`側で管理し、`master_repo.py`と同じ形のCRUDヘルパを提供する) |
-| `backend/query_join.py` | 完了突合の定義と、当たった行の読み方（予定の行を書く側が使う分だけ・§9.786）。結合の計算は`desktop/core/src/query_join.rs`、一覧と保存前の下見は`join_master.rs` |
 | `desktop/core/src/records_export.rs` | 測定データバックアップ(`records.sqlite3`)の閲覧用複製(定期・差分あり時のみ・§9.777) |
 | `backend/access_mode.py` | 編集可能モード/閲覧モードの判定・切替API・書込系APIのガード(`before_request`) |
 | `backend/navigator_api.py` | SymfoNavi Navigator API(`SymNaviA.dll`)のctypesラッパー(Windows専用、SymfoNavi-Data-Hubから移植) |
@@ -1185,12 +1184,12 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 **設備の台数ぶん全件読み直していた**（設備10台で60回）のを見つけた。
 
 - **設備ごとにループする処理で、ループの外で1回作れるものを中で作らない。**
-  `schedule_calc.expand_plan()` の `actual_index` がその代表例
+  予定の展開が使う実績の索引（Rust の `schedule_actuals.rs`）がその代表例
   （`docs/decisions/9.41.md`）。
 - 共有を読む共通関数には、**ファイルの署名（更新時刻+サイズ）+ TTL** の
-  キャッシュを入れる（`db_access.merged_backup_rows()`）。TTL 内は `stat` すら
+  キャッシュを入れる（測定の記録なら `records_read.rs`）。TTL 内は `stat` すら
   省く（共有越しでは `stat` も往復する）。書き込んだ側が明示的に捨てられる口
-  （`invalidate_backup_rows_cache()`）も用意する。
+  （`records_read::forget()`）も用意する。
 - **画面を開き直しただけで読み直さない。** 読み直すのは「データを変える操作を
   したとき」「利用者が明示的に更新を求めたとき」「まだ一度も読んでいないとき」
   の3つ。そのかわり **いつ時点の内容かを必ず画面に出す**
@@ -1384,7 +1383,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 
 - **時間を持つのは親だけ。** 親ロット1本をスリットするのは1回の作業なので、
   タイムラインの長さを決めるのは親の見積だけにする（`[見積分]` は0で固定し、
-  `schedule_calc` の時刻展開ループは子でカーソルを進めない）。子に時間を
+  `schedule_placer.rs` の時刻展開ループは子でカーソルを進めない）。子に時間を
   持たせると、分割ありのロットだけ予定終了が子の数だけ後ろへ伸びる。
   子は親の `plannedStart`/`plannedEnd` を借りるので、日付・勤務でまとめる
   表示でも親と同じ束に入る。

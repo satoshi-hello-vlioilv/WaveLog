@@ -8,7 +8,8 @@ import unicodedata
 
 from backend.repositories.master_repo import tables
 from backend.repositories.table_def import TableDef
-from backend.repositories import schedule_repo as sr
+from backend.repositories.master_repo import normalize_equipment_name
+import stop_read_oracle as sr
 from backend.quiet import quiet
 
 ITEM_TABLE = '操業データ項目マスタ'
@@ -830,7 +831,7 @@ _CHOICE_ADDED_COLUMNS = (
     # ——汎用化とは、特定のマスタの仕掛けを全部へ広げることでもある。
     ('よみ', 'TEXT'),
     # 書式は設備停止マスタと同じ（`'A'` / `'A,B,C'` / 空＝すべて）。
-    # 判定は`schedule_repo.stop_equipment_*`を借りる（新しく書き起こさない）。
+    # 判定は`stop_read_oracle.stop_equipment_*`を借りる（新しく書き起こさない）。
     ('対象設備', 'TEXT'),
     # --- §9.248 ⑤（利用者の指示「選択肢の使用回数に応じて選択肢の並び順を
     #     変えることができる機能を実装してほしい。マスタ側に使用回数を、
@@ -991,7 +992,7 @@ def _norm_equipment(v):
         name = str(x or '').strip()
         if name == sr.STOP_EQUIPMENT_ALL:
             return name
-        key = sr.normalize_equipment_name(name)
+        key = normalize_equipment_name(name)
         if name and key not in seen:
             seen.add(key)
             out.append(name)

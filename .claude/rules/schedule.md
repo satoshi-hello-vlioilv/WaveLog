@@ -12,13 +12,13 @@
 | --- | --- | --- |
 | 換算係数・全設備の俯瞰・過去履歴を画面へ答えるのは Rust の`schedule_read.rs`／`schedule_history.rs`。モデルは控えない（読むたびに作る） | `test_parity.py`・`test_lfui.js` | [§9.784](../../docs/decisions/9.784.md) |
 | スケジュールメタ（共有の改訂番号）の表を作り版を進めるのは Rust の`schedule_cycle`の1か所。Python は読むだけ | `test_scwatch.py` | [§9.772](../../docs/decisions/9.772.md) |
-| ロットの見分け方（`lot_identity`）の読む側は Rust にも在る（`lot_identity.rs`・書き手は Python）。試験表で見張る | `test_parity.py` | [§9.656](../../docs/decisions/9.656.md) |
+| ロットの見分け方（`lot_identity`）の読む側は Rust の`lot_identity.rs`の1か所。決まりを書くのは Python | `test_parity.py` | [§9.656](../../docs/decisions/9.656.md) |
 | 読んで先頭への判定は`WL.lotScan.decide()`の1箇所。動かすのはドラッグ・仕掛一覧と同じ道（`commitPlanOrder()`） | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 読んで先頭へは並べ替えか組み込みのできる端末だけ（`sync()`）。段は一覧の下の棚（表を覆わない）。組み込めない端末は変えず字で言う | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |
 | 共有を取り直せない・版を確かめられないときは書かない（`schedule_cycle`が503）。古い写しで共有を上書きしない | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 取り直した写しで手元の写しを置き換えられない（読んでいる最中）だけなら断らない。中身を写し込む（`schedule_fetch`・§9.726） | `test_scwriteback.py` | [§9.639](../../docs/decisions/9.639.md) |
 | 「この行の前」の[表示順]は`schedule_plan_write.rs`の1箇所（空の状態も予定・狙いが始まったら次の予定の前） | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md)・[§9.792](../../docs/decisions/9.792.md) |
-| 設備停止が終わったと読むのは**すぐ後ろの作業ロットが始まった**ときだけ（`_settle_passed_stops()`・登録日時で見分けない） | `test_doneflow.py`・`test_scwriteback.py` | [§9.643](../../docs/decisions/9.643.md) |
+| 設備停止が終わったと読むのは**すぐ後ろの作業ロットが始まった**ときだけ（`settle_passed_stops()`・登録日時で見分けない） | `test_doneflow.py`・`test_scwriteback.py` | [§9.643](../../docs/decisions/9.643.md) |
 | 時刻未登録の済んだ設備停止は終わりの候補（`timesHint.end`）の席＝相手のロットのすぐ上（`passedTimeOf()`） | `test_stopkeepui.js` | [§9.643](../../docs/decisions/9.643.md) |
 | 位置を指定して入れるときは後ろの行を状態を問わずずらす（`plan_add()`・`表示順`を重ねない。同じ番号はID順で前後が崩れる） | `test_scwriteback.py` | [§9.643](../../docs/decisions/9.643.md) |
 | 表を描き直す・予定の面を移すときはスクロールを`scrollMark()`／`scrollBack()`で控えて戻す（目印は見えている最初の行） | `test_scscrollkeep.js` | [§9.640](../../docs/decisions/9.640.md) |
@@ -31,16 +31,16 @@
 | ロットの見分け方は`lot_identity`の1箇所（鍵の列＋何回目かの列）。予定は`lotKey`・一覧は`__lotKey` | `test_lotident.py`・`test_filterbarui.js` | [§9.612](../../docs/decisions/9.612.md) |
 | 仕掛一覧で伏せるのは予定・作業中と表に見えている完了だけ。スケジュール画面の外では伏せない | `test_filterbarui.js` | [§9.612](../../docs/decisions/9.612.md) |
 | 測定の記録は時刻で予定の行へ配る（`assign_actuals()`・入れる前に終わった記録は当てない） | `test_lotident.py` | [§9.612](../../docs/decisions/9.612.md) |
-| 完了ロットは実績の時刻順に処理し、表も 完了（時刻順）→ 作業中 → 予定 の3群で並べる（`_settle_stop_times`・`visibleEntries`） | `test_doneflow.py`・`test_doneflowui.js` | [§9.611](../../docs/decisions/9.611.md) |
-| 設備停止も開始の印を持つ。始めた停止の終わりは「開始＋見積」と「次に始まった行の開始」の早いほう（`_settle_started_stops()`） | `test_doneflow.py` | [§9.611](../../docs/decisions/9.611.md) |
+| 完了ロットは実績の時刻順に処理し、表も 完了（時刻順）→ 作業中 → 予定 の3群で並べる（`settle_stop_times`・`visibleEntries`） | `test_doneflow.py`・`test_doneflowui.js` | [§9.611](../../docs/decisions/9.611.md) |
+| 設備停止も開始の印を持つ。始めた停止の終わりは「開始＋見積」と「次に始まった行の開始」の早いほう（`settle_started_stops()`） | `test_doneflow.py` | [§9.611](../../docs/decisions/9.611.md) |
 | 行の「開始」「終了」は`/api/schedule/plan/progress`の1本（決めるのは`progress_plan()`）。終了で次の設備停止も始める | `test_doneflow.py`・`test_doneflowui.js` | [§9.611](../../docs/decisions/9.611.md) |
 | 実績時刻の列（`__acttime__`・既定は出さない）は出どころを先に固定幅で。出しているあいだ「時刻」は実績を繰り返さない（`deferredTime()`） | `test_doneflowui.js` | [§9.611](../../docs/decisions/9.611.md) |
 | 並べ替えできない理由は`reorderDeniedWhy()`の1箇所（鍵の開始の説明・掴んだときの断り）。できない端末に「並べ替えてください」と言わない | `test_strictreorder.js` | [§9.606](../../docs/decisions/9.606.md) |
-| ロットが完了したら上の設備停止へ時刻（`_settle_stop_times()`・開始と同じ分け方・出どころ「完了で自動」）。前のロットの終わりが分かるまで入れない | `test_donestops.py` | [§9.605](../../docs/decisions/9.605.md) |
+| ロットが完了したら上の設備停止へ時刻（`settle_stop_times()`・開始と同じ分け方・出どころ「完了で自動」）。前のロットの終わりが分かるまで入れない | `test_donestops.py` | [§9.605](../../docs/decisions/9.605.md) |
 | 自動で入れる時刻は時刻のある行・取消へ書かない（`set_manual_times()`の`keep`）。書くのは`schedule_keep.rs`の見回り | `test_donestops.py`・`test_keepactual.py` | [§9.605](../../docs/decisions/9.605.md)・[§9.793](../../docs/decisions/9.793.md) |
-| いまの予定で試すのは`actual_match.trial()`の1箇所（内訳は`TRIAL_KINDS`）。「2件以上は空にする」の定義は完了にしない | `test_boxactual.py` | [§9.596](../../docs/decisions/9.596.md) |
+| いまの予定で試すのは Rust の`join_master.rs`の1箇所（内訳は`TRIAL_KINDS`）。「2件以上は空にする」の定義は完了にしない | `test_boxactual.py` | [§9.596](../../docs/decisions/9.596.md) |
 | 「実績に当たったら」は仕掛に残っても完了。探すのは同じ設備のファイルだけ・明細に無い鍵は仕掛の行（1行のとき）から | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
-| 完了の道は`_done_by_join()`の1本。開始・終了が読めて逆転していなければ作業時間（`join_times()`・手入力と同じ形・人が入れた時刻が先） | `test_boxactual.py`・`test_actualmatch.py` | [§9.595](../../docs/decisions/9.595.md) |
+| 完了の道は`done_by_join()`の1本。開始・終了が読めて逆転していなければ作業時間（`join_times()`・手入力と同じ形・人が入れた時刻が先） | `test_boxactual.py`・`test_actualmatch.py` | [§9.595](../../docs/decisions/9.595.md) |
 | 当たった行を予定へ残すのは書込役の裏の見回りの1箇所（既定15分）。上書きしない・開始と条件も残す | `test_boxactual.py`・`test_keepactual.py` | [§9.595](../../docs/decisions/9.595.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 固定の列の既定の幅は`scColDefaultW()`の1箇所。書式の決まった列は`sample`を見出しの行で描いて測る（太字・`w`より狭くしない） | `test_fit.js` | [§9.594](../../docs/decisions/9.594.md) |
 | 開始の状態は`startStateOf()`の1箇所（押せる／押せない／出さない）。厳密モードで押せない開始は鍵つきの灰の面で残す（半透明にしない） | `test_strictmode.js` | [§9.592](../../docs/decisions/9.592.md) |
@@ -70,48 +70,48 @@
 | 予定の応答の本番の材料は`plan_live`の1箇所。影は答えのあとの裏の糸で走らせ、「いま」から出る値は比べない（`ignored()`） | `test_rustplan.py` | [§9.722](../../docs/decisions/9.722.md) |
 | 予定の応答の材料をつなぐのは`plan_service`の1箇所（Rust・読むだけ・写しは取り直さず、外の物は呼び手が渡す）。単体の試験で見張る | `test_rustplan.py` | [§9.721](../../docs/decisions/9.721.md) |
 | 共有の予定の写しの改訂番号を読むのは Rust の`schedule_repo.rs`の1か所（表や列が無ければ 0）。試験表は凍結 | `test_parity.py` | [§9.720](../../docs/decisions/9.720.md) |
-| 完了突合が持ち帰る列の名前（予定の応答の内容欄の候補）は Rust にも在る（`finish_columns.rs`・定義は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.719](../../docs/decisions/9.719.md) |
-| 測定データを読む順序（置き場の全部・写しか実物か）と合わせ方は`records_plan`の1箇所（Rust にも在る・読む物は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.718](../../docs/decisions/9.718.md) |
+| 完了突合が持ち帰る列の名前（予定の応答の内容欄の候補）は Rust の`finish_columns.rs`の1か所（定義は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.719](../../docs/decisions/9.719.md) |
+| 測定データを読む順序（置き場の全部・写しか実物か）と合わせ方は Rust の`records_plan.rs`の1か所（読む物は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.718](../../docs/decisions/9.718.md) |
 | 端末の名乗り（PC 名を決めて覚える・ログイン ID・中継の名乗り）は Rust にも在る（出どころは呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.716](../../docs/decisions/9.716.md) |
 | アクセス権限マスタを読む側（有効な行・この端末の権限）は Rust にも在る（読むだけ・無い列は空）。試験表で見張る | `test_parity.py` | [§9.715](../../docs/decisions/9.715.md) |
 | アクセスモードの答え方（起動時・切り替えの可否・応答）は`access_state`の1箇所（Rust にも在る）。試験表で見張る | `test_parity.py` | [§9.714](../../docs/decisions/9.714.md) |
 | 予定を現場で動かせる端末かの判定（現場段取りの設備の読み方を含む）は`line_ops_decide()`の1箇所（Rust にも在る）。試験表で見張る | `test_parity.py` | [§9.713](../../docs/decisions/9.713.md) |
-| 予定の応答の組み立て（警告・内容欄の候補の列・時刻を入れてよいか・応答の鍵）は Rust にも在る（読むだけ・材料は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.712](../../docs/decisions/9.712.md) |
-| ロットの設計設備が予定の設備と合っているかの判定（予定の注意文・追加の関門）は Rust にも在る（読むだけ・仕掛の行の引き方は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.711](../../docs/decisions/9.711.md) |
-| 完了突合の読む先を決める側（設備ごとのファイルの選び方・実際のデータソースへの道）は Rust にも在る。試験表で見張る | `test_parity.py` | [§9.710](../../docs/decisions/9.710.md) |
-| 完了突合を実際のファイルの上で答える側（開く・版の控え・仕掛の行・返し方）は Rust にも在る（読むだけ・読む先は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.709](../../docs/decisions/9.709.md) |
-| 換算係数のモデルを作る側（学習に使う実績の収集・設備ごとと全設備まとめ）は Rust にも在る（読むだけ）。試験表で見張る | `test_parity.py` | [§9.708](../../docs/decisions/9.708.md) |
-| 予定の展開を DB から読んだ材料で行う呼び口は Rust にも在る（読むだけ・書込は呼び手）。試験表で見張る | `test_parity.py` | [§9.707](../../docs/decisions/9.707.md) |
-| 予定1本の見積をマスタ DB から引く側は Rust にも在る（読むだけ・上書きを引かない道を守る）。試験表で見張る | `test_parity.py` | [§9.706](../../docs/decisions/9.706.md) |
-| 当たった行から持ち帰る値と開始・完了の日時は Rust にも在る（読むだけ・時差つきは地方時へ）。試験表で見張る | `test_parity.py` | [§9.705](../../docs/decisions/9.705.md) |
-| 仕掛・実績を突合キーで引く側は Rust にも在る（読むだけ・読む先は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.704](../../docs/decisions/9.704.md) |
-| 完了突合の1件ぶんの判定の流れは Rust にも在る（`actual_lookup.rs`・仕掛と実績を読む道は呼び手が渡す・読むだけ）。試験表で見張る | `test_parity.py` | [§9.703](../../docs/decisions/9.703.md) |
-| 測定バックアップの行を読む側と元の合わせ方は Rust にも在る（`schedule_repo.rs`・日時が読めなければそのファイルは飛ばす・読むだけ）。試験表で見張る | `test_parity.py` | [§9.702](../../docs/decisions/9.702.md) |
-| 換算係数の上書きを読む側は Rust にも在る（`schedule_repo.rs`・設備専用が全設備共通を上書き・読むだけ）。試験表で見張る | `test_parity.py` | [§9.701](../../docs/decisions/9.701.md) |
-| 設備の標準時間と運用モードを読む側は Rust にも在る（`schedule_repo.rs`・読むだけ・表や列が無ければ既定）。試験表で見張る | `test_parity.py` | [§9.700](../../docs/decisions/9.700.md) |
-| 作業予定の行を読む側は Rust にも在る（`schedule_repo.rs`・無い列は`NULL`として読む・書かない）。試験表で見張る | `test_parity.py` | [§9.699](../../docs/decisions/9.699.md) |
-| 勤務区分（体系と区分・日付補正）を読む側は Rust にも在る（`schedule_repo.rs`・旧い勤務形態マスタが未移行なら`Err`で知らせる）。試験表で見張る | `test_parity.py` | [§9.698](../../docs/decisions/9.698.md) |
-| 予定まわりのマスタを読む側（稼働カレンダー・設備停止の標準時間）は Rust にも在る（`schedule_repo.rs`・読むだけ・表が無いは空）。試験表で見張る | `test_parity.py` | [§9.697](../../docs/decisions/9.697.md) |
-| 作業の見積（換算係数モデルから因子ごとの内訳つき）は Rust にも在る（`load_factor.rs`・モデルと上書きは呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.696](../../docs/decisions/9.696.md) |
-| 予定1本の見積の解決は Rust にも在る（`schedule_estimate.rs`・設備停止の標準時間と作業の見積は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.695](../../docs/decisions/9.695.md) |
-| 予定の展開の全体（段をつなぐ本体）は Rust にも在る（`schedule_expand.rs`・DB を読む物は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.694](../../docs/decisions/9.694.md) |
-| 予定を1本ずつ時刻へ置く段（起点の決定・置き方）は Rust にも在る（`schedule_placer.rs`・見積は呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.693](../../docs/decisions/9.693.md) |
-| 実績と完了突合を予定の行へ当てる段は Rust にも在る（`schedule_plan.rs`・問い合わせは呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.692](../../docs/decisions/9.692.md) |
-| さかのぼりの起点（`history_from`・直の始まり）は Rust にも在る（`schedule_lookback.rs`）。試験表で見張る | `test_parity.py` | [§9.691](../../docs/decisions/9.691.md) |
-| 予定の行を画面へ渡す形にする段（実績の見せ方・現場歴の日付・親の時刻）は Rust にも在る（`schedule_view.rs`）。試験表で見張る | `test_parity.py` | [§9.690](../../docs/decisions/9.690.md) |
-| 行の「開始」「終了」と厳密モードの開始の計画は Rust にも在る（`schedule_strict.rs`）。試験表で見張る | `test_parity.py` | [§9.689](../../docs/decisions/9.689.md) |
-| 済んだ行の段（設備停止の始まり・終わり・時刻の手がかり）は Rust にも在る（`schedule_settle.rs`）。試験表で見張る | `test_parity.py` | [§9.688](../../docs/decisions/9.688.md) |
-| 計画外の実績の合成（`unplanned_entries`・`advance_note`）は Rust にも在る（`schedule_unplanned.rs`）。試験表で見張る | `test_parity.py` | [§9.687](../../docs/decisions/9.687.md) |
-| 予定の行の状態と時刻の読み書き（`derive_state`・手入力の時刻）は Rust にも在る（`schedule_state.rs`）。試験表で見張る | `test_parity.py` | [§9.686](../../docs/decisions/9.686.md) |
-| 測定の記録の索引と予定の行への配り方（`assign_actuals`・鍵3項目・時刻順の履歴）は Rust にも在る（`schedule_actuals.rs`）。試験表で見張る | `test_parity.py` | [§9.685](../../docs/decisions/9.685.md) |
-| 作業カレンダーの時刻計算（稼働帯・勤務・繰り上げ・消費）は Rust にも在る（`schedule_calendar.rs`）。試験表で見張る | `test_parity.py` | [§9.684](../../docs/decisions/9.684.md) |
-| 換算係数の推定の計算（ビン化・外れ値・`_fit`）は Rust の`load_factor.rs`にも在る。試験表で見張る | `test_parity.py` | [§9.682](../../docs/decisions/9.682.md) |
+| 予定の応答の組み立て（警告・内容欄の候補の列・時刻を入れてよいか・応答の鍵）は Rust の`plan_response.rs`の1か所（材料は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.712](../../docs/decisions/9.712.md) |
+| ロットの設計設備が予定の設備と合っているかの判定は Rust の`lot_equipment.rs`の1か所（仕掛の行の引き方は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.711](../../docs/decisions/9.711.md) |
+| 完了突合の読む先を決める側（設備ごとのファイルの選び方・実際のデータソースへの道）は Rust の`tables.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.710](../../docs/decisions/9.710.md) |
+| 完了突合を実際のファイルの上で答える側（開く・版の控え・仕掛の行・返し方）は Rust の`match_io.rs`の1か所（読む先は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.709](../../docs/decisions/9.709.md) |
+| 換算係数のモデルを作る側（学習に使う実績の収集・設備ごとと全設備まとめ）は Rust の`lf_model.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.708](../../docs/decisions/9.708.md) |
+| 予定の展開を DB から読んだ材料で行う呼び口は Rust の`plan_read.rs`の1か所（書込は呼び手）。試験表は凍結 | `test_parity.py` | [§9.707](../../docs/decisions/9.707.md) |
+| 予定1本の見積をマスタ DB から引く側は Rust の`plan_estimate.rs`の1か所（上書きを引かない道を守る）。試験表は凍結 | `test_parity.py` | [§9.706](../../docs/decisions/9.706.md) |
+| 当たった行から持ち帰る値と開始・完了の日時は Rust の`finish_columns.rs`の1か所（時差つきは地方時へ）。試験表は凍結 | `test_parity.py` | [§9.705](../../docs/decisions/9.705.md) |
+| 仕掛・実績を突合キーで引く側は Rust の`actual_source.rs`の1か所（読む先は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.704](../../docs/decisions/9.704.md) |
+| 完了突合の1件ぶんの判定の流れは Rust の`actual_lookup.rs`の1か所（仕掛と実績を読む道は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.703](../../docs/decisions/9.703.md) |
+| 測定バックアップの行を読む側と元の合わせ方は Rust の`schedule_repo.rs`の1か所（日時が読めなければそのファイルは飛ばす）。試験表は凍結 | `test_parity.py` | [§9.702](../../docs/decisions/9.702.md) |
+| 換算係数の上書きを読む側は Rust の`schedule_repo.rs`の1か所（設備専用が全設備共通を上書き）。試験表は凍結 | `test_parity.py` | [§9.701](../../docs/decisions/9.701.md) |
+| 設備の標準時間と運用モードを読む側は Rust の`schedule_repo.rs`の1か所（表や列が無ければ既定）。試験表は凍結 | `test_parity.py` | [§9.700](../../docs/decisions/9.700.md) |
+| 作業予定の行を読む側は Rust の`schedule_repo.rs`の1か所（無い列は`NULL`として読む・書かない）。試験表は凍結 | `test_parity.py` | [§9.699](../../docs/decisions/9.699.md) |
+| 勤務区分（体系と区分・日付補正）を読む側は Rust の`schedule_repo.rs`の1か所（旧い勤務形態マスタが未移行なら`Err`で知らせる）。試験表は凍結 | `test_parity.py` | [§9.698](../../docs/decisions/9.698.md) |
+| 予定まわりのマスタを読む側（稼働カレンダー・設備停止の標準時間）は Rust の`schedule_repo.rs`の1か所（表が無いは空）。試験表は凍結 | `test_parity.py` | [§9.697](../../docs/decisions/9.697.md) |
+| 作業の見積（換算係数モデルから因子ごとの内訳つき）は Rust の`load_factor.rs`の1か所（モデルと上書きは呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.696](../../docs/decisions/9.696.md) |
+| 予定1本の見積の解決は Rust の`schedule_estimate.rs`の1か所（設備停止の標準時間と作業の見積は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.695](../../docs/decisions/9.695.md) |
+| 予定の展開の全体（段をつなぐ本体）は Rust の`schedule_expand.rs`の1か所（DB を読む物は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.694](../../docs/decisions/9.694.md) |
+| 予定を1本ずつ時刻へ置く段（起点の決定・置き方）は Rust の`schedule_placer.rs`の1か所（見積は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.693](../../docs/decisions/9.693.md) |
+| 実績と完了突合を予定の行へ当てる段は Rust の`schedule_plan.rs`の1か所（問い合わせは呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.692](../../docs/decisions/9.692.md) |
+| さかのぼりの起点（`history_from`・直の始まり）は Rust の`schedule_lookback.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.691](../../docs/decisions/9.691.md) |
+| 予定の行を画面へ渡す形にする段（実績の見せ方・現場歴の日付・親の時刻）は Rust の`schedule_view.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.690](../../docs/decisions/9.690.md) |
+| 行の「開始」「終了」と厳密モードの開始の計画は Rust の`schedule_strict.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.689](../../docs/decisions/9.689.md) |
+| 済んだ行の段（設備停止の始まり・終わり・時刻の手がかり）は Rust の`schedule_settle.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.688](../../docs/decisions/9.688.md) |
+| 計画外の実績の合成（`unplanned_entries`・`advance_note`）は Rust の`schedule_unplanned.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.687](../../docs/decisions/9.687.md) |
+| 予定の行の状態と時刻の読み書き（`derive_state`・手入力の時刻）は Rust の`schedule_state.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.686](../../docs/decisions/9.686.md) |
+| 測定の記録の索引と予定の行への配り方（`assign_actuals`・鍵3項目・時刻順の履歴）は Rust の`schedule_actuals.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.685](../../docs/decisions/9.685.md) |
+| 作業カレンダーの時刻計算（稼働帯・勤務・繰り上げ・消費）は Rust の`schedule_calendar.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.684](../../docs/decisions/9.684.md) |
+| 換算係数の推定の計算（ビン化・外れ値・`fit`）は Rust の`load_factor.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.682](../../docs/decisions/9.682.md) |
 | 換算係数の1件ごとの実績と見積・要約は Rust の`load_factor.rs`の`points()`の1箇所（見積は予定と同じ`estimate_work()`） | `test_parity.py`・`test_lfui.js` | [§9.543](../../docs/decisions/9.543.md) |
 | 外れ値の判定は`outlier_flags()`の1箇所（推定と散布図の点が同じ答えを読む） | `test_parity.py` | [§9.543](../../docs/decisions/9.543.md) |
-| 予定を時刻へ置くのは`_Placer`の1箇所。`cursor`が空（稼働帯が尽きた）なら以降は`_unplaced()`——**例外で止めない** | `test_scload.py` | [§9.522](../../docs/decisions/9.522.md) |
+| 予定を時刻へ置くのは`Placer`の1箇所。`cursor`が空（稼働帯が尽きた）なら以降は`unplaced()`——**例外で止めない** | `test_scload.py` | [§9.522](../../docs/decisions/9.522.md) |
 | 実際の時刻を入れてよいかは`line_ops_decide()`の1箇所（編集モードは時刻の鍵だけ）。画面は`canEnterTimes`を読む。「時刻入力」は操作の列に必ず出す | `test_sctimesedit.js` | [§9.518](../../docs/decisions/9.518.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 区分の列を外しているときは操作の列が「✓完了」「作業中」を字で言う（字は`categoryOf()`）。区分の列があれば出さない | `test_sctimesedit.js` | [§9.518](../../docs/decisions/9.518.md) |
-| 仕掛から消えたロット・後ろの作業が始まった設備停止は**完了**。時刻が無ければ`timesNeeded`（`_times_prompts()`の1箇所） | `test_actualmatch.py`・`test_sctimes.js` | [§9.514](../../docs/decisions/9.514.md) |
+| 仕掛から消えたロット・後ろの作業が始まった設備停止は**完了**。時刻が無ければ`timesNeeded`（`times_prompts()`の1箇所） | `test_actualmatch.py`・`test_sctimes.js` | [§9.514](../../docs/decisions/9.514.md) |
 | 実際の時刻は`[手入力実績JSON]`の1列（測定データと別）。検めるのは`manual_payload()`、登録で状態も完了 | `test_actualmatch.py` | [§9.514](../../docs/decisions/9.514.md) |
 | 時刻の窓は`WL.scheduleTimes`の1つ（予定の画面と履歴が共有）。候補入り・見積で終わるが既定＝押すだけで登録 | `test_sctimes.js` | [§9.514](../../docs/decisions/9.514.md) |
 | 帯は一覧と同じ**1面1サイズ**（字12px・押す物30px・角丸1つ）。段と24／48時間の切り替えは同じ1つの部品（縁取り無し・中の札26px＋余白で外側30px） | `test_scbar.js` | [§9.506](../../docs/decisions/9.506.md) |
@@ -121,7 +121,7 @@
 | 過去履歴は段「履歴」（見るだけ）。材料は予定の表そのもの・組み立ては Rust の`schedule_history.rs`の1箇所 | `test_parity.py`・`test_schistui.js` | [§9.502](../../docs/decisions/9.502.md) |
 | 履歴の時刻は出どころつき。設備停止は「入れた→外した」と「見積」を字で書き分ける（止まった時間とは言わない） | `test_parity.py` | [§9.502](../../docs/decisions/9.502.md) |
 | 履歴の既定の日は現場歴の今日（サーバーが答える・単位「期間」でも）。探す規則は`matches()`の1箇所、字の畳み方は`search_fold()`（画面へ写さない） | `test_parity.py` | [§9.502](../../docs/decisions/9.502.md) |
-| 実績1件は予定の行1本にだけ当たる。有効な行が先に取り、外した行は「外す前に始まった・この設備の実績」のときだけ（`_removed_owns()`） | `test_parity.py` | [§9.502](../../docs/decisions/9.502.md) |
+| 実績1件は予定の行1本にだけ当たる。有効な行が先に取り、外した行は「外す前に始まった・この設備の実績」のときだけ（`removed_owns()`） | `test_parity.py` | [§9.502](../../docs/decisions/9.502.md) |
 | 段「履歴」も**いまの設備の**内容の列で出す（`switchToHistory()`が控えを揃えてから出す） | `test_schistui.js` | [§9.502](../../docs/decisions/9.502.md) |
 | 表示列の候補の土台は仕掛の元データの列名（`scLoadWorkColumns()`の1箇所）。`S.columns`（画面がいま持つ表）に頼らない | `test_sccolpanel.js` | [§9.501](../../docs/decisions/9.501.md) |
 | 候補は材料が変わったときだけ作る（`scMemo()`）。予定の`detail`／`joined`をその場で書き換えたら`touchContentCandidates()` | `test_sccolpanel.js` | [§9.501](../../docs/decisions/9.501.md) |
