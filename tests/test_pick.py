@@ -88,7 +88,7 @@ def main():
         ('static/css/70-schedule.css', ['test_fit', 'test_sccols']),
         ('backend/repositories/master_repo.py', ['test_master', 'test_crudroutes']),
         ('static/js/list/list-columns.js', ['test_collayout', 'test_lcpanel', 'test_colsort']),
-        ('backend/access_mode.py', ['test_modeguard', 'test_noaccess']),
+        ('desktop/core/src/access_calc.rs', ['test_modeguard', 'test_parity']),
     ]
     bad = []
     for path, want in cases:

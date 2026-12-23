@@ -3,25 +3,18 @@
 
 なぜ要るか
 ----------
-書込ガード(backend/access_mode.py の _guard_write)は **Blueprint名をキー**に
-判定する。したがってエンドポイントを別のBlueprintへ移すと、コードを1行も
-変えていなくても許可が変わる:
+書込の門（`desktop/core/src/master_guard.rs`。表は`access_calc.rs`・`edit_levels.rs`）は **Blueprint名をキー**に
+判定する。したがって口を別のBlueprintへ移すと、コードを1行も変えていなくても許可が変わる:
 
-  _WRITE_ALLOWED_MODES      Blueprint名 -> 書込を許可するモード集合
-  _ENDPOINT_EXTRA_MODES     'bp.func' -> 追加で許可するモード
-  _READ_ONLY_POST_ENDPOINTS 'bp.func' の集合(読み直すだけのPOST。ガード対象外)
+  WRITE_ALLOWED    Blueprint名 -> 書込を許可するモード集合
+  EXTRA_MODES      'bp.func' -> 追加で許可するモード
+  READ_ONLY_POST   'bp.func' の集合(読み直すだけのPOST。門の対象外)
 
 後ろ2つのキーは **Blueprint名を含む**ので、移動すると黙って一致しなくなる。
-現在の許可表を実測で固定しておくためのテスト。§9.333で
-`routes/masters.py`を段（`equipment.py`/`operation.py`…）へ分けたときも、
-**Blueprintを`masters`の1つのままにした**ので鍵は1つも変わっていない
-——この網が「変わっていないこと」を数えたので、権限表を触らずに済んだ。
+現在の許可表を実測で固定しておくためのテスト。
 
-**未宣言のBlueprintはfail-open**(素通し)である点に注意。移動先を
-_WRITE_ALLOWED_MODES へ登録し忘れると、403になるのではなく
-**閲覧モードからも書けるようになる**。CLAUDE.mdには長く逆の説明
-(「安全側＝どのモードでも書込不可へ倒れる」)が書かれていたが、
-コードは `if allowed is None: return None` で素通ししている。
+**表に無いBlueprintはfail-open**(素通し)である点に注意。登録し忘れると、403になるのではなく
+**閲覧モードからも書けるようになる**。
 
 副作用について
 --------------
@@ -33,6 +26,8 @@ _WRITE_ALLOWED_MODES へ登録し忘れると、403になるのではなく
 """
 from __future__ import annotations
 import json
+import re
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -169,63 +164,48 @@ EXPECTED = {
 }
 
 
-def check_all_blueprints_declared():
-    """**非GETを持つBlueprintが全部宣言されているか**を、実際のURLマップから見る。
+def check_all_writes_are_gated():
+    """**書く口が全部、門の表に載っているか**を、実物（Flask の URL の表と Rust のソース）から見る。
 
-    書込ガードはBlueprint名で判定し、**未宣言はfail-open(全モード素通し)**。
-    上のPROBESは「今ある入口」を1本ずつ叩くので、**表に載せ忘れたBlueprintは
-    そもそも検査されない**——載せ忘れこそが事故なのに、載せ忘れると
-    静かになる、という穴があった。
+    門は Blueprint 名で判定し、**表に無い Blueprint は全モード素通し**。上の PROBES は「今ある入口」を1本ずつ叩くので、
+    載せ忘れた口はそもそも検査されない——載せ忘れこそが事故なのに、載せ忘れると静かになる。だからここは口の側から数える。
 
-    実際に2件見つかった:
-      logs   … このセッションで新設したとき、宣言を忘れても何も言われなかった
-      tables … 唯一の非GETが「共有DBの写し直し」で業務データを書かないため、
-               **宣言していないから安全なのではなく、たまたま安全**だった。
-               ここに本物の書込を1本足した瞬間、閲覧モードから書けてしまう。
-
-    **読み直すだけのPOSTでも宣言は要る。** 最初はここで
-    _READ_ONLY_POST_ENDPOINTS を除外していたが、それだと tables のように
-    「唯一の非GETが読み取り専用」なBlueprintが検査の対象から外れ、
-    宣言を消しても落ちなかった(実際に外して確かめたら素通りした)。
-    除外してよいのは**リクエスト時の判定**(_guard_write)であって、
-    「宣言が要るかどうか」ではない——宣言してあれば、後から本物の書込を
-    1本足したときに**その時点から**ガードが効く。除外していると、
-    足した人がテストを回すまで無防備なままになる。
+    Python の側に門は無い（§9.808）。まだ Python が書く口は、Rust が回す前に`routes::PYTHON_WRITES`で確かめる。
     """
-    import sys
     sys.path.insert(0, str(ROOT))
     import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
     import app as flask_app
-    from backend import access_mode as am
+    src = ROOT / 'desktop' / 'core' / 'src'
 
-    writable = {}
-    for rule in flask_app.app.url_map.iter_rules():
-        if '.' not in rule.endpoint:
-            continue                        # app直付け(モード切替・shutdown)は対象外
-        if not (rule.methods & {'POST', 'PUT', 'PATCH', 'DELETE'}):
-            continue
-        writable.setdefault(rule.endpoint.split('.')[0], []).append(rule.endpoint)
+    def body(f):
+        return f.read_text(encoding='utf-8').split('#[cfg(test)]')[0]
+    calc, levels, routes = body(src / 'access_calc.rs'), body(src / 'edit_levels.rs'), body(src / 'routes.rs')
+    allowed = re.findall(r'\(\s*"(\w+)", &\[', calc[calc.index('const WRITE_ALLOWED'):calc.index('const EXTRA_MODES')])
+    rec('前提: 門の表から Blueprint を読める', len(allowed) >= 8 and 'masters' in allowed, '・'.join(allowed))
 
-    # Python の口は減る一方なので数では固定しない（書く口がまだ残っている Blueprint の名前で確かめる）
-    rec('非GETを持つBlueprintを実際のURLマップから拾える', 'measurement' in writable, '・'.join(sorted(writable)))
-    undeclared = sorted(bp for bp in writable if bp not in am._WRITE_ALLOWED_MODES)
-    rec('非GETを持つBlueprintが全部_WRITE_ALLOWED_MODESに宣言されている',
-        not undeclared,
-        '; '.join(f'{bp}({len(writable[bp])}本, 例: {writable[bp][0]})' for bp in undeclared))
+    gated = re.findall(r'\("(/api/[^"]+)", "(\w+)", "([\w.]+)"\)', routes[routes.index('PYTHON_WRITES'):routes.index('pub fn gate')])
+    writes = {r.rule for r in flask_app.app.url_map.iter_rules() if r.methods & {'POST', 'PUT', 'PATCH', 'DELETE'}}
+    # 開発と網の入口を止めるだけの口（共有へは書かない・どのモードでも切断されていても閉じられる）
+    want = writes - {'/api/shutdown'}
+    rec('Python が書く口は全部、Rust が回す前の門の表に載っている', want == {g[0] for g in gated},
+        f'Flask: {sorted(want)} / 門: {sorted(g[0] for g in gated)}')
+    rec('Python が書く口は POST だけ（門は道で見るので、ほかの書き方の口を足したら見直す）',
+        all(not (r.methods & {'PUT', 'PATCH', 'DELETE'}) for r in flask_app.app.url_map.iter_rules()))
 
-    # 逆向き: 宣言だけ残って実体が無いBlueprint(分割・改名の取り残し)
-    alive = ({r.endpoint.split('.')[0] for r in flask_app.app.url_map.iter_rules() if '.' in r.endpoint}
-             | {e.split('.')[0] for e in am._SERVED_BY_RUST})   # Blueprint ごと Rust へ移した段（§9.778）
-    stale = sorted(bp for bp in am._WRITE_ALLOWED_MODES if bp not in alive)
-    rec('実体の無いBlueprintが許可表に残っていない', not stale, ', '.join(stale))
-
-    # _ENDPOINT_EXTRA_MODES / _READ_ONLY_POST_ENDPOINTS のキーも実在を見る。
-    # **キーはBlueprint名.関数名**なので、エンドポイントを別Blueprintへ移すと
-    # 黙って一致しなくなる(CLAUDE.mdが警告している足の速い壊れ方)。
-    known = {r.endpoint for r in flask_app.app.url_map.iter_rules()}
-    ghosts = sorted((set(am._ENDPOINT_EXTRA_MODES) | am._READ_ONLY_POST_ENDPOINTS
-                     | am._FIELD_REORDER_ENDPOINTS) - known - am._SERVED_BY_RUST)
-    rec('例外表のキーが実在するエンドポイントを指している', not ghosts, ', '.join(ghosts))
+    name = re.compile(r'"((?:%s)\.\w+)"' % '|'.join(allowed))
+    others = [f for f in sorted(src.rglob('*.rs')) if f.name not in ('access_calc.rs', 'edit_levels.rs')]
+    used, asked = set(), set()
+    for f in others:
+        text = body(f)
+        used |= set(name.findall(text))
+        asked |= set(re.findall(r'(?:write_in|denied)\(\s*"(\w+)"', text))
+    asked |= {g[1] for g in gated}
+    undeclared = sorted(asked - set(allowed))
+    rec('門へ渡す Blueprint は全部、表に載っている（無いと閲覧モードからも書ける）', len(asked) >= 6 and not undeclared, f'{sorted(asked)} 無い: {undeclared}')
+    # 例外の表のキーは `Blueprint名.関数名`。口の名前を変えると黙って一致しなくなる（足の速い壊れ方）
+    free = {'path_config.data_source_master_probe', 'schedule.owner_probe'}   # 読むだけの POST（門を通さずに答える）
+    ghosts = sorted((set(name.findall(calc)) | set(name.findall(levels))) - used - free)
+    rec('例外の表のキーが、実在する口の名前を指している', len(used) > 100 and not ghosts, ', '.join(ghosts) or f'{len(used)}本')
 
 
 def main():
@@ -243,7 +223,7 @@ def main():
     finally:
         set_mode('edit')
 
-    check_all_blueprints_declared()
+    check_all_writes_are_gated()
 
     print('\n=== SUMMARY ===')
     print('%d/%d passed' % (sum(R), len(R)))

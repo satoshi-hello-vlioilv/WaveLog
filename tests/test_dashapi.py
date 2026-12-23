@@ -29,12 +29,9 @@ os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # 予定の
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                       # noqa: E402 パスを通してから読む
 from backend import core_call  # noqa: E402 パスを通してから読む
 
 R = []
-client = flask_app.app.test_client()
 # 組み込みのダッシュボード（中身は Rust が持つ・§9.795）
 BUILTINS = json.loads((ROOT / 'desktop/core/src/dash_builtins.json').read_text(encoding='utf-8'))
 TAG = 'DASHAPI'
@@ -54,8 +51,7 @@ def store(method, path, body=None):
 
 
 def mode(m):
-    r = client.post('/api/access-mode', json={'mode': m})
-    return r.status_code == 200
+    return store('POST', '/api/access-mode', {'mode': m})[0] == 200
 
 
 def check_sources():

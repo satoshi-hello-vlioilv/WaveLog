@@ -169,7 +169,7 @@ run('test_scmodecols: 作業スケジュール表の列は、モードが違っ�
   /* ==========================================================
      4) 編集モードでも設定パネルに足せる候補が並ぶ
         サーバーは masters Blueprint = {'edit'} なので保存は通る（
-        `backend/access_mode.py`の`_WRITE_ALLOWED_MODES`）。画面だけが
+        `access_calc.rs`の`WRITE_ALLOWED`）。画面だけが
         `fullControl`で塞いでおり、**できることをできないと書いて**いた。
 
         **実物のパネルを開いて見る**——口を直接呼ぶと、ボタンから開いたときに

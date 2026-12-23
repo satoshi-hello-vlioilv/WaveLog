@@ -124,7 +124,7 @@ fn say(level: Level, text: String) {
 
 /// 1回ぶん。残した件数と設備の数。残すべきでない端末・材料が無いときは `None`。
 fn sweep() -> Result<Option<(usize, usize)>, String> {
-    if plan_live::access_service_mode(&plan_live::live_flags()) == "view" || schedule_owner::relaying() {
+    if crate::access_service::mode() == "view" || schedule_owner::relaying() {
         return Ok(None); // 書込役の端末が残す
     }
     let work = work_key();

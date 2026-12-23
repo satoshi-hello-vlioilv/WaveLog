@@ -1,11 +1,10 @@
-//! 現在のアクセスモードを持つ口（`/__core/access/*`・Python の呼び手が `core_call` で叩く・§9.717）。
+//! アクセスモード（編集可能・閲覧・スケジュール）を持ち、画面へ答える（`GET`／`POST /api/access-mode`・§9.717・§9.808）。
 //!
-//! **モードを書くのはここの1か所**（[`crate::access_state::ModeHolder`]）。権限（`flags`）の読み出しは呼び手が毎回渡す
-//! （マスタの読み出しと端末の名乗りは Python が持つ・次の小段で移す）。決めるまでは既定の `edit`・`started` が偽
-//! ——呼び手は偽のときに権限を渡して `start` する（権限の読み出しに失敗したまま「編集可」を答えない）。
+//! **モードを持つのはここの1か所**（[`crate::access_state::ModeHolder`]）。まだ決めていなければ、この端末の権限
+//! （アクセス権限マスタ）から決めてから答える——既定の「編集可」を先に答えると、閲覧だけの端末が起動の一瞬だけ書ける。
 
-use crate::access_state::ModeHolder;
-use crate::{Ask, Reply};
+use crate::access_state::{self, ModeHolder};
+use crate::{error_reply, plan_live, Ask, Reply};
 use serde_json::{json, Value};
 use std::sync::OnceLock;
 
@@ -14,65 +13,57 @@ fn holder() -> &'static ModeHolder {
     H.get_or_init(ModeHolder::new)
 }
 
-fn body(ask: &Ask) -> Value {
-    serde_json::from_slice(ask.body).unwrap_or(Value::Null)
+/// いまのモード（決めていなければ、権限から決める）。
+pub fn mode() -> String {
+    match holder().get() {
+        (m, true) => m,
+        _ => holder().start_once(&plan_live::live_flags()),
+    }
 }
 
-/// いまのモードと、決めてあるか（Rust の他の口が読む）。
-pub fn current() -> (String, bool) {
-    holder().get()
+/// 起動のときに1回: モードと、この端末の名乗りを決めて記録に残す。PC 名が取れない端末で、どの出どころが何を返したかがログだけで分かる。
+pub fn start() {
+    let info = plan_live::pc_info();
+    let t = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+    let or = |v: String, d: &str| if v.is_empty() { d.to_string() } else { v };
+    let tried: Vec<String> = info["tried"]
+        .as_array()
+        .map(|a| a.iter().map(|x| format!("{}={}", t(x, "source"), or(t(x, "value"), "空"))).collect())
+        .unwrap_or_default();
+    crate::mirror_service::app_log(
+        crate::mirror_state::Level::Info,
+        &format!(
+            "この端末の名前: {} (出どころ: {} / 試した順: {})・モード: {}",
+            or(t(&info, "name"), "（取得できませんでした）"),
+            or(t(&info, "source"), "-"),
+            tried.join(", "),
+            mode()
+        ),
+    );
 }
 
-/// いまのモード。→ `{ok, mode, started}`
+/// 画面へ、いまのモード・できること・名乗り・切断の指示を答える。
 pub fn mode_get(_ask: &Ask) -> Reply {
-    let (mode, started) = holder().get();
-    Reply::json(200, &json!({"ok": true, "mode": mode, "started": started}))
+    let (flags, info) = (plan_live::live_flags(), plan_live::pc_info());
+    let login = crate::identity::current_login_id(&plan_live::login_values);
+    let revoked = crate::master_guard::revocation();
+    match access_state::payload(&mode(), &flags, &login, &info["name"], &info["source"], &revoked) {
+        Ok(v) => Reply::json(200, &v),
+        Err(e) => error_reply(500, "permission", &e),
+    }
 }
 
-/// 起動時に権限から決める。本文 `{flags}`。→ `{ok, mode}`（権限が読めなければ 400）
-pub fn start_post(ask: &Ask) -> Reply {
-    match holder().start(&body(ask)["flags"]) {
+/// モードを切り替える。切断されている端末は切り替えられない（理由を言う）。
+pub fn mode_post(ask: &Ask) -> Reply {
+    if let Some(d) = crate::master_guard::cut_off() {
+        return crate::master_http::refusal(d);
+    }
+    let x = match crate::master_http::body_of(ask) {
+        Ok(m) => m,
+        Err(r) => return r,
+    };
+    match holder().set(x.get("mode").unwrap_or(&Value::Null), &plan_live::live_flags()) {
         Ok(mode) => Reply::json(200, &json!({"ok": true, "mode": mode})),
-        Err(e) => Reply::json(400, &json!({"ok": false, "error": e})),
-    }
-}
-
-/// 切り替える。本文 `{mode, flags}`。→ 通れば `{ok, mode}`・断れば `{ok:false, status, error}`（状態は200で返し、呼び手が写す）
-pub fn set_post(ask: &Ask) -> Reply {
-    let b = body(ask);
-    match holder().set(&b["mode"], &b["flags"]) {
-        Ok(mode) => Reply::json(200, &json!({"ok": true, "mode": mode})),
-        Err((status, error)) => Reply::json(200, &json!({"ok": false, "status": status, "error": error})),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn call(h: fn(&Ask) -> Reply, v: Value) -> Value {
-        let body = serde_json::to_vec(&v).unwrap();
-        let ask = Ask { method: "POST", path: "", query: "", headers: vec![], body: &body };
-        serde_json::from_slice(&h(&ask).body).unwrap()
-    }
-
-    /// 口の一巡: 決める前は既定（`started`偽）→ 権限から決める → 切り替え（断られたら変えない）。
-    #[test]
-    fn the_doors_hold_one_mode() {
-        let ask = Ask { method: "GET", path: "", query: "", headers: vec![], body: b"" };
-        let flags = json!({"canEdit": false, "canSchedule": true, "canFieldReorder": false, "fieldReorderEquipment": ""});
-        let v: Value = serde_json::from_slice(&mode_get(&ask).body).unwrap();
-        assert_eq!(v["started"], json!(false));
-        assert_eq!(call(start_post, json!({"flags": flags}))["mode"], json!("schedule"));
-        let v: Value = serde_json::from_slice(&mode_get(&ask).body).unwrap();
-        assert_eq!((v["mode"].clone(), v["started"].clone()), (json!("schedule"), json!(true)));
-        let r = call(set_post, json!({"mode": "edit", "flags": flags}));
-        assert_eq!((r["ok"].clone(), r["status"].clone()), (json!(false), json!(403)));
-        assert_eq!(call(set_post, json!({"mode": "view", "flags": flags}))["mode"], json!("view"));
-        assert_eq!(call(set_post, json!({"mode": "zzz", "flags": flags}))["status"], json!(400));
-        let v: Value = serde_json::from_slice(&mode_get(&ask).body).unwrap();
-        assert_eq!(v["mode"], json!("view"));
-        let bad = call(start_post, json!({"flags": {}}));
-        assert_eq!(bad["ok"], json!(false));
+        Err((status, error)) => Reply::json(status, &json!({"error": error})),
     }
 }

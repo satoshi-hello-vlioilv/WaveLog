@@ -59,7 +59,7 @@ fn environment(ask: &Ask) -> Map<String, Value> {
         _ => "なし（デスクトップ版）",
     };
     let more = json!({"version": crate::presence_admin::running_version(), "appId": "WaveLog", "port": port, "now": Local::now().format(STAMP).to_string(),
-                      "loginId": login, "pcName": pc, "mode": access_service::current().0});
+                      "loginId": login, "pcName": pc, "mode": access_service::mode()});
     env.extend(more.as_object().cloned().unwrap_or_default());
     env
 }

@@ -30,7 +30,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 
-from backend import access_mode, logging_setup   # noqa: E402
+from backend import logging_setup   # noqa: E402
 from core_ask import ask                         # noqa: E402
 
 R = []
@@ -128,9 +128,6 @@ def main():
     unused = sorted(r for r in routes if r not in view)
     rec('作ったAPIは画面から呼ばれている（一度も動かない実装を残さない）', len(routes) == 10 and not unused, f'{len(routes)}本 {unused}')
 
-    # ---- 7. 消す操作はeditモードだけ（Rust の門が同じ表を写している・実物は test_modeguard） ----
-    rec('消す・区切るはeditモードだけ（書込ガードに宣言してある）',
-        access_mode._WRITE_ALLOWED_MODES.get('logs') == {'edit'}, access_mode._WRITE_ALLOWED_MODES.get('logs'))
 
 
 try:

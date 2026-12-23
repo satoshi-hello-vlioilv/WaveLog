@@ -690,8 +690,9 @@ pub fn relaying() -> bool {
     owner().should_relay(&Conf::live())
 }
 
-/// `POST /__core/schedule/leave` → `{owner, sessions}`（終わるときの片付け。窓は自分で [`leave`] を呼ぶ）。
+/// `POST /__core/schedule/leave` → `{owner, sessions}`（終わるときの片付け。在席も閉じる。窓は自分で [`leave`] を呼ぶ）。
 pub fn leave_post(_ask: &Ask) -> Reply {
     let (was, sessions) = leave();
+    crate::presence_service::leave_remembered();
     Reply::json(200, &json!({"ok": true, "owner": was, "sessions": sessions}))
 }

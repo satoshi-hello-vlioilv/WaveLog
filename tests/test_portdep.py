@@ -44,17 +44,13 @@ def rec(name, ok, detail=''):
 
 
 # 共有の基本部品。これ自身と、これを読むモジュールが「共有の層」。
-SHARED_PRIMITIVES = {'atomic_io', 'sqlite_io', 'master_share', 'schedule_sync', 'presence'}
+SHARED_PRIMITIVES = {'atomic_io', 'sqlite_io', 'master_share', 'schedule_sync'}
 UI_NAMES = {'HOST', 'PORT'}
 REQUEST_ATTRS = {'host', 'host_url', 'url_root', 'remote_addr', 'origin'}
 LOOPBACK_WORDS = ('127.0.0.1', 'localhost')
 
 # 当たってよい物（モジュール, 印）→ 理由。**理由が書けない当たりは置かない。**
 ALLOW = {
-    ('backend/access_mode.py', '127.0.0.1'):
-        'PC名として使えない名前の除外表（_USELESS_PC_NAMES）。ループバックへ問い合わせてはいない',
-    ('backend/access_mode.py', 'localhost'):
-        'PC名として使えない名前の除外表（_USELESS_PC_NAMES）。ループバックへ問い合わせてはいない',
 }
 
 
@@ -123,7 +119,7 @@ def main():
     rec('共有の層を構文木から集められる（基本部品を読むモジュール）', len(mods) >= len(SHARED_PRIMITIVES),
         f'{len(mods)}本')
     # 集め方が緩んでいないこと: 事前確認で数えた要のモジュールが入っている
-    for must in ('backend/schedule_sync.py', 'backend/master_share.py', 'backend/presence.py',
+    for must in ('backend/schedule_sync.py', 'backend/master_share.py',
                  'backend/watchdog.py'):
         rec(f'共有の層に {must} が入っている', must in names)
 

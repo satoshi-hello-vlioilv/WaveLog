@@ -566,8 +566,6 @@ RULES = [
     ('desktop/core/src/env.rs', ['test_rustplan']),
 
     # --- サーバー(その他) --------------------------------------------
-    ('backend/access_mode.py', g('権限', '保存の帯', 'test_nav', 'test_crudroutes', 'test_colscope',
-                                 'test_mastershare')),
     ('backend/db_access.py', g('接続', '一覧', 'test_setpage', 'test_boxactual', 'test_parity', 'test_dblayer')),
     # データソースの「できること」の判定(§9.163・§9.805)
     # 起動のときにマスタへ書くこと（§9.806）
@@ -627,7 +625,6 @@ RULES = [
     ('backend/watchdog.py', g('test_boot', 'test_presence',
                               'test_appquit', 'test_scowner', 'test_sidecar')),
     # 在席（§9.272）。権限区分の判定は master_repo 側にあるので「権限」ごと。
-    ('backend/presence.py', g('権限')),
     ('backend/errors.py', g('test_error')),
     ('backend/paths.py', g('test_setpage', 'test_dbopen', 'test_datasource',
                            'test_localwork', '起動')),
@@ -703,7 +700,6 @@ RULES = [
     ('tests/test_opitemensure.py', ['test_opitemensure']),
     ('desktop/core/src/access_master.rs', ['test_accessmaster', 'test_roleperm', 'test_roleui', 'test_parity', 'test_modeguard', 'test_rustplan', 'test_presence']),
     ('tests/test_accessmaster.py', ['test_accessmaster']),
-    ('tests/lib/access_master_oracle.py', ['test_accessmaster', 'test_roleperm', 'test_presence']),
     ('desktop/core/src/list_prefs.rs', ['test_listprefs', 'test_colsort', 'test_modeguard', 'test_rustplan']),
     ('tests/test_listprefs.py', ['test_listprefs']),
     ('desktop/core/src/filter_preset.rs', ['test_filterpreset', 'test_filtersaved', 'test_modeguard', 'test_rustplan']),
@@ -771,11 +767,12 @@ RULES = [
     ('desktop/core/src/schedule_plan.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_lotident']),
     ('desktop/core/src/finish_columns.rs', ['test_parity', 'test_rustplan', 'test_finishjoin', 'test_boxactual']),
     ('desktop/core/src/match_io.rs', ['test_parity', 'test_rustplan', 'test_actualmatch', 'test_boxactual']),
-    ('desktop/core/src/access_service.rs', ['test_parity', 'test_rustplan', 'test_modeguard', 'test_roleperm']),
+    ('desktop/core/src/access_service.rs', ['test_parity', 'test_rustplan', 'test_modeguard', 'test_roleperm', 'test_pcname', 'test_nav', 'test_roleui']),
     ('desktop/core/src/identity.rs', ['test_parity', 'test_rustplan', 'test_pcname']),
     ('desktop/core/src/access_repo.rs', ['test_parity', 'test_rustplan', 'test_roleperm']),
     ('desktop/core/src/access_state.rs', ['test_parity', 'test_rustplan']),
-    ('backend/access_state.py', ['test_parity', 'test_rustplan', 'test_roleperm']),
+    ('desktop/core/src/os_names.rs', ['test_pcname', 'test_rustplan']),
+    ('tests/lib/oracle_who.py', ['test_columnlayout', 'test_columnprefs', 'test_filterpreset', 'test_schedisplay']),
     ('desktop/core/src/line_ops.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_response.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/plan_service.rs', ['test_parity', 'test_rustplan']),
@@ -787,7 +784,7 @@ RULES = [
     ('desktop/core/src/schedule_watch.rs', ['test_scwatch', 'test_scwriteback', 'test_scwatchui']),
     ('desktop/core/src/schedule_watcher.rs', ['test_scwatch', 'test_scwatchui', 'test_scowner', 'test_logs']),
     ('tests/win_clippy.sh', ['test_pick']),
-    ('tests/lib/own_app.py', ['test_demoswitch', 'test_actimes', 'test_scwatch', 'test_scsession', 'test_recshare', 'test_scowner', 'test_planwrite', 'test_keepactual', 'test_scwriteback']),
+    ('tests/lib/own_app.py', ['test_demoswitch', 'test_actimes', 'test_scwatch', 'test_scsession', 'test_recshare', 'test_scowner', 'test_planwrite', 'test_keepactual', 'test_scwriteback', 'test_presence', 'test_roleperm', 'test_pcname']),
     ('tests/lib/plan_rows.py', ['test_actimes']),
     # 網が製品の Rust へ1問ずつ聞く道具（§9.798）。
     ('desktop/core/examples/ask.rs', ASKERS),
@@ -810,7 +807,7 @@ RULES = [
     ('desktop/core/src/schedule_placer.rs', ['test_parity', 'test_rustplan', 'test_scload', 'test_scframe']),
     ('desktop/core/src/edit_levels.rs', ['test_parity', 'test_rustplan', 'test_roleperm', 'test_roleui']),
     ('desktop/core/src/access_calc.rs', ['test_parity', 'test_rustplan', 'test_modeguard', 'test_roleperm']),
-    ('desktop/core/src/presence_service.rs', ['test_parity', 'test_rustplan', 'test_presence', 'test_sidecar']),
+    ('desktop/core/src/presence_service.rs', ['test_parity', 'test_rustplan', 'test_presence', 'test_presenceui', 'test_releaseui']),
     ('desktop/core/src/presence_write.rs', ['test_parity', 'test_rustplan', 'test_presence']),
     ('desktop/core/src/roles.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/storage_calc.rs', ['test_parity', 'test_rustplan', 'test_storage']),

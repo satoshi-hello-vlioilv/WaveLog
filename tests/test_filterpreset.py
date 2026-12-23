@@ -151,11 +151,6 @@ try:
     code, j = http('GET', '/api/filter-presets?user_id=' + ME + '&db=D&table=T')
     names = sorted(x['name'] for x in j.get('items', []) if x['name'].startswith(TAG))
     rec('読む: 書いた保存したフィルタが一覧に出る（組み合わせは条件へ展開される）', code == 200 and TAG + 'A2' in names and any(x['name'] == TAG + 'C3' for x in j.get('items', [])), names)
-
-    # ---- Flask に実体が無い ----
-    from backend.access_mode import _SERVED_BY_RUST
-    ns = ('register', 'update', 'use', 'delete', 'marks', 'owner', 'combo')
-    rec('Flask の書く口は無く、Rust が答える印がある', all('masters.filter_preset_' + n in _SERVED_BY_RUST for n in ns))
 finally:
     try:
         code, j = http('GET', '/api/filter-presets?user_id=%s' % TAG)

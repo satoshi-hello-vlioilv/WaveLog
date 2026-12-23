@@ -40,7 +40,7 @@ pub struct Caller {
 impl Caller {
     fn me() -> Caller {
         let (login, pc) = plan_live::me();
-        Caller { login, pc, mode: plan_live::access_service_mode(&plan_live::live_flags()), relayed: false }
+        Caller { login, pc, mode: crate::access_service::mode(), relayed: false }
     }
 
     fn flags(&self) -> Value {

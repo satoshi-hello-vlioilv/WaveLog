@@ -241,9 +241,9 @@ s = scene(['測定伝送システム'], saved={'shortcut_name': '測定伝送シ
 out = create(s)
 rec('前の既定の名前の端末で作り直すと「WaveLog」になり、前のほうは片付ける',
     names(s) == [DN] and out['renamedFrom'] == '測定伝送システム', str(names(s)))
-ACC = (ROOT / 'backend' / 'access_mode.py').read_text(encoding='utf-8')
+ACC = (ROOT / 'desktop' / 'core' / 'src' / 'access_calc.rs').read_text(encoding='utf-8')
 rec('作る・断る口はどのモードからでも通す（この端末の机と控えにしか触らない）',
-    all(f"'core.app_shortcut_{k}':{{'edit','view','schedule'}}" in ACC for k in ('create', 'decline')))
+    all(f'("core.app_shortcut_{k}", &["edit", "schedule", "view"])' in ACC for k in ('create', 'decline')))
 from backend.launcher import setup_check  # noqa: E402
 rec('使わなくなった補助スクリプトは端末の手元から片付ける（§9.552）', 'make_shortcut.vbs' in setup_check.RETIRED_LOCAL)
 

@@ -129,18 +129,18 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `backend/routes/measurement.py` | 測定コンテキスト・マスタ診断・バックアップAPI |
 | `desktop/core/src/quality_analysis.rs` | 品質データ分析（`/api/quality/analysis`・§9.785） |
 | `desktop/core/src/dash_api.rs` ほか`dash_*.rs` | ダッシュボードの口（数える・列の札・元の並び・設備の木・設備グループ・§9.797）。元は`dash_sources.rs`、1枚の答えは`dash_answer.rs`、集計は`dash_pivot.rs`、作業の区間・稼働率は`dash_work.rs`、ガントといまの作業は`dash_ops.rs`、ABC は`dash_abc.rs`、組み・セットは`dash_store.rs` |
-| `desktop/core/src/join_write.rs` | クエリ結合マスタの書き手（登録・更新・削除・既定の結合の切り替え）と、起動のときの一度きりの引き継ぎ（§9.804）。読む側は`query_join.rs`・`join_master.rs`。マスタの口（前の Blueprint `masters`）はこれで全部 Rust になった（権限の表の鍵`masters.<関数名>`は`access_mode.py`と`access_calc.rs`に残る） |
+| `desktop/core/src/join_write.rs` | クエリ結合マスタの書き手（登録・更新・削除・既定の結合の切り替え）と、起動のときの一度きりの引き継ぎ（§9.804）。読む側は`query_join.rs`・`join_master.rs`。マスタの口（前の Blueprint `masters`）はこれで全部 Rust になった（権限の表の鍵`masters.<関数名>`は`access_calc.rs`に残る） |
 | `desktop/core/src/path_config_read.rs`・`path_config_write.rs` | 共通設定とデータ接続の画面の口（パス設定・データソース・フォルダを開く・§9.805）。起動のときの種まき・一度きりの引き継ぎ・共有マスタの最初の取り込みは`startup.rs`（§9.806） |
 | `desktop/core/src/storage_layout.rs`・`storage_calc.rs` | 置き場の一覧（どこに在るか・いま効いている値・これから効く値）、`config/local.json`の書き換え、置き場を作る（§9.267・§9.805） |
 | `desktop/core/src/source_capability.rs` | データソース1件の「できること」（§9.163・§9.805） |
-| `backend/routes/rne.py` | RNE抽出の状態表示と手動実行のBlueprint（`masters.py`から分離）。手動実行は「読み直すだけのPOST」として`access_mode._READ_ONLY_POST_ENDPOINTS`に`rne.rne_extract_run`で登録 |
-| `desktop/core/src/logs.rs`・`log_file.rs`・`boot_report.rs` | ログ・診断（`/api/logs*`・`/api/boot-report`・`/api/feedback/context`・§9.802）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。ファイルを短くする・世代を送るのは`log_file.rs`の1か所で、書き手（`backend/logging_setup.py`も）は1件ごとに開いて閉じる。消す・区切るは`access_mode._WRITE_ALLOWED_MODES`の`'logs':{'edit'}`でeditへ限定。接続の診断（`/api/db-diagnose`）は`source_read.rs`が持ち、画面は同じ「ログ・診断」に同居する（§9.101） |
+| `backend/routes/rne.py` | RNE抽出の状態表示と手動実行のBlueprint（`masters.py`から分離）。手動実行は「読み直すだけのPOST」として`access_calc.rs`の`READ_ONLY_POST`に`rne.rne_extract_run`で登録 |
+| `desktop/core/src/logs.rs`・`log_file.rs`・`boot_report.rs` | ログ・診断（`/api/logs*`・`/api/boot-report`・`/api/feedback/context`・§9.802）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。ファイルを短くする・世代を送るのは`log_file.rs`の1か所で、書き手（`backend/logging_setup.py`も）は1件ごとに開いて閉じる。消す・区切るは`access_calc.rs`の`WRITE_ALLOWED`でeditへ限定。接続の診断（`/api/db-diagnose`）は`source_read.rs`が持ち、画面は同じ「ログ・診断」に同居する（§9.101） |
 | `backend/repositories/master_repo.py` | マスタの**読む側**だけ（設備の列・アクセス権限の計算と書込を通すかの判定・選択履歴）。書くのは表ごとに Rust の1か所。Flaskに依存しない |
 | `backend/flags.py` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4）。`flag_of(v,off=OFF_WORDS)`／`text_or(x,key)`。`None`は`None`のまま（「送っていない」）。写しは`tests/test_flags.py`が数える |
 | `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（この1行を窓・CI・Python が読む）と更新履歴の本文（`changelog.json`・1版1行。リリースごとに更新・§9.645） |
 | `backend/db_access.py` | `DBS`(接続先定義)・`APP_ROOT`/`DB_DIR`(パス基準)・`connect`/`cols`/`tables`/`qi`(SQLite専用。`.accdb`/`.mdb`は対処を添えて拒否)・監査列・バックアップテーブル整備・パス設定マスタ(`PATH_CONFIG_TABLE`、旧`config/local.json`。仕掛/品質データの読み込み先・共有パス・各種間隔設定を`db/master.sqlite3`側で管理し、`master_repo.py`と同じ形のCRUDヘルパを提供する) |
 | `desktop/core/src/records_export.rs` | 測定データバックアップ(`records.sqlite3`)の閲覧用複製(定期・差分あり時のみ・§9.777) |
-| `backend/access_mode.py` | 編集可能モード/閲覧モードの判定・切替API・書込系APIのガード(`before_request`) |
+| `desktop/core/src/access_service.rs`・`master_guard.rs`・`presence_service.rs`・`os_names.rs` | アクセスモードの判定・切替の口／書込の門（Python が書く口も回す前に通す）／ハートビートと在席／OS に聞く PC 名とユーザー名（§9.808） |
 | `backend/navigator_api.py` | SymfoNavi Navigator API(`SymNaviA.dll`)のctypesラッパー(Windows専用、SymfoNavi-Data-Hubから移植) |
 | `backend/rne_extract.py` | RNEから仕掛/品質データをSQLite3として抽出する1ジョブ分のロジック(CSV解析・SQLite書き込み・アトミック公開) |
 | `backend/rne_worker.py` | `rne_extract.extract_one`をサブプロセスとして実行するエントリポイント(`python -m backend.rne_worker`) |
@@ -539,22 +539,15 @@ Box等のクラウド同期フォルダへ複製し、他端末はそれを閲�
   したい端末だけ明示的に「閲覧のみ」で登録する（ホワイトリストではなく、
   制限したい端末だけを個別に落とす方式）。
 
-**モードの判定・切替・書込ガード（`access_mode.py`）**
+**モードの判定・切替・書込の門（`access_service.rs`・`master_guard.rs`）**
 
-- Flaskプロセス起動時に、この端末のログインID（`os.getlogin()`、失敗時は
-  `USERNAME`/`USER`/`LOGNAME`にフォールバック）とPC名（`socket.gethostname()`）
-  でアクセス権限マスタを照合し、初期モード（`edit`/`view`）を決める。
-  モードはプロセス内メモリの状態（同一端末の複数タブで共有）。
-- `GET /api/access-mode`で現在のモード・切替可否・ログインID・PC名を取得、
-  `POST /api/access-mode`で切替える。切替時も毎回マスタを読み直して判定する
-  ため、マスタ側の変更（権限の追加・剥奪）は次の切替から即座に反映される
-  （再起動不要）。編集権限を持たない端末は`view`から`edit`へ自分では
-  切り替えられない（403）。
-- `before_request`フックが、閲覧モード中は`measurement`/`masters`
-  Blueprintへの非GETリクエストをすべて403にする（新しいBlueprintを
-  Guardの対象に加える場合は`_GUARDED_BLUEPRINTS`へ追加すること）。
-  モード切替API自体はどちらのBlueprintにも属さない（`app`へ直接登録）ため、
-  このガードの対象外＝閲覧モード中でも呼べる。
+- 起動時に、この端末のログインIDとPC名（OS に聞く・`os_names.rs`）でアクセス権限マスタを照合し、初期モード
+  （`edit`/`schedule`/`view`）を決める。モードはプロセス内メモリの状態（同一端末の複数の窓で共有）。
+- `GET /api/access-mode`で現在のモード・切替可否・ログインID・PC名を取得、`POST /api/access-mode`で切替える。
+  切替時も毎回マスタを読み直して判定するため、マスタ側の変更（権限の追加・剥奪）は次の切替から即座に反映される
+  （再起動不要）。権限を持たないモードへは切り替えられない（403）。
+- 書込の門（`master_guard.rs`・表は`access_calc.rs`と`edit_levels.rs`）は、切断・モード・マスタ編集の段を順に見る。Rust の書く口は書く前に
+  自分で通り、まだ Python が書く口（`routes::PYTHON_WRITES`）は Python へ回す前に通る。Python の側に門は無い（§9.808）。
 
 **フロント側の入口ガードと閲覧データ（`access-mode.js`、最後に読み込む）**
 
@@ -1326,7 +1319,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
   （`filters.js` の `presetMode()`）。
 - **`masters` Blueprint は edit 限定なので、保存だけ 403 で弾かれていた。**
   一覧の絞り込みは「その端末のその画面の見え方」の設定で、測定データにも
-  他マスタにも触れない。列表示マスタと同じ理由で `_ENDPOINT_EXTRA_MODES` から
+  他マスタにも触れない。列表示マスタと同じ理由で `EXTRA_MODES` から
   schedule へ開けてある。
 - **マスタを読み直すとき、この端末だけの控えを消さないこと。** 以前は
   `loadMasterPresets()` がマスタの内容で丸ごと置き換えており、保存に失敗して

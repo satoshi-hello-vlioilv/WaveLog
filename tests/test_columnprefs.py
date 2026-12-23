@@ -152,11 +152,6 @@ try:
     rec('読む: 書いた列プリセットが一覧に出る', code == 200 and names == sorted([TAG + 'A2', TAG + 'B']), names)
     code, j = http('GET', '/api/display-rule-master')
     rec('読む: 書いた表示ルールが出る（見る列の値つき）', code == 200 and RN + '0' not in j.get('rules', {}) and LONG in j.get('rules', {}) and j.get('options', {}).get(LONG) == {'self': 'raw'}, list(j.get('rules', {}))[:5])
-
-    # ---- Flask に実体が無い ----
-    from backend.access_mode import _SERVED_BY_RUST
-    ns = ('column_preset_master_save', 'column_preset_master_update', 'column_preset_master_delete', 'display_rule_master_save', 'display_rule_master_delete')
-    rec('Flask の書く口は無く、Rust が答える印がある', all('masters.' + n in _SERVED_BY_RUST for n in ns))
 finally:
     try:
         code, j = http('GET', '/api/column-preset-master')

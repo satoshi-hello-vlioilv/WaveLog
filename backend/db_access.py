@@ -158,7 +158,7 @@ _MASTER_PATH_CONFIGURED=paths.master_db_file()
 # （＝`DBS['MASTER']['path']`）を開けばよく、72箇所を書き換えずに済む。
 from . import master_share as _master_share
 from . import path_config as _path_config
-_MASTER_PATH=_master_share.configure(_MASTER_PATH_CONFIGURED)
+_MASTER_PATH=_master_share.local_path_of(_MASTER_PATH_CONFIGURED)
 MEAS_DB=resolve_db_file(configured_path('records_db_path'),'records.sqlite3') or resolve_local_db('records.sqlite3',['測定データ.sqlite3','Measurement.sqlite3'])
 # 共有スケジュールDBのローカル作業コピー。**共有から取り直せる**ので
 # WORK_DIR側(§9.109)。毎回の取得で丸ごと置き換えるため、共有・クラウド
@@ -465,7 +465,6 @@ def _purpose_key(purpose):
 WORK_DB_KEY=_purpose_key(PURPOSE_WORK)
 QUALITY_DB_KEY=_purpose_key(PURPOSE_QUALITY)
 ACTUAL_DB_KEY=_purpose_key(PURPOSE_ACTUAL)
-SCHEDULE_DB_KEY=_purpose_key(PURPOSE_SCHEDULE)
 if not WORK_DB_KEY:
  app_logger().warning('データソースマスタに役割「%s」の行がありません。'
                       '測定・予定投入の対象一覧が決まらないため、一覧は閲覧のみになります。'
@@ -648,41 +647,7 @@ def records_paths_all():
  """
  return list(dict.fromkeys(p for p in [*_records_share_files(),MEAS_DB,RECORDS_BACKUP_EXPORT_PATH] if p is not None))
 
-# スケジュール機能(docs/SCHEDULE_MODE_DESIGN.md §4)のデータ本体。共有環境
-# (Box等)上のパスをパス設定マスタの"schedule_share_path"で指定する。
-# 未設定ならNoneのままで、機能自体が無効になる(仕掛/品質データのsikalotnow_path等と同じく、
-# 検証時はここをローカルの空ファイルへ一時的に切り替えて安全に試せる)。
-# 共有スケジュールのファイル名。**フォルダを指定されたらこの名前を足す**
-# （§9.262、利用者の指示「フォルダがなければフォルダは自動生成し、ファイルも
-# 自動生成、フォルダがあればファイルを探し、ファイルがあればそれを使う」）。
-SCHEDULE_FILE_NAME='schedule.sqlite3'
-
-def resolve_schedule_share(raw):
- """設定値 -> 実際に読み書きする schedule.sqlite3 のパス。
-
- **フォルダを指定できる**——利用者が共有フォルダを指定して「登録を
- 受け付けない」と読んだのはここ。判定は**綴りだけ**で行う（`.sqlite3`／
- `.db`で終わらなければフォルダ扱い）——共有越しでは`is_dir()`が失敗する
- ことがあり、**存在確認そのものが唯一の失敗原因になる**のを避けるため
- （`Path.exists()`を接続の前に置かない、という既存の約束と同じ理由）。
- """
- # **答えるのは resolve_db_file の1箇所**——マスタ・測定データと同じ約束。
- return resolve_db_file(raw,SCHEDULE_FILE_NAME)
-
-_schedule_share_override=_static_path_cfg('schedule_share_path')
-if _schedule_share_override:
- SCHEDULE_SHARE_PATH=resolve_schedule_share(_schedule_share_override)
-elif SCHEDULE_DB_KEY and DBS.get(SCHEDULE_DB_KEY):
- # 役割「スケジュール」を付けたデータソースから決める(§9.193)。**共通設定の
- # schedule_share_path が最優先**——既に現場で効いている設定を、役割を付けた
- # 瞬間に別の場所へ向けないため。役割側は「まだ設定していない端末のための
- # もう1本の道」で、どちらで決まったかはマスタ管理の画面に出す。
- SCHEDULE_SHARE_PATH=Path(DBS[SCHEDULE_DB_KEY]['path'])
-else:
- SCHEDULE_SHARE_PATH=None
-# どちらで決まったか(画面に出すためだけの目印。判定には使わない)。
-SCHEDULE_SHARE_FROM=('path-config' if _schedule_share_override
-                     else ('data-source' if SCHEDULE_SHARE_PATH else ''))
+# 共有の予定の置き場を答えるのは Rust の`plan_prep.rs`の1か所（Python は読みも書きもしない・§9.803・§9.808）。
 
 # 測定データのバックアップに残す「誰が・どの端末で」(§9.180)。
 # **共有DBは既に現場で動いているので作り直さない**——他のマスタと同じ

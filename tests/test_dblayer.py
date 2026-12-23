@@ -22,7 +22,7 @@
  * `backend/sqlite_io.py`は**置き場を知らない**（`db_access`も`DBS`も
    パス設定マスタも読まない）。ここへ持ち込んだら分けた意味が無くなる。
  * `db_access`の関数の中のbackend宛importは、理由付きの一覧のものだけ。
- * `db_access`と`access_mode`／`master_share`／`master_repo`の相互importは0。
+ * `db_access`と`master_share`／`master_repo`の相互importは0。
  * **`import backend.db_access`はどのファイルも変えない**（別プロセスで
    `db/`の中身をハッシュして突き合わせる）。起動のときに書くのは Rust の
    `startup.rs`の1箇所（§9.806）。
@@ -50,7 +50,7 @@ R = []
 # **増やすときは理由を書くこと**（理由の書けない遅延importは、輪を隠して
 # いるだけ）。
 DEEP_ALLOW = {}   # 写しを引く道は Rust の写す係へ移した（§9.664）。db_access の中から読むbackendのモジュールの例外は無い
-NO_CYCLE_WITH = ('backend.access_mode', 'backend.master_share',
+NO_CYCLE_WITH = ('backend.master_share',
                  'backend.repositories.master_repo')
 
 
@@ -200,7 +200,7 @@ def main():
     pairs = mutual(both)
     hit = sorted(p for p in pairs if 'backend.db_access' in p
                  and (p[0] in NO_CYCLE_WITH or p[1] in NO_CYCLE_WITH))
-    rec('db_access は access_mode／master_share／master_repo と相互importしない',
+    rec('db_access は master_share／master_repo と相互importしない',
         not hit, hit)
     rec('頭（モジュール直下）のimportに輪が無い', not mutual(top), sorted(mutual(top)))
 

@@ -99,7 +99,7 @@ const apiErrorMessage=(status,text,url)=>{
    **500ms待ってから出す**——手元に置いている端末の保存は一瞬で終わるので、
    出すと光って消えるだけになる。
    **読むだけのPOSTには出さない**（`quiet:true`）。どのPOSTが読みだけかは
-   サーバーの`_READ_ONLY_POST_ENDPOINTS`が正で、**呼ぶ側がその印を付ける**
+   サーバーの`READ_ONLY_POST`（access_calc.rs）が正で、**呼ぶ側がその印を付ける**
    （知っているのは呼ぶ側）。付け忘れは`tests/test_savechip.py`が数える。 */
 const SAVE_CHIP_DELAY_MS=500;
 /* ---------- 共有マスタの知らせ（§9.576） ----------

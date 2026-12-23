@@ -1,6 +1,6 @@
 //! アクセスモードの答え方（P5(ae)・§9.714）。
 //!
-//! `backend/access_state.py` と同じ手順で、起動時のモード・切り替えてよいモード・`GET /api/access-mode` の応答・
+//! 起動時のモード・切り替えてよいモード・`GET /api/access-mode` の応答・
 //! `POST /api/access-mode` の可否を答える。権限（`flags`）と端末の名乗りは呼び手が渡す。
 //! 持ち続けるモードは `ModeHolder` が1つだけ持つ（起動時に1回決め、切り替えは可否を通ったときだけ）。
 
@@ -90,11 +90,13 @@ impl ModeHolder {
     pub fn new() -> Self {
         Self(Mutex::new(("edit".to_string(), false)))
     }
-    /// 起動時: 権限から決める（決め直してもよい）。
-    pub fn start(&self, flags: &Value) -> Result<String, String> {
-        let m = initial_mode(flags)?.to_string();
-        *self.0.lock().expect("mode lock") = (m.clone(), true);
-        Ok(m)
+    /// まだ決めていなければ、権限から決める（決めたあとは変えない）。権限の形がおかしければ `view`（書けない側へ倒す）。
+    pub fn start_once(&self, flags: &Value) -> String {
+        let mut g = self.0.lock().expect("mode lock");
+        if !g.1 {
+            *g = (initial_mode(flags).unwrap_or("view").to_string(), true);
+        }
+        g.0.clone()
     }
     /// いまのモードと、起動時に決めたか。
     pub fn get(&self) -> (String, bool) {
@@ -122,7 +124,8 @@ mod tests {
         let flags = json!({"canEdit": false, "canSchedule": true});
         let h = ModeHolder::new();
         assert_eq!(h.get(), ("edit".to_string(), false));
-        assert_eq!(h.start(&flags), Ok("schedule".to_string()));
+        assert_eq!(h.start_once(&flags), "schedule");
+        assert_eq!(h.start_once(&json!({"canEdit": true, "canSchedule": true})), "schedule", "決めたあとは変えない");
         assert_eq!(h.get(), ("schedule".to_string(), true));
         assert_eq!(h.set(&json!("edit"), &flags), Err((403, NOT_ALLOWED.into())));
         assert_eq!(h.get().0, "schedule");

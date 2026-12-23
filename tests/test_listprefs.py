@@ -123,11 +123,6 @@ try:
         any(x['name'] == n1 and x['sorts'] == [{'column': 'z', 'dir': 'asc'}] for x in mine), mine)
     code, j = http('GET', '/api/list-view-master?target=' + urllib.request.quote(T))
     rec('読む: 行間が返る', code == 200 and j.get('rowGap') == 4, j)
-
-    # ---- 4. Flask に実体が無い ----
-    from backend.access_mode import _SERVED_BY_RUST
-    names = ('masters.sort_preset_register', 'masters.sort_preset_use', 'masters.sort_preset_delete', 'masters.list_view_master_save')
-    rec('Flask の書く口は無く、Rust が答える印がある', all(n in _SERVED_BY_RUST for n in names))
 finally:
     try:
         # 後片付け: 作った並びは無効にする（読む一覧に出ないように）

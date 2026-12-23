@@ -5,9 +5,8 @@ backend/routes/masters.py から分離した(docs/REFACTORING_PLAN.md フェー�
 
 **エンドポイント名がBlueprint名込みで参照されている**: 手動実行は
 「読み直すだけのPOST」としてガードの対象外に置かれており、
-backend/access_mode.py の _READ_ONLY_POST_ENDPOINTS が
-'masters.rne_extract_run' を持っていた。この分離に合わせて
-'rne.rne_extract_run' へ更新してある。更新し忘れると、全モードで叩けたはずの
+Rust の門の表（`access_calc.rs`の`READ_ONLY_POST`・`routes.rs`の`PYTHON_WRITES`）が
+'rne.rne_extract_run' を持つ。名前を変えて更新し忘れると、全モードで叩けたはずの
 手動実行がeditモード以外で403になる。tests/test_modeguard.py が固定している。
 """
 from flask import Blueprint, jsonify

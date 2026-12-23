@@ -230,7 +230,9 @@ function apiType(contract) {
     for (const k of r.reply.keys) cur.keys.add(k);
     by.set(r.rule, cur);
   }
-  const sigs = [];
+  // 道が変数（any）のとき、TypeScript は「道を字で書いた形」の**先頭**を選ぶ。分からない道は分からない答えにするため、
+  // どの道でもない字（空文字）を先頭に置いて any を返す（置かないと、たまたま先頭の道の形だと決め付ける・§9.808）。
+  const sigs = [`(u: "", o?: ${API_OPTS}): Promise<any>`];
   for (const [rule, v] of [...by].sort(([a], [b2]) => (a < b2 ? -1 : 1))) {
     if (v.kind === 'unknown') continue;
     const body = [...v.keys].sort().map(k => `${JSON.stringify(k)}?: any`)
@@ -238,7 +240,7 @@ function apiType(contract) {
     sigs.push(`(u: ${JSON.stringify(rule)}, o?: ${API_OPTS}): Promise<{ ${body} }>`);
   }
   sigs.push(`(u: string, o?: ${API_OPTS}): Promise<any>`);
-  return { text: '{\n  ' + sigs.join(';\n  ') + ';\n}', typed: sigs.length - 1 };
+  return { text: '{\n  ' + sigs.join(';\n  ') + ';\n}', typed: sigs.length - 2 };
 }
 
 function build(files, overrides, contract) {

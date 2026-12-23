@@ -6,16 +6,43 @@
 """
 import json
 
-from backend.access_mode import request_user_id
+from oracle_who import request_user_id
 from backend.db_access import add_missing_columns, ensure_audit_columns, tables
-from backend.repositories.master_repo import (
-    COLUMN_EDIT_FULL, column_edit_can, column_edit_capabilities, normalize_column_edit,
-)
 from backend.routes.body import Body, any_
 from list_read_oracle import (
     COLUMN_LAYOUT_SCOPE_TABLE, COLUMN_LAYOUT_TABLE, column_layout_for, column_layout_owner, normalize_align, normalize_column_width,
     normalize_format, normalize_place, spec_json,
 )
+
+# 表示列の編集の段（§9.512。いまの答えは Rust の`edit_levels.rs`・ここは写し）
+COLUMN_EDIT_NONE='変更不可'
+COLUMN_EDIT_SELF='自分の分だけ'
+COLUMN_EDIT_FULL='編集可'
+COLUMN_EDIT_LEVELS=(COLUMN_EDIT_NONE,COLUMN_EDIT_SELF,COLUMN_EDIT_FULL)
+COLUMN_EDIT_DEFAULT=COLUMN_EDIT_FULL
+
+def normalize_column_edit(value):
+ """保存値 -> 3段のどれか。知らない綴り・空欄は既定（編集可）。"""
+ v=str(value or '').strip()
+ return v if v in COLUMN_EDIT_LEVELS else COLUMN_EDIT_DEFAULT
+
+def column_edit_can(level,action):
+ """この段で何ができるか。**ここ1箇所が答える**（§9.163）。
+
+   'own'    … 自分だけの見せ方を保存する・みんなと同じ⇄自分だけを切り替える
+   'common' … みんなと同じの見せ方を保存する
+ """
+ lv=normalize_column_edit(level)
+ if action=='own':return lv in (COLUMN_EDIT_SELF,COLUMN_EDIT_FULL)
+ if action=='common':return lv==COLUMN_EDIT_FULL
+ return False
+
+def column_edit_capabilities(level):
+ """画面へ渡す「できること」。判定を画面へ書き写さないための窓口。"""
+ lv=normalize_column_edit(level)
+ return {'columnEdit':lv,
+         'canEditOwnColumns':column_edit_can(lv,'own'),
+         'canEditCommonColumns':column_edit_can(lv,'common')}
 
 # 段が掛からない対象。`report:<設備>`は**帳票の紙の配置**（§9.174）で、同じ
 # 列レイアウトマスタに住んでいるが「表示列」ではない（帳票ブロック・帳票

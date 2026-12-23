@@ -1,19 +1,15 @@
 """master_share.py: master.sqlite3 を共有に置いているかの見立て（§9.263→§9.807）。
 
-答えるのは2つだけ: **この端末が実際に開くファイル**（共有なら手元の写し）と、**共有に置いているか**。
+答えるのは1つだけ: **この端末が実際に開くファイル**（共有なら手元の写し）。
 書込サイクル（錠・取り直し・送り直し・押し出し）も、最初の取り込みも Rust が持つ（`desktop/core/src/master_write.rs`・
 `master_cycle.rs`・`startup.rs`）。Python はマスタへ1行も書かない。
 
 **既定は「共有に置いていなければ何もしない」。** 手元の `db/` に置いている端末の動きは1バイトも変わらない（§9.251）。
 """
-import threading
 from pathlib import Path
 
 from . import paths
 from .quiet import quiet
-
-_state = {'shared': False, 'src': None}
-_lock = threading.RLock()
 
 
 # ---- 共有かどうかの判定 --------------------------------------------------
@@ -54,27 +50,6 @@ def _mirror_of(src):
 
 
 def local_path_of(master_path):
-    """`configure()`が返すのと同じ「実際に開くファイル」を、**取り込みも状態の書き換えもせずに**答える。
-    アプリの外（update.bat の片付け）から設定を読むための道——`configure()`を呼ぶと共有から写しを
-    作り直してしまい、起動中のアプリの書込と競る（§9.497の追補3）。"""
+    """実際に開くファイル（共有なら手元の写し・そうでなければ渡されたパス）。**取り込みはしない**ので、アプリの外から
+    呼んでも起動中のアプリの書込と競らない（§9.497の追補3・最初の取り込みは Rust の`startup.rs`）。"""
     return _mirror_of(Path(master_path)) or Path(master_path)
-
-
-def configure(master_path):
-    """起動時に1回だけ呼ぶ。実際に開くべきパスを返す（共有なら手元の写し・そうでなければ渡されたパス）。
-    **取り込みはしない**（最初の取り込みは Rust の`startup.rs`）。"""
-    src = Path(master_path)
-    mirror = _mirror_of(src)
-    with _lock:
-        _state.update(shared=mirror is not None, src=src)
-    return mirror or src
-
-
-def is_shared():
-    with _lock:
-        return bool(_state['shared'])
-
-
-def source_path():
-    with _lock:
-        return _state['src']

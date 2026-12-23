@@ -65,7 +65,7 @@
  function allDefs(){return (rawDefs.length?MASTER_DEFS.concat(rawDefs):MASTER_DEFS).map(withMasterEditGate)}
  function currentDef(){return allDefs().find(d=>d.key===maintState.defKey)||withMasterEditGate(MASTER_DEFS[0])}
  // scheduleモードは作業予定(schedule Blueprint)以外のマスタへ書込できない
- // (backend/access_mode.pyの_WRITE_ALLOWED_MODES)。マスタ管理モーダル自体は
+ // (desktop/core/src/access_calc.rsのWRITE_ALLOWED)。マスタ管理モーダル自体は
  // 開けるようにしつつ(設備停止マスタはscheduleモードでのみ書込可能なため)、
  // タブは自分のBlueprintで書けるものだけに絞る。
  function maintDefVisible(def){

@@ -37,11 +37,9 @@
    だから `strict=True` は、**画面が用途ごとに組み立てて送る本文**
    （切断の`key`、掃除の`categories`…）にだけ付ける。
    なお strict のときも**「誰が・どの端末で」の鍵は通す**（`IDENTITY_KEYS`。
-   `request_user_id`／`request_pc_name` が読むので、全部の spec へ
-   書かせると 150 箇所の写しになる）。
+   書く口がどれも読むので、全部の spec へ書かせると写しだらけになる）。
  * **`Body` は辞書のように読める**（`x['k']` / `x.get('k')` / `'k' in x`）
-   ——`request_user_id(x)` のように**辞書を受け取る既存の関数へそのまま
-   渡せる**ことが、書き換えを1行に留める鍵。
+   ——**辞書を受け取る関数へそのまま渡せる**ことが、書き換えを1行に留める鍵。
  * **壊れたJSONの受け方は今までどおり**——`silent=False`（既定）は
    Flask が 400 を返し（`get_json(force=True)`）、`silent=True` は空として
    続ける（`get_json(silent=True) or {}`）。ここを揃えると、揃えた側の
@@ -67,10 +65,10 @@ from ..flags import flag_of
 flag = 'flag'
 any_ = 'any'
 
-# 「誰が・どの端末で」（§9.180）。`request_user_id`／`request_pc_name` が
-# 本文から読むので、spec に書かれていなくても通す。
-IDENTITY_KEYS = ('user_id', 'userId', 'updated_by', '更新者ID',
-                 'pc_name', 'pcName', '端末名')
+# 「誰が・どの端末で」（§9.180）。spec に書かれていなくても通す。誰か（`USER_KEYS`）は書く口（Rust）へそのまま渡し、
+# 無ければ口がこの端末の人にする（§9.808）。
+USER_KEYS = ('user_id', 'userId', 'updated_by', '更新者ID')
+IDENTITY_KEYS = USER_KEYS + ('pc_name', 'pcName', '端末名')
 
 
 def _one(key, kind, v):

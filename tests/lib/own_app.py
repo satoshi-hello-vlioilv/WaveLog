@@ -60,10 +60,32 @@ class App:
         finally:
             c.close()
 
+    def me(self):
+        """この端末の名乗り（ログインID, PC名）。"""
+        j = self.call('/api/access-mode')[1]
+        return j['loginId'], j['pcName']
+
+    def row(self, **values):
+        """アクセス権限マスタの、この端末の行を直す（無ければ作る）。画面と同じマスタへ直に書く（区分の門を通さず、前提を置くため）。"""
+        login, pc = self.me()
+        c = sqlite3.connect(self.call('/api/access-permission-master')[1]['master_path'])
+        try:
+            hit = c.execute('SELECT [権限ID] FROM [アクセス権限マスタ] WHERE [ログインID]=? AND [PC名]=? AND [有効]<>0', (login, pc)).fetchone()
+            rid = hit[0] if hit else c.execute('INSERT INTO [アクセス権限マスタ] ([ログインID],[PC名],[編集可否],[表示順],[有効]) VALUES (?,?,1,9999,-1)',
+                                               (login, pc)).lastrowid
+            for k, v in values.items():
+                c.execute(f'UPDATE [アクセス権限マスタ] SET [{k}]=? WHERE [権限ID]=?', (v, rid))
+            c.commit()
+            return rid
+        finally:
+            c.close()
+
     def mode(self, name):
-        """アクセスモードを決める（edit・schedule・view）。"""
-        flags = {'canEdit': True, 'canSchedule': True, 'canFieldReorder': False, 'fieldReorderEquipment': ''}
-        code, j = self.call('/__core/access/set', {'mode': name, 'flags': flags})
+        """アクセスモードを決める（edit・schedule・view）。画面と同じ口で切り替え、権限が無ければこの端末の行に足してからもう一度。"""
+        code, j = self.call('/api/access-mode', {'mode': name})
+        if code == 403 and 'revoked' not in j:
+            self.row(**{'schedule': {'スケジュール可否': 1}, 'edit': {'編集可否': 1}}[name])
+            code, j = self.call('/api/access-mode', {'mode': name})
         if code != 200 or j.get('mode') != name:
             raise RuntimeError(f'モードを決められない: {code} {j}')
 

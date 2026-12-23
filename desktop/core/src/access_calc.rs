@@ -1,9 +1,10 @@
-//! 端末のモードと書込ガードの**純粋な判定**（`backend/access_mode.py`・§9.678）: 非GETの書込を通すか（`write_decision`）・
+//! 端末のモードと書込の門の**純粋な判定**（§9.678・§9.808）: 非GETの書込を通すか（`write_decision`）・
 //! 権限からの初期モードと切り替えられるモード・使えない PC 名。
 //!
-//! 答えの正は Python で、試験表（`access_guard`・`tests/lib/parity_cases.py`）で突き合わせる。
-//! 表（`WRITE_ALLOWED`・`EXTRA_MODES`・`READ_ONLY_POST`）は Python の表の写し——試験表が Python の表の全部の項目を
-//! 当てるので、写し間違いは表が見つける。モードを持つ・権限を読む・請求を扱う側は Python のまま（ここは受け取った値だけで答える）。
+//! ここは受け取った値だけで答える（モードを持つ・権限を読む・請求を扱うのは `access_service`・`master_guard`）。
+//! 表（`WRITE_ALLOWED`・`EXTRA_MODES`・`READ_ONLY_POST`）のキーは Blueprint 名と `Blueprint名.関数名`（Flask の頃の綴りのまま）。
+//! **表に無い Blueprint は素通し**なので、書く口を足したら必ずここへ載せる（`test_modeguard`が実物のソースと突き合わせる）。
+//! 消す前の Python の答えは試験表 `access_guard` に凍結してある。
 
 use crate::pyish::{py_str_or_empty, py_strip};
 use serde_json::Value;

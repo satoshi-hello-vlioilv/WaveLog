@@ -27,16 +27,12 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                                   # noqa: E402
 from core_ask import ask  # noqa: E402
 
 R = []
 def rec(name, ok, detail=''):
     R.append((name, ok, detail))
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
-
-client = flask_app.app.test_client()
 
 
 def core_get(path):
@@ -49,7 +45,7 @@ def core_get(path):
 
 
 def core_post(path, body):
-    """設備マスタの登録・更新は Rust の入口が受ける（§9.754）。読む・消すは Flask のクライアントのまま。"""
+    """設備マスタの登録・更新・削除は Rust の入口が受ける（§9.754）。"""
     import json as _j
     import urllib.request as _u
     import urllib.parse as _p
@@ -93,8 +89,7 @@ def cleanup():
         r = core_get('/api/equipment-master') or {}
         for it in (r.get('items') or []):
             if str(it.get('name') or '').startswith(PREFIX):
-                client.post('/api/equipment-master/delete',
-                            json={'id': it['id'], 'force': True, 'user_id': 'tests'})
+                core_post('/api/equipment-master/delete', {'id': it['id'], 'force': True, 'user_id': 'tests'})
     except Exception as e:
         print('  [cleanup]', e)
     # 論理削除で残った行を素の表から片付ける。

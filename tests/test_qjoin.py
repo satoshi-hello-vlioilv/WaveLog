@@ -95,7 +95,7 @@ try:
         db_access.normalize_purpose('作業') == db_access.PURPOSE_WORK
         and db_access.normalize_purpose('品質') == db_access.PURPOSE_QUALITY
         and db_access.normalize_purpose('しらない') == db_access.PURPOSE_OTHER)
-    cat = {'workKey': db_access.WORK_DB_KEY, 'qualityKey': db_access.QUALITY_DB_KEY, 'scheduleKey': db_access.SCHEDULE_DB_KEY}  # /api/catalog は Rust（§9.653）
+    cat = get('/api/catalog')[1]
     rec('カタログが役割つきのキーを返す',
         cat.get('workKey') == WORK and cat.get('qualityKey') == QUALITY
         and 'scheduleKey' in cat,

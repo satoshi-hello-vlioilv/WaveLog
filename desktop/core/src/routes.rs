@@ -55,7 +55,6 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/app/update/release", mode: Mode::Serve, handler: crate::app_update_http::release_post },
     Route { method: "POST", path: "/api/app/update/recommend", mode: Mode::Serve, handler: crate::app_update_http::recommend_post },
     Route { method: "POST", path: "/api/app/update/delete", mode: Mode::Serve, handler: crate::app_update_http::delete_post },
-    Route { method: "GET", path: "/__core/app-update/beat", mode: Mode::Serve, handler: crate::app_update_http::beat_get },
     // ログの閲覧（読む4つ。書き換えと起動の状況は Python のまま・§9.648）
     Route { method: "GET", path: "/api/logs", mode: Mode::Serve, handler: crate::logs::read_get },
     Route { method: "GET", path: "/api/logs/files", mode: Mode::Serve, handler: crate::logs::files_get },
@@ -196,6 +195,9 @@ pub static ROUTES: &[Route] = &[
     // 不要ファイルの掃除（§9.789）
     Route { method: "GET", path: "/api/cleanup", mode: Mode::Serve, handler: crate::cleanup::survey_get },
     Route { method: "POST", path: "/api/cleanup/run", mode: Mode::Serve, handler: crate::cleanup::run_post },
+    Route { method: "GET", path: "/api/access-mode", mode: Mode::Serve, handler: crate::access_service::mode_get },
+    Route { method: "POST", path: "/api/access-mode", mode: Mode::Serve, handler: crate::access_service::mode_post },
+    Route { method: "POST", path: "/api/heartbeat", mode: Mode::Serve, handler: crate::presence_service::heartbeat_post },
     Route { method: "GET", path: "/api/presence", mode: Mode::Serve, handler: crate::presence_admin::list_get },
     Route { method: "GET", path: "/api/presence/release-spread", mode: Mode::Serve, handler: crate::presence_admin::spread_get },
     Route { method: "POST", path: "/api/presence/disconnect", mode: Mode::Serve, handler: crate::presence_admin::disconnect_post },
@@ -493,17 +495,28 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/__core/schedule/leave", mode: Mode::Serve, handler: crate::schedule_owner::leave_post },
     // 在席のファイルを書く側（自分の在席と接続の記録。書き手は presence_write.rs の1か所・§9.676）
     // 現在のアクセスモード（持つのはここの1か所・§9.717）
-    Route { method: "GET", path: "/__core/access/mode", mode: Mode::Serve, handler: crate::access_service::mode_get },
-    Route { method: "POST", path: "/__core/access/start", mode: Mode::Serve, handler: crate::access_service::start_post },
-    Route { method: "POST", path: "/__core/access/set", mode: Mode::Serve, handler: crate::access_service::set_post },
-    Route { method: "POST", path: "/__core/presence/touch", mode: Mode::Serve, handler: crate::presence_service::touch_post },
-    Route { method: "POST", path: "/__core/presence/leave", mode: Mode::Serve, handler: crate::presence_service::leave_post },
-    Route { method: "POST", path: "/__core/presence/revocation", mode: Mode::Serve, handler: crate::presence_service::revocation_post },
 ];
 
 /// 書き手を Rust へ移した事実（SQLite の表・ファイル）。**1つの事実の書き手は1言語**（`data.md`）——
 /// ここに載せた物を Python が書いていたら `tests/test_rustplan.py` が落ちる。P0 では空。
 pub const OWNS: &[&str] = &[];
+
+/// **まだ Python が書く口**と、その門（道・Blueprint・名前）。Python へ回す前に [`gate`] が切断とモードを確かめる（§9.808）。
+/// Python の側に門は無いので、書く口を足したら必ずここへ載せる（`test_modeguard`が Flask の実物の表と突き合わせる）。
+pub const PYTHON_WRITES: &[(&str, &str, &str)] = &[
+    ("/api/measurement/backup", "measurement", "measurement.backup"),
+    ("/api/measurement/backup/delete", "measurement", "measurement.backup_delete"),
+    ("/api/rne-extract/run", "rne", "rne.rne_extract_run"),
+];
+
+/// Python へ回してよいか。断るなら答え（403・切断なら理由つき）。
+pub fn gate(ask: &Ask) -> Option<Reply> {
+    if ask.method == "GET" {
+        return None;
+    }
+    let (_, blueprint, endpoint) = PYTHON_WRITES.iter().find(|w| w.0 == ask.path)?;
+    crate::master_http::denied(blueprint, endpoint)
+}
 
 /// 表から1本引く（メソッドと道の区切りが全部合うもの）。
 pub fn find<'t>(table: &'t [Route], method: &str, path: &str) -> Option<&'t Route> {

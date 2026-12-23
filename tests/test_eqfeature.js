@@ -280,7 +280,7 @@ page=pg;
   /* **いま開いている設備は落とさない**（§9.15）。
      開いてから外す、という現場で起きる順でしか通らない道なので、
      ①使える状態で選ぶ →②外す →③画面へ入り直す、の順で作る。 */
-  /* 設備マスタを直せるのは編集モードだけ（`_WRITE_ALLOWED_MODES['masters']`）
+  /* 設備マスタを直せるのは編集モードだけ（`access_calc.rs`の`WRITE_ALLOWED`）
      なので、**直すあいだだけ編集モードへ移る**。画面は再読み込みしないので
      `scState.equipment`（いま開いている設備）はそのまま残る。 */
   const setMode=m=>page.evaluate(mm=>fetch('/api/access-mode',{method:'POST',

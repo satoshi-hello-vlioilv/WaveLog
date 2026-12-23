@@ -105,10 +105,6 @@ try:
     for t in (COL, CON):
         rec(f'{t}: 列の顔ぶれが写しと同じ', sorted(cols(oc, t)) == sorted(cols(now, t)), (cols(oc, t), cols(now, t)))
 
-    # ---- Flask に実体が無い ----
-    from backend.access_mode import _SERVED_BY_RUST
-    rec('Flask の書く口は無く、Rust が答える印がある',
-        all('masters.' + n in _SERVED_BY_RUST for n in ('schedule_column_master_save', 'schedule_content_master_save')))
 finally:
     for kind, key in (('column', 'columns'), ('content', 'items')):
         for e in (TAG + 'ＳＬ１', TAG + 'SL2'):
