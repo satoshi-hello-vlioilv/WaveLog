@@ -37,6 +37,7 @@ import json
 import os
 import pathlib
 import sys
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
@@ -256,12 +257,14 @@ def main():
     rec('完了突合が無いことは行には付けない（全行に共通・warningsで1回言う）', n4 is None, str(n4))
 
     # ---- 6) HITした実績は予定へ保存され、実績が消えても残る ----
-    # 開いたときの保存は、応答が`keepPending`で言い、画面が見回りを起こす（§9.734・§9.735）。ここでは見回りを直に回す。
+    # 開いたときの保存は、応答が`keepPending`で言い、画面が見回りを起こす（§9.734・§9.735）。ここでは画面と同じ口で見回りを起こす。
     pend_n = (client.get('/api/schedule/plan?equipment=' + EQ).get_json() or {}).get('keepPending')
     rec('未保存の実績があれば応答が keepPending で言う', bool(pend_n) and pend_n >= 1, str(pend_n))
-    from backend import actual_keep  # noqa: E402 パスを通してから読む
-    sweep = actual_keep.sweep_once()
-    hit = find('ACT0001')
+    end, hit = time.monotonic() + 45, None   # 直前に起こされていれば30秒は早まらない（`WAKE_GAP`）
+    while time.monotonic() < end and not (hit and hit.get('actualSourceSaved')):
+        sweep = client.post('/api/schedule/keep/wake').get_json()
+        time.sleep(0.5)  # 待ち: 裏の見回りが書き終えるまで（上限は上の45秒）
+        hit = find('ACT0001')
     rec('見回りが HITした実績を予定へ保存する', bool(hit) and hit.get('actualSourceSaved') is True,
         '%s %s' % ((hit or {}).get('actualSourceSaved'), sweep))
     rec('保存したあとは keepPending が0（残すものが無い）',

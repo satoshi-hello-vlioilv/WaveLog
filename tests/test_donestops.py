@@ -18,8 +18,7 @@
  4. 前にロットが無ければ開始から見積ぶん遡る（出どころ「見積」）
  5. 人が入れた時刻のある設備停止は動かさない（その終わりから後ろを分ける）
  6. 完了突合（実績データ）の作業時間で完了したロットでも同じ
- 7. 書込役が残す（`actual_keep.persist()`）。人が入れた時刻は上書きしない・控えは応答へ出さない
- 8. 裏の見回りが回る先に「時刻の無い設備停止がある設備」が入る
+ 7. 残す材料（控え）を持つ・残したあとは控えが出ず、同じ時刻のまま（残すのは Rust の見回り・`test_keepactual`が見る・§9.793）
 
 **材料は自分で作る**（一時フォルダの共有DB・設定DB）。サーバーは要らない（1段目・純粋な網）。
 ============================================================
@@ -32,10 +31,10 @@ import tempfile
 from datetime import datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
-from backend import actual_keep  # noqa: E402 パスを通してから読む
+import plan_rows  # noqa: E402 パスを通してから読む
 from backend import schedule_calc as sc  # noqa: E402 パスを通してから読む
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
 from backend.repositories import schedule_repo as sr  # noqa: E402 パスを通してから読む
@@ -80,8 +79,7 @@ def plan_db(name, rows):
 
 
 def times(c, pid, st, minutes, est=60):
-    sr.plan_set_manual_times(c, pid, 'tester', sc.manual_payload(st.isoformat(), (st + timedelta(minutes=minutes)).isoformat(), est))
-    c.commit()
+    plan_rows.set_times(c, pid, sc.manual_payload(st.isoformat(), (st + timedelta(minutes=minutes)).isoformat(), est, 'tester'))
 
 
 def expand(c):
@@ -113,30 +111,14 @@ try:
         all(e['state'] == '完了' and e['actual'].get('source') == sc.MANUAL_SOURCE_DONE and not e.get('timesNeeded')
             and e['actual'].get('manual') for e in (s1, s2)), [(e['state'], e['actual'].get('source'), e.get('timesNeeded')) for e in (s1, s2)])
 
-    # ---- 7: 書込役が残す ----
-    saved = []
-    real_with_write, real_writable = actual_keep.schedule_sync.with_write, actual_keep.writable
-    actual_keep.schedule_sync.with_write = lambda uid, pc, who, fn: saved.append(fn(c)) or c.commit()
-    actual_keep.writable = lambda: ''
-    try:
-        note = actual_keep.persist(out, 'auto:test', 'PC-T')
-        rec('7: 控え（stopTimesToSave）は応答へ出さない', not any('stopTimesToSave' in e for e in out['entries']))
-        raw = [sc.manual_times(sr.plan_row(c, ids[k])[23]) for k in ('S1', 'S2')]
-        rec('7: 残すと予定の[手入力実績JSON]に入る（出どころ「完了で自動」・状態は完了）',
-            not note and saved and saved[0]['saved'] == 2 and all(m and m.get('source') == sc.MANUAL_SOURCE_DONE for m in raw)
-            and all(sr.plan_row(c, ids[k])[11] == '完了' for k in ('S1', 'S2')), (note, saved, raw))
-        out2, _by2 = expand(c)
-        saved.clear()
-        actual_keep.persist(out2, 'auto:test', 'PC-T')
-        rec('7: 残したあとは控えが出ない（2回目は書かない）', not saved or saved[0]['saved'] == 0, saved)
-        human = sc.manual_payload((A_END + timedelta(minutes=5)).isoformat(), (A_END + timedelta(minutes=25)).isoformat(), 20, 'person')
-        sr.plan_set_manual_times(c, ids['S1'], 'person', human)
-        rec('7: 自動で入れるとき（keep）は時刻が既にある行を上書きしない',
-            sr.plan_set_manual_times(c, ids['S1'], 'auto', sc.strict_stop_payload(
-                {'startAt': 'x', 'endAt': 'y', 'endFrom': '見積', 'minutes': 1}), keep=True) == 0
-            and sc.manual_times(sr.plan_row(c, ids['S1'])[23])['by'] == 'person')
-    finally:
-        actual_keep.schedule_sync.with_write, actual_keep.writable = real_with_write, real_writable
+    # ---- 7: 残したあと（残すのは Rust の見回り・`schedule_keep.rs`・`test_keepactual`が端から端まで見る） ----
+    keep = {k: by[ids[k]].get('stopTimesToSave') for k in ('S1', 'S2')}
+    rec('7: 残す材料（控え）は2本とも「完了で自動」と名乗る', all(v and v.get('source') == sc.MANUAL_SOURCE_DONE for v in keep.values()), keep)
+    for k, v in keep.items():
+        plan_rows.set_times(c, ids[k], v)
+    _out2, by2 = expand(c)
+    rec('7: 残したあとは控えが出ない・同じ時刻のまま', not any('stopTimesToSave' in e for e in by2.values())
+        and all(by2[ids[k]]['actual']['startAt'] == by[ids[k]]['actual']['startAt'] for k in ('S1', 'S2')))
 
     # ---- 3: 前のロットがまだ終わっていない ----
     c3, ids3 = plan_db('s3.sqlite3', [('A', '作業', 'LA', 60), ('S1', '設備停止', '', 20), ('B', '作業', 'LB', 60)])
@@ -182,14 +164,8 @@ try:
     rec('6: 完了突合（実績データ）の作業時間で完了したロットでも、上の設備停止へ入れる',
         by6[ids6['B']]['state'] == '完了' and a6.get('startAt') == A_END.isoformat(timespec='minutes')
         and a6.get('endAt') == B0.isoformat(timespec='minutes'), (by6[ids6['B']]['state'], a6))
-    rec('6: 「時刻だけ」で値を持ち帰らない突合も、写しを残す対象（完了を言い続けるため）',
-        [e['id'] for e in actual_keep.pending({'entries': [dict(by6[ids6['B']], actualSource={})]})] == [ids6['B']])
     HITS.clear()
 
-    # ---- 8: 裏の見回りが回る先 ----
-    rec('8: 時刻の無い設備停止がある設備を答える（取り消した行は数えない）',
-        sr.plan_equipments_untimed_stops(c3) == [EQ] and sr.plan_equipments_untimed_stops(c) == [],
-        (sr.plan_equipments_untimed_stops(c3), sr.plan_equipments_untimed_stops(c)))
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
     rec('一時の置き場を片付けた', not tmp.exists())

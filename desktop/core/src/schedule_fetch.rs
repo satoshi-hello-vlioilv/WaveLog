@@ -120,6 +120,17 @@ fn tmp_name(cache: &Path, tag: &str) -> PathBuf {
     cache.with_file_name(format!("{stem}.fetch.{tag}.tmp"))
 }
 
+/// 共有の改訂番号（読めなければ理由）。表が1つも無いファイル（0バイト＝同期の途中）は SQLite には空の正しい DB に見えるので、
+/// 「版0」と読まずに理由を返す（[`fetch`] が写さないのと同じ決まり）。
+pub fn shared_revision(shared: &Path) -> Result<i64, String> {
+    let c = open_ro(shared).map_err(|e| e.to_string())?;
+    let tables: i64 = c.query_row("SELECT count(*) FROM sqlite_master", [], |r| r.get(0)).map_err(|e| e.to_string())?;
+    if tables == 0 {
+        return Err("共有の予定に表がありません（同期の途中かもしれません）".into());
+    }
+    Ok(schedule_repo::revision_of(&c))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

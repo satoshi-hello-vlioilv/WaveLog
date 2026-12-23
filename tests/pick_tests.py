@@ -631,8 +631,6 @@ RULES = [
     # 仕掛から消えたロットの突合（§9.364・§9.365）。
     ('backend/actual_match.py', g('test_actualmatch', 'test_finishjoin',
                                   'test_datasource', 'test_dscap', 'test_boxactual', 'test_lotequip')),
-    # 完了突合で当たった実績を予定へ残す（開いたとき・裏の見回り・§9.595）。
-    ('backend/actual_keep.py', g('test_boxactual', 'test_actualmatch', 'test_finishjoin', 'test_donestops', 'test_doneflow')),
     ('backend/sort_order.py', g('列', 'test_tablequery')),
     # 予定を書く口と書込役（§9.792）。書く口には画面の網がぜんぶ乗る。
     ('desktop/core/src/plan_change.rs', g('スケジュール', 'test_planwrite', 'test_scowner', 'test_modeguard', 'test_lotequip')),
@@ -797,11 +795,12 @@ RULES = [
     ('desktop/core/src/plan_live.rs', ['test_rustplan']),
     ('desktop/core/src/plan_prep.rs', ['test_scwatch', 'test_scwriteback', 'test_scowner']),
     ('desktop/core/src/schedule_plan_write.rs', ['test_scwriteback', 'test_scinsertpos', 'test_plandup', 'test_planwrite', 'test_strictstart', 'test_doneflow', 'test_donestops']),
-    ('desktop/core/src/schedule_keep.rs', ['test_keepactual', 'test_boxactual', 'test_doneflow']),
+    ('desktop/core/src/schedule_keep.rs', ['test_keepactual', 'test_boxactual', 'test_actualmatch', 'test_doneflow', 'test_donestops']),
     ('tests/test_keepactual.py', ['test_keepactual']),
     ('desktop/core/src/schedule_watch.rs', ['test_scwatch', 'test_scwriteback', 'test_scwatchui']),
     ('desktop/core/src/schedule_watcher.rs', ['test_scwatch', 'test_scwatchui', 'test_scowner', 'test_logs']),
-    ('tests/lib/own_app.py', ['test_scwatch', 'test_scsession', 'test_recshare', 'test_scowner', 'test_planwrite']),
+    ('tests/lib/own_app.py', ['test_scwatch', 'test_scsession', 'test_recshare', 'test_scowner', 'test_planwrite', 'test_keepactual', 'test_scwriteback']),
+    ('tests/lib/plan_rows.py', ['test_donestops', 'test_doneflow', 'test_strictstart']),
     ('desktop/core/src/schedule_sessions.rs', ['test_scsession', 'test_scowner', 'test_scwho']),
     ('desktop/core/src/schedule_cycle.rs', ['test_scwriteback', 'test_planwrite', 'test_scowner', 'test_scwatch']),
     ('desktop/core/src/schedule_fetch.rs', ['test_scwatch', 'test_scwriteback', 'test_scowner']),

@@ -578,7 +578,7 @@ def _apply_actual_source(entry,detail,stored_actual_json):
  ③仕掛から消えた（突合先に当たれば値も持ち帰る。当たらなくても完了・時刻は人が入れる）。
 
  **保存済みの実績が最優先。** 実績データは次の抽出・1か月の保持で消えるので、一度当たったら
- 共有スケジュールへ写しを残す（書くのは書込役だけ・§4.2 `actual_keep`）。ここは読むだけ。
+ 共有スケジュールへ写しを残す（書くのは書込役だけ・Rust の`schedule_keep.rs`）。ここは読むだけ。
 
  触るのは**親の作業行で、まだ「予定」のもの**だけ（確定した完了／取消・測定データの実績・子ロットは触らない）。"""
  entry.update(_ACTUAL_SOURCE_BLANK)
@@ -711,7 +711,7 @@ def _settle_stop_times(entries,minutes_of):
  ・入れるのは**時刻の無い**設備停止だけ（人・開始で入れた時刻は動かさない）
  ・**前のロットがまだ終わっていない・終わりの時刻が分からない**なら入れない（分かったときに入れる。推測で埋めない）
  ・前の終わりがこのロットの開始より後（食い違い）も入れない。前にロットが無いときだけ開始から見積ぶん遡る
- 入れた行は完了にし、保存する形を`stopTimesToSave`に控える（書くのは書込役の`actual_keep.persist()`）。"""
+ 入れた行は完了にし、保存する形を`stopTimesToSave`に控える（書くのは書込役の見回り・Rust の`schedule_keep.rs`）。"""
  planned=[e for e in entries if not e.get('unplanned') and e.get('parentId') is None]
  done=[e for e in planned if _strict_work(e) and e['state']=='完了' and entry_start_at(e) is not None]
  done.sort(key=lambda e:(entry_start_at(e),entry_end_at(e) or entry_start_at(e)))
@@ -748,7 +748,7 @@ def _chain_items(entries):
 def _measured_end(e):
  """測定の記録（このアプリの測定画面）で終えた作業ロットの終わりの時刻（§9.611）。無ければNone。
  取り込んだ実績（完了突合）・手で入れた時刻は数えない——**測定画面で終えた瞬間**に次の停止が始まる、の合図だけ。
- 「終了」を押したときは押した口（`apply_progress()`）が次の停止へ開始判定を書く。"""
+ 「終了」を押したときは押した口（Rust の`plan_change.rs`）が次の停止へ開始判定を書く。"""
  a=e.get('actual') or {}
  if e['kind']!='作業' or e['state']!='完了' or not a.get('id') or not a.get('endAt'):return None
  return entry_end_at(e)
@@ -1390,7 +1390,7 @@ def progress_caps(e):
  return 'end' if e['state']=='着手' and a.get('startFrom')==START_FLAG_FROM and not a.get('id') else ''
 
 def progress_plan(entries,target_id,action,now,minutes_of):
- """「開始」「終了」で書く物を決める（§9.611）。**純粋な関数**——書くのは`apply_progress()`。
+ """「開始」「終了」で書く物を決める（§9.611）。**純粋な関数**——書くのは Rust の`plan_change.rs`。
  開始＝その行に開始判定（押した時刻）。終了＝始まりから押した時刻まで（手入力と同じ形）。
  前の始まった停止の終わりは書かない（`_settle_started_stops()`が後ろの始まりから決める）。
  終了で次の項目がまだ始まっていない設備停止なら、終えた時刻でその停止の開始判定も書く（`next`）。
@@ -1417,17 +1417,6 @@ def progress_plan(entries,target_id,action,now,minutes_of):
  nflag=({'id':nxt['id'],'at':pay['endAt']} if nxt is not None and nxt['kind']=='設備停止' and progress_caps(nxt)=='start'
         and not nxt.get('startFlag') else None)
  return dict(base,ok=True,manual=pay,next=nflag)
-
-def apply_progress(c,plan,uid,pc=''):
- """`progress_plan()`の答えを予定表へ書く（書込サイクルの中で呼ぶ）。戻り値: 書いた行数。"""
- if plan.get('flag'):
-  return sr.plan_set_start_flag(c,plan['id'],uid,dict(plan['flag'],by=uid,pc=pc),pc=pc)
- n=0
- if plan.get('manual'):
-  n+=sr.plan_set_manual_times(c,plan['id'],uid,dict(plan['manual'],by=uid,pc=pc),pc=pc)
- if plan.get('next'):
-  n+=sr.plan_set_start_flag(c,plan['next']['id'],uid,{'at':plan['next']['at'],'by':uid,'pc':pc},pc=pc)
- return n
 
 def _entry_of_row(r):
  """予定表の1行（`sr.plan_rows()`の並び）→ (予定, 明細)。明細が読めなければ空で続ける。"""

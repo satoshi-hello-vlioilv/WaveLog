@@ -39,7 +39,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend import db_access, actual_match, query_join, schedule_calc  # noqa: E402 パスを通してから読む
-from backend import actual_keep, source_capability                               # noqa: E402 パスを通してから読む
+from backend import source_capability                               # noqa: E402 パスを通してから読む
 from backend.repositories import master_repo                                     # noqa: E402 パスを通してから読む
 
 R = []
@@ -192,7 +192,9 @@ try:
     # いまの予定で試す（内訳の数え方）は Rust（`join_master.rs`・試験表 join_master・§9.786）。
 
     # ---- 6. 残す形 ---------------------------------------------------------
-    pay = actual_keep._payload(p1)
+    # 形を作るのは Rust（`schedule_keep::take()`・単体試験が見る）。ここは、その形を読み戻すと同じ答えになること。
+    pay = {'values': p1['actualSource'], 'finishedAt': p1['finishedAt'], 'startedAt': p1['startedAt'],
+           'joinName': p1['finishedBy'], 'finishWhen': p1['finishWhen']}
     back = schedule_calc.saved_actual_source(json.dumps(pay, ensure_ascii=False))
     rec('残す形に開始・完了・条件が入り、読み戻すと同じ',
         back['startedAt'] == p1['startedAt'] and back['finishedAt'] == p1['finishedAt']
@@ -206,8 +208,6 @@ try:
     rec('相手から消えても、残した写しで完了・時刻つきのまま',
         kept['state'] == '完了' and kept['actualSourceSaved'] and (kept['manual'] or {}).get('endAt') == '2026-10-01T09:30'
         and kept['doneReason'] == schedule_calc.DONE_BY_HIT, kept['doneReason'])
-    rec('まだ残していない当たった行だけを残す対象にする',
-        [e['id'] for e in actual_keep.pending({'entries': [p1, p2, p3, kept]})] == [1, 3])
 
     # ---- 7・8. 定義とデータソースの登録（一時のマスタ） ---------------------
     master = TMP / 'master.sqlite3'

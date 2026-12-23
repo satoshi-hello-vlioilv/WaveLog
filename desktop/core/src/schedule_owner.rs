@@ -685,9 +685,9 @@ pub fn take_post(_ask: &Ask) -> Reply {
     Reply::json(200, &Value::Object(v))
 }
 
-/// `GET /__core/schedule/owner/relaying` → `{relay}`（別の端末が書込役か）。裏で実績を残す係が、書いてよい端末かを確かめる。
-pub fn relaying_get(_ask: &Ask) -> Reply {
-    Reply::json(200, &json!({"ok": true, "relay": owner().should_relay(&Conf::live())}))
+/// 別の端末が書込役か（この端末は書かずに頼む側か）。裏で実績を残す見回りが、書いてよい端末かを確かめる。
+pub fn relaying() -> bool {
+    owner().should_relay(&Conf::live())
 }
 
 /// `POST /__core/schedule/leave` → `{owner, sessions}`（終わるときの片付け。窓は自分で [`leave`] を呼ぶ）。

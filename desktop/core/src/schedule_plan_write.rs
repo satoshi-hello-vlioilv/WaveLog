@@ -1,7 +1,7 @@
 //! 予定の行（`作業予定`）を書く側（`backend/repositories/schedule_repo` の `plan_*` の書く関数・§9.732）。
 //!
 //! **この表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。呼ぶのは書込サイクルの中だけ
-//! （サイクルを開く・閉じるのは呼び手の `with_write`・§9.727）。書く前に確かめる決まり（種別・未着手・開始済み・
+//! （[`crate::schedule_cycle::run`]・§9.727。デモの仮の予定だけは、一時のファイルへ口から直に入れる）。書く前に確かめる決まり（種別・未着手・開始済み・
 //! 空の名称…）も、行の位置の決め（`表示順`のずらし・「この行の前」）もここが答える。
 //! 設備停止マスタ・内訳・枠の整形（マスタを読んで決める所）は呼び手が済ませ、**決めた値**を渡す。
 
@@ -545,15 +545,8 @@ pub fn insert(c: &Connection, who: &Who, spec: &Value) -> Result<i64, Fail> {
 // ---- 口 ---------------------------------------------------------------------------------------------
 
 fn run(c: &Connection, who: &Who, op: &Value) -> Result<Value, Fail> {
-    let id = op.get("id").and_then(id_of).unwrap_or(0);
-    let null = Value::Null;
-    let n = |r: Result<usize, Fail>| r.map(|n| json!({"n": n}));
     match op.get("op").and_then(Value::as_str).unwrap_or("") {
         "ensure" => ensure_table(c).map(|created| json!({"created": created})),
-        "manual_times" => {
-            n(set_manual_times(c, id, who, op.get("payload").unwrap_or(&null), op.get("keep").and_then(Value::as_bool).unwrap_or(false)))
-        }
-        "start_flag" => n(set_start_flag(c, id, who, op.get("payload").unwrap_or(&null))),
         "add" => {
             let master = op.get("master").map(str_of).unwrap_or_default();
             let open = || crate::master::open(Path::new(&master)).map_err(|e| Fail::Db(e.to_string()));
@@ -571,7 +564,7 @@ fn fail_json(e: &Fail) -> Value {
     }
 }
 
-/// 1つの取引で開いて書く（失敗なら全部やめる）。書込サイクルを Python が回す道（実績を残す見回り・デモの仮の予定）が使う。
+/// 1つの取引で開いて書く（失敗なら全部やめる）。デモの仮の予定（Python）と、網の材料づくりが使う。
 pub fn write_file(cache: &Path, who: &Who, op: &Value) -> Result<Value, Fail> {
     let mut c = Connection::open(cache)?;
     sqlfn::register(&c)?;
@@ -852,8 +845,6 @@ mod tests {
         assert_eq!(fail_json(&Fail::Value("x".into()))["kind"], "value");
         assert_eq!(fail_json(&Fail::Stale { order: vec![1], uid: "u".into(), pc: "p".into() })["kind"], "stale");
         assert_eq!(fail_json(&Fail::Db("d".into()))["kind"], "error");
-        let v = write_file(&path, &w, &json!({"op":"start_flag","id":id.to_string(),"payload":{"at":"2026-01-01T08:00"}})).unwrap();
-        assert_eq!(v["n"], 1, "数字の文字の ID も読む");
         assert!(matches!(write_file(&path, &w, &json!({"op":"nope"})), Err(Fail::Db(_))), "知らない操作は断る");
         let _ = std::fs::remove_dir_all(&dir);
     }

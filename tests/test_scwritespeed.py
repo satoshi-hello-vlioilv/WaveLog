@@ -44,8 +44,8 @@ per=single_total/3
 # 待ちを下回らないこと**で見る（通っていなければ待ちより速く終わる）。
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent.parent))
-from backend import schedule_sync as _ss                      # noqa: E402
-_wait_ms = _ss._lock_verify_delay_sec() * 1000
+from backend.db_access import path_config_value as _pc       # noqa: E402
+_wait_ms = float(_pc('schedule_lock_verify_delay_ms') or 300)   # 決めていなければファイルサーバー向けの300ms（`schedule_cycle::place_of()`）
 rec('個別書込1件あたりの固定費は変わらない(排他制御は維持)',
     per > _wait_ms * 0.9,
     '1件 %.0fms (確認待ち %.0fms)' % (per, _wait_ms))

@@ -3,11 +3,9 @@
 backend/repositories/master_repo.py と同じ方針(ensure_*_table・正規化・
 CRUD関数)を踏襲するが、対象データは backend/schedule_sync.py が管理する
 schedule.sqlite3のローカル作業コピー。排他制御(ロック・改訂番号)は
-schedule_sync.pyが持つため、ここでは一切関知しない。各書込関数は
-with_write(login_id,pc_name,uid,apply_fn)のapply_fn内から
-`schedule_repo.plan_add(c,...)`のように呼ばれる想定で、
-**行を書くのは Rust**（`schedule_plan_write.rs`・§9.732）。画面から予定を書く口は丸ごと Rust が答え
-（`plan_change.rs`・§9.792）、ここに残る書く側は、実績を残す見回り（`actual_keep`）とデモの仮の予定が使う分だけ。
+Rust が持つため、ここでは一切関知しない。**行を書くのは Rust**（`schedule_plan_write.rs`・§9.732）で、
+画面から書く口も裏の見回りも丸ごと Rust（§9.792・§9.793）。ここに残る書く側は`plan_add()`の1つ
+（デモの仮の予定と網の材料。手元のファイルへ口から入れる）だけ。
 
 5テーブル: 作業予定・稼働カレンダーマスタ・設備停止マスタ・換算係数上書き
 マスタ(DBテーブル名は既存互換のため`負荷率上書きマスタ`のまま)・勤務形態マスタ。
@@ -61,7 +59,7 @@ PLAN_MANUAL_TIMES_COLUMN='手入力実績JSON'
 # 開始判定（§9.588、利用者の指示「作業スケジュールの中で開始判定フラグを設け、管理する」）。
 # 厳密モードの設備でロットを**開始した事実**。JSON 1つ: {'at','by','pc'}。測定の開始時刻が
 # まだ無くても、この行は着手として扱う（開始を押した時点で予定が動く）。書くのは開始の口だけ
-# （`plan_set_start_flag()`）、読むのは`schedule_calc.start_flag()`の1箇所。
+# （Rust の`set_start_flag()`）、読むのは`schedule_calc.start_flag()`の1箇所。
 PLAN_START_FLAG_COLUMN='開始判定JSON'
 # 「今回は入れない」と決めた設備停止の提案（§9.588）。**後ろのロットの行**が持つ（書くのは Rust・`plan_change.rs`）。
 PLAN_STOP_SKIP_COLUMN='停止見送りJSON'
@@ -85,7 +83,7 @@ def _plan_select(c_share):
  `Path.replace()`で差し替える。開いたまま差し替えられたファイルへ書くと
  SQLiteは`SQLITE_READONLY_DBMOVED`＝「attempt to write a readonly database」
  で断る（実測。画面では作業スケジュールが500で開けず、完了の行だけ消えた）。
- 列を足すのは書込サイクル（`with_write`の中の`plan_add`等）だけ。
+ 列を足すのは書く側（Rust の`ensure_table()`）だけ。
  位置で読む側（`r[14]`等）を1つも変えないため、**並びは`_PLAN_COLUMNS`のまま**。"""
  have=set(cols(c_share,PLAN_TABLE))
  return ('SELECT '+','.join(f'[{n}]' if n in have else f'NULL AS [{n}]' for n in _PLAN_COLUMNS)
@@ -140,48 +138,14 @@ def plan_row(c_share,plan_id):
  cur.execute(_plan_select(c_share)+' WHERE [予定ID]=?',[plan_id])
  return cur.fetchone()
 
-def plan_equipments_unsaved_actual(c_share):
- """完了突合の写しをまだ持たない作業の親行がある設備（§9.595 裏の保持が回る先）。
-
- **終わった・取り消した行は数えない**——保持が要るのは、これから実績に当たる行だけ。
- 表が無ければ空。"""
- if PLAN_TABLE not in tables(c_share):return []
- cur=c_share.cursor()
- cur.execute(f'SELECT DISTINCT [設備名] FROM [作業予定] WHERE [種別]=? '
-             f'AND ([有効] IS NULL OR [有効]<>0) AND [{PLAN_PARENT_COLUMN}] IS NULL '
-             f"AND ([{PLAN_ACTUAL_JSON_COLUMN}] IS NULL OR Trim([{PLAN_ACTUAL_JSON_COLUMN}])='') "
-             f"AND ([状態] IS NULL OR [状態] NOT IN ('完了','取消'))",['作業'])
- return [str(r[0]) for r in cur.fetchall() if str(r[0] or '').strip()]
-
-def plan_equipments_untimed_stops(c_share):
- """時刻の無い設備停止がある設備（§9.605 裏の見回りが上の設備停止へ時刻を入れる先）。取り消した行は数えない。"""
- if PLAN_TABLE not in tables(c_share):return []
- if PLAN_MANUAL_TIMES_COLUMN not in set(cols(c_share,PLAN_TABLE)):return []
- cur=c_share.cursor()
- cur.execute(f'SELECT DISTINCT [設備名] FROM [作業予定] WHERE [種別]=? '
-             f'AND ([有効] IS NULL OR [有効]<>0) AND [{PLAN_PARENT_COLUMN}] IS NULL '
-             f"AND ([{PLAN_MANUAL_TIMES_COLUMN}] IS NULL OR Trim([{PLAN_MANUAL_TIMES_COLUMN}])='') "
-             f"AND ([状態] IS NULL OR [状態]<>'取消')",['設備停止'])
- return [str(r[0]) for r in cur.fetchall() if str(r[0] or '').strip()]
-
 def plan_add(c_share,equipment,kind,uid,pc='',**fields):
  """予定へ1件足して予定IDを返す。**マスタを引いて入れる値を決めるのも、書くのも Rust**（`plan_spec.rs`・§9.792）。
  `fields`は画面の口（`POST /api/schedule/plan/add`）と同じ鍵（`lotNo`・`detail`・`title`・`position`・`stopReasonId`…）。"""
  ensure_plan_table(c_share)
  return _plan_write(c_share,uid,pc,dict(fields,op='add',master=str(DBS['MASTER']['path']),equipment=equipment,kind=kind))['id']
 
-def plan_set_manual_times(c_share,plan_id,uid,payload,pc='',keep=False):
- """手で入れた実際の時刻を書き、**完了を確定する**（§9.514・書くのは Rust・§9.732）。
- 判定（時刻が読めるか・終わりが始まりより前でないか）は呼ぶ側（`schedule_calc.manual_payload()`）が済ませてある。
- `keep=True`は自動で入れるとき（§9.605）——**時刻が既にある行は書かない**（人が入れた時刻が正）・取り消した行も書かない。"""
- return _plan_write(c_share,uid,pc,{'op':'manual_times','id':plan_id,'payload':payload,'keep':bool(keep)})['n']
 # 「始まった」の印（[開始判定JSON]）を持てる種別（§9.588 作業・§9.611 設備停止も——終了で次の停止が始まる）。
 PLAN_START_KINDS=('作業','設備停止')
-
-def plan_set_start_flag(c_share,plan_id,uid,payload,pc=''):
- """開始判定を書く（§9.588・§9.611・書くのは Rust・§9.732）。**親の作業と設備停止だけ**・**既に開始した行は書き直さない**
- （2台から同時に押しても、最初に開始した時刻が残る）。戻り値: 書いた行数。"""
- return _plan_write(c_share,uid,pc,{'op':'start_flag','id':plan_id,'payload':payload})['n']
 
 # ========================================================================
 # 稼働カレンダーマスタ(§5.2)
@@ -419,7 +383,7 @@ def shift_rows(c_master,equipment=None):
 def ensure_schedule_tables(c_share):
  # 共有schedule.sqlite3側。作業予定だけを用意する(設定系マスタは
  # master.sqlite3へ移したため、下のensure_config_master_tablesが受け持つ)。
- # with_write()のapply_fn冒頭やGET系ルートの前処理から呼ぶ想定
+ # デモの仮の予定と網の材料が呼ぶ
  # (ensure_*_tableは冪等なので複数回呼んでも安全)。
  ensure_plan_table(c_share)
 

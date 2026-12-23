@@ -1,27 +1,29 @@
-"""test_keepactual.py: 当たった実績を予定の [実績JSON] へ残す（書き手は Rust の `schedule_keep`・§9.730）
+"""test_keepactual.py: 当たった実績を裏の見回りが予定へ残す（Rust の `schedule_keep.rs`・§9.730・§9.793）
 
-物差し（**移す前も同じ物差し**・Python の `plan_set_actual_json` の約束と同じ答えか）:
- K1. 書込役が当たった行を残すと、共有の予定の [実績JSON] に残す形（値・完了/開始の時刻・定義・条件）が入る
- K2. 残した行は応答の中でも「保存済み」に直る（同じ画面が「未保存」と言い続けない）
- K3. 既に入っている行は**上書きしない**（実績は次の抽出で消える。読み直して空へ戻さない）
- K4. 残した分だけ共有の改訂番号が進む（書込サイクルを通っている）／残すものが無ければ進まない
- K5. 存在しない予定IDを混ぜても、ほかの行は残る（その行は数えない）
+本物のアプリを一時の置き場に立て（`tests/lib/own_app.py`）、画面と同じ口だけで端から端まで見る。
 
-材料は一時フォルダの共有ファイルと手元の写し。入口（Rust の口）は網の土台が立てる（サーバー側の層）。
+ K1. 完了突合で当たった行の値・時刻・定義・条件が、共有の予定の [実績JSON] に残る（誰も「保存」を押さない）
+ K2. 残す前の応答は`keepPending`で数を言い、残したあとは 0・行は「保存済み」
+ K3. 実績のデータから消えても、完了のまま同じ値を返す（残した意味）／残した行は上書きしない
+ K4. 残した回だけ共有の改訂番号が進む（書込サイクルを通っている・残す物が無い回は進まない）
+ K5. 閲覧モードの端末は残さない（起こす口は通る）
+ K6. 完了突合の定義が無ければ何もしない
+決まりの細部（空白・無い行・起こす間隔・回る設備の選び方）は Rust の単体試験が見る。
 """
 import json
-import os as _os
 import pathlib
 import shutil
+import sqlite3
 import sys
 import tempfile
+import time
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-_os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')
-from backend import actual_keep, schedule_sync as ss  # noqa: E402 パスを通してから読む
-from backend.repositories import schedule_repo as sr  # noqa: E402 パスを通してから読む
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
+from backend.repositories import master_repo as mr  # noqa: E402 パスを通してから読む
 from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
+from own_app import App  # noqa: E402 パスを通してから読む
 
 R = []
 
@@ -34,81 +36,133 @@ def rec(name, ok, detail=''):
 EQ = '実績保持試験設備'
 tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl_keepactual_'))
 shared = tmp / 'share' / 'schedule.sqlite3'
-cache = tmp / 'cache' / 'schedule.sqlite3'
-ss.SCHEDULE_SHARE_PATH = shared
-ss.SCHEDULE_CACHE_PATH = cache
-ss._lock_verify_delay_sec = lambda: 0.0
-real_writable = actual_keep.writable
-actual_keep.writable = lambda: ''
+shared.parent.mkdir()
+WIP, ACT = tmp / 'wip.sqlite3', tmp / 'act.sqlite3'
+apps = []
 
 
-def stored():
-    c = connect(shared, True)
+def source(path, cols, rows):
+    """仕掛・実績のファイルを、その中身だけにする（抽出が丸ごと作り直すのと同じ）。"""
+    c = sqlite3.connect(path)
     try:
-        return {r[0]: c.execute('SELECT [実績JSON] FROM [作業予定] WHERE [予定ID]=?', [r[0]]).fetchone()[0] for r in sr.plan_rows(c, EQ)}
+        c.execute('DROP TABLE IF EXISTS [仕掛]')
+        c.execute('CREATE TABLE [仕掛] (' + ','.join(f'[{x}] TEXT' for x in cols) + ')')
+        c.executemany('INSERT INTO [仕掛] VALUES (' + ','.join('?' * len(cols)) + ')', rows)
+        c.commit()
     finally:
         c.close()
+
+
+def actuals(*lots):
+    source(ACT, ['ロット番号', '開始', '終了', '重量'], [(x, '2026-10-01 08:00', '2026-10-01 09:30', w) for x, w in lots])
+
+
+def terminal(name, mode, joined=True):
+    app = App(tmp / name, {'schedule_share_path': shared, 'pc_name': name, 'schedule_owner_enabled': 'off', 'schedule_lock_verify_delay_ms': 0,
+                           'sikalotnow_path': WIP, 'sikalotdef_path': ACT, 'schedule_watch_interval_sec': 1})
+    apps.append(app)
+    if joined:
+        c = connect(app.home / 'db' / 'master.sqlite3')
+        try:
+            mr.query_join_save(c, {'name': '実績の突合', 'left': 'SIKALOTNOW', 'right': 'SIKALOTDEF', 'purpose': '完了突合',
+                                   'keys': [{'left': 'ロット番号', 'right': 'ロット番号'}], 'columns': [], 'startColumn': '開始',
+                                   'finishColumn': '終了', 'finishWhen': 'hit', 'take': 'all'}, 'test')
+        finally:
+            c.close()
+    app.mode(mode)
+    return app
+
+
+def plan(app):
+    return app.call('/api/schedule/plan?equipment=' + urllib.parse.quote(EQ))[1]
+
+
+def of(j, lot):
+    return next((e for e in j.get('entries') or [] if e.get('lotNo') == lot), {})
+
+
+def share(sql):
+    c = sqlite3.connect(f'file:{shared}?mode=ro', uri=True)
+    try:
+        return c.execute(sql).fetchall()
+    finally:
+        c.close()
+
+
+def kept():
+    return {lot: raw or '' for lot, raw in share('SELECT [ロット番号],[実績JSON] FROM [作業予定]')}
 
 
 def revision():
-    """手元の写しの改訂番号。"""
-    c = connect(cache, True)
-    try:
-        return c.execute('SELECT [改訂番号] FROM [スケジュールメタ]').fetchone()[0]
-    finally:
-        c.close()
+    return share('SELECT [改訂番号] FROM [スケジュールメタ]')[0][0]
 
 
-def entry(pid, tag):
-    return {'id': pid, 'actualSource': {'tag': tag}, 'finishedAt': '2026-01-02T03:04', 'startedAt': '2026-01-02T01:00',
-            'finishedBy': '定義A', 'finishWhen': '全部当たる'}
+def until(fn, sec):
+    """`fn()`が真になるまで待つ → 最後の値。"""
+    end = time.monotonic() + sec
+    while True:
+        v = fn()
+        if v or time.monotonic() > end:
+            return v
+        time.sleep(0.2)  # 待ち: 裏の見回りが書き終えるまで（上限は呼び手が決める）
+
+
+def wake(app, sec=40):
+    """見回りを起こす（直前に起こしていれば30秒は早まらないので、起きるまで頼む）。"""
+    return until(lambda: app.call('/api/schedule/keep/wake', {})[1].get('woke'), sec)
 
 
 try:
-    ids = []
-    ss.with_write('t', 'PC-A', 'test', lambda c: ids.extend(sr.plan_add(c, EQ, 'コメント', 'test', position='end', title=n) for n in 'ABC'))
-    a, b, c_ = ids[:3]
+    source(WIP, ['ロット番号'], [('L1',), ('L2',), ('L3',)])
+    actuals(('L1', '500'))
+    a = terminal('PC-A', 'schedule')
+    for lot in ('L1', 'L2', 'L3'):
+        code, j = a.call('/api/schedule/plan/add', {'equipment': EQ, 'kind': '作業', 'lotNo': lot, 'position': 'end', 'detail': {'lotNo': lot}})
+        assert code == 200, (lot, code, j)
+    first = until(lambda: (lambda j: j if of(j, 'L1').get('actualSource') else None)(plan(a)), 30) or plan(a)
+    rec('材料: L1 が実績に当たって完了・L2 は予定', of(first, 'L1').get('state') == '完了' and of(first, 'L2').get('state') == '予定',
+        [(e.get('lotNo'), e.get('state')) for e in first.get('entries') or []])
+    rec('K2 残す前の応答は「まだ残していない」数を言う', first.get('keepPending') == 1 and not of(first, 'L1').get('actualSourceSaved'), first.get('keepPending'))
+
+    # ---- K5: 閲覧モードの端末が見回っても残さない ----
+    v = terminal('PC-V', 'view')
+    until(lambda: of(plan(v), 'L1').get('actualSource'), 30)
     rev0 = revision()
+    woke = wake(v)
+    time.sleep(3)  # 待ち: 「書かない」ことを見る（見回り1回は1秒かからない。すぐ下で書く端末が書けることも見る）
+    rec('K5 閲覧モードの端末は残さない（起こす口は通る）', woke and not kept()['L1'] and revision() == rev0, (woke, kept(), revision()))
 
-    r = {'entries': [entry(a, 'x'), entry(b, 'y')]}
-    note = actual_keep.persist(r, 'auto:test', 'PC-T')
-    got = stored()
-    pay = json.loads(got[a] or '{}')
-    rec('K1 残す形（値・時刻・定義・条件）が共有に入る', note == '' and pay.get('values') == {'tag': 'x'} and pay.get('finishedAt') == '2026-01-02T03:04'
-        and pay.get('startedAt') == '2026-01-02T01:00' and pay.get('joinName') == '定義A' and pay.get('finishWhen') == '全部当たる', (note, got))
-    rec('K1 渡さなかった行は空のまま', not got[c_], got)
-    rec('K2 応答の中も保存済みに直る', all(e.get('actualSourceSaved') for e in r['entries']))
-    rev1 = revision()
-    rec('K4 残した分だけ改訂番号が進む', rev1 == rev0 + 1, (rev0, rev1))
+    # ---- K6: 定義が無い端末 ----
+    n = terminal('PC-N', 'schedule', joined=False)
+    plan(n)
+    woke = wake(n)
+    time.sleep(3)  # 待ち: 同上
+    rec('K6 完了突合の定義が無ければ何もしない', woke and not kept()['L1'] and revision() == rev0, (woke, revision()))
 
-    r2 = {'entries': [entry(a, 'CHANGED'), entry(c_, 'z')]}
-    actual_keep.persist(r2, 'auto:test', 'PC-T')
-    got2 = stored()
-    rec('K3 入っている行は上書きしない', json.loads(got2[a])['values'] == {'tag': 'x'}, got2[a])
-    rec('K3 空の行には入る', json.loads(got2[c_])['values'] == {'tag': 'z'}, got2[c_])
+    # ---- K1・K2・K4: 書く端末 ----
+    rec('材料: 見回りを起こせる', wake(a))
+    until(lambda: kept()['L1'], 20)
+    pay = json.loads(kept()['L1'] or '{}')
+    rec('K1 値・時刻・定義・条件が共有に残る', pay.get('values', {}).get('重量') == '500' and str(pay.get('startedAt')).startswith('2026-10-01T08:00')
+        and str(pay.get('finishedAt')).startswith('2026-10-01T09:30') and pay.get('joinName') == '実績の突合' and pay.get('finishWhen') == 'hit'
+        and pay.get('savedAt'), pay)
+    rec('K1 当たっていない行は空のまま', not kept()['L2'] and not kept()['L3'], kept())
+    rec('K4 残した回は改訂番号が1つ進む', revision() == rev0 + 1, (rev0, revision()))
+    j = until(lambda: (lambda j: j if of(j, 'L1').get('actualSourceSaved') else None)(plan(a)), 20) or plan(a)
+    rec('K2 残したあとの応答は 0・行は保存済み', j.get('keepPending') == 0 and of(j, 'L1').get('actualSourceSaved'), j.get('keepPending'))
 
-    rev2 = revision()
-    actual_keep.persist({'entries': [entry(a, 'again')]}, 'auto:test', 'PC-T')
-    rec('K4 残すものが無くても書込サイクルは通る（番号は進んでよい）が、値は変わらない', json.loads(stored()[a])['values'] == {'tag': 'x'}, (rev2, revision()))
-
-    r3 = {'entries': [entry(99999, 'ghost')]}
-    n = actual_keep.persist(r3, 'auto:test', 'PC-T')
-    rec('K5 無い予定IDは数えず・失敗にもしない', n == '', n)
-    # K6 画面から起こす（§9.734）: 初回は起こし、直近なら起こさず、間隔を過ぎればまた起こす
-    actual_keep._last_wake[0] = float('-inf')
-    actual_keep._wake.clear()
-    w1 = actual_keep.wake_soon(1000.0)
-    set1 = actual_keep._wake.is_set()
-    actual_keep._wake.clear()
-    w2 = actual_keep.wake_soon(1000.0 + actual_keep.KEEP_WAKE_GAP_SEC - 1)
-    set2 = actual_keep._wake.is_set()
-    w3 = actual_keep.wake_soon(1000.0 + actual_keep.KEEP_WAKE_GAP_SEC)
-    rec('K6 初回は起こす', w1 is True and set1, (w1, set1))
-    rec('K6 間隔内は起こさない', w2 is False and not set2, (w2, set2))
-    rec('K6 間隔を過ぎれば起こす', w3 is True and actual_keep._wake.is_set(), w3)
-    actual_keep._wake.clear()
+    # ---- K3: 実績から L1 が消え、L2 が増える ----
+    saved = kept()['L1']
+    actuals(('L2', '700'))
+    until(lambda: of(plan(a), 'L2').get('actualSource'), 60)
+    wake(a)
+    until(lambda: kept()['L2'], 20)
+    j = plan(a)
+    rec('K3 消えたロットは完了のまま・同じ値', of(j, 'L1').get('state') == '完了' and (of(j, 'L1').get('actualSource') or {}).get('重量') == '500', of(j, 'L1').get('state'))
+    rec('K3 残してある行は書き直さない・新しく当たった行は残る', kept()['L1'] == saved and '700' in kept()['L2'], kept()['L2'][:80])
 finally:
-    actual_keep.writable = real_writable
+    for app in apps:
+        app.close()
     shutil.rmtree(tmp, ignore_errors=True)
 
 print(f'\n{sum(R)}/{len(R)} PASS')
