@@ -17,7 +17,7 @@ use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 
 pub(crate) const TABLE: &str = "設備停止時間マスタ";
-/// 初回作成時に入れる分。**Python の`STOP_MINUTES_SEEDS`と同じ値**（`tests/test_stopmin.py`が見張る）。
+/// 初回作成時に入れる分。`tests/test_stopmin.rs` が見張る。
 pub(crate) const SEEDS: [i64; 10] = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240];
 const FAIL: &str = "";
 

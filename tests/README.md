@@ -1,7 +1,7 @@
 # tests — 回帰テスト
 
 ```
-tests/run_all.sh --pure    # 1) サーバー不要の網だけ・並列（58本・40秒）
+tests/run_all.sh --pure    # 1) サーバー不要の網だけ・並列（86本・40秒）
 tests/run_all.sh --smoke   # 2) 起動・一覧・スケジュール・測定 各1本（93秒）
 tests/run_all.sh           # 3) 全件（約39分・**利用者が指示したときだけ**）
 tests/run_all.sh --changed # 変更ファイルに関係するものだけ（§9.103）
@@ -20,7 +20,7 @@ tests/run_all.sh test_sccat test_roll   # 名前を並べるとそれだけ
 
 | 層 | 中身 | 実測 | サーバー |
 | --- | --- | --- | --- |
-| `--pure` | 静的検査・単体・予定の計算 70本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
+| `--pure` | 静的検査・単体・予定の計算 86本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
 | `--smoke` | `test_boot` / `test_bootui` / `test_flows` / `test_sccat` / `test_mcore` | 93秒 | 要る |
 | （既定） | 全件 | 約39分 | 要る |
 
@@ -28,7 +28,8 @@ tests/run_all.sh test_sccat test_roll   # 名前を並べるとそれだけ
 足すときは、`pub fn run(t: &mut Net)` を持つファイルを1つ書き、`tests/nets.rs` の表へ1行（一覧・対応表へ載せるのは他の網と同じ）。
 読む・正規表現・記録の道具は `tests/lib/kit.rs`、一時の予定を組んで製品の計算へ通す道具は `tests/lib/plan_lab.rs`（§9.815）。
 画面と同じ口で聞きたいなら `App::new(置き場, 設定)`（`tests/lib/app.rs`・§9.817）——アプリを1台、ポートもサーバーも無しで立て、`get`／`post`／`mode` で使う。
-共有の予定を何台かで使うなら `Share::new(名前)` と `share.pc(端末の名前, 設定)`（`tests/lib/share.rs`・§9.819）。1本だけ直に回す・上限を下げるなら:
+共有の予定を何台かで使うなら `Share::new(名前)` と `share.pc(端末の名前, 設定)`（`tests/lib/share.rs`・§9.819）。
+マスタを書く口を順に押して、答えと表の中身を見るなら筋書き `tests/fixtures/steps/<名前>.json` と `script::play`（`tests/lib/script.rs`・§9.821）。1本だけ直に回す・上限を下げるなら:
 
 ```
 tests/run_all.sh --net test_eslint            # サーバーを立てない

@@ -29,6 +29,8 @@ mod plan_lab;
 mod ratchet;
 #[path = "lib/records.rs"]
 mod records;
+#[path = "lib/script.rs"]
+mod script;
 #[path = "lib/share.rs"]
 mod share;
 
@@ -41,11 +43,18 @@ macro_rules! nets {
 }
 
 nets!(
+    test_accessmaster,
     test_actimes,
     test_actualmatch,
     test_appupdate,
+    test_bladelog,
     test_boxactual,
+    test_cfgmaster,
     test_changelog,
+    test_choiceusage,
+    test_colscope,
+    test_columnlayout,
+    test_columnprefs,
     test_csslint,
     test_dbopen,
     test_demomode,
@@ -55,10 +64,12 @@ nets!(
     test_doneflow,
     test_donestops,
     test_dskeylint,
+    test_eqmaster,
     test_eqstd,
     test_eslint,
     test_faststart,
     test_fieldreorder,
+    test_filterpreset,
     test_filtersaved,
     test_finishjoin,
     test_formulaparity,
@@ -66,6 +77,8 @@ nets!(
     test_globallint,
     test_hintlint,
     test_keepactual,
+    test_listprefs,
+    test_listread,
     test_listtools,
     test_loadorder,
     test_localwork,
@@ -80,14 +93,17 @@ nets!(
     test_presence,
     test_printcore,
     test_quietlint,
+    test_rbmaster,
     test_recshare,
     test_recsplit,
     test_recstore,
     test_rneextract,
     test_roleperm,
+    test_rowstyle,
     test_rustplan,
     test_saferegex,
     test_savechip,
+    test_schedisplay,
     test_scload,
     test_sclock,
     test_scowner,
@@ -99,6 +115,8 @@ nets!(
     test_sortpipe,
     test_srcread,
     test_startup,
+    test_stopmaster,
+    test_stopmin,
     test_stoprule,
     test_storage,
     test_strictstart,

@@ -1,7 +1,7 @@
 //! 設定系マスタ（稼働カレンダー・勤務体系）の行を、網の作業用 DB へ素の SQL で置く道具。
 //!
 //! 表は製品（`config_master::ensure_all`・[`Lab`](crate::plan_lab::Lab) が呼ぶ）が作る。**読む側の網**が材料を置くときだけ使う
-//! （本物の書く道は HTTP を通す `test_cfgmaster.py` が見張る）。
+//! （本物の書く道は HTTP を通す `test_cfgmaster.rs` が見張る）。
 
 use crate::desk::sql_value;
 use rusqlite::{params, Connection};
