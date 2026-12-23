@@ -6,6 +6,7 @@
 #         tests/run_all.sh --pure       サーバーの要らない網だけ・並列（§9.337）
 #         tests/run_all.sh --smoke      起動・一覧・スケジュール・測定を1本ずつ
 #         tests/run_all.sh --net test_eslint [--update]   Rust の網を1本だけ直に（§9.814）
+#         …… --list                     回さずに、選ばれる網のファイル名だけ出す
 #         tests/run_all.sh              全部（**利用者が指示したときだけ**）
 #
 # 画面の網（.js）のサーバーは、毎回まっさらな置き場で起こす（§9.825・`tests/lib/server.sh`）。手元の `db/`・`config/` には触らない。
@@ -59,9 +60,11 @@ test_scscrollkeep test_defectlink test_appquit test_strictmode test_strictreorde
 SCHEDULE_TESTS="test_cols test_listmodal test_split_layout test_sccols"
 SMOKE_TESTS="test_bootui test_flows test_sccat test_mcore"
 
+ONLY=""; LIST=""
+for a in "$@"; do [ "$a" = "--list" ] && LIST=1; done
 case "$1" in
   --net) shift; build_nets; exec "$NETS" "$@" ;;
-  --pure) shift; set -- $PURE_TESTS ;;
+  --pure) shift; ONLY=pure; set -- $PURE_TESTS ;;
   --smoke) shift; set -- $SMOKE_TESTS "$@" ;;
   --changed)
     shift
@@ -72,12 +75,15 @@ esac
 
 # 名前（拡張子は省ける）から選ぶ。何も無ければ全部。一覧に無い名前は、黙って飛ばさず止める
 ALL_TESTS="$PURE_TESTS $EDIT_TESTS $SCHEDULE_TESTS"
-SELECT=" "; for s in "$@"; do SELECT="$SELECT${s%.*} "; done
+SELECT=" "; for s in "$@"; do [ "$s" = "--list" ] || SELECT="$SELECT${s%.*} "; done
 for s in $SELECT; do
   case " $(echo $ALL_TESTS) " in *" $s "*) ;; *) echo "FATAL: $s という網は一覧にありません" >&2; exit 2 ;; esac
 done
 pick(){ for t in "$@"; do case "$SELECT" in " "|*" $t "*) echo "$t" ;; esac; done; }
 PURE="$(pick $PURE_TESTS)"; EDIT="$(pick $EDIT_TESTS)"; SCHED="$(pick $SCHEDULE_TESTS)"
+# サーバーの要らない網だけ（同じ名前の画面の網が在っても選ばない）
+[ "$ONLY" = "pure" ] && { EDIT=""; SCHED=""; }
+[ -n "$LIST" ] && { for t in $PURE; do net_file "$t"; done; for t in $EDIT $SCHED; do echo "$t.js"; done; exit 0; }
 
 T_START=$(date +%s)
 TOT=0; NG=0; RETRY=""; TIMES=""
@@ -90,9 +96,9 @@ build_nets
 # 1本ぶんの結果（$1=名前 $2=生ログ $3=終了コード $4=秒）を数えて出す。落ちていれば 1 を返す
 report(){
   local p f bad
-  p=$(grep -c '^PASS' "$2"); f=$(grep -c '^FAIL' "$2"); bad=$f
-  # 途中で止まった本を「全部 PASS」と数えない（§9.200）。字ではなく終了コードで見る
-  [ "$3" -ne 0 ] && [ "$f" -eq 0 ] && bad=1
+  p=$(grep -c '^ *PASS: ' "$2"); f=$(grep -c '^ *FAIL: ' "$2"); bad=$f
+  # 途中で止まった本・1件も確かめていない本を「全部 PASS」と数えない（§9.200）。止まったかは字ではなく終了コードで見る
+  [ "$f" -eq 0 ] && { [ "$3" -ne 0 ] || [ "$p" -eq 0 ]; } && bad=1
   TOT=$((TOT+p+f)); NG=$((NG+bad)); TIMES="$TIMES$4 $((p+f)) $1\n"
   printf '%-24s %3d PASS / %d FAIL  %4ds%s\n' "$1" "$p" "$f" "$4" "$([ "$bad" -gt "$f" ] && echo "  [FATAL exit $3]")"
   [ -n "$WAVELOG_TEST_LOGDIR" ] && cp "$2" "$WAVELOG_TEST_LOGDIR/$1.log"
@@ -100,7 +106,7 @@ report(){
   why "$2"; return 1
 }
 # 落ちた所と、成り立たなかった待ち（値が合わないように見えて、待ちが時間切れだったことが多い）
-why(){ grep -aE '^FAIL|FATAL|panicked|Error' "$1" | head -4 | sed 's/^/      /'; grep -E '^WAIT-TIMEOUT' "$1" | head -3 | sed 's/^/      ↳ /'; }
+why(){ grep -aE '^ *FAIL: |FATAL|panicked|Error' "$1" | head -4 | sed 's/^/      /'; grep -E '^WAIT-TIMEOUT' "$1" | head -3 | sed 's/^/      ↳ /'; }
 
 # ---- サーバーの要らない網（並列） ----
 if [ -n "$PURE" ]; then

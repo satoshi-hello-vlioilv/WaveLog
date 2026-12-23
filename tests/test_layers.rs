@@ -77,9 +77,14 @@ pub fn run(t: &mut Net) {
     t.none("サーバーの要らない網は、ランナーのサーバーへ聞かない（要るなら App で自分の1台を起こす）", &asks, 6);
 
     let dir = Temp::new("layers");
-    let cases = [("PASS: a\nFAIL: b\n", 1, "2 1"), ("PASS: a\n", 1, "1 1"), ("PASS: a\n", 0, "1 0"), ("", 124, "0 1")];
+    let cases = [("PASS: a\nFAIL: b\n", 1, "2 1"), ("PASS: a\n", 1, "1 1"), ("PASS: a\n", 0, "1 0"), ("", 124, "0 1"), ("", 0, "0 1"), ("  PASS: a\n  FAIL: b\n", 1, "2 1")];
     let wrong: Vec<String> = cases.iter().map(|(log, code, want)| (counted(&dir, log, *code), want)).filter(|(g, w)| g != *w).map(|x| format!("{x:?}")).collect();
-    t.none("途中で止まった網・1行も出さずに落ちた網を「全部 PASS」と数えない", &wrong, 4);
+    t.none("途中で止まった網・1件も確かめていない網を「全部 PASS」と数えない", &wrong, 4);
+    let listed = Command::new("bash").args(["tests/run_all.sh", "--pure", "--list"]).current_dir(root()).output().expect("bash");
+    let listed: Vec<String> = String::from_utf8_lossy(&listed.stdout).lines().map(String::from).collect();
+    let pages_in: Vec<String> = listed.iter().filter(|n| n.ends_with(".js")).cloned().collect();
+    t.none("--pure は、同じ名前の画面の網を連れて来ない（CI の1段目にはブラウザが無い）", &pages_in, 6);
+    t.rec("--pure は、一覧の網を全部選ぶ", listed.len() == pure.len(), format!("{} / {}", listed.len(), pure.len()));
     let miss = Command::new("bash").args(["tests/run_all.sh", "test_no_such_net"]).current_dir(root()).output().expect("bash");
     let said = String::from_utf8_lossy(&miss.stderr).into_owned();
     t.rec("一覧に無い名前を渡したら、黙って飛ばさず止まる", !miss.status.success() && said.contains("test_no_such_net"), said);
