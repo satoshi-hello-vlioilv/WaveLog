@@ -64,7 +64,7 @@ try:
     a.mode('edit')
     mine, py = a.home / 'db' / 'records.sqlite3', tmp / 'py' / 'records.sqlite3'
     old_table(mine); old_table(py)
-    pc = connect(py, False, 'sqlite')
+    pc = connect(py, False)
 
     def both(name, x):
         """画面の口と Python 版へ同じ保存を流し、残った行が同じか。"""

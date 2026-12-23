@@ -43,7 +43,7 @@ def rec(name, ok, detail=''):
 def fresh():
     """一時のマスタ。**11枚すべて（記録3表・部材5表・基準値と判定表3表）は書き手の Rust が作る表**なので、
     サーバー不要のこの網は読む側の道具として素の SQL で先に作る（§9.755・§9.756・§9.757）。"""
-    c = connect(Path(tempfile.mkdtemp()) / 'm.sqlite3', False, 'sqlite')
+    c = connect(Path(tempfile.mkdtemp()) / 'm.sqlite3', False)
     for d in (bs.DESIGN_DEF, bs.HISTORY_DEF, bs.CARRIAGE_DEF, bs.BLADE_DEF, bs.BLADESET_DEF, bs.SPACER_DEF, bs.RING_DEF, bs.FINGER_DEF,
               bs.STANDARD_DEF, bs.BLADEPICK_DEF, bs.HOLDPICK_DEF):
         d.create(c)

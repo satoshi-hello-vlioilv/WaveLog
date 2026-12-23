@@ -55,7 +55,7 @@ TABLES = (bs.STANDARD_DEF, bs.BLADEPICK_DEF, bs.HOLDPICK_DEF)
 AUDIT = {'登録者ID', '更新者ID', '登録日時', '更新日時'}
 
 # 一時の Python 側（凍結した答え）
-tmp = connect(Path(tempfile.mkdtemp()) / 'o.sqlite3', False, 'sqlite')
+tmp = connect(Path(tempfile.mkdtemp()) / 'o.sqlite3', False)
 for d in TABLES:
     d.create(tmp)
 

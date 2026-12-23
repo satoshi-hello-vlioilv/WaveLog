@@ -72,7 +72,7 @@ def strip(o):
 
 def fresh(name):
     p = Path(tempfile.mkdtemp()) / name
-    return p, connect(p, False, 'sqlite')
+    return p, connect(p, False)
 
 
 
@@ -84,7 +84,7 @@ try:
     master = j.get('master_path')
     rec('入口のマスタの置き場が分かる', bool(master) and os.path.exists(master), j)
     work = snap(master)
-    oc = connect(work, False, 'sqlite')
+    oc = connect(work, False)
     ORACLE = {'/api/column-preset-master': co.preset_save, '/api/column-preset-master/update': co.preset_update,
               '/api/column-preset-master/delete': co.preset_delete, '/api/display-rule-master': co.rule_save,
               '/api/display-rule-master/delete': co.rule_delete}
@@ -92,7 +92,7 @@ try:
     def both(name, url, x):
         ps, pb = ORACLE[url](oc, dict(x))
         rs, rb = http('POST', url, x)
-        now = connect(snap(master), True, 'sqlite')
+        now = connect(snap(master), True)
         same = (ps, strip(pb)) == (rs, strip(rb)) and rows(oc, PRESET) == rows(now, PRESET) and rows(oc, RULE) == rows(now, RULE)
         rec(name, same, f'Python={ps} {pb} Rust={rs} {rb}' if not same else f'{ps}')
         return rs, rb
@@ -135,7 +135,7 @@ try:
     both('表示ルール保存: 全置換（前の行は消える）・見る列の値は既定へ', '/api/display-rule-master', {'user_id': U, 'name': RN, 'rows': [{'text': '二'}], 'self': 'x'})
     both('表示ルール保存: 長い名前は60字で切る', '/api/display-rule-master', {'user_id': U, 'name': TAG + 'L' * 80, 'rows': [{'text': 'a'}]})
     # 使っている列
-    for conn in (oc, connect(Path(master), False, 'sqlite')):
+    for conn in (oc, connect(Path(master), False)):
         cur = conn.cursor()
         cols_l = [r[1] for r in cur.execute('PRAGMA table_info([列レイアウトマスタ])')]
         if cols_l and '読み替えルール' in cols_l:
@@ -162,7 +162,7 @@ finally:
         for n in list(j.get('rules', {})):
             if n.startswith(TAG):
                 http('POST', '/api/display-rule-master/delete', {'name': n})
-        mc = connect(Path(master), False, 'sqlite')
+        mc = connect(Path(master), False)
         if [1 for _ in mc.cursor().execute("SELECT 1 FROM sqlite_master WHERE name='列レイアウトマスタ'")]:
             mc.cursor().execute('DELETE FROM [列レイアウトマスタ] WHERE [対象]=?', ['list:' + TAG]); mc.commit()
     except Exception as e:

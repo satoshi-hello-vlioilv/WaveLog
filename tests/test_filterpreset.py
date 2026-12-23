@@ -65,7 +65,7 @@ def rows(c, t, skip=('登録日時', '更新日時', '最終使用日時')):
 
 def fresh(name):
     p = Path(tempfile.mkdtemp()) / name
-    return p, connect(p, False, 'sqlite')
+    return p, connect(p, False)
 
 
 
@@ -77,13 +77,13 @@ try:
     master = j.get('master_path')
     rec('入口のマスタの置き場が分かる', bool(master) and os.path.exists(master), j)
     work = snap(master)
-    oc = connect(work, False, 'sqlite')
+    oc = connect(work, False)
     ORACLE = {'': fo.register, '/update': fo.update, '/use': fo.use, '/delete': fo.delete, '/marks': fo.marks, '/owner': fo.owner, '/combo': fo.combo}
 
     def both(name, sub, x):
         ps, pb = ORACLE[sub](oc, dict(x))
         rs, rb = http('POST', '/api/filter-presets' + sub, x)
-        now = connect(snap(master), True, 'sqlite')
+        now = connect(snap(master), True)
         same = (ps, pb) == (rs, rb) and rows(oc, PRESET) == rows(now, PRESET) and rows(oc, PERSONAL) == rows(now, PERSONAL)
         rec(name, same, f'Python={ps} {pb} Rust={rs} {rb}' if not same else f'{ps}')
         return rs, rb

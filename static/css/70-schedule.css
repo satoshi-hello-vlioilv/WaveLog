@@ -4,7 +4,7 @@
    app.css を分割したもの。**読み込み順を変えないこと。**
    同じ @layer の中では「後に書いたほうが勝つ」が今も効いているため、
    ファイルの順序＝カスケードの順序になる。順序は templates/index.html の
-   <link> の並びで決まり、tests/test_csslint.py が並びを固定している。
+   <link> の並びで決まり、tests/test_csslint.rs が並びを固定している。
    レイヤの宣言とトークンは 00-base.css が持つ。
    ============================================================ */
 @layer component {
@@ -1824,7 +1824,7 @@
 .sp-pv-foot .sp-pv-print{border-color:var(--teal);background:var(--teal);color:#fff;font-weight:var(--fw-strong)}
 .sp-pv-foot .sp-pv-print:disabled{opacity:var(--op-disabled)}
 /* **`font-size`は必ずセレクタと同じ行に書くこと。** リテラルpxの見張り
-   (`tests/test_csslint.py`)は行単位で「その行に紙のセレクタがあるか」を見る
+   (`tests/test_csslint.rs`)は行単位で「その行に紙のセレクタがあるか」を見る
    ので、次の行へ送ると紙の例外だと分かってもらえず落ちる。 */
 /* ---------- 紙は「画面の一覧の見た目」が正(§9.237、利用者の指示
    「画面印刷の時に映るスケジュール一覧表の見た目を正にしてその見た目に
@@ -1869,7 +1869,7 @@
    高さいっぱいまで引き伸ばされ、1行が指3本ぶんの高さになる（実測で
    1行30px→140px）。行の高さは中身で決め、余った下は空けたままにする。
    **角丸はトークンから選ぶこと**——`.sp-*`は`border-radius`の
-   リテラル例外に入っていない（`tests/test_csslint.py`が落とす）。
+   リテラル例外に入っていない（`tests/test_csslint.rs`が落とす）。
    `--radius-*`は`--ui-scale`が掛からない固定値なので紙でも安全。 */
 /* **器は表の幅ぶんだけ**（`align-self:flex-start`）。表の幅は
    `pageHtml()`が列幅の合計を入れるので、引き伸ばさなかったぶんは

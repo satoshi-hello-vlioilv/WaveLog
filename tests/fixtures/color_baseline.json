@@ -1,19 +1,53 @@
 {
- "00-base.css": 1,
- "10-roles.css": 1,
- "20-shell.css": 34,
- "30-measure.css": 71,
- "35-split.css": 22,
- "40-records.css": 29,
- "45-tolerance.css": 36,
- "50-master.css": 38,
- "55-quality.css": 20,
- "60-report.css": 63,
- "62-actuals.css": 14,
- "65-calendar.css": 11,
- "70-schedule.css": 39,
- "75-master-paths.css": 4,
- "80-defect.css": 12,
- "85-headerbar.css": 4,
- "90-state.css": 21
+  "00-base.css": {
+    "色": 1
+  },
+  "10-roles.css": {
+    "色": 1
+  },
+  "20-shell.css": {
+    "色": 34
+  },
+  "30-measure.css": {
+    "色": 68
+  },
+  "35-split.css": {
+    "色": 22
+  },
+  "40-records.css": {
+    "色": 26
+  },
+  "45-tolerance.css": {
+    "色": 13
+  },
+  "50-master.css": {
+    "色": 30
+  },
+  "55-quality.css": {
+    "色": 20
+  },
+  "60-report.css": {
+    "色": 54
+  },
+  "62-actuals.css": {
+    "色": 14
+  },
+  "65-calendar.css": {
+    "色": 11
+  },
+  "70-schedule.css": {
+    "色": 39
+  },
+  "75-master-paths.css": {
+    "色": 4
+  },
+  "80-defect.css": {
+    "色": 12
+  },
+  "85-headerbar.css": {
+    "色": 4
+  },
+  "90-state.css": {
+    "色": 21
+  }
 }

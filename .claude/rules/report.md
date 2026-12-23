@@ -43,7 +43,7 @@
 | 書き戻してよい高さは「利用者が決めた高さ」だけ | — | [§9.174](../../docs/decisions/9.174.md) |
 | 紙の余白は「横」と「縦」の別の軸。横は文字の表示領域を広げる | `test_rpblocks.js` | [§9.294](../../docs/decisions/9.294.md) |
 | 数で決まる設定は「− 数 ＋」の1組。値ごとに札を並べない | `test_blockbuild.js`・`test_rbmodal.js` | [§9.247](../../docs/decisions/9.247.md) |
-| 書き下ろし（`rpSeedPositions`）が書くのは「置き場所」だけ | `test_csslint.py`・`test_rplayout.js` | [§9.222](../../docs/decisions/9.222.md) |
+| 書き下ろし（`rpSeedPositions`）が書くのは「置き場所」だけ | `test_csslint.rs`・`test_rplayout.js` | [§9.222](../../docs/decisions/9.222.md) |
 | 縁を引くとき、重なっても縮めない | — | [§9.223](../../docs/decisions/9.223.md) |
 | 紙の文字は太字にできる。既定の大きさは「大」 | — | [§9.294](../../docs/decisions/9.294.md) |
 | 紙の列は画面の列。印刷専用の列を既定で足さない | — | [§9.293](../../docs/decisions/9.293.md) |
@@ -67,7 +67,7 @@
 | 帳票ブロックの道は「記録の中の本当の置き場」を答える | — | [§9.285](../../docs/decisions/9.285.md) |
 | 帳票の書式へ渡すのは「地方時へ直した値」。生のISOを渡さない | `test_rbcatalog.js` | [§9.285](../../docs/decisions/9.285.md) |
 | 節の列数は`--rp-cols`が1本で運ぶ。クラスへ数を焼き込まない | `test_rpprint.js` | [§9.289](../../docs/decisions/9.289.md) |
-| 帳票プレビューは用紙の切れ目を出す。物差しは紙の「幅」から作る | `test_csslint.py`・`test_rpprint.js` | [§9.281](../../docs/decisions/9.281.md) |
+| 帳票プレビューは用紙の切れ目を出す。物差しは紙の「幅」から作る | `test_csslint.rs`・`test_rpprint.js` | [§9.281](../../docs/decisions/9.281.md) |
 | 組み換え中も紙を割る。行を数えるのは`rpRowAtGrid()`の1箇所 | `test_rplayout.js`・`test_rpprint.js` | [§9.282](../../docs/decisions/9.282.md) |
 | 組み換え中は紙をまたぐ塊を切らない。`clip-path`は当たり判定まで切る | — | [§9.283](../../docs/decisions/9.283.md) |
 | ずらし量は測って答える。控えない | — | [§9.283](../../docs/decisions/9.283.md) |

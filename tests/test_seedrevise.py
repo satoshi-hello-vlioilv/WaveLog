@@ -36,7 +36,7 @@ def rec(name, ok, detail=''):
 
 
 def fresh():
-    c = connect(Path(tempfile.mkdtemp()) / 'm.sqlite3', False, 'sqlite')
+    c = connect(Path(tempfile.mkdtemp()) / 'm.sqlite3', False)
     oi.ensure_item_table(c)
     return c
 

@@ -1,27 +1,77 @@
 {
- "static/js/bladeset/blade-board.js": 1,
- "static/js/bladeset/blade-core.js": 5,
- "static/js/bladeset/blade-view.js": 3,
- "static/js/bladeset/ring-board.js": 1,
- "static/js/bladeset/rule-table.js": 10,
- "static/js/core/base.js": 8,
- "static/js/list/filters.js": 1,
- "static/js/list/list-formula.js": 3,
- "static/js/list/list-view.js": 3,
- "static/js/master/master-data.js": 4,
- "static/js/master/master-loadfactor.js": 3,
- "static/js/master/master-maint.js": 2,
- "static/js/master/master-report.js": 8,
- "static/js/measure/defect-locator.js": 9,
- "static/js/measure/lot-split.js": 10,
- "static/js/measure/measure-input.js": 2,
- "static/js/measure/measure-opdata.js": 1,
- "static/js/measure/measure-steps.js": 2,
- "static/js/measure/measure-worklog.js": 2,
- "static/js/measure/records-store.js": 1,
- "static/js/report/opsheet-print.js": 1,
- "static/js/report/report-dashboard.js": 7,
- "static/js/schedule/schedule-history.js": 2,
- "static/js/schedule/schedule-times.js": 3,
- "static/js/schedule/schedule-view.js": 21
+  "static/js/bladeset/blade-board.js": {
+    "型": 1
+  },
+  "static/js/bladeset/blade-core.js": {
+    "型": 5
+  },
+  "static/js/bladeset/blade-view.js": {
+    "型": 3
+  },
+  "static/js/bladeset/ring-board.js": {
+    "型": 1
+  },
+  "static/js/bladeset/rule-table.js": {
+    "型": 10
+  },
+  "static/js/core/base.js": {
+    "型": 8
+  },
+  "static/js/list/filters.js": {
+    "型": 1
+  },
+  "static/js/list/list-formula.js": {
+    "型": 3
+  },
+  "static/js/list/list-view.js": {
+    "型": 3
+  },
+  "static/js/master/master-data.js": {
+    "型": 4
+  },
+  "static/js/master/master-loadfactor.js": {
+    "型": 3
+  },
+  "static/js/master/master-maint.js": {
+    "型": 2
+  },
+  "static/js/master/master-report.js": {
+    "型": 8
+  },
+  "static/js/measure/defect-locator.js": {
+    "型": 9
+  },
+  "static/js/measure/lot-split.js": {
+    "型": 10
+  },
+  "static/js/measure/measure-input.js": {
+    "型": 2
+  },
+  "static/js/measure/measure-opdata.js": {
+    "型": 1
+  },
+  "static/js/measure/measure-steps.js": {
+    "型": 2
+  },
+  "static/js/measure/measure-worklog.js": {
+    "型": 2
+  },
+  "static/js/measure/records-store.js": {
+    "型": 1
+  },
+  "static/js/report/opsheet-print.js": {
+    "型": 1
+  },
+  "static/js/report/report-dashboard.js": {
+    "型": 7
+  },
+  "static/js/schedule/schedule-history.js": {
+    "型": 2
+  },
+  "static/js/schedule/schedule-times.js": {
+    "型": 3
+  },
+  "static/js/schedule/schedule-view.js": {
+    "型": 21
+  }
 }

@@ -59,7 +59,7 @@ CH = '/api/operation-choice-master'
 master = get('/api/equipment-master')['master_path']
 AUDIT = {'登録者ID', '更新者ID', '登録日時', '更新日時', '選択肢ID'}
 
-tmp = connect(Path(tempfile.mkdtemp()) / 'o.sqlite3', False, 'sqlite')
+tmp = connect(Path(tempfile.mkdtemp()) / 'o.sqlite3', False)
 oc.ensure_choice_table(tmp)
 oi.ensure_item_table(tmp)                # 項目の表（改名・削除の相手）
 rs = connect(Path(master), False)              # 実物のマスタ（項目の行を足す・片付けるだけに使う）
@@ -210,9 +210,9 @@ try:
     have = [r[1] for r in sqlite3.connect(seeded).execute('PRAGMA table_info([操業データ選択肢マスタ])')]
     want = list(oc.CHOICE_DEF.all_names())
     rec('Rust が作った表の列が Python の定義と同じ（名前と並び）', have == want, (have, want))
-    ref = connect(seed_dir / 'ref.sqlite3', False, 'sqlite')
+    ref = connect(seed_dir / 'ref.sqlite3', False)
     oc.ensure_choice_table(ref)
-    got = connect(seeded, False, 'sqlite')
+    got = connect(seeded, False)
     pick = lambda cn: sorted((d['選択肢名'], d['値'], d['表示順'], d['有効'], d['登録者ID']) for d in oc.CHOICE_DEF.fetch(cn))
     rec('種の行が Python 版と同じ', pick(got) == pick(ref) and len(pick(got)) == sum(len(v) for _, v in op.CHOICE_SEEDS), (len(pick(got)), len(pick(ref))))
     # ---- 9 測定画面の選択肢（元の6マスタの1度だけの移行・欄ごとの選べる値） ----
@@ -232,12 +232,12 @@ INSERT INTO [バリ揃えマスタ] VALUES(1,'上',10,-1),(2,'独自',20,-1);
 CREATE TABLE [スプール種別マスタ]([スプールID] INTEGER PRIMARY KEY,[別の名前] TEXT);
 """)
     shutil.copy(old, seed_dir / 'old_py.sqlite3')
-    py = connect(seed_dir / 'old_py.sqlite3', False, 'sqlite')
+    py = connect(seed_dir / 'old_py.sqlite3', False)
     moved_py = oc.migrate_legacy_choice_masters(py)
     fields = lambda cn: (sorted((d['選択肢名'], d['値'], d['表示順'], d['よみ'], d['対象設備'], d['登録者ID']) for d in oc.CHOICE_DEF.fetch(cn)),
                          sorted((d['組み込みキー'], d['選択肢名'] or '') for d in op.ITEM_DEF.fetch(cn) if d['組み込みキー']))
     r3 = measure(old, 'LS4')
-    rs_db = connect(old, False, 'sqlite')
+    rs_db = connect(old, False)
     rec('移行: 読めない元表（列が違う）があるあいだは印を立てず、在るぶんは写す・Python 版と同じ', r3['migrated'] is False
         and moved_py is False and fields(rs_db) == fields(py) and any(x[1] == '独自' for x in fields(py)[0]), (fields(rs_db)[0][:4], fields(py)[0][:4]))
     for cn in (rs_db, py):

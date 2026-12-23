@@ -44,7 +44,7 @@ def rec(name, ok, detail=''):
 
 
 def fresh():
-    return connect(Path(tempfile.mkdtemp()) / 'm.sqlite3', False, 'sqlite')
+    return connect(Path(tempfile.mkdtemp()) / 'm.sqlite3', False)
 
 
 def refused(fn):

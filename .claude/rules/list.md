@@ -73,7 +73,7 @@
 | 件数は「全 N件」、絞ったら「n件 / 全 N件」（データ一覧は`recordCountText()`の1箇所）。「件」は行の数だけ | `test_reccols.js` | [§9.507](../../docs/decisions/9.507.md) |
 | データ一覧は操作の列を持たない。行を押して1件選び、操作は下の帯（`renderRecordActionBar()`の1箇所）が出す | `test_reccols.js`・`test_recdel.js` | [§9.558](../../docs/decisions/9.558.md) |
 | データ一覧の器は残りの高さを全部使う（`flex:1`）。横のスクロールバーは器の一番下＝帯の真上（測定実績と同じ） | `test_reccols.js` | [§9.558](../../docs/decisions/9.558.md) |
-| 1つだけ選ぶ切り替え（段・24／48時間・期間の札）は**帯の切り替えの部品**の1つ（85-headerbar.css）。寸法を役割の表と2箇所で持たない | `test_csslint.py`・`test_scale.js` | [§9.507](../../docs/decisions/9.507.md) |
+| 1つだけ選ぶ切り替え（段・24／48時間・期間の札）は**帯の切り替えの部品**の1つ（85-headerbar.css）。寸法を役割の表と2箇所で持たない | `test_csslint.rs`・`test_scale.js` | [§9.507](../../docs/decisions/9.507.md) |
 | 【§9.505で改めた】表示列は**帯に直に**（`#listColumnBtn`・印つき）。パネルの名前は「表の見せ方」で、行は字も欄も1つの大きさ | `test_listbar.js` | [§9.476](../../docs/decisions/9.476.md) |
 | 表示列の入口はどの画面でも`fa-table-columns`の印。パネルの規則は`.lt-view-panel`で名乗る | `test_listbar.js` | [§9.476](../../docs/decisions/9.476.md) |
 | 表示ルールの左辺が式なら`formula`（式が真なら）。比べ方と右辺は出さない | `test_colrule.js`・`test_displayrule.py` | [§9.474](../../docs/decisions/9.474.md) |
@@ -127,7 +127,7 @@
 | 窓は先に出してから中身を組み立てる。`initialHidden`の`null`は「保存値が正」 | `test_actuals.js` | [§9.292](../../docs/decisions/9.292.md) |
 | 紙の文字は「余っているぶんだけ大きく」。幅と文字は必ず同じ比率で動かす | — | [§9.292](../../docs/decisions/9.292.md) |
 | 一覧を広く使う印は`body.sc-wide`の1つ。戻る道は必ず1つ見えている | `test_scbar.js` | [§9.292](../../docs/decisions/9.292.md) |
-| 後から列を足すのは Rust の`table_def::add_columns()`の1箇所（別の端末と重なっても落ちない） | `test_rustplan.py` | [§9.216](../../docs/decisions/9.216.md)・[§9.813](../../docs/decisions/9.813.md) |
+| 後から列を足すのは Rust の`table_def::add_columns()`の1箇所（別の端末と重なっても落ちない） | `test_rustplan.rs` | [§9.216](../../docs/decisions/9.216.md)・[§9.813](../../docs/decisions/9.813.md) |
 | ピッチ判定の塊は器の幅で段を切り替える | `test_rptext.js` | [§9.320](../../docs/decisions/9.320.md) |
 | 使用設備は`WL.equipment`が1箇所で書き、変わったら知らせる | `test_dbequip.js` | [§9.285](../../docs/decisions/9.285.md) |
 | 仕掛の生の列は`source.<列名>`。「まとめて1つの鍵」の入れ物は`.`で割らない | — | [§9.285](../../docs/decisions/9.285.md) |

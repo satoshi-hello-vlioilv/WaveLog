@@ -4,7 +4,7 @@
    一覧（`.ac-*`）は**画面**なので寸法・色はトークンから選ぶ。
    紙（`.os-*`）は**印刷物**なので px 固定が正しい例外——用紙の割り付けが
    表示サイズ倍率で崩れるため（`.rp-page`/`.sp-page`と同じ扱い。
-   `tests/test_theme.js` / `tests/test_csslint.py` の除外に `os-` を足してある）。
+   `tests/test_theme.js` / `tests/test_csslint.rs` の除外に `os-` を足してある）。
    ============================================================ */
 @layer component {
 

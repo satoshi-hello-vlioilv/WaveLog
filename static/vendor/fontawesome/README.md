@@ -54,7 +54,7 @@ cp package/webfonts/fa-{solid-900,regular-400}.woff2     static/vendor/fontaweso
 cp package/LICENSE.txt                                    static/vendor/fontawesome/
 ```
 
-**`static/css/` へは置かないこと**——`tests/test_csslint.py` と
+**`static/css/` へは置かないこと**——`tests/test_csslint.rs` と
 `tests/test_theme.js` があのフォルダを全部走査し、「読み込み一覧と一致」
 「リテラルpx・16進を新しく足さない」を見るので、他人の書いたCSSを入れると
 その網が全部落ちる。

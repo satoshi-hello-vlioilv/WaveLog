@@ -64,7 +64,7 @@ def rows(c, t, skip=('登録日時', '更新日時', '最終使用日時')):
 
 def fresh(name):
     p = Path(tempfile.mkdtemp()) / name
-    return p, connect(p, False, 'sqlite')
+    return p, connect(p, False)
 
 
 try:
@@ -75,13 +75,13 @@ try:
     master = j.get('master_path')
     rec('入口のマスタの置き場が分かる', bool(master) and os.path.exists(master), j)
     work = snap(master)
-    oc = connect(work, False, 'sqlite')
+    oc = connect(work, False)
     SORT, VIEW = 'ソートプリセットマスタ', '一覧表示設定マスタ'
 
     def both(name, fn, url, x):
         ps, pb = fn(oc, dict(x))
         rs, rb = http('POST', url, x)
-        now = connect(snap(master), True, 'sqlite')
+        now = connect(snap(master), True)
         ok = (ps, pb) == (rs, rb) and rows(oc, SORT) == rows(now, SORT) and rows(oc, VIEW) == rows(now, VIEW)
         rec(name, ok, f'Python={ps} {pb} Rust={rs} {rb}' if not ok else f'{ps}')
         return rs, rb

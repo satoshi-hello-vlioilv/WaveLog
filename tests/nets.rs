@@ -5,6 +5,8 @@
 
 #[path = "lib/cfg_tables.rs"]
 mod cfg_tables;
+#[path = "lib/css.rs"]
+mod css;
 #[path = "lib/desk.rs"]
 mod desk;
 #[path = "lib/eslint.rs"]
@@ -29,17 +31,23 @@ macro_rules! nets {
 }
 
 nets!(
+    test_changelog,
+    test_csslint,
+    test_docindex,
     test_doneflow,
     test_donestops,
     test_dskeylint,
     test_eslint,
+    test_faststart,
     test_funclen,
     test_globallint,
     test_hintlint,
+    test_loadorder,
     test_modalwords,
     test_patchlint,
     test_printcore,
     test_quietlint,
+    test_rustplan,
     test_saferegex,
     test_savechip,
     test_scload,
@@ -47,6 +55,8 @@ nets!(
     test_scsnapread,
     test_sortpipe,
     test_strictstart,
+    test_tscheck,
+    test_waitlint,
     test_workdate,
 );
 

@@ -41,7 +41,7 @@ pub fn q(name: &str) -> String {
     format!("[{}]", name.replace(']', "]]"))
 }
 
-/// 表に無い列だけ足す。戻り値は実際に足した列名。**後から列を足す窓口はここの1つ**（`tests/test_rustplan.py` が見る）。
+/// 表に無い列だけ足す。戻り値は実際に足した列名。**後から列を足す窓口はここの1つ**（`tests/test_rustplan.rs` が見る）。
 /// 読んでから足すまでのあいだに、別の端末や別の問い合わせが同じ列を足すことがある。「列が重複」で断られたら、もう在るので続ける（§9.315）。
 /// ほかの失敗はそのまま返す（列が無いまま進むと、離れた所で「そんな列は無い」と落ちる）。
 pub fn add_columns<'a>(c: &Connection, table: &str, wanted: impl IntoIterator<Item = (&'a str, &'a str)>) -> Result<Vec<String>, Fail> {

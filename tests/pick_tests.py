@@ -240,7 +240,7 @@ G['接続'] = ['test_mastershare', 'test_storage', 'test_storageui', 'test_recsh
              'test_recsplit',
              # §9.317: 読み取り専用のデータソースは写しから読む（cfg()を通す）
              'test_srcread']
-G['権限'] = ['test_modeguard', 'test_fieldreorder', 'test_strictreorder', 'test_noaccess', 'test_scperm', 'test_recperm', 'test_pcname',
+G['権限'] = ['test_modeguard', 'test_fieldreorder', 'test_strictreorder', 'test_scperm', 'test_recperm', 'test_pcname',
              # §9.272: 権限区分（開発者/メンテナンス者/一般ユーザー）と接続の管理
              'test_presence', 'test_presenceui',
              # §9.322: 設備作業者とマスタ編集の段（上限・自分の行・書込ガード）。
@@ -603,9 +603,9 @@ RULES = [
     ('tests/lib/server.sh', [ALL]),
     # Rust で書いた網の土台と入口（§9.814）
     ('tests/nets.rs', RUST_NETS), ('tests/Cargo.toml', RUST_NETS), ('tests/Cargo.lock', RUST_NETS), ('tests/rustfmt.toml', []),
-    ('tests/lib/kit.rs', RUST_NETS), ('tests/lib/js_text.rs', RUST_NETS),
-    ('tests/lib/eslint.rs', ['test_eslint', 'test_funclen']), ('tests/lib/ratchet.rs', ['test_eslint', 'test_funclen']),
-    ('tests/lib/node.rs', ['test_eslint', 'test_funclen', 'test_saferegex']),
+    ('tests/lib/kit.rs', RUST_NETS), ('tests/lib/js_text.rs', RUST_NETS), ('tests/lib/css.rs', ['test_csslint']),
+    ('tests/lib/eslint.rs', ['test_eslint', 'test_funclen']), ('tests/lib/ratchet.rs', ['test_eslint', 'test_funclen', 'test_csslint', 'test_tscheck', 'test_waitlint']),
+    ('tests/lib/node.rs', ['test_eslint', 'test_faststart', 'test_funclen', 'test_saferegex', 'test_tscheck']),
     ('tests/lib/http_client.py', ['test_dashapi', 'test_dashperf', 'test_qjoin', 'test_finishjoin', 'test_actualmatch', 'test_datasource', 'test_dscap']),
     # 在席（§9.272）。
     #   置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
@@ -622,7 +622,7 @@ RULES = [
     ('static/js/core/demo-mode.js', ['test_demoui']),
     ('static/css/86-demo.css', ['test_demoui', 'test_csslint']),
     ('tests/test_demoui.js', ['test_demoui']),
-    ('tests/lib/rust_routes.py', ['test_rustplan', 'test_tscheck', 'test_terminalstore']),
+    ('tests/lib/rust_routes.py', ['test_terminalstore']),
     ('desktop/src/selftest.js', ['test_rustplan']),
     ('desktop/core/src/mirror_state.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/mirror_targets.rs', ['test_parity', 'test_rustplan']),
@@ -800,7 +800,7 @@ RULES = [
     ('desktop/', g('test_boot', 'test_bootui', 'test_rustplan')),
     # §9.634: Python→Rust の試験表（答えの正は Python。写した関数を直したら表を作り直す）
     # 前の Python の写し（§9.813）。読む網が多いので、置き場と試験表の代表で見る
-    ('tests/pycopy/', ['test_parity', 'test_storage', 'test_datasource', 'test_localwork', 'test_dbopen', 'test_csslint', 'test_loadorder', 'test_bladeset']),
+    ('tests/pycopy/', ['test_parity', 'test_storage', 'test_datasource', 'test_localwork', 'test_dbopen', 'test_terminalstore', 'test_bladeset']),
     ('tests/lib/parity_cases.py', ['test_parity', 'test_rustplan']),
     ('tests/lib/filter_lab.py', ['test_listtools', 'test_filtersaved', 'test_displayrule']),
     ('tests/lib/table_def_oracle.py', ['test_opchoicewrite', 'test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_bladeparts', 'test_bladerules', 'test_bladelog']),
@@ -845,7 +845,7 @@ RULES = [
     ('tests/fixtures/color_baseline.json', ['test_csslint']),
     ('tests/fixtures/funclen_baseline.json', ['test_funclen']),
     ('tests/fixtures/wait_baseline.json', ['test_waitlint']),
-    ('tests/requirements.txt', ['test_pyflakes']),
+    ('tests/requirements.txt', ['test_pyflakes', 'test_rustplan']),
     ('tests/README.md', ['test_docindex']),
 ]
 

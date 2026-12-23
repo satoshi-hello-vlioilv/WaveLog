@@ -258,7 +258,7 @@ def main():
     saved = ''
     try:
         # 直前の読み（`keepPending`）が共有を確かめてあるので、手元の写しは新しい
-        with db_access.connect(db_access.SCHEDULE_CACHE_PATH, True, 'sqlite') as c:
+        with db_access.connect(db_access.SCHEDULE_CACHE_PATH, True) as c:
             row = c.execute('SELECT [実績JSON] FROM [作業予定] WHERE [ロット番号]=?', ['ACT0001']).fetchone()
             saved = str((row or [''])[0] or '')
     except Exception as e:

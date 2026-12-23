@@ -4,7 +4,7 @@
    app.css を分割したもの。**読み込み順を変えないこと。**
    同じ @layer の中では「後に書いたほうが勝つ」が今も効いているため、
    ファイルの順序＝カスケードの順序になる。順序は templates/index.html の
-   <link> の並びで決まり、tests/test_csslint.py が並びを固定している。
+   <link> の並びで決まり、tests/test_csslint.rs が並びを固定している。
    レイヤの宣言とトークンは 00-base.css が持つ。
    ============================================================ */
 @layer component {
@@ -194,7 +194,7 @@
   top:calc(var(--k) * (var(--rp-sheet-h) + var(--rp-gap)) + 3.5mm);
   writing-mode:vertical-rl;font-weight:var(--fw-strong);letter-spacing:.1em;
   color:#8497a0;white-space:nowrap}
-/* **ずらす・切るはCSSが持つ**（`tests/test_csslint.py`）。JSが渡すのは
+/* **ずらす・切るはCSSが持つ**（`tests/test_csslint.rs`）。JSが渡すのは
    計算した数だけ（`--rp-shift`／`--rp-clip-*`）。 */
 .rp-page.rp-paged .rp-block[data-rp-shift]{transform:translateY(var(--rp-shift,0px))}
 /* 落とし先の枠も同じだけずらす（§9.282）。数はJSが測って渡す。 */

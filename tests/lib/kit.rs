@@ -100,6 +100,15 @@ pub fn dir(rel_dir: &str, ext: &str) -> Vec<Src> {
     load(rel_dir, ext, false)
 }
 
+/// 置き場のすぐ下のファイルの名前（名前の順・拡張子は問わない）。
+pub fn names(rel_dir: &str) -> Vec<String> {
+    let entries = std::fs::read_dir(root().join(rel_dir)).unwrap_or_else(|e| panic!("{rel_dir} を読めません: {e}"));
+    let files = entries.map(|e| e.expect("置き場の1件")).filter(|e| e.path().is_file());
+    let mut out: Vec<String> = files.map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    out.sort();
+    out
+}
+
 /// 画面の JS 全部。
 pub fn screen_js() -> Vec<Src> {
     tree("static/js", "js")

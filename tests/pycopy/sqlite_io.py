@@ -22,20 +22,6 @@ import time
 
 from .quiet import quiet
 
-# 接続はSQLiteのみ。以前はAccess(pyodbc)にも接続できたが、実機を含め全ての
-# 接続先をSQLiteへ統一したため廃止した。古い設定が残っていても黙って落ちない
-# よう、Accessの拡張子が指定されていたら理由を添えて弾く(_reject_access_path)。
-ACCESS_SUFFIXES=('.accdb','.mdb')
-
-def _reject_access_path(path):
- """Accessのパスが設定されていたら、何をすればよいかを添えて弾く。
-    分岐を消すだけだと、古いパス設定が残った端末で「接続できない」理由が
-    分からないまま失敗する。"""
- if str(path).lower().endswith(ACCESS_SUFFIXES):
-  raise RuntimeError(
-   f"Accessファイルへは接続できません(接続先はSQLiteへ統一しました): {path}\n"
-   "マスタ管理 > パス設定 で .sqlite3 のパスを指定し、サーバーを再起動してください。")
-
 # ========================================================================
 # SQLite側のAccess SQL互換関数
 #  - Now()/Nz()/CStr()/Val()はAccess独自のSQL関数。masters.py・汎用一覧
@@ -111,12 +97,8 @@ class _ClosingConnection(sqlite3.Connection):
    self.close()
 
 
-def connect(path,readonly=False,engine=None):
- """SQLiteへ接続する。engine引数は呼び出し側の互換のため残しているが
-    'sqlite'以外は受け付けない。"""
- _reject_access_path(path)
- if engine not in (None,'sqlite'):
-  raise ValueError(f"未対応のエンジンです(SQLiteのみ対応): {engine}")
+def connect(path,readonly=False):
+ """SQLiteへ接続する。"""
  if readonly:
   # **開く前に存在確認をしない**。読みたいのはファイルそのもので、確認は
   # 別のファイルアクセス(os.stat)になる。共有越しでは「開けるのに stat だけ

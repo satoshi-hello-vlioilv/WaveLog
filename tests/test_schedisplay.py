@@ -68,12 +68,12 @@ try:
     master = j.get('master_path')
     rec('入口のマスタの置き場が分かる', bool(master) and os.path.exists(master), j)
     work = snap(master)
-    oc = connect(work, False, 'sqlite')
+    oc = connect(work, False)
 
     def both(name, kind, x):
         ps, pb = so.save(oc, kind, dict(x))
         rs, rb = http('POST', URL[kind], x)
-        now = connect(snap(master), True, 'sqlite')
+        now = connect(snap(master), True)
         t = COL if kind == 'column' else CON
         same = (ps, pb) == (rs, rb) and rows(oc, t) == rows(now, t)
         rec(name, same, f'Python={ps} {pb} Rust={rs} {rb}' if not same else f'{ps}')
@@ -101,7 +101,7 @@ try:
     rec('読む: 内容表示を書いた順で返す', code == 200 and j.get('items') == ['ロット番号', '材質'], j)
 
     # ---- 表の顔ぶれ ----
-    now = connect(snap(master), True, 'sqlite')
+    now = connect(snap(master), True)
     for t in (COL, CON):
         rec(f'{t}: 列の顔ぶれが写しと同じ', sorted(cols(oc, t)) == sorted(cols(now, t)), (cols(oc, t), cols(now, t)))
 

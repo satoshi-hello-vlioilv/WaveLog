@@ -39,8 +39,8 @@
 | ×で失うものは画面が`WL.closeGuard.hold()`で名乗る（土台は中身を知らない） | `test_appquit.js` | [§9.556](../../docs/decisions/9.556.md) |
 | 進み具合の帯は`WL.progress`の1箇所（RNE抽出・版を置く）。割合が分からない段は棒を往復させる | `test_appupdateui.js`・`test_density.js` | [§9.556](../../docs/decisions/9.556.md) |
 | 「画面を印刷」の中身と説明は画面が名乗る（`registerView({print, printHint})`）。名乗らない画面はブラウザの印刷 | `test_screenprint.js` | [§9.525](../../docs/decisions/9.525.md) |
-| 骨組みのHTMLは`index.html`の`<template id="tpl-名前">`、複製は`WL.template()`の1箇所。Jinjaの構文の字を書かない | `test_loadorder.py` | [§9.522](../../docs/decisions/9.522.md) |
-| 状態から組む所は差し込み口`<i data-tpl-slot="名前">`で、JSが名前で渡す。渡し忘れ・余りは名前を言って止まる | `test_loadorder.py` | [§9.522](../../docs/decisions/9.522.md) |
+| 骨組みのHTMLは`index.html`の`<template id="tpl-名前">`、複製は`WL.template()`の1箇所。Jinjaの構文の字を書かない | `test_loadorder.rs` | [§9.522](../../docs/decisions/9.522.md) |
+| 状態から組む所は差し込み口`<i data-tpl-slot="名前">`で、JSが名前で渡す。渡し忘れ・余りは名前を言って止まる | `test_loadorder.rs` | [§9.522](../../docs/decisions/9.522.md) |
 | 操作列の相乗り（`compactToolbar`）は**入るときだけ**。載せるかは`fitViewToolbar()`が測って決め、見張りは`ResizeObserver`の1つ | `test_headbar.js` | [§9.509](../../docs/decisions/9.509.md) |
 | 【§9.610で外した】古い版の知らせは**左メニューの版のバッジの隣に字1つ**（面なし・場所を動かさない）。`null`で消さない・再起動待ちとレールでは出さない | `test_presenceui.js` | [§9.515](../../docs/decisions/9.515.md) |
 | 「この端末の見え方」の3つは同じ形で読める（`WL.uiSize`／`WL.duration`／`WL.loader`） | `test_uisize.js` | [§9.433](../../docs/decisions/9.433.md) |
@@ -77,7 +77,7 @@
 | メニューの群の見出しは`button`にしない（`.col-head-menu button`が行き先の寸法を配る）。鍵盤でできることは`kbd`でその場に書く | `test_scstop.js` | [§9.399](../../docs/decisions/9.399.md) |
 | 画面の`bodyClass`は自分の`exit`で外す（`enterView`は付けるだけ） | `test_bladeui.js` | [§9.377](../../docs/decisions/9.377.md) |
 | `window.*`への新規公開は名前空間経由 | `test_globallint.rs` | [決まり](../../docs/decisions/rules-misc.md) |
-| 画面のJSは領域フォルダ。綴りは1つ | `test_loadorder.py` | [§9.334](../../docs/decisions/9.334.md) |
+| 画面のJSは領域フォルダ。綴りは1つ | `test_loadorder.rs` | [§9.334](../../docs/decisions/9.334.md) |
 | 設定の窓は「決める順の番号付きの節」で、同じ値を2箇所に出さない | `test_eqsetup.js` | [§9.257](../../docs/decisions/9.257.md) |
 | モーダルは背景クリックで閉じない | `test_modalkeep.js` | [§9.221](../../docs/decisions/9.221.md) |
 | 【§9.598で改めた】マスタの1行を直す窓は汎用モーダル1枚（汎用の表のマスタは右の詳細） | — | [§9.222](../../docs/decisions/9.222.md) |
