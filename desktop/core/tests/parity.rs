@@ -1,7 +1,8 @@
-//! 試験表（`tests/fixtures/parity/*.json`・§9.634）の問いに、Rust が Python と同じ答えを返すか。
+//! 試験表（`tests/fixtures/parity/*.json`・§9.634）の問いに、Rust が前の Python と同じ答えを返すか。
 //!
-//! 表は Python が作る（`python3 tests/lib/parity_cases.py --write`）。**答えの正は Python**。1つでも違えば、
-//! どの領域のどの問いで何が違ったかを全部並べて落ちる（最初の1件で止めない）。
+//! 表は、Python の側を消す前の答えで凍結してある（どの関数の答えかは `tests/fixtures/parity/README.md`）。**作り直さない**——
+//! 答えを変えると決めたときは、その行を手で直して理由を決定記録に書く。1つでも違えば、どの領域のどの問いで何が違ったかを
+//! 全部並べて落ちる（最初の1件で止めない）。網 `test_parity`（`tests/test_parity.rs`）も同じ物を通す。
 
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
@@ -13,8 +14,10 @@ use wavelog_core::{
     sort_order, textnorm,
 };
 
-fn dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/parity")
+/// 試験表の置き場。`desktop/core` の試験からも、`tests/` の網からも同じ物を指す。
+pub fn dir() -> PathBuf {
+    let up = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors();
+    up.map(|a| a.join("tests/fixtures/parity")).find(|d| d.is_dir()).expect("試験表の置き場")
 }
 
 /// 有限でない数は Python の表と同じく `{"$float": "inf"}` の形で比べる。
@@ -28,7 +31,7 @@ fn float(f: f64) -> Value {
     }
 }
 
-/// 試験の列の見分け（Python の表の `_field_ok` と同じ）。
+/// 試験の列の見分け（表を作ったときと同じ）。
 fn field_ok(f: &str) -> bool {
     ["板厚", "材質", "幅"].contains(&f) || rule_cells::prefixed_field(&json!(f), "source.")
 }
@@ -173,7 +176,7 @@ pub fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
     })
 }
 
-/// 置き場の問いの環境変数（`tests/lib/parity_cases.py` の `_PENV` と同じ）。
+/// 置き場の問いの環境変数（表を作ったときと同じ）。
 fn penv(k: &str) -> Option<String> {
     match k {
         "WLP_A" => Some("値A".into()),
@@ -189,8 +192,7 @@ fn in_root(local: &Value, seed: &Value, files: &[String], f: impl Fn(&std::path:
     let hex = |v: &Value| -> Option<Vec<u8>> {
         v.as_str().map(|h| (0..h.len() / 2).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect())
     };
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let d = std::env::temp_dir().join(format!("wl-parity-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
+    let d = temp_dir("root");
     std::fs::create_dir_all(d.join("config")).unwrap();
     let root = d.canonicalize().unwrap();
     for (name, v) in [("local.json", local), ("install.json", seed)] {
@@ -279,13 +281,14 @@ fn no_mtime(v: &Value) -> Value {
     }
 }
 
+/// 試すときの作業の置き場。1問ごとの置き場は全部この下に作り、比べ終えたら丸ごと消す（`compare()`）。
+fn work_dir() -> PathBuf {
+    std::env::temp_dir().join(format!("wl-parity-{}", std::process::id()))
+}
+
 fn temp_dir(tag: &str) -> PathBuf {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let d = std::env::temp_dir().join(format!(
-        "wl-parity-{tag}-{}-{}",
-        std::process::id(),
-        N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
-    ));
+    let d = work_dir().join(format!("{tag}-{}", N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
     std::fs::create_dir_all(&d).unwrap();
     d.canonicalize().unwrap()
 }
@@ -562,29 +565,36 @@ const PATH_AREAS: &[&str] =
 
 #[test]
 fn every_case_matches_python() {
+    let (n, bad) = compare(&tables());
+    assert!(n > 0, "試験表が1つも無い");
+    assert!(bad.is_empty(), "{} / {n} 問が Python と違う:\n{}", bad.len(), bad.join("\n"));
+}
+
+/// 領域の名前と問い。直しながら1領域だけ見るときは `WAVELOG_PARITY=list_read cargo test …`（指定が無ければ全部）。
+pub fn tables() -> Vec<(String, Vec<Value>)> {
+    let only = std::env::var("WAVELOG_PARITY").ok();
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir()).expect("試験表の置き場").filter_map(|e| e.ok().map(|e| e.path())).collect();
     files.retain(|p| p.extension().is_some_and(|x| x == "json"));
-    // 直しながら1領域だけ見るとき: `WAVELOG_PARITY=list_read cargo test …`（指定が無ければ全部）
-    if let Ok(only) = std::env::var("WAVELOG_PARITY") {
-        files.retain(|p| p.file_stem().is_some_and(|x| x.to_string_lossy() == only));
-    }
     files.sort();
-    assert!(!files.is_empty(), "試験表が1つも無い");
+    let named = files.iter().map(|p| (p.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string(), p));
+    let read = |p: &PathBuf| serde_json::from_str(&std::fs::read_to_string(p).expect("読める")).expect("JSON");
+    named.filter(|(area, _)| only.as_ref().is_none_or(|x| x == area)).map(|(area, p)| (area, read(p))).collect()
+}
+
+/// 表の問いを Rust に通す。→（通した問いの数, 違った問い）
+pub fn compare(tables: &[(String, Vec<Value>)]) -> (usize, Vec<String>) {
     let (mut n, mut bad) = (0, Vec::new());
-    for p in &files {
-        let area = p.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+    for (area, cases) in tables {
         // 場所の答え（paths・写し・データソースの読み先）の表は Linux の Python（POSIX の区切り・`/` 始まりは手元の絶対パス）で作った物。
         // Windows では区切りも「ネットワークか」の判定も OS の流儀で変わる（本物の答え）ので、この表を当てない。
-        // Windows 向けの表は Windows の Python で作る別の仕事（docs/RUST_MIGRATION_PLAN.md の未了）。
         if cfg!(windows) && PATH_AREAS.contains(&area.as_str()) {
             eprintln!("（Windows では {area} の試験表を当てない）");
             continue;
         }
-        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(p).expect("読める")).expect("JSON");
         for c in cases {
             n += 1;
             let (fun, args, want) = (c["fn"].as_str().unwrap_or(""), c["args"].as_array().cloned().unwrap_or_default(), &c["want"]);
-            match call(&area, fun, &args) {
+            match call(area, fun, &args) {
                 Ok(got)
                     if &got == want
                         || (area == "formula" && fun == "answer" && same_answer(&got, want))
@@ -595,9 +605,9 @@ fn every_case_matches_python() {
                 Err(e) => bad.push(e),
             }
         }
+        std::fs::remove_dir_all(work_dir()).ok(); // 1領域ごとに片付ける（置いたままだと、通すたびに数千個ずつ溜まる）
     }
-    assert!(bad.is_empty(), "{} / {n} 問が Python と違う:\n{}", bad.len(), bad.join("\n"));
-    eprintln!("試験表 {n} 問・{} 領域が Python と同じ", files.len());
+    (n, bad)
 }
 
 // ---- P3 (a)（§9.649）: 写しを読む側 -------------------------------------------------------------------------------------
@@ -3109,10 +3119,7 @@ impl wavelog_core::match_io::Resolve for ScriptedResolve {
 
 fn match_io_call(a: &[Value]) -> Value {
     let scn = a.first().cloned().unwrap_or(Value::Null);
-    let dir =
-        std::env::temp_dir().join(format!("wl-matchio-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("一時の置き場");
+    let dir = temp_dir("matchio");
     let resolve = ScriptedResolve { dir: dir.clone(), sources: scn["sources"].clone() };
     let work = scn["work"].as_str().unwrap_or("").to_string();
     let m = wavelog_core::match_io::Matcher::new(&resolve, &work);

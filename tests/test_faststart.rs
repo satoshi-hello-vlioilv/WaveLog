@@ -3,12 +3,9 @@
 //! - **入口は1つ**: 毎日の入口は exe。押せる形の起動スクリプト（.vbs・.bat）も、リポジトリ直下の .py も置かない。
 //! - **外した物の残りは片付ける**: 上書きコピーで消えずに残る前の入口を、窓が起動のたびに片付ける（`life.rs` の `RETIRED`）。
 //! - **前の版の窓とつながる**: VER2.701.0 までの窓は `program/sidecar.py` の在るフォルダをアプリと見て、それを子として起こす。
-//!   その目印は残し、起こされたら「開き直してください」を前の約束の枠で返す（理由の分からない失敗にしない）。
+//!   その目印（起こされたら「開き直してください」を前の約束の枠で返す）を、中身を変えずに残す。
 
-use crate::kit::{dir, names, read, root, rx, Net};
-use crate::node::tool;
-use serde_json::Value;
-use std::process::{Command, Stdio};
+use crate::kit::{dir, names, read, root, Net};
 use wavelog_core::life::RETIRED;
 
 /// 外した入口。期待する名前は**網の側に書く**（製品の一覧をそのまま材料にすると、一覧から抜けた物を見逃す）
@@ -34,17 +31,9 @@ const GONE: [&str; 19] = [
     "backend/launcher/guard.py",
 ];
 
-/// 前の版の窓と同じ起こし方（入力は開いたまま・字は UTF-8）。→（終わり方・出力・失敗の字）
-fn old_window_starts() -> (Option<i32>, Vec<u8>, String) {
-    let python = tool("WAVELOG_PYTHON", "python3").expect("python3 が見つかりません");
-    let mut c = Command::new(python);
-    c.args(["-X", "utf8", "program/sidecar.py"]).current_dir(root());
-    let mut child = c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().expect("目印を起こす");
-    let held = child.stdin.take();
-    let out = child.wait_with_output().expect("自分で終わる");
-    drop(held);
-    (out.status.code(), out.stdout, String::from_utf8_lossy(&out.stderr).into_owned())
-}
+/// 目印の中身の指紋（crc32）。前の版の窓が Python で起こす物なので、`python3 -X utf8 program/sidecar.py` で
+/// 「開き直してください」の枠1つを返して終わることを確かめてから凍結した（§9.827）。直すなら、起こして確かめ直してから書き換える。
+const SIDECAR: u32 = 0x0718_5892;
 
 pub fn run(t: &mut Net) {
     let there = |list: &[&str]| -> Vec<String> { list.iter().filter(|n| root().join(n).exists()).map(|n| n.to_string()).collect() };
@@ -62,18 +51,6 @@ pub fn run(t: &mut Net) {
     // 動かせない2つ。**移すと落ちるのではなく「黙って効かなくなる」**ので、在ることを機械で押さえる（§9.406の実測: eslint は 306件→0件）
     t.rec(".gitignore と eslint.config.mjs は直下", there(&[".gitignore", "eslint.config.mjs"]).len() == 2, "");
 
-    let (code, out, err) = old_window_starts();
-    let lines = out.iter().filter(|b| **b == b'\n').count();
-    let head: Value = serde_json::from_slice(out.split(|b| *b == b'\n').next().unwrap_or(b"")).unwrap_or(Value::Null);
-    let says = head["error"].as_str().unwrap_or("").contains("開き直してください");
-    t.rec(
-        "前の版の窓が目印を起こすと、枠1つで「開き直してください」と言って終わる",
-        code == Some(0) && lines == 1 && err.is_empty() && head["event"] == "fatal" && head["id"] == 0 && head["len"] == 0 && says,
-        format!("{code:?} {head} {err}"),
-    );
-    let sidecar = read("program/sidecar.py");
-    let mut uses: Vec<&str> = rx(r"(?m)^\s*(?:import|from)\s+(\w+)").all(&sidecar).iter().map(|m| m.g(1)).collect();
-    uses.sort();
-    uses.dedup();
-    t.rec("目印は標準の部品だけで動く（前の版の PC に何が入っているかに頼らない）", uses == ["json", "sys"], uses.join(" / "));
+    let sidecar = crc32fast::hash(read("program/sidecar.py").as_bytes());
+    t.rec("前の版の窓のための目印は、起こして確かめたときの中身のまま", sidecar == SIDECAR, format!("{sidecar:#010x}"));
 }

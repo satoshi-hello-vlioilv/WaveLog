@@ -738,8 +738,11 @@ name = "wavelog-nets"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "crc32fast",
  "encoding_rs",
  "fancy-regex",
+ "flate2",
+ "regex",
  "rusqlite",
  "serde_json",
  "sha2",

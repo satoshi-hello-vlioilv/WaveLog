@@ -82,7 +82,6 @@ tests/        回帰テスト
 cd desktop
 cargo run -p wavelog-core --features serve --bin wavelog-serve -- --port 5029 --static ../static
 cd ..
-pip install -r tests/requirements.txt # テストの道具（Python 3.11 以降）
 tests/run_all.sh test_名前            # 名前を指定してテストを回す
 tests/run_all.sh --pure               # サーバー不要の層だけ
 ```

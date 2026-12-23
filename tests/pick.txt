@@ -1,0 +1,471 @@
+# 変えたファイル → 回す網（§9.103・§9.827）。読むのは `tests/pick.rs`（`tests/run_all.sh --changed`・`--pick`）。
+#
+# ・`[名前]` の行は網の束ね。`@名前` で呼ぶ。`*` は「全部回す」。
+# ・`[規則]` から下は「道: 網」。道が `/`・`-` で終われば、そこから始まる全部。**当たった行を全部足す**（最初の1つで止めない）。
+# ・`[受け皿]` は、`[規則]` に1つも当たらなかったときだけ、上から最初の1つを使う（足し合わせると、1つ直しただけで関係の薄い網まで付いてくる）。
+# ・どの行にも当たらないファイルは「全部回す」に倒れる。迷ったら広いほうへ——余計に回しても遅いだけだが、足りなければ見落とす。
+# ・網そのもの（`tests/test_*`）と、道具（`tests/lib/*.rs`）を使う網は、書かなくても選ばれる。`@道具:名前` で「その道具を使う網」、`@Rust` で Rust の網の全部。
+
+# どれを変えても回す、安い静的検査（書いた物を読むだけ・1本数秒まで）
+[常に] test_patchlint test_globallint test_dskeylint test_csslint test_docindex test_hintlint test_modalwords test_layers test_eslint test_quietlint
+    test_tscheck test_funclen test_rustplan test_printcore test_loadorder test_waitlint
+
+[一覧] test_nav test_navwords test_popmenu test_listcache test_listperf test_allrows test_filterio test_filteruser test_filteractive test_filterkeep
+    test_filterlock test_cols test_headbar test_dsnav test_dsrestart test_listmodal test_filter test_audit test_sub test_uisize test_ttlcache
+    test_gridchild test_coltint test_listbar test_listtools test_listtoolsui test_filterbarui test_lotident test_listbarrows
+# 操業データ(§9.215)は測定画面のカード。マスタ管理からも触るので「マスタ」群。
+[操業データ] test_opdata test_opui test_msteps test_maint test_crudroutes test_opchoice test_oplimit test_oprange test_opmother test_opunit test_opauto
+    test_recvalues test_reclayout test_opblank test_opinline test_opwidget test_mround test_choicelink test_opparent test_choicelinkui
+# 異常位置判定と条の設計の連携(§9.226 ④)。どちらを触っても両方を回す。
+# §9.319-C: 紙の異常位置判定とピッチ判定（塊を分ける・文字を本文並みに）
+[異常位置] test_defect test_defectlink test_splitlive test_splitjudge test_scsplit test_rpdefect test_roll test_mmfold test_rollload test_rollwipe
+# 操業データの意匠・設定窓・空きの群（§9.227）
+[操業意匠] test_oppad test_opui test_opdata test_msteps test_oplimit test_opformula test_opmother test_opunit test_opauto test_reclayout test_opwidget
+[列] test_collayout test_colformat test_colrule test_colsort test_lcpanel test_tablequery test_colsave test_displayrule test_colmenu test_colpreset
+    test_formula test_reccols test_rpblocks test_rplayout test_colsrcfx test_rpmaster test_colio test_multidrag test_sortcustom test_sortpipe
+    test_rbsample test_rlmaster test_rbcells test_rbcatalog test_coltint test_gridchild test_colkeep test_colscope test_colscopeui
+# モーダルの閉じ方(§9.221 ①)はどの画面にも掛かる横断の約束。
+[モーダル] test_modalkeep test_mmunify test_maint test_master test_opui test_opchoice test_eqsetup
+[スケジュール] test_screport test_doneflowui test_stopkeepui test_startwork test_scsync test_sccat test_scbalance test_scbatch test_screorder test_scdndhold
+    test_scperm test_scperf test_wkfast test_scsplit test_scprint test_scdrop test_scpick test_sccontent test_workable test_scframe test_wkbg
+    test_orphan test_histdel test_sclock test_scwritespeed test_split_layout test_sccols test_sctimecols test_scinsert test_audittrail test_scmodecols
+    test_scstop test_scwarm test_scundecided test_stopflow test_stoppos test_sctimesedit test_scscrap test_scsubtotal test_sccolpanel test_schistui
+    test_scwatchui test_scwatch test_sccomment test_scowner test_scrowstyle test_scload test_scbar test_scsave test_schistory test_wipgone
+    test_lotcopy test_scfail test_plandup test_lotequip test_lotscan test_scinsertpos test_scscrollkeep test_feedback test_scdragscroll test_srcsync
+    test_scsession test_scwho test_strictmode test_strictreorder test_stoprules
+# 実績データリストと操業データ表（§9.241 ②③）。**一覧が紙の材料を渡す**ので、
+# どちらを触っても両方回す。
+# §9.248 ⑥: 見せる範囲を「実施した設備」で絞る（データ一覧・実績データ）
+[実績] test_actuals test_acinput test_aclayout test_opsheet test_eqscope test_recordlayout
+# 刃組（§9.377）。**部材マスタ・ガイダンス・設備停止の連携**は1つの仕事なので、
+# どれを触っても3本まとめて回す（計算はサーバー不要の1本、画面は1本）。
+[刃組] test_bladeset test_bladeui test_bladepick test_holdpick test_bladesets test_ringboard test_bladeboard test_screenprint test_stopeq
+    test_partboards
+[マスタ] test_master test_mmshell test_mmpane test_mmlist test_mmset test_mmboard test_mmunify test_equipgroupui test_maint test_stopcat test_stopeq
+    test_eqkind test_stopsubui test_shift test_dbequip test_crudroutes test_setpage test_eqstd test_workdate test_reccopyui test_roll test_rollio
+    test_mmfold test_rollload test_rollwipe test_mmswitch test_mmtable test_rbsample test_rbcells test_rbcatalog test_eqfeature test_measitems
+    test_equse test_stoprulemaster
+[測定] test_course test_demoisolate test_tolscale test_lateraljudge test_entermove test_qualitynote test_dimboth test_defect test_share test_recshareui
+    test_recvisible test_reccopyui test_recresend test_flows test_measitems test_opblanktint test_master test_waiting test_mcore test_msteps test_burr
+    test_ngcard test_ngdone test_devdigits test_recvalues test_reclayout test_designfix test_ctxfail
+[見た目] test_theme test_scale test_fit test_typescale test_density test_smalltext test_uiux test_headbar test_uisize test_bootui test_gridhead
+[起動] test_boot test_bootui test_splashorder test_planstrip test_bootflash test_faststart test_shortcut
+[接続] test_mastershare test_storage test_storageui test_recshare test_dbopen test_datasource test_tablequery test_localwork test_qjoin test_qjoinui
+    test_recsplit test_srcread
+[権限] test_modeguard test_fieldreorder test_strictreorder test_scperm test_recperm test_pcname test_presence test_presenceui test_roleperm test_roleui
+# §9.614: 一覧の絞り込み（保存したフィルタ・列の値の一覧・条件の札）。ゼロから作り直した
+[フィルタ] test_filtersaved test_filtersavedui test_filter test_filterio test_filteruser test_filteractive test_filterkeep test_filterlock test_listbar
+# §9.316: 起動の状況をアプリから取れる（`/api/boot-report`＋ログ・診断の帯）。
+# 置き場は`paths`が解決した実物を出すので、起動まわりを触ったら一緒に回す。
+[ログ] test_logs test_logview test_logclean test_bootreport test_saveio
+# §9.286 ⑦: 更新履歴の書き方（印は `**`／バッククォート）と窓の作り。
+# 説明文の印を解くのは `WL.markup()` の1箇所なので、マスタの説明文を
+# 出す画面（test_hintlint / test_maint）も一緒に回す。
+[更新履歴] test_changelog test_changelogui test_hintlint
+# §9.273: 遅い書き込みに「保存しています…」を出す（api()と保存の帯）
+[保存の帯] test_savechip
+
+[規則]
+# --- 全部に効くもの ---------------------------------------------
+templates/: *
+# base.js は全画面が読む土台(WL名前空間・起動・ハートビート・キャッシュ)。
+static/js/core/base.js: *
+# index.html は全画面のマークアップと起動ローダーを1枚で持っている。
+templates/index.html: *
+# --- 画面(JS) ----------------------------------------------------
+static/js/list/list-view.js: @一覧 @列 @フィルタ test_fit test_uiux @更新履歴
+static/js/list/list-columns.js: @列 test_sccontent test_sccols test_cols test_lcpanel
+static/js/list/list-rules.js: @列
+# §9.256 式で作る自動値も同じ評価器を使う（片方だけ直した状態を作らない）
+static/js/list/list-formula.js: test_saferegex test_formula test_colpreset test_lcpanel test_opformula test_formulaparity
+# §9.591: 一覧の道具（スライサー・色付け・拡大・Excel に出力・表示の設定）
+static/js/list/list-slicer.js: @一覧 test_filtersavedui
+static/js/list/list-marks.js: @一覧 test_filtersavedui
+static/js/list/list-tools.js: @一覧 test_filtersavedui
+static/js/list/filters.js: @モーダル @フィルタ test_filterbarui test_listcache test_allrows test_nav
+# §9.302: 設備の使える機能で予定の設備の候補を絞る
+# §9.502: 段「履歴」の画面
+static/js/schedule/schedule-history.js: test_schistui test_scale test_theme
+static/js/schedule/schedule-view.js: @スケジュール @モーダル test_listmodal test_eqfeature test_planstrip
+# §9.580: 初期画面の「作業予定」の帯（予定の要約と始め方は schedule-view.js の口）
+static/js/schedule/plan-strip.js: test_planstrip test_bootui test_scale
+# §9.588: 足りない設備停止の判定（純粋な関数）と、厳密モードの開始の関門
+static/js/schedule/stop-rules.js: test_stoprules
+static/js/schedule/strict-start.js: test_strictmode test_startwork test_planstrip test_flows
+# §9.588: 判定表のセルの書き方と判定（刃組と設備停止の挿入条件が共有）
+static/js/core/rule-cells.js: @刃組 test_stoprules test_stoprulemaster
+static/js/core/formula-builder.js: test_stoprules test_stoprulemaster
+# §9.588: 設備停止マスタの挿入条件の盤
+static/js/master/master-stoprule.js: test_stoprulemaster test_stopsubui test_holdpick
+static/js/schedule/schedule-print.js: @モーダル test_scprint
+# §9.514: 実際の時刻を手で入れる小窓（予定の画面と段「履歴」が呼ぶ）
+static/js/schedule/schedule-times.js: test_sctimes test_sctimesedit test_schistui
+# 実績データリストは列の設定パネル・帳票・アクセスモードへつながる。
+static/js/report/actuals-view.js: @実績 @モーダル @列 test_recperm test_nav
+static/js/report/opsheet-print.js: @実績 @モーダル @列
+static/js/report/record-layout.js: @実績 @列
+static/js/report/report-tree.js: test_rptree test_rpfresh test_screport
+static/js/schedule/lot-scan.js: test_lotscan
+static/js/measure/lot-split.js: @異常位置 test_orphan test_sub
+static/js/measure/design-fix.js: test_designfix test_splitlive test_msteps
+static/js/master/master-maint.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
+    @更新履歴
+# §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
+static/js/master/master-defs.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
+    @更新履歴
+# §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
+static/js/master/master-report.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
+    test_rlmaster @更新履歴
+# §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
+static/js/master/master-data.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
+    @更新履歴
+# §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
+static/js/master/master-opdata.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
+    test_rlmaster @更新履歴
+# §9.537: ロールマスタの表の計算の列（1周の長さ・見分けにくい相手）。
+static/js/master/master-roll.js: test_roll test_rollio test_rollwipe
+# §9.538: アクセス権限マスタの見張りのタブと行の「できること」。
+static/js/master/master-access.js: test_roleui test_roleperm
+static/js/master/master-loadfactor.js: test_lfui test_mmboard
+static/js/master/master-equse.js: test_equse test_eqfeature test_measitems
+static/js/schedule/calendar-view.js: test_uisize test_histdel test_headbar
+# 帳票の塊の組み換え(§9.169)は列レイアウトマスタに載るので列の網も回す。
+static/js/report/report-dashboard.js: @モーダル test_screport test_headbar test_uisize test_rpblocks test_rplayout test_rpmaster test_rpsave test_rppack
+    test_rpdefect test_rptext test_eqfeature test_rlmaster test_rpprint test_rppaper test_rpfresh test_rptree test_rprefit test_rpmetric test_rpbulk
+    test_rbsample test_collayout test_actuals
+static/js/list/quality-analysis.js: test_uiux test_headbar test_fit test_theme test_flows test_screenprint
+static/js/measure/defect-locator.js: @モーダル @異常位置
+# ロールマスタ（§9.239 ⑥）。マスタの4本セットと判定の両方に効く。
+# 刃組（§9.377）。部材マスタ・ガイダンス・設備停止の連携。
+desktop/core/src/bladeset_read.rs: @刃組 test_crudroutes test_rustplan
+# 設備停止の内訳・時間（§9.389）。設備停止マスタの隣なので「スケジュール」も回す。
+# §9.400: 停止内容の複製（`/duplicate`）もここ。画面は設備停止の一覧から呼ぶ。
+# 一覧の見せ方とフィルタを読む GET 8本（§9.780）
+desktop/core/src/list_read.rs: @フィルタ test_listread test_colscopeui test_colsave test_colrule test_colpreset test_rustplan
+# 設備停止・行表示・勤務体系・稼働カレンダーを読む GET 7本（§9.781）
+desktop/core/src/stop_read.rs: @マスタ @スケジュール test_crudroutes test_scstop test_stopmaster test_stopmin test_rowstyle test_cfgmaster test_rustplan
+static/js/bladeset/blade-core.js: @刃組
+static/js/bladeset/blade-pick.js: @刃組 @マスタ
+static/js/bladeset/hold-pick.js: @刃組 @マスタ
+static/js/bladeset/blade-board.js: @刃組 @マスタ
+static/js/bladeset/board-kit.js: @刃組 @マスタ
+static/js/bladeset/rule-table.js: @刃組 @マスタ test_stoprulemaster
+static/js/bladeset/ring-board.js: @刃組 @マスタ
+static/js/bladeset/stock-board.js: @刃組 @マスタ
+static/js/bladeset/spacer-outlook.js: @刃組 @マスタ
+static/js/bladeset/standard-board.js: @刃組 @マスタ
+static/js/bladeset/standard-figs.js: @刃組 @マスタ
+static/js/bladeset/blade-3d.js: @刃組
+static/js/bladeset/blade-view.js: @刃組 test_scale test_theme
+static/css/72-bladeset.css: @刃組 test_scale test_theme
+# Excelの読み書き（§9.240）。ロールマスタの入出力が唯一の使い手。
+static/js/core/log-view.js: @ログ test_feedback
+# §9.373: 失敗を開発へ報告できる形で残す（土台なので、知らせを出す画面も見る）
+static/js/core/feedback.js: test_feedback test_scfail test_uiux
+static/js/core/pop-menu.js: @一覧 @モーダル @スケジュール test_recdel test_popmenu
+static/js/core/access-mode.js: @権限 test_nav
+static/js/core/wl-window.js: test_lcpanel test_listmodal test_split_layout test_scsplit
+static/js/measure/measure-progress.js: test_waiting test_mcore test_msteps
+static/js/measure/measure-steps.js: @測定 @見た目
+# データ一覧の表示列(§9.162)も持つので、列の網も回す。
+# 端末の控え（§9.545）。画面の側（設定を当てる・記録を運ぶ）とサーバーの側。
+static/js/core/terminal-sync.js: test_terminal test_terminalstore test_share test_flows
+tests/fixtures/parity/terminal_write.json: test_parity test_terminalstore
+static/js/measure/records-store.js: @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
+    test_measitems test_audittrail test_recdel test_ctxfail test_eqscope test_eqsetup test_lotdsplink
+# 測定画面は test_scale(寸法の網)の巡回にも入っている(§9.127)ので見た目も回す。
+# §9.334で `measurement-*` は `measure-*` へそろえ、`measure/` へ移した。
+# 上で名指ししていない残り（view / input / tolerance / worklog）をここが受ける。
+static/js/measure/measure-: @測定 @見た目 @モーダル
+# --- 見た目(CSS) -------------------------------------------------
+# CSSは1枚に閉じない(トークンは:rootで共有し、@layerで順序が決まる)。
+# だから個別に割らず、寸法・溢れを見る網をまとめて回す。
+# モーダルの弾み・×の案内(§9.221 ①)はここが持つ。
+static/css/20-shell.css: @見た目 @一覧 @モーダル test_gridhead test_lcpanel
+static/css/30-measure.css: @見た目 @一覧 @測定 @操業意匠 test_gridhead
+static/css/95-boot.css: @見た目 @起動
+static/css/70-schedule.css: @見た目 test_sccols test_split_layout test_scbalance test_scprint
+static/css/35-split.css: @見た目 @異常位置 test_split_layout
+# §9.614: 一覧の帯と絞り込みの面（`.flt-*`・見出しの ▼）
+static/css/45-tolerance.css: @見た目 @一覧 @フィルタ
+static/css/40-records.css: @見た目 test_recperm test_reccols test_recdel test_eqscope
+static/css/50-master.css: @見た目 @マスタ @操業意匠 test_rbmodal test_datasource test_qjoinui test_blockbuild test_rbcells test_rbcatalog
+static/css/60-report.css: @見た目 test_screport test_rpblocks test_rplayout test_rpprint test_rpdefect test_rptext test_rppack test_rbcells
+static/css/62-actuals.css: @見た目 @実績
+desktop/core/src/report_block_read.rs: test_rpmaster test_rpblocks test_rbmodal test_rplayout test_crudroutes test_rptext test_blockbuild test_opdata
+    test_rbsample test_rbcells test_rbcatalog
+# §9.274: サーバーと画面が同じ例を通る（片方だけ直さないための突き合わせ）
+tests/fixtures/report_cells.json: test_rbcells
+static/css/88-logs.css: @見た目 test_logview test_logclean
+# --- サーバー(ルート) --------------------------------------------
+tests/test_saferegex.rs: test_saferegex
+# §9.628: ダッシュボードの画面（LotScope の移植）。前の画面を読んでいた網（自設備・稼働状況・見出し・待ち）も一緒に回す
+static/js/dash/: @見た目 test_dashboard test_dashsrc test_homenav test_dbequip test_uiux test_uisize test_headbar test_flows test_waiting test_nav
+    test_loadorder test_eslint test_tscheck test_funclen
+static/css/63-dashboard.css: @見た目 test_dashboard test_csslint
+# §9.612: ロットの見分け方（開始の口は Rust・§9.792）
+desktop/core/src/quality_analysis.rs: test_parity test_rustplan test_tablequery test_uiux
+desktop/core/src/join_master.rs: test_parity test_rustplan test_qjoin test_qjoinui test_finishjoin
+desktop/core/src/join_write.rs: test_rustplan test_qjoin test_qjoinui test_finishjoin test_boxactual test_actualmatch test_modeguard
+desktop/core/src/source_read.rs: test_parity test_rustplan test_tablequery test_qjoin test_finishjoin test_logview
+desktop/core/src/logs.rs: test_parity test_rustplan test_logs test_logview test_logclean test_bootreport test_modeguard
+desktop/core/src/log_file.rs: test_rustplan test_logs test_logview
+desktop/core/src/boot_report.rs: test_parity test_rustplan test_bootreport test_logclean test_feedback
+desktop/core/src/query.rs: test_rustplan
+# 共通設定・データ接続・置き場の口（§9.805）
+desktop/core/src/path_config_read.rs: test_parity test_rustplan test_storage test_datasource test_setpage test_dsnav
+desktop/core/src/path_config_write.rs: test_parity test_rustplan test_storage test_datasource test_dsrestart test_setpage test_boxactual
+desktop/core/src/storage_layout.rs: test_parity test_rustplan test_storage test_storageui test_setpage test_reccopyui test_recshare test_demoswitch
+templates/bundle.list: test_csslint test_loadorder test_globallint test_terminalstore
+desktop/core/src/bundle.rs: test_rustplan
+desktop/core/src/env.rs: test_rustplan
+# --- サーバー(その他) --------------------------------------------
+# データソースの「できること」の判定(§9.163・§9.805)
+# 起動のときにマスタへ書くこと（§9.806）
+desktop/core/src/startup.rs: test_startup test_rustplan test_mastershare test_datasource test_boxactual test_storage
+tests/test_startup.rs: test_startup
+desktop/core/src/source_capability.rs: test_parity test_rustplan test_datasource test_dsnav test_boxactual
+desktop/core/src/mirror_service.rs: test_dbopen test_listcache test_boxactual test_srcread test_rustplan
+# 不要ファイルの掃除（§9.249・§9.789）。消す道具なので、触ったら実物の置き場で確かめる網まで回す。
+desktop/core/src/records_read.rs: test_recshare test_parity test_rustplan test_recstore test_reccopyui test_recresend test_recshareui test_rptree
+    test_share test_storageui test_lfui
+desktop/core/src/cleanup.rs: test_cleanup test_parity test_rustplan test_modeguard test_mmset
+tests/fixtures/parity/cleanup.json: test_parity
+# 専用タブを持たないマスタの編集(§9.249 (2))。対応表がタブのキーを指すので、
+# マスタ管理の画面(master-maint.js)を触ったときも回す。
+desktop/core/src/master_tables.rs: test_rawmaster test_modeguard test_eqstd test_mmlist test_crudroutes test_maint test_mmtable
+# 置き換えの粘り(§9.108)は写し・共有JSON・RNE公開の全部が通る土台。
+desktop/core/src/rne.rs: test_rneextract test_datasource test_modeguard test_setpage test_wkbg
+desktop/core/src/rne_extract.rs: test_rneextract test_parity
+desktop/core/src/navigator.rs: test_rneextract
+desktop/core/examples/fake_navi.rs: test_rneextract
+desktop/core/src/measure_context.rs: test_srcread test_parity test_choiceusage test_ctxfail test_measitems test_msteps test_rawmaster
+desktop/core/src/operation_read.rs: @操業データ test_parity test_rustplan @操業意匠 test_msteps test_mcore test_opchoicewrite test_opitemwrite
+    test_opitemlayout test_opitemensure
+# 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
+static/js/measure/measure-opdata.js: @操業データ @測定 @見た目 @モーダル @操業意匠
+# 予定を時刻へ置く本体（Python の`schedule_calc.py`は §9.798 で消した）。
+desktop/core/src/schedule_expand.rs: @スケジュール test_parity test_eqstd test_workdate test_actualmatch test_finishjoin test_strictstart test_boxactual
+    test_donestops test_doneflow test_lotident test_scload test_rustplan test_scframe
+# ロットの見分け方（§9.612）。予定の行の鍵・一覧の行の鍵・測定の記録を時刻で配る。
+# 仕掛から消えたロットの突合（§9.364・§9.365）。
+# 予定を書く口と書込役（§9.792）。書く口には画面の網がぜんぶ乗る。
+desktop/core/src/plan_change.rs: @スケジュール test_planwrite test_scowner test_modeguard test_lotequip
+desktop/core/src/plan_spec.rs: test_planwrite test_plandup test_stopflow test_scframe test_sccomment
+desktop/core/src/schedule_owner.rs: test_scowner test_appquit test_scbar
+desktop/core/src/owner_wire.rs: test_scowner
+tests/fixtures/sort_cases.json: test_sortpipe test_sortcustom
+desktop/core/src/records_export.rs: test_share test_flows test_reccopyui test_recsplit test_recstore
+# デスクトップの起動ショートカットとアイコン（§9.410）。設定の画面は
+# 共通設定の「この端末」の章なので、そちらの網も一緒に回す。
+# 盤はヘッダーの「表示」の節（§9.445）。共通設定は「状態と行き先」だけなので、
+# あちらの網（test_setpage）と「表示」の網（test_uisize）の両方を回す。
+desktop/core/src/app_shortcut.rs: test_shortcut test_setpage test_uisize
+desktop/core/src/lnk.rs: test_shortcut
+desktop/core/src/app_icon.rs: test_shortcut
+desktop/core/src/app_update.rs: test_appupdate test_appupdateui test_releaseui test_setpage
+desktop/core/src/app_update_http.rs: test_appupdate test_appupdateui test_releaseui test_setpage
+desktop/core/src/zip_read.rs: test_appupdate test_rollio
+desktop/core/examples/make_share.rs: test_appupdate
+static/js/master/master-update.js: test_appupdate test_appupdateui test_releaseui test_setpage
+# 起動の記録・片付け（始まりと終わり・§9.812）
+desktop/core/src/life.rs: test_faststart test_shortcut test_appquit test_scowner test_presence test_logs
+templates/boot.json: test_boot test_bootui test_rustplan
+tests/lib/server.sh: *
+# Rust で書いた網の土台と入口（§9.814）
+tests/nets.rs: @Rust
+# Rust で書いた網の土台と入口（§9.814）
+tests/Cargo.toml: @Rust
+# Rust で書いた網の土台と入口（§9.814）
+tests/Cargo.lock: @Rust
+# Rust で書いた網の土台と入口（§9.814）
+tests/rustfmt.toml:
+tests/lib/kit.rs: @Rust
+tests/lib/js_text.rs: @Rust
+tests/fixtures/formula_cases.json: test_formulaparity
+tests/fixtures/field_reorder_cases.json: test_fieldreorder test_strictreorder
+# 在席（§9.272）。
+# 置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
+desktop/core/src/paths.rs: test_parity test_rustplan
+desktop/core/src/mirror_copy.rs: test_parity test_rustplan
+desktop/core/src/atomic_io.rs: test_parity test_rustplan
+desktop/core/src/datasource.rs: test_parity test_rustplan test_datasource test_dsrestart test_dsnav
+desktop/core/src/master.rs: test_parity test_rustplan
+desktop/core/src/routes.rs: test_rustplan test_tscheck test_terminalstore test_scsave
+desktop/core/src/demo_seed.rs: test_demomode test_demoswitch test_demoui test_modeguard test_rustplan
+desktop/core/src/build_info.rs: test_scsave test_demoswitch test_bootreport test_bootui test_presence test_rustplan
+static/js/core/demo-mode.js: test_demoui
+static/css/86-demo.css: test_demoui test_csslint
+tests/test_demoui.js: test_demoui
+desktop/src/selftest.js: test_rustplan
+desktop/core/src/mirror_state.rs: test_parity test_rustplan
+desktop/core/src/mirror_targets.rs: test_parity test_rustplan
+desktop/core/src/xlsx.rs: test_parity test_rustplan test_xlsxexport
+desktop/core/src/tables.rs: test_parity test_rustplan test_qjoin test_qjoinui test_tablequery
+desktop/core/src/lot_identity.rs: test_parity test_rustplan test_lotident test_filterbarui test_modeguard test_doneflow test_actualmatch
+desktop/core/src/tableview.rs: test_parity test_rustplan test_tablequery test_listtoolsui test_filterbarui test_lotident
+desktop/core/src/query_join.rs: test_parity test_rustplan test_qjoin test_finishjoin
+desktop/core/src/display_rules.rs: test_parity test_rustplan test_displayrule test_colrule
+desktop/core/src/sqlfn.rs: test_parity test_rustplan test_listtoolsui test_filtersavedui
+desktop/core/src/tabledata.rs: test_parity test_rustplan test_listtoolsui test_filtersavedui
+desktop/core/src/mirror.rs: test_parity test_rustplan test_listcache
+desktop/core/src/index.rs: test_rustplan test_terminalstore test_boot
+desktop/core/src/presence_admin.rs: test_parity test_rustplan test_presence test_presenceui
+tests/fixtures/parity/presence_admin.json: test_parity
+desktop/core/src/presence_calc.rs: test_parity test_rustplan test_presence test_presenceui
+desktop/core/src/master_service.rs: test_parity test_rustplan test_mastershare
+desktop/core/src/master_cycle.rs: test_parity test_rustplan test_mastershare
+desktop/core/src/table_def.rs: test_parity test_rustplan
+desktop/core/src/master_write.rs: test_parity test_rustplan test_mastershare
+desktop/core/src/roll.rs: test_rollio test_roll test_rollwipe test_rollload test_rustplan test_modeguard
+desktop/core/src/xlsx_read.rs: test_rollio test_xlsxexport
+desktop/core/src/master_http.rs: test_rollio test_choicelink test_rustplan test_modeguard
+desktop/core/src/row_style.rs: test_rowstyle test_scrowstyle test_rustplan test_modeguard
+desktop/core/src/stop_minutes.rs: test_stopmin test_rustplan test_modeguard
+desktop/core/src/stop_master.rs: test_stopmaster test_stoprule test_bladeset test_rustplan test_modeguard
+desktop/core/src/stop_rules.rs: test_stopmaster test_stoprule test_rustplan test_modeguard
+desktop/core/src/report_block.rs: test_rbmaster test_rbcells test_rpmaster test_rbmodal test_opdata test_rustplan test_modeguard
+desktop/core/src/report_block_seeds.json: test_rbmaster
+desktop/core/src/report_block_vocab.json: test_parity test_rbcells test_rbmaster
+desktop/core/src/report_sample.rs: test_parity test_rbsample test_rbcells test_opdata
+desktop/core/src/operation_vocab.json: test_parity test_opdata test_opitemwrite test_opui
+desktop/core/src/equipment_master.rs: test_eqmaster test_eqsetup test_eqfeature test_equse test_measitems test_strictstart test_fieldreorder
+    test_demomode test_rustplan test_modeguard
+desktop/core/src/bladeset_log.rs: test_bladelog test_bladeset test_bladeui test_partboards test_bladeboard test_rustplan test_modeguard test_scstop
+desktop/core/src/bladeset_parts.rs: test_bladeparts test_bladelog test_bladeset test_bladeui test_partboards test_bladeboard test_ringboard
+    test_bladesets test_rustplan test_modeguard test_scstop
+desktop/core/src/bladeset_rules.rs: test_bladerules test_bladeset test_bladeparts test_bladelog test_bladeui test_bladepick test_holdpick
+    test_partboards test_bladeboard test_bladesets test_rustplan test_modeguard
+desktop/core/src/operation_choice.rs: test_opchoicewrite test_rawmaster test_mcore test_opdata test_opchoice test_rustplan test_modeguard
+desktop/core/src/operation_layout.rs: test_opitemlayout test_opdata test_opui test_oppad test_rustplan test_modeguard
+desktop/core/src/access_master.rs: test_accessmaster test_roleperm test_roleui test_parity test_modeguard test_rustplan test_presence
+desktop/core/src/list_prefs.rs: test_listprefs test_colsort test_modeguard test_rustplan
+desktop/core/src/filter_preset.rs: test_filterpreset test_filtersaved test_modeguard test_rustplan
+desktop/core/src/column_prefs.rs: test_columnprefs test_colrule test_colscope test_modeguard test_rustplan
+desktop/core/src/schedule_display.rs: test_schedisplay test_sctimecols test_sccontent test_modeguard test_rustplan
+desktop/core/src/column_layout.rs: test_columnlayout test_colscope test_colsave test_colrule test_sctimecols test_roleperm test_modeguard
+    test_rustplan
+desktop/core/src/operation_item.rs: test_opitemensure test_opitemwrite test_opitemlayout test_opdata test_opchoicewrite test_rustplan test_modeguard
+desktop/core/src/actuals_read.rs: @実績 test_parity test_rustplan test_actimes test_dashapi test_dashperf
+desktop/core/src/dash_material.rs: test_parity test_rustplan test_actimes test_dashapi test_dashperf test_dashboard
+desktop/core/src/dash_aggregate.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
+desktop/core/src/dash_abc.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
+desktop/core/src/dash_answer.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
+desktop/core/src/dash_ops.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
+desktop/core/src/dash_work.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
+desktop/core/src/dash_sources.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
+desktop/core/src/dash_api.rs: test_rustplan test_dashapi test_dashperf test_equipgroupui test_dashboard test_dbequip test_modeguard test_savechip
+desktop/core/src/dash_equip.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc test_equipgroupui
+desktop/core/src/dash_keys.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
+desktop/core/src/dash_pivot.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
+desktop/core/src/dash_layout.rs: test_parity test_dashapi test_dashperf test_dashboard test_dbequip test_uiux
+desktop/core/src/dash_store.rs: test_parity test_rustplan test_dashapi test_dashboard test_dbequip test_modeguard
+desktop/core/src/dash_builtins.json: test_parity test_dashapi test_dashperf test_dashboard
+desktop/core/src/dashboard_master.rs: test_dashapi test_equipgroupui test_dashboard test_rustplan test_modeguard
+desktop/core/src/config_master.rs: test_cfgmaster test_stopmaster test_scload test_workdate test_rustplan test_modeguard
+tests/lib/cfg_tables.rs: test_scload test_workdate
+desktop/core/src/records_place.rs: test_recsplit test_recstore test_recshare
+desktop/core/src/records_store.rs: test_recstore test_recsplit test_rustplan test_share test_recshare test_modeguard
+tests/test_recstore.rs: test_recstore
+desktop/core/src/choice_usage.rs: test_choiceusage test_rustplan test_modeguard
+desktop/core/src/choice_link.rs: test_choicelink test_choicelinkui test_opparent test_rustplan test_modeguard
+desktop/core/src/master_guard.rs: test_parity test_rustplan test_modeguard test_roleperm
+desktop/core/src/master_sync.rs: test_parity test_rustplan
+desktop/core/src/master_lock.rs: test_parity test_rustplan
+desktop/core/src/presence_files.rs: test_parity test_rustplan test_presence
+desktop/core/src/schedule_read.rs: test_parity test_rustplan test_lfui test_scperf test_scwarm
+desktop/core/src/schedule_history.rs: test_parity test_rustplan test_schistui test_actualmatch
+desktop/core/src/load_factor.rs: test_parity test_rustplan
+desktop/core/src/schedule_unplanned.rs: test_parity test_rustplan test_actualmatch
+desktop/core/src/schedule_settle.rs: test_parity test_rustplan test_actualmatch test_doneflow test_donestops
+desktop/core/src/schedule_strict.rs: test_parity test_rustplan test_strictstart test_doneflow
+desktop/core/src/schedule_view.rs: test_parity test_rustplan test_doneflow test_actualmatch
+desktop/core/src/schedule_state.rs: test_parity test_rustplan test_actualmatch test_sctimes
+desktop/core/src/schedule_actuals.rs: test_parity test_rustplan test_lotident
+desktop/core/src/schedule_calendar.rs: test_parity test_rustplan test_scload
+desktop/core/src/schedule_lookback.rs: test_parity test_rustplan test_schistory
+desktop/core/src/schedule_plan.rs: test_parity test_rustplan test_actualmatch test_lotident
+desktop/core/src/finish_columns.rs: test_parity test_rustplan test_finishjoin test_boxactual
+desktop/core/src/match_io.rs: test_parity test_rustplan test_actualmatch test_boxactual
+desktop/core/src/access_service.rs: test_parity test_rustplan test_modeguard test_roleperm test_pcname test_nav test_roleui
+desktop/core/src/identity.rs: test_parity test_rustplan test_pcname
+desktop/core/src/access_repo.rs: test_parity test_rustplan test_roleperm
+desktop/core/src/access_state.rs: test_parity test_rustplan
+desktop/core/src/os_names.rs: test_pcname test_rustplan
+desktop/core/src/line_ops.rs: test_parity test_rustplan
+desktop/core/src/plan_response.rs: test_parity test_rustplan
+desktop/core/src/plan_service.rs: test_parity test_rustplan
+desktop/core/src/plan_live.rs: test_rustplan
+desktop/core/src/plan_prep.rs: test_scwatch test_scwriteback test_scowner
+desktop/core/src/schedule_plan_write.rs: test_scwriteback test_scinsertpos test_plandup test_planwrite test_strictstart test_doneflow test_donestops
+desktop/core/src/schedule_keep.rs: test_keepactual test_boxactual test_actualmatch test_doneflow test_donestops
+desktop/core/src/schedule_watch.rs: test_scwatch test_scwriteback test_scwatchui
+desktop/core/src/schedule_watcher.rs: test_scwatch test_scwatchui test_scowner test_logs
+tests/win_clippy.sh: test_pick
+desktop/core/src/schedule_sessions.rs: test_scsession test_scowner test_scwho
+desktop/core/src/schedule_cycle.rs: test_scwriteback test_planwrite test_scowner test_scwatch
+desktop/core/src/schedule_fetch.rs: test_scwatch test_scwriteback test_scowner
+desktop/core/src/schedule_snapshot.rs: test_parity
+desktop/core/src/records_plan.rs: test_parity test_rustplan
+desktop/core/src/lot_equipment.rs: test_parity test_rustplan test_lotequip
+desktop/core/src/lf_model.rs: test_parity test_rustplan test_scload
+desktop/core/src/plan_read.rs: test_parity test_rustplan test_scload test_scwriteback
+desktop/core/src/plan_estimate.rs: test_parity test_rustplan test_scload test_eqstd
+desktop/core/src/actual_source.rs: test_parity test_rustplan test_actualmatch test_boxactual
+desktop/core/src/actual_lookup.rs: test_parity test_rustplan test_actualmatch test_boxactual
+desktop/core/src/schedule_repo.rs: test_parity test_rustplan test_scload test_scframe
+desktop/core/src/schedule_estimate.rs: test_parity test_rustplan test_eqstd test_scload
+desktop/core/src/schedule_placer.rs: test_parity test_rustplan test_scload test_scframe
+desktop/core/src/edit_levels.rs: test_parity test_rustplan test_roleperm test_roleui
+desktop/core/src/access_calc.rs: test_parity test_rustplan test_modeguard test_roleperm
+desktop/core/src/presence_service.rs: test_parity test_rustplan test_presence test_presenceui test_releaseui
+desktop/core/src/presence_write.rs: test_parity test_rustplan test_presence
+desktop/core/src/roles.rs: test_parity test_rustplan
+desktop/core/src/storage_calc.rs: test_parity test_rustplan test_storage
+tests/fixtures/parity/presence.json: test_parity
+desktop/core/src/terminal.rs: test_rustplan test_terminalstore test_terminal test_parity
+backend/changelog.json: test_docindex test_boot @更新履歴
+desktop/core/src/changelog.rs: test_rustplan test_changelog
+backend/changelog_data.py: test_docindex test_boot @更新履歴
+# --- 起動まわりの直接実行スクリプト --------------------------------
+# 前の版の窓のための目印（§9.812・§9.813）
+program/sidecar.py: @起動
+# デスクトップ版の窓（§9.544・Rust）。起動画面の色と段・製品の決まりを見る網を回す
+# （Rust そのものは cargo test と CI の自己診断・.github/workflows/desktop.yml）。
+desktop/: test_boot test_bootui test_rustplan
+# §9.634: Python→Rust の試験表（凍結してある・§9.827）
+tests/fixtures/parity/: test_parity test_rustplan
+program/: @起動
+# --- ドキュメント --------------------------------------------------
+docs/: test_docindex
+CLAUDE.md: test_docindex
+.claude/rules/: test_docindex
+README.md: test_docindex
+# --- 検証用データ --------------------------------------------------
+# フィクスチャが変われば全部の前提が変わる。
+db/: *
+# --- テスト自身 ----------------------------------------------------
+# 層の宣言を持つので test_layers も回るが、
+# ランナー自体を触ったら通しへ倒す（全部の網の回り方が変わる）。
+tests/run_all.sh: *
+.github/: test_layers
+# 画面の網のサーバーの置き場（検証用の設備・権限・予定・§9.825）
+tests/lib/home.rs: *
+tests/orphan_lot.js: test_audit test_nav test_orphan
+tests/audit_scale.js: test_audit
+tests/pick.txt: test_pick
+tests/pick.rs: test_pick
+tests/fixtures/steps/: @道具:script
+# §9.326: lint の設定と上限は網そのもの
+eslint.config.mjs: test_eslint
+tests/fixtures/eslint_baseline.json: test_eslint
+tests/lib/js_types.js: test_tscheck
+tests/fixtures/tscheck_baseline.json: test_tscheck
+tests/fixtures/color_baseline.json: test_csslint
+tests/fixtures/funclen_baseline.json: test_funclen
+tests/fixtures/wait_baseline.json: test_waitlint
+tests/README.md: test_docindex
+
+[受け皿]
+static/js/: @一覧 @見た目
+static/css/: @見た目

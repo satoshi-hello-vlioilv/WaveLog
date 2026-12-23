@@ -1,7 +1,7 @@
 //! 網の入口（§9.814）。`wavelog-nets <網の名前> [--update]`。ふだんは `tests/run_all.sh <名前>` から回す。
 //!
 //! 1本の網＝1つのファイル `tests/test_<名前>.rs` の `run()`。足すときは下の表へ1行。
-//! 出す字と終わり方は JS・Python の網と同じ（`PASS: …`／`FAIL: …`・1つでも落ちれば 1）なので、ランナーは言語を知らない。
+//! 出す字と終わり方は JS の網と同じ（`PASS: …`／`FAIL: …`・1つでも落ちれば 1）なので、ランナーは言語を知らない。
 
 #[path = "lib/app.rs"]
 mod app;
@@ -27,6 +27,7 @@ mod kit;
 mod list_lab;
 #[path = "lib/node.rs"]
 mod node;
+mod pick;
 #[path = "lib/plan_lab.rs"]
 mod plan_lab;
 #[path = "lib/ratchet.rs"]
@@ -110,8 +111,10 @@ nets!(
     test_opitemensure,
     test_opitemlayout,
     test_opitemwrite,
+    test_parity,
     test_patchlint,
     test_pcname,
+    test_pick,
     test_planwrite,
     test_presence,
     test_printcore,
@@ -167,6 +170,9 @@ fn main() {
     if name == "--list" {
         NETS.iter().for_each(|(n, _)| println!("{n}"));
         return;
+    }
+    if name == "--pick" {
+        return pick::main(&args[1..]);
     }
     match (name, args.get(1)) {
         ("--app", Some(home)) => return app::serve(home),

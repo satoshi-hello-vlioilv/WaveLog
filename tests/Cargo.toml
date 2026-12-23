@@ -18,8 +18,11 @@ path = "nets.rs"
 [dependencies]
 wavelog-core = { path = "../desktop/core" }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+crc32fast = "1"
 encoding_rs = "0.8"
 fancy-regex = "0.20"
+flate2 = "1"
+regex = "1"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 sha2 = "0.10"

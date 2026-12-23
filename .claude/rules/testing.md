@@ -13,12 +13,12 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| Rust の網は`tests/test_*.rs`と`nets.rs`の表1行。`.py`と両方に持たない・`desktop/`のワークスペースに入れない | `test_layers.rs` | [§9.814](../../docs/decisions/9.814.md) |
+| Rust の網は`tests/test_*.rs`と`nets.rs`の表1行。ほかの言葉で書かない・`desktop/`のワークスペースに入れない | `test_layers.rs` | [§9.814](../../docs/decisions/9.814.md)・[§9.827](../../docs/decisions/9.827.md) |
 | 書く口を順に押して答えと表の中身を見る網は、筋書き（`tests/fixtures/steps/`）を`script::play`で押す。答えは作り直さず行を手で直す | `test_listprefs.rs`・`test_columnlayout.rs`・`test_opitemwrite.rs` | [§9.821](../../docs/decisions/9.821.md)・[§9.822](../../docs/decisions/9.822.md) |
 | 予定の計算の網は製品の関数を直に呼ぶ（材料は`plan_lab.rs`・写しを正にしない）。画面と同じ答えかは`tests/fixtures/`の1つの見本を両方が読む | `test_doneflow.rs`・`test_scload.rs` | [§9.798](../../docs/decisions/9.798.md)・[§9.815](../../docs/decisions/9.815.md) |
 | 計算値の字を`===`で比べない（Chromium の版で`flex-end`が`flow-end`と返る）。意味で受ける | `test_opunit.js` | [§9.741](../../docs/decisions/9.741.md) |
 | 網は製品と同じ Rust の HTTP の入口`wavelog-serve`（5029）1つに通す。起こす・止めるは`tests/lib/server.sh` | `test_faststart.rs` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
-| Python の側を消した単位の試験表は凍結する（`FROZEN`・消す前の答えが正）。凍結した表は作り直さない | `test_parity.py` | [§9.648](../../docs/decisions/9.648.md) |
+| 試験表は凍結してある（前の Python の答えが正）。作り直さず、決まりを変えたときだけ行を手で直す。問いを減らさない | `test_parity.rs` | [§9.648](../../docs/decisions/9.648.md) |
 | 網の土台は起動時の画面を「仕掛一覧」にして始める（網が作る文脈にも）。既定（ダッシュボード）を見る網は`start:'dashboard'` | `test_homenav.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 網が借りるマスタの行（検証用設備の停止内容）は検証用の置き場が作る（`tests/lib/home.rs`・1本ごとに戻る） | `test_scstop.js` | [§9.595](../../docs/decisions/9.595.md)・[§9.598](../../docs/decisions/9.598.md) |
 | 字の寸法を見る網が落ちたら書体のせいにせず、決め打ちの寸法（px・em の係数・式の変数の`parseFloat`）を疑う | `test_fit.js`・`test_listperf.js` | [§9.594](../../docs/decisions/9.594.md) |
@@ -72,10 +72,10 @@
 | 1段目（純粋な網）は「まっさらな取得で通る」ものだけ。確かめ方は`git archive` | `test_layers.rs` | [§9.369](../../docs/decisions/9.369.md) |
 | 「物が無い」を欠陥として記録しない。測れないなら前提を作るか、測っていないと書く | `test_layers.rs` | [§9.369](../../docs/decisions/9.369.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 並列で回している網に、共有の`db/`の差分を自分のせいにさせない | — | [§9.369](../../docs/decisions/9.369.md)・[§9.813](../../docs/decisions/9.813.md) |
-| 更新履歴は版ごとに「利用者向け／開発の記録（`'dev':True`）」。判定は`changelog_data.is_dev()`の1箇所、画面は`e.dev`を読むだけ | `test_changelog.rs`・`test_changelogui.js` | [§9.336](../../docs/decisions/9.336.md) |
+| 更新履歴は版ごとに「利用者向け／開発の記録（`"dev":true`）」。判定は`changelog.rs`の`is_dev()`の1箇所、画面は`e.dev`を読むだけ | `test_changelog.rs`・`test_changelogui.js` | [§9.336](../../docs/decisions/9.336.md) |
 | 画面のJSの`no-undef`は0件。globalsは実物から作るので、IIFEで閉じると外からの呼び出しが出る | `test_eslint.rs` | [§9.354](../../docs/decisions/9.354.md) |
 | 画面のJS32本は全部閉じてある。土台は短い名前のまま`window.X=X`で明示公開、他は`WL.<領域>` | `test_globallint.rs`・`test_eslint.rs` | [§9.359](../../docs/decisions/9.359.md) |
-| 標準の静的解析（pyflakes／eslint）は網の一部。規則は`eslint.config.mjs`の1箇所 | `test_eslint.rs`・`test_pyflakes.py` | [§9.326](../../docs/decisions/9.326.md) |
+| 標準の静的解析（eslint）は網の一部。規則は`eslint.config.mjs`の1箇所 | `test_eslint.rs` | [§9.326](../../docs/decisions/9.326.md) |
 | ピボットの軸は「行」「列」の2つの箱。掴んでも押しても動く | — | [§9.278](../../docs/decisions/9.278.md) |
 | 段の札の高さは「文字×行送り」で決める。`overflow:hidden`の箱は中で切れる | — | [§9.253](../../docs/decisions/9.253.md) |
 | 器の幅は測ってから決める。固定ぶんに数を足して追いかけない | — | [§9.250](../../docs/decisions/9.250.md) |
@@ -83,7 +83,7 @@
 | 並べ替えの確定は`drop`ではなく`dragend` | `test_scsave.js` | [§9.201](../../docs/decisions/9.201.md) |
 | 浮きメニューは「開いた器を控える」までが1組 | `test_recdel.js` | [§9.222](../../docs/decisions/9.222.md) |
 | 盤の右クリックは「よく使うものに絞る」 | — | [§9.228](../../docs/decisions/9.228.md) |
-| 落ちたPythonテストを「全部PASS」と数えない | — | [§9.244](../../docs/decisions/9.244.md) |
+| 途中で止まった網を「全部PASS」と数えない（字ではなく終了コードで見る） | `test_layers.rs` | [§9.244](../../docs/decisions/9.244.md) |
 
 ## 回し方と、踏んだ罠
 
@@ -109,14 +109,14 @@
   あいだの1時間で取り違えない。**再実行で緑になったからといって「フレーク」で
   片付けないこと**（§9.200。落ちる仕組みを言えるまで探す）。
 - **作業中の折り返しは`tests/run_all.sh --changed`**（§9.103）: 変更ファイル
-  （`git diff` ＋ 追跡外）から関係するテストだけを`tests/pick_tests.py`の
+  （`git diff` ＋ 追跡外）から関係するテストだけを`tests/pick.txt`の
   対応表で選ぶ。**通しの代わりではない**——「関係ない」の根拠はその手書きの
   表しかない。**ただし「コミット前は必ず引数なしで通しを回す」は撤回した**
   （冒頭の「作業の進め方」A。**通しを回すかどうかは利用者が決める**ので、
   絞り込みで回したことと、通していないことを報告に書く）。分からない
   ファイル・土台（`base.js`/`index.html`/`desktop/core/src/{lib,routes}.rs`/
   `run_all.sh`/`db/`）は全件へ倒れる。**テストやソースを足したら対応表にも
-  足すこと**——`tests/test_pick.py`が「実体の無いテスト名」「どの規則からも
+  足すこと**——`tests/test_pick.rs`が「実体の無いテスト名」「どの規則からも
   呼ばれないテスト」「どの規則にも当たらないソース」で落ちる。
 - **テストの待ちは「時間」でなく「条件」で置く**（§9.102）: 固定待ちは
   速い画面では無駄に待ち、遅い画面では足りない。レイアウトの確定は

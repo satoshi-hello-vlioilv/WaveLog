@@ -52,16 +52,16 @@ pub fn run(t: &mut Net) {
     let of = |ext: &str| -> Vec<String> {
         there.iter().filter(|n| n.starts_with("test_")).filter_map(|n| n.strip_suffix(ext)).map(String::from).collect()
     };
-    let (js, rs, py) = (of(".js"), of(".rs"), of(".py"));
-    let both: Vec<String> = rs.iter().filter(|n| py.contains(n)).cloned().collect();
-    t.none("同じ網を .rs と .py の両方に持たない（ランナーは .rs だけを回す）", &both, 6);
+    let (js, rs) = (of(".js"), of(".rs"));
+    let other: Vec<String> = there.iter().filter(|n| n.starts_with("test_") && !n.ends_with(".js") && !n.ends_with(".rs")).cloned().collect();
+    t.none("網は .rs と .js だけ（ほかの言葉で書いた網は、ランナーが回さない）", &other, 6);
     let pages: Vec<&String> = edit.iter().chain(&schedule).collect();
     let lost = |have: &[&Vec<String>], listed: &[&String]| -> Vec<String> {
         have.iter().flat_map(|l| l.iter()).filter(|n| listed.iter().filter(|x| x == &n).count() != 1).cloned().collect()
     };
     t.none("画面の網は、どれも画面の一覧に1回だけ載っている", &lost(&[&js], &pages), 6);
-    t.none("ほかの網は、どれもサーバーの要らない網の一覧に1回だけ載っている", &lost(&[&rs, &py], &pure.iter().collect::<Vec<_>>()), 6);
-    let ghost: Vec<String> = pages.iter().filter(|n| !js.contains(n)).chain(&pure.iter().filter(|n| !rs.contains(n) && !py.contains(n)).collect::<Vec<_>>()).map(|n| n.to_string()).collect();
+    t.none("ほかの網は、どれもサーバーの要らない網の一覧に1回だけ載っている", &lost(&[&rs], &pure.iter().collect::<Vec<_>>()), 6);
+    let ghost: Vec<String> = pages.iter().filter(|n| !js.contains(n)).chain(&pure.iter().filter(|n| !rs.contains(n)).collect::<Vec<_>>()).map(|n| n.to_string()).collect();
     t.none("一覧に、実体の無い名前が無い", &ghost, 6);
     let stray: Vec<String> = smoke.iter().filter(|n| !pages.contains(n) && !pure.contains(n)).cloned().collect();
     t.none("煙テストは、どちらかの一覧の網", &stray, 6);
@@ -71,7 +71,7 @@ pub fn run(t: &mut Net) {
     let asks: Vec<String> = pure
         .iter()
         .filter(|n| !n.ends_with(me))
-        .filter(|n| [".rs", ".py"].iter().any(|x| there.contains(&format!("{n}{x}")) && server.hit(&read(&format!("tests/{n}{x}")))))
+        .filter(|n| rs.contains(n) && server.hit(&read(&format!("tests/{n}.rs"))))
         .cloned()
         .collect();
     t.none("サーバーの要らない網は、ランナーのサーバーへ聞かない（要るなら App で自分の1台を起こす）", &asks, 6);

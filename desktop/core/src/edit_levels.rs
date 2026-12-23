@@ -1,7 +1,7 @@
 //! マスタ編集の段（4段）と表示列の編集の段（3段）の**純粋な判定**（`backend/repositories/master_repo.py`・§9.680）。
 //!
-//! 答えの正は Python で、試験表（`edit_levels`・`tests/lib/parity_cases.py`）で突き合わせる。
-//! 段の保存値を読む・端末に効く行を選ぶ側は Python のまま（ここは受け取った値だけで答える）。
+//! 前の Python と同じ答えかは、凍結した試験表（`edit_levels`）が見る。
+//! 段の保存値を読む・端末に効く行を選ぶのは別の所（ここは受け取った値だけで答える）。
 
 use crate::pyish::{py_str_or_empty, py_strip};
 use crate::roles::{normalize_role, DEVELOPER, MAINTAINER, USER};
