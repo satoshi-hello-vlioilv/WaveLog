@@ -176,12 +176,7 @@ js_all = '\n'.join(p.read_text(encoding='utf-8') for p in JS_DIR.rglob('*.js'))
 missing = [n for n in slot_names if f"'{n}':" not in js_all]
 rec('骨組みの差し込み口は全部 JS が名前で渡している', not missing, str(missing))
 rec('差し込み口の名前に重複が無い', len(slot_names) == len(set(slot_names)), str(slot_names))
-try:
-    import jinja2
-    jinja2.Environment().parse(html)
-    rec('index.html を Jinja が読める（骨組みの説明に構文の字を書いていない）', True)
-except Exception as e:  # 読めない＝起動画面ごと出ない
-    rec('index.html を Jinja が読める（骨組みの説明に構文の字を書いていない）', False, repr(e)[:200])
+# 骨組みが描けるか（説明に構文の字が紛れていないか）は、製品の Rust が描いて確かめる（index.rs の`real_template_renders`と煙テスト）
 
 ng = [n for n, ok in R if not ok]
 print(f'\n== {len(R) - len(ng)}/{len(R)} PASS ==')
