@@ -72,10 +72,10 @@
 | 共有の予定の写しの改訂番号を読むのは Rust の`schedule_repo.rs`の1か所（表や列が無ければ 0）。試験表は凍結 | `test_parity.py` | [§9.720](../../docs/decisions/9.720.md) |
 | 完了突合が持ち帰る列の名前（予定の応答の内容欄の候補）は Rust の`finish_columns.rs`の1か所（定義は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.719](../../docs/decisions/9.719.md) |
 | 測定データを読む順序（置き場の全部・写しか実物か）と合わせ方は Rust の`records_plan.rs`の1か所（読む物は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.718](../../docs/decisions/9.718.md) |
-| 端末の名乗り（PC 名を決めて覚える・ログイン ID）は Rust の`identity.rs`の1か所（出どころは呼び手が渡す）。試験表は凍結 | `test_parity.py`・`test_pcname.py` | [§9.716](../../docs/decisions/9.716.md) |
+| 端末の名乗り（PC 名を決めて覚える・ログイン ID）は Rust の`identity.rs`の1か所（出どころは呼び手が渡す）。試験表は凍結 | `test_parity.py`・`test_pcname.rs` | [§9.716](../../docs/decisions/9.716.md) |
 | アクセス権限マスタを読む側（有効な行・この端末の権限）は Rust の`access_repo.rs`の1か所（無い列は空）。試験表は凍結 | `test_parity.py`・`test_roleperm.py` | [§9.715](../../docs/decisions/9.715.md) |
 | アクセスモードの答え方（起動時・切り替えの可否・応答）は Rust の`access_state.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.714](../../docs/decisions/9.714.md) |
-| 予定を現場で動かせる端末かの判定（現場段取りの設備の読み方を含む）は Rust の`line_ops_decide()`の1か所。試験表は凍結 | `test_parity.py`・`test_fieldreorder.py` | [§9.713](../../docs/decisions/9.713.md) |
+| 予定を現場で動かせる端末かの判定（現場段取りの設備の読み方を含む）は Rust の`line_ops_decide()`の1か所。試験表は凍結 | `test_parity.py`・`test_fieldreorder.rs` | [§9.713](../../docs/decisions/9.713.md) |
 | 予定の応答の組み立て（警告・内容欄の候補の列・時刻を入れてよいか・応答の鍵）は Rust の`plan_response.rs`の1か所（材料は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.712](../../docs/decisions/9.712.md) |
 | ロットの設計設備が予定の設備と合っているかの判定は Rust の`lot_equipment.rs`の1か所（仕掛の行の引き方は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.711](../../docs/decisions/9.711.md) |
 | 完了突合の読む先を決める側（設備ごとのファイルの選び方・実際のデータソースへの道）は Rust の`tables.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.710](../../docs/decisions/9.710.md) |

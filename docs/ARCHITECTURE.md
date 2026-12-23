@@ -1148,7 +1148,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
   （`desktop/core/src/source_read.rs`）。親フォルダの存在確認 → ファイルの存在確認 →
   `stat` → `resolve` → 1バイト読む → SQLite 接続、の順に試して
   結果を JSON で返す。読むだけで設定は変えない。
-- 固定は `tests/test_dbopen.py`（`Path.exists`/`stat`/`resolve` を WinError 59
+- 固定は `tests/test_dbopen.rs`（`Path.exists`/`stat`/`resolve` を WinError 59
   相当で失敗させても DB を開けること）。
 
 なお **DB キーからパスへの解決は起動時に1回だけ**で、リクエストのたびの I/O は

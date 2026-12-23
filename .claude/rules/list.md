@@ -15,7 +15,7 @@
 | 列の見せ方・フィルタ・行間を読む GET 8本は Rust の`list_read.rs`の1か所。名前を付けて残す表だけ、読む前に用意する | `test_listread.py`・`test_parity.py` | [§9.780](../../docs/decisions/9.780.md) |
 | 列レイアウト2表を書くのは Rust の`column_layout.rs`の1か所。Flask の口は無い | `test_columnlayout.py`・`test_colscope.py` | [§9.770](../../docs/decisions/9.770.md) |
 | 作業スケジュールの表示の2表（列表示・内容表示）を書くのは Rust の`schedule_display.rs`の1か所。Flask の口は無い | `test_schedisplay.py`・`test_roleperm.py` | [§9.769](../../docs/decisions/9.769.md) |
-| 列プリセット3口・表示ルール2口・2表を書くのは Rust の`column_prefs.rs`の1か所。Flask の口は無い | `test_columnprefs.py`・`test_displayrule.py` | [§9.768](../../docs/decisions/9.768.md) |
+| 列プリセット3口・表示ルール2口・2表を書くのは Rust の`column_prefs.rs`の1か所。Flask の口は無い | `test_columnprefs.py`・`test_displayrule.rs` | [§9.768](../../docs/decisions/9.768.md) |
 | 保存したフィルタ7口・その人の印・2表を書くのは Rust の`filter_preset.rs`の1か所。Flask の口は無い | `test_filterpreset.py`・`test_filtersaved.py` | [§9.767](../../docs/decisions/9.767.md) |
 | ソートプリセット3口と一覧表示設定の保存を書くのは Rust の`list_prefs.rs`の1か所。Flask の口は無い | `test_listprefs.py`・`test_colsort.js` | [§9.766](../../docs/decisions/9.766.md) |
 | 一覧の行を返す GET /api/table は Rust（`tableview.rs`・並べ替えが失敗しても一覧は出す・Python の route は無い）。試験表は凍結 | `test_parity.py` | [§9.659](../../docs/decisions/9.659.md) |
@@ -34,7 +34,7 @@
 | 入らないときは畳まずに詰める（`fitBars()`の1箇所・段ごとの詰める順）。1段目は2段目の出入りで動かない | `test_listbarrows.js` | [§9.617](../../docs/decisions/9.617.md) |
 | 「フィルタ ▾」は条件の数と変更あり、件数の札は伏せの数を言う（同じ場所）。遅いは「遅い 2.6秒」の字・押すと内訳 | `test_listbarrows.js`・`test_listcache.js` | [§9.617](../../docs/decisions/9.617.md) |
 | 帯の1段目＝絞る道具（一覧を検索→フィルタ ▾→＋ 条件・席は動かない）、2段目＝効いている物（条件の札→すべて外す→変更あり｜上書き保存 ▾）。札の行は自分の中で折り返す | `test_filtersavedui.js` | [§9.614](../../docs/decisions/9.614.md) |
-| 条件を作る入口は列の値の一覧の1つ（`openColumnPop()`・見出しの ▼／＋ 条件／札）。値はほかの絞り込みに当たる行で数え、件数を添える | `test_filtersavedui.js`・`test_listtools.py` | [§9.614](../../docs/decisions/9.614.md) |
+| 条件を作る入口は列の値の一覧の1つ（`openColumnPop()`・見出しの ▼／＋ 条件／札）。値はほかの絞り込みに当たる行で数え、件数を添える | `test_filtersavedui.js`・`test_listtools.rs` | [§9.614](../../docs/decisions/9.614.md) |
 | 値のチェックは**した操作のまま**持つ（全部から外した＝`not_in`・すべて選ぶを外して選んだ＝`in`）。数の少ないほうへ持ち替えない | `test_filtersavedui.js` | [§9.614](../../docs/decisions/9.614.md) |
 | 保存したフィルタとの差は`diffState()`の1箇所（帯の「変更あり」・札の 足した／変えた／外した・面の札）。外した札を押すと戻る | `test_filtersavedui.js` | [§9.614](../../docs/decisions/9.614.md) |
 | 保存したフィルタは名前＋条件の1行。前の組み合わせは読むとき条件へ展開（`expand_members()`）・直す口は`/update` | `test_filtersaved.py` | [§9.614](../../docs/decisions/9.614.md) |
@@ -51,13 +51,13 @@
 | 完了突合の②は（§9.596で③から）「いつ完了にするか」の札＋開始→終了の列＋見本の箱。数えるのは`probe_finish`（重なりはファイルごと） | `test_qjoinui.js`・`test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
 | 自動の幅の見積りは描かずに数える。半角は書体で測った表（`calibrateCharEm()`）、余白は計算済みのpx（`gridMetrics()`） | `test_listperf.js` | [§9.594](../../docs/decisions/9.594.md) |
 | 【§9.614で改めた】帯は1段目＝絞る（検索→フィルタ ▾→変えたことの扱い→スライサー→色付け）｜見せ方、2段目＝状態（件数→条件の札）｜拡大・ページ | `test_listtoolsui.js`・`test_listbar.js` | [§9.591](../../docs/decisions/9.591.md) |
-| スライサー・色付けの数はサーバーが一覧と同じ絞り込み（`_table_where`）の全件で数える。スライサーは自分の列を外す | `test_listtools.py` | [§9.591](../../docs/decisions/9.591.md) |
+| スライサー・色付けの数はサーバーが一覧と同じ絞り込み（`_table_where`）の全件で数える。スライサーは自分の列を外す | `test_listtools.rs` | [§9.591](../../docs/decisions/9.591.md) |
 | スライサーの値は`filters`へ`in`で足すだけ（絞り込みの条件・表示の設定のファイルに焼き付けない） | `test_listtoolsui.js` | [§9.591](../../docs/decisions/9.591.md) |
 | 一覧の拡大は表に`zoom`（60〜200%・この窓のあいだ）。空行は拡大前の高さ。並べた狭い器では拡大しない | `test_listtoolsui.js` | [§9.591](../../docs/decisions/9.591.md) |
 | Excel に出力は一覧と同じ見え方（`WL.list.exportTable()`）を絞った全件で。保存は`saveBlob()` | `test_listtoolsui.js` | [§9.591](../../docs/decisions/9.591.md) |
-| 数の読み方は`WL.formula`の2つ（looseNum／strictNum）・サーバーは`num_of()`。字の全体だけ・3桁区切りは正しい位置だけ | `test_formula.js`・`test_displayrule.py` | [§9.581](../../docs/decisions/9.581.md) |
-| 大小は空欄を比べない（`ordered()`）。式を使う表示ルールはサーバーで表示の値の並べ替えをしない | `test_formula.js`・`test_displayrule.py` | [§9.581](../../docs/decisions/9.581.md) |
-| 表示ルールの行の中は「かつ／または」と**かっこ（2段まで）**。組の答えは`groupsOf()`／`rule_groups()`の1組 | `test_colrule.js`・`test_displayrule.py` | [§9.523](../../docs/decisions/9.523.md) |
+| 数の読み方は`WL.formula`の2つ（looseNum／strictNum）・サーバーは`num_of()`。字の全体だけ・3桁区切りは正しい位置だけ | `test_formula.js`・`test_displayrule.rs` | [§9.581](../../docs/decisions/9.581.md) |
+| 大小は空欄を比べない（`ordered()`）。式を使う表示ルールはサーバーで表示の値の並べ替えをしない | `test_formula.js`・`test_displayrule.rs` | [§9.581](../../docs/decisions/9.581.md) |
+| 表示ルールの行の中は「かつ／または」と**かっこ（2段まで）**。組の答えは`groupsOf()`／`rule_groups()`の1組 | `test_colrule.js`・`test_displayrule.rs` | [§9.523](../../docs/decisions/9.523.md) |
 | 「品質データを出していたか」は**画面の印（`qa-mode`）そのもの**から読む。別の控えを持たない（一覧の`exit`は印しか外さない） | `test_flows.js` | [§9.523](../../docs/decisions/9.523.md) |
 | 列の設定を開いたら絞り込みは全部外す（`clearFilters()`の1箇所）。列名で絞る間は「絞り込み中」と字で言う | `test_lcpanel.js` | [§9.490](../../docs/decisions/9.490.md) |
 | 元データの列も作り方の式を持てる。**計算列＝式を持ち画面のデータに無い名前**（口の`isData`） | `test_colsrcfx.js` | [§9.489](../../docs/decisions/9.489.md) |
@@ -76,7 +76,7 @@
 | 1つだけ選ぶ切り替え（段・24／48時間・期間の札）は**帯の切り替えの部品**の1つ（85-headerbar.css）。寸法を役割の表と2箇所で持たない | `test_csslint.rs`・`test_scale.js` | [§9.507](../../docs/decisions/9.507.md) |
 | 【§9.505で改めた】表示列は**帯に直に**（`#listColumnBtn`・印つき）。パネルの名前は「表の見せ方」で、行は字も欄も1つの大きさ | `test_listbar.js` | [§9.476](../../docs/decisions/9.476.md) |
 | 表示列の入口はどの画面でも`fa-table-columns`の印。パネルの規則は`.lt-view-panel`で名乗る | `test_listbar.js` | [§9.476](../../docs/decisions/9.476.md) |
-| 表示ルールの左辺が式なら`formula`（式が真なら）。比べ方と右辺は出さない | `test_colrule.js`・`test_displayrule.py` | [§9.474](../../docs/decisions/9.474.md) |
+| 表示ルールの左辺が式なら`formula`（式が真なら）。比べ方と右辺は出さない | `test_colrule.js`・`test_displayrule.rs` | [§9.474](../../docs/decisions/9.474.md) |
 | 条件が見る列の値は**ルールごと**（元のデータ／表示の値）。答えは`WL.cellFormat.ruleRow()`の1箇所 | `test_colrule.js` | [§9.474](../../docs/decisions/9.474.md) |
 | 列の見え方は画面が`view`で渡す（key/calc/raw/format/rule）。**式の列は元のデータでも式の結果** | `test_colrule.js` | [§9.474](../../docs/decisions/9.474.md) |
 | 行に全列が載る画面の見え方は`WL.cellFormat.viewOf(target)`の1本。`cell()`は必ず`view`を渡す | `test_colrule.js` | [§9.479](../../docs/decisions/9.479.md) |
@@ -90,7 +90,7 @@
 | 網が表示列・表示件数・並びを触るときは`W.listView(page)`で「☰ 表示」を開いてから（人と同じ道） | `test_listbar.js` | [§9.468](../../docs/decisions/9.468.md) |
 | 名前→列は`WL.columnLayout.keyByName()`の1箇所（元の名前→表示名→別名）。表示名を付けても元の名前で引ける | `test_colrule.js`・`test_sctimecols.js` | [§9.464](../../docs/decisions/9.464.md) |
 | 文字列の抽出・変換は`WL.formula`の関数（mid・extract・replace…）。正規表現は書いている最中に断る | `test_formula.js` | [§9.464](../../docs/decisions/9.464.md) |
-| 条件の片側に式（`kind:'calc'`）、表示値は`=`で始めると式。式が見る列も`columnsUsed()`に数える | `test_colrule.js`・`test_displayrule.py` | [§9.464](../../docs/decisions/9.464.md) |
+| 条件の片側に式（`kind:'calc'`）、表示値は`=`で始めると式。式が見る列も`columnsUsed()`に数える | `test_colrule.js`・`test_displayrule.rs` | [§9.464](../../docs/decisions/9.464.md) |
 | 屑幅の式は`WL.split.scrapWidths()`の1箇所（片耳＝両耳合計÷2）。読めない値は`null`で0にしない | `test_scscrap.js` | [§9.389](../../docs/decisions/9.389.md) |
 | スケジュールの固定列は`SC_COL_BEFORE`／`SC_COL_AFTER`のどちらかに必ず載せる（載せ忘れると選べない列になる） | `test_scscrap.js` | [§9.389](../../docs/decisions/9.389.md) |
 | 一覧を描き直すときはスクロール位置を`renderGrid()`の入口で控える（戻すのは並べ終えてから） | `test_scpick.js` | [§9.357](../../docs/decisions/9.357.md) |
@@ -103,7 +103,7 @@
 | 一覧の描画で「ブラウザに測らせない・一度に渡さない」 | `test_listperf.js` | [§9.94](../../docs/decisions/9.94.md) |
 | 一覧は「横に見えている列」しか本文を作らない | `test_listperf.js` | [§9.104](../../docs/decisions/9.104.md) |
 | `#grid th`の`position:sticky`を詳細度で打ち消さないこと | `test_gridhead.js` | [§9.104](../../docs/decisions/9.104.md) |
-| 一覧の見せ方（`列レイアウトマスタ`／`一覧表示設定マスタ`）は全置換 | `test_colformat.js`・`test_collayout.js`・`test_colrule.js`・`test_colsort.js`・`test_displayrule.py` | [§9.88](../../docs/decisions/9.88.md) |
+| 一覧の見せ方（`列レイアウトマスタ`／`一覧表示設定マスタ`）は全置換 | `test_colformat.js`・`test_collayout.js`・`test_colrule.js`・`test_colsort.js`・`test_displayrule.rs` | [§9.88](../../docs/decisions/9.88.md) |
 | 列の見せ方は「みんなと同じ／自分だけ」を一覧ごと・人ごとに選べる | `test_colscope.py`・`test_colscopeui.js` | [§9.259](../../docs/decisions/9.259.md) |
 | 列の設定パネルは触った結果をそのまま一覧へ出す | `test_lcpanel.js` | [§9.90](../../docs/decisions/9.90.md) |
 | 見出し側の操作も`WL.listColumnKeys()`の1本の並びで保存する | `test_collayout.js` | [§9.110](../../docs/decisions/9.110.md) |

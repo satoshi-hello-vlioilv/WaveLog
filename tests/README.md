@@ -34,7 +34,8 @@ cd desktop && cargo build -q -p wavelog-core --example ask
 
 **Rust で書いた網**（§9.814）は `tests/test_<名前>.rs`。1本の実行ファイル `wavelog-nets` にまとめ、`run_all.sh` が作って名前で回す。
 足すときは、`pub fn run(t: &mut Net)` を持つファイルを1つ書き、`tests/nets.rs` の表へ1行（一覧・対応表へ載せるのは他の網と同じ）。
-読む・正規表現・記録の道具は `tests/lib/kit.rs`、一時の予定を組んで製品の計算へ通す道具は `tests/lib/plan_lab.rs`（§9.815）。1本だけ直に回す・上限を下げるなら:
+読む・正規表現・記録の道具は `tests/lib/kit.rs`、一時の予定を組んで製品の計算へ通す道具は `tests/lib/plan_lab.rs`（§9.815）。
+画面と同じ口で聞きたいなら `App::new(置き場, 設定)`（`tests/lib/app.rs`・§9.817）——アプリを1台、ポートもサーバーも無しで立て、`get`／`post`／`mode` で使う。1本だけ直に回す・上限を下げるなら:
 
 ```
 tests/run_all.sh --net test_eslint            # サーバーを立てない

@@ -420,7 +420,7 @@ RULES = [
     # §9.400: 停止内容の複製（`/duplicate`）もここ。画面は設備停止の一覧から呼ぶ。
     # 一覧の見せ方とフィルタを読む GET 8本（§9.780）
     ('desktop/core/src/list_read.rs', g('フィルタ', 'test_listread', 'test_colscopeui', 'test_colsave', 'test_colrule', 'test_colpreset', 'test_rustplan')),
-    ('tests/lib/list_read_oracle.py', ['test_listread', 'test_colscope', 'test_displayrule', 'test_columnprefs', 'test_columnlayout', 'test_filterpreset', 'test_listprefs']),
+    ('tests/lib/list_read_oracle.py', ['test_listread', 'test_colscope', 'test_columnprefs', 'test_columnlayout', 'test_filterpreset', 'test_listprefs']),
     ('tests/test_listread.py', ['test_listread']),
     # 設備停止・行表示・勤務体系・稼働カレンダーを読む GET 7本（§9.781）
     ('desktop/core/src/stop_read.rs', g('マスタ', 'スケジュール', 'test_crudroutes', 'test_scstop', 'test_stopmaster', 'test_stopmin', 'test_rowstyle', 'test_cfgmaster', 'test_rustplan')),
@@ -526,7 +526,6 @@ RULES = [
     ('static/js/dash/', g('見た目', 'test_dashboard', 'test_dashsrc', 'test_homenav', 'test_dbequip', 'test_uiux', 'test_uisize', 'test_headbar', 'test_flows',
                           'test_waiting', 'test_nav', 'test_loadorder', 'test_eslint', 'test_tscheck', 'test_funclen')),
     ('static/css/63-dashboard.css', g('見た目', 'test_dashboard', 'test_csslint')),
-    ('tests/lib/formula_parity.js', g('test_formulaparity')),
     # §9.612: ロットの見分け方（開始の口は Rust・§9.792）
     ('desktop/core/src/quality_analysis.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_uiux']),
     ('desktop/core/src/join_master.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_finishjoin']),   # クエリ結合の一覧と下見（§9.786）
@@ -605,7 +604,11 @@ RULES = [
     ('tests/nets.rs', RUST_NETS), ('tests/Cargo.toml', RUST_NETS), ('tests/Cargo.lock', RUST_NETS), ('tests/rustfmt.toml', []),
     ('tests/lib/kit.rs', RUST_NETS), ('tests/lib/js_text.rs', RUST_NETS), ('tests/lib/css.rs', ['test_csslint']),
     ('tests/lib/eslint.rs', ['test_eslint', 'test_funclen']), ('tests/lib/ratchet.rs', ['test_eslint', 'test_funclen', 'test_csslint', 'test_tscheck', 'test_waitlint']),
-    ('tests/lib/node.rs', ['test_eslint', 'test_faststart', 'test_funclen', 'test_saferegex', 'test_tscheck']),
+    # 網の中で立てるアプリ1台・一覧の絞り込み・式の例（§9.817）
+    ('tests/lib/app.rs', ['test_displayrule', 'test_fieldreorder', 'test_localwork', 'test_pcname']),
+    ('tests/lib/list_lab.rs', ['test_displayrule', 'test_listtools']),
+    ('tests/fixtures/formula_cases.json', ['test_formulaparity']),
+    ('tests/lib/node.rs', ['test_eslint', 'test_faststart', 'test_formulaparity', 'test_funclen', 'test_saferegex', 'test_tscheck']),
     ('tests/lib/http_client.py', ['test_dashapi', 'test_dashperf', 'test_qjoin', 'test_finishjoin', 'test_actualmatch', 'test_datasource', 'test_dscap']),
     # 在席（§9.272）。
     #   置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
@@ -687,7 +690,7 @@ RULES = [
     ('tests/lib/schedule_display_oracle.py', ['test_schedisplay']),
     ('desktop/core/src/column_layout.rs', ['test_columnlayout', 'test_colscope', 'test_colsave', 'test_colrule', 'test_sctimecols', 'test_roleperm', 'test_modeguard', 'test_rustplan']),
     ('tests/test_columnlayout.py', ['test_columnlayout']),
-    ('tests/lib/column_layout_oracle.py', ['test_columnlayout', 'test_colscope', 'test_displayrule']),
+    ('tests/lib/column_layout_oracle.py', ['test_columnlayout', 'test_colscope']),
     ('desktop/core/src/operation_item.rs', ['test_opitemensure', 'test_opitemwrite', 'test_opitemlayout', 'test_opdata', 'test_opchoicewrite', 'test_rustplan', 'test_modeguard']),
     ('tests/test_opitemwrite.py', ['test_opitemwrite']),
     ('tests/lib/operation_item_oracle.py', ['test_opitemensure', 'test_seedrevise', 'test_opitemwrite', 'test_opitemlayout', 'test_opchoicewrite']),
@@ -800,13 +803,12 @@ RULES = [
     ('desktop/', g('test_boot', 'test_bootui', 'test_rustplan')),
     # §9.634: Python→Rust の試験表（答えの正は Python。写した関数を直したら表を作り直す）
     # 前の Python の写し（§9.813）。読む網が多いので、置き場と試験表の代表で見る
-    ('tests/pycopy/', ['test_parity', 'test_storage', 'test_datasource', 'test_localwork', 'test_dbopen', 'test_terminalstore', 'test_bladeset']),
+    ('tests/pycopy/', ['test_parity', 'test_storage', 'test_datasource', 'test_terminalstore', 'test_bladeset']),
     ('tests/lib/parity_cases.py', ['test_parity', 'test_rustplan']),
-    ('tests/lib/filter_lab.py', ['test_listtools', 'test_filtersaved', 'test_displayrule']),
+    ('tests/lib/filter_lab.py', ['test_filtersaved']),
     ('tests/lib/table_def_oracle.py', ['test_opchoicewrite', 'test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_bladeparts', 'test_bladerules', 'test_bladelog']),
     ('tests/lib/rule_cells_oracle.py', ['test_stoprule', 'test_bladerules', 'test_bladeparts']),
     ('tests/fixtures/parity/', ['test_parity', 'test_rustplan']),
-    ('tests/test_formulaparity.py', ['test_parity']),
     ('program/', g('起動')),
 
     # --- ドキュメント --------------------------------------------------
