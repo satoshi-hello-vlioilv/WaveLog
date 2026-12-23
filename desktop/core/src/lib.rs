@@ -85,6 +85,8 @@ pub mod mirror_service;
 pub mod mirror_state;
 pub mod mirror_targets;
 pub mod owner_wire;
+pub mod path_config_read;
+pub mod path_config_write;
 pub mod paths;
 pub mod plan_change;
 pub mod plan_estimate;
@@ -139,6 +141,7 @@ pub mod schedule_view;
 pub mod schedule_watch;
 pub mod schedule_watcher;
 pub mod shadow;
+pub mod source_capability;
 pub mod source_read;
 pub mod sqlfn;
 pub mod statics;
@@ -147,6 +150,7 @@ pub mod stop_minutes;
 pub mod stop_read;
 pub mod stop_rules;
 pub mod storage_calc;
+pub mod storage_layout;
 pub mod table_def;
 pub mod tabledata;
 pub mod tables;
@@ -223,6 +227,7 @@ pub fn call(ask: &Ask) -> Reply {
 
 /// 裏の周回を始める（置き場を決めた後に、窓の exe と HTTP の入口が1回ずつ呼ぶ）。どれも失敗しても起動は止めない。
 pub fn start_background() {
+    storage_layout::start(); // いま効いている置き場を決めておく
     mirror_service::start(); // 共有の写し
     log_file::start(); // 大きくなったログの世代を送る
     cleanup::start(); // 作り直せるファイルの掃除

@@ -39,15 +39,19 @@ pub(crate) fn meas_db(root: &Path) -> PathBuf {
         })
 }
 
+/// 共通設定で決めた PC 名（無ければ空）。
+fn pc_override() -> String {
+    let cfg = crate::master::path_config(env::root().unwrap_or(Path::new(".")), &paths::std_env);
+    master::path_config_value(&cfg, "pc_name").unwrap_or_default()
+}
+
 /// この端末の名乗りの出どころ（設定 → ホスト名 → 環境変数の順・`access_mode._pc_name_candidates` の写し）。
 pub(crate) fn pc_candidates() -> crate::identity::Candidates {
     let env_of = |k: &str| std::env::var(k).unwrap_or_default();
     let host = std::fs::read_to_string("/proc/sys/kernel/hostname").map(|s| s.trim().to_string()).unwrap_or_default();
     let etc = std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string()).unwrap_or_default();
-    let over = crate::master::path_config(env::root().unwrap_or(Path::new(".")), &paths::std_env);
-    let over = master::path_config_value(&over, "pc_name").unwrap_or_default();
     vec![
-        ("設定（共通設定のPC名）".into(), json!(over)),
+        ("設定（共通設定のPC名）".into(), json!(pc_override())),
         ("socket.gethostname()".into(), json!(host)),
         ("COMPUTERNAME".into(), json!(env_of("COMPUTERNAME"))),
         ("HOSTNAME".into(), json!(env_of("HOSTNAME"))),
@@ -134,7 +138,7 @@ impl Env for Live<'_> {
 
 /// この端末の権限（名乗りは起動のあと覚えた PC 名とログイン ID・マスタは読み取り専用で開く。マスタが無ければ既定）。
 pub(crate) fn live_flags() -> Value {
-    let info = names().resolve(false, &pc_candidates);
+    let info = pc_info();
     let login = crate::identity::current_login_id(&login_values);
     flags_of(&login, info.get("name").unwrap_or(&Value::Null))
 }
@@ -149,13 +153,18 @@ pub(crate) fn flags_of(login: &Value, pc: &Value) -> Value {
 
 /// この端末の名乗り（ログイン ID・PC 名）。
 pub(crate) fn me() -> (String, String) {
-    let info = names().resolve(false, &pc_candidates);
+    let info = pc_info();
     let login = crate::identity::current_login_id(&login_values);
     (crate::pyish::py_str_or_empty(&login), crate::pyish::py_str_or_empty(info.get("name").unwrap_or(&Value::Null)))
 }
 
-/// この端末の PC 名は起動から1つだけ覚える（Python の`_pc_name_cache`）。
-pub(crate) fn names() -> &'static crate::identity::PcNames {
+/// この端末の素性（名前・出どころ・試した順）。共通設定で名乗り直したら、その場で効く（再起動を待たせない）。
+pub(crate) fn pc_info() -> Value {
+    names().info(&pc_override, &pc_candidates)
+}
+
+/// この端末の PC 名は起動から1つだけ覚える。
+fn names() -> &'static crate::identity::PcNames {
     static N: std::sync::OnceLock<crate::identity::PcNames> = std::sync::OnceLock::new();
     N.get_or_init(crate::identity::PcNames::new)
 }

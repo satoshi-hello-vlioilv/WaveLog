@@ -99,8 +99,8 @@
 | Rust の書き手が共有マスタへ書くときは`master_write::run()`を通す（錠・取り直し・押し出し。本体が失敗しても終わりは通す） | `test_parity.py` | [§9.743](../../docs/decisions/9.743.md) |
 | 共有マスタの書込サイクルは Rust の`/__core/master/*`が持つ。`master_share.py`は口の呼び手。試験表は凍結 | `test_mastershare.py`・`test_parity.py` | [§9.674](../../docs/decisions/9.674.md) |
 | 最初の取り込みは起動後の裏の糸の`master_share.startup()`（`configure()`は取り込まない） | `test_mastershare.py` | [§9.674](../../docs/decisions/9.674.md) |
-| 置き場の答えの純粋な判定（種類・絶対パス・検め・同じ根）は Rust の`storage_calc.rs`にも在る。試験表で見張る | `test_parity.py` | [§9.669](../../docs/decisions/9.669.md) |
-| 置き場の答えは`backend/storage_layout.py`の1箇所 | `test_storage.py`・`test_storageui.js` | [§9.267](../../docs/decisions/9.267.md) |
+| 置き場の答えの純粋な判定（種類・絶対パス・検め・同じ根）は Rust の`storage_calc.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.669](../../docs/decisions/9.669.md) |
+| 置き場の答えは Rust の`storage_layout.rs`の1箇所。`config/local.json`もここが書く（**デモ中は書かない**） | `test_storage.py`・`test_storageui.js`・`test_demoswitch.py` | [§9.267](../../docs/decisions/9.267.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 測定データは設備ごとに1ファイル。置き場の答えは`db_access`の1箇所 | `test_recsplit.py` | [§9.258](../../docs/decisions/9.258.md) |
 | 測定データの保存は端末内と共有DBの両方へ | `test_share.js` | [§9.91](../../docs/decisions/9.91.md) |
 | 編集セッションは「名乗る役」。止める役はやめた | `test_scowner.py`・`test_scwho.js` | [§9.291](../../docs/decisions/9.291.md) |
@@ -134,7 +134,7 @@
 | 仕掛由来の添え書きは1行・置き場を選べる | — | [§9.233](../../docs/decisions/9.233.md) |
 | 接続先はすべてSQLite（Access接続は廃止） | `test_dbopen.py` | [決まり](../../docs/decisions/rules-misc.md) |
 | マスタの保存先は`db/master.sqlite3`に集約 | — | [§9.27](../../docs/decisions/9.27.md) |
-| パス設定マスタ | — | [§9.192](../../docs/decisions/9.192.md) |
+| パス設定・データソースを画面から書くのは Rust の`path_config_write.rs`の1か所。保存できる設定は全部、画面へ返す | `test_storage.py`・`test_datasource.py` | [§9.192](../../docs/decisions/9.192.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 共有上の読み取り専用DBは Rust の写す係（`mirror_service.rs`）が手元へ写し、画面は写しを読む | `test_listcache.js` | [決まり](../../docs/decisions/rules-misc.md) |
 | Windowsは開いているファイルを置き換えられない | `test_atomicio.py` | [§9.108](../../docs/decisions/9.108.md) |
 | `sqlite_io.connect()`の接続は`with`を抜けたら閉じる（`_ClosingConnection`）。直に開く所は`finally`で閉じる | `test_dblayer.py`・`test_mastershare.py` | [§9.270](../../docs/decisions/9.270.md)・[§9.563](../../docs/decisions/9.563.md) |

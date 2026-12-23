@@ -428,7 +428,7 @@ fn change_post(ask: &Ask, op: &str, endpoint: &str, fail: &str) -> Reply {
         Err(r) => return r,
     };
     let uid = crate::master_http::user_id(&x);
-    let info = crate::plan_live::names().resolve(false, &crate::plan_live::pc_candidates);
+    let info = crate::plan_live::pc_info();
     let actor = Actor {
         login: crate::identity::current_login_id(&crate::plan_live::login_values),
         pc: info.get("name").cloned().unwrap_or(Value::Null),

@@ -172,19 +172,15 @@ try:
                     masterEditStored=level, matchedId=None)
 
     am._permission_flags = lambda: flags(O, FULL)   # 設備作業者＝保存値によらず非表示
-    # 書込ガードは今も Flask に残る書き口で見る（`masters` の口は全部 Rust へ移った・§9.804 ので、データソースの口で見る。
-    # 消す相手を渡さないので、通っても 400 で何も書かない）
-    r = post('/api/data-source-master/delete', {})
-    rec('⑨ 設備作業者はマスタへ書けない（書込ガードが断る）',
-        r.status_code == 403 and 'マスタは変更できません' in str((r.get_json() or {}).get('error')),
-        f'{r.status_code} {str(r.get_json())[:80]}')
+    # マスタへ書く口は全部 Rust が答える（そちらの網は test_accessmaster・試験表 master_guard）。Python の書込ガードに残る同じ判定を直に聞く
+    why = am._master_edit_error('masters', 'masters.equipment_master_register')
+    rec('⑨ 設備作業者はマスタへ書けない（書込ガードが断る）', 'マスタは変更できません' in str(why), str(why)[:80])
     ok, why = mr.master_write_check(O, FULL, 'masters', 'masters.column_layout_master_save')
     rec('④ 見せ方（列レイアウト）は設備作業者でも保存できる', ok, str(why))
 
     am._permission_flags = lambda: flags(U, FULL)
-    r = post('/api/data-source-master/delete', {})
-    rec('⑨ 編集可なら書込ガードは通す（触っていない端末を巻き添えにしない）',
-        r.status_code == 400, f'{r.status_code} {str(r.get_json())[:70]}')
+    why = am._master_edit_error('masters', 'masters.equipment_master_register')
+    rec('⑨ 編集可なら書込ガードは通す（触っていない端末を巻き添えにしない）', not why, str(why)[:70])
 
     # ==== 8. 列が足りない古いマスタでも読める ============================
     with db_access.connect(tdb, False) as c:

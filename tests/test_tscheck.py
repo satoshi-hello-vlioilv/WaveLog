@@ -60,19 +60,19 @@ PROBES = [
      "'{ ttl: number; max: number; }' is not assignable to parameter of type 'number'"),
     # 境界: サーバーが返さない鍵を読む（応答の鍵は `return` の字面から起こした型）
     ('static/js/master/master-data.js',
-     'pathConfigState.values=r.values||{};',
-     'pathConfigState.values=r.valuse||{};',
-     "Property 'valuse' does not exist"),
+     "if(typeof window.invalidateSchedulePlanCache==='function')window.invalidateSchedulePlanCache();\n   await loadImportBackupMaint(true);",
+     "void r.deletde;\n   await loadImportBackupMaint(true);",
+     "Property 'deletde' does not exist"),
     # 境界: 無い道を呼ぶ（以前は 404 の HTML がトーストに出た・rules-misc）
     ('static/js/core/base.js',
      "await api('/api/whoami')",
      "await api('/api/whoam')",
      '当たる道が無い'),
-    # 境界: 字と宣言した鍵へ並びを送る（§9.205 の逆向き。前の材料の起動アイコンは Rust へ移った・§9.801）
+    # 境界: 宣言に無い鍵を送る（値の種類の食い違いは、字面の約束が残る口が無いので作った約束で見る＝`check_kinds()`）
     ('static/js/master/master-data.js',
-     "body:JSON.stringify({path,mode,apply:false})",
-     "body:JSON.stringify({path:[],mode,apply:false})",
-     '値の種類が宣言と違う'),
+     "body:JSON.stringify({ids})});\n   /* 手元に残す記録は",
+     "body:JSON.stringify({idz:ids})});\n   /* 手元に残す記録は",
+     '宣言に無い鍵を送る'),
 ]
 
 # 字面の値の種類 → 宣言の型が受け取れるか（`body.py` の `_one()` と同じ読み方）。
@@ -138,7 +138,16 @@ def boundary(contract, calls):
     return found
 
 
+def check_kinds():
+    """字と宣言した鍵へ並びを送ったら言う（§9.205 の逆向き）。送った値が受け取れる種類なら黙っている。"""
+    contract = [{'pattern': '/api/t', 'methods': ['POST'], 'body': {'path': 'str'}}]
+    call = {'url': '/api/t', 'method': 'POST', 'body': 'literal', 'keys': [['path', 'array']]}
+    kinds = [[k for k, _, _ in boundary(contract, [dict(call, keys=[['path', v]])])] for v in ('array', 'string')]
+    rec('境界の突き合わせは値の種類も見る', kinds == [['値の種類が宣言と違う'], []], kinds)
+
+
 def main(update=False):
+    check_kinds()
     node = node_cmd()
     rec('node が使える', bool(node))
     if not node:

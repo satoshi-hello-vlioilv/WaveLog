@@ -88,6 +88,8 @@ pub fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("schedule_read", _) => schedule_read_call(fun, a),
         ("access_master", _) => access_master_call(fun, a),
         ("join_write", _) => join_write_call(fun, a),
+        ("path_config_write", _) => path_config_write_steps(a),
+        ("source_capability", _) => source_capability_call(fun, a),
         ("cleanup", _) => cleanup_call(fun, a),
         ("records_read", _) => records_read_call(a),
         ("date_shift", _) => date_shift_call(a),
@@ -3800,6 +3802,73 @@ fn join_write_call(fun: &str, a: &[Value]) -> Value {
         }
         _ => json!(format!("Rust に join_write.{fun} がありません")),
     }
+}
+
+/// パス設定とデータソースの保存の並び（§9.805）。`@キー` は行の番号に置き換える。→ 1手ごとの[答え, 残ったデータソース, 残った設定]
+fn path_config_write_steps(a: &[Value]) -> Value {
+    use wavelog_core::path_config_write as pw;
+    let c = rusqlite::Connection::open_in_memory().expect("一時の DB");
+    wavelog_core::sqlfn::register(&c).expect("SQL 関数");
+    let cols = strs(&a[2]);
+    let list = cols.iter().map(|x| format!("[{x}]")).collect::<Vec<_>>().join(",");
+    c.execute_batch(&format!(
+        "CREATE TABLE [データソースマスタ] ([ソースID] INTEGER PRIMARY KEY AUTOINCREMENT, {list});
+         CREATE TABLE [パス設定マスタ] ([設定キー] TEXT PRIMARY KEY, [設定値] TEXT, [登録者ID] TEXT, [更新者ID] TEXT)"
+    ))
+    .expect("表");
+    for (table, names, rows) in
+        [("データソースマスタ", list.as_str(), &a[0]), ("パス設定マスタ", "[設定キー],[設定値],[登録者ID],[更新者ID]", &a[1])]
+    {
+        for r in rows.as_array().expect("行") {
+            let vals: Vec<_> = r.as_array().expect("行").iter().map(sql_value).collect();
+            let sql = format!("INSERT INTO [{table}] ({names}) VALUES ({})", vec!["?"; vals.len()].join(","));
+            c.execute(&sql, rusqlite::params_from_iter(vals)).expect("行");
+        }
+    }
+    let dump = |names: &str, table: &str, by: &str| -> Value {
+        let mut st = c.prepare(&format!("SELECT {names} FROM [{table}] ORDER BY [{by}]")).expect("読む");
+        let n = st.column_count();
+        let row = |r: &rusqlite::Row| (0..n).map(|i| Ok(wavelog_core::sqlfn::json_of(r.get_ref(i)?))).collect::<Result<Vec<_>, _>>();
+        json!(st.query_map([], row).expect("行").collect::<Result<Vec<_>, _>>().expect("行"))
+    };
+    let id_of = |k: &str| c.query_row("SELECT [ソースID] FROM [データソースマスタ] WHERE [キー]=?", [k], |r| r.get::<_, i64>(0)).ok();
+    let step = |s: &Value| {
+        let mut x = s[1].as_object().expect("本文").clone();
+        if let Some(k) = x.get("id").and_then(Value::as_str).and_then(|t| t.strip_prefix('@')).map(str::to_string) {
+            x.insert("id".into(), json!(id_of(&k)));
+        }
+        let r = match s[0].as_str().unwrap_or("") {
+            "settings" => pw::save_settings(&c, &x, "cmp").map(|()| Value::Null),
+            "save" => pw::save_source(&c, &x, "cmp", None).map(|(_, k, made)| json!([k, made])),
+            "update" if x.get("id").is_none_or(|v| v == "") => Err(wavelog_core::table_def::Fail::Value("更新対象IDがありません。".into())),
+            "update" => pw::save_source(&c, &x, "cmp", x["id"].as_i64()).map(|(_, k, made)| json!([k, made])),
+            _ => pw::disable_source(&c, &x, "cmp").map(|k| json!([k, null])),
+        };
+        let r = r.unwrap_or_else(|e| json!({"refused": e.to_string()}));
+        json!([r, dump(&list, "データソースマスタ", "キー"), dump("[設定キー],[設定値],[更新者ID]", "パス設定マスタ", "設定キー")])
+    };
+    json!(a[3].as_array().expect("手順").iter().map(step).collect::<Vec<_>>())
+}
+
+/// データソース1件の「できること」（§9.805）。`file`＝1つのファイル／`folder`＝設備ごとのファイル。
+fn source_capability_call(fun: &str, a: &[Value]) -> Value {
+    let dir = plain_dir(temp_dir("cap"));
+    let (path, src) = if fun == "file" {
+        let p = dir.join(a[0].as_str().expect("名前"));
+        if !a[1].is_null() {
+            write_tables(&p, &a[1]);
+        }
+        (p, &a[2])
+    } else {
+        for n in strs(&a[0]) {
+            std::fs::write(dir.join(n), "").expect("ファイル");
+        }
+        (dir.clone(), &a[1])
+    };
+    let got = wavelog_core::source_capability::of_draft(&source_from(src), &path);
+    let got = same_paths(got, dir.to_str().unwrap_or(""));
+    let _ = std::fs::remove_dir_all(&dir);
+    got
 }
 
 fn access_master_call(fun: &str, a: &[Value]) -> Value {

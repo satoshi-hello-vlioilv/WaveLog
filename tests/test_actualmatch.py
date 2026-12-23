@@ -148,14 +148,7 @@ def main():
     rec('検証用フィクスチャに役割「実績」の行がある', len(act) == 1,
         str([x.get('key') for x in act]))
 
-    # ---- 2) 突合キーは後から変えられる ----
-    rec('読点区切りでも読める（手で直した行を捨てない）',
-        db_access.parse_match_keys('ロット番号, 鋳造番号') == ['ロット番号', '鋳造番号'])
-    rec('空欄は既定へ戻る',
-        db_access.parse_match_keys('') == list(db_access.DEFAULT_ACTUAL_MATCH_KEYS))
-    rec('読めない値は既定へ倒す（黙って壊れない）',
-        db_access.parse_match_keys('[こわれた') == list(db_access.DEFAULT_ACTUAL_MATCH_KEYS))
-
+    # ---- 2) 突合キーは後から変えられる（旧い書き方の読み取りは試験表 join_write・§9.804） ----
     # 突合の設定は**定義ごと**に答える（§9.365）。旧い突合キーは一度きりの
     # 移行で`クエリ結合マスタ`の普通の1行になっている（§9.367）ので、
     # **保存されていない「既定の1件」は無い**。

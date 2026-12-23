@@ -105,7 +105,8 @@ def main(update=False):
         return
     found = js_long(cmd) + py_long()
     now = tally(found)
-    rec('数える相手がいる（網が空振りしていない）', len(now) >= 20, f'{len(now)}ファイル')
+    # Python の長い関数は Rust への移行で減っていく（§9.805 で3ファイル減った）。空振りの見張りは画面の JS の数で足りる
+    rec('数える相手がいる（網が空振りしていない）', len(now) >= 10, f'{len(now)}ファイル')
     base = json.loads(BASELINE.read_text(encoding='utf-8')) if BASELINE.exists() else {}
     over, under = [], []
     for k in sorted(set(now) | set(base)):

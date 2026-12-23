@@ -23,7 +23,6 @@ OUT = ROOT / 'tests' / 'fixtures' / 'parity'
 sys.path.insert(0, str(ROOT))
 
 from backend import access_mode, lot_identity  # noqa: E402
-from backend import storage_layout  # noqa: E402
 from backend.repositories import master_repo  # noqa: E402
 from backend import db_access, flags, master_share, path_config, paths, textnorm  # noqa: E402
 
@@ -81,6 +80,9 @@ FROZEN = {
     'presence': '§9.666（凍結は§9.788）: 端末キー・版の並べ方・運用中の最新版・配布の集計。消す前の backend/presence.py の答え',
     'presence_files': '§9.667（凍結は§9.788）: 在席・接続の記録・切断の指示を読む側。消す前の backend/presence.py の答え',
     'query_join': '§9.658（凍結は§9.786）: クエリ結合の定義を読む・どれが効くか・行に当てる・まとめ。消す前の query_join.apply_joins()・definitions_for()・summarize() と master_repo.query_joins() の答え',
+    'path_config_write': '§9.805: パス設定とデータソースの保存・更新・無効の並び（1手ごとの答えと残った行）。消す前の routes/path_config.py の答え',
+    'source_capability': '§9.805: データソース1件の「できること」（1つのファイル・設備ごとのファイル）。消す前の backend/source_capability.py の答え',
+    'storage_calc': '§9.669（凍結は§9.805）: 置き場の純粋な判定（種類・絶対パスか・検め・同じ根）。消す前の backend/storage_layout.py の答え',
     'join_write': '§9.804: クエリ結合マスタの保存・削除の並び（1手ごとの答えと残った行）と、起動のときの一度きりの引き継ぎ。消す前の master_repo.py の答え',
     'join_master': '§9.786: クエリ結合マスタの一覧（本文ごと）と、保存する前の下見（一覧に列を足す・完了突合・いまの予定で試す）。消す前の routes/masters/joins.py・query_join.probe()・actual_match.trial() の答え',
     'access_master': '§9.787: アクセス権限マスタの一覧・書く操作の並びと、設備を消す前の件数。消す前の routes/masters/access.py・equipment.py の答え',
@@ -528,43 +530,6 @@ def _el_write_cases():
     return out
 
 
-def _sc_validate(pairs):
-    import os
-    import unittest.mock as mock
-    with mock.patch.dict(os.environ, _PENV):
-        try:
-            return ['ok', storage_layout.validate_local_config(dict(pairs))]
-        except storage_layout.LocalConfigError as e:
-            return ['err', str(e)]
-
-
-_SC_PATHS = ['/data/db', ' /data/db/ ', '/', '//', 'C:\\', 'C:\\x\\', 'D:/y/', '\\\\srv\\share\\', '//srv/s', 'rel', './x', '..', '  ', '', None, 0,
-             '%WLP_A%/x', '%WLP_A%', '%WLP_NOPE%/x', '$WLP_NOPE', '${WLP_NOPE}/y', '~/x', 'C:', 'C:x', '1:\\x', 'x:\\', '/a/b/../c', '/a//b',
-             'D:\\Box\\x', 'Google Drive/y', '日本語/db', '/a\\']
-_SC_ROWS = [
-    [{'key': 'master', 'path': '/s/m.db'}, {'key': 'schedule', 'path': '/s/p.db'}, {'key': 'recordsShare', 'path': '/s'}, {'key': 'x', 'path': ''}],
-    [{'key': 'master', 'path': '/s/m.db'}, {'key': 'schedule', 'path': '/t/p.db'}, {'key': 'recordsShare', 'path': '/s'}],
-    [{'key': 'master', 'path': '/s/m.db'}, {'key': 'schedule', 'path': ''}, {'key': 'recordsShare', 'path': '/s'}],
-    [{'key': 'master', 'path': '/s//m.db'}, {'key': 'schedule', 'path': '/s/./p.db'}, {'key': 'recordsShare', 'path': '/s/'}],
-    [{'key': 'master', 'path': '/s/m.db'}, {'key': 'schedule', 'path': '/s/p.db'}],
-    [{'key': 'master', 'path': 'm.db'}, {'key': 'schedule', 'path': 'p.db'}, {'key': 'recordsShare', 'path': '.'}],
-    [], [{'key': 'a', 'path': 'x'}],
-]
-
-
-def _sc_cases():
-    out = [('kind_of', [v], storage_layout.kind_of) for v in _SC_PATHS]
-    out += [('is_absolute', [v], storage_layout._is_absolute) for v in _SC_PATHS]
-    for k in ('db_dir', 'master_db_path', 'records_db_path'):
-        out += [('validate_local_config', [[[k, v]]], _sc_validate) for v in _SC_PATHS]
-    out += [('validate_local_config', [[['master_share_mode', v]]], _sc_validate) for v in (None, '', 'auto', 'on', 'off', ' on ', 'ON', 'x', 1)]
-    out += [('validate_local_config', [pairs], _sc_validate) for pairs in (
-        [], [['zz', 'x']], [['db_dir', 'rel'], ['zz', 'x']], [['db_dir', '/a'], ['master_db_path', 'b'], ['records_db_path', '/c/'], ['master_share_mode', 'x']],
-        [['master_share_mode', 'on'], ['db_dir', '%WLP_A%/x']], [['a', 1], ['b', 2]])]
-    out += [('same_root', [rows], storage_layout.same_root) for rows in _SC_ROWS]
-    return out
-
-
 def _as_run(fun):
     """アクセスモードの答え方（`access_state`）。Python の KeyError は`'Err'`へ。"""
     def run(*args):
@@ -761,7 +726,7 @@ def cases():
     li = [('parse', [r], _li_parse) for r in _LI_RAWS] + \
          [('read', [sp], _li_read) for sp in _LI_READS]
     return {'textnorm': tn, 'flags': fl, 'paths': pa, 'master': ma, 'datasource': ds, 'lot_identity': li,
-            'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'storage_calc': _sc_cases(), 'master_guard': _mg_cases()}
+            'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'master_guard': _mg_cases()}
 
 
 def _plain(v):

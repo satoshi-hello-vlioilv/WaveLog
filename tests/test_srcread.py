@@ -69,12 +69,7 @@ client = flask_app.app.test_client()
 # 対象外——マスタは role!='readonly' で、共有に置いたときの写しは
 # `master_share`が`_MASTER_PATH`ごと差し替えるので`cfg()`を通らない。
 ALLOWED = {
-    # 設定そのものを見せる画面。**効いている値**を出すのが役目なので、
-    # 写しではなく DBS が正しい。
-    'backend/routes/path_config.py': '共通設定の「いま効いている値」',
-    'backend/source_capability.py': '登録内容の下見（保存前の設定も見る）',
     'backend/db_access.py': 'cfg() の定義そのもの',
-    'backend/storage_layout.py': '置き場の一覧（設定を出す側）',
     'backend/access_mode.py': 'マスタDB（MASTERのみ）',
     'backend/repositories/schedule_repo.py': 'マスタDB（MASTERのみ）',
 }

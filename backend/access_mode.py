@@ -114,6 +114,10 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'logs.rotate_now','logs.clear_log','logs.delete_lines','logs.delete_old',   # ログの整理（§9.802）
                           'core.app_shortcut_create','core.app_shortcut_decline',   # 起動アイコン（§9.801）
                           'core.demo_set',   # デモモードの入切（§9.803）
+                          # 共通設定・データソース・置き場（§9.805）
+                          'path_config.path_config_master_update','path_config.data_source_master_save',
+                          'path_config.data_source_master_update','path_config.data_source_master_delete',
+                          'path_config.data_source_master_probe','path_config.storage_layout_local_config','path_config.storage_layout_prepare',
                           # クエリ結合（§9.804）
                           'masters.query_join_master_register','masters.query_join_master_update','masters.query_join_master_delete',
                           'masters.query_join_master_builtin',

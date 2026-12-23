@@ -28,8 +28,8 @@ import pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                       # noqa: E402
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import http_client as client                  # noqa: E402 口は Rust が答える（§9.805）
 from backend import db_access, rne_scheduler  # noqa: E402
 
 R = []
@@ -37,7 +37,7 @@ def rec(name, ok, detail=''):
     R.append((name, ok, detail))
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
-client = flask_app.app.test_client()
+client.post('/api/access-mode', json={'mode': 'edit'})   # マスタへ書けるのは編集モードだけ
 KEY = 'PROBE_DS'
 KEY2 = 'PROBE_DS2'  # 編集でキーを付け替える先（§9.82）
 

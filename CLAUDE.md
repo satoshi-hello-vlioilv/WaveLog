@@ -146,7 +146,7 @@
 | どの画面でも（上の基準をWaveLogの寸法へ落としたもの） | [ui-principles.md](.claude/rules/ui-principles.md) |
 | `program/`・配る入口・`#appBoot`・更新・在席 | [boot.md](.claude/rules/boot.md) |
 | 共有DB・写し・錠・`config/local.json`・SQLite | [data.md](.claude/rules/data.md) |
-| `backend/routes/`・`body(spec)`・`api_guard`・権限 | [api.md](.claude/rules/api.md) |
+| `routes.rs`・`backend/routes/`・`body(spec)`・権限 | [api.md](.claude/rules/api.md) |
 | `table_def.rs`・マスタのサーバー側・既定値 | [master-server.md](.claude/rules/master-server.md) |
 | マスタ管理の画面・盤・編集モーダル | [master-ui.md](.claude/rules/master-ui.md) |
 | `list-view.js`・列レイアウト・フィルタ・仮想行 | [list.md](.claude/rules/list.md) |
