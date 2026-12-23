@@ -5,7 +5,7 @@
     tests/run_all.sh --changed        # 変更ファイルに関係するものだけ回す
     python3 tests/pick_tests.py       # 選ばれたテスト名を並べて出す
     python3 tests/pick_tests.py --why # どのファイルがどの規則で何を呼んだか
-    python3 tests/pick_tests.py backend/routes/logs.py static/js/core/log-view.js
+    python3 tests/pick_tests.py desktop/core/src/logs.rs static/js/core/log-view.js
 
 **これは絞り込みの手掛かりであって、フルスイートの代わりではない。**
 通しを回すかどうかは利用者が決める（CLAUDE.md「作業の進め方」A。
@@ -557,8 +557,9 @@ RULES = [
     ('desktop/core/src/quality_analysis.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_uiux']),
     ('desktop/core/src/join_master.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_finishjoin']),   # クエリ結合の一覧と下見（§9.786）
     ('desktop/core/src/source_read.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_qjoin', 'test_finishjoin', 'test_logview']),
-    ('backend/routes/logs.py', g('ログ', 'test_modeguard') + ['test_parity']),
-    ('desktop/core/src/logs.rs', ['test_parity', 'test_rustplan', 'test_logs', 'test_logview']),
+    ('desktop/core/src/logs.rs', ['test_parity', 'test_rustplan', 'test_logs', 'test_logview', 'test_logclean', 'test_bootreport', 'test_modeguard']),
+    ('desktop/core/src/log_file.rs', ['test_rustplan', 'test_logs', 'test_logview']),
+    ('desktop/core/src/boot_report.rs', ['test_parity', 'test_rustplan', 'test_bootreport', 'test_logclean', 'test_feedback']),
     ('desktop/core/src/query.rs', ['test_rustplan']),
     ('backend/routes/path_config.py', g('test_setpage', 'test_datasource', 'test_dbopen',
                                         'test_crudroutes', 'test_modeguard', 'test_dscap',
@@ -904,7 +905,7 @@ RULES = [
 # 受け皿。**上のRULESにひとつも当たらなかったファイルだけ**が、ここの
 # 上から順に見て最初に当たったものを取る。
 # **足し合わせにしないこと**——`backend/`の受け皿を全backendへ足すと、
-# `routes/logs.py`を直しただけで起動まわりのテストまで付いてきて、
+# ログの Rust（`logs.rs`）を直しただけで起動まわりのテストまで付いてきて、
 # 絞り込みが名ばかりになる(実際に一度そう書いた。17本→9本の差)。
 FALLBACKS = [
     ('backend/routes/', g('権限', 'test_crudroutes')),

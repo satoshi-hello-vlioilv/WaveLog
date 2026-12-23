@@ -1,249 +1,142 @@
 #!/usr/bin/env python3
-"""test_logs.py: ログビュワーのサーバー側（§9.99）。
+"""test_logs.py: ログの書き手が2つ（Python と Rust）でも、記録が欠けず・画面から短くできる（§9.99・§9.802）。
 
 ============================================================
 なぜ要るか
 ------------------------------------------------------------
-ログを画面から読ませる仕掛けで、いちばん壊れやすいのは次の3つ。
+`app.log` には Python（`backend/logging_setup.py`）と Rust の両方が足す。世代を送る・消すのは Rust の`log_file.rs`の1か所。
+壊れ方は3つある。
 
- 1. **1行 ≠ 1件。** `log.exception()` が書くトレースバックは日時を持たない
-    行が何行も続く。物理行のまま扱うと、画面では原因の行が別の出来事として
-    散らばり、削除では**見出しだけ消えて中身が残る**。
- 2. **書き込み中のファイルを書き換える。** 追記モードで開かれている裏で
-    中身を短くすると、次の追記が元の位置へ行き**先頭がNULで埋まる**。
- 3. **どのファイルでも読めてしまう。** ファイル名をそのまま繋ぐと、
-    ログ置き場の外まで読み書きできる。
+ 1. **開いたまま持つ**と、Windows ではその間だれも名前を変えられず、世代を送れない（大きくなり続ける）。
+ 2. 消しているあいだに相手が足した1件が**消える**、または後ろの追記の先頭が NUL で埋まる。
+ 3. 長い1件（トレースバックつき）が細切れに書かれ、**相手の1件が途中に割り込む**。
 
-ここで固定するのは、折りたたみ・絞り込み・件単位の削除・置き場の外を
-断ること・区切り(rotate)・**作ったAPIが画面から呼ばれていること**の6点。
-**本物のログには触らない**——`logs_dir()`を一時フォルダへ差し替えて動かす(この端末で動いているサーバーのログを
-テストが消してしまわないようにするため)。
+ここは本物の Python のロガーと製品の Rust（`tests/lib/core_ask.py`）を、一時の置き場の同じファイルへ当てて見る。
+畳み方・絞り込み・まとめ・断り方の答えは凍結した表（`logs`・`logs_routes`・`logs_report`）と Rust の単体の試験が持つ。
+**本物のログには触らない**。
 ============================================================
 """
 import logging
-import logging.handlers
+import os
 import pathlib
 import re
 import shutil
 import sys
 import tempfile
-from datetime import datetime, timedelta
+import threading
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                       # noqa: E402
-from backend import access_mode               # noqa: E402
-from backend.routes import logs as logs_mod   # noqa: E402
+from backend import access_mode, logging_setup   # noqa: E402
+from core_ask import ask                         # noqa: E402
 
 R = []
 
 
 def rec(name, ok, detail=''):
-    R.append(ok)
-    print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + str(detail)) if detail else ''))
+    R.append(bool(ok))
+    print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + str(detail)) if detail != '' else ''))
 
 
-client = flask_app.app.test_client()
 TMP = pathlib.Path(tempfile.mkdtemp(prefix='wavelog-logs-'))
+LOG = TMP / 'app.log'
 
 
-def stamp(days_ago=0, hh='10:00:00'):
-    d = datetime.now() - timedelta(days=days_ago)
-    return d.strftime('%Y-%m-%d ') + hh
+def change(what, **body):
+    """製品の口（門の後ろ）へ、一時の置き場を渡して頼む → (状態, 答え)。"""
+    return ask('logfile', 'change', str(TMP), what, {'file': 'app.log', **body})
 
 
-APP_LOG = f"""{stamp(0,'10:00:01')},100 INFO    [app] 一覧を開いた db=SIKALOTNOW
-{stamp(0,'10:00:02')},200 ERROR   [app] 予期しないエラー
-Traceback (most recent call last):
-  File "app.py", line 1, in <module>
-    raise ValueError('壊れた値')
-ValueError: 壊れた値
-{stamp(0,'10:00:03')},300 WARNING [app] 共有が遅い elapsed=9s
-{stamp(9,'09:00:00')},000 INFO    [app] 9日前の記録
-"""
-
-LAUNCHER_LOG = f"""{stamp(0,'09:59:58')},000 INFO    [launcher] --- 起動 ---
-{stamp(0,'09:59:59')},000 INFO    [launcher] プロセスID  : 1234
-"""
-
-
-def seed():
-    (TMP / 'app.log').write_text(APP_LOG, encoding='utf-8')
-    (TMP / 'launcher.log').write_text(LAUNCHER_LOG, encoding='utf-8')
-
-
-def post(path, payload):
-    r = client.post(path, json=payload)
-    return r.status_code, r.get_json() or {}
-
-
-def read(names):
-    """絞り込まずに読んだ件（`/api/logs` は Rust が答える・§9.648。ここは Python が使い続ける畳み方そのものを見る）。"""
-    recs = []
-    for n in names:
-        lines, _size, _cut = logs_mod._tail_lines(TMP / n, logs_mod.READ_BYTES)
-        recs += logs_mod.parse_records(lines, logs_mod._stream_of(n), n)
-    return sorted(recs, key=logs_mod._sort_key)
+def text():
+    return LOG.read_text(encoding='utf-8')
 
 
 def main():
-    logs_mod.logs_dir = lambda: TMP        # 本物のログには触らない
-    seed()
+    logging_setup.logs_dir = lambda: TMP
+    log = logging_setup.get_logger('wavelog_test_logs', 'app.log')
+    log.handlers = [h for h in log.handlers if isinstance(h, logging_setup._Appender)]   # 画面へは出さない
 
-    # ---- 1. 折りたたみ（1行ではなく1件） ----
-    recs = read(['app.log'])
-    rec('現行のログを読める', bool(recs), f'{len(recs)}件')
-    err = next((r for r in recs if r['level'] == 'error'), None)
-    rec('日時で始まる行が1件になる（4件）', len(recs) == 4, [r['text'][:18] for r in recs])
-    rec('トレースバックは直前の件へ畳まれる',
-        bool(err) and len(err['extra']) == 4, len(err['extra']) if err else '(エラー無し)')
-    rec('件は自分の物理行を全部持っている（消すときに使う）',
-        bool(err) and len(err['lines']) == 5, len(err['lines']) if err else '')
-    # 並びは日時順なので、9日前の1件が先頭へ来る（画面もこの順で受け取る）
-    rec('レベルを読み取っている',
-        [r['level'] for r in recs] == ['info', 'info', 'error', 'warning'],
-        [r['level'] for r in recs])
+    # ---- 1. 書いたら閉じる ----
+    log.info('最初の1件')
+    fds = pathlib.Path('/proc/self/fd')
+    if fds.exists():
+        held = [t for t in (os.path.realpath(f) for f in fds.iterdir()) if t.startswith(str(TMP))]
+        rec('書いたあと、ログのファイルを開いたまま持たない（持つと Windows で世代を送れない）', not held, held)
+    rec('書いた1件が残る（日時・レベル・名前・本文）',
+        re.fullmatch(r'\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} INFO    \[wavelog_test_logs\] 最初の1件\n', text()), repr(text()))
 
-    # ---- 2. 2系統を1本の時間軸へ ----
-    recs = read(['app.log', 'launcher.log'])
-    times = [r['ts'] for r in recs]
-    rec('2系統を1本の時間軸に並べる（日時順・両方が混ざる）',
-        times == sorted(times) and {r['source'] for r in recs} == {'app', 'launcher'},
-        f"{len(recs)}件 / {sorted({r['source'] for r in recs})}")
-    boot_at = next((i for i, r in enumerate(recs) if r.get('boot')), -1)
-    rec('起動の直後にその起動の本体ログが続く',
-        boot_at >= 0 and recs[boot_at + 1]['source'] == 'launcher'
-        and recs[boot_at + 2]['source'] == 'app',
-        [r['source'] for r in recs])
-    rec('起動の区切りに印が付く（画面はここでまとめる）',
-        any(r.get('boot') for r in recs), sum(1 for r in recs if r.get('boot')))
+    # ---- 2. 件の単位で消せる ----
+    try:
+        raise ValueError('壊れた値')
+    except ValueError:
+        log.exception('予期しないエラー')
+    log.warning('共有が遅い')
+    lines = text().splitlines()
+    err = next(i for i, x in enumerate(lines) if '予期しないエラー' in x)
+    st, d = change('delete-lines', lines=lines[err:-1])
+    rec('トレースバックごと消えて、前後の件は残る',
+        st == 200 and d['removed'] == len(lines) - 2 and 'ValueError' not in text() and len(text().splitlines()) == 2, (st, d.get('removed')))
+    log.info('消した後の1件')
+    rec('消したあとも追記が続く（NUL で埋まらない）', text().endswith('消した後の1件\n') and '\x00' not in text(), repr(text()[-40:]))
 
-    # ---- 3. 絞り込みと GET の通しは Rust が答える（§9.648）。desktop/core の logs の試験と凍結した表 logs_routes が見る ----
-    # ---- 3b. 問題のまとめ（§9.510） ----
-    # 同じ内容（数字だけ違う）は1つ・エラーが先・見本はトレースバックごと。
-    extra = (f"{stamp(0,'10:00:04')},400 WARNING [app] 共有が遅い elapsed=12s\n"
-             f"{stamp(0,'10:00:05')},500 WARNING [app] 共有が遅い elapsed=3s\n")
-    (TMP / 'app.log').write_text(APP_LOG + extra, encoding='utf-8')
-    d = logs_mod.problem_digest(logs_mod._current_records())
-    items = d.get('items') or []
-    rec('問題のまとめを返す（件数と種類の数）',
-        d.get('counts') == {'error': 1, 'warning': 3}
-        and d.get('kinds') == {'error': 1, 'warning': 1},
-        f"{d.get('counts')} / {d.get('kinds')}")
-    rec('数字だけ違う文は同じ内容として1つにまとめる（×3）',
-        len(items) == 2 and items[1]['count'] == 3, [(g['level'], g['count']) for g in items])
-    rec('エラーが先に来る（警告の山に埋もれない）',
-        bool(items) and items[0]['level'] == 'error', [g['level'] for g in items])
-    rec('見本はトレースバックごと持つ（原因の行はそこにしか無い）',
-        bool(items) and any('ValueError' in x for x in items[0]['lines']),
-        items[0]['lines'][-1] if items else '')
-    rec('絞り込みの語は数字の手前まで（起きるたびに違う数字で外れない）',
-        len(items) == 2 and items[1]['query'] == '共有が遅い elapsed=', items[1]['query'] if len(items) == 2 else '')
-    text = logs_mod.boot_report_text({'version': '9.9.9'}, [], [], True,
-                                     logs_mod.problem_digest(logs_mod._current_records()))
-    rec('報告の文章にもまとめが入る（件数×とトレースバック）',
-        'エラー・警告のまとめ' in text and '×3' in text and 'ValueError: 壊れた値' in text,
-        text.split('\n')[1:4] if text else '')
+    # ---- 3. 世代を送る ----
+    st, d = change('rotate')
+    log.info('次の世代の1件')
+    names = [f['name'] for f in d.get('files') or []]
+    rec('区切ると前のぶんは1つ古い世代へ、続きは新しい1本へ入る（Python の側は何もしなくてよい）',
+        st == 200 and names == ['app.log', 'app.log.1'] and text().count('\n') == 1 and '次の世代の1件' in text()
+        and '消した後の1件' in (TMP / 'app.log.1').read_text(encoding='utf-8'), names)
+    st, d = change('rotate', file='app.log.1')
+    rec('古い世代は区切らない（理由を返す）', st == 400 and '古い世代' in d['error'], d)
 
-    # ---- 3c. 無いのがふつうの置き場は「要確認」にしない（§9.510） ----
-    gone = TMP / 'no-such.html'
-    p1 = logs_mod._place('次の起動用', gone, optional=True)
-    p2 = logs_mod._place('写し', gone)
-    rec('無いのがふつうの置き場は bad にしない（偽の警告を出さない）',
-        p1['exists'] is False and p1['bad'] is False and p1['readable'] is None, p1)
-    rec('無くてはならない置き場が無ければ bad',
-        p2['exists'] is False and p2['bad'] is True, p2)
-    empty = TMP / 'empty.html'
-    empty.write_text('', encoding='utf-8')
-    p3 = logs_mod._place('空の写し', empty)
-    rec('在っても読めなければ bad（在る、で済ませない）',
-        p3['exists'] is True and p3['readable'] is False and p3['bad'] is True, p3)
-    t2 = logs_mod.boot_report_text({}, [p1, p2], [], True)
-    rec('文章でも「無し（ふつう）」と「**無い**」を書き分ける',
-        '[無し（ふつう）]' in t2 and '[**無い**]' in t2, t2.split('\n')[10:14])
+    # ---- 4. 書きながら区切っても、1件も欠けない・混ざらない ----
+    body = '長い記録 ' + 'あ' * 4000 + '\n  続きの行 ' + 'い' * 4000
+    wrote, enough = [0], threading.Event()
 
-    # ---- 4. 削除は件の単位（見出しだけ消えない） ----
-    seed()
-    err = next(r for r in read(['app.log']) if r['level'] == 'error')
-    st, d = post('/api/logs/delete-lines', {'file': 'app.log', 'lines': err['lines']})
-    body = (TMP / 'app.log').read_text(encoding='utf-8')
-    rec('選んだ件を消せる', st == 200 and d.get('removed') == 5, f"{st} / {d.get('removed')}")
-    rec('トレースバックも一緒に消える（残骸を残さない）',
-        'Traceback' not in body and 'ValueError' not in body, body[:60])
-    rec('選んでいない件は残る', '一覧を開いた' in body and '共有が遅い' in body)
+    def write():
+        # 区切り終えるまで書き続ける（本数で止めると、混んだ PC では区切るより先に書き終わる）
+        while not enough.is_set():
+            log.info('通し%04d %s', wrote[0], body)
+            wrote[0] += 1
 
-    seed()
-    st, d = post('/api/logs/delete-old', {'file': 'app.log', 'days': 3})
-    body = (TMP / 'app.log').read_text(encoding='utf-8')
-    rec('指定期間より前を消せる', st == 200 and d.get('removed') == 1, f"{st} / {d.get('removed')}")
-    rec('期間で消しても続きの行は取り残されない',
-        'Traceback' in body and '9日前' not in body)
+    t = threading.Thread(target=write)
+    t.start()
+    rolled, end = 0, time.monotonic() + 60
+    while rolled < 2 and time.monotonic() < end:          # 残す世代は3つなので、2回までなら全部残る
+        if LOG.exists() and LOG.stat().st_size > 500_000:
+            rolled += change('rotate')[0] == 200
+    enough.set()
+    t.join()
+    whole = ''.join((TMP / n).read_text(encoding='utf-8') for n in ('app.log.3', 'app.log.2', 'app.log.1', 'app.log') if (TMP / n).exists())
+    got = re.findall(r'\] 通し(\d{4}) ' + re.escape(body) + r'\n', whole)
+    rec('書いている最中に区切っても、1件も欠けず・途中に割り込まれない',
+        rolled == 2 and got == [f'{i:04d}' for i in range(wrote[0])], f'区切り{rolled}回・{len(got)}/{wrote[0]}件')
 
     # ---- 5. 置き場の外は断る ----
-    for bad in ('../app.py', 'master.sqlite3', '/etc/passwd', 'app.log/../../x'):
-        st, d = post('/api/logs/delete-lines', {'file': bad, 'lines': ['x']})
-        rec(f'ログ置き場の外は断る（{bad}）', st == 400, st)
+    for bad in ('../app.py', 'master.sqlite3', '/etc/passwd', 'app.log/../../x', ''):
+        st, _ = change('delete-lines', file=bad, lines=['x'])
+        rec(f'ログ置き場の外は断る（{bad or "名前なし"}）', st == 400, st)
 
-    # ---- 6. 区切り（rotate）は書き込み中のファイルだけ ----
-    seed()
-    st, d = post('/api/logs/rotate', {'file': 'app.log'})
-    rec('誰も書いていないファイルは区切らない（理由を返す）',
-        st == 400 and 'error' in d, f"{st} / {str(d)[:60]}")
-
-    # 本番と同じ世代数。backupCount=0 だと doRollover は世代を作らず truncate も
-    # しない（何も起きない）ので、ここを 0 にしないこと。
-    handler = logging.handlers.RotatingFileHandler(TMP / 'app.log', backupCount=3, encoding='utf-8')
-    logger = logging.getLogger('app')
-    logger.addHandler(handler)
-    try:
-        st, d = post('/api/logs/rotate', {'file': 'app.log'})
-        rec('書き込み中のログは区切れる', st == 200, f"{st} / {str(d)[:60]}")
-        rec('1つ古い世代へ送られる', (TMP / 'app.log.1').exists())
-        rec('新しいログは空から始まる', (TMP / 'app.log').read_text(encoding='utf-8') == '')
-        names = [f['name'] for f in logs_mod._log_files()]
-        rec('世代も一覧に出る', 'app.log.1' in names, names)
-        # ハンドラを閉じたあとも書き続けられること(次のemitで開き直す)
-        seed()
-        st, _ = post('/api/logs/clear', {'file': 'app.log'})
-        # 本物のログを汚さないよう、logger ではなくこのハンドラへ直接流す
-        handler.emit(logging.LogRecord('app', logging.INFO, __file__, 1, '区切りの後の1行', None, None))
-        handler.flush()
-        after = (TMP / 'app.log').read_text(encoding='utf-8')
-        rec('書き換えたあとも追記が続く（NULで埋まらない）',
-            '区切りの後の1行' in after and '\x00' not in after, repr(after[:40]))
-    finally:
-        logger.removeHandler(handler)
-        try:
-            handler.close()
-        except Exception:
-            pass
-
-    # ---- 7. 画面から呼ばれないAPIを作らない ----
-    # `/api/logs/clear` を作ったのに画面へボタンを置き忘れ、**一度も動かない
-    # 実装**になっていた(§9.96と同じ形。押すまで気づけない)。エンドポイントと
-    # 画面の呼び出しを機械的に突き合わせる。
-    src = (ROOT / 'backend' / 'routes' / 'logs.py').read_text(encoding='utf-8')
-    # 呼ぶのはログ・診断の画面と、失敗の報告を組む土台（`feedback.js`・§9.578）。
-    view = ((ROOT / 'static' / 'js' / 'core' / 'log-view.js').read_text(encoding='utf-8')
-            + (ROOT / 'static' / 'js' / 'core' / 'feedback.js').read_text(encoding='utf-8'))
-    routes = set(re.findall(r"@bp\.(?:get|post)\('([^']+)'\)", src))
+    # ---- 6. 画面から呼ばれないAPIを作らない ----
+    # `/api/logs/clear` を作ったのに画面へボタンを置き忘れ、**一度も動かない実装**になっていた（§9.96と同じ形）。
+    routes = set(re.findall(r'path: "(/api/(?:logs[^"]*|boot-report|feedback/context))"',
+                            (ROOT / 'desktop' / 'core' / 'src' / 'routes.rs').read_text(encoding='utf-8')))
+    view = ''.join((ROOT / n).read_text(encoding='utf-8') for n in ('static/js/core/log-view.js', 'static/js/core/feedback.js'))
     unused = sorted(r for r in routes if r not in view)
-    rec('作ったAPIは画面から呼ばれている（一度も動かない実装を残さない）',
-        not unused, ', '.join(unused))
+    rec('作ったAPIは画面から呼ばれている（一度も動かない実装を残さない）', len(routes) == 10 and not unused, f'{len(routes)}本 {unused}')
 
-    # ---- 8. 消す操作はeditモードだけ ----
+    # ---- 7. 消す操作はeditモードだけ（Rust の門が同じ表を写している・実物は test_modeguard） ----
     rec('消す・区切るはeditモードだけ（書込ガードに宣言してある）',
-        access_mode._WRITE_ALLOWED_MODES.get('logs') == {'edit'},
-        access_mode._WRITE_ALLOWED_MODES.get('logs'))
-
-    shutil.rmtree(TMP, ignore_errors=True)
-    print(f'\n== {sum(R)}/{len(R)} PASS ==')
-    sys.exit(0 if all(R) else 1)
+        access_mode._WRITE_ALLOWED_MODES.get('logs') == {'edit'}, access_mode._WRITE_ALLOWED_MODES.get('logs'))
 
 
 try:
     main()
 finally:
+    logging.getLogger('wavelog_test_logs').handlers = []
     shutil.rmtree(TMP, ignore_errors=True)
+print(f'\n== {sum(R)}/{len(R)} PASS ==')
+sys.exit(0 if all(R) else 1)

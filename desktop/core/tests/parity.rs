@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use wavelog_core::formula::{self as fx, V};
 use wavelog_core::pyish::Date;
 use wavelog_core::{
-    datasource, datetext, filter_sql, flags, logs, master, mirror, mirror_copy, num_expr, paths, rule_cells, safe_regex, sort_order,
-    textnorm,
+    boot_report, datasource, datetext, filter_sql, flags, logs, master, mirror, mirror_copy, num_expr, paths, rule_cells, safe_regex,
+    sort_order, textnorm,
 };
 
 fn dir() -> PathBuf {
@@ -71,7 +71,7 @@ pub fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("filter_sql", _) => filter_call(fun, a)?,
         ("formula", _) => formula_call(fun, a)?,
         ("paths", _) => paths_call(fun, a)?,
-        ("logs" | "logs_routes", _) => logs_call(fun, a)?,
+        ("logs" | "logs_routes" | "logs_report", _) => logs_call(fun, a)?,
         ("mirror", _) => mirror_call(fun, a)?,
         ("datasource", _) => datasource_call(fun, a)?,
         ("tables", _) => tables_call(fun, a)?,
@@ -372,6 +372,33 @@ fn logs_call(fun: &str, a: &[Value]) -> Result<Value, String> {
             };
             std::fs::remove_dir_all(&d).ok();
             out
+        }
+        "boot_report_text" => {
+            let recs = logs::parse_records(&strs(&arg(2)), "app", "app.log");
+            let dig = arg(4).as_u64().map(|t| logs::problem_digest(&recs, t as usize));
+            json!(boot_report::text_of(&obj(&arg(0)), &arr(&arg(1)), &recs, arg(3) == json!(true), dig.as_ref()))
+        }
+        "last_boot" => {
+            let (r, found) =
+                boot_report::last_boot(&logs::parse_records(&lines(), "app", "app.log"), arg(1).as_u64().unwrap_or(0) as usize);
+            json!([r.iter().map(|x| x["text"].clone()).collect::<Vec<_>>(), found])
+        }
+        "context" => {
+            let at =
+                chrono::NaiveDateTime::parse_from_str(arg(1).as_str().unwrap_or(""), "%Y-%m-%d %H:%M:%S").map_err(|e| e.to_string())?;
+            let at = at.and_local_timezone(chrono::Local).unwrap();
+            boot_report::context_of(&logs::parse_records(&lines(), "app", "app.log"), at)
+        }
+        "cut" => {
+            let d = temp_dir("logcut");
+            std::fs::write(d.join("app.log"), content(&arg(1))).unwrap();
+            std::fs::write(d.join("app.log.1"), "").unwrap();
+            let r = logs::change_in(&d, arg(0).as_str().unwrap_or(""), &obj(&arg(2)), chrono::Local::now());
+            let mut v: Value = serde_json::from_slice(&r.body).unwrap();
+            v.as_object_mut().map(|m| m.remove("files"));
+            let left = std::fs::read_to_string(d.join("app.log")).unwrap();
+            std::fs::remove_dir_all(&d).ok();
+            json!([r.status, v, left])
         }
         _ => return Err(format!("Rust に logs.{fun} がありません")),
     })

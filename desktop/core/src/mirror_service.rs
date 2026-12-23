@@ -13,7 +13,6 @@ use crate::mirror_targets::{records_targets, targets, ShareScan};
 use crate::{datasource, error_reply, master, paths, Ask, Reply};
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -106,10 +105,7 @@ pub(crate) fn app_log(level: Level, text: &str) {
         chrono::Local::now().timestamp_subsec_millis(),
         name
     );
-    // 1行ごとに開いて足す（Python 側の回転で名前が変わっても追いかける）。書けなくても写しは止めない
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(paths::logs_dir().join("app.log")) {
-        let _ = f.write_all(line.as_bytes());
-    }
+    crate::log_file::append(&paths::logs_dir().join("app.log"), &line);
 }
 
 fn flush_logs(book: &mut Book) {

@@ -111,6 +111,7 @@ _WRITE_ALLOWED_MODES['core']={'edit'}
 _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_update','schedule.row_style_delete_route',
                           'masters.stop_minutes_register','masters.stop_minutes_update','masters.stop_minutes_delete_route',
                           'cleanup.cleanup_run',   # 不要ファイルの掃除（§9.789）
+                          'logs.rotate_now','logs.clear_log','logs.delete_lines','logs.delete_old',   # ログの整理（§9.802）
                           'core.app_shortcut_create','core.app_shortcut_decline',   # 起動アイコン（§9.801）
                           # ダッシュボードの組み・セット・外した組み込み（§9.795）
                           'masters.dashboards_create','masters.dashboards_update','masters.dashboards_delete','masters.dashboards_hidden',

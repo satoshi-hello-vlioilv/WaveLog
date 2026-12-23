@@ -54,8 +54,8 @@
 | 報告に入る記録（画面の失敗・いまのログのエラーと警告）は「報告に入るもの」の見出しの右の「片付ける…」1つで消す（出どころで2群の窓・`cleanCounts()`の1つの答え） | `test_logclean.js` | [§9.641](../../docs/decisions/9.641.md) |
 | ログ・診断は3段（報告する＝既定・いつもここで開く／ログを見る／点検と整理）。【§9.641で改めた】消す操作は点検と整理の段だけ | `test_logview.js` | [§9.510](../../docs/decisions/9.510.md) |
 | 報告は1手で全部（メモ・画面の失敗・起動の状況・エラーのまとめ）。写すのは**見えているプレビューそのもの** | `test_logview.js`・`test_feedback.js` | [§9.510](../../docs/decisions/9.510.md) |
-| エラー・警告のまとめは`problem_digest()`の1箇所（数字だけ違う文は1つ・エラーが先）。置き場の「直すべきか」は`_place()`の`bad` | `test_logs.py`・`test_bootreport.js` | [§9.510](../../docs/decisions/9.510.md) |
-| ログ閲覧の読む4つの GET は Rust（`logs.rs`）。書き換えと起動の状況は Python | `test_logs.py`・`test_parity.py` | [§9.648](../../docs/decisions/9.648.md) |
+| エラー・警告のまとめは`problem_digest()`の1箇所（数字だけ違う文は1つ・エラーが先）。置き場の「直すべきか」は`place()`の`bad` | `test_logs.py`・`test_bootreport.js` | [§9.510](../../docs/decisions/9.510.md) |
+| ログを短くする・世代を送るのは Rust の`log_file.rs`の1か所。書き手（Python も）は1件ごとに開いて閉じる | `test_logs.py`・`test_parity.py` | [§9.648](../../docs/decisions/9.648.md)・[§9.802](../../docs/decisions/9.802.md) |
 | 写しを読む側（台帳・理由の言葉）と作業場所の判定は Rust（`mirror.rs`）。台帳の書き手は写す係（Rust）だけ | `test_parity.py` | [§9.649](../../docs/decisions/9.649.md) |
 | 共有からの写し取りは`mirror_copy::refresh_core()`の1箇所（状態と周回は持たない）。使うのは周回を移す (c) から・それまで写す係は Python | `test_parity.py` | [§9.650](../../docs/decisions/9.650.md) |
 | 写しの状態は`_mirror_state.json`（書くのは Rust の写す係の`publish()`）、読む2つの GET は Rust | `test_parity.py` | [§9.651](../../docs/decisions/9.651.md) |
@@ -63,7 +63,7 @@
 | データソース（`DBS`）は Rust も起動時に1回だけ作り、読み先は`source_path()`の1箇所。`/api/catalog`は Rust | `test_parity.py` | [§9.653](../../docs/decisions/9.653.md) |
 | 表と列の名前を読む2つの GET は Rust（`tables.rs`）。読む場所は`cfg()`の1箇所。試験表は凍結 | `test_parity.py` | [§9.654](../../docs/decisions/9.654.md) |
 | スライサーは Rust（`tabledata.rs`）。SQL 関数は`sqlfn::register()`の1箇所。試験表は凍結 | `test_parity.py` | [§9.655](../../docs/decisions/9.655.md) |
-| ログビュワー（`backend/routes/logs.py`／`static/js/core/log-view.js`）は「1行」でなく「1件」で扱う | `test_logs.py`・`test_logview.js` | [§9.99](../../docs/decisions/9.99.md) |
+| ログビュワー（Rust の`logs.rs`／`static/js/core/log-view.js`）は「1行」でなく「1件」で扱う | `test_logs.py`・`test_logview.js` | [§9.99](../../docs/decisions/9.99.md) |
 | 新しいキャッシュは`WL.ttlCache()`を使う | — | [§9.67](../../docs/decisions/9.67.md) |
 | 共有のデータは「読むのは写し・書くのは実物」で揃える | `test_recshare.py` | [§9.268](../../docs/decisions/9.268.md) |
 | 共有マスタの錠は「持ち主が自分なら引き継ぐ」。名乗れない端末は自分と言わない | `test_mastershare.py` | [§9.384](../../docs/decisions/9.384.md) |

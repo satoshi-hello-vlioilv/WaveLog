@@ -1,17 +1,19 @@
-//! ログの閲覧（`backend/routes/logs.py` の読む4つの GET の写し・§9.648）。Python が正（試験表 `tests/fixtures/parity/logs.json`）。
+//! ログの閲覧（読む4つの GET・§9.648）と、消す・区切る4つの POST（§9.802）。試験表 `logs`・`logs_routes`・`logs_report` は凍結。
 //!
-//! 読むのは `logs_dir()` の `app.log`・`launcher.log`（と世代 `.1`…）だけ。書き換え（区切る・消す）と、起動の状況・報告の文章
-//! （Python のプロセスの状態を使う）は Python のまま。**1件＝見出し1行＋続きの行**（`parse_records`）で扱う。
+//! 読むのは `logs_dir()` の `app.log`・`launcher.log`（と世代 `.1`…）だけ。**1件＝見出し1行＋続きの行**（`parse_records`）で扱う——
+//! トレースバックは日時を持たない行が続くので、行のまま扱うと「この1件を消す」で見出しだけ消えて中身が残る。
+//! ファイルを短くする・世代を送るのは `log_file.rs` の1か所。起動の状況は `boot_report.rs`。
 //!
 //! 写し方で Python と同じにした所: `splitlines()` の区切り（`\n`・`\r`・`\v`・`\f`・`\x1c`〜`\x1e`・`\x85`・` `・` `）、
 //! 壊れた UTF-8 は `U+FFFD` へ、末尾から 2MB だけ読み（途中から始まったら最初の1行を捨てる）、並びは安定。
 //! 分からないこと: Python の `isdigit()` が真で `int()` が読めない字（`²` など）を世代の接尾辞に持つファイル名。置かれない。
 
-use crate::{paths, pyish, query, Ask, Reply};
+use crate::master_http::{body_of, denied, known_only};
+use crate::{log_file, paths, pyish, query, Ask, Reply};
 use chrono::{DateTime, Duration, Local};
 use regex::Regex;
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -63,7 +65,7 @@ pub fn generation(name: &str) -> i64 {
     }
 }
 
-fn local_text(t: std::time::SystemTime) -> String {
+pub(crate) fn local_text(t: std::time::SystemTime) -> String {
     DateTime::<Local>::from(t).format("%Y-%m-%d %H:%M:%S").to_string()
 }
 
@@ -195,7 +197,7 @@ pub fn matches(rec: &Value, q: &str, level: &str, since: &str) -> bool {
     true
 }
 
-fn current_records(dir: &Path) -> Vec<Value> {
+pub(crate) fn current_records(dir: &Path) -> Vec<Value> {
     let mut recs = Vec::new();
     for (key, _, file) in STREAMS {
         let (lines, _, _) = tail_lines(&dir.join(file), READ_BYTES);
@@ -407,6 +409,123 @@ pub fn problems_get(_ask: &Ask) -> Reply {
 
 pub fn download_get(ask: &Ask) -> Reply {
     here(|d| download_in(d, ask.query, Local::now()))
+}
+
+// ---------------------------------------------------------------- 消す・区切る（編集可能モードだけ）
+fn no(status: u16, error: &str) -> Reply {
+    Reply::json(status, &json!({"ok": false, "error": error}))
+}
+
+fn text(bytes: &[u8]) -> Vec<String> {
+    splitlines(&String::from_utf8_lossy(bytes))
+}
+
+fn joined(lines: &[&String]) -> String {
+    lines.iter().map(|l| format!("{l}\n")).collect()
+}
+
+/// 選んだ件を消す（送られてくるのは**物理行の集合**で、畳んだ続きの行も入っている）。→（残す中身・消えた行数）
+fn without_lines(bytes: &[u8], drop: &HashSet<&str>) -> (String, usize) {
+    let lines = text(bytes);
+    let keep: Vec<&String> = lines.iter().filter(|l| !drop.contains(l.as_str())).collect();
+    (joined(&keep), lines.len() - keep.len())
+}
+
+/// `cutoff` より前の件を消す。**件の単位**なので続きの行だけが残らない。日時の読めない件は残す（消す根拠が無い）。→（残す中身・消えた件数）
+fn without_old(bytes: &[u8], cutoff: &str) -> (String, usize) {
+    let recs = parse_records(&text(bytes), "", "");
+    let old = |r: &&Value| !s(r, "ts").is_empty() && s(r, "ts") < cutoff;
+    let keep: String = recs.iter().filter(|r| !old(r)).flat_map(|r| strs(&r["lines"])).map(|l| format!("{l}\n")).collect();
+    (keep, recs.iter().filter(old).count())
+}
+
+/// 残す日数（空・0・読めない値は30日、1〜3650日に収める）。
+fn days_of(v: &Value) -> i64 {
+    let n = match v {
+        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)),
+        Value::String(t) => pyish::py_int_str(t),
+        _ => None,
+    };
+    n.filter(|n| *n != 0).unwrap_or(30).clamp(1, 3650)
+}
+
+/// 1回ぶんの書き換え（`what`＝道の終わりの字）。答えには今のファイルの一覧を添える（画面はそれで描き直す）。
+pub fn change_in(dir: &Path, what: &str, x: &Map<String, Value>, now: DateTime<Local>) -> Reply {
+    let name = match x.get("file") {
+        None | Some(Value::Null) => "",
+        Some(Value::String(t)) => pyish::py_strip(t),
+        Some(_) => return no(400, "file は文字で送ってください"),
+    };
+    // 消す側（件・期間）は名前が要る。区切る・空にするは、無ければアプリ本体のログ
+    let name = if name.is_empty() && matches!(what, "rotate" | "clear") { "app.log" } else { name };
+    let Some(path) = resolve(dir, name) else { return no(400, "そのログは扱えません") };
+    let mut out = Map::new();
+    let done = match what {
+        "rotate" if generation(name) != 0 => return no(400, "古い世代のログは区切れません（いま書いているログだけ区切れます）"),
+        "rotate" => {
+            out.insert("size".into(), json!(std::fs::metadata(&path).map_or(0, |m| m.len())));
+            log_file::roll(&path)
+        }
+        "clear" => log_file::rewrite(&path, |_| (String::new(), ())),
+        "delete-lines" => {
+            let lines = match x.get("lines") {
+                None | Some(Value::Null) => vec![],
+                Some(v @ Value::Array(_)) => strs(v),
+                Some(_) => return no(400, "lines は並びで送ってください"),
+            };
+            if lines.is_empty() {
+                return Reply::json(200, &json!({"ok": true, "removed": 0}));
+            }
+            let drop: HashSet<&str> = lines.into_iter().collect();
+            log_file::rewrite(&path, |b| without_lines(b, &drop)).map(|n| {
+                out.insert("removed".into(), json!(n));
+            })
+        }
+        _ => {
+            let days = days_of(x.get("days").unwrap_or(&Value::Null));
+            let cutoff = (now - Duration::days(days)).format("%Y-%m-%d %H:%M:%S").to_string();
+            log_file::rewrite(&path, |b| without_old(b, &cutoff)).map(|n| {
+                out.insert("removed".into(), json!(n));
+                out.insert("days".into(), json!(days));
+            })
+        }
+    };
+    if let Err(e) = done {
+        return no(500, &format!("ログ（{name}）を書き換えられませんでした: {e}。少し待ってもう一度お試しください。"));
+    }
+    out.insert("ok".into(), json!(true));
+    out.insert("files".into(), json!(log_files(dir)));
+    Reply::json(200, &Value::Object(out))
+}
+
+fn change(ask: &Ask, endpoint: &str, what: &str, keys: &[&str]) -> Reply {
+    if let Some(r) = denied("logs", endpoint) {
+        return r;
+    }
+    let x = match body_of(ask) {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
+    match known_only(&x, keys) {
+        Ok(()) => here(|d| change_in(d, what, &x, Local::now())),
+        Err(e) => no(400, &e),
+    }
+}
+
+pub fn rotate_post(ask: &Ask) -> Reply {
+    change(ask, "logs.rotate_now", "rotate", &["file"])
+}
+
+pub fn clear_post(ask: &Ask) -> Reply {
+    change(ask, "logs.clear_log", "clear", &["file"])
+}
+
+pub fn delete_lines_post(ask: &Ask) -> Reply {
+    change(ask, "logs.delete_lines", "delete-lines", &["file", "lines"])
+}
+
+pub fn delete_old_post(ask: &Ask) -> Reply {
+    change(ask, "logs.delete_old", "delete-old", &["file", "days"])
 }
 
 #[cfg(test)]

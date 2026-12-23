@@ -26,6 +26,7 @@ pub mod bladeset_log;
 pub mod bladeset_parts;
 pub mod bladeset_read;
 pub mod bladeset_rules;
+pub mod boot_report;
 pub mod bundle;
 pub mod changelog;
 pub mod choice_link;
@@ -61,6 +62,7 @@ pub mod lf_model;
 pub mod line_ops;
 pub mod lnk;
 pub mod load_factor;
+pub mod log_file;
 pub mod logs;
 pub mod lot_equipment;
 pub mod lot_identity;
@@ -219,6 +221,7 @@ pub fn call(ask: &Ask) -> Reply {
 /// 裏の周回を始める（置き場を決めた後に、窓の exe と HTTP の入口が1回ずつ呼ぶ）。どれも失敗しても起動は止めない。
 pub fn start_background() {
     mirror_service::start(); // 共有の写し
+    log_file::start(); // 大きくなったログの世代を送る
     cleanup::start(); // 作り直せるファイルの掃除
     schedule_watcher::start(); // 共有の予定の見張り
     schedule_owner::start(); // 書込役
