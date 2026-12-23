@@ -227,7 +227,7 @@ fn live() -> Result<Ctx, Reply> {
     let (dir, source) = crate::presence_service::place()
         .ok_or_else(|| no(503, "在席の置き場がまだ決まっていません。少し待って読み直してください。".into()))?;
     let flags = crate::plan_live::live_flags();
-    let info = crate::plan_live::names().resolve(false, &crate::plan_live::pc_candidates);
+    let info = crate::plan_live::pc_info();
     Ok(Ctx {
         dir,
         source,

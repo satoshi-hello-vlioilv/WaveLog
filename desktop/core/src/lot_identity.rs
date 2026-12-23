@@ -23,7 +23,7 @@ pub const ROW_KEY: &str = "__lotKey";
 const DATA_SOURCE_TABLE: &str = "データソースマスタ";
 const PURPOSE_WORK: &str = "仕掛";
 
-/// `source_capability.FEATURE_ALIASES`（同じ意味の別名の表）。
+/// 同じ意味の列の別名の表（結合・ロットの見分け方・「できること」の判定が同じ表を読む）。
 pub const FEATURE_ALIASES: [(&str, &[&str]); 5] = [
     ("lotNo", &["ロット番号", "ﾛｯﾄ番号", "ロット№", "LTNO"]),
     ("castingNo", &["鋳造番号", "ﾁｭｳｿﾞｳ番号", "CYNO"]),

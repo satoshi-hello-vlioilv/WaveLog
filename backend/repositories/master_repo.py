@@ -89,7 +89,7 @@ def normalize_measure_items(value):
 
  **知らない綴りは捨てる**（`normalize_equipment_features`と同じ理由）。
  **全部を外すのは許さない**のはここではなく呼び出し側の役目——この関数は
- 「保存できる形へ直す」だけで、断りの文はルートが出す（§9.324 の`api_guard`と
+ 「保存できる形へ直す」だけで、断りの文はルートが出す（§9.324 と
  同じ分担）。
  """
  if value is None:return ''

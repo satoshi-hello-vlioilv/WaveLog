@@ -172,7 +172,7 @@
 | 丈の表の列幅は見出しではなく中身から配る | — | [§9.160](../../docs/decisions/9.160.md) |
 | データ一覧も表の規格に載せる | — | [§9.161](../../docs/decisions/9.161.md) |
 | データ一覧の表示列は仕掛一覧と同じパネルを流用する | `test_reccols.js` | [§9.162](../../docs/decisions/9.162.md) |
-| 「この設定でできること」はサーバーの1箇所が答える | `test_dscap.py` | [§9.163](../../docs/decisions/9.163.md) |
+| 「この設定でできること」は Rust の`source_capability.rs`の1箇所が答える | `test_dscap.py` | [§9.163](../../docs/decisions/9.163.md) |
 | 見出しの操作（列幅・右クリック）は1つの道具を使い回す | — | [§9.164](../../docs/decisions/9.164.md) |
 | クエリ結合は`クエリ結合マスタ`の1行。当てるのは Rust の`query_join.rs`の1箇所（一覧・作業スケジュール・下見が同じ） | `test_qjoin.py`・`test_qjoinui.js` | [§9.193](../../docs/decisions/9.193.md) |
 | 突合の定義は`クエリ結合マスタ`の1行。用途で使いみちを分ける | `test_finishjoin.py`・`test_qjoinui.js` | [§9.365](../../docs/decisions/9.365.md) |

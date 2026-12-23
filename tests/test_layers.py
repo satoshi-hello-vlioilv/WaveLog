@@ -94,6 +94,10 @@ def main():
     touches = [w for w in ('restart_server', 'reseed', 'resetcontent', 'mode ', 'curl')
                if w in block]
     rec('--pure はサーバーを触らない', not touches, ', '.join(touches))
+    # **手元では、前の実行で残ったアプリが動いたまま**なので、ここへ聞く網はCIでだけ赤になる（§9.805で踏んだ）
+    asks = [n for n in pure if n != 'test_layers' and re.search(r'http_client|WAVELOG_CORE_URL|http://127\.0\.0\.1:50(28|29)', (ROOT / 'tests' / f'{n}.py').read_text(encoding='utf-8'))]
+    rec('1段目の網はランナーのサーバーへ聞かない（1台ぶんが要るなら own_app で起こす）', not asks, ', '.join(asks))
+    rec('1段目が使う道具（ask・wavelog-serve）を --pure が作る', 'build_ask; build_serve' in block)
     rec('--pure は最後に exit する（通しへ落ちない）', 'exit $([ $NG -gt 0 ]' in block)
 
     # **0本でも緑にならない見張り**（実際に「合計 0/0 PASS・exit 0」を出した）

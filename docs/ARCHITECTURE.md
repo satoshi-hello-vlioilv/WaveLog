@@ -130,8 +130,10 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `desktop/core/src/quality_analysis.rs` | 品質データ分析（`/api/quality/analysis`・§9.785） |
 | `desktop/core/src/dash_api.rs` ほか`dash_*.rs` | ダッシュボードの口（数える・列の札・元の並び・設備の木・設備グループ・§9.797）。元は`dash_sources.rs`、1枚の答えは`dash_answer.rs`、集計は`dash_pivot.rs`、作業の区間・稼働率は`dash_work.rs`、ガントといまの作業は`dash_ops.rs`、ABC は`dash_abc.rs`、組み・セットは`dash_store.rs` |
 | `desktop/core/src/join_write.rs` | クエリ結合マスタの書き手（登録・更新・削除・既定の結合の切り替え）と、起動のときの一度きりの引き継ぎ（§9.804）。読む側は`query_join.rs`・`join_master.rs`。マスタの口（前の Blueprint `masters`）はこれで全部 Rust になった（権限の表の鍵`masters.<関数名>`は`access_mode.py`と`access_calc.rs`に残る） |
-| `backend/routes/common.py` | ルート層の共通部品。`api_guard(fail)`＝「失敗の受け方」の1箇所（§9.324 R2）。`Exception`→500 `f'{fail}: {e}'`、`HTTPException`は素通し。`@bp.post(...)`の**下**に置く。写しが残っていないことは`tests/test_apiguard.py`が構文木で数える |
-| `backend/routes/path_config.py` | パス設定マスタとパス参照ダイアログのBlueprint（`masters.py`から分離）。データアクセスは例外的に`db_access.py`（起動時に接続先を確定させる都合、`master_repo.py`はdb_accessに依存する側のため） |
+| `backend/routes/common.py` | Flask に残る口の共通部品（設定系マスタの開き方）。失敗の受け方は Rust の`master_http::reply()`（§9.805） |
+| `desktop/core/src/path_config_read.rs`・`path_config_write.rs` | 共通設定とデータ接続の画面の口（パス設定・データソース・フォルダを開く・§9.805）。起動のときの種まきだけは`backend/db_access.py`の`bootstrap()` |
+| `desktop/core/src/storage_layout.rs`・`storage_calc.rs` | 置き場の一覧（どこに在るか・いま効いている値・これから効く値）、`config/local.json`の書き換え、置き場を作る（§9.267・§9.805） |
+| `desktop/core/src/source_capability.rs` | データソース1件の「できること」（§9.163・§9.805） |
 | `backend/routes/rne.py` | RNE抽出の状態表示と手動実行のBlueprint（`masters.py`から分離）。手動実行は「読み直すだけのPOST」として`access_mode._READ_ONLY_POST_ENDPOINTS`に`rne.rne_extract_run`で登録 |
 | `desktop/core/src/logs.rs`・`log_file.rs`・`boot_report.rs` | ログ・診断（`/api/logs*`・`/api/boot-report`・`/api/feedback/context`・§9.802）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。ファイルを短くする・世代を送るのは`log_file.rs`の1か所で、書き手（`backend/logging_setup.py`も）は1件ごとに開いて閉じる。消す・区切るは`access_mode._WRITE_ALLOWED_MODES`の`'logs':{'edit'}`でeditへ限定。接続の診断（`/api/db-diagnose`）は`source_read.rs`が持ち、画面は同じ「ログ・診断」に同居する（§9.101） |
 | `backend/repositories/master_repo.py` | マスタの**読む側**だけ（設備の列・アクセス権限の計算と書込を通すかの判定・選択履歴）。書くのは表ごとに Rust の1か所。Flaskに依存しない |

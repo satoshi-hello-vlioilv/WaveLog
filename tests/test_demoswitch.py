@@ -113,6 +113,14 @@ try:
     code, j = app.call('/api/demo', {'on': True, 'source': 'real'})
     rec('3: デモ中は取り込めない（実データではないので）', code == 409 and 'デモを終わって' in j.get('error', ''), (code, j))
 
+    app.mode('edit')
+    local = app.home / 'config' / 'local.json'
+    was = local.read_text(encoding='utf-8') if local.exists() else None
+    code, j = app.call('/api/storage-layout/local-config', {'db_dir': str(demo / 'db')})
+    now = local.read_text(encoding='utf-8') if local.exists() else None
+    rec('3: デモ中はこの PC の置き場を変えられない（終わったあともデモの置き場を開き続ける事故を防ぐ・§9.805）',
+        code == 400 and 'デモを終わって' in j.get('error', '') and now == was, (code, j))
+
     # 4. どのモードからでも終われる
     app.mode('view')
     code, j = app.call('/api/demo', {'on': False})

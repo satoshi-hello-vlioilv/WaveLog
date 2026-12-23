@@ -48,9 +48,10 @@
        `${put.r.status} / ${((back.values || {}).wlSelftestBigV1 || "").length}`);
     await get("/api/terminal/settings", json("POST", { values: { wlSelftestBigV1: null } }));
 
-    // 5) 日本語の問い合わせ文字
-    const q = await get("/api/browse-path?path=" + encodeURIComponent("/無いフォルダ・日本語"));
-    ok("日本語の問い合わせ文字（Python のアプリが答える）", q.by === "python" && q.r.ok && JSON.parse(q.text).error.includes("無いフォルダ・日本語"), q.text.slice(0, 80));
+    // 5) 日本語の問い合わせ文字（まだ Python が答える口で見る。Rust へ移したら別の口へ替える——test_rustplan が言う）
+    const q = await get("/api/measurement/context?equipment=" + encodeURIComponent("無い設備・日本語"));
+    ok("日本語の問い合わせ文字（Python のアプリが答える）", q.by === "python" && q.r.ok && q.text.length > 100
+       && JSON.parse(q.text).diagnostics.matches["設備マスタ_最大条数"].equipment === "無い設備・日本語", q.text.slice(0, 80));
 
     // 6) 同時の問い合わせが混ざらない
     const paths = Array.from({ length: 40 }, (_, i) => (i % 2 ? "/api/access-mode" : "/static/js/core/base.js?t=p" + i));

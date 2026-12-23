@@ -18,11 +18,14 @@ Rust に移したのに Python の側が残る（同じ役目を2つ持つ）、
    `python3 tests/lib/rust_progress.py --write`）。移す単位はこの表で切るので、古い表で切らせない。
  * 物差しの数が読める（ルート数・業務の行数・書き手の表の数が 0 でない）。Python の数は移すほど減るので下限を決め打ちせず、
    数え損ねはルートの合計（Python＋Rust・移しても変わらない）で見る。
+ * 窓の自己診断（`desktop/src/selftest.js`）が「Python が答える」と言う口は、Python に**まだある**。自己診断は CI の
+   Windows でしか回らないので、口を Rust へ移したことに push の後で気づいた（§9.805）。
  * 網そのものが素通りしないこと: 欠陥（Serve なのに Python に残る・OWNS を Python が書く・表が古い）を
    **記憶の中で**注ぎ、それぞれ落ちる（本物の置き場へは書かない・§9.504）。
 ============================================================
 """
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -60,6 +63,17 @@ def problems(routes, owns, py_routes, writers, md_now, md_saved):
     return out
 
 
+SELFTEST = ROOT / 'desktop' / 'src' / 'selftest.js'
+
+
+def stale_selftest(text, py_routes):
+    """自己診断が `by === "python"` で見ている口のうち、もう Python に無い物。"""
+    asked = dict(re.findall(r'const (\w+) = await get\("([^"?]+)', text))
+    said = re.findall(r'\b(\w+)\.by === "python"', text)
+    have = [r['path'] for r in py_routes]
+    return len(said), [asked.get(v, v) for v in said if not any(rp.same_path(asked.get(v, ''), p) for p in have)]
+
+
 def main():
     routes, owns = rp.rust_table()
     py_routes = rp.python_routes()
@@ -69,6 +83,11 @@ def main():
 
     found = problems(routes, owns, py_routes, writers, md_now, md_saved)
     rec('移行の決まりを守っている', not found, '／'.join(found))
+
+    js = SELFTEST.read_text(encoding='utf-8')
+    said, gone = stale_selftest(js, py_routes)
+    rec('自己診断が「Python が答える」と言う口は、まだ Python にある', said > 0 and not gone, (said, gone))
+    rec('網: 移した口を見ていれば名指しする', stale_selftest(js, [])[1] != [], '')
 
     m = rp.measure()
     print('  物差し: ' + '・'.join(f'{k}={v}' for k, v in m.items()))

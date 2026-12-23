@@ -59,6 +59,7 @@ _prepare_master()
 import app as flask_app  # noqa: E402
 import sidecar  # noqa: E402  program/sidecar.py（枠の読み書き・fd の向け直し）
 from backend import presence  # noqa: E402
+from backend.routes.measurement import _CHOICE_KEYS  # noqa: E402
 from backend.access_mode import current_login_id, current_pc_name  # noqa: E402
 from backend.watchdog import TEARDOWN_BUDGET_SEC  # noqa: E402
 
@@ -124,7 +125,8 @@ class Side:
             d.mkdir(parents=True, exist_ok=True)
             (d / f"{q.get('pc')}@{q.get('login')}.json").write_text('{}', encoding='utf-8')
             wrote = True
-        body = json.dumps({'ok': True, 'wrote': wrote, 'targets': [], 'items': {}, 'results': [], 'n': 0}).encode('utf-8')
+        body = json.dumps({'ok': True, 'wrote': wrote, 'targets': [], 'items': {}, 'results': [], 'n': 0,
+                           'created': 0, 'migrated': 0, 'choices': {k: [] for _, k in _CHOICE_KEYS}}).encode('utf-8')
         out = {'cid': head['cid'], 'status': 200, 'headers': [['Content-Type', 'application/json']], 'len': len(body)}
         self.raw(json.dumps(out).encode('utf-8') + b'\n' + body)
 
@@ -204,8 +206,8 @@ def direct(method, path, query='', body=b'', headers=None):
 
 
 def big_body():
-    """本文の大きい POST（読むだけ・Python が答える口）。見分けになる字を**最後に**置く（途中で欠ければ答えが変わる）。"""
-    return json.dumps({'matchKeys': [f'試験{i:05d}・日本語の設備・ｶﾅ・①' for i in range(4000)], 'key': '無い元・日本語'}, ensure_ascii=False).encode('utf-8')
+    """本文の大きい POST（無い記録を消す＝何も書かない・答えは受け取った件数。途中で欠ければ JSON として読めない）。"""
+    return json.dumps({'ids': [f'試験{i:05d}・日本語の設備・ｶﾅ・①' for i in range(4000)]}, ensure_ascii=False).encode('utf-8')
 
 
 CASES = [
@@ -214,9 +216,7 @@ CASES = [
     ('いまのモード', 'GET', '/api/access-mode', '', b'', None),
     ('無いところ（404）', 'GET', '/api/no-such-route', '', b'', None),
     ('400 の理由（日本語）', 'POST', '/api/measurement/backup', '', b'{}', {'Content-Type': 'application/json'}),
-    ('日本語の問い合わせ文字', 'GET', '/api/browse-path',
-     urllib.parse.urlencode({'path': '/無いフォルダ・日本語'}), b'', None),
-    ('約200KBの日本語の POST', 'POST', '/api/data-source-master/probe', '', big_body(),
+    ('約200KBの日本語の POST', 'POST', '/api/measurement/backup/delete', '', big_body(),
      {'Content-Type': 'application/json'}),
 ]
 
@@ -240,6 +240,11 @@ def check_answers(side):
         rec(f'E3 {name}: 直接呼んだときと同じ答え', ok,
             f'{h["status"]} {len(b)}B {digest(b)} / 直接 {want[0]} {len(want[2])}B {digest(want[2])}')
     rec(f'E3 一致した割合 {same}/{len(CASES)}', same == len(CASES))
+    # 問い合わせ文字: 日本語が化けずに届く（測定画面の材料は、受け取った設備名をそのまま答えに書く）
+    eq = '無い設備・日本語＆％'
+    h, b = side.call('GET', '/api/measurement/context', urllib.parse.urlencode({'equipment': eq})) or ({}, b'{}')
+    got = ((json.loads(b).get('diagnostics') or {}).get('matches') or {}).get('設備マスタ_区分') or {}
+    rec('E3 日本語の問い合わせ文字が化けずに届く', h.get('status') == 200 and got.get('equipment') == eq, f"{h.get('status')} {got}")
     # 40本同時（長い問い合わせが短いものを待たせない・番号で持ち主へ返る）
     want = direct('GET', '/api/access-mode')[2]
     ids = [side.ask('GET', '/api/access-mode', f'n={i}') for i in range(40)]

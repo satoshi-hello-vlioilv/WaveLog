@@ -80,7 +80,7 @@ pub fn live(method: &str, blueprint: &str, endpoint: &str) -> Option<Denied> {
 }
 
 fn live_revocation() -> Value {
-    let info = crate::plan_live::names().resolve(false, &crate::plan_live::pc_candidates);
+    let info = crate::plan_live::pc_info();
     revocation_of(&crate::identity::current_login_id(&crate::plan_live::login_values), info.get("name").unwrap_or(&Value::Null))
 }
 

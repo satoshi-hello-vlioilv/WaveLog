@@ -31,16 +31,16 @@ import pathlib, re, sqlite3, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                                    # noqa: E402
-from backend import db_access, source_capability  # noqa: E402
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import http_client as client  # noqa: E402 口は Rust が答える（§9.805）
+from backend import db_access  # noqa: E402
 
 R = []
 def rec(name, ok, detail=''):
     R.append((name, ok, detail))
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
-client = flask_app.app.test_client()
+client.post('/api/access-mode', json={'mode': 'edit'})   # マスタへ書けるのは編集モードだけ
 KEY = 'PROBE_CAP'
 
 
@@ -61,16 +61,15 @@ def purge():
 purge()
 try:
     # ---- 1) 別名解決の定義は1箇所 ----
-    # 結合の計算は Rust（§9.786）、「できること」の判定はまだ Python。**同じ別名の表を見ていること**を突き合わせる
-    # ——食い違うと「結合できると書いてあるのに結合されない」になる。
+    # 結合・「できること」の判定・ロットの見分け方は同じ1つの表を読む（Rust・§9.805）。**画面の別名もその中に在ること**
+    # ——食い違うと「結合できると書いてあるのに、画面は出さない」になる。
     src = (ROOT / 'desktop' / 'core' / 'src' / 'lot_identity.rs').read_text(encoding='utf-8')
     body = re.search(r'pub const FEATURE_ALIASES[^=]*= \[\n(.*?)\n\];', src, re.S).group(1)
     rust = {m.group(1): re.findall(r'"([^"]+)"', m.group(2)) for m in re.finditer(r'\("(\w+)", &\[(.*?)\]\)', body)}
-    rec('列の別名の表は「できること」の判定と結合（Rust）で同じ',
-        rust == {k: list(v) for k, v in source_capability.FEATURE_ALIASES.items()}, str(rust)[:200])
-    rec('別名解決は全角/半角のゆれを吸収する',
-        source_capability.find_column(['ﾛｯﾄ番号'], source_capability.FEATURE_ALIASES['lotNo']) == 'ﾛｯﾄ番号'
-        and source_capability.find_column(['ロット番号'], source_capability.FEATURE_ALIASES['lotNo']) == 'ロット番号')
+    js = re.search(r'^const aliases=\{(.*?)\};', (ROOT / 'static' / 'js' / 'core' / 'base.js').read_text(encoding='utf-8'), re.M).group(1)
+    page = {m.group(1): re.findall(r"'([^']+)'", m.group(2)) for m in re.finditer(r'(\w+):\[(.*?)\]', js)}
+    lack = {k: [a for a in page.get(k, ['（画面に無い）']) if a not in v] for k, v in rust.items()}
+    rec('画面の列の別名は、サーバーの別名の表に全部在る', len(rust) == 5 and not any(lack.values()), str(lack))
     rec('読み込み先の上書きキーはデータソースのキーから機械的に作る',
         db_access.source_override_key('FOO_BAR') == 'foo_bar_path'
         and db_access.source_override_key('SIKALOTNOW') == 'sikalotnow_path')

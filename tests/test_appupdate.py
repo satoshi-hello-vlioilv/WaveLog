@@ -243,14 +243,9 @@ pc = app_with({})
 w = [ask('update', 'remember', str(pc), v) for v in (APPS2, APPS2, '')]
 rec('共有の設定を窓の控えへ写す（変わったときだけ書く・空に戻せば空）', w == [True, False, True] and mirror_of(pc) == {'update_dir': ''}, str(w))
 rec('窓は同じ順で読む（local.json → 控え → 既定）', '["local.json", MIRROR]' in RS)
-# db_access を読み込むと共有マスタの写しを作り直す（§9.497）ので、ここ（1段目）は字で確かめる
-DBA = (ROOT / 'backend' / 'db_access.py').read_text(encoding='utf-8')
-PCR = (ROOT / 'backend' / 'routes' / 'path_config.py').read_text(encoding='utf-8')
-live = DBA[DBA.index('PATH_CONFIG_LIVE_KEYS='):DBA.index('PATH_CONFIG_KEYS=PATH_CONFIG_STATIC_KEYS')]
-text = PCR[PCR.index('_PATH_CONFIG_TEXT_FIELDS='):]
-text = text[:text.index('\n\n')]
-rec('置き場は共通設定の保存に載る（パス設定マスタの鍵・受け側の鍵）',
-    "'update_dir'" in live and "'update_dir'" in text)
+PCW, PCR = ((ROOT / 'desktop' / 'core' / 'src' / f'path_config_{x}.rs').read_text(encoding='utf-8') for x in ('write', 'read'))
+rec('置き場は共通設定の保存に載る（書く鍵・画面へ返す鍵）',
+    all('"update_dir"' in t[t.index('const TEXTS'):t.index('];', t.index('const TEXTS'))] for t in (PCW, PCR)))
 
 none = app_with({})
 rec('覚えることが無ければ控えを作らない（窓は既定を読む）', not ask('update', 'remember', str(none), '') and mirror_of(none) is None)

@@ -2,7 +2,7 @@
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
-`backend/routes/`・`body(spec)`・`api_guard`・権限とモード
+`routes.rs`・`backend/routes/`・`body(spec)`・権限とモード
 
 行は**守ることだけ**を書いてある。なぜそうなのか・実測値・撤回した案・踏んだ罠は
 「くわしく」の先（[`docs/decisions/`](../../docs/decisions/README.md)）にある。
@@ -21,7 +21,7 @@
 | `backend/routes/`に残る段は1段20ルートまで（Python の口は減らす一方） | `test_routesplit.py` | [§9.333](../../docs/decisions/9.333.md) |
 | 画面から来るJSONは`body(spec)`で読む。鍵は必ず宣言する | `test_body.py` | [§9.330](../../docs/decisions/9.330.md) |
 | 「送られてきた鍵だけ書く」更新は`sets`/`vals`を組み立てる。`if in x`で分岐を2の冪に増やさない | `test_measitems.js` | [§9.392](../../docs/decisions/9.392.md) |
-| ルートの「失敗の受け方」は`api_guard`の1箇所 | `test_apiguard.py` | [§9.324](../../docs/decisions/9.324-1.md) |
+| マスタの口の「失敗の受け方」は Rust の`master_http::reply()`の1箇所（断りは400・失敗は500） | `test_storage.py` | [§9.324](../../docs/decisions/9.324-1.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 区分は4つ。「設備作業者」はマスタを出さない。段は`マスタ編集`の1列 | `test_roleperm.py`・`test_roleui.js` | [§9.163](../../docs/decisions/9.163.md) |
 | データ一覧の「0件」は「無い」とは限らない | `test_recperm.js` | [§9.107](../../docs/decisions/9.107.md) |
 | 日付・直の枠は「上位階層の箱」。行いっぱい×3行 | `test_scframe.js` | [§9.238](../../docs/decisions/9.238.md) |

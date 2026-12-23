@@ -1,8 +1,5 @@
-//! 置き場の答え（`backend/storage_layout.py`）の**純粋な判定**（§9.669）: 置き場の種類・絶対パスか・
-//! `config/local.json` へ書く値の検め・3つの本体が同じ根の下か。
-//!
-//! 答えの正は Python で、試験表（`storage_calc`・`tests/lib/parity_cases.py`）で突き合わせる。**まだ誰も呼ばない**。
-//! 画面へ返す一覧（`items()`・`layout()`）・存在の確認・`local.json` を書く・置き場を作る側は Python のまま。
+//! 置き場の答え（[`crate::storage_layout`]）の**純粋な判定**（§9.669・§9.805）: 置き場の種類・絶対パスか・
+//! `config/local.json` へ書く値の検め・3つの本体が同じ根の下か。答えは凍結した試験表（`storage_calc`）で見張る。
 
 use crate::paths::{cloud_sync_hint, expand_path, is_network_path, Env};
 use crate::pyish::{py_str_or_empty, py_strip};
@@ -58,7 +55,7 @@ pub fn trim_trailing(raw: &str) -> &str {
     }
 }
 
-fn why_not_absolute(raw: &str, shown: &str) -> String {
+pub fn why_not_absolute(raw: &str, shown: &str) -> String {
     if shown != raw {
         format!("（「{raw}」は「{shown}」になります）")
     } else if raw.contains('%') || raw.contains('$') {

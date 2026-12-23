@@ -42,7 +42,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 from core_ask import ask                                            # noqa: E402 パスを通してから読む
 from plan_lab import Lab                                            # noqa: E402 パスを通してから読む
 from backend import db_access                                       # noqa: E402 パスを通してから読む
-from backend import source_capability                               # noqa: E402 パスを通してから読む
+from own_app import App  # noqa: E402 パスを通してから読む
 
 R = []
 
@@ -213,8 +213,12 @@ try:
 
     # ---- 9. できること ------------------------------------------------
     # 下見（全部の設備のファイルを読む・時刻の内訳・残す値の見本）は Rust（試験表 join_master・§9.786）。
-    cap = source_capability.describe({'key': AK, 'label': '網', 'filePattern': PATTERN, 'active': True},
-                                     path=FOLDER)
+    pc = App(TMP / 'pc')                       # 画面の口なので、1台ぶんのアプリを起こして聞く
+    try:
+        cap = pc.call('/api/data-source-master/probe',
+                      {'key': AK, 'label': '網', 'filePattern': PATTERN, 'overridePath': str(FOLDER)})[1]['capability']
+    finally:
+        pc.close()
     rec('できることの判定はフォルダを一覧するだけ（一覧には使えない・完了突合に使える）',
         cap['files'] == ['LS4', 'LS5'] and not cap['features']['list']['ok'] and cap['features']['finish']['ok'],
         json.dumps(cap, ensure_ascii=False)[:240])
