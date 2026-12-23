@@ -3887,6 +3887,31 @@ def text(area):
     return json.dumps(table(area), ensure_ascii=False, indent=0, allow_nan=False) + '\n'
 
 
+# 数の足し合わせを含む領域: Python 3.12 から`sum()`が誤差を補うので、平均・標準偏差の最後の桁が Python の版で違う（CI は 3.11）。
+# 字の一致でなく、Rust の突き合わせ（`tests/parity.rs`の`close()`）と同じ幅で見る
+NEAR = {'dash_pivot': 1e-9}
+
+
+def _near(a, b, eps):
+    if isinstance(a, float) or isinstance(b, float):
+        return type(a) in (int, float) and type(b) in (int, float) and abs(a - b) <= eps * max(1.0, abs(a), abs(b))
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return list(a) == list(b) and all(_near(a[k], b[k], eps) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(_near(x, y, eps) for x, y in zip(a, b))
+    return a == b
+
+
+def same(area, saved):
+    """置いてある表（字）が、今の Python の答えと同じか。"""
+    now = text(area)
+    if saved == now or area not in NEAR:
+        return saved == now
+    return bool(saved) and _near(json.loads(saved), json.loads(now), NEAR[area])
+
+
 if __name__ == '__main__':
     if '--write' in sys.argv:
         OUT.mkdir(parents=True, exist_ok=True)
