@@ -1,10 +1,10 @@
 //! eslint を呼ぶ道具（規則は `eslint.config.mjs` の1箇所）。`test_eslint` と `test_funclen` が使う。
 
 use crate::kit::root;
+use crate::node;
 use serde_json::Value;
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 /// 見つけた1件。
 pub struct Finding {
@@ -21,11 +21,7 @@ pub struct Eslint(PathBuf);
 impl Eslint {
     /// 探す順は `WAVELOG_ESLINT` → PATH → `WAVELOG_NODE` と同じ場所。無ければ `None`（呼ぶ側が落とす・黙って通さない）。
     pub fn find() -> Option<Eslint> {
-        let env = |k: &str| std::env::var_os(k).map(PathBuf::from).filter(|p| !p.as_os_str().is_empty());
-        let on_path =
-            std::env::var_os("PATH").into_iter().flat_map(|p| std::env::split_paths(&p).map(|d| d.join("eslint")).collect::<Vec<_>>());
-        let node = env("WAVELOG_NODE").unwrap_or_else(|| "/opt/node22/bin/node".into());
-        env("WAVELOG_ESLINT").into_iter().chain(on_path).chain([node.with_file_name("eslint")]).find(|p| p.is_file()).map(Eslint)
+        node::tool("WAVELOG_ESLINT", "eslint").map(Eslint)
     }
 
     pub fn path(&self) -> String {
@@ -39,18 +35,8 @@ impl Eslint {
 
     /// `cwd` の `eslint.config.mjs` で見る。`stdin` を渡せばファイルへ書かずに調べる。
     pub fn run_in(&self, cwd: &Path, args: &[&str], stdin: Option<&str>) -> Vec<Finding> {
-        let mut child = Command::new(&self.0)
-            .args(["-f", "json", "--no-error-on-unmatched-pattern"])
-            .args(args)
-            .current_dir(cwd)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("eslint を起こす");
-        // 渡し終えたら閉じる（閉じないと eslint が続きを待つ）
-        child.stdin.take().expect("入力").write_all(stdin.unwrap_or_default().as_bytes()).expect("eslint へ渡す");
-        let out = child.wait_with_output().expect("eslint の答え");
+        let args = ["-f", "json", "--no-error-on-unmatched-pattern"].iter().chain(args);
+        let out = node::feed(Command::new(&self.0).args(args).current_dir(cwd), stdin.unwrap_or_default());
         let files: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| {
             panic!("eslint の出力が読めません: {}{}", String::from_utf8_lossy(&out.stderr), String::from_utf8_lossy(&out.stdout))
         });

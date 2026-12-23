@@ -14,9 +14,12 @@ publish = false
 name = "wavelog-nets"
 path = "nets.rs"
 
-# 版は desktop/core と同じ物
+# 製品の計算へ直に聞く。ほかの部品の版は desktop/core と同じ物
 [dependencies]
+wavelog-core = { path = "../desktop/core" }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 fancy-regex = "0.20"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 
 # 部品（正規表現など）だけ軽く最適化する: 画面の JS 全部（6MB 近く）を何度も読むので、素のままだと1本に数十秒かかる

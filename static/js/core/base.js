@@ -1411,7 +1411,7 @@ columnTint.paint();
    ここが持つのは「この列の実データはどの塊か」を数えて**設定パネルに
    文字で出す**ためだけの判定と、設定の正規化。判定が2つあるのは役目が
    違うからで、食い違わないように`tests/fixtures/sort_cases.json`の同じ例で
-   両方を突き合わせている(`tests/test_colsort.js`と`tests/test_sortpipe.py`)。 */
+   両方を突き合わせている(`tests/test_colsort.js`と`tests/test_sortpipe.rs`)。 */
 const sortSpec=(()=>{
  const KINDS=['empty','num','date','text'];
  const LABEL={empty:'空欄',num:'数値',date:'日付',text:'文字列'};

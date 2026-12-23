@@ -277,8 +277,10 @@ def g(*names):
 # 迷ったら広い方へ倒すこと——余計に回しても遅いだけだが、足りなければ
 # 見落とす。
 # `core_ask.ask()` で製品の Rust へ聞く網（§9.798）
-ASKERS = ['test_donestops', 'test_doneflow', 'test_strictstart', 'test_lotident', 'test_scload', 'test_workdate', 'test_sclock', 'test_boxactual',
-          'test_stoprule', 'test_scsnapread', 'test_recsplit', 'test_eqstd', 'test_actualmatch', 'test_finishjoin', 'test_scwriteback']
+ASKERS = ['test_lotident', 'test_boxactual', 'test_stoprule', 'test_recsplit', 'test_eqstd', 'test_actualmatch', 'test_finishjoin', 'test_scwriteback']
+
+# 一時の予定を製品の計算へ通す Rust の網（`plan_lab.rs`・§9.815）
+PLANNERS = ['test_donestops', 'test_doneflow', 'test_strictstart', 'test_scload', 'test_sclock', 'test_workdate']
 
 # Rust で書いた網（ファイルが在る物が全部・§9.814）
 RUST_NETS = sorted(p.stem for p in TESTS.glob('test_*.rs'))
@@ -519,7 +521,7 @@ RULES = [
     ('static/css/88-logs.css', g('見た目', 'test_logview', 'test_logclean')),
 
     # --- サーバー(ルート) --------------------------------------------
-    ('tests/test_saferegex.py', g('test_saferegex')),
+    ('tests/test_saferegex.rs', g('test_saferegex')),
     # §9.628: ダッシュボードの画面（LotScope の移植）。前の画面を読んでいた網（自設備・稼働状況・見出し・待ち）も一緒に回す
     ('static/js/dash/', g('見た目', 'test_dashboard', 'test_dashsrc', 'test_homenav', 'test_dbequip', 'test_uiux', 'test_uisize', 'test_headbar', 'test_flows',
                           'test_waiting', 'test_nav', 'test_loadorder', 'test_eslint', 'test_tscheck', 'test_funclen')),
@@ -603,6 +605,7 @@ RULES = [
     ('tests/nets.rs', RUST_NETS), ('tests/Cargo.toml', RUST_NETS), ('tests/Cargo.lock', RUST_NETS), ('tests/rustfmt.toml', []),
     ('tests/lib/kit.rs', RUST_NETS), ('tests/lib/js_text.rs', RUST_NETS),
     ('tests/lib/eslint.rs', ['test_eslint', 'test_funclen']), ('tests/lib/ratchet.rs', ['test_eslint', 'test_funclen']),
+    ('tests/lib/node.rs', ['test_eslint', 'test_funclen', 'test_saferegex']),
     ('tests/lib/http_client.py', ['test_dashapi', 'test_dashperf', 'test_qjoin', 'test_finishjoin', 'test_actualmatch', 'test_datasource', 'test_dscap']),
     # 在席（§9.272）。
     #   置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
@@ -710,7 +713,7 @@ RULES = [
     ('desktop/core/src/dashboard_master.rs', ['test_dashapi', 'test_equipgroupui', 'test_dashboard', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/config_master.rs', ['test_cfgmaster', 'test_stopmaster', 'test_scload', 'test_workdate', 'test_rustplan', 'test_modeguard']),
     ('tests/test_cfgmaster.py', ['test_cfgmaster']),
-    ('tests/lib/cfg_tables.py', ['test_cfgmaster', 'test_scload', 'test_parity']),
+    ('tests/lib/cfg_tables.rs', ['test_scload', 'test_workdate']),
     ('tests/test_choiceusage.py', ['test_choiceusage']),
     ('tests/lib/choice_usage_oracle.py', ['test_choiceusage']),
     ('desktop/core/src/records_place.rs', ['test_recsplit', 'test_recstore', 'test_recshare']),
@@ -760,7 +763,8 @@ RULES = [
     # 網が製品の Rust へ1問ずつ聞く道具（§9.798）。
     ('desktop/core/examples/ask.rs', ASKERS),
     ('tests/lib/core_ask.py', ASKERS),
-    ('tests/lib/plan_lab.py', ['test_donestops', 'test_doneflow', 'test_strictstart', 'test_lotident', 'test_scload', 'test_workdate', 'test_boxactual']),
+    ('tests/lib/plan_lab.py', ['test_lotident', 'test_boxactual']),
+    ('tests/lib/plan_lab.rs', PLANNERS), ('tests/lib/desk.rs', PLANNERS + ['test_scsnapread'] + ASKERS),
     ('desktop/core/src/schedule_sessions.rs', ['test_scsession', 'test_scowner', 'test_scwho']),
     ('desktop/core/src/schedule_cycle.rs', ['test_scwriteback', 'test_planwrite', 'test_scowner', 'test_scwatch']),
     ('desktop/core/src/schedule_fetch.rs', ['test_scwatch', 'test_scwriteback', 'test_scowner']),

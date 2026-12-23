@@ -105,6 +105,30 @@ pub fn screen_js() -> Vec<Src> {
     tree("static/js", "js")
 }
 
+/// 一時の置き場。手を離したら消える（途中で止まっても残さない）。
+pub struct Temp(PathBuf);
+
+impl Temp {
+    pub fn new(what: &str) -> Temp {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static COUNT: AtomicU32 = AtomicU32::new(0);
+        let name = format!("wl_{what}_{}_{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed));
+        let dir = std::env::temp_dir().join(name);
+        std::fs::create_dir(&dir).unwrap_or_else(|e| panic!("{} を作れません: {e}", dir.display()));
+        Temp(dir)
+    }
+
+    pub fn at(&self, name: &str) -> PathBuf {
+        self.0.join(name)
+    }
+}
+
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0); // 消せなくても網の答えは変わらない（OS の一時の置き場）
+    }
+}
+
 /// `at`（バイト位置）の行番号（1から）。
 pub fn line_at(text: &str, at: usize) -> usize {
     text[..at].matches('\n').count() + 1

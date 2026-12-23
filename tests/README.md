@@ -26,7 +26,7 @@ tests/run_all.sh test_sccat test_roll   # 名前を並べるとそれだけ
 
 **予定の計算・突き合わせは製品の Rust へ聞く**（§9.798）。`tests/lib/core_ask.py` の `ask(領域, 関数, 引数…)` が
 `desktop/core/examples/ask.rs` を起こして1問ずつ聞く。一時の予定とマスタから展開・開始・終了まで頼むなら
-`tests/lib/plan_lab.py`、一覧の絞り込みを一時の表に当てるなら `tests/lib/filter_lab.py`。`run_all.sh` は毎回作り直す。`python3 test_….py` を直に回すときは先に:
+`tests/lib/plan_lab.py`（Rust の網は下の `plan_lab.rs`）、一覧の絞り込みを一時の表に当てるなら `tests/lib/filter_lab.py`。`run_all.sh` は毎回作り直す。`python3 test_….py` を直に回すときは先に:
 
 ```
 cd desktop && cargo build -q -p wavelog-core --example ask
@@ -34,7 +34,7 @@ cd desktop && cargo build -q -p wavelog-core --example ask
 
 **Rust で書いた網**（§9.814）は `tests/test_<名前>.rs`。1本の実行ファイル `wavelog-nets` にまとめ、`run_all.sh` が作って名前で回す。
 足すときは、`pub fn run(t: &mut Net)` を持つファイルを1つ書き、`tests/nets.rs` の表へ1行（一覧・対応表へ載せるのは他の網と同じ）。
-読む・正規表現・記録の道具は `tests/lib/kit.rs`。1本だけ直に回す・上限を下げるなら:
+読む・正規表現・記録の道具は `tests/lib/kit.rs`、一時の予定を組んで製品の計算へ通す道具は `tests/lib/plan_lab.rs`（§9.815）。1本だけ直に回す・上限を下げるなら:
 
 ```
 tests/run_all.sh --net test_eslint            # サーバーを立てない

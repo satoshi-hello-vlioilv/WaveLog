@@ -142,7 +142,7 @@ run('test_scrowstyle: 行の見せ方・操作の整理・基準時刻・さか�
      そのまま起点にする（記録された事実を見栄えのために動かさない）。
      フィクスチャには着手中の行があるので、ここは「丸めたなら5分刻み・
      丸めていないならその理由が言える」を見る（理由を問わずに素通しさせ
-     ないこと）。丸め自体の値は tests/test_scload.py が固定している。 */
+     ないこと）。丸め自体の値は tests/test_scload.rs が固定している。 */
   const min=anchor.anchor?new Date(anchor.anchor).getMinutes():-1;
   const ongoing=await page.evaluate(()=>(WL.scheduleView.entries()||[])
     .some(e=>e.state==='着手'&&e.actual&&e.actual.startAt));

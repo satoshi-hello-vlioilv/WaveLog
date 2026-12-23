@@ -15,7 +15,7 @@
       作らない）
     - 画面の判定とサーバーの判定が食い違わないこと
       （tests/fixtures/sort_cases.json の同じ例で突き合わせる。
-       サーバー側は tests/test_sortpipe.py） */
+       サーバー側は tests/test_sortpipe.rs） */
 'use strict';
 const {run}=require('./lib/harness.js');
 const API='http://127.0.0.1:5029';

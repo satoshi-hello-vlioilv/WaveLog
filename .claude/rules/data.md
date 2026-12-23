@@ -78,7 +78,7 @@
 | 置き場はフォルダで書いてよい。答えるのは`resolve_db_file()`の1箇所 | — | [§9.271](../../docs/decisions/9.271.md) |
 | 画面から来る「入/切」は Rust の`flags.rs`の1箇所で真偽へ直す | `test_parity.py` | [§9.324](../../docs/decisions/9.324-1.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 網の道具（置き場・SQLite を開く）は`tests/pycopy/`。製品は使わない・機能を足さない | `test_rustplan.py` | [§9.329](../../docs/decisions/9.329.md)・[§9.813](../../docs/decisions/9.813.md) |
-| 作業予定を「読む側」は写しに書かない | `test_scsnapread.py` | [§9.325](../../docs/decisions/9.325.md) |
+| 作業予定を「読む側」は写しに書かない | `test_scsnapread.rs` | [§9.325](../../docs/decisions/9.325.md) |
 | 接続の記録は端末ごとに1ファイル（`presence/history/`）。書くのはその端末だけ・TTLより長く途切れたら新しい接続 | `test_presence.py` | [§9.513](../../docs/decisions/9.513.md) |
 | 運用中の最新版・最新でない端末・利用者ごとの合計は`fleet_summary()`の1箇所。版は数で比べ、版が空は要更新 | `test_presence.py`・`test_presenceui.js` | [§9.513](../../docs/decisions/9.513.md) |
 | 運用中の最新版は`presence_calc::latest_version()`の1箇所（接続状況の一覧が読む）。【§9.610】古い版の知らせは外した | `test_presence.py` | [§9.515](../../docs/decisions/9.515.md) |

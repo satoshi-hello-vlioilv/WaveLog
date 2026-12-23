@@ -1,4 +1,6 @@
-"""plan_lab.py: 一時のファイルに予定を作り、製品の Rust に展開・開始・終了を聞く（§9.798）。
+"""plan_lab.py: 一時のファイルに予定を作り、製品の Rust に展開を聞く（§9.798）。
+
+Rust の網は `plan_lab.rs`（§9.815）。ここはまだ Python の`test_boxactual`・`test_lotident`だけが使う。
 
 予定の計算を見る網が同じ形の材料を使う。行は直に書く（「もう書いてある」状態を作るだけ。製品の書き手は `schedule_plan_write.rs`）。
 """
@@ -7,16 +9,9 @@ import pathlib
 import shutil
 import sqlite3
 import tempfile
-from datetime import datetime, timedelta
+from datetime import datetime
 
-from core_ask import AskError, ask
-
-BY = {'by': 'tester', 'pc': 'PC-T'}
-
-
-def minute(t):
-    return t.isoformat(timespec='minutes')
-
+from core_ask import ask
 
 def record(rid, lot, start, end, status='完了', equipment='', casting=None, updated=None, created=None):
     """測定バックアップの1行（鍵は ロット番号・鋳造番号・製造材質）。"""
@@ -78,27 +73,6 @@ class Plan:
         self.ids[key] = cur.lastrowid
         self.db.commit()
 
-    def set_times(self, key, payload):
-        """実際の時刻（[手入力実績JSON]）を入れて完了にする。"""
-        self.db.execute("UPDATE [作業予定] SET [手入力実績JSON]=?,[状態]='完了' WHERE [予定ID]=?",
-                        [json.dumps(payload, ensure_ascii=False), self.ids[key]])
-        self.db.commit()
-
-    def times(self, key, start, minutes, est=60):
-        """人が入れた開始・終了（製品の形にする所は Rust）。"""
-        end = start + timedelta(minutes=minutes)
-        self.set_times(key, ask('schedule_state', 'manual_payload', start.isoformat(), end.isoformat(), est, 'tester', 'PC-T',
-                                self.lab.now.isoformat()))
-
-    def set_flag(self, key, payload):
-        """「始まった」の印（[開始判定JSON]）。もう始まっている行は変えない。"""
-        self.db.execute("UPDATE [作業予定] SET [開始判定JSON]=? WHERE [予定ID]=? AND ([開始判定JSON] IS NULL OR [開始判定JSON]='')",
-                        [json.dumps(payload, ensure_ascii=False), self.ids[key]])
-        self.db.commit()
-
-    def started(self, key, at):
-        self.set_flag(key, {'at': minute(at), **BY})
-
     def spec(self, now=None, records=(), equipment=None):
         lab = self.lab
         return {'shared': str(self.path), 'master': str(lab.master_path), 'equipment': equipment or lab.equipment,
@@ -110,22 +84,3 @@ class Plan:
         out = ask('plan', 'expand', self.spec(now, records, equipment))
         by = {e['id']: e for e in out['entries'] if not e.get('unplanned')}
         return out, {k: by[i] for k, i in self.ids.items() if i in by}
-
-    def progress(self, key, action, now):
-        """行の「開始」「終了」で何を書くかを Rust に決めさせ、書く。戻り値: 決めた物（断られたら `{'error': 理由}`）。"""
-        try:
-            p = ask('plan', 'progress', self.spec(now), {'id': self.ids[key], 'action': action})
-        except AskError as e:
-            return {'error': str(e)}
-        name = {i: k for k, i in self.ids.items()}
-        if p.get('flag'):
-            self.set_flag(name[p['id']], {**p['flag'], **BY})
-        if p.get('manual'):
-            self.set_times(name[p['id']], {**p['manual'], **BY})
-        if p.get('next'):
-            self.set_flag(name[p['next']['id']], {'at': p['next']['at'], **BY})
-        return p
-
-    def start(self, now=None, records=(), **target):
-        """厳密モードの開始を決めるだけ（書かない）。`target`: id か lotNo・castingNo・mfgMaterial。"""
-        return ask('plan', 'start', self.spec(now, records), target)

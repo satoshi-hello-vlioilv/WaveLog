@@ -3,12 +3,20 @@
 //! 1本の網＝1つのファイル `tests/test_<名前>.rs` の `run()`。足すときは下の表へ1行。
 //! 出す字と終わり方は JS・Python の網と同じ（`PASS: …`／`FAIL: …`・1つでも落ちれば 1）なので、ランナーは言語を知らない。
 
+#[path = "lib/cfg_tables.rs"]
+mod cfg_tables;
+#[path = "lib/desk.rs"]
+mod desk;
 #[path = "lib/eslint.rs"]
 mod eslint;
 #[path = "lib/js_text.rs"]
 mod js_text;
 #[path = "lib/kit.rs"]
 mod kit;
+#[path = "lib/node.rs"]
+mod node;
+#[path = "lib/plan_lab.rs"]
+mod plan_lab;
 #[path = "lib/ratchet.rs"]
 mod ratchet;
 
@@ -21,6 +29,8 @@ macro_rules! nets {
 }
 
 nets!(
+    test_doneflow,
+    test_donestops,
     test_dskeylint,
     test_eslint,
     test_funclen,
@@ -30,7 +40,14 @@ nets!(
     test_patchlint,
     test_printcore,
     test_quietlint,
+    test_saferegex,
     test_savechip,
+    test_scload,
+    test_sclock,
+    test_scsnapread,
+    test_sortpipe,
+    test_strictstart,
+    test_workdate,
 );
 
 fn main() {

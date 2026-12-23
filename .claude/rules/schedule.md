@@ -18,7 +18,7 @@
 | 共有を取り直せない・版を確かめられないときは書かない（`schedule_cycle`が503）。古い写しで共有を上書きしない | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 取り直した写しで手元の写しを置き換えられない（読んでいる最中）だけなら断らない。中身を写し込む（`schedule_fetch`・§9.726） | `test_scwriteback.py` | [§9.639](../../docs/decisions/9.639.md) |
 | 「この行の前」の[表示順]は`schedule_plan_write.rs`の1箇所（空の状態も予定・狙いが始まったら次の予定の前） | `test_scwriteback.py` | [§9.638](../../docs/decisions/9.638.md)・[§9.792](../../docs/decisions/9.792.md) |
-| 設備停止が終わったと読むのは**すぐ後ろの作業ロットが始まった**ときだけ（`settle_passed_stops()`・登録日時で見分けない） | `test_doneflow.py`・`test_scwriteback.py` | [§9.643](../../docs/decisions/9.643.md) |
+| 設備停止が終わったと読むのは**すぐ後ろの作業ロットが始まった**ときだけ（`settle_passed_stops()`・登録日時で見分けない） | `test_doneflow.rs`・`test_scwriteback.py` | [§9.643](../../docs/decisions/9.643.md) |
 | 時刻未登録の済んだ設備停止は終わりの候補（`timesHint.end`）の席＝相手のロットのすぐ上（`passedTimeOf()`） | `test_stopkeepui.js` | [§9.643](../../docs/decisions/9.643.md) |
 | 位置を指定して入れるときは後ろの行を状態を問わずずらす（`plan_add()`・`表示順`を重ねない。同じ番号はID順で前後が崩れる） | `test_scwriteback.py` | [§9.643](../../docs/decisions/9.643.md) |
 | 表を描き直す・予定の面を移すときはスクロールを`scrollMark()`／`scrollBack()`で控えて戻す（目印は見えている最初の行） | `test_scscrollkeep.js` | [§9.640](../../docs/decisions/9.640.md) |
@@ -31,25 +31,25 @@
 | ロットの見分け方は`lot_identity`の1箇所（鍵の列＋何回目かの列）。予定は`lotKey`・一覧は`__lotKey` | `test_lotident.py`・`test_filterbarui.js` | [§9.612](../../docs/decisions/9.612.md) |
 | 仕掛一覧で伏せるのは予定・作業中と表に見えている完了だけ。スケジュール画面の外では伏せない | `test_filterbarui.js` | [§9.612](../../docs/decisions/9.612.md) |
 | 測定の記録は時刻で予定の行へ配る（`assign_actuals()`・入れる前に終わった記録は当てない） | `test_lotident.py` | [§9.612](../../docs/decisions/9.612.md) |
-| 完了ロットは実績の時刻順に処理し、表も 完了（時刻順）→ 作業中 → 予定 の3群で並べる（`settle_stop_times`・`visibleEntries`） | `test_doneflow.py`・`test_doneflowui.js` | [§9.611](../../docs/decisions/9.611.md) |
-| 設備停止も開始の印を持つ。始めた停止の終わりは「開始＋見積」と「次に始まった行の開始」の早いほう（`settle_started_stops()`） | `test_doneflow.py` | [§9.611](../../docs/decisions/9.611.md) |
-| 行の「開始」「終了」は`/api/schedule/plan/progress`の1本（決めるのは`progress_plan()`）。終了で次の設備停止も始める | `test_doneflow.py`・`test_doneflowui.js` | [§9.611](../../docs/decisions/9.611.md) |
+| 完了ロットは実績の時刻順に処理し、表も 完了（時刻順）→ 作業中 → 予定 の3群で並べる（`settle_stop_times`・`visibleEntries`） | `test_doneflow.rs`・`test_doneflowui.js` | [§9.611](../../docs/decisions/9.611.md) |
+| 設備停止も開始の印を持つ。始めた停止の終わりは「開始＋見積」と「次に始まった行の開始」の早いほう（`settle_started_stops()`） | `test_doneflow.rs` | [§9.611](../../docs/decisions/9.611.md) |
+| 行の「開始」「終了」は`/api/schedule/plan/progress`の1本（決めるのは`progress_plan()`）。終了で次の設備停止も始める | `test_doneflow.rs`・`test_doneflowui.js` | [§9.611](../../docs/decisions/9.611.md) |
 | 実績時刻の列（`__acttime__`・既定は出さない）は出どころを先に固定幅で。出しているあいだ「時刻」は実績を繰り返さない（`deferredTime()`） | `test_doneflowui.js` | [§9.611](../../docs/decisions/9.611.md) |
 | 並べ替えできない理由は`reorderDeniedWhy()`の1箇所（鍵の開始の説明・掴んだときの断り）。できない端末に「並べ替えてください」と言わない | `test_strictreorder.js` | [§9.606](../../docs/decisions/9.606.md) |
-| ロットが完了したら上の設備停止へ時刻（`settle_stop_times()`・開始と同じ分け方・出どころ「完了で自動」）。前のロットの終わりが分かるまで入れない | `test_donestops.py` | [§9.605](../../docs/decisions/9.605.md) |
-| 自動で入れる時刻は時刻のある行・取消へ書かない（`set_manual_times()`の`keep`）。書くのは`schedule_keep.rs`の見回り | `test_donestops.py`・`test_keepactual.py` | [§9.605](../../docs/decisions/9.605.md)・[§9.793](../../docs/decisions/9.793.md) |
+| ロットが完了したら上の設備停止へ時刻（`settle_stop_times()`・開始と同じ分け方・出どころ「完了で自動」）。前のロットの終わりが分かるまで入れない | `test_donestops.rs` | [§9.605](../../docs/decisions/9.605.md) |
+| 自動で入れる時刻は時刻のある行・取消へ書かない（`set_manual_times()`の`keep`）。書くのは`schedule_keep.rs`の見回り | `test_donestops.rs`・`test_keepactual.py` | [§9.605](../../docs/decisions/9.605.md)・[§9.793](../../docs/decisions/9.793.md) |
 | いまの予定で試すのは Rust の`join_master.rs`の1箇所（内訳は`TRIAL_KINDS`）。「2件以上は空にする」の定義は完了にしない | `test_boxactual.py` | [§9.596](../../docs/decisions/9.596.md) |
 | 「実績に当たったら」は仕掛に残っても完了。探すのは同じ設備のファイルだけ・明細に無い鍵は仕掛の行（1行のとき）から | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
 | 完了の道は`done_by_join()`の1本。開始・終了が読めて逆転していなければ作業時間（`join_times()`・手入力と同じ形・人が入れた時刻が先） | `test_boxactual.py`・`test_actualmatch.py` | [§9.595](../../docs/decisions/9.595.md) |
 | 当たった行を予定へ残すのは書込役の裏の見回りの1箇所（既定15分）。上書きしない・開始と条件も残す | `test_boxactual.py`・`test_keepactual.py` | [§9.595](../../docs/decisions/9.595.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 固定の列の既定の幅は`scColDefaultW()`の1箇所。書式の決まった列は`sample`を見出しの行で描いて測る（太字・`w`より狭くしない） | `test_fit.js` | [§9.594](../../docs/decisions/9.594.md) |
 | 開始の状態は`startStateOf()`の1箇所（押せる／押せない／出さない）。厳密モードで押せない開始は鍵つきの灰の面で残す（半透明にしない） | `test_strictmode.js` | [§9.592](../../docs/decisions/9.592.md) |
-| 運用モードは作業スケジュールの「運用」の札（いつも出す）から切り替える。口は`/api/schedule/run-mode`、許す端末は`line_ops_decide()` | `test_strictmode.js`・`test_strictstart.py` | [§9.592](../../docs/decisions/9.592.md)・[§9.792](../../docs/decisions/9.792.md) |
+| 運用モードは作業スケジュールの「運用」の札（いつも出す）から切り替える。口は`/api/schedule/run-mode`、許す端末は`line_ops_decide()` | `test_strictmode.js`・`test_strictstart.rs` | [§9.592](../../docs/decisions/9.592.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 帯の字を落とすしきい値（em）は字の大きさを変えたら測り直す（13.5pxで107em／89em・§9.612） | `test_scbar.js` | [§9.591](../../docs/decisions/9.591.md)・[§9.612](../../docs/decisions/9.612.md) |
-| 厳密モードの一番上のロットは`strict_top()`の1箇所（予定の応答の`strictTop`・開始の口）。画面は数え直さず押せる「開始」を一番上だけに | `test_strictstart.py`・`test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
+| 厳密モードの一番上のロットは`strict_top()`の1箇所（予定の応答の`strictTop`・開始の口）。画面は数え直さず押せる「開始」を一番上だけに | `test_strictstart.rs`・`test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
 | 開始の口は`/api/schedule/plan/start`の1本。測定画面を開く関門が予定・帯・仕掛のどの道でも聞く（通常モードは書かない） | `test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
-| 断るときは理由の種類と一番上のロット・次の一手（作業スケジュールを開く）。作業中のロットがあれば「作業中」で断る（並べ替えに行かせない） | `test_strictstart.py`・`test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
-| 開始で上の設備停止へ「前のロットの終わり〜開始」を見積の比で入れる（出どころ「開始で自動」）。開始判定は2回目で上書きしない | `test_strictstart.py` | [§9.588](../../docs/decisions/9.588.md) |
+| 断るときは理由の種類と一番上のロット・次の一手（作業スケジュールを開く）。作業中のロットがあれば「作業中」で断る（並べ替えに行かせない） | `test_strictstart.rs`・`test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |
+| 開始で上の設備停止へ「前のロットの終わり〜開始」を見積の比で入れる（出どころ「開始で自動」）。開始判定は2回目で上書きしない | `test_strictstart.rs` | [§9.588](../../docs/decisions/9.588.md) |
 | 足りない設備停止の判定は`WL.stopRules.evaluate()`の1箇所（状態を持たない・境目＝作業ロットの隣どうし）。帯は行ではない | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
 | どの決まりに当たるかは`WL.stopRules.ruleHit()`の1箇所。見方と式の字は`HOWS`、前の版のセルは`fromCells()`で式へ | `test_stoprules.js` | [§9.590](../../docs/decisions/9.590.md) |
 | 自動で入れるのは**この端末の操作で新しくできた境目だけ**（`autoInsertStops()`）。前から在る境目は帯で知らせるだけ | `test_stoprules.js` | [§9.588](../../docs/decisions/9.588.md) |
@@ -108,7 +108,7 @@
 | 換算係数の推定の計算（ビン化・外れ値・`fit`）は Rust の`load_factor.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.682](../../docs/decisions/9.682.md) |
 | 換算係数の1件ごとの実績と見積・要約は Rust の`load_factor.rs`の`points()`の1箇所（見積は予定と同じ`estimate_work()`） | `test_parity.py`・`test_lfui.js` | [§9.543](../../docs/decisions/9.543.md) |
 | 外れ値の判定は`outlier_flags()`の1箇所（推定と散布図の点が同じ答えを読む） | `test_parity.py` | [§9.543](../../docs/decisions/9.543.md) |
-| 予定を時刻へ置くのは`Placer`の1箇所。`cursor`が空（稼働帯が尽きた）なら以降は`unplaced()`——**例外で止めない** | `test_scload.py` | [§9.522](../../docs/decisions/9.522.md) |
+| 予定を時刻へ置くのは`Placer`の1箇所。`cursor`が空（稼働帯が尽きた）なら以降は`unplaced()`——**例外で止めない** | `test_scload.rs` | [§9.522](../../docs/decisions/9.522.md) |
 | 実際の時刻を入れてよいかは`line_ops_decide()`の1箇所（編集モードは時刻の鍵だけ）。画面は`canEnterTimes`を読む。「時刻入力」は操作の列に必ず出す | `test_sctimesedit.js` | [§9.518](../../docs/decisions/9.518.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 区分の列を外しているときは操作の列が「✓完了」「作業中」を字で言う（字は`categoryOf()`）。区分の列があれば出さない | `test_sctimesedit.js` | [§9.518](../../docs/decisions/9.518.md) |
 | 仕掛から消えたロット・後ろの作業が始まった設備停止は**完了**。時刻が無ければ`timesNeeded`（`times_prompts()`の1箇所） | `test_actualmatch.py`・`test_sctimes.js` | [§9.514](../../docs/decisions/9.514.md) |
@@ -190,13 +190,13 @@
 | 区切りは「あたった決まりを書いた順にぜんぶ重ねる」。区切り文字は1文字に限らない（空白だけでも可） | `test_lotcopy.js` | [§9.371](../../docs/decisions/9.371.md) |
 | さかのぼりの起点はサーバーの`history_from()`が1箇所で答える | `test_schistory.js` | [§9.366](../../docs/decisions/9.366.md) |
 | 済んだ行の代表時刻は`actual.startAt`→`actual.endAt`→`finishedAt`の順 | `test_schistory.js`・`test_scrowstyle.js` | [§9.366](../../docs/decisions/9.366.md) |
-| 稼働カレンダーは足りなくなったら伸びる | `test_scload.py` | [§9.291](../../docs/decisions/9.291.md) |
+| 稼働カレンダーは足りなくなったら伸びる | `test_scload.rs` | [§9.291](../../docs/decisions/9.291.md) |
 | 開始ボタンを作る場所は2つある。文字とHTMLは1箇所 | `test_workable.js` | [§9.51](../../docs/decisions/9.51.md) |
 | 作業日・直を直す道は行の右クリックからも辿れる。判定は`frameInsertable()`の1箇所、窓は「どこへ入るか」を先に言う | `test_scframe.js` | [§9.376](../../docs/decisions/9.376.md) |
 | 空の日付・直の枠は「ここから先の起点を進めるだけ」 | `test_scframe.js` | [§9.238](../../docs/decisions/9.238.md) |
 | 申し送り（コメント）は時間を取らない | `test_sccomment.js` | [§9.189](../../docs/decisions/9.189.md) |
 | 書込のあとは予定の時刻を取り直す | `test_scundecided.js` | [§9.185](../../docs/decisions/9.185.md) |
-| 現場歴の日付補正は勤務区分マスタの1列 | `test_workdate.py` | [§9.195](../../docs/decisions/9.195.md) |
+| 現場歴の日付補正は勤務区分マスタの1列 | `test_workdate.rs` | [§9.195](../../docs/decisions/9.195.md) |
 | 同じ材料なら作り直さない | — | [§9.198](../../docs/decisions/9.198.md) |
 | 予定の起点は5分刻みへ切り上げる | — | [§9.198](../../docs/decisions/9.198.md) |
 | 「表示範囲」は「さかのぼり」と言い、起点の日時を出す | — | [§9.198](../../docs/decisions/9.198.md) |

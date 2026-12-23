@@ -14,7 +14,7 @@
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
 | Rust の網は`tests/test_*.rs`と`nets.rs`の表1行。`.py`と両方に持たない・`desktop/`のワークスペースに入れない | `test_layers.py` | [§9.814](../../docs/decisions/9.814.md) |
-| 予定の計算・突き合わせの網は製品の Rust へ`core_ask.ask()`で聞く（写しの Python を正にしない）。サーバー不要なので1段目 | `test_doneflow.py`・`test_scload.py` | [§9.798](../../docs/decisions/9.798.md) |
+| 予定の計算の網は製品の関数を直に呼ぶ（材料は`plan_lab.rs`・写しを正にしない）。Python の網は`core_ask.ask()` | `test_doneflow.rs`・`test_scload.rs` | [§9.798](../../docs/decisions/9.798.md)・[§9.815](../../docs/decisions/9.815.md) |
 | 計算値の字を`===`で比べない（Chromium の版で`flex-end`が`flow-end`と返る）。意味で受ける | `test_opunit.js` | [§9.741](../../docs/decisions/9.741.md) |
 | 網は製品と同じ Rust の HTTP の入口`wavelog-serve`（5029）1つに通す。起こす・止めるは`tests/lib/server.sh` | `test_faststart.py` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
 | Python の側を消した単位の試験表は凍結する（`FROZEN`・消す前の答えが正）。凍結した表は作り直さない | `test_parity.py` | [§9.648](../../docs/decisions/9.648.md) |
