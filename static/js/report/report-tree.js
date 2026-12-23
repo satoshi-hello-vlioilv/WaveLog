@@ -11,7 +11,7 @@
    役割の分け方:
     ・木の組み立ては`build()`の1箇所（純粋な関数・画面を知らない）。日付の分け方は2つ（`BASES`）。
     ・現場歴の日と直は**勤務形態マスタが決める**のでサーバーが答える（`/api/measurement/record-dates`・
-      `actuals.date_shift()`の1箇所）。太陽暦の日も同じ答えを読む（届く前と届かないときだけ端末の時計の日付）。
+      `records_read::date_shift()`の1箇所）。太陽暦の日も同じ答えを読む（届く前と届かないときだけ端末の時計の日付）。
     ・記録の代表時刻は`refAt()`の1箇所（作業開始 → 作業終了 → 更新時刻・実績の一覧と同じ順）。
     ・描くのは`render()`。どのロットを選んでいるか・一括印刷の選びは帳票の側（呼ぶ側）が持ち、木は読むだけ。
    ============================================================ */
@@ -25,7 +25,7 @@
  const WEEK='日月火水木金土';
  const pad=n=>String(n).padStart(2,'0');
 
- /* 記録の代表時刻（実績の一覧`actuals._with_shift`と同じ順）。 */
+ /* 記録の代表時刻（実績の一覧`actuals_read.rs`の`with_shift()`と同じ順）。 */
  function refAt(x){const w=(x&&x.workTime)||{};return String(w.startAt||w.endAt||(x&&x.updatedAt)||'')}
  function localDate(iso){
   const d=new Date(iso);if(!iso||Number.isNaN(d.getTime()))return '';

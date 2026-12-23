@@ -15,7 +15,9 @@ use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /// 1回の問い合わせで日付を引く記録の数の上限。
 const DATES_MAX: usize = 20_000;
@@ -83,9 +85,40 @@ static SEEN: Mutex<Option<HashMap<String, (Mark, Rows)>>> = Mutex::new(None);
 
 /// 覚えを捨てる。書いた直後は見かけ（更新時刻・大きさ）が同じことがあるので、書き手が呼ぶ。
 pub fn forget(path: &Path) {
+    WRITES.fetch_add(1, Ordering::Relaxed);
+    *VERSION.lock().unwrap_or_else(|e| e.into_inner()) = None; // 数えてから捨てる（逆だと前の回数で覚え直されることがある）
     if let Some(m) = SEEN.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
         m.remove(&text(path));
     }
+}
+
+/// この端末が書いた回数（見かけの同じ書込を見落とさない）。
+static WRITES: AtomicU64 = AtomicU64::new(0);
+static VERSION: Mutex<Option<(Instant, String)>> = Mutex::new(None);
+/// 記録の版を覚えておく長さ（置き場を数え上げるのは、画面のパネルの数だけでなくこの間に1回）。
+const VERSION_TTL: Duration = Duration::from_secs(20);
+
+/// 記録の読みの版: 読むファイルの顔ぶれと見かけ・この端末の書いた回数。全件を比べずに「記録が変わったか」を知る。
+/// ほかの端末の記録は最長[`VERSION_TTL`]遅れて気づく（この端末の書込はすぐ）。
+pub fn version() -> String {
+    let mut g = VERSION.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, v)) = g.as_ref().filter(|(at, _)| at.elapsed() < VERSION_TTL) {
+        return v.clone();
+    }
+    let v = version_now();
+    *g = Some((Instant::now(), v.clone()));
+    v
+}
+
+/// [`version`] の、いま数え上げる版（一覧を開くときに使う）。
+pub fn version_now() -> String {
+    let mut v = WRITES.load(Ordering::Relaxed).to_string();
+    for p in live().map(|w| w.plan(&live_copy())).unwrap_or_default().into_iter().filter_map(|(_, used)| used) {
+        let m = std::fs::metadata(&p).ok();
+        let t = m.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
+        v.push_str(&format!("\n{p}|{}|{}", t.map_or(0, |t| t.as_nanos()), m.map_or(0, |m| m.len())));
+    }
+    v
 }
 
 fn read_file(path: &str) -> Vec<Value> {

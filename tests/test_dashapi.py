@@ -18,11 +18,15 @@
 **自分が作った行だけ**を片付ける（finally）。
 ============================================================
 """
+import contextlib
 import json
-import pathlib
-import sys
-import time
 import os
+import pathlib
+import shutil
+import sqlite3
+import sys
+import tempfile
+import time
 os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # 予定の読みが共有の予定の口（Rust・網が立てる入口）を呼ぶ（§9.732）
 from datetime import datetime
 
@@ -32,6 +36,7 @@ sys.path.insert(0, str(ROOT))
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                       # noqa: E402 パスを通してから読む
 from backend.dashboard import answer, layout, sources  # noqa: E402 パスを通してから読む
+from backend.sqlite_io import qi  # noqa: E402 パスを通してから読む
 
 R = []
 client = flask_app.app.test_client()
@@ -193,24 +198,48 @@ def check_groups():
         rec('設備グループを消せる（POST /delete）', r.status_code == 200 and gid not in [x['id'] for x in (r.get_json() or {}).get('items') or []], r.status_code)
 
 
-def _item(i, status, start, end, minutes, crew, equipment='テスト設備A', weight=None):
-    return {'id': f'{TAG}{i}', 'equipment': equipment, 'lotNo': f'L{i}', 'status': status, 'workStart': start, 'workEnd': end,
-            'durationMin': minutes, 'workDate': start[:10], 'shift': '', 'updatedAt': start, 'updatedAtDb': start,
-            'basic': {'purposeName': '用途X'}, 'settings': {'crewSize': crew, 'operator': '検査太郎', 'verticalCount': 2, 'horizontalCount': 3},
-            'opData': {'良品重量': weight} if weight is not None else {}, 'mother': {}, 'product': {}, 'qualityGrades': {},
-            'source': {'BOX実績_良品重量': 999} if weight is None else {}, 'readable': True}
+REC_NAMES = ('記録ID', '設備名', 'ロット番号', '状態', '作業開始', '作業終了', '作業時間（分）', '作業日', '用途名', '縦割り数（丈数）', '横割り数（条数）', '良品重量', '作業人数')
+PLAN_NAMES = ('設備名', '種類', '状態', 'ロット番号', '作業名', '予定開始', '予定終了', '見積（分）', '経過（分）', '遅れ（分）', '作業開始', '作業終了', '実績の出どころ')
+
+
+@contextlib.contextmanager
+def material(names, by):
+    """数える写しを、決めた中身の sqlite に差し替える（本物を作るのは Rust・行の形は試験表`actuals`が見張る）。`by`＝設備 → 行。中身は後から変えてよい"""
+    d = tempfile.mkdtemp(prefix='wl-dashapi-')
+    made = []
+
+    def fake(_kind):
+        path = os.path.join(d, f'{len(made)}.sqlite3')      # 数え終えた答えはファイルごとに覚えるので、作るたびに別の名前
+        made.append(path)
+        c = sqlite3.connect(path)
+        for i, rows in enumerate(by.values()):
+            c.execute(f'CREATE TABLE t{i + 1} ({",".join(qi(n) for n in names)})')
+            c.executemany(f'INSERT INTO t{i + 1} VALUES ({",".join("?" * len(names))})', rows)
+        c.commit()
+        c.close()
+        return path, [(eq, f't{i + 1}') for i, eq in enumerate(by)]
+    keep, sources._material = sources._material, fake
+    answer.forget()
+    try:
+        yield
+    finally:
+        sources._material = keep
+        answer.forget()
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def _item(i, status, start, end, minutes, crew, weight, equipment='テスト設備A'):
+    return (f'{TAG}{i}', equipment, f'L{i}', status, start, end, minutes, start[:10], '用途X', '2丈', '3条', weight, f'{crew}名班')
 
 
 def check_rec_values():
     """測定データの写しの中身: 作業の記録を3件（完了2・編集中1）入れて、数・平均・作業日・ガントを数える。
-    検証用のデータに記録が無いので、実績データリストの読み口（actuals.rows）を差し替える（finally で戻す）"""
+    検証用のデータに記録が無いので、写しを決めた中身に差し替える"""
     day = NOW.strftime('%Y-%m-%d')
-    items = [_item(1, '完了', f'{day} 08:00:00', f'{day} 08:30:00', 30.0, '2', weight=300), _item(2, '完了', f'{day} 09:00:00', f'{day} 10:00:00', 60.0, '3', weight=600),
-             _item(3, '編集中', f'{day} 10:30:00', '', None, '2'), _item(4, '完了', f'{day} 07:00:00', f'{day} 08:30:00', 90.0, '2', 'テスト設備B')]
-    keep = sources.actuals.rows
-    sources.actuals.rows = lambda *a, **k: items
-    answer.forget()
-    try:
+    items = {'テスト設備A': [_item(1, '完了', f'{day} 08:00:00', f'{day} 08:30:00', 30.0, '2', 300), _item(2, '完了', f'{day} 09:00:00', f'{day} 10:00:00', 60.0, '3', 600),
+                          _item(3, '編集中', f'{day} 10:30:00', '', None, '2', 999)],
+             'テスト設備B': [_item(4, '完了', f'{day} 07:00:00', f'{day} 08:30:00', 90.0, '2', 999, 'テスト設備B')]}
+    with material(REC_NAMES, items):
         base = {'source': 'rec', 'equips': ['テスト設備A'], 'filters': [{'column': '状態', 'op': 'eq', 'value': '完了'}]}
         st, a = query({**base, 'visual': 'kpi', 'body': {'measures': [{'agg': 'lots'}, {'agg': 'avg', 'column': '作業時間（分）'}]}})
         grand = next((c['v'] for c in a.get('cells') or [] if not c['r'] and not c['c']), None)
@@ -234,7 +263,7 @@ def check_rec_values():
         rec('生産性は合計の比（600 kg/時）', st == 200 and grand == [600.0], (st, grand, a.get('error')))
         st, a = query({**hp['todayWeight'], 'equips': ['テスト設備A']})
         grand = next((c['v'] for c in a.get('cells') or [] if not c['r'] and not c['c']), None)
-        rec('本日の良品重量: 操業データの良品重量、無ければ仕掛の BOX実績_良品重量（300+600+999）', st == 200 and grand == [1899.0], (st, grand, a.get('error')))
+        rec('本日の良品重量（300+600+999）', st == 200 and grand == [1899.0], (st, grand, a.get('error')))
         st, a = query({**hp['monthAbc'], 'equips': ['テスト設備A']})
         keys = [x.get('parts') for x in ((a.get('all') or {}).get('items') or [])]
         rec('ABC の品種は 用途名 × 丈数 × 条数 の組み合わせ', st == 200 and keys and all(len(k or []) == 3 for k in keys) and ['用途X', '2丈', '3条'] in [[str(v) for v in k] for k in keys],
@@ -247,30 +276,23 @@ def check_rec_values():
         names = [m.get('name') for m in a.get('measures') or []]
         rec('自設備の平均作業時間に全設備との差を添える（45・60・差 −15）', st == 200 and grand == [45.0, 60.0, -15.0] and '差（実績−基準）' in names,
             (st, grand, names, a.get('error')))
-    finally:
-        sources.actuals.rows = keep
-        answer.forget()
 
 
 def _entry(i, kind, state, start, end, a=None, title='', est=60):
-    return {'id': i, 'kind': kind, 'state': state, 'lotNo': f'P{i}' if kind == '作業' else '', 'title': title, 'plannedStart': start, 'plannedEnd': end,
-            'estimate': {'minutes': est}, 'actual': a, 'overdueMinutes': 0, 'detail': {}, 'parentId': None}
+    """作業予定の写しの1行（PLAN_NAMES の順）。a＝実績（開始・終了・出どころ）"""
+    lot = f'P{i}' if kind == '作業' else ''
+    return ('テスト設備A', kind, state, lot, lot or title, start, end, est, None, 0, *(a or ('', '', '')))
 
 
 def check_plan_layer():
-    """§9.630 ②④: 予定と実績を重ねたガント・いまの作業。作業予定の読み口（plan_rows）を差し替える（finally で戻す）。
+    """§9.630 ②④: 予定と実績を重ねたガント・いまの作業。作業予定の写しを決めた中身に差し替える。
     実績は行の実績（手入力・測定データ）、予定はまだ終わっていない行の予定開始〜予定終了"""
     day = NOW.strftime('%Y-%m-%d')
-    es = [_entry(1, '作業', '完了', f'{day}T08:00', f'{day}T08:50', {'startAt': f'{day}T08:00', 'endAt': f'{day}T09:00', 'source': '手入力', 'endFrom': '手入力'}),
-          _entry(2, '作業', '着手', f'{day}T09:00', f'{day}T12:30', {'startAt': f'{day}T10:00', 'endAt': None}),
-          _entry(3, '作業', '予定', f'{day}T12:30', f'{day}T13:30'),
-          _entry(4, '設備停止', '予定', f'{day}T13:30', f'{day}T14:00', title='段取り替え')]
-    names = list(sources.PLAN_CORE)
-    keep = sources.plan_rows
-    # 署名は中身から（写しのファイル名になる。中身を変えた 2 回目も新しい写しにする）
-    sources.plan_rows = lambda: (sources._sig([names, es]), {'テスト設備A': (names, [sources._plan_core('テスト設備A', e) for e in es])})
-    answer.forget()
-    try:
+    es = [_entry(1, '作業', '完了', f'{day} 08:00:00', f'{day} 08:50:00', (f'{day} 08:00:00', f'{day} 09:00:00', '手入力')),
+          _entry(2, '作業', '着手', f'{day} 09:00:00', f'{day} 12:30:00', (f'{day} 10:00:00', '', '測定データ')),
+          _entry(3, '作業', '予定', f'{day} 12:30:00', f'{day} 13:30:00'),
+          _entry(4, '設備停止', '予定', f'{day} 13:30:00', f'{day} 14:00:00', title='段取り替え')]
+    with material(PLAN_NAMES, {'テスト設備A': es}):
         home = next(d for d in layout.BUILTIN_LAYOUTS if d['key'] == 'home')
         hp = {x['id']: x for x in home['body']['panels']}
         st, a = query(hp['planGantt'])
@@ -293,7 +315,7 @@ def check_plan_layer():
         rec('既定の左上は「いまの作業」（依頼の順の先頭）', hp.get('now', {}).get('visual') == 'now' and (hp['now']['x'], hp['now']['y']) == (0, 0), hp.get('now'))
         # 作業中の予定完了（作業開始＋見積）がいまより後なら、後ろの予定をその分ずらして見せる（§9.630・push_of）:
         # P2 は 10:00＋180分＝13:00。いま 12:00 なので、12:30 からの P3 は 13:30 から
-        es[1] = _entry(2, '作業', '着手', f'{day}T09:00', f'{day}T12:00', {'startAt': f'{day}T10:00', 'endAt': None}, est=180)
+        es[1] = _entry(2, '作業', '着手', f'{day} 09:00:00', f'{day} 12:00:00', (f'{day} 10:00:00', '', '測定データ'), est=180)
         answer.forget()
         st, a = query({**hp['planGantt'], 'visual': 'now', 'ops': {}, 'period': None})
         e2 = (a.get('equips') or [{}])[0]
@@ -303,9 +325,6 @@ def check_plan_layer():
         rec('ガントの予定の枠も同じだけずれる（P3 13:30〜14:30）', p3 and p3[0][0].endswith('13:30:00') and p3[0][1].endswith('14:30:00'), p3)
         st, a = query({**hp['planGantt'], 'visual': 'now', 'ops': {}, 'period': None, 'source': 'rec'})
         rec('いまの作業は作業予定でないと理由を言って断る（400）', st == 400 and '作業予定' in str(a.get('error')), (st, a.get('error')))
-    finally:
-        sources.plan_rows = keep
-        answer.forget()
 
 
 def check_empty_total():

@@ -30,25 +30,27 @@ sys.path.insert(0, str(ROOT))
 
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                       # noqa: E402 パスを通してから読む
-from backend.dashboard import layout, sources  # noqa: E402 パスを通してから読む
+from backend.core_call import core_op  # noqa: E402 パスを通してから読む
+from backend.dashboard import answer, layout  # noqa: E402 パスを通してから読む
 
 R = []
 client = flask_app.app.test_client()
 TAG = 'DASHPERF'
 NOW = datetime.now().replace(hour=12, minute=0, second=0, microsecond=0)
-COUNT = {'rec': 0, 'plan': 0}
-
 
 def rec(name, ok, detail=''):
     R.append(bool(ok))
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + str(detail)) if detail else ''))
 
 
-def _counting(kind, fn):
-    def wrap(*a, **k):
-        COUNT[kind] += 1
-        return fn(*a, **k)
-    return wrap
+def made():
+    """写しを作った回数（起動してから・元ごと）。聞くだけで、材料が変わっていれば作り直しも起きる"""
+    return {k: core_op('/__core/dashboard/material', {'kind': k})['made'] for k in ('rec', 'plan')}
+
+
+def counted(before):
+    now = made()
+    return {k: now[k] - before[k] for k in now}
 
 
 def home_panels():
@@ -72,23 +74,23 @@ def show_once():
 
 def main():
     flask_app.app.config['DASHBOARD_NOW'] = NOW
-    real_rec, real_plan = sources.rec_rows, sources.plan_rows
-    sources.rec_rows, sources.plan_rows = _counting('rec', real_rec), _counting('plan', real_plan)
     rid = f'{TAG}-{int(time.time())}'
     try:
         # 表の用意（最初の読み取りで1回だけ書く・マスタが変わるので正しく作り直す）を済ませてから、材料が変わらないあいだを測る
         urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + '/api/report-block-master', timeout=30).read()
-        sources.forget()
+        answer.forget()
+        c0 = made()
         n_rec_panels = sum(1 for p in home_panels() if p.get('source') == 'rec')
         n_plan_panels = sum(1 for p in home_panels() if p.get('source') == 'plan')
         t1, a1, ms1 = show_once()
-        c1 = dict(COUNT)
+        c1 = counted(c0)
         rec(f'1回目: 測定データを作るのは1回まで（{c1["rec"]}回・パネル {n_rec_panels}枚）', c1['rec'] <= 1, ms1)
         rec(f'1回目: 作業予定を作るのは1回まで（{c1["plan"]}回・パネル {n_plan_panels}枚）', c1['plan'] <= 1)
         print(f'INFO: 1回目の合計 {t1}ms')
-        COUNT.update(rec=0, plan=0)
+        c0 = made()
         t2, a2, ms2 = show_once()
-        rec(f'2回目（材料が同じ）: 作り直さない（測定データ {COUNT["rec"]}回・作業予定 {COUNT["plan"]}回）', COUNT['rec'] == 0 and COUNT['plan'] == 0, ms2)
+        c2 = counted(c0)
+        rec(f'2回目（材料が同じ）: 作り直さない（測定データ {c2["rec"]}回・作業予定 {c2["plan"]}回。分をまたげば予定だけ1回）', c2['rec'] == 0 and c2['plan'] <= 1, ms2)
         print(f'INFO: 2回目の合計 {t2}ms')
         rec('速くしても答えは同じ（1回目と2回目）', a1 == a2, [k for k in a1 if a1[k] != a2.get(k)])
         rec('5xx を返したパネルは 0', all(v[0] < 500 for v in a2.values()), {k: v[0] for k, v in a2.items()})
@@ -100,12 +102,11 @@ def main():
         r = client.post('/api/measurement/backup', json={'id': rid, 'lotNo': rid, 'inspectionNo': '', 'equipment': 'テスト設備A', 'status': '完了',
                                                          'codec': 'json-full-v32', 'payload': payload, 'user_id': 'test', 'updated_at_iso': iso})
         rec('記録を1件足せる', r.status_code == 200, r.get_data(as_text=True)[:200])
-        COUNT.update(rec=0, plan=0)
         _t3, a3, _ms3 = show_once()
-        rec(f'材料が変わったら作り直す（測定データ {COUNT["rec"]}回・本日の作業ロットの答えが変わる）',
-            COUNT['rec'] == 1 and a3['todayLots'] != a2['todayLots'], (a2['todayLots'][1][:160], a3['todayLots'][1][:160]))
+        c3 = counted(c0)
+        rec(f'材料が変わったら作り直す（測定データ {c3["rec"]}回・本日の作業ロットの答えが変わる）',
+            c3['rec'] == 1 and a3['todayLots'] != a2['todayLots'], (a2['todayLots'][1][:160], a3['todayLots'][1][:160]))
     finally:
-        sources.rec_rows, sources.plan_rows = real_rec, real_plan
         try:
             client.post("/api/measurement/backup/delete", json={"id": rid})
         except Exception as e:  # noqa: BLE001 片付けに失敗しても結果は出す

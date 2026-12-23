@@ -29,7 +29,7 @@ from backend import storage_layout  # noqa: E402
 from backend import load_factor  # noqa: E402
 from backend import schedule_calc  # noqa: E402
 from backend.repositories import master_repo  # noqa: E402
-from backend import actuals, records_plan  # noqa: E402
+from backend import records_plan  # noqa: E402
 from backend import datetext, db_access, filter_sql, flags, master_share, path_config, paths, rule_cells, safe_regex, sort_order, textnorm  # noqa: E402
 from backend.dashboard import num_expr  # noqa: E402
 
@@ -37,6 +37,8 @@ from backend.dashboard import num_expr  # noqa: E402
 # 表は Python が作る（答えの正は Python）が、移し終えて Python の側を消した単位は作り直せない。その表は**そのまま正**として残し、
 # Rust だけが合わせ続ける（`test_parity.py` は在ることと中身が空でないことだけ見る）。
 FROZEN = {
+    'actuals': '§9.794: 測定実績の一覧の行（現場日・直・予定の実績で補う時刻・期間の絞り込み）・項目の値・候補と、ダッシュボードが数える写しの行（測定データ・作業予定）。消す前の backend/actuals.py と dashboard/sources.py の答え',
+    'date_shift': '§9.642（凍結は§9.794）: 代表時刻 → 太陽暦の日・現場歴の日・直。消す前の backend/actuals.py の答え',
     'schedule_snapshot': '§9.725（凍結は§9.791）: 共有の予定の写しを取り直すかの決め（使ってよいか・見張り1回ぶん）。消す前の backend/schedule_snapshot.py の答え',
     'schedule_revision': '§9.720（凍結は§9.791）: 写しの改訂番号の読み方（表・列が無い、空、小数、字）。消す前の schedule_sync.py の答え',
     'records_read': '§9.790: 測定記録を読む口（一覧の見出し・全部・閲覧モード・1件・実績のある設備・ファイルごとの読み方）。消す前の routes/measurement.py と db_access の答え',
@@ -1153,20 +1155,6 @@ def _cal_build(spec, glob, d, horizon):
 
 def _cal_shift(spec, glob, dt):
     return list(schedule_calc.resolve_shift_info(spec, glob, _cal_dt(dt)))
-
-
-def _ds_shift(spec, glob, at):
-    return actuals.date_shift(None, {'': spec}, glob, '', at)
-
-
-def _ds_cases():
-    """代表時刻 → 太陽暦の日・現場歴の日・直（§9.642）。測定実績（Python）と帳票の左の木（Rust）が同じ答えか。"""
-    day = [[1, '', '1直', '07:00', '15:00', 0, 1, 0], [2, '', '2直', '15:00', '23:00', 1, 1, 0], [3, '', '3直', '23:00', '07:00', 2, 1, -1]]
-    own = [[9, '設備A', '特直', '09:00', '10:00', 0, 1, 0], [10, '設備A', '夜', '22:00', '02:00', 1, 1, 1]]
-    odd = [[1, '', '', '00:00', '12:00', 0, 1, 0], [2, '', '後', '12:00', '23:59', 1, 1, 0]]
-    ats = ['2026-12-10T06:59:59', '2026-12-10T07:00:00', '2026-12-31 23:30:00', '2027-01-01T00:30', '2026-12-10', '2026-12-10T09:30:00.250', '2026-12-10T01:00:00Z',
-           '2026-12-10T09:30:00+09:00', '', 'いつか', '2026-13-01', '2026-12-10T01:30:00']
-    return [('date_shift', [sp, gl, at], _ds_shift) for sp, gl in (([], day), (own, day), ([], []), ([], odd)) for at in ats]
 
 
 def _cal_frame(detail, spec, glob):
@@ -3613,7 +3601,7 @@ def cases():
          [('read', [sp], _li_read) for sp in _LI_READS]
     return {'textnorm': tn, 'flags': fl, 'datetext': dt, 'safe_regex': rx, 'num_expr': ne, 'rule_cells': rc,
             'sort_order': so, 'filter_sql': fs, 'formula': _formula_cases(), 'paths': pa, 'logs': lg, 'master': ma, 'datasource': ds, 'lot_identity': li,
-            'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'date_shift': _ds_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'records_plan': _rp_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases(), 'table_def': _td_cases(), 'master_guard': _mg_cases()}
+            'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'load_factor': _lf_cases(), 'schedule_calendar': _cal_cases(), 'schedule_lookback': _lb_cases(), 'schedule_plan': _pe_cases(), 'schedule_placer': _pl_cases(), 'schedule_expand': _ex_cases(), 'schedule_estimate': _es_cases(), 'plan_estimate': _pk_cases(), 'plan_read': _pr_cases(), 'lf_model': _lm_cases(), 'schedule_repo': _sr_cases(), 'schedule_lookup': _lk_cases(), 'schedule_source': _ss_cases(), 'match_io': _mi_cases(), 'pattern_pick': _pp_cases(), 'lot_equipment': _le_cases(), 'plan_response': _prs_cases(), 'line_ops': _lo_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'records_plan': _rp_cases(), 'finish_columns': _fc_cases(), 'schedule_actuals': _act_cases(), 'schedule_state': _st_cases(), 'schedule_unplanned': _un_cases(), 'schedule_settle': _se_cases(), 'schedule_strict': _sx_cases(), 'schedule_view': _sv_cases(), 'storage_calc': _sc_cases(), 'table_def': _td_cases(), 'master_guard': _mg_cases()}
 
 
 
