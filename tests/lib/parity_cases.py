@@ -22,7 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / 'tests' / 'fixtures' / 'parity'
 sys.path.insert(0, str(ROOT))
 
-from backend import access_mode, lot_identity  # noqa: E402
+from backend import access_mode  # noqa: E402
 from backend.repositories import master_repo  # noqa: E402
 from backend import db_access, flags, master_share, path_config, paths, textnorm  # noqa: E402
 
@@ -40,6 +40,7 @@ FROZEN = {
     'formula': '§9.628（凍結は§9.799）: 計算列の式。消す前の backend/dashboard/formula.py の答え（画面の式とは test_formulaparity が毎回突き合わせる）',
     'line_ops': '§9.713（凍結は§9.799）: 予定を現場で動かせる端末か。消す前の master_repo.line_ops_decide の答え',
     'table_def': '§9.742（凍結は§9.799）: マスタ1表の作り方・足し方・読み書き。消す前の repositories/table_def.py の答え',
+    'lot_identity': '§9.656（凍結は§9.807）: ロットの見分け方の読み方（保存値の字・マスタの行）。消す前の backend/lot_identity.py の答え',
     'lot_key': '§9.656（凍結は§9.798）: 一覧の行からロットの鍵を作る（別名の列・書き方のゆれ・区別の列）。消す前の lot_identity.key_of の答え',
     'load_factor': '§9.682・§9.696（凍結は§9.798）: 換算係数の推定（ビン・外れ値・当てはめ）と作業の見積。消す前の backend/load_factor.py の答え',
     'lf_model': '§9.708（凍結は§9.798）: 学習に使う実績の収集と、設備ごと・全設備まとめのモデル。消す前の backend/load_factor.py の答え',
@@ -333,55 +334,7 @@ def _m_dsentry(src):
     return {k: (str(v) if k == 'path' else v) for k, v in e.items() if k not in ('engine', 'source')}
 
 
-# 領域 → [(関数の名前, 引数の並び, Python の答えを出す関数)]
-def _li_parse(raw):
-    p = lot_identity.parse(raw)
-    return [p['keys'], p['pass'], p['isDefault']]
-
-
-def _li_read(spec):
-    """`lot_identity._read()`。一時のマスタ DB（データソースマスタ）を spec どおりに作って読ませる。"""
-    import sqlite3
-    import tempfile
-    from unittest import mock
-    with tempfile.TemporaryDirectory(prefix='wl-parity-') as d:
-        p = pathlib.Path(d) / 'm.sqlite3'
-        if spec.get('garbage'):
-            p.write_bytes(b'not a database at all')
-        elif spec.get('file', True):
-            c = sqlite3.connect(p)
-            if spec.get('table', True):
-                col = ', [ロット識別JSON]' if spec.get('col', True) else ''
-                c.execute(f'CREATE TABLE [データソースマスタ] ([役割] TEXT, [有効] INTEGER{col})')
-                for r in spec.get('rows') or []:
-                    c.execute(f'INSERT INTO [データソースマスタ] VALUES (?,?{",?" if col else ""})', r if col else r[:2])
-            else:
-                c.execute('CREATE TABLE [別の表] (x TEXT)')
-            c.commit()
-            c.close()
-        with mock.patch.dict(db_access.DBS, {'MASTER': dict(db_access.DBS['MASTER'], path=p)}):
-            lot_identity.forget()
-            r = _li_parse_conf(lot_identity._read())
-            lot_identity.forget()
-            return r
-
-
-def _li_parse_conf(p):
-    return [p['keys'], p['pass'], p['isDefault']]
-
-
-_LI_RAWS = [None, '', '  ', '{}', '[]', '5', 'null', '{"keys":["ロット番号"]}', '{"keys":["a","b"],"pass":["c","a"]}', '{"keys":[],"pass":["x"]}',
-            '{"pass":["x"]}', '{"keys":"abc"}', '{"keys":[1,0,null," ロット ","ａｂ"," "]}', '{"keys":["a","a"," a"]}', '{bad', {'keys': ['鋳造番号'], 'pass': ['終了日']},
-            {'keys': None}, 5, [], ['x'], True, '{"keys":["a"],"pass":"x"}', '{"keys":[1.5,true,false]}', '\u3000{"keys":["A"]}\u3000']
-_LI_READS = [
-    {'rows': [['仕掛', 1, '{"keys":["a"],"pass":["b"]}']]}, {'rows': [['仕掛', None, '{"keys":["a"]}']]}, {'rows': [['仕掛', 0, '{"keys":["a"]}']]},
-    {'rows': [['品質', 1, '{"keys":["a"]}']]}, {'rows': []}, {'rows': [['仕掛', 1, None]]}, {'rows': [['仕掛', 1, '']]}, {'rows': [['仕掛', 1, '{bad']]},
-    {'rows': [['仕掛', 0, '{"keys":["x"]}'], ['仕掛', 1, '{"keys":["y"]}']]}, {'rows': [['仕掛', 1, '{"keys":["x"]}'], ['仕掛', 1, '{"keys":["y"]}']]},
-    {'rows': [['仕掛', 1, 5]]}, {'col': False, 'rows': [['仕掛', 1]]}, {'table': False}, {'file': False}, {'garbage': True},
-]
-
-
-# ---- 端末のモードと書込ガード（§9.678）--------------------------------------------------------------------------------
+# ---- 端末のモードと書込ガード（§9.678）----
 def _ag_decision(method, endpoint, bp, mode, revoked, relayed, master_reason, field_ok):
     r = access_mode.write_decision(method, endpoint, bp, lambda: mode, lambda: revoked, lambda: relayed,
                                    lambda: master_reason, lambda: field_ok)
@@ -723,9 +676,7 @@ def cases():
          [('dbs_entry', [e], _m_dsentry) for e in ({'key': 'A', 'label': 'a', 'output': 'a.sqlite3', 'share': '', 'purpose': '仕掛', 'listed': True, 'preferred': 'p', 'table': 't', 'filePattern': ''},
                                                    {'key': 'B', 'label': 'b', 'output': '', 'share': 's.sqlite3', 'listed': False, 'table': 't', 'filePattern': '実績_{設備}.db'},
                                                    {'key': 'C', 'label': 'c'}, {'key': 'D', 'label': 'd', 'preferred': '', 'table': '', 'listed': 0, 'purpose': ''})]
-    li = [('parse', [r], _li_parse) for r in _LI_RAWS] + \
-         [('read', [sp], _li_read) for sp in _LI_READS]
-    return {'textnorm': tn, 'flags': fl, 'paths': pa, 'master': ma, 'datasource': ds, 'lot_identity': li,
+    return {'textnorm': tn, 'flags': fl, 'paths': pa, 'master': ma, 'datasource': ds,
             'roles': _rl_cases(), 'access_guard': _ag_cases(), 'edit_levels': _el_cases(), 'access_state': _as_cases(), 'access_repo': _ar_cases(), 'identity': _id_cases(), 'master_guard': _mg_cases()}
 
 

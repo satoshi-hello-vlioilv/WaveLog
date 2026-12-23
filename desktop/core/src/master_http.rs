@@ -132,7 +132,7 @@ pub fn write_in<T>(blueprint: &str, endpoint: &str, uid: &str, f: impl FnOnce(&C
     };
     match crate::master_write::run(&login, &pc, uid, run) {
         Ok(done) => Ok(Wrote { value: done.value, notice: done.notice }),
-        // 他の端末が更新中・共有を読めない（Python の `MasterLockHeld` は 409・`MasterShareUnavailable` は 503）
+        // 他の端末が更新中・共有を読めない（409・503）
         Err(e @ crate::master_cycle::Fail::Held { .. }) => Err(Reply::json(409, &json!({"error": e.to_string()}))),
         Err(e) => Err(Reply::json(503, &json!({"error": e.to_string()}))),
     }
@@ -147,7 +147,7 @@ pub fn reply(r: Result<Wrote<Value>, Reply>, fail: &str) -> Reply {
     let mut out = match w.value {
         Ok(v) => Reply::json(200, &v),
         Err(Fail::Value(m)) => Reply::json(400, &json!({"error": m})),
-        // `fail`が空なら例外の字だけ（Python の`cfg_write_response`は`error=str(e)`）。
+        // `fail`が空なら例外の字だけ。
         Err(e) if fail.is_empty() => Reply::json(500, &json!({"error": e.to_string()})),
         Err(e) => Reply::json(500, &json!({"error": format!("{fail}: {e}")})),
     };

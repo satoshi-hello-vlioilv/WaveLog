@@ -1703,7 +1703,6 @@ fn master_lock_call(fun: &str, a: &[Value]) -> Value {
             Ok(()) => json!(["ok", ml::new_lock("T", &text(2), &text(3), now, arg(4).as_i64().unwrap_or(ml::LOCK_TTL_SEC_DEFAULT))]),
             Err((l, p, r)) => json!(["held", l, p, r]),
         },
-        "writes_master" => json!(ml::writes_master(arg(1).as_bool().unwrap_or(false), &text(2), &text(3), &text(4))),
         _ => json!(format!("Rust に master_lock.{fun} がありません")),
     }
 }

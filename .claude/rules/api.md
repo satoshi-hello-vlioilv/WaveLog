@@ -16,7 +16,7 @@
 | 画面↔サーバーの約束はサーバーのコード（ルート表・`body(spec)`・`return`の字面）の1か所。網は読むだけ | `test_tscheck.py` | [§9.567](../../docs/decisions/9.567.md) |
 | 新しいマスタの口は Rust の`routes::ROUTES`へ足す（`backend/routes/`へ足さない・`masters`の段はもう無い） | `test_rustplan.py`・`test_routesplit.py` | [§9.389](../../docs/decisions/9.389.md)・[§9.804](../../docs/decisions/9.804.md) |
 | 「同じ内容をもう1行作る」は**登録とは別のルート**（登録は自然キーで既存行の更新に倒れる） | `test_scstop.js` | [§9.400](../../docs/decisions/9.400.md) |
-| 設定系マスタへ書く Flask の口の開き方は`routes/common.py`の`cfg_write_response`の1箇所 | `test_importlint.py` | [§9.389](../../docs/decisions/9.389.md) |
+| マスタを書く道は Rust の`master_http::write()`／`write_in()`の1本（門 → 書込サイクル → 開く）。Python はマスタを書かない | `test_mastershare.py`・`test_modeguard.py` | [§9.389](../../docs/decisions/9.389.md)・[§9.807](../../docs/decisions/9.807.md) |
 | 権限区分（開発者／メンテナンス者／一般ユーザー）は「何を触れるか」と別の軸 | — | [§9.272](../../docs/decisions/9.272.md) |
 | `backend/routes/`に残る段は1段20ルートまで（Python の口は減らす一方） | `test_routesplit.py` | [§9.333](../../docs/decisions/9.333.md) |
 | 画面から来るJSONは`body(spec)`で読む。鍵は必ず宣言する | `test_body.py` | [§9.330](../../docs/decisions/9.330.md) |

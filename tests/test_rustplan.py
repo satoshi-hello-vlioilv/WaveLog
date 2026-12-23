@@ -91,7 +91,7 @@ def main():
 
     m = rp.measure()
     print('  物差し: ' + '・'.join(f'{k}={v}' for k, v in m.items()))
-    rec('物差しの数が読める', m['python_routes'] > 0 and m['python_routes'] + m['rust_serve'] > 300 and m['python_logic_lines'] > 0 and m['tables_written_by_python'] > 0, m)
+    rec('物差しの数が読める', m['python_routes'] > 0 and m['rust_serve'] > 200 and m['python_logic_lines'] > 0 and m['tables_written_by_python'] > 0, m)
 
     # 欠陥の注入（記憶の中だけ）。前から在る違反に当たって通らないよう、注ぐ前との差で見る
     base = len(found)

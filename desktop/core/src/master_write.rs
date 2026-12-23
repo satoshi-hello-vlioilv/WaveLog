@@ -1,12 +1,11 @@
 //! 共有マスタへ書くときの書込サイクルを、Rust の書き手が使う入口（§9.743）。
 //!
-//! Python では Flask の`before_request`／`after_request`（`access_mode._install_master_share`）が、マスタを書くルートの前後で
-//! 「錠 → 送り直し → 取り直し →（ハンドラが書く）→ 改訂番号 → 丸ごと置換 → 錠を返す」を回していた。Rust の書き手は
-//! ルートの前後の仕掛けを持たないので、**書く本体を渡すとサイクルで挟む**形にした。1回の書込サイクルは次の約束を守る。
+//! **書く本体を渡すと**「錠 → 送り直し → 取り直し →（本体が書く）→ 改訂番号 → 丸ごと置換 → 錠を返す」で挟む。
+//! マスタを書く道はここの1本だけ（Python の書き手は無い・§9.807）。1回の書込サイクルは次の約束を守る。
 //!
-//!   * 同じ端末の中の同時書込は1本（Python の`_write_lock`）。サイクルを持つあいだ別の書き手は待つ
+//!   * 同じ端末の中の同時書込は1本。サイクルを持つあいだ別の書き手は待つ
 //!   * 共有でなければ（`configure`されていない）サイクルは回さず、本体だけ走らせる（`notice` は空）
-//!   * 本体が失敗しても**終わりは必ず通す**（本体が途中まで書いた変更は押し出される・Python の`teardown`と同じ）。錠は必ず返す
+//!   * 本体が失敗しても**終わりは必ず通す**（本体が途中まで書いた変更は押し出される）。錠は必ず返す
 //!   * 押し出せなかったときは写しに残して`notice`を返す（本体の答えは変えない・次の書込で送り直す）
 //!
 //! ファイルと SQLite を動かすのは[`crate::master_cycle`]（§9.672）。ここは順番の約束だけ。
@@ -14,7 +13,7 @@
 use crate::master_cycle::{Cycle, Env, Fail, Share};
 use std::sync::Mutex;
 
-/// 同じ端末の中の書込を1本にする（Python の`master_share._write_lock`）。
+/// 同じ端末の中の書込を1本にする。
 static WRITE_LOCK: Mutex<()> = Mutex::new(());
 
 /// 書込の結果。`value` は本体の答え、`notice` は画面へ知らせる字（無ければ空）。
@@ -52,7 +51,7 @@ pub fn run_with<T>(
     Ok(Done { value, notice })
 }
 
-/// いま決めてある共有（[`crate::master_service::configure_post`]）で書く。
+/// いま決めてある共有（[`crate::master_service::configure`]）で書く。
 pub fn run<T>(login: &str, pc: &str, uid: &str, body: impl FnOnce() -> T) -> Result<Done<T>, Fail> {
     let share = crate::master_service::current_share();
     run_with(share.as_ref(), login, pc, uid, crate::master_service::live_env, body)

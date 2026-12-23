@@ -313,17 +313,17 @@ def check_core_gate():
     buf = io.BytesIO()
     calls = sidecar.CoreCalls(sidecar.Writer(buf))
     try:
-        calls.call('POST', '/__core/master/startup', timeout=0.2)
+        calls.call('POST', '/__core/access/start', timeout=0.2)
         refused = False
     except CoreUnavailable:
         refused = True
     rec('準備できたの前は Rust へ問い合わせない（枠を1本も書かず、届かない扱いにする）', refused and buf.getvalue() == b'', repr(buf.getvalue()[:80]))
     calls.opened = True
     try:
-        calls.call('POST', '/__core/master/startup', timeout=0.2)
+        calls.call('POST', '/__core/access/start', timeout=0.2)
     except CoreUnavailable:
         pass                            # 答える相手が居ないので時間切れになる。ここで見るのは枠が書かれたことだけ
-    rec('準備できたのあとは枠を書く', b'/__core/master/startup' in buf.getvalue())
+    rec('準備できたのあとは枠を書く', b'/__core/access/start' in buf.getvalue())
 
 
 def check_hard_exit():

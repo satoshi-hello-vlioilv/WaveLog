@@ -541,9 +541,7 @@ RULES = [
                           'test_waiting', 'test_nav', 'test_loadorder', 'test_eslint', 'test_tscheck', 'test_funclen')),
     ('static/css/63-dashboard.css', g('見た目', 'test_dashboard', 'test_csslint')),
     ('tests/lib/formula_parity.js', g('test_formulaparity')),
-    ('backend/routes/common.py', g('マスタ', 'test_modeguard', 'test_crudroutes', 'test_error')),
     # §9.612: ロットの見分け方（開始の口は Rust・§9.792）
-    ('backend/routes/schedule_start.py', g('test_lotident', 'test_filterbarui', 'test_modeguard', 'test_routesplit')),
     ('backend/routes/measurement.py', g('測定', 'test_modeguard', 'test_reccopyui',
                                         # §9.317: 参照データが読めなくても測定は始められる
                                         'test_recsplit', 'test_srcread', 'test_ctxfail')),
@@ -599,7 +597,6 @@ RULES = [
     ('desktop/core/src/schedule_expand.rs', g('スケジュール', 'test_parity', 'test_eqstd', 'test_workdate', 'test_actualmatch', 'test_finishjoin',
                                               'test_strictstart', 'test_boxactual', 'test_donestops', 'test_doneflow', 'test_lotident', 'test_scload')),
     # ロットの見分け方（§9.612）。予定の行の鍵・一覧の行の鍵・測定の記録を時刻で配る。
-    ('backend/lot_identity.py', g('test_lotident', 'test_filterbarui', 'test_doneflow', 'test_actualmatch')),
     # 仕掛から消えたロットの突合（§9.364・§9.365）。
     # 予定を書く口と書込役（§9.792）。書く口には画面の網がぜんぶ乗る。
     ('desktop/core/src/plan_change.rs', g('スケジュール', 'test_planwrite', 'test_scowner', 'test_modeguard', 'test_lotequip')),
@@ -659,7 +656,7 @@ RULES = [
     ('desktop/core/src/mirror_targets.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/xlsx.rs', ['test_parity', 'test_rustplan', 'test_xlsxexport']),
     ('desktop/core/src/tables.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_colscache', 'test_colsripple']),
-    ('desktop/core/src/lot_identity.rs', ['test_parity', 'test_rustplan', 'test_lotident']),   # ロットの見分け方の読む側（§9.656）
+    ('desktop/core/src/lot_identity.rs', g('test_parity', 'test_rustplan', 'test_lotident', 'test_filterbarui', 'test_modeguard', 'test_doneflow', 'test_actualmatch')),   # ロットの見分け方の読む側（§9.656）
     ('desktop/core/src/tableview.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_listtoolsui', 'test_filterbarui', 'test_lotident']),   # 一覧の行を返す GET（§9.659）
     ('desktop/core/src/query_join.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_finishjoin']),   # クエリ結合の読む側（§9.658）
     ('desktop/core/src/display_rules.rs', ['test_parity', 'test_rustplan', 'test_displayrule', 'test_colrule']),   # 表示ルールの読む側（§9.657）

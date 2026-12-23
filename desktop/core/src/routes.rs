@@ -84,6 +84,8 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/choice-link-master/update", mode: Mode::Serve, handler: crate::choice_link::update_post },
     Route { method: "POST", path: "/api/choice-link-master/delete", mode: Mode::Serve, handler: crate::choice_link::delete_post },
     Route { method: "POST", path: "/api/measurement/choice-usage", mode: Mode::Serve, handler: crate::choice_usage::post },
+    Route { method: "GET", path: "/api/schedule/lot-identity", mode: Mode::Serve, handler: crate::lot_identity::get },
+    Route { method: "POST", path: "/api/schedule/lot-identity", mode: Mode::Serve, handler: crate::lot_identity::set },
     Route { method: "GET", path: "/api/schedule/calendar", mode: Mode::Serve, handler: crate::stop_read::get },
     Route { method: "GET", path: "/api/schedule/stop-category-master", mode: Mode::Serve, handler: crate::stop_read::get },
     Route { method: "GET", path: "/api/schedule/stop-reason-master", mode: Mode::Serve, handler: crate::stop_read::get },
@@ -487,13 +489,6 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/__core/mirror/written", mode: Mode::Serve, handler: crate::mirror_service::written_post },
     Route { method: "POST", path: "/__core/mirror/wake", mode: Mode::Serve, handler: crate::mirror_service::wake_post },
     // 共有マスタの書込サイクル（錠・取り込み・押し出し。書き手は master_cycle.rs の1か所・§9.673）
-    Route { method: "POST", path: "/__core/master/configure", mode: Mode::Serve, handler: crate::master_service::configure_post },
-    Route { method: "GET", path: "/__core/master/status", mode: Mode::Serve, handler: crate::master_service::status_get },
-    Route { method: "POST", path: "/__core/master/begin", mode: Mode::Serve, handler: crate::master_service::begin_post },
-    Route { method: "POST", path: "/__core/master/end", mode: Mode::Serve, handler: crate::master_service::end_post },
-    Route { method: "POST", path: "/__core/master/abort", mode: Mode::Serve, handler: crate::master_service::abort_post },
-    Route { method: "POST", path: "/__core/master/refresh", mode: Mode::Serve, handler: crate::master_service::refresh_post },
-    Route { method: "POST", path: "/__core/master/startup", mode: Mode::Serve, handler: crate::master_service::startup_post },
     // 終わるときの片付け: 書込役をやめ、編集セッションを手放す（§9.792）
     Route { method: "POST", path: "/__core/schedule/leave", mode: Mode::Serve, handler: crate::schedule_owner::leave_post },
     // 在席のファイルを書く側（自分の在席と接続の記録。書き手は presence_write.rs の1か所・§9.676）

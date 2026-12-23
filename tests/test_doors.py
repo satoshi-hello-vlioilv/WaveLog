@@ -26,7 +26,7 @@ for p in sorted((ROOT / 'backend').rglob('*.py')):
     for m in re.finditer(r"['\"](/__core/[A-Za-z0-9_/\-]+)['\"]", p.read_text(encoding='utf-8')):
         used.setdefault(m.group(1), p.relative_to(ROOT).as_posix())
 
-rec('1: 口の表が読めている（空でない）', len(table) > 20 and len(used) > 20, f'表{len(table)}・呼ぶ口{len(used)}')
+rec('1: 口の表が読めている（空でない）', len(table) > 10 and len(used) > 5, f'表{len(table)}・呼ぶ口{len(used)}')
 missing = {k: v for k, v in used.items() if k not in table}
 rec('1: Python が呼ぶ口は全部 Rust の道の表にある', not missing, missing)
 odd = [k for k in list(used) + list(table) if k != k.lower() or k.endswith('/') or ' ' in k]
