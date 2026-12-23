@@ -365,21 +365,17 @@ pub fn cloud_sync_hint(path: &str) -> &'static str {
 /// パスが UNC またはネットワークドライブ上か。**UNC は解決の前に、渡された字そのもので見る**
 /// （共有が落ちていると解決が失敗するし、Linux では `\\server\share` がただの名前になる）。
 pub fn is_network_path(path: &str) -> bool {
-    if path.starts_with("\\\\") || path.starts_with("//") {
-        return true;
-    }
-    #[cfg(windows)]
-    {
-        windows_is_remote(path)
-    }
-    #[cfg(not(windows))]
-    {
-        false
-    }
+    path.starts_with("\\\\") || path.starts_with("//") || on_remote_drive(path)
+}
+
+/// ドライブの文字がネットワークドライブを指すか（ドライブの文字は Windows にしか無い）。
+#[cfg(not(windows))]
+fn on_remote_drive(_path: &str) -> bool {
+    false
 }
 
 #[cfg(windows)]
-fn windows_is_remote(path: &str) -> bool {
+fn on_remote_drive(path: &str) -> bool {
     #[link(name = "kernel32")]
     extern "system" {
         fn GetDriveTypeW(root: *const u16) -> u32;

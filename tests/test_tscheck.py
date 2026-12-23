@@ -10,7 +10,7 @@
 
  * 型（§9.566）: 公開の型は**名乗っている式そのもの**から起こし、全ファイルを TypeScript の検査器で見る。
  * 境界（§9.567）: 画面が呼ぶ `api('/api/…')` の道とメソッドを、サーバーのルート表（Rust の `routes::ROUTES`・
-   `tests/lib/rust_progress.py` が読む・写しを持たない）に突き合わせる。送る鍵・返す鍵は Rust の字面から読み出せない
+   `tests/lib/rust_routes.py` が読む・写しを持たない）に突き合わせる。送る鍵・返す鍵は Rust の字面から読み出せない
    ので見ない（読めた頃の約束は Python の `body({...})` と `return` の字面だった・§9.811 で最後の口が移った）。
 
 ------------------------------------------------------------
@@ -38,7 +38,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
-import rust_progress  # noqa: E402  （tests/lib・サーバーのルート表を読む）
+import rust_routes  # noqa: E402  （tests/lib・サーバーのルート表を読む）
 
 TOOL = ROOT / 'tests' / 'lib' / 'js_types.js'
 BASELINE = ROOT / 'tests' / 'fixtures' / 'tscheck_baseline.json'
@@ -119,7 +119,7 @@ def main(update=False):
     rec('node が使える', bool(node))
     if not node:
         return
-    table = [{**r, 'pattern': re.sub(r'\{[^}]*\}', '{*}', r['path'])} for r in rust_progress.rust_table()[0] if r['path'].startswith('/api')]
+    table = [{'method': m, 'path': p, 'pattern': re.sub(r'\{[^}]*\}', '{*}', p)} for m, p in rust_routes.read() if p.startswith('/api')]
     tmp = []
     try:
         try:

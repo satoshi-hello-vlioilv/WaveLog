@@ -4,7 +4,7 @@
 //!   `release.json`          … 配る版（`{"version": "2.442.0", …}`）。決めるのはメンテナンス者（`wavelog_core::app_update`）
 //!   `versions\<版>\`         … 版ごとの中身と `manifest.json`（全ファイルの道・大きさ・sha256・入れ替える項目 `payload`）
 //!
-//! 窓が起動画面の中で、**中身（Python）を起こす前に**行う（動いている Python のファイルを入れ替えない）:
+//! 窓が起動画面の中で、**業務を始める前に**行う（動いている物が掴んでいるファイルを入れ替えない）:
 //!   1. `release.json` を読む（届かなければ `REACH` で打ち切ってそのまま起動・共有が無い日も開ける）
 //!   2. 手元の版（`backend\changelog_data.py` の `APP_VERSION`）と同じなら何もしない
 //!   3. 違えば `<アプリ>\.update\<版>.stage\` へ写して **大きさと sha256 を全部確かめる**
@@ -79,7 +79,7 @@ fn config_value(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// `%NAME%` を環境変数で展開する（無ければそのまま残す・Python の expandvars と同じ扱い）。
+/// `%NAME%` を環境変数で展開する（無ければそのまま残す）。
 fn expand_vars(s: &str) -> String {
     let mut out = String::new();
     let mut rest = s;
@@ -186,9 +186,8 @@ pub fn stage(src: &Path, stage: &Path, progress: &dyn Fn(Step)) -> Result<Vec<St
     Ok(payload)
 }
 
-/// 「使用中」で断られた名前の付け替えを待つ長さ（合計）。Windows は Python が終わった直後にもフォルダを掴んだままのことがある
-/// （ウイルス対策の検査・終わる途中のプロセス）。CI の 4回目で、Python の「終了」の記録の直後に`program`の付け替えが
-/// os error 32 で断られた（§9.568 の追補）。断りが続くなら本当に使われているので、待つのはこの長さまで。
+/// 「使用中」で断られた名前の付け替えを待つ長さ（合計）。Windows はファイルを使い終わった直後にもフォルダを掴んだままのことがある
+/// （ウイルス対策の検査・終わる途中の前の窓。§9.568 の追補で実際に os error 32 で断られた）。断りが続くなら本当に使われているので、待つのはこの長さまで。
 const BUSY_WAIT: Duration = Duration::from_millis(3000);
 const BUSY_STEP: Duration = Duration::from_millis(150);
 
@@ -259,7 +258,7 @@ fn exe_stamp(app_root: &Path) -> Option<String> {
     sha256_of(&app_root.join("program").join(crate::launch::EXE)).ok()
 }
 
-/// 配る版と手元の版を比べた答え（入れ替える前・§9.561）。読むだけなので、Python を起こすのと同時に進めてよい。
+/// 配る版と手元の版を比べた答え（入れ替える前・読むだけ）。
 #[derive(Debug, PartialEq)]
 pub enum Peek {
     /// 配る版と同じ
@@ -303,7 +302,7 @@ pub fn peek(app_root: &Path) -> Peek {
     }
 }
 
-/// 配る版へそろえる（`peek()`が Differs と答えたとき・**Python が止まっているときに**呼ぶ）。
+/// 配る版へそろえる（`peek()`が Differs と答えたとき・**業務を始める前に**呼ぶ）。
 pub fn apply(app_root: &Path, dir: &Path, have: &str, want: &str, log: &dyn Fn(&str), progress: &dyn Fn(Step)) -> Outcome {
     let work = app_root.join(WORK);
     let stage_dir = work.join(format!("{want}.stage"));
@@ -413,7 +412,7 @@ pub(crate) mod tests {
         d
     }
 
-    /// 版のフォルダと目録を作る（Python の `_manifest` と同じ形）。
+    /// 版のフォルダと目録を作る（`wavelog_core::app_update` が作る物と同じ形）。
     pub(crate) fn version(share: &Path, v: &str, body: &str) {
         let root = share.join("versions").join(v);
         let files = [
@@ -455,7 +454,7 @@ pub(crate) mod tests {
         assert_eq!(update_dir(&t), PathBuf::from(DEFAULT_DIR), "どちらも無ければ既定（利用者の指定した共有）");
         fs::create_dir_all(t.join("config")).unwrap();
         fs::write(t.join("config").join(MIRROR), r#"{"update_dir":"/x/shared"}"#).unwrap();
-        assert_eq!(update_dir(&t), PathBuf::from("/x/shared"), "共有の設定の控え（Python が写す）");
+        assert_eq!(update_dir(&t), PathBuf::from("/x/shared"), "共有の設定の控え（動いている間に業務が写す）");
         config(&t, Path::new("/x/share"));
         assert_eq!(update_dir(&t), PathBuf::from("/x/share"), "この PC の local.json が控えより先");
         fs::write(t.join("config").join(MIRROR), r#"{"update_dir":""}"#).unwrap();

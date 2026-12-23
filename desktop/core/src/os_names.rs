@@ -28,6 +28,35 @@ pub fn user() -> String {
         .unwrap_or_default()
 }
 
+/// OS の名前と版（`linux 6.18.44 (x86_64)`・`Windows 10.0.26100 (x86_64)`）。
+#[cfg(not(windows))]
+pub fn platform() -> String {
+    let v = std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default();
+    format!("{} {} ({})", std::env::consts::OS, v.trim(), std::env::consts::ARCH)
+}
+
+/// `GetVersionEx` は互換のために古い版を名乗ることがあるので、`RtlGetVersion` に聞く。
+#[cfg(windows)]
+pub fn platform() -> String {
+    #[repr(C)]
+    struct Info {
+        size: u32,
+        major: u32,
+        minor: u32,
+        build: u32,
+        platform: u32,
+        pack: [u16; 128],
+    }
+    #[link(name = "ntdll")]
+    extern "system" {
+        fn RtlGetVersion(info: *mut Info) -> i32;
+    }
+    let mut i = Info { size: std::mem::size_of::<Info>() as u32, major: 0, minor: 0, build: 0, platform: 0, pack: [0; 128] };
+    // SAFETY: 大きさを正しく名乗った入れ物へ書かせる（失敗しても 0 のまま）
+    unsafe { RtlGetVersion(&mut i) };
+    format!("Windows {}.{}.{} ({})", i.major, i.minor, i.build, std::env::consts::ARCH)
+}
+
 #[cfg(windows)]
 pub fn host() -> String {
     #[link(name = "kernel32")]
@@ -67,6 +96,11 @@ mod tests {
     fn the_os_says_who_we_are() {
         assert!(!super::host().is_empty(), "ホスト名を引ける");
         assert!(!super::user().is_empty(), "ユーザー名を引ける");
+        assert!(
+            super::platform().chars().any(|c| c.is_ascii_digit()) && !super::platform().contains(" 0.0.0 "),
+            "版を引ける: {}",
+            super::platform()
+        );
     }
 
     /// 15文字で切れる `COMPUTERNAME` は、OS の答えの頭と同じ（切れていなければ同じ字）。

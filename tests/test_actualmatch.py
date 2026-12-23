@@ -42,7 +42,6 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
 # noqa: E402 は「ROOT を sys.path へ入れてから import する」ため（ほかの網と同じ作法）。
 import http_client as client                               # noqa: E402 パスを通してから読む（口へは HTTP で聞く）
 from core_ask import ask                                    # noqa: E402 パスを通してから読む

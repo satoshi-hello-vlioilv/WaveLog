@@ -15,7 +15,7 @@ CLAUDE.md の「画面を作るときの基準」（15項目）と、それをWa
 | 触る場所 | 開く1枚 | 件数 |
 | --- | --- | --- |
 | どの画面でも（基準をWaveLogの寸法へ落としたもの） | [ui-principles.md](ui-principles.md) | 8節 |
-| `program/`・配る入口・`#appBoot`・更新・在席 | [boot.md](boot.md) | 90 |
+| 窓（`desktop/`）・配る入口・`#appBoot`・更新・在席 | [boot.md](boot.md) | 90 |
 | 共有DB・写し・錠・`config/local.json`・SQLite | [data.md](data.md) | 132 |
 | `routes.rs`・本文の読み方（`master_http.rs`）・権限 | [api.md](api.md) | 25 |
 | `table_def.rs`・マスタのサーバー側・既定値 | [master-server.md](master-server.md) | 50 |

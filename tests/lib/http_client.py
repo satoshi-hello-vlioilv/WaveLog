@@ -1,15 +1,13 @@
 """網のプロセスの外に居る本物のアプリ（ランナーが立てた入口）へ HTTP で聞く。
 
-予定の口は Rust が答えるので、網の中で Flask を直に呼ぶ `test_client()` では届かない（§9.735・§9.792）。
-使い方と答えの形（`status_code`・`get_json()`）はそれと同じ。
+答えは `status_code`・`get_json()`・`text` で読む。
 """
 import json
-import os
 import urllib.error
 import urllib.parse
 import urllib.request
 
-BASE = os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')
+BASE = 'http://127.0.0.1:5029'
 
 
 class Reply:
@@ -19,10 +17,14 @@ class Reply:
     def get_json(self):
         return json.loads(self._raw.decode('utf-8') or '{}')
 
+    @property
+    def text(self):
+        return self._raw.decode('utf-8', 'replace')
 
-def _ask(path, body=None):
-    data = None if body is None else json.dumps(body).encode('utf-8')
-    req = urllib.request.Request(BASE + urllib.parse.quote(path, safe='/?=&%'), data, {'Content-Type': 'application/json'})
+
+def ask(method, path, body=None):
+    data = None if body is None else json.dumps(body, ensure_ascii=False).encode('utf-8')
+    req = urllib.request.Request(BASE + urllib.parse.quote(path, safe='/?=&%'), data, {'Content-Type': 'application/json'}, method=method)
     try:
         with urllib.request.urlopen(req, timeout=60) as f:
             return Reply(f.status, f.read())
@@ -31,8 +33,8 @@ def _ask(path, body=None):
 
 
 def get(path):
-    return _ask(path)
+    return ask('GET', path)
 
 
 def post(path, json=None):
-    return _ask(path, json or {})
+    return ask('POST', path, json or {})

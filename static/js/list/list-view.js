@@ -15,9 +15,8 @@ async function init(){
  const buildPromise=api('/api/build').catch(e=>{console.warn('版数の取得に失敗',e);return{}});
  const build=await buildPromise;document.title='測定伝送システム';
  /* **更新は届いたが再起動していない**ことを画面に出す(§9.200)。
-    JS/CSSはリクエストのたびにディスクから配られるが、Pythonはプロセス
-    起動時に読み込んだきり。再起動を忘れると新しい画面が古いサーバーへ
-    話しかけ、新設したAPIが404で返る（実機で報告）。原因が画面から
+    JS/CSSは開くたびにディスクから配られるが、窓（exe）は起動した時のまま。
+    開き直しを忘れると新しい画面が古い窓へ話しかけ、足した口が404で返る（実機で報告）。原因が画面から
     分からないのがいちばんの問題なので、**気づく場所と打つ手を同じ場所に**
     出す。判定できなかった(null)ときは何も出さない——「分からない」を
     「要再起動」と同じに扱わない。 */
@@ -26,16 +25,10 @@ async function init(){
   const need=build.restartNeeded===true;
   restartBox.hidden=!need;
   if(need){
-   const winOnly=build.restartWhy==='window';
    restartBox.innerHTML='<b>⚠ 更新が届いています</b>'
-    +(winOnly?'<small>アプリの窓（exe）だけが古い版のまま動いています（中身は新しい版です）。</small>'
-     :'<small>アプリを再起動するまで、新しい機能はサーバー側に反映されません'
-      +'（保存できない・404と出る場合はこれが原因です）。</small>')
+    +'<small>アプリの窓（exe）が古い版のまま動いています（保存できない・404と出る場合はこれが原因です）。</small>'
     +'<small>'+WL.RESTART_HOW+'</small>';
-   /* 理由はサーバーの答えをそのまま言う（§9.552）——窓（exe）だけ古いときは、Python は新しい。 */
-   restartBox.title=winOnly
-    ?`アプリの窓（exe）が、配ってある版より古いままです（いまの窓 ${build.shellCommit||'?'} ／ 配ってある窓 ${build.shellPlaced||'?'}）。`
-    :'プログラムのファイルが、いま動いているアプリの起動より後に更新されています。';
+   restartBox.title=`アプリの窓（exe）が、配ってある版より古いままです（いまの窓 ${build.shellCommit||'?'} ／ 配ってある窓 ${build.shellPlaced||'?'}）。`;
   }
  }
  document.querySelectorAll('.build-badge').forEach(badge=>{

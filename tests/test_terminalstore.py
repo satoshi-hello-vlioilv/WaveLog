@@ -7,7 +7,7 @@
 ここは**Python が書き手に戻っていない**ことと、Rust の入口・名前の食い違いを見張る（読む側と書く側が同じ表・列を使うこと）。
 
  1. Python に端末の控えの書き手が無い（`terminal_store.py`・`routes/terminal.py`・ブループリントの登録）
- 2. 4つの POST と3つの GET を Rust が答える（`ROUTES`・`Mode::Serve`）。Python の側に同じ道が無い
+ 2. 4つの POST と3つの GET を Rust が答える（`ROUTES`）。Python の側に同じ道が無い
  3. 画面が呼ぶ道（`terminal-sync.js`）は全部 Rust の表に在る
  4. 読む側と書く側が同じ表・列の名前を使う（定数は書く側＝`terminal.rs` の1か所）
  5. 置き場は端末の作業場所（`local_root()/terminal`）。`%TEMP%` にも `db/`（共有・Box）にも置かない
@@ -21,6 +21,8 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import rust_routes  # noqa: E402  パスを通してから読む
 
 R = []
 
@@ -32,7 +34,6 @@ def rec(name, ok, detail=''):
 
 def main():
     rs = (ROOT / 'desktop' / 'core' / 'src' / 'terminal.rs').read_text(encoding='utf-8')
-    routes = (ROOT / 'desktop' / 'core' / 'src' / 'routes.rs').read_text(encoding='utf-8')
 
     # ---- 1. Python に書き手が無い ----
     rec('1 terminal_store.py は無い', not (ROOT / 'backend' / 'terminal_store.py').exists())
@@ -45,14 +46,14 @@ def main():
     want = [('GET', '/api/terminal/records'), ('GET', '/api/terminal/settings'), ('GET', '/api/terminal/status'),
             ('POST', '/api/terminal/records/get'), ('POST', '/api/terminal/records/put'),
             ('POST', '/api/terminal/records/delete'), ('POST', '/api/terminal/settings')]
-    rows = re.findall(r'Route \{ method: "(\w+)", path: "([^"]+)", mode: Mode::(\w+)', routes)
-    miss = [w for w in want if (w[0], w[1], 'Serve') not in rows]
-    rec('2 7本の道を Rust が答える（Mode::Serve）', not miss, str(miss))
+    rows = rust_routes.read()
+    miss = [w for w in want if w not in rows]
+    rec('2 7本の道を Rust が答える', not miss, str(miss))
 
     # ---- 3. 画面が呼ぶ道は全部 Rust の表に在る ----
     js = (ROOT / 'static' / 'js' / 'core' / 'terminal-sync.js').read_text(encoding='utf-8')
     called = set(re.findall(r"/api/terminal/[a-z/]+", js))
-    served = {p for _, p, _ in rows}
+    served = {p for _, p in rows}
     rec('3 terminal-sync.js が呼ぶ道は Rust の表に在る', called and called <= served, str(sorted(called - served)))
 
     # ---- 4. 同じ表・列 ----

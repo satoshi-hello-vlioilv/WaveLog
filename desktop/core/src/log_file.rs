@@ -1,8 +1,8 @@
 //! ログのファイル（`logs_dir()` の `app.log`・`launcher.log`）を**短くする・世代を送るただ1か所**（§9.802）。
 //!
-//! 足すのは Python（`backend/logging_setup.py`）と Rust（[`append`]）の両方だが、どちらも**1件ごとに開いて足して閉じる**——
-//! 開いたまま持つと、Windows ではその間だれも名前を変えられず、世代を送れない。だから世代を送る・短くするのはここだけが受け持つ。
-//! 足す側が書いている一瞬に当たったら、置き換えは少し待ってやり直す（`atomic_io::replace`）。
+//! 足す（[`write`]）のも**1件ごとに開いて足して閉じる**——
+//! 開いたまま持つと、Windows ではその間だれも名前を変えられず、世代を送れない。
+//! 世代を送る・短くするとき、前の版のアプリが書いている一瞬に当たったら、置き換えは少し待ってやり直す（`atomic_io::replace`）。
 //!
 //! 短くするときは、読んでから書くまでのあいだに相手が足したぶんを後ろへ継ぎ足す（消す操作で、いま起きた失敗を落とさない）。
 
@@ -69,6 +69,13 @@ pub fn append(file: &Path, line: &str) {
     }
 }
 
+/// ログへ1件（`logs_dir()` の `file` へ、読む側〈`logs.rs`〉と同じ書式で）。続きの行はそのまま前の1件に畳まれる。
+pub fn write(file: &str, level: &str, logger: &str, text: &str) {
+    let now = chrono::Local::now();
+    let line = format!("{},{:03} {level:<7} [{logger}] {text}\n", now.format("%Y-%m-%d %H:%M:%S"), now.timestamp_subsec_millis());
+    append(&paths::logs_dir().join(file), &line);
+}
+
 /// 中身を作り直す。`f` は読んだ中身から「残す中身」と呼び手への答えを返す。
 pub fn rewrite<T>(file: &Path, f: impl FnOnce(&[u8]) -> (String, T)) -> io::Result<T> {
     let _g = gate();
@@ -85,7 +92,7 @@ pub fn rewrite<T>(file: &Path, f: impl FnOnce(&[u8]) -> (String, T)) -> io::Resu
     Ok(answer)
 }
 
-/// 大きくなったログの世代を送る見回りを始める（Python が足すぶんは、ここでしか送られない）。
+/// 大きくなったログの世代を送る見回りを始める（書く側は足すだけで、送るのはここだけ）。
 pub fn start() {
     static STARTED: OnceLock<()> = OnceLock::new();
     if STARTED.set(()).is_err() {
@@ -143,7 +150,7 @@ mod tests {
         std::fs::remove_dir_all(&d).unwrap();
     }
 
-    /// 消しているあいだに相手（Python）が足した1件を落とさない。追記で開いた相手がその後に書いても、空白（NUL）で埋まらない。
+    /// 消しているあいだに相手（同じ PC の2つ目の窓）が足した1件を落とさない。追記で開いた相手がその後に書いても、空白（NUL）で埋まらない。
     #[test]
     fn rewrite_keeps_what_arrived_meanwhile() {
         let d = dir("rewrite");

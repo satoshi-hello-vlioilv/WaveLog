@@ -20,15 +20,12 @@ import json
 import pathlib
 import sys
 import time
-import os
-import urllib.request
-os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # 予定の読みが共有の予定の口（Rust・網が立てる入口）を呼ぶ（§9.732）
 from datetime import datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 
-from backend import core_call  # noqa: E402 パスを通してから読む
+import http_client  # noqa: E402 パスを通してから読む
 
 R = []
 TAG = 'DASHPERF'
@@ -41,14 +38,13 @@ def rec(name, ok, detail=''):
 
 def post(path, body):
     """画面と同じ口へ → (状態コード, 本文の字)"""
-    st, _h, raw = core_call.call('POST', path, body=json.dumps(body, ensure_ascii=False).encode('utf-8'), headers={'Content-Type': 'application/json'})
-    return st, raw.decode('utf-8', 'replace')
+    r = http_client.post(path, body)
+    return r.status_code, r.text
 
 
 def made():
     """写しを作った回数（起動してから・元ごと）。聞くだけで、材料が変わっていれば作り直しも起きる"""
-    ask = lambda k: json.loads(core_call.call('POST', '/__core/dashboard/material', body=json.dumps({'kind': k}).encode(), headers={'Content-Type': 'application/json'})[2])
-    return {k: ask(k)['made'] for k in ('rec', 'plan')}
+    return {k: http_client.post('/__core/dashboard/material', {'kind': k}).get_json()['made'] for k in ('rec', 'plan')}
 
 
 def counted(before):
@@ -68,10 +64,9 @@ def show_once():
     t0 = time.perf_counter()
     for p in home_panels():
         t = time.perf_counter()
-        st, _h, raw = core_call.call('POST', '/api/dashboard/query', body=json.dumps({'panel': p}, ensure_ascii=False).encode('utf-8'),
-                                     headers={'Content-Type': 'application/json'})
+        r = http_client.post('/api/dashboard/query', {'panel': p})
         ms[p['id']] = round((time.perf_counter() - t) * 1000)
-        j = json.loads(raw.decode('utf-8') or 'null') or {}
+        st, j = r.status_code, r.get_json() or {}
         j.pop('now', None)
         j.pop('timing', None)
         out[p['id']] = (st, json.dumps(j, ensure_ascii=False, sort_keys=True, default=str))
@@ -82,7 +77,7 @@ def main():
     rid = f'{TAG}-{int(time.time())}'
     try:
         # 表の用意（最初の読み取りで1回だけ書く・マスタが変わるので正しく作り直す）を済ませてから、材料が変わらないあいだを測る
-        urllib.request.urlopen(os.environ['WAVELOG_CORE_URL'] + '/api/report-block-master', timeout=30).read()
+        http_client.get('/api/report-block-master')
         c0 = made()
         n_rec_panels = sum(1 for p in home_panels() if p.get('source') == 'rec')
         n_plan_panels = sum(1 for p in home_panels() if p.get('source') == 'plan')

@@ -129,8 +129,8 @@ try:
     code, j = app.call('/api/demo')
     rec('4: 開き直すと通常へ戻り、共有の予定がそのまま見える', j.get('active') is False and titles(app) == ['実運用の申し送り'], (j, titles(app)))
     code, j = app.call('/api/build')
-    rec('4: 版の答え: Python が名乗っていなければ「分からない」（開き直し不要と言わない）', code == 200 and j['restartNeeded'] is None
-        and j['shell'] == '' and j['shellStale'] is None, j)
+    rec('4: 版の答え: 窓の外では「分からない」（開き直し不要と言わない）', code == 200 and j['restartNeeded'] is None
+        and j['shell'] == '', j)
 finally:
     if app:
         app.close()

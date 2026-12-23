@@ -10,9 +10,8 @@
 //!      その前に新しい PC へ渡す設定（`<置き場>\install.json`＝共有のマスタの置き場）を`config\local.json`へ写す。
 //!   3. そのまま起動する。デスクトップの起動アイコンは、画面が「作りますか」と聞く（`wavelog_core::app_shortcut`）。
 //!
-//! **写す先を AppData の外にする理由**（利用者の選択）: Microsoft Store 版の Python は`AppData`への書込をその
-//! Python だけに見える写しへ回す（§9.318）。アプリのフォルダの`config\local.json`などは Python も読み書きするので、
-//! `AppData`の下に置くと窓から見えない。
+//! **写す先は AppData の外**（利用者の選択・§9.559）。前の版は Microsoft Store 版の Python でも動かしていて、その Python は
+//! `AppData`への書込を自分だけに見える写しへ回した（§9.318）。前に入れた PC と同じ場所のままにする。
 //!
 //! すでにこの PC にアプリがあれば（前に使った program フォルダ・`home_app()`）写さず、そのまま使う。
 
@@ -48,9 +47,9 @@ pub fn home_app() -> PathBuf {
     home.join("WaveLog")
 }
 
-/// アプリの中身が在るか（program フォルダの印は`locate`と同じ`sidecar.py`）。
+/// アプリの中身が在るか。
 pub fn installed(app: &Path) -> bool {
-    app.join("program").join("sidecar.py").is_file()
+    locate::is_program(&app.join("program"))
 }
 
 /// 引数`--install-from <置き場>`の値。
@@ -96,9 +95,9 @@ pub fn handoff_from_share(log: &dyn Fn(&str)) -> FromShare {
 }
 
 /// 共有の置き場の「新しい PC へ渡す設定」（`<置き場>\install.json`）を、この PC の`config\install.json`へ写す（§9.568）。
-/// **写しの書き手は窓だけ**・`config\local.json`は書かない（その PC が決めた値の書き手は Python の1言語・§9.563）。
-/// 置き場に`install.json`が無ければ空の`{}`を置く——「共有の置き場から入れた PC」の印になり、Python はマスタの置き場を
-/// 既定（利用者の指定の共有の場所）で決める（`paths.seed_value()`）。届かなければ前の写しのまま（触らない）。
+/// **写しの書き手は窓だけ**・`config\local.json`は書かない（その PC が決めた値の書き手は `storage_layout`・§9.805）。
+/// 置き場に`install.json`が無ければ空の`{}`を置く——「共有の置き場から入れた PC」の印になり、業務はマスタの置き場を
+/// 既定（利用者の指定の共有の場所）で決める（`paths::setting()`）。届かなければ前の写しのまま（触らない）。
 /// 置き場が既定でなければ、置き場の控え（`config\update.json`）へ**入れた元**として印（`from: install`）を付けて書く。
 pub fn seed_config(app: &Path, from: &Path) -> Vec<String> {
     let mut said = vec![];
@@ -161,8 +160,7 @@ pub fn run(app: &Path, from: &Path, log: &dyn Fn(&str), progress: &dyn Fn(update
 /// 使う program フォルダを決める（`--install-from`のとき）。前に使ったフォルダが在ればそれ、無ければ`home_app()`へ写す。
 pub fn program_for(from: &Path, log: &dyn Fn(&str), progress: &dyn Fn(update::Step)) -> Result<PathBuf, String> {
     if let Ok(p) = locate::program_dir() {
-        // 前に入れた PC でも、共有の入口から起こされたら**Python を起こす前に**渡す設定を写す（§9.568。
-        // 起動のたびの写し（`update::peek()`）は Python と並んで走るので、その回の起動に間に合わないことがある）
+        // 前に入れた PC でも、共有の入口から起こされたら渡す設定を写す（§9.568）
         if let Some(app) = p.parent() {
             for s in mirror_seed(&app.join("config"), from) {
                 log(&format!("INSTALL {s}"));
@@ -216,14 +214,10 @@ mod tests {
         let v: Value = serde_json::from_slice(&fs::read(app.join("config").join(SEED)).unwrap()).unwrap();
         assert_eq!(v["master_db_path"], r"\\srv\Records\master.sqlite3", "共有のマスタの置き場を写しへ");
         assert!(v.get("db_dir").is_none(), "その PC の物（db_dir）は渡さない");
-        assert_eq!(
-            fs::read_to_string(app.join("config/local.json")).unwrap(),
-            r#"{"master_db_path":"mine"}"#,
-            "local.json は書かない（書き手は Python）"
-        );
+        assert_eq!(fs::read_to_string(app.join("config/local.json")).unwrap(), r#"{"master_db_path":"mine"}"#, "local.json は書かない");
         let mirror: Value = serde_json::from_slice(&fs::read(app.join("config").join(update::MIRROR)).unwrap()).unwrap();
         assert_eq!(mirror[update::CONFIG_KEY], share.display().to_string(), "既定でない置き場から入れたら控える");
-        assert_eq!(mirror["from"], "install", "入れた元の印（Python が共有の設定の空で消さない・§9.561）");
+        assert_eq!(mirror["from"], "install", "入れた元の印（共有の設定の空で消さない・§9.561）");
         let _ = fs::remove_dir_all(&t);
     }
 
@@ -255,7 +249,7 @@ mod tests {
         assert_eq!(update::local_version(&app).as_deref(), Some("2.446.0"), "配る版を写した");
         assert_eq!(fs::read_to_string(app.join("backend/a.py")).unwrap(), "new");
         assert!(app.join("config").join(SEED).is_file(), "共有のマスタの置き場も写した");
-        assert!(!app.join("config/local.json").exists(), "local.json は書かない（書き手は Python・§9.568）");
+        assert!(!app.join("config/local.json").exists(), "local.json は書かない（§9.568）");
         assert!(!app.join("db").exists(), "データは作らない（起動した中身が作る）");
         assert!(!app.join(update::WORK).join("2.446.0.stage").exists(), "途中の物を残さない");
         let _ = fs::remove_dir_all(&t);

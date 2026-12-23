@@ -239,7 +239,7 @@ impl Look<'_> {
         )
     }
 
-    /// 起動の部品の置き場の書きかけ。**名前で選ぶ**（起動前確認の刻印・ショートカットの絵が同居している）。
+    /// 起動の部品の置き場の書きかけ。**名前で選ぶ**（起動アイコンの控えと絵が同居している）。
     fn runtime(&self) -> Vec<Item> {
         let mut dirs = vec![self.at.local.join("runtime")];
         dirs.extend(self.at.visible.iter().cloned());
@@ -322,7 +322,7 @@ impl Look<'_> {
         .collect()
     }
 
-    /// Python のバイトコード（手元の置き場と、ソースの隣の`__pycache__`）。
+    /// 前の版（Python）が作った中間ファイル（手元の置き場と、`__pycache__`）。
     fn pycache(&self) -> Vec<Item> {
         let mut dirs: Vec<PathBuf> = self.at.both(&self.at.local.join("pycache")).iter().flat_map(|d| children(d, true)).collect();
         walk(&self.at.app, &mut |p, is_dir| {
@@ -417,15 +417,15 @@ const CATEGORIES: [Category; 8] = [
         label: "起動の部品（書きかけ）",
         icon: "起",
         note: "書いている途中で残ったファイル（.tmp）です。",
-        why: "**自動では消しません。** 押したときだけ消します（起動前確認の刻印・ショートカットの絵は残します）。",
+        why: "**自動では消しません。** 押したときだけ消します（起動アイコンの控えと絵は残します）。",
         auto: false,
         scan: |l| l.runtime(),
     },
     Category {
         key: "pycache",
-        label: "Pythonのバイトコード",
+        label: "前の版の中間ファイル",
         icon: "速",
-        note: "起動を速くするための中間ファイルです（手元の置き場と、ソースの隣の `__pycache__`）。消しても動きますが、次の起動が一度だけ遅くなります。",
+        note: "前の版が起動を速くするために作った Python の中間ファイルです（手元の置き場と、`__pycache__`）。いまの版は使わないので、消して構いません。",
         why: "**自動では消しません。** 押したときだけ消します。",
         auto: false,
         scan: |l| l.pycache(),

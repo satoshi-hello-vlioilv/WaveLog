@@ -8,25 +8,20 @@
        ——「直したはずの版が実際に動いているか」はここでしか分からない
     3. 置き場は**解決した実際のパス**（設定の綴りではない）
     4. **「在る」だけで済ませない**——0バイトのファイルは「読めない」と言う
-       （§9.314。隔離されて中身が消える形が実際に起きうる。材料は起動前確認の刻印）
+       （§9.314。隔離されて中身が消える形が実際に起きうる。答えの作り方は Rust の`boot_report`の試験が見て、ここは画面の見せ方を見る）
     5. 直近の起動1回ぶんのログが入り、区切りが無ければそう書く
     6. 画面は開いた時点で取りに行く（押さないと材料が揃わない、にしない）
     7. 読めない置き場は行そのものが目立つ（§3。文字にも出す）
     8. 「まとめてコピー」は**サーバーが作った文章をそのまま**写す
        （画面で組み立て直すと、貼ってもらった文と実物が食い違いうる）
 
-   4は**材料を自分で注ぎ込む**（§9.291 ①）——健全な端末では刻印は読めるので、
-   そのまま見ても直す前の実装で通ってしまう。終わったら必ず戻す。
+   4と7の材料は**答えの1行だけ**を差し替えて作る（本物の置き場へ試しの物を書かない・§9.504）。
    ============================================================ */
 'use strict';
 const {run}=require('./lib/harness.js');
-const fs=require('fs');
 const B='http://127.0.0.1:5029';
-let restore=null;
 
 run('test_bootreport: 起動の状況をアプリから取れる（§9.316）', async ({page,rec,B,W,idle,paint,errs,browser})=>{
- /* 注ぎ込んだ写しは落ちても必ず戻す（旧い骨組みの尻尾の .catch が持っていた後片付け） */
- try{
 
  await page.goto(B+'/',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('#openLogView',{timeout:20000});
@@ -46,19 +41,16 @@ run('test_bootreport: 起動の状況をアプリから取れる（§9.316）', 
  rec('版はいま動いているコードのもの（/api/build と一致）',
      !!d.env&&d.env.version===build.version&&new RegExp('VER'+String(build.version).replace(/\./g,'\\.')).test(d.text),
      'report='+(d.env||{}).version+' build='+build.version);
- rec('Python と端末も名乗る（どの実体が動いているか）',
-     !!(d.env&&d.env.python&&d.env.pythonVersion&&d.env.pcName!==undefined),
-     (d.env||{}).pythonVersion+' / '+((d.env||{}).pcName||''));
+ rec('アプリの実体・OS・端末も名乗る（どの実体が動いているか）',
+     !!(d.env&&d.env.exe&&d.env.platform&&d.env.pcName!==undefined)&&d.text.includes(d.env.exe),
+     (d.env||{}).exe+' / '+(d.env||{}).platform+' / '+((d.env||{}).pcName||''));
 
  // ---- 3. 置き場は解決した実際のパス ----
  const by=n=>d.places.find(p=>p.label===n);
- const copy=by('起動前確認の刻印'), root=by('アプリ本体');
- rec('起動前確認の刻印が解決したパスで出る',
-     !!copy&&/[\\/]runtime[\\/]ready\.json$/.test(copy.path),copy&&copy.path);
+ const root=by('アプリ本体');
  rec('アプリ本体とデスクトップ版の本体の置き場も出る',!!root&&!!root.path&&!!by('デスクトップ版の本体'),root&&root.path);
- rec('見に行く先が一通り並ぶ（ログ・刻印・作業用・local.json・DB）。待機画面の写しは無い（§9.548）',
-     ['ログ','起動前確認の刻印','作業用フォルダ','config/local.json'].every(by)
-     && !d.places.some(p=>/待機画面|起動の進捗/.test(p.label))
+ rec('見に行く先が一通り並ぶ（ログ・runtime・作業用・local.json・DB）',
+     ['ログ','runtime','作業用フォルダ','config/local.json'].every(by)
      && d.places.some(p=>/^DB: /.test(p.label)),
      d.places.map(p=>p.label).join(' / '));
 
@@ -69,20 +61,12 @@ run('test_bootreport: 起動の状況をアプリから取れる（§9.316）', 
      && (d.bootMarkFound ? !/末尾を出しています/.test(d.text) : /末尾を出しています/.test(d.text)),
      'bootMarkFound='+d.bootMarkFound);
 
- // ---- 4. 0バイトの写しを「在る」で済ませない（材料を注ぎ込む） ----
- if(copy&&copy.path&&fs.existsSync(copy.path)){
-  const keep=fs.readFileSync(copy.path);
-  restore=()=>{try{fs.writeFileSync(copy.path,keep)}catch(e){}};
-  fs.writeFileSync(copy.path,'');
-  const d2=await get('/api/boot-report');
-  const c2=d2.places.find(p=>p.label==='起動前確認の刻印');
-  rec('中身が空のファイルは「読めない」と言う（在る、で済ませない）',
-      !!c2&&c2.exists===true&&c2.readable===false,
-      c2?('exists='+c2.exists+' readable='+c2.readable+' size='+c2.size):'—');
-  // **その行を見ること**——文章まるごとで見ると、たまたま別の置き場が
-  // 読めないだけで通る。
-  const line=(d2.text||'').split('\n').find(l=>/\s起動前確認の刻印: /.test(l))||'';
-  rec('貼れる文章にも「読めない」と出る',/\*\*読めない\*\*/.test(line),line.trim().slice(0,90));
+ // ---- 4・7. 0バイトの「在る」を、画面が目立たせる ----
+  await page.route('**/api/boot-report',async route=>{
+   const r=await route.fetch(),j=await r.json(),p=j.places.find(x=>x.label==='runtime');
+   Object.assign(p,{exists:true,readable:false,bad:true,size:0});
+   await route.fulfill({response:r,json:j});
+  });
 
   // ---- 7. 読めない置き場は行そのものが目立つ ----
   await page.click('#openLogView');
@@ -99,7 +83,7 @@ run('test_bootreport: 起動の状況をアプリから取れる（§9.316）', 
    // **置き場の名前の欄で選ぶこと**——行まるごとを見ると、備考に同じ語を
    // 持つ別の行（runtime）に当たって何も確かめないまま通る。
    const label=r=>((r.children[1]||{}).textContent||'').trim();
-   const hit=rows.find(r=>label(r)==='起動前確認の刻印');
+   const hit=rows.find(r=>label(r)==='runtime');
    return {rows:rows.length,bad:!!(hit&&hit.classList.contains('is-bad')),
            text:hit?hit.textContent.replace(/\s+/g,' ').slice(0,80):'',
            badCount:rows.filter(r=>r.classList.contains('is-bad')).length,
@@ -116,7 +100,7 @@ run('test_bootreport: 起動の状況をアプリから取れる（§9.316）', 
   rec('無いのがふつうの置き場は「無し（ふつう）」で、要確認に数えない（偽の警告を出さない）',
       !ui.staged||(ui.staged.bad===false&&/ふつう|あり/.test(ui.staged.text)),JSON.stringify(ui.staged));
   rec('報告の段も読めない置き場を名指しする（点検の段へ1手で行ける）',
-      /置き場\s*\d+か所 要確認.*起動前確認の刻印/.test(ui.facts.replace(/\s+/g,' ')),
+      /置き場\s*\d+か所 要確認.*runtime/.test(ui.facts.replace(/\s+/g,' ')),
       ui.facts.replace(/\s+/g,' ').slice(-80));
   rec('版は画面にも出る',new RegExp('VER'+String(build.version).replace(/\./g,'\\.')).test(ui.env),ui.env.slice(0,60));
 
@@ -136,14 +120,4 @@ run('test_bootreport: 起動の状況をアプリから取れる（§9.316）', 
       !!copied.got && copied.got===copied.want,
       'copied='+copied.got.length+' server='+copied.want.length);
 
-  restore();restore=null;
-  const d3=await get('/api/boot-report');
-  const c3=d3.places.find(p=>p.label==='起動前確認の刻印');
-  rec('戻したら「読める」に戻る（後片付け）',!!c3&&c3.readable===true,
-      c3?('readable='+c3.readable+' size='+c3.size):'—');
- }else{
-  rec('起動前確認の刻印を注ぎ込めた',false,'刻印が見つかりません: '+(copy&&copy.path));
- }
-
- }finally{if(restore){restore();restore=null}}
 }, {viewport:{width:1600,height:950}});

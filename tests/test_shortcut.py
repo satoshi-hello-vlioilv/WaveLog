@@ -244,8 +244,8 @@ rec('前の既定の名前の端末で作り直すと「WaveLog」になり、�
 ACC = (ROOT / 'desktop' / 'core' / 'src' / 'access_calc.rs').read_text(encoding='utf-8')
 rec('作る・断る口はどのモードからでも通す（この端末の机と控えにしか触らない）',
     all(f'("core.app_shortcut_{k}", &["edit", "schedule", "view"])' in ACC for k in ('create', 'decline')))
-from backend.launcher import setup_check  # noqa: E402
-rec('使わなくなった補助スクリプトは端末の手元から片付ける（§9.552）', 'make_shortcut.vbs' in setup_check.RETIRED_LOCAL)
+LIFE = (ROOT / 'desktop' / 'core' / 'src' / 'life.rs').read_text(encoding='utf-8')
+rec('使わなくなった補助スクリプトは端末の手元から片付ける（§9.552）', '"make_shortcut.vbs"' in LIFE[LIFE.index('RETIRED_LOCAL'):])
 
 ng = [n for n, ok in R if not ok]
 print(f'\n== {len(R) - len(ng)}/{len(R)} PASS ==')

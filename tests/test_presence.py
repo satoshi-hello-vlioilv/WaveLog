@@ -43,9 +43,9 @@ D, M, U, O = '開発者', 'メンテナンス者', '一般ユーザー', '設備
 can = lambda r, a: ask('roles', 'role_can', r, a, '')
 uniq = str(os.getpid())
 tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl-presence-'))
+(tmp / 'a' / 'backend').mkdir(parents=True)   # 版は起動のときに読んで覚える
+(tmp / 'a' / 'backend' / 'changelog_data.py').write_text(f"APP_VERSION='{APP_VERSION}'\n", encoding='utf-8')
 app = App(tmp / 'a', {'pc_name': 'PC-ME'})
-(app.home / 'backend').mkdir()
-(app.home / 'backend' / 'changelog_data.py').write_text(f"APP_VERSION='{APP_VERSION}'\n", encoding='utf-8')
 call = app.call
 live = None
 

@@ -83,7 +83,7 @@ def main():
     cases = [
         ('desktop/core/src/logs.rs', ['test_logs', 'test_logview']),
         ('static/js/core/log-view.js', ['test_logview', 'test_logs']),
-        ('backend/watchdog.py', ['test_appquit', 'test_sidecar']),
+        ('desktop/core/src/life.rs', ['test_appquit', 'test_faststart']),
         ('desktop/core/src/schedule_expand.rs', ['test_sccat', 'test_scbalance', 'test_scsplit']),
         ('static/css/70-schedule.css', ['test_fit', 'test_sccols']),
         ('desktop/core/src/measure_context.rs', ['test_srcread', 'test_parity']),
@@ -99,11 +99,11 @@ def main():
     rec('代表的な変更で、関係するテストが選ばれる', not bad,
         ' / '.join(bad) if bad else f'{len(cases)}件')
 
-    # 7. 土台を触ったら全部回す(base.js / index.html / app.py)。
-    bad = [p for p in ('static/js/core/base.js', 'templates/index.html', 'program/app.py',
-                       'backend/config.py', 'tests/run_all.sh')
+    # 7. 土台を触ったら全部回す(base.js / index.html / サーバーの起こし方)。
+    bad = [p for p in ('static/js/core/base.js', 'templates/index.html', 'tests/lib/server.sh',
+                       'tests/run_all.sh')
            if P.pick([p])[0] != set()]
-    rec('土台を触ったときは全部回す', not bad, ' '.join(bad) if bad else '5件')
+    rec('土台を触ったときは全部回す', not bad, ' '.join(bad) if bad else '4件')
 
     # 8. テストそのものを直したら、そのテストが選ばれる。
     got, _ = P.pick(['tests/test_sccat.js'])
@@ -111,15 +111,15 @@ def main():
         ' '.join(sorted(got)))
 
     # 9. 絞り込みが実際に効いているか(全部より少ないこと)。
-    got, _ = P.pick(['backend/logging_setup.py'])
+    got, _ = P.pick(['desktop/core/src/logs.rs'])
     rec('絞り込みが効いている(全件より少ない)', 0 < len(got) < len(files),
         f'{len(got)}/{len(files)}本')
 
     # 10. 受け皿(FALLBACKS)は名指しのある file へは足さない。
     #     足し合わせにすると`backend/`の受け皿が全backendへ乗り、
-    #     `logging_setup.py`を直しただけで起動まわりまで付いてくる。
+    #     1つの部品を直しただけで起動まわりまで付いてくる。
     #     一度そう書いて17本になった(受け皿を分けて9本)。
-    over = [t for t in ('test_boot', 'test_assetcache', 'test_bootflash') if t in got]
+    over = [t for t in ('test_faststart', 'test_planstrip', 'test_bootflash') if t in got]
     rec('受け皿は名指しのあるファイルへ足さない', not over,
         '混ざった: ' + ' '.join(over) if over else f'{len(got)}本')
 

@@ -99,16 +99,9 @@ fn sources() -> Vec<(String, Value)> {
     datasource::dbs().map(|d| d.entries.clone()).unwrap_or_default()
 }
 
-// ---------------------------------------------------------------- ログ（app.log へ Python と同じ書式で足す）
+// ---------------------------------------------------------------- ログ（app.log）
 pub(crate) fn app_log(level: Level, text: &str) {
-    let name = if level == Level::Info { "INFO" } else { "WARNING" };
-    let line = format!(
-        "{},{:03} {:<7} [app] {text}\n",
-        chrono::Local::now().format("%Y-%m-%d %H:%M:%S"),
-        chrono::Local::now().timestamp_subsec_millis(),
-        name
-    );
-    crate::log_file::append(&paths::logs_dir().join("app.log"), &line);
+    crate::log_file::write("app.log", if level == Level::Info { "INFO" } else { "WARNING" }, "app", text);
 }
 
 fn flush_logs(book: &mut Book) {

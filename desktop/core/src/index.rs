@@ -12,7 +12,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
-/// 起動の段の顔ぶれ（`templates/boot.json`・Python の `boot_status` も同じ物を読む）。
+/// 起動の段の顔ぶれ（`templates/boot.json`）。
 pub struct Boot {
     pub phases: Vec<(String, String, String)>,
     pub keys: String,

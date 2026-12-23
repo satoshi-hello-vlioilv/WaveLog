@@ -57,7 +57,7 @@
 | 初期画面の「作業予定」の帯は1行・高さ固定。数え方と始め方は`WL.scheduleView.digest()`／`start()`の1箇所 | `test_planstrip.js` | [§9.580](../../docs/decisions/9.580.md) |
 | `GET /api/schedule/plan` は Rust だけが答える（`routes::ROUTES`・Python の読み出しは無い）。網は Rust の入口から取る | `test_rustplan.py` | [§9.735](../../docs/decisions/9.735.md) |
 | 予定の応答の未保存は`keepPending`で言い、画面が`/api/schedule/keep/wake`で見回りを起こす（書き手は見回り1箇所） | `test_keepactual.py` | [§9.734](../../docs/decisions/9.734.md) |
-| 手元の写しを開く前の確かめ・取り直しと共有の場所の決めは Rust の`plan_prep`の1箇所。Python は口`prepare`を1回通す | `test_scwatch.py`・`test_scwriteback.py` | [§9.733](../../docs/decisions/9.733.md)・[§9.791](../../docs/decisions/9.791.md) |
+| 手元の写しを開く前の確かめ・取り直しと共有の場所の決めは Rust の`plan_prep`の1箇所 | `test_scwatch.py`・`test_scwriteback.py` | [§9.733](../../docs/decisions/9.733.md)・[§9.791](../../docs/decisions/9.791.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 予定を書く口は`plan_change.rs`の`DOORS`の1つの表（書込役が受けるのも同じ）。行を書くのは`schedule_plan_write.rs` | `test_planwrite.py`・`test_scwriteback.py`・`test_scinsertpos.js` | [§9.732](../../docs/decisions/9.732.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 何を残すかの答えは`schedule_keep::take()`の1か所（応答の`keepPending`と見回りが同じ答え）。周回も書き手も Rust | `test_keepactual.py`・`test_boxactual.py` | [§9.730](../../docs/decisions/9.730.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 共有の予定の見張りの状態は Rust の`schedule_watch`、周回と「いま取り込む」は`schedule_watcher`の1か所 | `test_scwatch.py`・`test_scwriteback.py` | [§9.729](../../docs/decisions/9.729.md)・[§9.791](../../docs/decisions/9.791.md) |
@@ -66,8 +66,8 @@
 | 共有の予定の写しの取り直しは Rust の`schedule_fetch`の1箇所。表の無いファイル（0バイト）は写さない | `test_scwatch.py`・`test_scwriteback.py` | [§9.726](../../docs/decisions/9.726.md)・[§9.791](../../docs/decisions/9.791.md) |
 | 共有の予定の写しを取り直すかの決めは Rust の`schedule_snapshot`の1箇所（見かけが変わっていたら使わない）。試験表は凍結 | `test_parity.py` | [§9.725](../../docs/decisions/9.725.md) |
 | 仕掛の行を1件ずつ引く道は全行の索引を写さず共有で返す（`cached_arc`）。予定の応答の所要は測ってから直す | `test_rustplan.py` | [§9.724](../../docs/decisions/9.724.md) |
-| 日時の字は時差つき（Z・±HH:MM）も端末の時刻へ直して読む（`parse_dt`）。影の違いは測って直し、「いま」から出る値は比べない | `test_rustplan.py` | [§9.723](../../docs/decisions/9.723.md) |
-| 予定の応答の本番の材料は`plan_live`の1箇所。影は答えのあとの裏の糸で走らせ、「いま」から出る値は比べない（`ignored()`） | `test_rustplan.py` | [§9.722](../../docs/decisions/9.722.md) |
+| 日時の字は時差つき（Z・±HH:MM）も端末の時刻へ直して読む（`parse_dt`） | `test_parity.py` | [§9.723](../../docs/decisions/9.723.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 予定の応答の本番の材料は`plan_live`の1箇所 | `test_rustplan.py` | [§9.722](../../docs/decisions/9.722.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 予定の応答の材料をつなぐのは`plan_service`の1箇所（Rust・読むだけ・写しは取り直さず、外の物は呼び手が渡す）。単体の試験で見張る | `test_rustplan.py` | [§9.721](../../docs/decisions/9.721.md) |
 | 共有の予定の写しの改訂番号を読むのは Rust の`schedule_repo.rs`の1か所（表や列が無ければ 0）。試験表は凍結 | `test_parity.py` | [§9.720](../../docs/decisions/9.720.md) |
 | 完了突合が持ち帰る列の名前（予定の応答の内容欄の候補）は Rust の`finish_columns.rs`の1か所（定義は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.719](../../docs/decisions/9.719.md) |

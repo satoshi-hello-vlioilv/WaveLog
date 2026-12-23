@@ -21,16 +21,15 @@
 ## 動作環境
 
 - Windows
-- Python 3.9 以降（`flask` は初回の起動時に自動で入ります）
+- WebView2（Windows 11 には最初から入っています）
 - 工場側の仕掛データ（SQLite）を読めるネットワーク共有
 
 ## 使い始める
 
 ### 新しい PC へ入れる
 
-1. Python を入れ、PATH に通します。
-2. 管理者から渡された共有の入口（`WaveLog.exe`）をダブルクリックします。アドレスは「マスタ管理 > 共通設定 > アプリの更新 > 新しい PC へ」に出ます。
-3. 「デスクトップに起動アイコンを作りますか？」と聞かれたら「作る」を押します。
+1. 管理者から渡された共有の入口（`WaveLog.exe`）をダブルクリックします。アドレスは「マスタ管理 > 共通設定 > アプリの更新 > 新しい PC へ」に出ます。
+2. 「デスクトップに起動アイコンを作りますか？」と聞かれたら「作る」を押します。
 
 アプリは `%USERPROFILE%\WaveLog` へ写され、以降はこの PC のアプリが開きます。
 
@@ -66,9 +65,9 @@
 ## 開発者向け
 
 ```
-program/      実行するものと道具（デスクトップ版の窓口・開発用の入口・必要パッケージ）
-desktop/      デスクトップ版の窓と、業務の一部を担う Rust のライブラリ
-backend/      サーバー側の処理（Flask・マスタ・権限・共有・在席）
+program/      配る exe（CI が main へ置きます）
+desktop/      デスクトップ版の窓と、業務（desktop/core）。Rust
+backend/      バージョンと更新履歴、テストが使う Python の写し、前の版の窓のための物（いまの版は使いません）
 static/       画面（js/ は領域ごとのフォルダ・css/ は連結して配ります）
 templates/    画面の骨格
 config/       DB の置き場所の設定の雛形
@@ -80,8 +79,10 @@ tests/        回帰テスト
 開発と試験のために、同じアプリを HTTP でも立てられます（利用者の起動の道ではありません）。
 
 ```
-pip install flask
-python program/app.py                 # 127.0.0.1:5029
+cd desktop
+cargo run -p wavelog-core --features serve --bin wavelog-serve -- --port 5029 --static ../static
+cd ..
+pip install -r tests/requirements.txt # テストの道具（Python 3.11 以降）
 tests/run_all.sh test_名前            # 名前を指定してテストを回す
 tests/run_all.sh --pure               # サーバー不要の層だけ
 ```

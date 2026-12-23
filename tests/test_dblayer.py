@@ -207,7 +207,7 @@ def main():
 
     # 5) 起動のときにマスタへ書くのは Rust の`startup.rs`だけ（§9.806）。Python の起動は読むだけ
     left = [n for n in ('bootstrap', 'set_path_config', 'seed_data_sources', 'register_actual_folder')
-            if re.search(r'\b' + n + r'\(', (BACKEND / 'db_access.py').read_text(encoding='utf-8') + (ROOT / 'program' / 'app.py').read_text(encoding='utf-8'))]
+            if re.search(r'\b' + n + r'\(', (BACKEND / 'db_access.py').read_text(encoding='utf-8'))]
     rec('Python の起動はマスタへ書かない', not left, left)
 
     # 6) 網そのものが素通りしないこと——欠陥を注いで落ちることを見る

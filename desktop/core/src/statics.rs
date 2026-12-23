@@ -13,7 +13,6 @@ pub fn static_file(root: &Path, rest: &str, query: &str) -> Reply {
     match std::fs::read(root.join(rel)) {
         Ok(body) => {
             // 版の付いた URL（?t=資材の更新時刻。index.html の起動ローダーが付ける・§9.97）は中身が変わらないので長く使い回す。
-            // ブラウザ版（program/app.py の cache_policy）と同じ答え
             let cache = if query.split('&').any(|kv| kv.starts_with("t=")) { "public, max-age=31536000, immutable" } else { "no-cache" };
             Reply {
                 status: 200,
@@ -90,5 +89,20 @@ mod tests {
         assert_eq!(percent_decode("%zz"), "%zz");
         assert_eq!(percent_decode("%日本"), "%日本", "% の後ろが文字でも落ちない");
         assert_eq!(percent_decode("a%4"), "a%4");
+    }
+
+    /// 起動のたびに 1.4MB を読み直さない（§9.97）。版の付いた URL だけ長く使い回し、版が分からない物は確かめさせる。
+    #[test]
+    fn only_versioned_urls_are_kept() {
+        let d = std::env::temp_dir().join(format!("wl-static-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("a.js"), "x").unwrap();
+        let cache = |q: &str| static_file(&d, "a.js", q).header("Cache-Control").map(str::to_string);
+        assert_eq!(cache("t=170").as_deref(), Some("public, max-age=31536000, immutable"));
+        assert_eq!(cache("x=1&t=170").as_deref(), Some("public, max-age=31536000, immutable"));
+        assert_eq!(cache("").as_deref(), Some("no-cache"));
+        assert_eq!(static_file(&d, "../a.js", "").status, 404, "置き場の外へ出ない");
+        assert_eq!(static_file(&d, "%2e%2e/a.js", "").status, 404);
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

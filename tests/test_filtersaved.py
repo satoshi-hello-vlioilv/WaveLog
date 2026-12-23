@@ -28,8 +28,6 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                                   # noqa: E402,F401 マスタの置き場を決めるため（書く口は Rust・§9.767）
 from backend import db_access                              # noqa: E402
 from core_ask import ask                                  # noqa: E402 条件を整えるのは Rust の`filter_sql.rs`
 from filter_lab import picked                             # noqa: E402
