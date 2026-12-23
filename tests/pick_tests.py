@@ -652,6 +652,7 @@ RULES = [
     ('tests/test_demoui.js', ['test_demoui']),
     ('tests/test_doors.py', ['test_doors']),
     ('program/sidecar.py', ['test_corecall', 'test_sidecar']),
+    ('desktop/src/selftest.js', ['test_rustplan']),
     ('desktop/src/sidecar.rs', ['test_corecall', 'test_sidecar']),
     ('desktop/core/src/mirror_state.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/mirror_targets.rs', ['test_parity', 'test_rustplan']),
