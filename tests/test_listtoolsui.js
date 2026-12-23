@@ -90,14 +90,22 @@ H.run('test_listtoolsui: 一覧の道具（§9.591）', async ({ page, rec, setM
    rec('3) 札を押すと塗るのをやめる（決まりは残る）', await page.evaluate(() => WL.listMarks.rules().length === 1));
   }
 
-  /* ---------- 4) 一覧の拡大 ---------- */
+  /* ---------- 4) 一覧の拡大 ----------
+     スライサーの面を出したまま押す（§9.828）: 帯と面が「一覧のすぐ上」を取り合い、描き直すたびに帯が163px動いて、
+     ＋を離した合図が届かず1押しで200%まで動き続けていた。 */
+  const barTop = () => page.evaluate(() => Math.round(document.getElementById('listToolbar').getBoundingClientRect().top));
+  const tops = [await barTop()];
+  for (let i = 0; i < 3; i++) { await page.evaluate(() => WL.list.renderGrid()); tops.push(await barTop()); }
+  const order = await page.evaluate(() => [...document.getElementById('grid').parentNode.children].map(e => e.id).filter(id => ['listToolbar', 'listSlicer', 'grid'].includes(id)).join('→'));
+  rec('4) 一覧を描き直しても帯は動かない（帯→スライサーの面→一覧）', new Set(tops).size === 1 && order === 'listToolbar→listSlicer→grid', JSON.stringify({ tops, order }));
   await page.click('#listZoomSlot [data-zoom="1"]');
   await W.until(page, () => document.getElementById('listZoomValue').textContent === '110%', null, { ms: 5000, what: '110%になる' });
   const z = await page.evaluate(() => ({ zoom: getComputedStyle(document.querySelector('#grid>table')).zoom, reset: !document.getElementById('listZoomReset').hidden }));
   rec('4) ＋で110%・表に zoom が効き「100%に戻す」が出る', Math.abs(parseFloat(z.zoom) - 1.1) < 0.01 && z.reset, JSON.stringify(z));
   await page.click('#listZoomReset');
   await W.until(page, () => document.getElementById('listZoomValue').textContent === '100%', null, { ms: 5000, what: '100%へ戻る' });
-  rec('4) 「100%に戻す」で戻る', true);
+  const back = await page.evaluate(() => ({ value: document.getElementById('listZoomValue').textContent, zoom: parseFloat(getComputedStyle(document.querySelector('#grid>table')).zoom) }));
+  rec('4) 「100%に戻す」で戻る', back.value === '100%' && back.zoom === 1, JSON.stringify(back));
 
   /* ---------- 5) ファイル ---------- */
   await page.click('#listFileBtn');

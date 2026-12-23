@@ -193,7 +193,7 @@ H.run('test_bladeboard: 刃マスタの盤（§9.529）', async ({ page, rec, er
   });
   const vTree = await vertical();
   await page.click('#masterMaintList .bk-bar [data-seg="view"][data-v="タイル"]');
-  await W.until(page, () => !!document.querySelector('#masterMaintList .bk-pane:not(.bb-tree)'), null, { ms: 8000, what: 'タイルへ戻す' });
+  await W.until(page, () => !!document.querySelector('#masterMaintList .bb-dock'), null, { ms: 8000, what: 'タイルへ戻す' });
   await page.click('#masterMaintList .bb-tile, #masterMaintList [data-bk-key]').catch(() => {});
   const vTile = await vertical();
   rec('⑦ 頭・詳細カードの字が縦に積まれない（タイル・刃厚ごとの一覧とも0）', vTree.length === 0 && vTile.length === 0,

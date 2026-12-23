@@ -2914,6 +2914,12 @@ function listToolbarHtml(){
    </span>
   </span>`;
 }
+/* 帯の席（§9.828）。並びは 帯 → スライサーの面 → 一覧。一覧のすぐ上は面の席（`placePane()`）なので、帯は面の上へ置く
+   ——両方が「一覧のすぐ上」を名乗り、描き直すたびに上下が入れ替わって帯が163px動いていた。 */
+function listToolbarHome(bar,grid){
+ const pane=document.getElementById('listSlicer');
+ grid.parentNode.insertBefore(bar,pane&&pane.parentNode===grid.parentNode?pane:grid);
+}
 function ensureListToolbar(){
  let bar=document.getElementById('listToolbar');
  const grid=$('#grid');
@@ -2924,7 +2930,7 @@ function ensureListToolbar(){
      どの値が自分に合うのかを試せない(見て決めるものなので、見ながら動かす)。
      保存は離した時点で1回だけ(動かしている間ずっと書きに行かない)。 */
   bar.innerHTML=listToolbarHtml();
-  grid.parentNode.insertBefore(bar,grid);
+  listToolbarHome(bar,grid);
   /* 列の設定はこの一覧の設定パネルへ集約する(§9.88 段2)。名前・並び・幅・
      表示を1箇所で決められるので、ボタンの行き先もここ1つでよい。 */
   bar.querySelector('#listColumnBtn').onclick=()=>WL.listColumns?.toggle();
@@ -2965,9 +2971,9 @@ function ensureListToolbar(){
   // ツールバーは描き直されることがある。作った直後に今の値を入れておかないと
   // 見た目(既定)と実際の行間がずれる。
   gap.value=String(rowGapValue);applyRowGap(rowGapValue);
- }else if(bar.nextElementSibling!==grid){
+ }else if(bar.parentNode!==grid.parentNode){
   // #gridが別の親(分割/ポップアップ)へ移動したら追従させる。
-  grid.parentNode.insertBefore(bar,grid);
+  listToolbarHome(bar,grid);
  }
  return bar;
 }

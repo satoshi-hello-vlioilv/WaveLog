@@ -375,8 +375,9 @@ H.run('test_scsubtotal: 作業スケジュールの小計（§9.493）',async({p
     const nx=el&&el.nextElementSibling;return !!nx&&nx.textContent.includes(t+'A')},TAG,{ms:8000,what:'上に出した小計'});
    ps.top=await posOf();
    await page.click('#scSubtotalMore [data-st-pos="bottom"]');
-   await W.until(page,t=>{const el=[...document.querySelectorAll('.sc-subtotal')].find(x=>x.dataset.unit===t);
-    const pv=el&&el.previousElementSibling;return !!pv&&pv.textContent.includes(t+'C')},TAG,{ms:8000,what:'下へ戻した小計'});
+   /* 直前の要素は作業の行の「見積の根拠」の段なので、行だけを並べて1つ前を見る（`posOf()`と同じ数え方・§9.828）。 */
+   await W.until(page,t=>{const lines=[...document.querySelectorAll('#scTimeline .sc-row-line,#scTimeline .sc-subtotal')];
+    const pv=lines[lines.findIndex(x=>x.dataset.unit===t&&x.matches('.sc-subtotal'))-1];return !!pv&&pv.textContent.includes(t+'C')},TAG,{ms:8000,what:'下へ戻した小計'});
   }
   console.log('#MEASURE '+JSON.stringify({pos:ps}));
   rec('「行」は区切りの上にも出せる（区切りの最初の行の直前）（利用者の指示①）',hasPos&&!!ps.top&&ps.top.next,JSON.stringify(ps));

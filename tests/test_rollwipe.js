@@ -234,6 +234,46 @@ run('test_rollwipe: ロールの全削除・完全入替の画面（§9.251、�
   }));
   rec('取り込み方を選び直すと下見をやり直す（古い件数で押させない）',
       p2.やり直した===true,p2.文.slice(0,120));
+  /* **下見が2本走っても、画面に残るのはいま選んでいる取り込み方の答え**（§9.828）。
+     先に出た下見の応答だけを遅らせて、後の下見より後に届かせる——同じ機械の速さに任せると、
+     取り違えが起きる回と起きない回がある（通しで1回だけ落ちたのがこれ）。
+     待つのは遅らせた応答が画面へ届いたことそのもの（時間で決めない）。 */
+  const late=async(slow,last)=>{
+   let hold=null,free;const gate=new Promise(r=>{free=r});
+   await page.route('**/api/roll-master/import',async route=>{
+    const body=JSON.parse(route.request().postData()||'{}');
+    if(!hold&&(body.replace||'')===slow){hold=route.request();const res=await route.fetch();await gate;return route.fulfill({response:res})}
+    return route.continue();
+   });
+   const pick=v=>page.evaluate(m=>{const s=document.getElementById('mmXioMode');s.value=m;s.dispatchEvent(new Event('change'))},v);
+   const answered=v=>page.waitForResponse(r=>r.url().endsWith('/import')&&(JSON.parse(r.request().postData()||'{}').replace||'')===v&&r.request()!==hold);
+   await pick(slow);
+   await W.poll(async()=>!!hold,x=>x,10000,50);
+   const fast=answered(last);await pick(last);await (await fast).finished();await settle();
+   const gone=page.waitForResponse(r=>r.request()===hold);
+   free();await (await gone).finished();await settle();
+   await page.unroute('**/api/roll-master/import');
+   return page.evaluate(()=>({mode:document.getElementById('mmXioMode').value,文:document.getElementById('mmXioResult').textContent,
+    ボタン:(document.getElementById('mmXioApply')||{}).textContent||''}));
+  };
+  const l1=await late('file','');
+  rec('遅れて届いた「入れ替える」の下見で「足す・上書きする」の下見を上書きしない（削除のボタンを出さない）',
+      l1.mode===''&&/追加/.test(l1.文)&&!/消えるロール/.test(l1.文)&&!/削除/.test(l1.ボタン),JSON.stringify(l1).slice(0,300));
+  const l2=await late('','file');
+  rec('逆も同じ: 遅れて届いた「足す」の下見で、消えるロールの一覧を消さない',
+      l2.mode==='file'&&/消えるロール/.test(l2.文)&&/削除/.test(l2.ボタン),JSON.stringify(l2).slice(0,300));
+
+  /* ファイルを読んでいる最中に取り込み方を変えても、残るのは**新しいファイル**をいまの取り込み方で見た下見。 */
+  const swap=await page.evaluate(async b64=>{
+   const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),dt=new DataTransfer(),mode=document.getElementById('mmXioMode');
+   mode.value='';mode.dispatchEvent(new Event('change'));
+   dt.items.add(new File([bin],'roll2.xlsx'));
+   const f=document.getElementById('mmXioFile');f.files=dt.files;f.dispatchEvent(new Event('change'));
+   mode.value='file';mode.dispatchEvent(new Event('change'));
+  },xlsx.toString('base64')).then(()=>idle()).then(()=>settle()).then(()=>page.evaluate(()=>
+   document.getElementById('mmXioResult').textContent));
+  rec('ファイルを読んでいる最中に取り込み方を変えても、新しいファイルをいまの取り込み方で下見する',
+      swap.includes('roll2.xlsx')&&/消えるロール/.test(swap),swap.slice(0,200));
 
   rec('画面の例外が出ていない',errs.length===0,errs.join(' / '));
  }catch(e){

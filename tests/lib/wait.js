@@ -13,8 +13,9 @@
      leaveFocus(page)      全幅の画面（マスタ管理）なら「戻る」で出る（§9.593）
      nav(page,sel)         左のメニューの行き先を押す（全幅の画面なら先に「戻る」）
 
-   **上限を超えたら黙って先へ進む**（その先の判定でFAILとして出る）——
-   ここで投げると「何を待っていて足りなかったか」が読めなくなる。
+   **上限を超えても投げずに先へ進む**——ここで投げると、その先の判定が
+   1つも読めなくなる。時間切れは土台が最後に1つの判定（FAIL）にする
+   （§9.828。その先の判定に任せていたら、4本が緑のまま時間切れになっていた）。
    **速くしたら同じものを見ていることを数で確かめる**（README「待ち方」）。
    ============================================================ */
 'use strict';
@@ -32,6 +33,8 @@ function traced(name,fn){
 }
 
 const settle=(page,ms=SETTLE)=>page.waitForTimeout(ms);
+/* 時間切れになった待ち。土台（harness.js の`run()`）が最後に1つの判定にする（§9.828）。 */
+const timeouts=[];
 
 /* 画面の条件が真になるまで待ち、そのあと短く落ち着かせる。 */
 /* 条件待ち。**timeout しても止めないが、黙ってもいない**（§9.360）。
@@ -46,7 +49,7 @@ async function until(page,fn,arg=null,opt=15000){
  const what=(opt&&opt.what)||'';
  let ok=true;
  await page.waitForFunction(fn,arg,{timeout:ms}).catch(()=>{ok=false});
- if(!ok)console.log('WAIT-TIMEOUT: '+(what||'条件待ち')+' が '+ms+'ms で成立しませんでした');
+ if(!ok){const why=(what||'条件待ち')+' が '+ms+'ms で成立しませんでした';timeouts.push(why);console.log('WAIT-TIMEOUT: '+why)}
  await settle(page);
  return ok;
 }
@@ -281,7 +284,7 @@ async function bkSave(page,ms=15000){
 }
 
 /* 計測の口は公開するものにだけ被せる（中で呼び合うぶんは二重に数えない）。 */
-const X={SETTLE,settle,paint,textOf,
+const X={SETTLE,settle,paint,textOf,timeouts,
  leaveFocus:traced('leaveFocus',leaveFocus),nav:traced('nav',nav),
  until:traced('until',until),booted:traced('booted',booted),settleFlags:traced('settleFlags',settleFlags),
  openSchedule:traced('openSchedule',openSchedule),poll:traced('poll',poll),opSave:traced('opSave',opSave),

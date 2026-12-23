@@ -20,6 +20,7 @@
     ・**素のダイアログが1度も出ないこと**（§9.342。ここは横断の約束なので
       土台が1つ判定を足す。出たら閉じずに記録する——閉じると次の待ちが通って
       何事も無かったように見える）
+    ・**条件待ち（`W.until`）が1つも時間切れになっていないこと**（§9.828）
     ・**落ちてもブラウザを閉じる**（閉じ忘れは後続の網を連鎖で落とす）
     ・終了コード: 0＝全部PASS ／ 1＝FAILあり ／ 2＝FATAL（例外）
    データとアクセスモードを始めの値へ戻すのは、次の本の前にランナーがする（§9.825・`tests/lib/server.sh` の `reset_home`）
@@ -69,6 +70,8 @@ async function run(title,body,opts={}){
   if(b)await b.close().catch(()=>{});
  }
  rec('素のダイアログが1度も出ていない（§9.342）',native.length===0,native.join(' / '));
+ /* 待ちの時間切れ（`W.until`）は合格にしない（§9.828）。待った条件が一度も真にならなかった＝見るつもりの物を見ていない。 */
+ rec('条件待ちが時間切れになっていない（§9.828）',W.timeouts.length===0,W.timeouts.join(' / '));
  const ng=R.filter(x=>!x.ok);
  console.log(`\n=== SUMMARY ===\n${R.length-ng.length}/${R.length} passed`);
  ng.forEach(x=>console.log(' -',x.n,x.d||''));

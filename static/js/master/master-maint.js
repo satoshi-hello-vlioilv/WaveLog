@@ -1724,6 +1724,10 @@
    </div>`;
  }
  let xioPending=null;          // 下見が通ったファイル（適用ボタンが使う）
+ /* いまの下見の番号（§9.828）。ファイルを選ぶ・取り込み方を変える・取り込む、のたびに進め、
+    **番号の古い下見の答えは捨てる**——遅れて届いた「入れ替える」の下見が「足す・上書きする」の
+    画面に「N件削除」のボタンを出していた。 */
+ let xioTurn=0;
  function bindExcelIo(def){
   if(!def.excelIo)return;
   const say=(html,cls)=>{
@@ -1738,7 +1742,6 @@
       常に1つだけ指す」）——古い下見を残すと、「削除0件」と書いてある画面の
       ボタンを押した瞬間に削除が走る。選び直したその場で数え直す。 */
    if(xioPending)xioPreview(def,say,xioPending.b64,xioPending.uid,xioPending.name);
-   else say('');
   };
   const out=$('#mmXioOut');
   if(out)out.onclick=()=>{
@@ -1757,6 +1760,8 @@
   if(file)file.onchange=async()=>{
    const f=file.files&&file.files[0];if(!f)return;
    const uid=requireMaintUser();if(uid===null)return;
+   /* 前のファイルは選んだ時点で手放す——読んでいる最中に取り込み方を変えると、前のファイルで下見をやり直していた。 */
+   const turn=++xioTurn;xioPending=null;
    say('読んでいます…');
    let b64;
    try{
@@ -1766,7 +1771,8 @@
      r.onerror=()=>ng(new Error('ファイルを読めませんでした'));
      r.readAsDataURL(f);
     });
-   }catch(e){say(esc(e.message),'is-bad');return}
+   }catch(e){if(turn===xioTurn)say(esc(e.message),'is-bad');return}
+   if(turn!==xioTurn)return;
    xioPending={b64,uid,name:f.name};
    await xioPreview(def,say,b64,uid,f.name);
   };
@@ -1789,34 +1795,35 @@
     取り込み方・ファイル・利用者が同じなら、見せた内容と起きることが必ず
     一致する。取り込み方を選び直したときもここへ戻ってくる。 */
  async function xioPreview(def,say,b64,uid,name){
-  const replace=xioMode();
+  const replace=xioMode(),turn=++xioTurn;
   say('読んでいます…');
   try{
    const r=await api(def.endpoint+'/import',{method:'POST',
      headers:{'Content-Type':'application/json'},
      body:JSON.stringify({fileBase64:b64,user_id:uid,replace})});
+   if(turn!==xioTurn)return;
    xioPending={b64,uid,name};
    const nothing=!(r.add+r.update+(r.removeCount||0));
    say(xioPreviewHtml(r,name),(nothing||r.blocked)?'is-bad':'');
    const go=$('#mmXioApply');
    if(go)go.onclick=async()=>{
-    if(!xioPending)return;
     /* **消える行があるときだけ、もう一度だけ確かめる**（§CLAUDE 5）。
        件数が0のときは今までどおり1押しで通す——確認を毎回出すと読まずに
        押す癖が付く（§9.170）。 */
     if(r.removeCount&&!(await xioConfirmReplace(r)))return;
-    go.disabled=true;say('取り込んでいます…');
+    if(turn!==xioTurn)return;
+    /* 送るのは下見で見せた物そのもの。取り込みが終わるまでは、取り込み方を変えても下見を始めない。 */
+    const now=++xioTurn;xioPending=null;
+    say('取り込んでいます…');
     try{
      const done=await api(def.endpoint+'/import',{method:'POST',
        headers:{'Content-Type':'application/json'},
-       body:JSON.stringify({fileBase64:xioPending.b64,user_id:xioPending.uid,
-                            replace,apply:true})});
-     xioPending=null;
+       body:JSON.stringify({fileBase64:b64,user_id:uid,replace,apply:true})});
      say(xioPreviewHtml(done,name),'is-ok');
      await loadMaintInner(true);
-    }catch(e){say('取り込めませんでした: '+esc(e.message),'is-bad')}
+    }catch(e){if(now===xioTurn)xioPending={b64,uid,name};say('取り込めませんでした: '+esc(e.message),'is-bad')}
    };
-  }catch(e){xioPending=null;say('取り込めませんでした: '+esc(e.message),'is-bad')}
+  }catch(e){if(turn!==xioTurn)return;xioPending=null;say('取り込めませんでした: '+esc(e.message),'is-bad')}
  }
  /* 下見・結果の見せ方。**件数は必ず文字で**、飛ばした行は**理由つきで
     全部**出す（§CLAUDE 4。「N件飛ばしました」だけでは直せない）。 */

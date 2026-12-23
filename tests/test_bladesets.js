@@ -232,8 +232,7 @@ H.run('test_bladesets: 刃セット・刃選択の4項目・フィンガー材�
   rec('⑤ 保持方式の表は行ごとにフィンガー材質を持つ（ゴムリングの行は空）',
       hp.rows[0].material === 'アルミニウム' && hp.rows[1].material === '' && (hp.fingerMaterials || []).length === 2, JSON.stringify(hp.rows));
   await page.evaluate(() => document.querySelector('[data-master="bladesetHold"]')?.click());
-  await W.until(page, () => !!document.querySelector('#hpEq'), null, { ms: 10000, what: '保持方式の盤' });
-  await page.selectOption('#hpEq', { label: EQ }).catch(() => {});
+  await W.bkEquip(page, EQ, '#masterMaintList .rt-table');
   await W.until(page, () => !!document.querySelector('.rt-table .rt-ansel'), null, { ms: 10000, what: '保持方式の表' });
   const hpOpts = await page.evaluate(() => { const s = document.querySelector('.rt-table .rt-ansel');
    return { opts: [...s.options].map(o => o.textContent), cur: s.options[s.selectedIndex].textContent }; });
