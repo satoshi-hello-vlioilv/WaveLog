@@ -1,0 +1,7488 @@
+[
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "仕掛",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「ロット番号」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": true,
+"note": "スケジュールモードで「設備」の予定へ投入できます。",
+"detail": "作業可否は「残仕掛設備ｺｰｽ」で判定します。"
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「ロット番号」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": true,
+"note": "スケジュールモードで「設備」の予定へ投入できます。",
+"detail": "作業可否は「残仕掛設備ｺｰｽ」で判定します。"
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「ロット番号」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": true,
+"note": "スケジュールモードで「設備」の予定へ投入できます。",
+"detail": "作業可否は「残仕掛設備ｺｰｽ」で判定します。"
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "品質",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 鋳造番号）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 鋳造番号）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 鋳造番号）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "実績",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "スケジュール",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plain.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ロット番号",
+"設備",
+"残仕掛設備ｺｰｽ",
+"製造材質"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "",
+"purpose": "仕掛",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "ロット番号の列が見つかりません（探した名前: ロット番号／ﾛｯﾄ番号／ロット№／LTNO）。測定はロット番号を鍵にするため開けません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "ロット番号の列が見つかりません（探した名前: ロット番号／ﾛｯﾄ番号／ロット№／LTNO）。測定はロット番号を鍵にするため開けません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "ロット番号の列が見つかりません（探した名前: ロット番号／ﾛｯﾄ番号／ロット№／LTNO）。測定はロット番号を鍵にするため開けません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "",
+"purpose": "品質",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: ロット番号・鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: ロット番号・鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: ロット番号・鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "",
+"purpose": "実績",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "",
+"purpose": "スケジュール",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "",
+"purpose": "",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"empty.sqlite3",
+{},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "ファイルは開けましたが、表が1つもありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "ファイルは開けましたが、表が1つもありません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "仕掛",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "ロット番号の列が見つかりません（探した名前: ロット番号／ﾛｯﾄ番号／ロット№／LTNO）。測定はロット番号を鍵にするため開けません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "ロット番号の列が見つかりません。予定の題名と実績の突き合わせに使うため必要です。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "ロット番号の列が見つかりません（探した名前: ロット番号／ﾛｯﾄ番号／ロット№／LTNO）。測定はロット番号を鍵にするため開けません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "ロット番号の列が見つかりません。予定の題名と実績の突き合わせに使うため必要です。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "ロット番号の列が見つかりません（探した名前: ロット番号／ﾛｯﾄ番号／ロット№／LTNO）。測定はロット番号を鍵にするため開けません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "ロット番号の列が見つかりません。予定の題名と実績の突き合わせに使うため必要です。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "品質",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: ロット番号・鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: ロット番号・鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: ロット番号・鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "実績",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "スケジュール",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"nolot.sqlite3",
+{
+"仕掛": {
+"cols": [
+"a",
+"設備"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "仕掛",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「ﾛｯﾄ番号」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「ﾛｯﾄ番号」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「ﾛｯﾄ番号」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "品質",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "実績",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "スケジュール",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"noeq.sqlite3",
+{
+"仕掛": {
+"cols": [
+"ﾛｯﾄ番号",
+"LTNOx"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "仕掛",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "A",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「A」の2列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「PLTNO」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "B",
+"columnCount": 3,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「B」の3列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「LTNO」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の1列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「ロット№」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "品質",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "A",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「A」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": true,
+"note": "表「B」を、ロット番号・鋳造番号・製造材質で仕掛の一覧へ結合します。",
+"detail": "これは既定の結合です。別のキー・別の相手で結合したいときはマスタ管理 > クエリ結合で登録します（役割が無いデータソースも相手にできます）。"
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "B",
+"columnCount": 3,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「B」の3列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": true,
+"note": "表「B」を、ロット番号・鋳造番号・製造材質で仕掛の一覧へ結合します。",
+"detail": "これは既定の結合です。別のキー・別の相手で結合したいときはマスタ管理 > クエリ結合で登録します（役割が無いデータソースも相手にできます）。"
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": true,
+"note": "表「B」を、ロット番号・鋳造番号・製造材質で仕掛の一覧へ結合します。",
+"detail": "これは既定の結合です。別のキー・別の相手で結合したいときはマスタ管理 > クエリ結合で登録します（役割が無いデータソースも相手にできます）。"
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "実績",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "A",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「A」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "B",
+"columnCount": 3,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「B」の3列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "スケジュール",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "A",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「A」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: A・B・仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "B",
+"columnCount": 3,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「B」の3列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: A・B・仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: A・B・仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "A",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「A」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "B",
+"columnCount": 3,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「B」の3列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"part.sqlite3",
+{
+"A": {
+"cols": [
+"PLTNO",
+"CYNO"
+],
+"rows": []
+},
+"B": {
+"cols": [
+"LTNO",
+"CYNO",
+"LTA"
+],
+"rows": []
+},
+"仕掛": {
+"cols": [
+"ロット№"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "仕掛",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「LTNO」をロット番号として測定を開きます。",
+"detail": "条割（分割）も出ます。"
+},
+"plan": {
+"ok": true,
+"note": "スケジュールモードで「BOX設計_設備名」の予定へ投入できます。",
+"detail": "作業可否は「ZANMC」で判定します。"
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「LTNO」をロット番号として測定を開きます。",
+"detail": "条割（分割）も出ます。"
+},
+"plan": {
+"ok": true,
+"note": "スケジュールモードで「BOX設計_設備名」の予定へ投入できます。",
+"detail": "作業可否は「ZANMC」で判定します。"
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「LTNO」をロット番号として測定を開きます。",
+"detail": "条割（分割）も出ます。"
+},
+"plan": {
+"ok": true,
+"note": "スケジュールモードで「BOX設計_設備名」の予定へ投入できます。",
+"detail": "作業可否は「ZANMC」で判定します。"
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "品質",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "実績",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "スケジュール",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: 仕掛）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"split.sqlite3",
+{
+"仕掛": {
+"cols": [
+"LTNO",
+"BOX設計_設備名",
+"ZANMC",
+"kocard01"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "仕掛",
+"columnCount": 4,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「仕掛」の4列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "仕掛",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「ロット番号」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「ロット番号」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": true,
+"note": "「ロット番号」をロット番号として測定を開きます。",
+"detail": "分割の列（親子管理_子カード／コンマ5本分割_切断巾）が無いので、条割は出ません。"
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "品質",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: 製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "実績",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "スケジュール",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: Y・Z）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: Y・Z）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "表「作業予定」がありません（見つかった表: Y・Z）。共有スケジュールDBを指しているか確かめてください。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"q.sqlite3",
+{
+"Z": {
+"cols": [
+"x"
+],
+"rows": []
+},
+"Y": {
+"cols": [
+"ロット番号",
+"鋳造番号"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "Y",
+"columnCount": 2,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「Y」の2列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "仕掛",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "ロット番号の列が見つかりません（探した名前: ロット番号／ﾛｯﾄ番号／ロット№／LTNO）。測定はロット番号を鍵にするため開けません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "ロット番号の列が見つかりません（探した名前: ロット番号／ﾛｯﾄ番号／ロット№／LTNO）。測定はロット番号を鍵にするため開けません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "ロット番号の列が見つかりません（探した名前: ロット番号／ﾛｯﾄ番号／ロット№／LTNO）。測定はロット番号を鍵にするため開けません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "設備名の列が見つかりません（探した名前: BOX設計_設備名／設備）。どの設備の予定にするかを行から決められません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "品質",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: ロット番号・鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: ロット番号・鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "突合キーの列がすべて揃った表がありません（足りない列: ロット番号・鋳造番号・製造材質）。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "実績",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "スケジュール",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": true,
+"note": "このファイルを共有スケジュール（作業予定）として読み書きします。",
+"detail": "共通設定の「共有スケジュールの置き場」を入れてある端末では、そちらが優先されます。"
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": true,
+"note": "このファイルを共有スケジュール（作業予定）として読み書きします。",
+"detail": "共通設定の「共有スケジュールの置き場」を入れてある端末では、そちらが優先されます。"
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": true,
+"note": "このファイルを共有スケジュール（作業予定）として読み書きします。",
+"detail": "共通設定の「共有スケジュールの置き場」を入れてある端末では、そちらが優先されます。"
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "",
+"purpose": "",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「P」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"plan.sqlite3",
+{
+"作業予定": {
+"cols": [
+"予定ID"
+],
+"rows": []
+},
+"スケジュールメタ": {
+"cols": [
+"キー"
+],
+"rows": []
+}
+},
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "スケジュールメタ",
+"columnCount": 1,
+"error": "",
+"features": {
+"list": {
+"ok": true,
+"note": "左メニュー「名」から開けます。",
+"detail": "表「スケジュールメタ」の1列を出します。"
+},
+"measure": {
+"ok": false,
+"note": "役割が「仕掛」ではありません。測定を開けるのは役割「仕掛」の1件だけです。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "役割「仕掛」のデータソースだけが予定へ投入できます。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "役割が「品質」ではありません。結合できるのは役割「品質」の1件だけです。",
+"detail": ""
+},
+"schedule": {
+"ok": false,
+"note": "役割が「スケジュール」ではありません。予定の本体にできるのは1件だけです。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "",
+"purpose": "仕掛",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "名",
+"purpose": "仕掛",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "",
+"purpose": "品質",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "名",
+"purpose": "品質",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "",
+"purpose": "実績",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "名",
+"purpose": "実績",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "",
+"purpose": "スケジュール",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "名",
+"purpose": "スケジュール",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "",
+"purpose": "",
+"preferred": ""
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "B"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "file",
+"args": [
+"missing.sqlite3",
+null,
+{
+"key": "P",
+"label": "名",
+"purpose": "",
+"preferred": "仕掛"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "読み込み先を確かめられませんでした: データベースが見つかりません: <ROOT>/missing.sqlite3",
+"features": {
+"list": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"measure": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"plan": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+},
+"quality": {
+"ok": false,
+"note": "読み込み先を確かめられなかったので分かりません。",
+"detail": ""
+}
+}
+}
+},
+{
+"fn": "folder",
+"args": [
+[],
+{
+"key": "P",
+"label": "型",
+"purpose": "実績",
+"preferred": "",
+"filePattern": "実績_{設備}.sqlite3"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "フォルダ「<ROOT>」に、型「実績_{設備}.sqlite3」に合うファイルがありません。",
+"features": {
+"list": {
+"ok": false,
+"note": "設備ごとのファイルなので、1つの一覧としては使えません（測定・予定・品質の結合も）。",
+"detail": ""
+},
+"finish": {
+"ok": false,
+"note": "型に合うファイルが無いので、まだ突き合わせられません。",
+"detail": ""
+}
+},
+"pattern": "実績_{設備}.sqlite3",
+"files": []
+}
+},
+{
+"fn": "folder",
+"args": [
+[
+"実績_LS5.sqlite3",
+"実績_LS4.sqlite3",
+"他.txt",
+"実績_.sqlite3",
+"実績_日本.sqlite3"
+],
+{
+"key": "P",
+"label": "型",
+"purpose": "実績",
+"preferred": "",
+"filePattern": "実績_{設備}.sqlite3"
+}
+],
+"want": {
+"key": "P",
+"table": "",
+"columnCount": 0,
+"error": "",
+"features": {
+"list": {
+"ok": false,
+"note": "設備ごとのファイルなので、1つの一覧としては使えません（測定・予定・品質の結合も）。",
+"detail": ""
+},
+"finish": {
+"ok": true,
+"note": "完了突合の相手に使えます（設備ごとに3ファイル。顔ぶれは②の札）。",
+"detail": ""
+}
+},
+"pattern": "実績_{設備}.sqlite3",
+"files": [
+"LS4",
+"LS5",
+"日本"
+]
+}
+}
+]

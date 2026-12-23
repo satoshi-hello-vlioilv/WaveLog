@@ -309,7 +309,7 @@ pub fn equipments_get(_ask: &Ask) -> Reply {
     answer(|_, items| equipments(&items))
 }
 
-fn live_report() -> Vec<Value> {
+pub(crate) fn live_report() -> Vec<Value> {
     let last = env::root()
         .and_then(|r| mirror::load_state(&mirror::cache_dir(&paths::work_dir(r, &paths::std_env))))
         .and_then(|s| s.get("items").and_then(Value::as_object).cloned())
@@ -321,11 +321,6 @@ fn live_report() -> Vec<Value> {
 pub fn recopy_post(_ask: &Ask) -> Reply {
     let n = mirror_service::service().refresh_records(true);
     Reply::json(200, &json!({"ok": true, "updated": n, "files": live_report()}))
-}
-
-/// 口 `GET /__core/records/copy-report`（共通設定の「置き場」を組み立てる Python が聞く）。
-pub fn copy_report_get(_ask: &Ask) -> Reply {
-    Reply::json(200, &json!({"files": live_report()}))
 }
 
 /// `POST /api/measurement/record-dates`。**読むだけ**（記録の数が多いので POST）。

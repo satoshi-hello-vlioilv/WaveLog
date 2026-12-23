@@ -170,7 +170,7 @@ try:
     import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
     import app as appmod
     c = appmod.app.test_client()
-    r = c.post('/api/path-config-master', json={'user_id': 'x'})
+    r = c.post('/api/measurement/backup', json={'user_id': 'x'})
     rec('Python の書く口も同じ指示を読んで403', r.status_code == 403 and 'boss' in (r.get_json().get('error') or ''), r.get_json())
     s, r = call('/api/presence')
     rec('読みと接続状況の口は止まらない（そこにしか状態が出ない）', s == 200 and (r['revoked'] or {}).get('by') == 'boss', r.get('revoked'))

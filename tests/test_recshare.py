@@ -89,7 +89,8 @@ try:
     files = s5.get('files') or []
     rec('S5. 「写し直す」がファイルごとの読み方を返す',
         code == 200 and [(f['equipment'], f['state'], f['why']) for f in files] == [('LS4', 'copied', None)], (code, s5))
-    rec('S5. 共通設定が聞く口も同じ答え', a.call('/__core/records/copy-report')[1].get('files') == files)
+    row = next((x for x in a.call('/api/storage-layout')[1].get('items') or [] if x['key'] == 'recordsShare'), {})
+    rec('S5. 共通設定の置き場の行も同じ答え', row.get('files') == files, row.get('files'))
 
     # 置き場が未設定 → この端末の分だけ。名乗りもそう言う。
     apps.append(App(tmp / 'alone'))

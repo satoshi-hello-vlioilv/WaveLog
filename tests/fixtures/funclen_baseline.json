@@ -1,16 +1,4 @@
 {
- "backend/routes/path_config.py": [
-  2,
-  8
- ],
- "backend/source_capability.py": [
-  1,
-  54
- ],
- "backend/storage_layout.py": [
-  1,
-  22
- ],
  "static/js/bladeset/blade-3d.js": [
   4,
   140

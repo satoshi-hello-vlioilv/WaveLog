@@ -290,6 +290,11 @@ pub(crate) fn qi(s: &str) -> String {
     format!("[{}]", s.replace(']', "]]"))
 }
 
+/// 表の列名（`SELECT *` の並び）。
+pub fn column_names(c: &Connection, t: &str) -> Result<Vec<String>, Fail> {
+    Ok(head_rows(c, t, 0)?.0)
+}
+
 /// `SELECT * FROM 表 LIMIT n` の列名と先頭の行。
 fn head_rows(c: &Connection, t: &str, n: usize) -> Result<(Vec<String>, Vec<Vec<Value>>), Fail> {
     let mut st = c.prepare(&format!("SELECT * FROM {} LIMIT {n}", qi(t)))?;

@@ -15,8 +15,6 @@
 """
 from pathlib import Path
 import hashlib
-import os
-import unicodedata
 import json as _json
 import threading
 import time
@@ -253,7 +251,6 @@ PATH_CONFIG_LIVE_KEYS=('rne_extract_interval_sec','rne_extract_enabled','schedul
                        # すべてこの1つの答えを見るので、**現場で名乗り直せる**
                        # 手立てを1つだけ用意しておく。
                        'pc_name')
-PATH_CONFIG_KEYS=PATH_CONFIG_STATIC_KEYS+PATH_CONFIG_LIVE_KEYS
 
 def ensure_path_config_table(c):
  names=tables(c);created=False
@@ -342,38 +339,6 @@ _PURPOSE_ALIASES={'作業':PURPOSE_WORK}
 # 役割が未設定の既存行を、初回だけこのキーで補う(移行)。ここに載っていない
 # キーは PURPOSE_OTHER のまま＝「一覧として見るだけ」。
 _LEGACY_PURPOSE_BY_KEY={'SIKALOTNOW':PURPOSE_WORK,'SIKALOTDEF':PURPOSE_QUALITY}
-
-# 実績との突合キー(§9.364)。**予定の明細(仕掛行の写し)と実績の、同じ名前の列**を
-# 順に突き合わせる。既定は利用者の指定どおり3つ。**後から変えられる**ように
-# データソースマスタの[突合キー](JSON配列)が持つ。いまの突合は「完了突合」の行が答え、ここは旧い設定を引き継ぐ材料
-# （読むのは Rust の`join_write.rs`・§9.804）と、保存の形をそろえるためだけに残る。
-DEFAULT_ACTUAL_MATCH_KEYS=('ロット番号','鋳造番号','前工程実績_作業終了_日付')
-
-def parse_match_keys(raw):
- """保存値(JSON配列 or 読点/改行区切り)を列名の並びへ。空なら既定。
-
- **入力の形を1つに絞らない**——画面はJSONで送るが、手で直した行が
- 「ロット番号,鋳造番号」のような書き方になっていることがある。
- 読めなかったものを黙って既定へ倒すと、**設定したつもりの列で
- 突合していない**状態が作れる(§9.328)ので、理由を1行残す。"""
- v=raw
- if isinstance(v,str):
-  t=v.strip()
-  if not t:return list(DEFAULT_ACTUAL_MATCH_KEYS)
-  if t.startswith('['):
-   try:v=_json.loads(t)
-   except Exception as e:
-    app_logger().warning('突合キーを読めませんでした(%s)。既定の%sを使います。',e,
-                         '/'.join(DEFAULT_ACTUAL_MATCH_KEYS))
-    return list(DEFAULT_ACTUAL_MATCH_KEYS)
-  else:
-   v=[x for x in t.replace('\n',',').replace('、',',').split(',')]
- if not isinstance(v,(list,tuple)):return list(DEFAULT_ACTUAL_MATCH_KEYS)
- out=[]
- for x in v:
-  name=str(x or '').strip()
-  if name and name not in out:out.append(name)
- return out or list(DEFAULT_ACTUAL_MATCH_KEYS)
 
 def normalize_purpose(raw):
  """保存値・画面からの入力を今の呼び名へ寄せる。知らない値は「その他」。"""
@@ -631,7 +596,7 @@ def _master_data_sources():
 
 _VALID_SIKALOT_SOURCES=('network','local')
 # 移行済みかどうかの目印。パス設定マスタ自身に1行として保存する(移行専用の
-# 別テーブル/別ファイルを増やさないため)。PATH_CONFIG_KEYSに含めていない
+# 別テーブル/別ファイルを増やさないため)。設定の鍵の一覧に含めていない
 # ため、path_config_value等の通常の参照経路には出てこない。
 # これが無いと、移行後にマスタ管理画面から値を空へ戻して既定に戻しても、
 # 次回起動時に「マスタ側に値が無い(削除された)」→「config/local.jsonから
@@ -710,18 +675,12 @@ _sikalot_source_raw=_static_path_cfg('sikalot_source')
 if _sikalot_source_raw and _sikalot_source_raw not in _VALID_SIKALOT_SOURCES:
  app_logger().warning('パス設定マスタのsikalot_source(%r)は"network"/"local"以外の値のため、既定のnetworkとして扱います。',_sikalot_source_raw)
  _sikalot_source_raw=None
-# 仕掛(SIKALOTNOW)・品質データ(SIKALOTDEF)の読み込み元は既定でネットワーク
-# 共有上のAccessファイル(工場側システムが所有)だが、パス設定マスタの
-# "sikalot_source"="local"にすると、WaveLog自身がRNE経由で定期的に抽出・
-# 更新するローカルSQLite3(db/sikalotnow.sqlite3・db/sikalotdef.sqlite3、
-# backend/rne_scheduler.pyが背景スレッドで更新)を読む運用に切り替えられる。
-# ネットワーク共有への到達性が無い/不安定な環境向けの切替で、2つのDBを
 # ---------- 設備ごとのファイル（§9.595、利用者の指示） ----------
 # 「実績_LS4.sqlite3といったような、『実績_＊＊＊.sqlite3』の＊＊＊が設備名となるファイルを検索
 #  設備名が一致するものを突合せ対象とし」
 # データソースの行が**ファイル名の型**（`{設備}`を1つ含む）を持つと、その行の置き場はフォルダになり、
-# 型に合うファイルが設備ごとに1つずつの読み先になる。設備名の比べ方は`normalize_equipment_name`
-# （全角・半角と大小のゆれを吸収）。**型の答え・フォルダの一覧・設備で引く道はここ1箇所**。
+# 型に合うファイルが設備ごとに1つずつの読み先になる。
+# ここは型の答えだけで、フォルダの一覧と設備で引く道は Rust の`tables.rs`（§9.595・§9.710）。
 EQUIPMENT_TOKEN='{設備}'
 FILE_PATTERN_MAX=80
 def normalize_file_pattern(raw):
@@ -732,32 +691,12 @@ def normalize_file_pattern(raw):
  if not v.lower().endswith(DB_FILE_SUFFIXES):return ''
  return v
 
-def _pattern_parts(pattern):
- head,_tok,tail=pattern.partition(EQUIPMENT_TOKEN)
- return unicodedata.normalize('NFKC',head).casefold(),unicodedata.normalize('NFKC',tail).casefold()
-
-def equipment_of_file(pattern,name):
- """ファイル名が型に合えば、その設備名の部分（元の綴り）。合わなければ空。"""
- head,tail=_pattern_parts(pattern)
- n=unicodedata.normalize('NFKC',str(name or ''))
- low=n.casefold()
- if not (low.startswith(head) and low.endswith(tail)) or len(low)<=len(head)+len(tail):return ''
- return n[len(head):len(n)-len(tail)].strip()
-
-def scan_pattern_folder(folder,pattern):
- """フォルダの中の、型に合うファイル。戻り値: ({設備名(正規化): (設備名, パス)}, 読めない理由)。
- **ファイル名だけを見る**（開かない・共有を掴まない）。同じ設備が2つ当たったら先の1つ。"""
- out={}
- try:
-  for f in os.scandir(folder):
-   if not f.is_file():continue
-   equip=equipment_of_file(pattern,f.name)
-   if equip:out.setdefault(normalize_equipment_name(equip),(equip,Path(f.path)))
- except OSError as e:
-  return out,f'フォルダ「{folder}」を一覧できません（{e}）'
- return out,''
-
-
+# 仕掛(SIKALOTNOW)・品質データ(SIKALOTDEF)の読み込み元は既定でネットワーク
+# 共有上のAccessファイル(工場側システムが所有)だが、パス設定マスタの
+# "sikalot_source"="local"にすると、WaveLog自身がRNE経由で定期的に抽出・
+# 更新するローカルSQLite3(db/sikalotnow.sqlite3・db/sikalotdef.sqlite3、
+# backend/rne_scheduler.pyが背景スレッドで更新)を読む運用に切り替えられる。
+# ネットワーク共有への到達性が無い/不安定な環境向けの切替で、2つのDBを
 # まとめて1つのスイッチで切り替える(個別切替は用途が無いため)。
 SIKALOT_SOURCE='local' if _sikalot_source_raw=='local' else 'network'
 # "sikalotnow_path"/"sikalotdef_path"による明示的な上書き(検証用に手元へ
@@ -1023,12 +962,6 @@ def note_records_written(path):
  # 写す対象から外れるので、写す係（Rust）に知らせて台帳を作り直させる。
  try:mirror_post('/__core/mirror/written',{'path':str(path)},timeout=5.0)
  except Exception as _e:quiet('写す係へ書いたファイルを知らせられない（次の周回まで写す対象に残る）',_e)
-
-
-def records_copy_report():
- """共有の測定データの1ファイルごとの読み方と、写せない理由（§9.619）。答えは Rust の`records_read::copy_report()`（§9.790）。"""
- return core_call.get_json('/__core/records/copy-report')[1].get('files') or []
-
 
 def records_paths_all():
  """測定データを**読む**ときに見るファイルの全部。

@@ -223,7 +223,7 @@ pub fn norm_value(v: Option<&Value>) -> String {
 }
 
 /// `find_column`（完全一致 → ゆれ吸収 → 部分一致の順）。
-fn find_column(columns: &[String], aliases: &[&str]) -> Option<String> {
+pub(crate) fn find_column(columns: &[String], aliases: &[&str]) -> Option<String> {
     for a in aliases {
         if columns.iter().any(|c| c == a) {
             return Some((*a).to_string());
@@ -241,7 +241,7 @@ fn find_column(columns: &[String], aliases: &[&str]) -> Option<String> {
     columns.iter().find(|c| aliases.iter().any(|a| norm_name(c).contains(&norm_name(a)))).cloned()
 }
 
-fn aliases_of(alias: &str) -> &'static [&'static str] {
+pub(crate) fn aliases_of(alias: &str) -> &'static [&'static str] {
     FEATURE_ALIASES.iter().find(|(k, _)| *k == alias).map(|(_, v)| *v).unwrap_or(&[])
 }
 

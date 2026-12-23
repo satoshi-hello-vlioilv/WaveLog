@@ -20,6 +20,15 @@ const FILE_PATTERN_MAX: usize = 80;
 /// 仕掛の共有フォルダ（相対パスの共有パスの基点）。
 pub const SIKA_DIR: &str = r"\\Nlmsrvngy03\Read\【New】仕掛\台帳";
 
+/// 相対の共有パスの基準。**デモ中はデモの置き場の中**（本物の共有へ向かう既定を塞ぐ・§9.737）。
+pub fn sika_dir() -> PathBuf {
+    if paths::demo_active() {
+        paths::demo_root().join("source")
+    } else {
+        PathBuf::from(SIKA_DIR)
+    }
+}
+
 /// 読み方。`""` は全体設定に従う。
 pub const MODE_AUTO: &str = "";
 pub const MODE_SHARE: &str = "share";
@@ -161,8 +170,13 @@ pub struct Ctx<'a> {
     pub sikalot_local: bool,
 }
 
+/// 読み先の個別の上書きの鍵（パス設定マスタの `<キー>_path`）。
+pub fn override_key(key: &str) -> String {
+    format!("{}_path", key.to_lowercase())
+}
+
 fn override_of(key: &str, cfg: &Map<String, Value>) -> String {
-    cfg.get(&format!("{}_path", key.to_lowercase())).map(|v| pyish::py_strip(&pyish::py_str_or_empty(v)).to_string()).unwrap_or_default()
+    cfg.get(&override_key(key)).map(|v| pyish::py_strip(&pyish::py_str_or_empty(v)).to_string()).unwrap_or_default()
 }
 
 /// `source_read_mode`。
@@ -276,7 +290,7 @@ pub fn build(root: &Path, env: paths::Env) -> Dbs {
         .and_then(|c| data_source_rows(&c, false).ok())
         .filter(|rows| !rows.is_empty())
         .unwrap_or_else(default_sources);
-    let (db_dir, sika) = (paths::db_dir(root, env), PathBuf::from(SIKA_DIR));
+    let (db_dir, sika) = (paths::db_dir(root, env), sika_dir());
     let ctx = Ctx { db_dir: &db_dir, sika_dir: &sika, sikalot_local };
     let mut entries: Vec<(String, Value)> = vec![];
     for s in &sources {
@@ -328,7 +342,7 @@ pub fn restart_pending(d: &Dbs) -> Vec<Value> {
         let rows = data_source_rows(&c, true)?;
         let saved = master::path_config_rows(&c)?;
         let root = crate::env::root().unwrap_or(Path::new("."));
-        let (db_dir, sika) = (paths::db_dir(root, &paths::std_env), PathBuf::from(SIKA_DIR));
+        let (db_dir, sika) = (paths::db_dir(root, &paths::std_env), sika_dir());
         let ctx = Ctx { db_dir: &db_dir, sika_dir: &sika, sikalot_local: d.sikalot_local };
         let mut out = vec![];
         for r in &rows {

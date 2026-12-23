@@ -43,8 +43,6 @@ ALWAYS = ['test_patchlint', 'test_globallint', 'test_dskeylint', 'test_csslint',
           'test_ddllint',
           # §9.324 R4: 真偽の読み方の写しが残っていないか（1秒未満）
           'test_flags',
-          # §9.324 R2: ルートの失敗の受け方は api_guard の1箇所（写しを機械で数える）
-          'test_apiguard',
           # §9.337: テストの層（純粋/煙/全件）が崩れていないか。**ここが崩れると
           # CIの1段目が静かに減る**ので、どのファイルを触っても見る（1秒未満）。
           'test_layers',
@@ -543,7 +541,7 @@ RULES = [
                           'test_waiting', 'test_nav', 'test_loadorder', 'test_eslint', 'test_tscheck', 'test_funclen')),
     ('static/css/63-dashboard.css', g('見た目', 'test_dashboard', 'test_csslint')),
     ('tests/lib/formula_parity.js', g('test_formulaparity')),
-    ('backend/routes/common.py', g('マスタ', 'test_modeguard', 'test_apiguard', 'test_crudroutes', 'test_error')),
+    ('backend/routes/common.py', g('マスタ', 'test_modeguard', 'test_crudroutes', 'test_error')),
     # §9.612: ロットの見分け方（開始の口は Rust・§9.792）
     ('backend/routes/schedule_start.py', g('test_lotident', 'test_filterbarui', 'test_modeguard', 'test_routesplit')),
     ('backend/routes/measurement.py', g('測定', 'test_modeguard', 'test_reccopyui',
@@ -558,16 +556,11 @@ RULES = [
     ('desktop/core/src/log_file.rs', ['test_rustplan', 'test_logs', 'test_logview']),
     ('desktop/core/src/boot_report.rs', ['test_parity', 'test_rustplan', 'test_bootreport', 'test_logclean', 'test_feedback']),
     ('desktop/core/src/query.rs', ['test_rustplan']),
-    ('backend/routes/path_config.py', g('test_setpage', 'test_datasource', 'test_dbopen',
-                                        'test_crudroutes', 'test_modeguard', 'test_dscap',
-                                        # §9.267: 置き場を1枚で見せて、その場で直す
-                                        'test_storage', 'test_storageui')),
-    # §9.267: 置き場の判定は1箇所（storage_layout）。`config/local.json`の
-    # 書き換えもここが持つので、起動時の解決を見る網も一緒に回す。
-    ('backend/storage_layout.py', g('test_storage', 'test_storageui', 'test_setpage',
-                                    'test_reccopyui', 'test_localwork', 'test_mastershare',
-                                    # §9.445: 「表示」の節（起動アイコン）
-                                    'test_uisize', 'test_setpage')),
+    # 共通設定・データ接続・置き場の口（§9.805）
+    ('desktop/core/src/path_config_read.rs', ['test_parity', 'test_rustplan', 'test_storage', 'test_datasource', 'test_dscap', 'test_setpage', 'test_dsnav']),
+    ('desktop/core/src/path_config_write.rs', ['test_parity', 'test_rustplan', 'test_storage', 'test_datasource', 'test_dsrestart', 'test_setpage', 'test_boxactual']),
+    ('desktop/core/src/storage_layout.rs', ['test_parity', 'test_rustplan', 'test_storage', 'test_storageui', 'test_setpage', 'test_reccopyui', 'test_recshare',
+                                            'test_demoswitch']),
     ('backend/routes/rne.py', g('test_datasource', 'test_setpage', 'test_modeguard')),
     ('templates/bundle.list', ['test_csslint', 'test_loadorder', 'test_globallint', 'test_terminalstore']),
     ('backend/bundle.py', ['test_csslint', 'test_loadorder', 'test_globallint']),
@@ -578,12 +571,8 @@ RULES = [
     ('backend/access_mode.py', g('権限', '保存の帯', 'test_nav', 'test_crudroutes', 'test_colscope',
                                  'test_mastershare')),
     ('backend/db_access.py', g('接続', '一覧', 'test_setpage', 'test_boxactual', 'test_parity')),
-    # データソースの「できること」の判定(§9.163)。列名の別名解決も
-    # ここが持つので、品質結合(/api/table)の網も回す。
-    ('backend/source_capability.py', g('test_dscap', 'test_datasource', 'test_dsnav', 'test_boxactual',
-                                       'test_tablequery', 'test_uiux',
-                                       # §9.285 ④: 仕掛の生の列を帳票の候補へ
-                                       'test_rbcatalog')),
+    # データソースの「できること」の判定(§9.163・§9.805)
+    ('desktop/core/src/source_capability.rs', ['test_parity', 'test_rustplan', 'test_dscap', 'test_datasource', 'test_dsnav', 'test_boxactual']),
     ('desktop/core/src/mirror_service.rs', g('test_dbopen', 'test_listcache', 'test_boxactual',
                                              'test_atomicio', 'test_srcread', 'test_rustplan')),
     # 不要ファイルの掃除（§9.249・§9.789）。消す道具なので、触ったら実物の置き場で確かめる網まで回す。
@@ -725,7 +714,7 @@ RULES = [
     ('desktop/core/src/column_prefs.rs', ['test_columnprefs', 'test_colrule', 'test_colscope', 'test_modeguard', 'test_rustplan']),
     ('tests/test_columnprefs.py', ['test_columnprefs']),
     ('tests/lib/column_prefs_oracle.py', ['test_columnprefs']),
-    ('desktop/core/src/schedule_display.rs', ['test_schedisplay', 'test_apiguard', 'test_sctimecols', 'test_sccontent', 'test_modeguard', 'test_rustplan']),
+    ('desktop/core/src/schedule_display.rs', ['test_schedisplay', 'test_sctimecols', 'test_sccontent', 'test_modeguard', 'test_rustplan']),
     ('tests/test_schedisplay.py', ['test_schedisplay']),
     ('tests/lib/schedule_display_oracle.py', ['test_schedisplay']),
     ('desktop/core/src/column_layout.rs', ['test_columnlayout', 'test_colscope', 'test_colsave', 'test_colrule', 'test_sctimecols', 'test_roleperm', 'test_modeguard', 'test_rustplan']),
@@ -825,7 +814,7 @@ RULES = [
     ('desktop/core/src/presence_service.rs', ['test_parity', 'test_rustplan', 'test_presence', 'test_sidecar']),
     ('desktop/core/src/presence_write.rs', ['test_parity', 'test_rustplan', 'test_presence']),
     ('desktop/core/src/roles.rs', ['test_parity', 'test_rustplan']),
-    ('desktop/core/src/storage_calc.rs', ['test_parity', 'test_rustplan']),
+    ('desktop/core/src/storage_calc.rs', ['test_parity', 'test_rustplan', 'test_storage']),
     ('tests/fixtures/parity/presence.json', ['test_parity']),
     ('desktop/core/src/terminal.rs', ['test_rustplan', 'test_terminalstore', 'test_terminal', 'test_parity']),
     ('backend/changelog.json', g('test_docindex', 'test_boot', '更新履歴')),
