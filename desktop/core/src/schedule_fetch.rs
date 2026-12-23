@@ -9,6 +9,8 @@ use crate::master_cycle::{copy_db, verify};
 use crate::{atomic_io, schedule_repo};
 use rusqlite::{Connection, OpenFlags};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, TryLockError};
+use std::time::{Duration, Instant};
 
 /// 手元の写しを置き換える粘りの予算（尽きたら中身を写し込むので、長く粘る意味は無い）。
 const REPLACE_BUDGET_SEC: f64 = 1.0;
@@ -66,6 +68,28 @@ fn settle_with(tmp: &Path, cache: &Path, replace: &dyn Fn(&Path, &Path) -> std::
         Ok(_) => Ok(()),
         Err(e) if atomic_io::is_transient(&e) => copy_db(tmp, cache).map_err(|f| f.to_string()),
         Err(e) => Err(e.to_string()),
+    }
+}
+
+/// 番が来なかったときの断り。
+pub const BUSY: &str = "共有の予定を読み直している最中のため、いまは進められません。少し待ってからもう一度どうぞ。";
+
+/// 順番を待つ上限。頼んだ側は12秒で諦めるので、それより長く並ばせない。
+const TURN: Duration = Duration::from_secs(5);
+
+/// 手元の写しを置き換える・書き換える番（§9.826）。同じ端末の中で1人ずつ——書込サイクルは始めから共有へ押し出すまで、
+/// 読み直し（見張り・画面の読み）は共有から写し終えるまで持つ。持たずに置き換えると、書いた行が古い写しと一緒に消える。
+/// [`TURN`] 待っても来なければ `None`。**見張りの状態（`schedule_watch::with`）を借りる前に取る**（逆に取ると互いに待つ）。
+pub fn turn() -> Option<MutexGuard<'static, ()>> {
+    static ONE: Mutex<()> = Mutex::new(());
+    let end = Instant::now() + TURN;
+    loop {
+        match ONE.try_lock() {
+            Ok(g) => return Some(g),
+            Err(TryLockError::Poisoned(e)) => return Some(e.into_inner()),
+            Err(_) if Instant::now() >= end => return None,
+            Err(_) => std::thread::sleep(Duration::from_millis(10)),
+        }
     }
 }
 

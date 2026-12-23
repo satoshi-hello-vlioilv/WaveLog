@@ -84,6 +84,10 @@ pub fn sig_of(shared: &Path) -> Option<Sig> {
     Some((ns, m.len() as i64))
 }
 
+fn fresh(place: &Place, set: Settings, w: &Watch, now: f64, sig_now: Option<Sig>, local_rev: Option<i64>) -> bool {
+    snapshot_fresh(set.enabled, w.verified_at, w.behind(local_rev), sig_now, w.signature, now, set.interval_sec, place.cache.exists())
+}
+
 /// 取り直す道を渡せる形（試験で共有を作らずに分岐を確かめる）。
 #[allow(clippy::too_many_arguments)]
 pub fn prepare_with(
@@ -98,7 +102,7 @@ pub fn prepare_with(
     if place.shared.is_none() {
         return Prep::NotConfigured;
     }
-    if snapshot_fresh(set.enabled, w.verified_at, w.behind(local_rev), sig_now, w.signature, now, set.interval_sec, place.cache.exists()) {
+    if fresh(place, set, w, now, sig_now, local_rev) {
         return Prep::Ready { stale: false };
     }
     settle(set, w, now, sig_now, fetch())
@@ -130,7 +134,7 @@ fn settle(set: Settings, w: &mut Watch, now: f64, sig_now: Option<Sig>, got: Res
     }
 }
 
-/// 共有から必ず取り直す（見張りの「変わっていた」・`sig`は読む前に取った見かけ）。
+/// 共有から必ず取り直す（見張りの「変わっていた」・`sig`は読む前に取った見かけ）。呼び手が写しに触る番（`schedule_fetch::turn`）を持つこと。
 pub fn refetch(place: &Place, set: Settings, w: &mut Watch, sig: Option<Sig>) -> Prep {
     let Some(shared) = place.shared.as_deref() else { return Prep::NotConfigured };
     settle(set, w, crate::schedule_watch::clock(), sig, fetch_now(shared, &place.cache))
@@ -160,13 +164,22 @@ pub fn live_settings() -> Settings {
     settings_of(&live_config())
 }
 
-fn prepare_at(place: &Place, set: Settings) -> Prep {
+pub(crate) fn prepare_at(place: &Place, set: Settings) -> Prep {
     let Some(shared) = place.shared.clone() else { return Prep::NotConfigured };
-    let sig = sig_of(&shared); // **写す前に**取る（写しているあいだの他の端末の変更を見落とさない）
-    let local_rev = schedule_fetch::local_revision(&place.cache);
+    // 共有の見かけは**写す前に**取る（写しているあいだの他の端末の変更を見落とさない）
+    let look = || (sig_of(&shared), schedule_fetch::local_revision(&place.cache));
+    let (sig, mine) = look();
+    if crate::schedule_watch::with(|w| fresh(place, set, w, crate::schedule_watch::clock(), sig, mine)) {
+        return Prep::Ready { stale: false };
+    }
+    // 取り直すのは番を取ってから（書込の途中の写しを置き換えない・§9.826）。待つあいだに新しくなっていることがあるので見直す
+    let Some(_turn) = schedule_fetch::turn() else {
+        return if place.cache.exists() { Prep::Ready { stale: true } } else { Prep::Unavailable(schedule_fetch::BUSY.into()) };
+    };
+    let (sig, mine) = look();
     crate::schedule_watch::with(|w| {
         let now = crate::schedule_watch::clock();
-        prepare_with(place, set, w, now, sig, local_rev, &|| fetch_now(&shared, &place.cache))
+        prepare_with(place, set, w, now, sig, mine, &|| fetch_now(&shared, &place.cache))
     })
 }
 

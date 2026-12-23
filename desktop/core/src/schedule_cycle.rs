@@ -11,7 +11,6 @@ use chrono::{Local, NaiveDateTime};
 use rusqlite::Connection;
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 pub const LOCK_FILENAME: &str = "schedule.lock.json";
@@ -50,13 +49,23 @@ impl Place {
         master_lock::read_lock(std::fs::read_to_string(self.lock_path()).ok().as_deref())
     }
 
+    /// 生きている錠があれば、その持ち主。
+    fn held(&self, now: NaiveDateTime) -> Option<Fail> {
+        let l = self.read_lock().filter(|l| !master_lock::expired(Some(l), now))?;
+        let remaining = master_lock::can_acquire(Some(&l), "\u{0}", "\u{0}", now).err().map_or(1, |e| e.2);
+        let g = |k: &str| l.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        Some(Fail::Held { login: g("holder_login"), pc: g("holder_pc"), remaining })
+    }
+
+    /// 写しに触る番が来なかったときの断り（前の書込が続いていれば、その錠の持ち主を言う）。
+    fn busy(&self) -> Fail {
+        self.held(Local::now().naive_local()).unwrap_or_else(|| Fail::Unavailable(schedule_fetch::BUSY.into()))
+    }
+
     /// 錠を書く（他の端末の生きた錠があれば `Held`・自分の錠でも引き継がない）。確かめは `check_lock` で別に行う。
     fn write_lock(&self, login: &str, pc: &str, token: &str, now: NaiveDateTime) -> Result<(), Fail> {
-        let cur = self.read_lock();
-        if let Some(l) = cur.as_ref().filter(|l| !master_lock::expired(Some(l), now)) {
-            let remaining = master_lock::can_acquire(Some(l), "\u{0}", "\u{0}", now).err().map_or(1, |e| e.2);
-            let g = |k: &str| l.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-            return Err(Fail::Held { login: g("holder_login"), pc: g("holder_pc"), remaining });
+        if let Some(held) = self.held(now) {
+            return Err(held);
         }
         let path = self.lock_path();
         std::fs::create_dir_all(path.parent().unwrap_or(Path::new("."))).map_err(other)?;
@@ -233,24 +242,9 @@ pub fn close(cyc: Cycle, uid: &str) -> Result<i64, Fail> {
     r
 }
 
-const TURN: Duration = Duration::from_secs(5);
-
-fn my_turn() -> Option<std::sync::MutexGuard<'static, ()>> {
-    static ONE: Mutex<()> = Mutex::new(());
-    let end = std::time::Instant::now() + TURN;
-    loop {
-        match ONE.try_lock() {
-            Ok(g) => return Some(g),
-            Err(std::sync::TryLockError::Poisoned(e)) => return Some(e.into_inner()),
-            Err(_) if std::time::Instant::now() >= end => return None,
-            Err(_) => std::thread::sleep(Duration::from_millis(10)),
-        }
-    }
-}
-
 /// 開く → `f` が手元の写しを**1つの取引で**書き換える → 閉じる。`f` が断ったら取引ごと戻し、共有へは何も出さない。
 /// 同じ端末の中の書込は1本ずつ順番に通す（書込役は何台もの頼みを同時に受ける。錠の取り合いにすると「編集中」と断ることになる）。
-/// 待つのは [`TURN`] まで——頼んだ側は12秒で諦めるので、それより長く並ばせず、錠の断り（423・もう一度）に任せる。
+/// 番が来なければ（[`schedule_fetch::turn`]）写しに触らず断る。
 pub fn run<T, E: From<Fail> + From<rusqlite::Error>>(
     place: &Place,
     login: &str,
@@ -258,7 +252,7 @@ pub fn run<T, E: From<Fail> + From<rusqlite::Error>>(
     uid: &str,
     f: impl FnOnce(&Connection) -> Result<T, E>,
 ) -> Result<(T, i64), E> {
-    let _one = my_turn();
+    let Some(_turn) = schedule_fetch::turn() else { return Err(place.busy().into()) };
     let cyc = open(place, login, pc)?;
     let write = || -> Result<T, E> {
         let mut c = Connection::open(&place.cache)?;
@@ -335,6 +329,50 @@ mod tests {
         let c2 = Cycle::begin(&p, "b", "PC-B", "tok3", now).unwrap();
         assert_eq!(c2.fetched, Outcome::Fresh { revision: 1 });
         assert_eq!(c2.end("u2", now).unwrap(), 2);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[derive(Debug)]
+    struct Said(#[allow(dead_code)] String); // 失敗の字（落ちたときに出す）
+
+    impl From<Fail> for Said {
+        fn from(e: Fail) -> Self {
+            Said(format!("{e:?}"))
+        }
+    }
+
+    impl From<rusqlite::Error> for Said {
+        fn from(e: rusqlite::Error) -> Self {
+            Said(e.to_string())
+        }
+    }
+
+    /// 読み直しと書込が重なる場面（§9.826）: 読み直しは、書込が終わるまで手元の写しを置き換えない。
+    /// 置き換えると、書いた行が消えたまま「書けた」と答えるか、書込が理由の分からない失敗になる。
+    #[test]
+    fn 読み直しが重なっても書いた行は消えない() {
+        let d = scratch("turn");
+        let p = place(&d);
+        std::fs::create_dir_all(p.shared.parent().unwrap()).unwrap();
+        schedule_fetch::create_empty(&p.shared, "").unwrap();
+        Connection::open(&p.shared).unwrap().execute_batch("CREATE TABLE t(a)").unwrap();
+        let read_at = plan_prep::Place { shared: Some(p.shared.clone()), cache: p.cache.clone() };
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        let mut said = Vec::new();
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    schedule_watch::with(|w| w.invalidate()); // 「確かめた」を外し、毎回取り直させる
+                    plan_prep::prepare_at(&read_at, plan_prep::live_settings());
+                }
+            });
+            for i in 0..25 {
+                let r = run(&p, "a", "PC-A", "u", |c| -> Result<(), Said> { Ok(c.execute("INSERT INTO t VALUES (?)", [i]).map(|_| ())?) });
+                said.extend(r.err().map(|e| format!("{i}: {e:?}")));
+            }
+            stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        });
+        assert_eq!((said, rows(&p.shared), rows(&p.cache)), (vec![], 25, 25));
         std::fs::remove_dir_all(&d).ok();
     }
 
