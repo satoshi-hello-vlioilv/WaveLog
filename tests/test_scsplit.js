@@ -13,8 +13,7 @@
     - 子は並べ替えの行として数えないこと（サーバーは親だけを受け付ける）
     - 親を消すと子も消えること
 
-   フィクスチャの L9000（親）/ L90001・L90002（子）は
-   tests/make_split_fixture.py が作る。 */
+   L9000（親）/ L90001・L90002（子）は検証用の仕掛（`db/test_fixture`）に入っている。 */
 'use strict';
 const {run}=require('./lib/harness.js');
 const API='http://127.0.0.1:5029';
@@ -101,8 +100,7 @@ run('test_scsplit: 分割ありの親ロットと子ロットのまとまり（�
       kids.map(k=>k.lotNo).join(','));
   /* 子ロットの内訳をスナップショットする。幅・公差は仕掛に列があるとき
      だけ入る(フィクスチャは分割の検出に要る列しか持たない。寸法・公差の
-     列を足すと既存2000行がNULL=0扱いになり、公差スケールが壊れる。
-     tests/make_split_fixture.py の説明を参照)。 */
+     列を足すと既存2000行がNULL=0扱いになり、公差スケールが壊れる)。 */
   rec('子ロットの内訳がスナップショットされる',
       kids.every(k=>k.detail&&k.detail.__childLot===true&&k.detail.__childStrips>0),
       JSON.stringify(kids.map(k=>k.detail&&[k.detail.__childWidth,k.detail.__childStrips])));

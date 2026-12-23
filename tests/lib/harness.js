@@ -20,26 +20,13 @@
     ・**素のダイアログが1度も出ないこと**（§9.342。ここは横断の約束なので
       土台が1つ判定を足す。出たら閉じずに記録する——閉じると次の待ちが通って
       何事も無かったように見える）
-    ・**アクセスモードは始めの値へ戻す**（§9.494）。`mode` を渡した網も、網の中で自分で切り替えた網も同じ。
-      持ち越すと、次の網の書込が403で黙って弾かれる（`test_scpick`→`test_sctimecols`で踏んだ）
     ・**落ちてもブラウザを閉じる**（閉じ忘れは後続の網を連鎖で落とす）
     ・終了コード: 0＝全部PASS ／ 1＝FAILあり ／ 2＝FATAL（例外）
-    ・**製品が「ふだんの操作の副作用」で育てる表**の、この網が増やした行を消す（`SIDE_EFFECT_TABLES`）
+   データとアクセスモードを始めの値へ戻すのは、次の本の前にランナーがする（§9.825・`tests/lib/server.sh` の `reset_home`）
    ============================================================ */
 'use strict';
 const W=require('./wait.js');
 const B='http://127.0.0.1:5029';
-/* **製品が副作用で育てる表**（網が狙って書くのではなく、ふだんの操作でサーバーが増やす）。
-   選択履歴マスタは測定を保存するたびに選んだ値の回数を数える（§9.133）ので、測定を保存する網は
-   **全部**1行増やす（通しで5本が名指しされた）。網ごとに控えと片付けを書き写すと書き忘れが出るので、
-   実績（`clearRecords()`）と同じく**土台の1箇所**で「触る前に居なかった行」を消す。
-   副作用で育つ表を製品に足したら、ここへ足す。 */
-const SIDE_EFFECT_TABLES=['選択履歴マスタ'];
-
-/* いまのアクセスモード（読めなければ空）。 */
-async function getMode(){
- return fetch(B+'/api/access-mode').then(r=>r.json()).then(j=>String(j.mode||'')).catch(()=>'');
-}
 /* ブラウザを起こすのはここ1箇所（§9.347）。`env`は起こすブラウザの環境へ重ねる（§9.625: 字の描き方の設定を変えた
    2つ目のブラウザ＝fontconfig を差し替えて比べる網）。閉じるのは呼んだ側。 */
 async function launchBrowser(env={}){
@@ -53,12 +40,9 @@ async function run(title,body,opts={}){
  const setMode=async m=>{await fetch(B+'/api/access-mode',{method:'POST',
    headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:m})})};
  if(title)console.log('# '+title);
- let b=null,fatal=null,sideSnap=null,mode0='';
+ let b=null,fatal=null;
  try{
-  mode0=await getMode();
   if(opts.mode)await setMode(opts.mode);
-  resetTerminal();   // まっさらなブラウザで始める（単独で回したときも、前に開いた画面の控えを当てない）
-  sideSnap=await masterSnapshot(SIDE_EFFECT_TABLES).catch(()=>null);
   /* ファイル名の文字コードは UTF-8（§9.551）。この網の環境は POSIX（UTF-8 でない）なので、Chromium は日本語の
      保存の名前（a.download）を使えず「download」へ倒す——現場の Windows では日本語のまま保存される。 */
   b=await launchBrowser();
@@ -82,25 +66,7 @@ async function run(title,body,opts={}){
   fatal=e;console.log('FATAL: '+(e&&e.stack||e));
   R.push({n:'FATAL',ok:false,d:String(e&&e.message||e)});
  }finally{
-  /* 後片付けは**editで**行う（scheduleのままだと実績の削除が403で黙って弾かれる・testing.md）。
-     終わったら**始めのモードへ戻す**（§9.494）。網の中で切り替えたまま終えると、次の網が
-     別のモードで走り出し、前提を作る書込が403で弾かれる——落ちるのは離れた網の離れた判定。 */
-  const modeEnd=await getMode();
-  if(modeEnd&&modeEnd!=='edit')await setMode('edit').catch(()=>{});
   if(b)await b.close().catch(()=>{});
-  /* 置いた実績は土台が消す（§9.351・§9.360）。**1箇所に置く**——網ごとに
-     書き写すと、書き忘れた本だけが無関係な網を落とす形で現れる。 */
-  await clearRecords().catch(()=>{});
-  /* 端末の控え（§9.545）も白紙へ。控えは同じ端末のブラウザどうしで設定と記録を揃えるので、
-     残すと次に開く網の**まっさらなはずのブラウザ**へこの網の設定・記録が当たる。 */
-  resetTerminal();
-  /* 副作用で育った行も土台が消す（上の`SIDE_EFFECT_TABLES`）。 */
-  if(sideSnap)await dropNewMasterRows(sideSnap).catch(()=>{});
-  if(mode0&&mode0!=='edit')await setMode(mode0).catch(()=>{});
-  /* **網の中で自分で切り替えたまま終えた**ものだけ名指しする（`mode`を渡した網は土台が切り替えて
-     土台が戻すので正しい）。黙って直すと、網の書き方の癖が見えないまま残る。 */
-  const want=opts.mode||mode0;
-  if(want&&modeEnd&&modeEnd!==want)console.log(`MODE-LEAK: 始め ${want} → 終わり ${modeEnd}（土台が ${mode0} へ戻した）`);
  }
  rec('素のダイアログが1度も出ていない（§9.342）',native.length===0,native.join(' / '));
  const ng=R.filter(x=>!x.ok);
@@ -108,20 +74,30 @@ async function run(title,body,opts={}){
  ng.forEach(x=>console.log(' -',x.n,x.d||''));
  process.exit(fatal?2:(ng.length?1:0));
 }
-/* 端末の控え（§9.545）を白紙へ戻す。製品に消す口は無いので、サーバーと同じ環境で
-   置き場を引いてファイルを消す（`tests/reset_terminal.py`。ランナーも1本ごとに同じものを呼ぶ）。 */
+/* サーバーの置き場（§9.825・`tests/lib/server.sh` が毎回まっさらに作る）。 */
+const HOME=process.env.WAVELOG_HOME||'/tmp/wavelog-nets-home';
+/* 端末の控え（§9.545）を白紙へ戻す。製品に消す口は無いので、置き場を直に消す。 */
 function resetTerminal(){
- const cp=require('child_process'),path=require('path');
- const r=cp.spawnSync(process.env.WAVELOG_PYTHON||'python3',[path.join(__dirname,'..','reset_terminal.py')],{encoding:'utf-8'});
- if(r.status!==0||(r.stdout||'').trim())console.log('!! 端末の控えを白紙へ戻せませんでした: '+String(r.stdout||r.stderr||r.error||'').slice(0,200));
+ require('fs').rmSync(require('path').join(HOME,'local/WaveLog/terminal'),{recursive:true,force:true});
+}
+/* この端末の、アクセス権限マスタの行を直す（{列: 値}）。戻り値は直す前の値。製品の口では入れられない（自分の権限は自分で
+   変えられない・§9.322）ので、マスタへ直に書く。製品は毎回読み直すので、その場で効く。 */
+async function permission(values){
+ const me=await fetch(B+'/api/access-mode').then(r=>r.json());
+ const {DatabaseSync}=require('node:sqlite'),db=new DatabaseSync(require('path').join(HOME,'db/master.sqlite3'));
+ try{
+  db.exec('PRAGMA busy_timeout=5000');
+  const at='WHERE [ログインID]=? AND [PC名]=?',who=[me.loginId,me.pcName];
+  const old=db.prepare('SELECT * FROM [アクセス権限マスタ] '+at).get(...who);
+  if(!old)throw new Error('この端末の行がアクセス権限マスタにありません: '+who.join(' / '));
+  for(const [k,v] of Object.entries(values))db.prepare(`UPDATE [アクセス権限マスタ] SET [${k}]=? ${at}`).run(v,...who);
+  return Object.fromEntries(Object.keys(values).map(k=>[k,old[k]]));
+ }finally{db.close()}
 }
 /* 後片付け: 触った一覧の列レイアウトを白紙へ戻す（§9.360 の追補）。
    **画面の列を触るとその一覧のレイアウトが保存される**ので、触った網は
-   自分で消す。通しはランナーがマスタを丸ごと戻すので実害は出ないが、
-   残すと①単独で回したとき自分のDBを汚し、②「共有状態を残した本」の
-   報告がうるさくなって**本物の置き土産が埋もれる**。
-   payload は `run_all.sh` の `resetcontent` と同じ形（送っていない設定だけが
-   生き延びるのを防ぐため `clear:true` を必ず付ける・§9.212 ②）。 */
+   自分で消す（同じ網の後の節が、前の節の列を見ないように。網のあいだはランナーが戻す）。
+   送っていない設定だけが生き延びるのを防ぐため `clear:true` を必ず付ける（§9.212 ②）。 */
 async function clearLayout(target,userId='test'){
  await fetch(B+'/api/column-layout-master',{method:'POST',
    headers:{'Content-Type':'application/json'},
@@ -130,9 +106,7 @@ async function clearLayout(target,userId='test'){
 }
 /* 後片付け: この網が置いた実績（`Web測定バックアップ`）を空へ戻す（§9.351）。
    残った実績は**計画外実績として予定表に現れ**（§9.33）、行数・作業可否・
-   「作業中」の有無を変える——後片付けを忘れた1本が、無関係な網を落とす。
-   ランナーは1本ごとに空へ戻す（§9.360）ので、ここで消えるのは
-   **この網が作ったぶんだけ**。単独で回したときも同じように綺麗になる。
+   「作業中」の有無を変えるので、同じ網の後の節の前に呼ぶ（本と本のあいだはランナーが戻す）。
    戻り値は消した件数（0なら何も置いていない）。 */
 async function clearRecords(){
  const r=await fetch(B+'/api/measurement/backup/list').then(x=>x.json()).catch(()=>({items:[]}));
@@ -211,4 +185,4 @@ async function restoreLayout(target,l,userId='test'){
  await fetch(B+'/api/column-layout-master',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify(body)}).catch(()=>{});
 }
-module.exports={run,launchBrowser,B,resetTerminal,clearLayout,clearRecords,seedRecord,masterRows,masterSnapshot,dropNewMasterRows,snapLayout,restoreLayout};
+module.exports={run,launchBrowser,B,HOME,resetTerminal,permission,clearLayout,clearRecords,seedRecord,masterRows,masterSnapshot,dropNewMasterRows,snapLayout,restoreLayout};

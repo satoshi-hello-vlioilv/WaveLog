@@ -429,7 +429,7 @@ H.run('test_scsubtotal: 作業スケジュールの小計（§9.493）',async({p
   try{
    for(const e of await plan())
     if(String(e.lotNo||'').startsWith(TAG))await post('/api/schedule/plan/delete',{id:e.id});
-  }catch(_){/* 片付けの失敗は次の実行が開始時に戻す（ランナーの reseed） */}
-  try{await H.restoreLayout(TARGET,layout0,USER)}catch(_){/* 片付けの失敗は次の実行が開始時に戻す（ランナーの restore_master） */}
+  }catch(_){/* 片付けの失敗は、次の本の前にランナーが戻す */}
+  try{await H.restoreLayout(TARGET,layout0,USER)}catch(_){/* 片付けの失敗は、次の本の前にランナーが戻す */}
  }
 },{mode:'schedule',viewport:{width:1700,height:1000}});

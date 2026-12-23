@@ -83,12 +83,13 @@ run('test_stopcat: 設備停止分類マスタ(§5.3.1)と入力支援(§9.49)�
     設備停止名の登録を…『設備停止マスタ』としてマスタ統合してほしい」）。
     見るものは同じ——**既定の分類が読める**こと。 */
  await openTab('stopReason');
- await page.waitForSelector('.ssb-cat-row',{timeout:15000});
- await page.evaluate(v=>{try{localStorage.setItem('AccessMeasurementUserId',v)}catch(e){}},'test');
+ /* 1行出たかではなく、既定の分類がそろうまで待つ（§9.825）。開いた直後は続けて描き直すので、間の空の一瞬を読むことがある */
+ const base=['保全','段取り','待ち','突発'];
+ await W.until(page,want=>{const t=[...document.querySelectorAll('.ssb-cat-row b')].map(b=>b.textContent);return want.every(w=>t.some(x=>x.includes(w)))},base,{ms:15000,what:'既定の分類が並ぶ'});
  const cats=await page.$$eval('.ssb-cat-row b',rs=>rs.map(r=>r.textContent.trim()));
  rec('設備停止マスタの左ペインに分類が並ぶ',cats.length>0,cats.join('/'));
  rec('既定の分類(保全・段取り・待ち・突発)が入っている',
-   ['保全','段取り','待ち','突発'].every(c=>cats.some(x=>x.includes(c))),cats.join('/'));
+   base.every(c=>cats.some(x=>x.includes(c))),cats.join('/'));
 
  // ---- (2) 設備停止マスタの「分類」が分類マスタ連動の選択欄になっている ----
  /* 停止内容そのものは右の「基本」の段でその場で作る（§9.598 1g）。欄の組み立ては汎用の窓と同じ1本

@@ -33,6 +33,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TARGETS = ['program', 'backend', 'tests']
@@ -98,20 +99,15 @@ def main():
             bare.append(f'{rel}:{ln}')
     rec('noqa には理由が書いてある', not bare, ', '.join(bare))
     # 素通りしないこと: 欠陥を1つ注いで数えられるか
-    probe = ROOT / 'tests' / '_pyflakes_probe.py'
-    try:
+    with tempfile.TemporaryDirectory(prefix='wl-pyflakes-') as d:   # 本物の `tests/` へは書かない（並んで走る網が拾う・§9.504）
+        probe = pathlib.Path(d) / 'probe.py'
         probe.write_text('import os\nimport sys  # noqa: F401 網の確認用（除かれる側）\n'
                          'def f():\n    x = 1\n', encoding='utf-8')
-        f2, s2 = run(cmd, ['tests/_pyflakes_probe.py'])
+        f2, s2 = run(cmd, [probe])
         msgs = sorted(m for _, _, m in f2)
         rec('網そのものが素通りしない（注いだ欠陥2件を数え、noqaの1件は除く）',
             len(f2) == 2 and len(s2) == 1 and any('os' in m for m in msgs)
             and any("'x'" in m for m in msgs), (msgs, len(s2)))
-    finally:
-        try:
-            probe.unlink()
-        except FileNotFoundError:
-            pass
 
 
 if __name__ == '__main__':

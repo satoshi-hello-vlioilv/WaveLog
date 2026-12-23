@@ -1,16 +1,15 @@
 /* tests/visual/capture.js — 画面キャプチャ(見た目の基準づくり)
    ------------------------------------------------------------
    「見た目を変えないリファクタリング」の前後で同じ画面を撮り、
-   tests/visual/pngdiff.py で1画素ずつ突き合わせるための土台。
+   tests/visual/pngdiff.js で1画素ずつ突き合わせるための土台。
 
    撮り比べが成立するには、撮るたびに変わるものを潰しておく必要がある。
      ・時計       … Date を固定(タイムラインの「現在」線・更新日時・経過分)
      ・アニメ     … transition/animation を無効化し、キャレットも消す
-     ・データ     … 実行前に tests/make_fixture.py で種データへ戻す(呼び出し側)
+     ・データ     … まっさらな置き場のサーバーから撮る(呼び出し側・§9.825)
    これでも残る揺れ(スクロール位置など)は、各シーンで明示的に固定する。
 
-   使い方(パス設定の退避・復元は run_all.sh と同じ仕掛けが要る):
-     tests/visual/run.sh <出力ディレクトリ>
+   使い方: tests/visual/run.sh base ／ head ／ compare
 */
 const {chromium}=require(process.env.WAVELOG_PLAYWRIGHT||'/opt/node22/lib/node_modules/playwright');
 const EXE=process.env.WAVELOG_CHROMIUM||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome';

@@ -1,8 +1,7 @@
 'use strict';
-const {run}=require('./lib/harness.js');
-const {execSync}=require('child_process');
+const {run,permission}=require('./lib/harness.js');
 // 現場段取り対象設備を差し替える(アクセス権限マスタは毎回読み直されるため再起動不要)
-const setTarget=t=>execSync(`python3 ${__dirname}/setperm.py ${JSON.stringify(t)}`);
+const setTarget=t=>permission({'現場段取り可否':1,'現場段取り対象設備':t});
 run('test_scperm: 現場段取りの権限と対象設備', async ({page,rec,B,W,idle,paint,errs,browser})=>{
  let posts=0;
  page.on('request',r=>{if(r.url().includes('/plan/reorder'))posts++});
@@ -38,7 +37,7 @@ run('test_scperm: 現場段取りの権限と対象設備', async ({page,rec,B,W
   headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'edit'})});
 
  /* ===== (A) 現場段取り可だが対象設備が未設定 ===== */
- setTarget('');
+ await setTarget('');
  await open();
  let st=await state();
  rec('対象設備が未設定なら行をドラッグさせない',!st.drag,JSON.stringify(st));
@@ -49,14 +48,14 @@ run('test_scperm: 現場段取りの権限と対象設備', async ({page,rec,B,W
  rec('失敗する並べ替えAPIをそもそも呼ばない',posts===0,'POST='+posts);
 
  /* ===== (B) 対象設備が別の設備 ===== */
- setTarget('テスト設備B');
+ await setTarget('テスト設備B');
  await open();
  st=await state();
  rec('対象設備が別設備ならドラッグさせない',!st.drag,JSON.stringify(st));
  rec('どの設備が対象かを示す',!!st.note&&/テスト設備B/.test(st.note.txt),JSON.stringify(st.note));
 
  /* ===== (C) 対象設備が一致 = 本来の現場段取り ===== */
- setTarget('テスト設備A');
+ await setTarget('テスト設備A');
  await open();
  st=await state();
  rec('対象設備が一致すればドラッグできる',st.drag,JSON.stringify(st));
@@ -119,6 +118,6 @@ run('test_scperm: 現場段取りの権限と対象設備', async ({page,rec,B,W
   JSON.stringify(after2)===JSON.stringify(ids2),`before=${ids2.slice(0,3)} after=${after2.slice(0,3)}`);
 
  // 検証用に書き換えた対象設備を戻す(他のテストが同じマスタを見るため)
- setTarget('テスト設備A');
+ await setTarget('テスト設備A');
 
 }, {viewport:{width:1700,height:1000}});

@@ -691,10 +691,7 @@ run('test_rbcells: 帳票ブロックを「セル」で組む（§9.274、利用
        headers:{'Content-Type':'application/json'},
        body:JSON.stringify({user_id:'rbcells',id:r.id})});
      if(window.WL&&WL.reportBlocks)WL.reportBlocks.forget();
-     /* 紙の並びからも外す（残すと次の実行が「知らない列」として末尾へ回す）。 */
-     /* **紙の設定ごと消す**（§9.121）——この網は④で自分から配置を保存する
-        ので、残すと次の実行がその置き土産を引き継ぐ（見本のロットの設備は
-        `run_all.sh`の`resetcontent`の対象でもなかった）。 */
+     /* 紙の並びからも外す（④で自分から配置を保存するので、紙の設定ごと消す・§9.121） */
      const t=WL.reportLayout.targetOf(eq);
      await api('/api/column-layout-master',{method:'POST',
        headers:{'Content-Type':'application/json'},

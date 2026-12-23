@@ -179,7 +179,7 @@ tests/run_all.sh --changed              # 変更ファイルから対応表で�
 tests/run_all.sh --pure                 # サーバー不要の層だけ（並列）
 tests/run_all.sh --smoke                # 各領域1本ずつ
 tests/run_all.sh                        # 通し。利用者の指示があるときだけ（上の A）
-python3 tests/make_fixture.py           # 検証用フィクスチャの作り直し
+tests/with_fixture.sh <コマンド>         # 検証用のデータの中で1つだけ動かす
 ```
 
 - **テストを書くときの約束・後片付け・待ち方・踏んだ罠**は[`testing.md`](.claude/rules/testing.md)と`tests/README.md`。

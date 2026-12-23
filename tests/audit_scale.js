@@ -8,7 +8,6 @@
      ・角丸・余白  … 同じ役割の部品で値が割れていないか
 
    実行:  tests/with_fixture.sh /opt/node22/bin/node tests/audit_scale.js <出力.json>
-   （パス設定の退避・復元は with_fixture.sh が持つ）
 */
 const {chromium}=require(process.env.WAVELOG_PLAYWRIGHT||'/opt/node22/lib/node_modules/playwright');
 const EXE=process.env.WAVELOG_CHROMIUM||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome';

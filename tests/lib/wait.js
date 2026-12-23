@@ -173,7 +173,8 @@ function track(page,{ignore=/\/api\/heartbeat/}={}){
  /* 取得中のものを**要求ごとに**持つ（数だけだと、終わりの合図が来ない
     要求が1つ混ざったときに何が塞いでいるのか分からない）。 */
  const live=new Map();   // 要求 → {t:出た時刻, res:応答が届いた時刻（未着は0）}
- const counted=r=>!ignore.test(r.url())&&r.resourceType()!=='font';
+ /* タブの絵も数えない（§9.825）: 開いてすぐ読み込み直すと取得が打ち切られ、フォントと同じく終わりの合図が来ない */
+ const counted=r=>!ignore.test(r.url())&&r.resourceType()!=='font'&&!/\/favicon\.svg/.test(r.url());
  page.on('request',r=>{if(counted(r))live.set(r,{t:Date.now(),res:0})});
  page.on('response',x=>{const e=live.get(x.request());if(e)e.res=Date.now()});
  page.on('requestfinished',r=>{live.delete(r)});
