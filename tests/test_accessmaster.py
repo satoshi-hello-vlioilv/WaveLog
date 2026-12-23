@@ -12,9 +12,9 @@ Rust の口が「いま操作しているこの端末」の行をマスタから
 
 この端末の行の区分と段を SQL で置き換えて試し、最後に元の行へ戻す。
 """
-import json, os, sqlite3, sys, urllib.error, urllib.request
+import json, sqlite3, sys, urllib.error, urllib.request
 
-B = os.environ.get('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')
+B = 'http://127.0.0.1:5029'
 R = []
 D, M, U, O = '開発者', 'メンテナンス者', '一般ユーザー', '設備作業者'
 FULL, PART, HIDE = '編集可', '部分的編集可', '非表示'

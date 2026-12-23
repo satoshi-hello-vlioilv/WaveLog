@@ -4037,7 +4037,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   return r;
  }
  /* 予定の応答が「まだ残していない実績がある」（keepPending）と言ったら、実績を残す見回りを起こす（§9.734）。
-    残す書き手は Python の見回り1箇所（書込役の端末だけが書く）。画面は起こすだけ・失敗しても読みは通す。 */
+    残す書き手は裏の見回り1箇所（書込役の端末だけが書く）。画面は起こすだけ・失敗しても読みは通す。 */
  function wakeKeep(r){
   if(r&&Number(r.keepPending)>0)api('/api/schedule/keep/wake',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(e=>console.warn('実績の保持を起こせませんでした（読みは通す）:',e&&e.message));
   return r;

@@ -24,7 +24,7 @@ import）。使っていないimportは「どこから読んでいるか」を�
    この網が読む）。理由の無い`noqa`は書かないこと。
  * 網そのものが素通りしないことを確かめる（欠陥を1つ注いで1件になる）。
  * pyflakes が無い環境では**落とす**（黙って通さない・§CLAUDE 4）。
-   入れ方は `pip install -r program/requirements-dev.txt`。
+   入れ方は `pip install -r tests/requirements.txt`。
 ============================================================
 """
 import os
@@ -83,7 +83,7 @@ def run(cmd, targets):
 
 def main():
     cmd = pyflakes_cmd()
-    rec('pyflakes が使える（無ければ pip install -r program/requirements-dev.txt）', bool(cmd))
+    rec('pyflakes が使える（無ければ pip install -r tests/requirements.txt）', bool(cmd))
     if not cmd:
         return
     found, skipped = run(cmd, TARGETS)

@@ -38,7 +38,7 @@ run('test_scsave: 変更が戻ってしまう不具合・保存できない不�
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!document.getElementById('appBoot'),null,{timeout:25000});
 
-  /* ---- 3) 応答がHTMLでも、生のHTMLを見せない ------------------
+  /* ---- 3) 無い口・HTMLの応答を、生のまま見せない ------------------
      **実際に404を起こして確かめる**——文言だけを読む網では、
      言い直しが効いていなくても通ってしまう。 */
   const err=await page.evaluate(async()=>{
@@ -52,14 +52,14 @@ run('test_scsave: 変更が戻ってしまう不具合・保存できない不�
      字そのものではなく、**その1箇所の打つ手が入っているか**で見る。 */
   const how=await page.evaluate(()=>WL.RESTART_HOW);
   rec('打つ手を書く（開き直す）',!!how&&(err.msg||'').includes(how),err.msg);
-  rec('生の本文は診断用に残す',/404|Not Found|<!doctype/i.test(err.body||''),err.body);
+  rec('生の本文は診断用に残す',/この道はありません/.test(err.body||''),err.body);
 
   /* ---- 4) 更新後に再起動していないかをサーバーが答える ---- */
   const build=await page.evaluate(async()=>await api('/api/build'));
   rec('/api/build が再起動の要否を返す',
       Object.prototype.hasOwnProperty.call(build,'restartNeeded')
       &&[true,false,null].includes(build.restartNeeded),JSON.stringify(build.restartNeeded));
-  rec('いま動いているサーバーは最新（検証中は再起動済み）',build.restartNeeded===false,
+  rec('窓の外（網の入口）では「分からない」＝開き直し不要と言い切らない',build.restartNeeded===null,
       String(build.restartNeeded));
 
   /* ---- スケジュールを開く ---- */

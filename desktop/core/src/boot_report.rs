@@ -2,9 +2,6 @@
 //!
 //! どちらも**読むだけ・部分的にでも返す**（1つ読めないだけで「何も分からない」にしない）。起動の不具合は起動した端末でしか
 //! 分からないので、いまの版・置き場・直近の起動のログを、そのまま貼れる1つの文章にする（[`text_of`]。画面は組み立て直さない）。
-//!
-//! Python の素性（実行ファイル・版・起動時刻・起動前の確認）は Python にしか分からないので、起動のときに1回だけ
-//! 名乗ってもらって控える（[`python_post`]）。Python が無くなったら、この控えごと消す。
 
 use crate::logs;
 use crate::pyish::{py_int_str, py_str};
@@ -13,7 +10,6 @@ use crate::{access_service, paths, query, Ask, Reply};
 use chrono::{DateTime, Duration, Local};
 use serde_json::{json, Map, Value};
 use std::path::Path;
-use std::sync::Mutex;
 
 /// 直近の起動が見つからないときに末尾から出す件数（見つかったときの上限でもある）。
 const BOOT_LIMIT: usize = 400;
@@ -22,35 +18,8 @@ const AFTER_MIN: i64 = 2;
 const CONTEXT_TOP: usize = 12;
 const STAMP: &str = "%Y-%m-%d %H:%M:%S";
 
-// ---------------------------------------------------------------- Python の名乗り
-static PYTHON: Mutex<Option<Map<String, Value>>> = Mutex::new(None);
-
-/// 起動した Python が素性を名乗る（`backend/launcher/services.py`・1回だけ）。
-pub fn python_post(ask: &Ask) -> Reply {
-    let Ok(Value::Object(m)) = serde_json::from_slice::<Value>(ask.body) else {
-        return Reply::json(400, &json!({"ok": false, "error": "本文が JSON の辞書ではありません。"}));
-    };
-    *PYTHON.lock().unwrap_or_else(|e| e.into_inner()) = Some(m);
-    Reply::json(200, &json!({"ok": true}))
-}
-
-/// Python が起動した時刻（秒）。まだ名乗っていなければ None。
-pub(crate) fn python_started() -> Option<f64> {
-    let g = PYTHON.lock().unwrap_or_else(|e| e.into_inner());
-    let at = chrono::NaiveDateTime::parse_from_str(g.as_ref()?.get("startedAt")?.as_str()?, STAMP).ok()?;
-    Some(at.and_local_timezone(Local).earliest()?.timestamp() as f64)
-}
-
-fn python() -> Map<String, Value> {
-    PYTHON.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| {
-        let why = "Python がまだ名乗っていません（起動の途中か、起動できていません）";
-        json!({"readyMismatch": [why]}).as_object().cloned().unwrap_or_default()
-    })
-}
-
 /// いま動いているものの素性。**版が最初の分かれ道**（直したはずの版が実際に動いているか）。
 fn environment(ask: &Ask) -> Map<String, Value> {
-    let mut env = python();
     let (login, pc) = crate::plan_live::me();
     // デスクトップ版にポートは無い。HTTP の入口（開発と網）は、いま叩かれている先を言う
     let host = ask.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("host")).and_then(|(_, v)| v.rsplit_once(':'));
@@ -58,10 +27,12 @@ fn environment(ask: &Ask) -> Map<String, Value> {
         Some((_, p)) if !crate::app_shortcut::in_window() => p,
         _ => "なし（デスクトップ版）",
     };
-    let more = json!({"version": crate::presence_admin::running_version(), "appId": "WaveLog", "port": port, "now": Local::now().format(STAMP).to_string(),
+    let here = |p: std::io::Result<std::path::PathBuf>| p.map(|p| p.display().to_string()).unwrap_or_default();
+    let env = json!({"version": crate::presence_admin::running_version(), "exe": here(std::env::current_exe()),
+                      "startedAt": crate::life::started().format(STAMP).to_string(), "platform": crate::os_names::platform(),
+                      "cwd": here(std::env::current_dir()), "port": port, "now": Local::now().format(STAMP).to_string(),
                       "loginId": login, "pcName": pc, "mode": access_service::mode()});
-    env.extend(more.as_object().cloned().unwrap_or_default());
-    env
+    env.as_object().cloned().unwrap_or_default()
 }
 
 // ---------------------------------------------------------------- 置き場
@@ -107,7 +78,7 @@ fn places() -> Vec<Value> {
     let run = paths::runtime_dir();
     let local_error = paths::load_local_config(root).error;
     let mut out = vec![
-        place("アプリ本体", root, "backend・static・program の置き場（初めての起動で %USERPROFILE%\\WaveLog へ写す）", false),
+        place("アプリ本体", root, "static・templates・program の置き場（初めての起動で %USERPROFILE%\\WaveLog へ写す）", false),
         place(
             "デスクトップ版の本体",
             &root.join("program").join("WaveLog.exe"),
@@ -116,7 +87,6 @@ fn places() -> Vec<Value> {
         ),
         place("ローカル領域", &crate::env::local_root(), "%LOCALAPPDATA%\\WaveLog 相当。書ける場所を順に探した結果", false),
         place("ログ", &paths::logs_dir(), "", false),
-        place("起動前確認の刻印", &run.join("ready.json"), "", false),
         place("作業用フォルダ", &paths::work_dir(root, env), &paths::work_dir_reason(root, env), false),
         place(
             "config/local.json",
@@ -125,7 +95,7 @@ fn places() -> Vec<Value> {
             true,
         ),
     ];
-    out.insert(4, place("runtime", &run, "刻印などの置き場", false));
+    out.insert(4, place("runtime", &run, "起動アイコンの控えなどの置き場", false));
     if let Some(m) = crate::datasource::dbs().and_then(|d| d.entry("MASTER").cloned()) {
         let label = format!("DB: {}", m["label"].as_str().unwrap_or("MASTER"));
         out.push(place(&label, Path::new(m["path"].as_str().unwrap_or("")), "", false));
@@ -201,17 +171,14 @@ fn problem_lines(problems: &Value, out: &mut Vec<String>) {
 /// そのまま貼れる1つの文章。**画面の見た目ではなく中身を運ぶ**——受け取る側は字しか見ない。
 pub fn text_of(env: &Map<String, Value>, places: &[Value], records: &[Value], found: bool, problems: Option<&Value>) -> String {
     let e = |k: &str, none: &str| env.get(k).map_or_else(|| none.to_string(), py_str);
-    let mismatch: Vec<String> = env.get("readyMismatch").and_then(Value::as_array).into_iter().flatten().map(py_str).collect();
-    let ready = if mismatch.is_empty() { "済み（刻印あり）".to_string() } else { format!("要確認: {}", mismatch.join(" / ")) };
     let mut out = vec![
         "==== WaveLog 起動の状況 ====".to_string(),
         format!("版        : VER{}   （{} 時点）", e("version", "?"), e("now", "")),
         format!("起動時刻  : {}", e("startedAt", "")),
         format!("端末      : {} / ログインID {} / モード {}", e("pcName", "?"), e("loginId", "?"), e("mode", "?")),
-        format!("Python    : {}  {}", e("pythonVersion", "?"), e("python", "")),
+        format!("アプリ    : {}", e("exe", "")),
         format!("OS        : {}", e("platform", "")),
         format!("ポート    : {}   作業フォルダ: {}", e("port", ""), e("cwd", "")),
-        format!("起動前確認: {ready}"),
         String::new(),
         "---- 置き場（いま見に行っている先） ----".to_string(),
     ];
@@ -309,13 +276,12 @@ mod tests {
         std::fs::remove_dir_all(&d).unwrap();
     }
 
-    /// 名乗る前は「確認済み」と言わず、名乗った後はその中身が載る。
+    /// 貼る文章に、どの exe がいつから動いているかが載る。
     #[test]
-    fn python_says_who_it_is() {
-        let post = |b: &[u8]| python_post(&Ask { method: "POST", path: "", query: "", headers: vec![], body: b }).status;
-        assert!(text_of(&python(), &[], &[], true, None).contains("要確認: Python がまだ名乗っていません"));
-        assert_eq!((post(b"[1]"), post(br#"{"python":"C:/p.exe","pythonVersion":"3.11.4","readyMismatch":[]}"#)), (400, 200));
-        let t = text_of(&python(), &[], &[], true, None);
-        assert!(t.contains("3.11.4  C:/p.exe") && t.contains("済み（刻印あり）"), "{t}");
+    fn the_text_says_which_exe_is_running() {
+        let env = environment(&Ask { method: "GET", path: "", query: "", headers: vec![], body: b"" });
+        let t = text_of(&env, &[], &[], true, None);
+        assert!(t.contains(&std::env::current_exe().unwrap().display().to_string()), "{t}");
+        assert!(!t.contains("Python"), "{t}");
     }
 }

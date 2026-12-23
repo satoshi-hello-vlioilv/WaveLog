@@ -8,7 +8,7 @@
 現場ではマスタを作り直さず「無ければ足す」で移行する（§9.216 ②）。その処理は
 どこも `PRAGMA table_info` で今ある列を読み、無い列だけ `ALTER TABLE ADD COLUMN`
 する形だった——**読んでから足すまでのあいだに、別のリクエストが同じ列を足せる**。
-`flask_app.run(threaded=True)`（§9.98で外さないと決めてある）なので、画面を開いた
+問い合わせには同時に答える（§9.98）ので、画面を開いた
 瞬間に走る何本かの問い合わせが素直に重なる。2本とも「無い」と見て2本とも足しに
 行き、後の1本が `duplicate column name` で落ちる。
 
@@ -32,8 +32,6 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 os.chdir(ROOT)
 
-import apppath  # noqa: F401 `program/` を探索先へ（§9.406）
-import _pycache_bootstrap  # noqa: E402,F401 副作用のためのimport（.pycの置き場）
 from backend import sqlite_io  # noqa: E402
 from backend.db_access import DBS, add_missing_columns, connect  # noqa: E402
 

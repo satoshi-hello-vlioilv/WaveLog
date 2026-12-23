@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 
 from backend import paths  # noqa: E402
 
-B = os.environ.get('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')
+B = 'http://127.0.0.1:5029'
 KEYS = ['mirror', 'tmp', 'logs', 'rneBackup', 'pending', 'work', 'runtime', 'pycache']
 R = []
 

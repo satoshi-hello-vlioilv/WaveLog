@@ -29,7 +29,8 @@ import os
 import re
 import sys
 
-from .config import LOCAL_DIR_NAME
+# %LOCALAPPDATA% の下に作るフォルダの名前（ログ・実行時のファイルの置き場所）
+LOCAL_DIR_NAME='WaveLog'
 from .quiet import quiet
 
 APP_ROOT=Path(__file__).resolve().parent.parent

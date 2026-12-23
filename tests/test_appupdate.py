@@ -319,20 +319,19 @@ try:
 finally:
     paths.APP_ROOT, paths.local_config_path = _keep_root, _keep_lcp
 _INS = (ROOT / 'desktop' / 'src' / 'install.rs').read_text(encoding='utf-8')
-rec('窓は local.json を書かない（書き手は Python・渡す設定は config/install.json へ写す）',
+rec('窓は local.json を書かない（渡す設定は config/install.json へ写す）',
     'join("local.json")' not in _INS.split('#[cfg(test)]')[0], 'install.rs に local.json を書く所が残っている')
-rec('置き場に届いた起動のたびに写し直す（update::peek）・共有の入口からは Python の前に写す',
+rec('置き場に届いた起動のたびに写し直す（update::peek）・共有の入口からは起動の前に写す',
     'install::mirror_seed(' in (ROOT / 'desktop' / 'src' / 'update.rs').read_text(encoding='utf-8')
     and 'mirror_seed(&app.join("config"), from)' in _INS)
 rec('Start.vbs は版に入れない（§9.559で外した）', 'Start.vbs' not in PAYLOAD)
-# ---- 10) 版の確かめと Python の起動を同時に進める（§9.561、利用者の承認） ----
+# ---- 10) 版をそろえてから業務を始める（§9.812。業務が掴むファイルを入れ替えない） ----
 MAIN = (ROOT / 'desktop' / 'src' / 'main.rs').read_text(encoding='utf-8')
 UPD = (ROOT / 'desktop' / 'src' / 'update.rs').read_text(encoding='utf-8')
-i_peek, i_get = MAIN.find('let peeked = peek_in_background('), MAIN.find('let started = sup.get();')
-rec('版の確かめを裏で始めてから Python を起こす（起動＝長いほう）', 0 < i_peek < i_get, f'{i_peek} < {i_get}')
-body = MAIN[MAIN.find('fn settle_update('):]
-rec('違えば写しを手放してから Python を止め、入れ替え、起こし直す',
-    0 < body.find('drop(started);') < body.find('sup.stop();') < body.find('update::apply(') < body.find('Some(sup.get())'))
+START = MAIN[MAIN.find('fn start('):]
+steps = [START.find(x) for x in ('settle_update(', 'launch::refresh_entry(', 'wavelog_core::env::init(', 'wavelog_core::start')]
+rec('版をそろえ → 入口をそろえ → 業務を始める（この順）', steps[0] > 0 and steps == sorted(steps), steps)
+rec('窓を閉じたら片付けを1回通す（書込役・編集セッション・在席）', 'wavelog_core::life::end(' in MAIN)
 rec('更新は「読むだけ」と「入れ替える」に分かれ、続けて呼ぶ口も残る',
     'pub fn peek(' in UPD and 'pub fn apply(' in UPD and 'pub fn check_and_apply(' in UPD)
 

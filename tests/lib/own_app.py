@@ -2,7 +2,6 @@
 
 本物の入口 `wavelog-serve` を、一時の置き場に作った根・マスタ・作業場所で起こす。共有のフォルダを2台で指せば、
 「ほかの PC が書いた物が届くか」「取り合いで片方だけが通るか」を、口だけで（本物と同じ道で）確かめられる。
-Python は起こさない（`--inner 1`）ので、使えるのは Rust が答える口だけ。
 """
 import json
 import os
@@ -34,10 +33,10 @@ class App:
     def start(self):
         env = {k: v for k, v in os.environ.items() if not k.startswith('WAVELOG_')}
         env.update(LOCALAPPDATA=str(self.home / 'local'), HOME=str(self.home))
-        self.p = subprocess.Popen([str(SERVE), '--port', str(self.port), '--inner', '1', '--static', str(self.home / 'static')],
+        self.p = subprocess.Popen([str(SERVE), '--port', str(self.port), '--static', str(self.home / 'static')],
                                   env=env, cwd=str(self.home), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         end = time.monotonic() + 20
-        while self.call('/__rust/status')[0] != 200:
+        while self.call('/__core/ping')[0] != 200:
             if time.monotonic() > end or self.p.poll() is not None:
                 raise RuntimeError('もう1台ぶんのアプリが立ち上がらない')
             time.sleep(0.05)  # 待ち: 入口が開くまで（上限は上の20秒）

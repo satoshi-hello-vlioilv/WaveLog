@@ -139,14 +139,15 @@ const api=async(u,o)=>{
  const note=status=>(watching||String(opt.method||'GET').toUpperCase()!=='GET')&&window.WL&&WL.feedback&&WL.feedback.request
   ?WL.feedback.request({method:opt.method,url:u,status,ms:performance.now()-t0,body:opt.body}):null;
  try{r=await fetch(u,{cache:'no-store',...opt})}
- catch(error){settle(false);const e=Error('アプリの中身（Python）と話せません。終了している可能性があります（'+WL.RESTART_HOW+'）詳細: '+(error?.message||String(error)));e.req=note(null);throw e}
+ catch(error){settle(false);const e=Error('アプリと話せません。終了している可能性があります（'+WL.RESTART_HOW+'）詳細: '+(error?.message||String(error)));e.req=note(null);throw e}
  const req=note(r.status);
  masterNotice(r);
  const text=await r.text();let j={},parsed=false;
  try{if(text){j=JSON.parse(text);parsed=true}}catch(_){j={}}
  if(!r.ok){
   settle(false);
-  const err=Error((parsed&&j.error)||apiErrorMessage(r.status,text,u));
+  /* 口そのものが無い（`no_route`＝新しい画面が古い窓へ話しかけている）ときは、理由より先に打つ手を言う */
+  const err=Error((parsed&&j.kind!=='no_route'&&j.error)||apiErrorMessage(r.status,text,u));
   if(parsed)Object.assign(err,j);err.status=r.status;err.body=String(text||'').slice(0,500);err.req=req;throw err}
  settle(true);
  return j};
@@ -201,7 +202,7 @@ function lotDspField(v){return String(v||'').slice(0,7).padEnd(7,' ')}
 function lotDspLinkKey(lotNo,castingNo){return lotDspField(lotNo)+'   '+lotDspField(castingNo)}
 function buildLotDspUrl(lotNo,castingNo,tab){return `${LOT_DSP_BASE}?linkkey=${encodeURIComponent(lotDspLinkKey(lotNo,castingNo))}&tab=${encodeURIComponent(tab)}`}
 /* ---------- ファイルの保存は**この2つだけ**（§9.551） ----------
-   中身（Python）が返すファイルも`fetch`で受け取って Blob にしてから落とす。添付へページを移す形だと、
+   アプリが返すファイルも`fetch`で受け取って Blob にしてから落とす。添付へページを移す形だと、
    ①断られたとき（JSON の誤りの応答）に**画面がその応答へ置き換わってアプリが消える** ②結果が分からないので
    「保存しました」も理由も言えない。保存先は窓の既定（「ダウンロード」フォルダ・右上に案内が出る）。
    どちらの形でも、窓（WebView2）は**人の操作なしに続けて2本目以降を落とすと止める**（自己診断で実測）。 */
@@ -3196,10 +3197,9 @@ WL.lookSettings={
    「一覧の中身が入る」の5回、目に見える組み替えが起きていた。
    これが「起動直後だけ一瞬崩れて見える」の正体。
 
-   進捗はサーバー側6段階＋ここの4段階＝10段階で1本。段階の定義は
-   backend/boot_status.py の STEPS / BROWSER_STEPS が持ち、
-   loading.html・templates/index.html の一覧と対応する
-   (tests/test_boot.py が3箇所の一致を固定している)。
+   進捗は、窓の起動画面が進めたぶん（6）＋ここの4段階＝10で1本（窓は60%で渡す）。
+   ここの4段階は templates/boot.json の browser_steps が持つ
+   (tests/test_boot.py が一致を固定している)。
 
    **解除は必ず起きること**が最優先。どれかの段階が終わらなくても
    BOOT_TIMEOUT_MS で必ず外す(画面が出ないまま固まるのが最悪の結果)。
@@ -3219,7 +3219,7 @@ const bootGate=(()=>{
  const HINT={assets:'画面の部品を読み込んでいます',permission:'この端末でできることを確かめています',
              list:'一覧を読み込んでいます',layout:'画面を整えています'};
  const el=id=>overlay&&overlay.querySelector('#'+id);
- /* 見せる段は4つ（§9.580・boot_status.PHASES）。覆いが出る時点で「版をそろえる」「アプリを起こす」は
+ /* 見せる段は4つ（§9.580・templates/boot.json）。覆いが出る時点で「版をそろえる」「アプリを起こす」は
     済んでいる。進めるのは`data-boot-keys`を名乗る「画面を組み立てる」だけで、その中身（BROWSER_STEPS）が
     全部済んだら最後の「準備完了」まで塗る。段の状態は`is-done`／`is-current`の2つの印で言う。 */
  function paint(){

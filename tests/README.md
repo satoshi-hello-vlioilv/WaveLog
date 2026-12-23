@@ -109,8 +109,8 @@ python3 tests/pick_tests.py desktop/core/src/logs.rs   # ファイルを直接�
 
 - **分からないものは全部回す。** 当たる規則が無いファイルを「関係なし」と
   読むと、道具が黙って安全網を外す。
-- **土台を触ったら全部回す**(`base.js` / `index.html` / `program/app.py` /
-  `backend/config.py` / `run_all.sh`)。
+- **土台を触ったら全部回す**(`base.js` / `index.html` /
+  `desktop/core/src/lib.rs`・`routes.rs` / `run_all.sh`)。
 - **安い静的検査は常に混ぜる**(`test_patchlint` / `test_globallint` /
   `test_dskeylint` / `test_csslint` / `test_docindex`)。変更したファイルからは
   辿れない種類の崩れを見るため。
@@ -130,8 +130,8 @@ python3 tests/pick_tests.py desktop/core/src/logs.rs   # ファイルを直接�
 | `WAVELOG_CHROMIUM` | `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` |
 | `WAVELOG_ESLINT` | PATHの`eslint` → `WAVELOG_NODE`と同じ場所の`eslint`（`test_eslint`が使う。`npm i -g eslint`） |
 
-Python側の静的解析（`test_pyflakes`）は`pip install -r program/requirements-dev.txt`で入れる
-（現場の端末には要らない。`program/requirements.txt`は`flask`だけ）。
+Python側の静的解析（`test_pyflakes`）は`pip install -r tests/requirements.txt`で入れる
+（製品は Python を使わないので、現場の端末には要らない・§9.812）。
 
 診断用（既定は無効。指定したときだけ出力する）:
 

@@ -23,8 +23,8 @@ setTimeout(function(){var r=document.documentElement;r.classList.remove('app-boo
  var o=document.getElementById('appBoot');if(o)o.remove()},12000);</script></head><body><!-- デモモードの帯（§9.738）。デモ中だけ出る・中身は demo-mode.js。 --><div class="demo-banner" id="demoBanner" role="status" hidden><b class="demo-tag">デモモード</b><span>実運用のデータには書き込みません。ここで見えるのは仮のデータです。</span><button type="button" data-demo-leave>デモを終わって実データに戻る</button></div>
 <!-- 起動オーバーレイ（§9.580）。デスクトップ版の起動画面（desktop/splash）と**同じ分割カード・同じ4段**——
      窓から覆いへ切り替わっても、左のブランドと右の段の並びがそのまま続いて見える。段の顔ぶれは
-     backend/boot_status.py の PHASES の1箇所。覆いが進めるのは「画面を組み立てる」だけで、その中身
-     （BROWSER_STEPS）は data-boot-keys が名乗り、いまの一言は #bootDetail が言う（base.js の bootGate）。 -->
+     templates/boot.json の1箇所。覆いが進めるのは「画面を組み立てる」だけで、その中身
+     （browser_steps）は data-boot-keys が名乗り、いまの一言は #bootDetail が言う（base.js の bootGate）。 -->
 <div id="appBoot" role="status" aria-live="polite"><div class="boot-card">
 <div class="boot-brand"><i class="boot-ring" style="--d:0s"></i><i class="boot-ring" style="--d:1.53s"></i><i class="boot-ring" style="--d:3.06s"></i>
 <svg class="boot-logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="13" fill="#eaf3f4" stroke="#bcd8db" stroke-width="2"/><rect x="10" y="12" width="44" height="40" rx="6" fill="#fff" stroke="#087c89" stroke-width="3.5"/><path d="M10 23h44" stroke="#087c89" stroke-width="3.5"/><path d="M22 12v-4M42 12v-4" stroke="#096b75" stroke-width="4" stroke-linecap="round"/><path d="M17 41c5-10 8 5 12-4s7 7 11-2" fill="none" stroke="#096b75" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="33" r="4.5" fill="#f5a30a"/></svg>
@@ -39,7 +39,7 @@ setTimeout(function(){var r=document.documentElement;r.classList.remove('app-boo
 <div class="layout"><aside>
 <div class="brand"><h2>測定伝送システム</h2><small><b class="build-badge">最新版</b></small></div>
 <!-- 更新は届いたが再起動していない(§9.200)。**気づく場所と打つ手を同じ場所に**——
-     JS/CSSは毎回ディスクから配られるのにPythonは起動時のままなので、
+     JS/CSSは毎回ディスクから配られるのに窓（exe）は起動時のままなので、
      新しい画面が古いサーバーへ話しかけて「404」で止まる。 -->
 <div class="restart-needed" id="restartNeeded" hidden role="status"></div>
 <!-- ホーム（§9.630 ⑤）: ダッシュボードはメニューの上・起動時の初期画面（起動時の画面は「表示」で選べる・WL.startView）。

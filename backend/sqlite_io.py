@@ -12,6 +12,7 @@
 **ここへ`DBS`やパス設定を持ち込まないこと。** 持ち込んだ瞬間に、分けた意味が
 無くなる（`db_access`を読み込まずにSQLiteを開けることが、この層の値打ち）。
 """
+import logging
 from datetime import datetime
 from urllib.parse import quote
 import re
@@ -19,7 +20,6 @@ import sqlite3
 import threading
 import time
 
-from .logging_setup import app_logger
 from .quiet import quiet
 
 # 接続はSQLiteのみ。以前はAccess(pyodbc)にも接続できたが、実機を含め全ての
@@ -73,7 +73,7 @@ def path_exists_safe(path):
  try:
   return path.exists()
  except OSError as e:
-  app_logger().warning('存在確認に失敗しました(共有の応答不良の可能性): %s (%s)',path,e)
+  logging.getLogger('app').warning('存在確認に失敗しました(共有の応答不良の可能性): %s (%s)',path,e)
   return None
 
 def _sqlite_ro_uri(path):
@@ -199,9 +199,8 @@ def tables(c):
 # 現場では**マスタを作り直さず「無ければ足す」で移行する**（§9.216 ②）。
 # その処理はどこも `PRAGMA table_info` で今ある列を読み、無い列だけ
 # `ALTER TABLE ADD COLUMN` する形だった——**読んでから足すまでのあいだに
-# 別のリクエストが同じ列を足せる**。`flask_app.run(threaded=True)`（§9.98で
-# 外さないと決めてある）なので、画面を開いた瞬間に走る何本かの問い合わせが
-# 素直に重なる。2本とも「無い」と見て2本とも足しに行き、後の1本が
+# 別のリクエストが同じ列を足せる**。画面を開いた瞬間に走る何本かの問い合わせが
+# 素直に重なる（同時に答える・§9.98）。2本とも「無い」と見て2本とも足しに行き、後の1本が
 # `duplicate column name` で落ちる。
 #
 # **その版へ上げた最初の1回にしか起きない**（次からは列が在るのでALTERを

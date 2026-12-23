@@ -67,7 +67,7 @@
 ### F. push は手元で全部緑にしてから。レビュー指摘の直しはまとめて1回で push する
 
 - **push の前に、型・lint・テストの3つを手元で全部緑にする。1つでも落ちていれば push しない。文書だけの変更でも同じ。**
-  画面と Python は `--pure`（型の検査・eslint・pyflakes・純粋な網）＋触った所のテスト（名前か`--changed`）。窓（`desktop/`）を
+  画面と網は `--pure`（型の検査・eslint・pyflakes・純粋な網）＋触った所のテスト（名前か`--changed`）。窓（`desktop/`）を
   触ったら `cargo fmt --check`・`cargo clippy --all-targets -- -D warnings`・`cargo test`。`#[cfg(windows)]` を変えたら
   `--target x86_64-pc-windows-msvc` の clippy も（Linux ではその部分をコンパイルしない）。本物の WebView2 の自己診断は CI
   （`.github/workflows/desktop.yml`）。CI で初めて赤を知る push をしない（通しは A のとおり）。
@@ -92,8 +92,8 @@
   （利用者の常用環境は Windows 11 Pro・画面 2160×1440・スケーリング125%）。
 - **Microsoft Store 版の Python でも動くように作る**（利用者の指示）。Store 版は
   `AppData\Local`・`AppData\Roaming`への書込を**このアプリからしか見えない写し**へ回すので、
-  **ほかのプログラム（ブラウザ・エクスプローラー・窓）が読むファイル**は
-  Rust の側が書く（§9.318・§9.801）。「手元では動く」で済ませない。
+  **ほかのプログラム（ブラウザ・エクスプローラー・窓）が読むファイル**は Rust の側が書く
+  （§9.318・§9.801）。製品は §9.812 から Python を使わない（効くのは前の版が残した写しを読む所だけ）。
 - **言葉は1つ1つの意味・概念を理解して使い分ける。** 画面に出す字も、
   コードの名前も、コミットメッセージも同じ基準で選ぶ。
 
@@ -144,7 +144,7 @@
 | 触る場所 | 開く1枚 |
 | --- | --- |
 | どの画面でも（上の基準をWaveLogの寸法へ落としたもの） | [ui-principles.md](.claude/rules/ui-principles.md) |
-| `program/`・配る入口・`#appBoot`・更新・在席 | [boot.md](.claude/rules/boot.md) |
+| 窓（`desktop/`）・配る入口・`#appBoot`・更新・在席 | [boot.md](.claude/rules/boot.md) |
 | 共有DB・写し・錠・`config/local.json`・SQLite | [data.md](.claude/rules/data.md) |
 | `routes.rs`・本文の読み方（`master_http.rs`）・権限 | [api.md](.claude/rules/api.md) |
 | `table_def.rs`・マスタのサーバー側・既定値 | [master-server.md](.claude/rules/master-server.md) |

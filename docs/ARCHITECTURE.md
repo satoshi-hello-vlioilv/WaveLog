@@ -5,17 +5,10 @@
 
 ## 全体像
 
-- **バックエンド**: Flask (`app.py`)。仕掛(`SIKALOTNOW.sqlite3`)・品質データ
-  (`SIKALOTDEF.sqlite3`)は工場側の別システムが所有する読み取り専用のSQLite
-  ファイル(ネットワーク共有)を参照。マスタ・測定データバックアップは
-  本アプリ自身が読み書きするローカルの SQLite(`sqlite3`標準ライブラリ)で、
-  `db/` フォルダ配下に置く。ビルド工程なし。
-  仕掛/品質データの読み込み先ファイル自体もパス設定マスタ(`db/master.sqlite3`、
-  マスタ管理画面の「パス設定」タブから編集)の`sikalotnow_path`/`sikalotdef_path`
-  で上書きでき、拡張子が`.sqlite3`等なら自動的にSQLiteとして読む
-  （`db_access.py`の`_engine_for`）。工場側が将来SQLiteへ移行した場合や、
-  検証用に手元へ複製したファイルを指す用途を想定。保存内容は次回のサーバー
-  起動から反映される(接続先を決める値のためプロセス起動時に1回だけ解決する)。
+- **業務**: Rust（`desktop/core`）。窓のプロセスの中で動き、画面の問い合わせに直に答える（ポートも子のプロセスも無い・§9.812）。
+  仕掛(`SIKALOTNOW.sqlite3`)・品質データ(`SIKALOTDEF.sqlite3`)は工場側の別システムが所有する読み取り専用の
+  SQLite ファイル(ネットワーク共有)で、手元へ写してから読む。マスタ・測定データ・予定は本アプリが読み書きする SQLite。
+  どこから読むかはデータソースマスタ(`db/master.sqlite3`)の行が持ち、起動時に1回だけ決める(変えたら開き直す)。
 - **フロントエンド**: `templates/index.html` 1枚 + プレーンな `<script>` タグで読み込む
   vanilla JS 群。バンドラ・フレームワークなし（現場PCへのコピー配布を想定）。
 - **データ保存**: 測定データは**3段**で持つ（§9.202）。
@@ -35,50 +28,38 @@
 
 ## ディレクトリ構成
 
-起動・停止に関わるファイル(`sidecar.py`/デスクトップ版の本体`WaveLog.exe`)と
-`app.py` は**`program/` へまとめる**(§9.404・§9.406・§9.548)。ルート直下に置くのは動かせない2つ
-(`.gitignore`/`eslint.config.mjs`)だけ(手で押す入口〈Start.vbs・update.bat〉は§9.559で外した)。
-importされるだけの起動部品（`backend/launcher/`）を含むそれ以外のバックエンド
-ロジックは `backend/` パッケージへ、ローカルDBファイルは `db/` フォルダへ
-まとめている(全体の一覧は `README.md` を参照)。
+製品は `desktop/`（窓と業務・Rust）・`static/`・`templates/` と、できあがった exe を置く `program/`。
+ルート直下に置くのは動かせない2つ(`.gitignore`/`eslint.config.mjs`)だけ。`backend/` に残るのは版の1行
+(`changelog_data.py`)・更新履歴の本文(`changelog.json`)・**網だけが使う Python の写し**と、前の版の窓のための物で、
+いまの製品は読まない(§9.812)。
+ローカルDBファイルは `db/` フォルダへまとめている(全体の一覧は `README.md` を参照)。
 
 ## 起動基盤
 
 利用者の起動は**デスクトップ版だけ**（§9.548、利用者の指示「一本化を進めて」）。
-起動アイコン → この PC の入口の exe（版ごとの写しへ渡す）→ 窓が子として`program/sidecar.py`を起こし、
-標準入出力で問い合わせる（ポートなし・§9.544〜§9.546）。ブラウザ版の起動の道（待機画面・二重起動の判定・
-タブが0件で終わる見張り・停止スクリプト）は§9.548で外した。HTTP の入口`program/app.py`は**開発と網**のため。
+起動アイコン → この PC の入口の exe（版ごとの写しへ渡す）→ 窓が 版をそろえる → 置き場を決める → 業務（`wavelog_core::start()`）を
+始める → 画面を開く、の順に1本で進む（§9.812）。Python は要らない。開発と網は同じ業務を HTTP の入口
+`wavelog-serve`（`desktop/core/src/bin/serve.rs`・127.0.0.1:5029）で立てる。
 
 | ファイル | 役割 |
 |---|---|
 | 共有の置き場の`WaveLog.exe`（配る入口） | **新しい PC へ渡すアドレス**(§9.559)。「この版を配る」で置かれる。起こされたらこの PC の写しへ渡し、アプリが無ければ`%USERPROFILE%\WaveLog`へ配る版を写して起動する（`desktop/src/install.rs`）。共有のマスタの置き場は`install.json`から`config/local.json`へ写す |
 | `program/WaveLog.exe` | デスクトップ版の本体（`desktop/`から作る）。**main へは CI（`desktop.yml`の`publish`）が置く**。作った元の指紋は`program/WaveLog.build.json` |
-| `desktop/`（Rust・Tauri） | **デスクトップ版の窓**(§9.546)。窓・1つだけ起動・`/static/`の直配り・Python（`program/sidecar.py`）の監督と起こし直し・外のリンクは Edge。自前の仕組み`wavelog`（`config.DESKTOP_SCHEME`と同じ）。終わり方は Python の片付けの1箇所を通す。起動画面`desktop/splash`は`#appBoot`と同じ色。CI は`.github/workflows/desktop.yml`（Windows・本物の WebView2 の自己診断） |
-| `program/sidecar.py` | **デスクトップ版の窓口**(§9.544)。標準入出力の枠(JSON 1行＋生の本文)で問い合わせを受け、Flaskはそのまま WSGI で呼ぶ。標準出力は枠だけ(何より先に fd 1 を標準エラーへ)。刻印が食い違えば起動前の確認を通す。入力が閉じたら`watchdog._exit()`の同じ片付けを通って終わる |
-| `backend/launcher/setup_check.py` | 起動前の確認一式(部品の導入・バイトコードの事前コンパイル・旧DB取り込み・外した物の片付け〈`RETIRED`・`RETIRED_DESKTOP`〉)。窓口（`sidecar._prepare()`）が刻印が食い違ったときに通る |
-| `backend/launcher/ready.py` | 「この端末では確認が済んでいる」刻印(`%LOCALAPPDATA%\WaveLog\runtime\ready.json`)。**速さのための門であって正しさの門ではない**ので、食い違ったら止めずに確認し直す |
-| `backend/launcher/services.py` | 起動したあと裏で行う Python の仕事(この Python の素性の名乗り)の開始の1箇所。マスタの用意は Rust の`startup.rs`（§9.806）。写し・掃除・予定の見張り・書込役・実績を残す見回りは Rust が起こす(`wavelog_core::start_background()`・§9.793)。窓口と開発・網の入口が同じ`start()`を呼ぶ |
-| `backend/launcher/server.py` | **開発と網の HTTP の入口**（`python3 program/app.py`・127.0.0.1:5029）。利用者の起動の道ではない。止めるのは`/api/shutdown` |
-| `backend/boot_status.py` | 起動の段の顔ぶれ（中身の6段`STEPS`・画面の4段`BROWSER_STEPS`）。アプリ内の起動の覆いと base.js の分母が読む |
+| `desktop/`（Rust・Tauri） | **デスクトップ版の窓**(§9.546)。窓・1つだけ起動・`/static/`の直配り・版の入れ替え・外のリンクは Edge。自前の仕組み`wavelog`で画面の問い合わせを受け、`desktop/core`へ渡す。起動画面`desktop/splash`は`#appBoot`と同じ色。CI は`.github/workflows/desktop.yml`（Windows・本物の WebView2 の自己診断） |
+| `program/sidecar.py` | **前の版の窓（VER2.701.0 まで）だけが使う**。新しい exe が main に載る前に版を配っても起動できるように、`app.py`・`backend/launcher/` などと一式で1つの版だけ残してある（§9.812・消すのは§9.813）。いまの窓は起こさない |
+| `desktop/core/src/life.rs` | 始まりと終わり。起動の記録・前の版が残した物の片付け／書込役・編集セッション・在席の片付け（3秒で見切る） |
+| `templates/boot.json` | 起動の段の顔ぶれ（画面の4段）。アプリ内の起動の覆いと base.js の分母が読む |
 | `templates/index.html` の `#appBoot` / `static/css/95-boot.css` | アプリ内の起動オーバーレイ。**画面が組み上がるまで本体を見せない**(下記) |
-| `program/_pycache_bootstrap.py` | `.pyc` キャッシュをローカル領域へ逃がす。`sys.pycache_prefix` は最初のimportより前に設定する必要があるため、各エントリポイントの一番最初のimportにする。**3本のいちばん最初のimport**（§9.406） |
-| `program/_approot.py` | `program/`の3本が`_pycache_bootstrap`の**次に**通す1行（§9.404）。リポジトリ直下を`sys.path`へ足す——これが無いと`backend`もこの`_pycache_bootstrap`も読めない |
 | `config/local.json` | マスタDB自体の置き場所を決める3項目(`db_dir`/`master_db_path`/`records_db_path`)専用のブートストラップ設定(値をマスタDBの中に保存すると読みに行く先が分からなくなるため、この3つだけは唯一この方式が残る)。未配置なら既定の`db/`のまま。それ以外(`sikalotnow_path`/`sikalotdef_path`等)はパス設定マスタ(下記)へ移行済み |
-| `backend/config.py` | アプリID・表示名・ポート（開発と網の入口・書込役の受け口）などアプリ固有値の集約先 |
-| `backend/paths.py` | `%LOCALAPPDATA%` 配下の解決、共有フォルダー配置の検出、`config/local.json` の読込(`load_local_config`/`configured_path`。マスタDB自体の置き場所を決める3項目専用のブートストラップ設定。それ以外の運用設定はパス設定マスタ(`db_access.py`)へ移行済み) |
-| `backend/logging_setup.py` | ログ初期化。`launcher.log`(起動・停止) と `app.log`(本体) の2系統 |
-| `backend/watchdog.py` | プロセスの寿命。片付けて終わる`_exit()`の1箇所・明示停止(`/api/shutdown`)・終了ボタン(`/api/app/quit`)・ハートビート（在席と版の知らせ） |
-| `desktop/core/src/build_info.rs` | いま動いている物の名乗り（`/api/build`・`/api/whoami`）。版・窓の作った元と、開き直しが要るか（中身の`.py`が起動より新しい／窓が配ってある exe と違う・§9.803） |
+| `desktop/core/src/env.rs`・`paths.rs` | アプリの根と手元（`%LOCALAPPDATA%`）の解決、共有フォルダー配置の検出、`config/local.json` の読込(`load_local_config`/`configured_path`。マスタDB自体の置き場所を決める3項目専用のブートストラップ設定。それ以外の運用設定はパス設定マスタへ移行済み) |
+| `desktop/core/src/log_file.rs` | ログを足す・短くする・世代を送る。`launcher.log`(起動・停止) と `app.log`(本体) の2系統 |
+| `desktop/core/src/build_info.rs` | いま動いている物の名乗り（`/api/build`・`/api/whoami`）。版・窓の作った元と、開き直しが要るか（窓が配ってある exe と違う・§9.803） |
 | `desktop/core/src/demo_seed.rs` | デモモードの入切（`/api/demo`）と中身（仮データ・実データの写し）。書く先はデモの置き場の中だけ（§9.803） |
 | `desktop/core/src/app_shortcut.rs`／`lnk.rs`／`app_icon.rs` | デスクトップの起動ショートカット。決める・`.lnk`を Windows の部品で作る・絵を描く、の3本（§9.801） |
 
-`_pycache_bootstrap.py` は `program/app.py`・`program/sidecar.py` の2つで、
-`_approot`の**次に**importしている(直接実行され得るのはこの2本。`setup_app.py`は§9.559で外した)。
-1箇所だけに書くと別経路で `.pyc` がアプリ側へ生成されてしまう。
-
 ### 起動は「サーバーが応答したら終わり」ではない（起動オーバーレイ）
 
-中身（Python）が応答した時点では、まだ画面は出来ていない。画面（WebView）が
+業務が答え始めた時点では、まだ画面は出来ていない。画面（WebView）が
 17本のJSを読み、権限を確かめ、一覧を取り、そこでようやく完成する。
 実測すると、最初の描画(+85ms)から落ち着く(+451ms)までに**5回**の
 組み替えが起きていた。
@@ -112,19 +93,18 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 - **必ず解除されること**が最優先。段階が終わらなくても8秒で外す
   (画面が出ないまま固まるのは、崩れて見えるより悪い)。`base.js` 自体が
   読めなかった場合の保険も `index.html` に置いてある(12秒)。
-- 段階の一覧は `boot_status.py` / `index.html` / base.js の分母に同じものが要る
+- 段階の一覧は `boot.json` / `index.html` / base.js の分母に同じものが要る
   （以前はブラウザ版の待機画面にも要った・§9.548で外した）。
   `tests/test_boot.py` が一致を固定し、`tests/test_bootui.js` が
   「覆いが外れた後に組み替えが起きていないこと」を実測する。
 
 ## バックエンド構成
 
-業務APIは全部 `desktop/core`（Rust）が答える（§9.811）。`program/app.py` に業務の口は無く、残るのは
-Flaskインスタンスの生成と、開発と網の入口を止める `/api/shutdown` だけ。
+業務APIは全部 `desktop/core`（Rust）が答える。口の一覧は `routes.rs` の `ROUTES` の1つの表で、窓も HTTP の入口も
+同じ `wavelog_core::answer()` を通る。
 
 | ファイル | 役割 |
 |---|---|
-| `program/app.py` | Flask本体の組み立て。キャッシュの方針・ウォッチドッグ組み込みのみ |
 | `desktop/core/src/source_read.rs` | データソースの下調べ（接続を1段ずつ試す`/api/db-diagnose`・クエリ結合の引き当て`/api/query-join/keys`・`/api/query-join/resolve`・§9.785）。一覧の行は`tableview.rs`、表と列の名前は`tables.rs` |
 | `desktop/core/src/records_store.rs`・`records_place.rs` | 測定記録の保存と削除の口・行を書く／どのファイルへ書くか・どのファイルが持っているか（設備ごとに1ファイル・§9.811） |
 | `desktop/core/src/quality_analysis.rs` | 品質データ分析（`/api/quality/analysis`・§9.785） |
@@ -133,26 +113,16 @@ Flaskインスタンスの生成と、開発と網の入口を止める `/api/sh
 | `desktop/core/src/path_config_read.rs`・`path_config_write.rs` | 共通設定とデータ接続の画面の口（パス設定・データソース・フォルダを開く・§9.805）。起動のときの種まき・一度きりの引き継ぎ・共有マスタの最初の取り込みは`startup.rs`（§9.806） |
 | `desktop/core/src/storage_layout.rs`・`storage_calc.rs` | 置き場の一覧（どこに在るか・いま効いている値・これから効く値）、`config/local.json`の書き換え、置き場を作る（§9.267・§9.805） |
 | `desktop/core/src/source_capability.rs` | データソース1件の「できること」（§9.163・§9.805） |
-| `desktop/core/src/logs.rs`・`log_file.rs`・`boot_report.rs` | ログ・診断（`/api/logs*`・`/api/boot-report`・`/api/feedback/context`・§9.802）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。ファイルを短くする・世代を送るのは`log_file.rs`の1か所で、書き手（`backend/logging_setup.py`も）は1件ごとに開いて閉じる。消す・区切るは`access_calc.rs`の`WRITE_ALLOWED`でeditへ限定。接続の診断（`/api/db-diagnose`）は`source_read.rs`が持ち、画面は同じ「ログ・診断」に同居する（§9.101） |
+| `desktop/core/src/logs.rs`・`log_file.rs`・`boot_report.rs` | ログ・診断（`/api/logs*`・`/api/boot-report`・`/api/feedback/context`・§9.802）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。ファイルへ足す・短くする・世代を送るのは`log_file.rs`の1か所（1件ごとに開いて閉じる）。消す・区切るは`access_calc.rs`の`WRITE_ALLOWED`でeditへ限定。接続の診断（`/api/db-diagnose`）は`source_read.rs`が持ち、画面は同じ「ログ・診断」に同居する（§9.101） |
 | `desktop/core/src/measure_context.rs` | 測定画面を開くときの材料（品質情報・準備の選択肢・設備の最大条数／区分／使わない入力内容・使用回数・§9.809） |
-| `backend/flags.py` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4）。`flag_of(v,off=OFF_WORDS)`／`text_or(x,key)`。`None`は`None`のまま（「送っていない」）。写しは`tests/test_flags.py`が数える |
-| `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（この1行を窓・CI・Python が読む）と更新履歴の本文（`changelog.json`・1版1行。リリースごとに更新・§9.645） |
-| `backend/db_access.py` | 置き場の答え（`APP_ROOT`/`DB_DIR`・データソースの一覧`DBS`)。マスタとデータソースは読むだけの設定として起動時に1回見る（開くのも書くのも Rust） |
+| `desktop/core/src/flags.rs` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4） |
+| `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（この1行を窓・CI・網が読む）と更新履歴の本文（`changelog.json`・1版1行。リリースごとに更新・§9.645） |
 | `desktop/core/src/records_export.rs` | 測定データバックアップ(`records.sqlite3`)の閲覧用複製(定期・差分あり時のみ・§9.777) |
 | `desktop/core/src/access_service.rs`・`master_guard.rs`・`presence_service.rs`・`os_names.rs` | アクセスモードの判定・切替の口／書込の門／ハートビートと在席／OS に聞く PC 名とユーザー名（§9.808） |
 | `desktop/core/src/rne.rs`・`rne_extract.rs`・`navigator.rs` | RNE 抽出（§9.810）。周回・手動実行・状態／1件の抽出と働き手（同じ exe の別のプロセス）／`SymNaviA.dll`を呼ぶ側 |
 
-依存方向は `program/sidecar.py`（デスクトップ版）・`backend.launcher.server`（開発と網）→ `program/app.py`（`backend.watchdog`・`backend.errors`を組み込む）。`backend.config` は他へ依存せず、`backend.paths`/`logging_setup`/`watchdog` がこれを参照する。
-`backend.changelog_data` は独立。`program/app.py` からは絶対import(`from backend.xxx import ...`)、
-`backend` 内のモジュール同士は相対import(`from .db_access import ...`)で参照する。
-
-> **`backend/` を `app/` へリネームしない**: Pythonは同名のパッケージを
-> モジュールより優先するため、`app/` パッケージを作ると `app.py` が
-> importできなくなる(直接実行`python app.py`は可能でも、他モジュールから
-> の`import app`は`app/`パッケージに解決されてしまう)。この衝突を解消する
-> 唯一の方法はFlaskインスタンス生成ファイルの名前自体を変えることだが、
-> それは配布・ドキュメント上の実利が薄いため見送り、`backend/`という
-> 名前を恒久的に採用している。
+`backend/` に残る `.py` は、`changelog_data.py`（版の1行。窓・CI・網が読む）と、網が「前の Python と同じ答えか」を
+見るための写し（`paths`・`flags`・`textnorm`・`db_access` の設定の節など）と、前の版の窓が使う物だけ。いまの製品は読まない。
 
 ### 仕掛/品質データのローカル運用(RNE定期抽出)
 
@@ -164,7 +134,7 @@ API経由でRNE(Navigator問い合わせ定義)を実行し、ローカルSQLite
 定期更新する運用へ切り替えられるようにしてある(SymfoNavi-Data-Hubの
 抽出パイプラインの移植)。
 
-**切替スイッチ(`db_access.py`)**
+**切替スイッチ(パス設定マスタ)**
 
 - パス設定マスタ(`db/master.sqlite3`、マスタ管理画面の「パス設定」タブから
   編集)の`sikalot_source`(既定`"network"`)を`"local"`にすると、
@@ -1187,30 +1157,15 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 だけなので、この種の不具合の原因になり得るのは「開く直前に足したファイル
 アクセス」の側である。
 
-### 想定外の例外は「調べられる形」で返す（`backend/errors.py`）
+### 想定外の失敗は「調べられる形」で返す
 
-`Internal Server Error` とだけ出る画面は、報告を受けても調べる取っかかりが
-無い。実際に別端末から「起動すると Internal Server Error が出る」とだけ
-報告が上がり、**`app.log` に何も残っていなかった**。
+報告を受けても調べる取っかかりが無い画面を作らない。実際に別端末から「起動すると Internal Server Error が出る」とだけ
+報告が上がり、記録に何も残っていなかったことがある。
 
-- **`app.logger` は `app_logger()` と同じロガー。** `Flask(__name__)` の
-  name は `app` なので、`logging.getLogger('app')` を共有している。Flask は
-  `app.logger` へ初めて触れたときハンドラが無ければ**既定の StreamHandler
-  （標準エラー）を自分で付ける**。先を越されると、後から `app_logger()` を
-  呼んでもファイル出力が足されず、通常起動（`Start.vbs`＝コンソール無し）
-  では出力先が無いのと同じになる。`app.py` は Flask インスタンスを作る
-  **前**に `app_logger()` を呼び、`get_logger()` は自分が付けたハンドラを
-  目印で判定して、既存のハンドラがあっても足すようにしてある。
-- 未処理の例外は `backend/errors.py` が受け、**必ず traceback を残した上で**
-  画面には日本語（要求パス・例外の種類・ログの場所・WinError 別の対処）、
-  API（`/api/…`）には JSON を返す。状態は 500 のまま — 成功に見せない。
-- **起動直後に必ず通る経路を落とさない。** `GET /` と `/css/app.css` は
-  静的ファイルの更新時刻を集めるが、アプリ本体が共有フォルダー上にあると
-  この `stat()` もネットワーク越しの問い合わせになり、共有の一瞬の断で
-  失敗し得る（上記 WinError 59 と同じ話が、DB ではなく静的ファイル側で
-  起きる）。この値はキャッシュ破棄のためだけのものなので、取れなかった
-  ファイルは飛ばして進み、**画面は必ず出す**（`_newest_mtime`）。
-- 固定は `tests/test_error.py`。
+- 処理が途中で止まっても（panic）窓は落ちない。`routes::run` が受けて 500 を返し、`life.rs` が理由と場所を `app.log` へ残す。
+  成功には見せない。
+- **起動直後に必ず通る経路を落とさない。** `/` と `/css/app.css` は静的ファイルの更新時刻を集めるが、アプリ本体が
+  共有フォルダー上にあるとこれもネットワーク越しの問い合わせになる。取れなかったファイルは飛ばし、**画面は必ず出す**。
 
 ### 一覧の密度と、右端に隠れる操作列
 
@@ -1847,10 +1802,8 @@ A4縦は `fit` 倍率が**高さで決まる**（210×297mm を横長の画面�
 
 ## 開発・検証の約束事
 
-- **サーバー再起動が必須**: テンプレート/静的ファイルの自動リロードは無効。
-  `program/app.py`・`templates`・`static` を変更したら Flask を再起動して確認する
-  (開発と網の入口を`POST /api/shutdown`で止めて`python3 -u program/app.py`で起こし直す)。プロセス名で
-  一括終了する `pkill` は、同じPCの他のPythonを巻き添えにするため使わない。
+- **Rust を変えたらビルドし直して起こし直す**（`templates`・`static` は開き直せば届く）。プロセス名で
+  一括終了する `pkill` は、ほかの物を巻き添えにするため使わない。
 - **回帰テスト**: `tests/` に常設（実行は `tests/run_all.sh` のみ）。
   接続先が全てSQLiteになったため、仕掛/品質データ(`/api/table` 等)もマスタ
   (`/api/operation-choice-master` 等)も**モック無しで実際にサーバー経由で検証できる**

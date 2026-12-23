@@ -1,0 +1,3 @@
+# 網を回すための道具（製品は使わない）。  pip install -r tests/requirements.txt
+# tests/test_pyflakes.py が使う。JS側の eslint は npm（`npm i -g eslint`）。
+pyflakes>=3.2

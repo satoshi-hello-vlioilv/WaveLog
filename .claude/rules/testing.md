@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | 予定の計算・突き合わせの網は製品の Rust へ`core_ask.ask()`で聞く（写しの Python を正にしない）。サーバー不要なので1段目 | `test_doneflow.py`・`test_scload.py` | [§9.798](../../docs/decisions/9.798.md) |
 | 計算値の字を`===`で比べない（Chromium の版で`flex-end`が`flow-end`と返る）。意味で受ける | `test_opunit.js` | [§9.741](../../docs/decisions/9.741.md) |
-| 網は Rust の HTTP の入口（外 5029）＋内側の Python（5028）に通す（既定・§9.644）。止めるのは両方のポートが空くまで | — | [§9.633](../../docs/decisions/9.633.md) |
+| 網は製品と同じ Rust の HTTP の入口`wavelog-serve`（5029）1つに通す。起こす・止めるは`tests/lib/server.sh` | `test_faststart.py` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
 | Python の側を消した単位の試験表は凍結する（`FROZEN`・消す前の答えが正）。凍結した表は作り直さない | `test_parity.py` | [§9.648](../../docs/decisions/9.648.md) |
 | 網の土台は起動時の画面を「仕掛一覧」にして始める（網が作る文脈にも）。既定（ダッシュボード）を見る網は`start:'dashboard'` | `test_homenav.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 網が借りるマスタの行（検証用設備の停止内容）はフィクスチャが中身ごと戻す（`make_fixture`の`_STOP_FIX`） | `test_actualmatch.py`・`test_scstop.js` | [§9.595](../../docs/decisions/9.595.md)・[§9.598](../../docs/decisions/9.598.md) |
@@ -157,7 +157,7 @@
   表しかない。**ただし「コミット前は必ず引数なしで通しを回す」は撤回した**
   （冒頭の「作業の進め方」A。**通しを回すかどうかは利用者が決める**ので、
   絞り込みで回したことと、通していないことを報告に書く）。分からない
-  ファイル・土台（`base.js`/`index.html`/`program/app.py`/`backend/config.py`/
+  ファイル・土台（`base.js`/`index.html`/`desktop/core/src/{lib,routes}.rs`/
   `run_all.sh`/`db/`）は全件へ倒れる。**テストやソースを足したら対応表にも
   足すこと**——`tests/test_pick.py`が「実体の無いテスト名」「どの規則からも
   呼ばれないテスト」「どの規則にも当たらないソース」で落ちる。
@@ -177,7 +177,7 @@
   `save_paths`が**フィクスチャのパスを「本番」として退避**するので、
   **元の設定が上書きで失われる**（`tests/.saved_paths.json`も消える）。
   **走っている最中に製品のファイルを編集しないこと**も同じ理由——JSはページを
-  開くたびに読み直されるが**Pythonはサーバー起動時のまま**なので、
+  開くたびに読み直されるが**Rustはビルドした時のまま**なので、
   「画面は新しい・サーバーは古い」状態の結果を見ることになる。
   やり直したいときは**終わるまで待つ**（`until grep -q 合計 …`）。
 - **テストがブラウザを閉じずに落ちると連鎖する**: 残ったChromiumが設備の

@@ -21,7 +21,7 @@
 | 一覧の行を返す GET /api/table は Rust（`tableview.rs`・並べ替えが失敗しても一覧は出す・Python の route は無い）。試験表は凍結 | `test_parity.py` | [§9.659](../../docs/decisions/9.659.md) |
 | 一覧の Excel 出力 POST /api/table/export-xlsx は Rust（`xlsx.rs`・全モードで出せる）。試験表は凍結 | `test_xlsxexport.py`・`test_parity.py` | [§9.660](../../docs/decisions/9.660.md) |
 | クエリ結合の読む側は Rust の`query_join.rs`（外の答えは`Sources`の1つの口）。試験表は凍結 | `test_parity.py` | [§9.658](../../docs/decisions/9.658.md) |
-| 列ごとの並べ替えの2段引き・表示ルールの読み出しは Rust にも在る（`tabledata.rs`・`display_rules.rs`・書き手は Python）。試験表で見張る | `test_parity.py` | [§9.657](../../docs/decisions/9.657.md) |
+| 列ごとの並べ替えの2段引き・表示ルールの読み出しは`tabledata.rs`・`display_rules.rs`。試験表は凍結 | `test_parity.py` | [§9.657](../../docs/decisions/9.657.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 測定実績の列は使い方の順（基本→測定画面で入れた項目→作った値→仕掛の写し）。群の使い方は`actuals_read.rs`の`group_use()`の1箇所 | `test_acinput.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 測定実績は横に送っても留める列を持たない。行の箱は列の合計の幅、列幅は`WL.list.estimateColumnWidth`の1箇所 | `test_aclayout.js`・`test_acinput.js` | [§9.631](../../docs/decisions/9.631.md) |
 | 測定実績の作業開始・終了は記録の打刻、無いほうだけ予定の行の実績（`with_plan_times()`）。値が無くても外さない | `test_actimes.py`・`test_aclayout.js` | [§9.631](../../docs/decisions/9.631.md) |

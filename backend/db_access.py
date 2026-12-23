@@ -11,11 +11,11 @@
 読み取る。一方、マスタ(オペレータ/設備/フィルタ等)と測定データバックアップは
 本アプリ自身が読み書きするローカルストアのため、SQLite(db/フォルダ)へ移行した。
 """
+import logging
 from pathlib import Path
 
 from . import paths
 from .paths import local_config_error
-from .logging_setup import app_logger
 # SQLiteの入出力そのもの（接続・列・後から足す列）は backend/sqlite_io.py が持つ
 # （§9.329）。ここから名前を再公開しているのは、`db_access.connect(...)` 等で
 # 呼んでいる既存の約100箇所を1つも書き換えないため。**新しく書くコードは
@@ -53,7 +53,7 @@ from .paths import DB_FILE_SUFFIXES, resolve_db_file, resolve_local_db  # noqa: 
 # ここは値を実際に使う場所なので、効いていないことに気づける唯一の場所。
 _LOCAL_CFG_ERROR=local_config_error()
 if _LOCAL_CFG_ERROR:
- app_logger().warning('%s この端末の置き場は既定のままで動いています。',_LOCAL_CFG_ERROR)
+ logging.getLogger('app').warning('%s この端末の置き場は既定のままで動いています。',_LOCAL_CFG_ERROR)
 
 
 # マスタDB(db/master.sqlite3)自体の置き場所はブートストラップ専用設定
@@ -172,7 +172,7 @@ def _read_mode_value(raw,key=''):
  v=str(raw or '').strip().lower()
  if v in DATA_SOURCE_READ_MODES:return v
  if v:
-  app_logger().warning('データソースマスタの読み方(%r, キー=%s)は%sのいずれでもないため'
+  logging.getLogger('app').warning('データソースマスタの読み方(%r, キー=%s)は%sのいずれでもないため'
                        '「全体設定に従う」として扱います。',v,key,
                        '/'.join(x or '空欄' for x in DATA_SOURCE_READ_MODES))
  return READ_MODE_AUTO
@@ -206,14 +206,14 @@ def data_source_rows(c,include_disabled=False):
   key=str(r[1] or '').strip()
   if not key or (not active and not include_disabled):continue
   if key in seen:
-   app_logger().warning('データソースマスタにキー%rの行が複数あります。表示順が先のソースID=%s'
+   logging.getLogger('app').warning('データソースマスタにキー%rの行が複数あります。表示順が先のソースID=%s'
                         'を使い、ソースID=%sは読み飛ばしました。',key,seen[key],r[0])
    continue
   seen[key]=r[0]
   purpose=normalize_purpose(r[10])
   if purpose==PURPOSE_OTHER and str(r[10] or '').strip():
    # 想定外の値は「その他」として扱う(勝手に作業対象へ昇格させない)。
-   app_logger().warning('データソースマスタの役割(%r, キー=%s)は%sのいずれでもないため'
+   logging.getLogger('app').warning('データソースマスタの役割(%r, キー=%s)は%sのいずれでもないため'
                         '「その他」として扱います。',str(r[10]).strip(),key,
                         '/'.join(x or '空欄' for x in DATA_SOURCE_PURPOSES))
   out.append({'id':r[0],'key':key,'label':str(r[2] or '').strip() or key,
@@ -237,7 +237,7 @@ def _master_data_sources():
   with connect(_MASTER_PATH,True) as c:
    return data_source_rows(c)
  except Exception as e:
-  app_logger().warning('データソースマスタを読めませんでした(既定の2件で続行します): %s',e)
+  logging.getLogger('app').warning('データソースマスタを読めませんでした(既定の2件で続行します): %s',e)
   return []
 
 _VALID_SIKALOT_SOURCES=('network','local')
@@ -249,7 +249,7 @@ def _static_path_cfg(key,default=None):
 
 _sikalot_source_raw=_static_path_cfg('sikalot_source')
 if _sikalot_source_raw and _sikalot_source_raw not in _VALID_SIKALOT_SOURCES:
- app_logger().warning('パス設定マスタのsikalot_source(%r)は"network"/"local"以外の値のため、既定のnetworkとして扱います。',_sikalot_source_raw)
+ logging.getLogger('app').warning('パス設定マスタのsikalot_source(%r)は"network"/"local"以外の値のため、既定のnetworkとして扱います。',_sikalot_source_raw)
  _sikalot_source_raw=None
 # ---------- 設備ごとのファイル（§9.595、利用者の指示） ----------
 # 「実績_LS4.sqlite3といったような、『実績_＊＊＊.sqlite3』の＊＊＊が設備名となるファイルを検索
@@ -357,7 +357,7 @@ def _purpose_key(purpose):
  **役割は1件だけ**(2件以上あってもどちらを使うか決められないので先頭)。"""
  hit=[s['key'] for s in DATA_SOURCES if (s.get('purpose') or PURPOSE_OTHER)==purpose]
  if len(hit)>1:
-  app_logger().warning('データソースマスタに役割「%s」の行が%d件あります(%s)。'
+  logging.getLogger('app').warning('データソースマスタに役割「%s」の行が%d件あります(%s)。'
                        '先頭の%sを使います。',purpose,len(hit),'/'.join(hit),hit[0])
  return hit[0] if hit else None
 
@@ -367,7 +367,7 @@ WORK_DB_KEY=_purpose_key(PURPOSE_WORK)
 QUALITY_DB_KEY=_purpose_key(PURPOSE_QUALITY)
 ACTUAL_DB_KEY=_purpose_key(PURPOSE_ACTUAL)
 if not WORK_DB_KEY:
- app_logger().warning('データソースマスタに役割「%s」の行がありません。'
+ logging.getLogger('app').warning('データソースマスタに役割「%s」の行がありません。'
                       '測定・予定投入の対象一覧が決まらないため、一覧は閲覧のみになります。'
                       'マスタ管理 > データソースで役割を選んでください。',PURPOSE_WORK)
 # 測定データの置き場（設備ごとに1ファイル）を決めるのは Rust の`records_place.rs`、書くのは`records_store.rs`の1か所（§9.811）。

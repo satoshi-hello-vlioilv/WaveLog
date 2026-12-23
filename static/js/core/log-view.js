@@ -512,14 +512,13 @@
     ==================================================================== */
  const bootHtml=d=>{
   const e=d.env||{};
-  const mism=e.readyMismatch||[];
   const kv=(k,v,st)=>`<div class="lg-fact"><dt>${esc(k)}</dt><dd>${st?`<b class="lg-st is-${st[0]}">${esc(st[1])}</b>`:''}<span>${esc(v)}</span></dd></div>`;
   const env=[kv('版',`VER${e.version||'?'}`),
    kv('端末',`${e.pcName||'?'} ／ ログインID ${e.loginId||'?'} ／ ${MODE_WORD[e.mode]||e.mode||'?'}モード`),
    kv('起動',e.startedAt||'?'),
-   kv('Python',`${e.pythonVersion||'?'}  ${e.python||''}`),
-   kv('ポート',String(e.port||'?')),
-   kv('起動前確認',mism.length?mism.join(' / '):'刻印あり',mism.length?['warn','要確認']:['ok','済み'])];
+   kv('アプリ',e.exe||'?'),
+   kv('OS',e.platform||'?'),
+   kv('ポート',String(e.port||'?'))];
   /* 状態は**語で**言う（§CLAUDE 3）。直すべきかの答えは`p.bad`（サーバーの
      1箇所）。無いのがふつうの置き場は薄く「無し（ふつう）」。 */
   const rows=(d.places||[]).map(p=>{

@@ -56,11 +56,6 @@ def rec(name, ok, detail=''):
 
 
 def py_files():
-    for name in ('program/app.py', 'program/start_app.py',
-                 'program/process_manager.py'):
-        p = ROOT / name
-        if p.exists():
-            yield p
     for p in sorted((ROOT / 'backend').rglob('*.py')):
         yield p
 
@@ -198,7 +193,7 @@ def scan_js(paths):
 
 def main():
     pys = list(py_files())
-    rec('対象のPythonが集まっている', len(pys) > 15, len(pys))
+    rec('対象のPythonが集まっている', len(pys) >= 10, len(pys))
     bad = scan_py(pys)
     rec('Python: 黙って捨てている広いexceptが無い', not bad,
         '; '.join(f'{a}:{b}' for a, b, _ in bad[:20]) + (f' … 計{len(bad)}件' if bad else ''))
@@ -226,7 +221,7 @@ def main():
         'WL.quiet=' in base and 'f.note=note' in base)
     q = (ROOT / 'backend' / 'quiet.py').read_text(encoding='utf-8')
     rec("backend/quiet.py は logging だけを読む（paths からも使える）",
-        'import logging' in q and 'logging_setup' not in q.split('"""')[2])
+        'import logging' in q and 'from .' not in q.split('"""')[2])
 
     # 素通りしないこと（A/B）
     probe_py = ROOT / 'tests' / '_quiet_probe.py'

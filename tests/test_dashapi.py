@@ -20,16 +20,14 @@
 ============================================================
 """
 import json
-import os
 import pathlib
 import sys
 import time
-os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # 予定の読みが共有の予定の口（Rust・網が立てる入口）を呼ぶ（§9.732）
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 
-from backend import core_call  # noqa: E402 パスを通してから読む
+import http_client  # noqa: E402 パスを通してから読む
 
 R = []
 # 組み込みのダッシュボード（中身は Rust が持つ・§9.795）
@@ -45,9 +43,8 @@ def rec(name, ok, detail=''):
 
 def store(method, path, body=None):
     """ダッシュボードの口（Rust・§9.795・§9.797）→ (状態, 本文)"""
-    st, _h, raw = core_call.call(method, path, body=json.dumps(body, ensure_ascii=False).encode('utf-8') if body is not None else b'',
-                                 headers={'Content-Type': 'application/json'})
-    return st, json.loads(raw.decode('utf-8') or 'null') or {}
+    r = http_client.ask(method, path, body)
+    return r.status_code, r.get_json() or {}
 
 
 def mode(m):

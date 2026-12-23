@@ -1,12 +1,9 @@
-//! 測定伝送システム（WaveLog）デスクトップ版の窓（Tauri）。設計は docs/DESKTOP_MIGRATION_DESIGN.md、記録は §9.544。
+//! 測定伝送システム（WaveLog）デスクトップ版の窓（Tauri）。設計は docs/DESKTOP_MIGRATION_DESIGN.md、記録は §9.544・§9.812。
 //!
 //! 役割の分け方:
-//!   - Rust（この exe）: 窓・起動と終了・1つだけ起動・静的ファイル・中身（Python）の監督と起こし直し・外のリンク
-//!   - 業務の入口（`wavelog_core`・§9.633）: ルートの表に載せたものは Rust が答え、残りを Python へ回す
-//!     （業務を Python から Rust へ移している途中・docs/RUST_MIGRATION_PLAN.md）
-//!   - Python（program/sidecar.py）: 表に無い画面と API（Flask のアプリそのまま）。**共有DBの管理も Python のまま**
-//!     （錠・改訂番号・写し・在席・書込役。ブラウザ版の端末と同じ作法で共有へ書くため。§9.544）
-//!   - 画面（WebView2）: これまでと同じ HTML/JS/CSS。問い合わせは自前の仕組み（wavelog）で Rust が受ける
+//!   - この包み（窓）: 起動と終了・1つだけ起動・版をそろえる・静的ファイル・外のリンク
+//!   - 業務（`wavelog_core`）: 画面が呼ぶ口の全部・DB と共有の読み書き・裏の周回。同じ exe の中で動く
+//!   - 画面（WebView2）: HTML/JS/CSS。問い合わせは自前の仕組み（wavelog）で窓が受ける
 //!
 //! ポートを開かないので、プロキシ・ポートの取り合い・古いサーバーの残り・ハートビートによる推し量りが無い。
 //! 書込役の LAN の受け口（PORT+1）は書込役になった端末だけが開く（`schedule_owner`・§9.792。画面のポートとは別・端末どうしの約束）。
@@ -14,33 +11,29 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod close;
-mod frame;
 mod install;
 mod launch;
 mod locate;
 mod proc;
 mod router;
-mod sidecar;
 mod update;
 
-use router::{error_reply, After, Native, Router};
+use router::{Native, Router};
 use serde_json::json;
-use sidecar::{Progress, Reply, Supervisor};
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use wavelog_core::{error_reply, Reply};
 
 /// 自前の仕組みの名前。backend/config.py の DESKTOP_SCHEME と同じ（食い違うと URL の組み立てがずれる）。
 const SCHEME: &str = "wavelog";
 const TITLE: &str = "測定伝送システム";
 const SELFTEST_JS: &str = include_str!("selftest.js");
 const SELFTEST_LIMIT: Duration = Duration::from_secs(180);
-/// 明示停止のあと、中身（Python）が片付けて終わるのを待つ長さ（片付けの持ち時間3秒＋余裕）。
-const QUIT_WAIT: Duration = Duration::from_secs(6);
 
 /// 画面の置き場。Windows（WebView2）は http://wavelog.localhost/、ほかは wavelog://localhost/ になる（Tauri の決まり）。
 fn app_url(path: &str) -> Url {
@@ -57,8 +50,8 @@ fn is_splash(u: &Url) -> bool {
     u.scheme() == "tauri" || u.host_str() == Some("tauri.localhost")
 }
 
-/// 窓の記録（この PC の作業場所の logs/desktop.log）。Python の記録（launcher.log・app.log）とは別に、
-/// 窓が確かめた事実（探した Python・起動の秒・終わり方）だけを残す。
+/// 窓の記録（この PC の作業場所の logs/desktop.log）。業務の記録（launcher.log・app.log）とは別に、
+/// 窓が確かめた事実（入口の渡し・版の入れ替え・起動の秒・終わり方）だけを残す。
 fn log(line: &str) {
     let dir = locate::local_root().join("logs");
     let _ = std::fs::create_dir_all(&dir);
@@ -67,8 +60,6 @@ fn log(line: &str) {
         let _ = writeln!(f, "{t} {line}");
     }
 }
-
-type AppRouter = Router<Supervisor>;
 
 /// 起動画面へ伝えること。画面が読み終わる前の分はためておき、読み終わったら流す。
 #[derive(Default)]
@@ -162,7 +153,7 @@ fn native(app: AppHandle, info: serde_json::Value) -> Native {
         }
         // 推奨の更新の知らせの「開き直して更新」（§9.609）。失うものは画面が先に確かめてから呼ぶ（`WL.closeGuard`）。
         ("POST", "/__desktop/restart") => {
-            let program = std::path::PathBuf::from(info["program"].as_str().unwrap_or_default());
+            let program = PathBuf::from(info["program"].as_str().unwrap_or_default());
             if !launch::restart(&program, &log) {
                 return Some(json_reply(
                     &json!({"ok": false, "error": "開き直せませんでした。×で閉じて、起動アイコンから開き直してください。"}),
@@ -186,24 +177,6 @@ fn native(app: AppHandle, info: serde_json::Value) -> Native {
             Some(json_reply(&json!({"received": true})))
         }
         _ => None,
-    })
-}
-
-/// 中身が答えたあと: 明示停止（/api/shutdown）が受け付けられたら、中身が**片付け（書込役・編集セッション・在席）を
-/// 済ませて自分で終わる**のを待ってから窓も閉じる。画面の「アプリを終了」（/api/app/quit）は §9.556 で外した（×で閉じる）。
-fn after(app: AppHandle, slot: Arc<OnceLock<AppRouter>>) -> After {
-    Box::new(move |method, path, status| {
-        if method == "POST" && status == 200 && path == "/api/shutdown" {
-            let (app, slot, path) = (app.clone(), slot.clone(), path.to_string());
-            std::thread::spawn(move || {
-                let end = Instant::now() + QUIT_WAIT;
-                while Instant::now() < end && slot.get().is_some_and(|r| r.backend.is_running()) {
-                    std::thread::sleep(Duration::from_millis(100));
-                }
-                log(&format!("EXIT 画面の終了（{path}）"));
-                app.exit(0);
-            });
-        }
     })
 }
 
@@ -323,20 +296,6 @@ fn cleanup_old_copies() {
     }
 }
 
-/// 版の確かめ（共有の置き場・最大3秒）を裏で始める（§9.561、利用者の承認「起動の順番…同時に進める改善は、進めてよい」）。
-/// 前は確かめ終わってから Python を起こしていた（起動＝確かめ＋Python の起動）。いまは同時に進め、起動＝長いほうになる。
-/// **答えはその場で起動画面へ言う**（§9.606）——Python の起動を待ってから言うと、確かめが済んでいるのに版の段が回り続けた。
-fn peek_in_background(app: &AppHandle, root: &Path, splash: &Arc<Splash>) -> mpsc::Receiver<(update::Peek, Duration)> {
-    let (tx, rx) = mpsc::channel();
-    let (app, root, splash, t0) = (app.clone(), root.to_path_buf(), splash.clone(), Instant::now());
-    std::thread::spawn(move || {
-        let p = update::peek(&root);
-        splash.version(&app, peek_word(&p));
-        let _ = tx.send((p, t0.elapsed()));
-    });
-    rx
-}
-
 /// 確かめた答えを起動画面の知らせへ（§9.606）。違えば「上げる／戻す」の向きも付ける。
 fn peek_word(p: &update::Peek) -> serde_json::Value {
     match p {
@@ -349,32 +308,25 @@ fn peek_word(p: &update::Peek) -> serde_json::Value {
     }
 }
 
-/// 確かめた答えに従う。配る版と違えば**Python を止めてから**入れ替え、起こし直す（動いている Python のファイルを入れ替えない）。
-/// exe も変わって新しい窓で開き直すなら None（この窓は終わる）。そろえられなくても起動は止めない（理由は起動画面と記録へ）。
-fn settle_update(
-    app: &AppHandle,
-    root: &Path,
-    peek: update::Peek,
-    sup: &Supervisor,
-    started: Result<Arc<sidecar::Sidecar>, String>,
-    splash: &Arc<Splash>,
-) -> Option<Result<Arc<sidecar::Sidecar>, String>> {
+/// 配る版と比べ、違えばそろえる（§9.555）。**業務（`wavelog_core::start()`）を始める前に**済ませる——入れ替えるファイルを
+/// 誰も掴んでおらず、始まる業務はそろったあとの版を名乗る。前は中身（Python）の起動が長く、同時に進めていた。
+/// いまの業務は 0.1 秒かからずに始まる（§9.812）。
+/// exe も変わって新しい窓で開き直すなら false（この窓は終わる）。そろえられなくても起動は止めない（理由は起動画面と記録へ）。
+fn settle_update(app: &AppHandle, root: &Path, splash: &Arc<Splash>) -> bool {
+    let peek = update::peek(root);
+    splash.version(app, peek_word(&peek));
     let (have, want, dir) = match peek {
-        // 同じ・確かめない・字が違う: 起動画面へは確かめた糸がもう言った（`peek_in_background`）。ここは記録だけ
-        update::Peek::Same(_) => return Some(started),
+        update::Peek::Same(_) => return true,
         update::Peek::Skip(why) => {
             log(&format!("UPDATE 確かめませんでした: {why}"));
-            return Some(started);
+            return true;
         }
         update::Peek::Bad(why) => {
             log(&format!("UPDATE そろえられませんでした: {why}"));
-            return Some(started);
+            return true;
         }
         update::Peek::Differs { have, want, dir } => (have, want, dir),
     };
-    // 持っている写し（Arc）を先に手放す——残すと Supervisor が手放しても Python が終わらず、ファイルを掴んだまま入れ替えに当たる
-    drop(started);
-    sup.stop();
     let way = update::direction(&have, &want);
     let (a, s, h, w) = (app.clone(), splash.clone(), have.clone(), want.clone());
     let progress = move |st: update::Step| {
@@ -389,7 +341,7 @@ fn settle_update(
             if exe_changed && launch::relaunch(&root.join("program"), &from, &to, &log) {
                 splash.version(app, json!({"phase": "relaunch", "have": from, "want": to, "dir": way}));
                 app.exit(0);
-                return None;
+                return false;
             }
             splash.version(app, json!({"phase": "done", "have": from, "want": to, "dir": way}));
         }
@@ -402,13 +354,12 @@ fn settle_update(
             splash.version(app, json!({"phase": "fail", "have": have, "want": want, "dir": way, "why": why}));
         }
     }
-    splash.step(app, "backend", "now", "新しい版の中身を読み込んでいます…");
-    Some(sup.get())
+    true
 }
 
 /// 初回のインストール（§9.559）。この PC にアプリが在ればそれを使い、無ければ`%USERPROFILE%\WaveLog`へ配る版を写す。
 /// 進み具合は起動画面の段「版をそろえる」に出す（写すのは更新と同じ道）。
-fn first_install(app: &AppHandle, from: &Path, splash: &Arc<Splash>) -> Result<std::path::PathBuf, String> {
+fn first_install(app: &AppHandle, from: &Path, splash: &Arc<Splash>) -> Result<PathBuf, String> {
     log(&format!("INSTALL 共有の置き場から: {}", from.display()));
     splash.version(app, json!({"phase": "install"}));
     let (a, s) = (app.clone(), splash.clone());
@@ -422,8 +373,8 @@ fn first_install(app: &AppHandle, from: &Path, splash: &Arc<Splash>) -> Result<s
     Ok(program)
 }
 
-/// 中身（Python）を探して起こし、準備できたら主の窓を画面へ切り替える（裏の糸で。窓は先に出しておく）。
-fn start(app: AppHandle, slot: Arc<OnceLock<AppRouter>>, splash: Arc<Splash>, from: Option<std::path::PathBuf>) {
+/// 版をそろえ、業務を始めて、主の窓を画面へ切り替える（裏の糸で。窓は先に出しておく）。
+fn start(app: AppHandle, slot: Arc<OnceLock<Router>>, splash: Arc<Splash>, from: Option<PathBuf>) {
     let program = match from {
         // 共有の入口から（§9.559）: この PC にまだ無ければ、配る版を写してから起動する
         Some(dir) => match first_install(&app, &dir, &splash) {
@@ -435,7 +386,7 @@ fn start(app: AppHandle, slot: Arc<OnceLock<AppRouter>>, splash: Arc<Splash>, fr
             Err(e) => return splash.fail(&app, "アプリの中身が見つかりません", &e),
         },
     };
-    // 配る版の確かめ（§9.555）は裏で始め、そのあいだに中身（Python）を起こす（§9.561）。入れ替えるのは Python を止めてから
+    log(&format!("START program={}", program.display()));
     let root = program.parent().unwrap_or(&program).to_path_buf();
     // 更新を済ませて開き直した窓は「済んだ更新」から続ける（§9.606・0% の「確かめています」からやり直して見せない）
     match launch::updated_from_args() {
@@ -443,64 +394,33 @@ fn start(app: AppHandle, slot: Arc<OnceLock<AppRouter>>, splash: Arc<Splash>, fr
             .version(&app, json!({"phase": "done", "have": from, "want": to, "dir": update::direction(&from, &to), "relaunched": true})),
         None => splash.version(&app, json!({"phase": "check"})),
     }
-    let peeked = peek_in_background(&app, &root, &splash);
-    // 入口（ショートカットの行き先）をこの版にそろえる。中身（Python）がショートカットを付け替える前に置く（§9.554）
+    let t0 = Instant::now();
+    if !settle_update(&app, &root, &splash) {
+        return;
+    }
+    let checked = t0.elapsed();
+    // 入口（起動アイコンの行き先）をこの版にそろえる。業務がアイコンを付け替える前に置く（§9.554）
     launch::refresh_entry(&log);
-    let py = match locate::python() {
-        Ok(p) => p,
-        Err(e) => {
-            splash.step(&app, "python", "bad", "見つかりません");
-            return splash.fail(&app, "Python が見つかりません", &e);
-        }
-    };
-    let py_text = format!("{} {}", py.exe.display(), py.args.join(" ")).trim().to_string();
-    log(&format!("START program={} python={py_text}", program.display()));
-    splash.step(&app, "python", "ok", &py_text);
-    splash.step(&app, "backend", "now", "Python でアプリの中身を読み込んでいます…");
-    let (app_p, splash_p) = (app.clone(), splash.clone());
-    let progress: Progress = Arc::new(move |h| {
-        let text = h["text"].as_str().unwrap_or("起動前の確認をしています");
-        splash_p.step(&app_p, "backend", if h["bad"] == true { "warn" } else { "now" }, text);
-    });
-    // Python が起きて共有の写しを読みに来る前に、置き場を決めて裏の周回を始める
+    splash.step(&app, "backend", "now", "データの置き場につないでいます");
+    let t1 = Instant::now();
     wavelog_core::env::init(&root);
     wavelog_core::app_shortcut::set_entry(launch::entry_path());
     wavelog_core::build_info::set_shell(env!("WAVELOG_BUILD_COMMIT"));
-    wavelog_core::start_background();
-    let sup = Supervisor::new(py, program.clone(), locate::local_root().join("logs"), progress);
-    let t0 = Instant::now();
-    let started = sup.get();
-    let py_took = t0.elapsed();
-    // 版の答えを待つ（中身の起動と重なったぶん、前より早い）。起動に失敗していても、配る版へそろえれば直ることがある
-    let (peek, peek_took) = peeked.recv().unwrap_or((update::Peek::Skip("版の確かめが途中で止まりました".into()), Duration::ZERO));
-    log(&format!("TIMING 版の確かめ {}ms・中身の起動 {}ms（同時に進めた）", peek_took.as_millis(), py_took.as_millis()));
-    let Some(started) = settle_update(&app, &root, peek, &sup, started, &splash) else { return };
-    let ready = match started {
-        Ok(s) => {
-            // 起こした物と本物が違えば、入口（別名の python.exe）を通っている（§9.571・止めるときは本物を待つ）
-            if let (spawned, Some(real)) = s.pids() {
-                log(&format!("PID 起こした {spawned}・本物の Python {real}（入口を通っている。止めるときは本物を待つ）"));
-            }
-            s.ready.clone()
-        }
-        Err(e) => {
-            splash.step(&app, "backend", "bad", "起動できません");
-            return splash.fail(&app, "アプリの中身（Python）が起動できません", &e);
-        }
-    };
-    let elapsed = ready["elapsed"].as_f64().unwrap_or(0.0);
-    log(&format!("READY version={} elapsed={elapsed:.2}", ready["version"].as_str().unwrap_or("?")));
-    splash.step(&app, "backend", "ok", &format!("版 {} ・ {:.1} 秒", ready["version"].as_str().unwrap_or("?"), elapsed));
+    if std::panic::catch_unwind(wavelog_core::start).is_err() {
+        splash.step(&app, "backend", "bad", "起動できません");
+        return splash.fail(
+            &app,
+            "アプリを起動できません",
+            "起動の途中で止まりました。理由と場所は app.log にあります（この PC の作業場所の logs フォルダ）。",
+        );
+    }
+    log(&format!("TIMING 版の確かめ {}ms・業務の始まり {}ms", checked.as_millis(), t1.elapsed().as_millis()));
+    splash.step(&app, "backend", "ok", &format!("{:.1} 秒", t1.elapsed().as_secs_f64()));
     let info = json!({
-        "shell": "tauri", "shell_version": env!("CARGO_PKG_VERSION"), "commit": env!("WAVELOG_BUILD_COMMIT"), "protocol": sidecar::PROTOCOL,
-        "program": program, "python": py_text,
-        "exe": std::env::current_exe().unwrap_or_default(), "entry": launch::entry_path(), "backend": ready, "url": app_url("/").as_str(),
+        "shell": "tauri", "shell_version": env!("CARGO_PKG_VERSION"), "commit": env!("WAVELOG_BUILD_COMMIT"), "program": program,
+        "exe": std::env::current_exe().unwrap_or_default(), "entry": launch::entry_path(), "url": app_url("/").as_str(),
     });
-    let static_dir = program.parent().unwrap_or(Path::new(".")).join("static");
-    // 業務の入口（ルートの表・影の比較・§9.633）。影の違いは作業場所の logs/shadow.jsonl へ
-    wavelog_core::env::init(program.parent().unwrap_or(Path::new(".")));
-    let core = wavelog_core::Core::new(Some(locate::local_root().join("logs")));
-    let _ = slot.set(Router { static_dir, backend: sup, core, native: native(app.clone(), info), after: after(app.clone(), slot.clone()) });
+    let _ = slot.set(Router { static_dir: root.join("static"), native: native(app.clone(), info) });
     splash.step(&app, "open", "now", "画面を開いています…");
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.navigate(app_url("/"));
@@ -529,7 +449,7 @@ fn main() {
             return;
         }
     }
-    let slot: Arc<OnceLock<AppRouter>> = Arc::default();
+    let slot: Arc<OnceLock<Router>> = Arc::default();
     let splash: Arc<Splash> = Arc::default();
     let proto_slot = slot.clone();
 
@@ -590,10 +510,8 @@ fn main() {
 
     app.run(move |_app, event| {
         if let RunEvent::Exit = event {
-            // 中身の Python を止める（入力を閉じる → 片付けて自分で終わる。終わらなければ止める）
-            if let Some(r) = slot.get() {
-                r.backend.stop();
-            }
+            // 共有の目印（書込役・編集セッション・在席）を片付けてから終わる（始まる前に終わるときは何もしない）
+            wavelog_core::life::end("窓を閉じた");
             log("EXIT 窓を閉じた");
         }
     });

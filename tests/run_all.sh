@@ -6,7 +6,6 @@
 #         tests/run_all.sh --changed    変更ファイルに関係するものだけ(§9.103)
 #         tests/run_all.sh --pure       サーバー不要の網だけ・並列(§9.337)
 #         tests/run_all.sh --smoke      起動・一覧・スケジュール・測定 各1本
-#         WAVELOG_SERVE=rust tests/run_all.sh …  外側を Rust の HTTP の入口（wavelog-serve）にして回す（§9.633）
 #
 # このランナーが保証すること(手作業だった前後処理をここへ集約):
 #  1. パス設定マスタ(仕掛/品質/共有スケジュールの接続先)を実行前に退避し、
@@ -27,7 +26,8 @@ ROOT="$(cd .. && pwd)"
 
 NODE="${WAVELOG_NODE:-/opt/node22/bin/node}"
 export NODE_PATH="${NODE_PATH:-/opt/node22/lib/node_modules}"
-API=http://127.0.0.1:5029
+# サーバーを起こす・止める（調査用の with_fixture.sh・visual/run.sh と同じ物）
+. "$ROOT/tests/lib/server.sh"
 FIXTURE="$ROOT/db/test_fixture"
 
 # ---- --changed: 変更ファイルから絞り込む(§9.103) ---------------------
@@ -61,23 +61,21 @@ fi
 # 互いの状態を触らないことが「純粋」の定義なので、並列にしてよい。
 # **`--pure` はパス設定の差し替えも見せ方の戻しもしない**（差し替えが要る
 # 網は、そもそもここに載っていない）。
-PURE_TESTS="test_rustplan test_parity test_appupdate test_assetcache test_bladeset \
+PURE_TESTS="test_rustplan test_parity test_appupdate test_bladeset \
 test_changelog test_csslint test_dblayer \
 test_dbopen test_ddllint test_displayrule test_docindex test_dskeylint \
-test_error test_eslint test_faststart test_flags \
+test_eslint test_faststart test_flags \
 test_globallint test_hintlint test_layers test_loadorder test_localwork test_logs \
 test_modalwords test_noaccess test_patchlint test_pcname test_pick test_presence test_roleperm \
 test_printcore test_pyflakes test_pywarn test_quietlint test_recsplit test_recstore \
 test_savechip \
 test_scsnapread test_shortcut test_sortpipe test_startup test_storage \
 test_workdate test_waitlint test_importlint test_funclen \
-test_portdep test_rneextract test_srcread test_terminalstore test_tscheck test_stoprule test_listtools test_boxactual test_fieldreorder test_seedrevise \
-test_formulaparity test_saferegex test_doors test_demomode \
+test_rneextract test_srcread test_terminalstore test_tscheck test_stoprule test_listtools test_boxactual test_fieldreorder test_seedrevise \
+test_formulaparity test_saferegex test_demomode \
 test_donestops test_doneflow test_strictstart test_lotident test_scload test_sclock"
 # 製品の Rust へ1問ずつ聞く道具（`tests/lib/core_ask.py`・§9.798）。予定の計算の網はサーバーを立てずにここへ聞く。
 # 1台ぶんのアプリを自分で起こす網（`tests/lib/own_app.py`）は、本物の入口 `wavelog-serve` も使う。
-build_serve(){ ( cd "$(cd .. && pwd)/desktop" && cargo build -q -p wavelog-core --features serve --bin wavelog-serve --example fake_navi ) || { echo "!! wavelog-serve を作れませんでした" >&2; exit 1; }; }
-build_ask(){ ( cd "$(cd .. && pwd)/desktop" && cargo build -q -p wavelog-core --example ask ) || { echo "!! Rust へ聞く道具（ask）を作れませんでした" >&2; exit 1; }; }
 # **`test_tablequery`は1段目に入れない**（§9.369）。サーバーは要らないが
 # **仕掛の実データが要る**——まっさらな取得では読み込み先が既定の共有パス
 # （`\\Nlmsrvngy03\...`）に落ちるので必ず落ちる。1段目の約束は
@@ -134,7 +132,6 @@ if [ "$1" = "--smoke" ]; then shift; set -- $SMOKE_TESTS "$@"; fi
 
 # いまの群のモードを控える（落ちた本を単独で回し直すとき、**その本が走ったモードへ戻す**ため。§9.533）。
 CUR_MODE=""
-mode(){ CUR_MODE="$1"; curl -s -X POST $API/api/access-mode -H 'Content-Type: application/json' -d "{\"mode\":\"$1\"}" >/dev/null; }
 # 「見せ方」の設定(内容欄の項目・列レイアウト)を検証用設備ぶんだけ白紙へ戻す。
 # **これらはマスタDBに残り、実行をまたいで生き延びる。** 共有スケジュールDBは
 # 作業用コピーを作り直す・作業予定は1本ごとにreseedする、と手当てがあるのに
@@ -228,59 +225,9 @@ restore_master(){
 fingerprint(){
   python3 "$ROOT/tests/state_fp.py" 2>/dev/null
 }
-# **Rust の HTTP の入口を通して回す**（`WAVELOG_SERVE=rust`・§9.633）: 外側の 5029 を Rust（`wavelog-serve`）、
-# 内側の 5028（5030 は書込役の受け口・§9.792）を Python（`program/app.py`）にする。表に無い問い合わせは Rust が内側へそのまま渡すので、
-# 網は窓と同じ道（業務の入口`Core::answer`・静的ファイル）を通る。
-# **既定は rust**（§9.644）: 連結 CSS など Rust が答えるルートができたので、Python だけの入口では画面が出ない。
-SERVE="${WAVELOG_SERVE:-rust}"
-INNER_PORT=5028
-INNER=http://127.0.0.1:$INNER_PORT
-RUST_SERVE="$ROOT/desktop/target/debug/wavelog-serve"
-if [ "$SERVE" = rust ]; then
-  echo "== Rust の HTTP の入口を作る（cargo build -p wavelog-core --features serve）"
-  build_serve
-fi
+echo "== サーバーを作る（cargo build -p wavelog-core --features serve）"
+build_serve
 build_ask
-if [ "$SERVE" = rust ]; then
-  server_up(){ curl -s -m 3 -o /dev/null "$INNER/" 2>/dev/null && curl -s -m 3 -o /dev/null "$API/__rust/status" 2>/dev/null; }
-else
-  server_up(){ curl -s -m 3 -o /dev/null "$API/" 2>/dev/null; }
-fi
-
-# テストが異常終了するとPlaywrightのChromiumが残る。残った画面は設備の
-# 編集セッションを掴んだままハートビートを打ち続けるため、後続のスケジュール
-# 系テストが「編集中です」で連鎖的に落ちる(実際に1本のFATALから8本が落ちた)。
-# 各テストは自分でfinallyで閉じるが、取りこぼしに備えてランナー側でも掃除する。
-# --user-data-dirで絞るので、Playwrightが起動したものだけが対象。
-reap_browsers(){ pkill -f -- '--user-data-dir=/tmp/playwright_chromiumdev_profile' >/dev/null 2>&1; true; }
-# 網のサーバーは**開発と網の入口**（`program/app.py`・§9.548）。止めるのは`/api/shutdown`（片付けを通る）、
-# 応じなければ同じ入口の名前で止める（ブラウザ版の process_manager・instance.json は外した）。
-# 前の実行がどちらの形（Python だけ／Rust の入口＋内側の Python）で立てたかに依らず、**両方のポートが空くまで**止める。
-# 片方だけ見ると、残った側がポートを掴んだまま次の起動が「Address already in use」で失敗する（§9.633 で踏んだ）
-any_up(){ curl -s -m 3 -o /dev/null "$API/" 2>/dev/null || curl -s -m 3 -o /dev/null "$INNER/" 2>/dev/null; }
-stop_server(){
-  curl -s -m 3 -X POST "$API/api/shutdown" >/dev/null 2>&1
-  for _ in $(seq 1 20); do curl -s -m 3 -o /dev/null "$INNER/" 2>/dev/null || break; sleep 0.5; done
-  pkill -f -- "$RUST_SERVE" >/dev/null 2>&1
-  for _ in $(seq 1 20); do any_up || return 0; sleep 0.5; done
-  pkill -f -- 'program/app.py' >/dev/null 2>&1
-  sleep 1; true
-}
-restart_server(){
-  stop_server
-  # 裏へ回すのは**単純な命令1つ**（§9.552で踏んだ）。`cd && nohup … &`だと「cd と nohup の組」ごと裏の子シェルになり、
-  # その子シェルがサーバーの終わりを待ち続ける。呼び出しに`>/dev/null`が付いていると、bash が退避した元の出力
-  # （fd 10/11）を子シェルが握ったままになり、`run_all.sh … | tail`の管が閉じない（サーバーが動く限り固まる）。
-  if [ "$SERVE" = rust ]; then
-    ( cd "$ROOT" || exit 1; WAVELOG_HTTP_PORT=$INNER_PORT WAVELOG_CORE_URL=$API nohup python3 -u program/app.py >"$ROOT/tests/server.log" 2>&1 & )
-    ( nohup "$RUST_SERVE" --port 5029 --inner $INNER_PORT --static "$ROOT/static" --log-dir "$ROOT/tests" >"$ROOT/tests/server_rust.log" 2>&1 & )
-  else
-    ( cd "$ROOT" || exit 1; nohup python3 -u program/app.py >"$ROOT/tests/server.log" 2>&1 & )
-  fi
-  for _ in $(seq 1 30); do server_up && return 0; sleep 1; done
-  echo "!! サーバーを起動できませんでした ($ROOT/tests/server.log を確認)" >&2
-  return 1
-}
 
 # ---- パス設定の退避 / 差し替え / 復元 -------------------------------
 # 退避した値はディスクにも書く。trapはプロセスが死ぬときにしか走らないので、
@@ -587,8 +534,8 @@ for t in test_cols test_listmodal test_split_layout test_sccols; do
 
 echo "--- サーバー側 ---"
 mode schedule
-for t in test_xlsxexport test_listread test_corecall test_sclock test_keepactual test_scwriteback test_scsession test_scwritespeed test_colscache test_colsripple test_colsave test_opdata test_choicelink test_rowstyle test_stopmin test_stopmaster test_cfgmaster test_rbmaster test_eqmaster test_bladelog test_bladeparts test_bladerules test_opchoicewrite test_opitemwrite test_opitemlayout test_opitemensure test_accessmaster test_listprefs test_filterpreset test_columnprefs test_schedisplay test_columnlayout test_choiceusage test_recstore test_modeguard test_noaccess test_pcname \
-         test_csslint test_dbopen test_error test_rneextract test_datasource test_dscap test_dskeylint test_localwork test_displayrule test_eqstd test_actualmatch test_finishjoin test_crudroutes test_tablequery test_patchlint test_globallint test_assetcache test_logs test_docindex test_sortpipe test_scwatch test_scowner test_planwrite test_qjoin test_workdate test_scload test_faststart test_rollio test_cleanup test_rawmaster test_recsplit test_colscope test_mastershare test_startup test_storage test_recshare test_srcread test_presence test_roleperm test_savechip test_rbcells test_pywarn test_hintlint test_ddllint test_changelog test_pick test_flags test_loadorder test_scsnapread test_pyflakes test_eslint test_quietlint test_dblayer test_printcore test_layers test_waitlint test_importlint test_funclen test_bladeset test_stopsub test_shortcut test_portdep test_sidecar test_terminalstore test_appupdate test_tscheck test_strictstart test_stoprule test_listtools test_boxactual test_donestops test_doneflow test_lotident test_modalwords test_fieldreorder test_seedrevise test_filtersaved test_formulaparity test_dashapi test_dashperf test_actimes test_saferegex test_rustplan test_parity test_doors test_demomode test_demoswitch; do run python3 $t.py; done
+for t in test_xlsxexport test_listread test_sclock test_keepactual test_scwriteback test_scsession test_scwritespeed test_colscache test_colsripple test_colsave test_opdata test_choicelink test_rowstyle test_stopmin test_stopmaster test_cfgmaster test_rbmaster test_eqmaster test_bladelog test_bladeparts test_bladerules test_opchoicewrite test_opitemwrite test_opitemlayout test_opitemensure test_accessmaster test_listprefs test_filterpreset test_columnprefs test_schedisplay test_columnlayout test_choiceusage test_recstore test_modeguard test_noaccess test_pcname \
+         test_csslint test_dbopen test_rneextract test_datasource test_dscap test_dskeylint test_localwork test_displayrule test_eqstd test_actualmatch test_finishjoin test_crudroutes test_tablequery test_patchlint test_globallint test_logs test_docindex test_sortpipe test_scwatch test_scowner test_planwrite test_qjoin test_workdate test_scload test_faststart test_rollio test_cleanup test_rawmaster test_recsplit test_colscope test_mastershare test_startup test_storage test_recshare test_srcread test_presence test_roleperm test_savechip test_rbcells test_pywarn test_hintlint test_ddllint test_changelog test_pick test_flags test_loadorder test_scsnapread test_pyflakes test_eslint test_quietlint test_dblayer test_printcore test_layers test_waitlint test_importlint test_funclen test_bladeset test_stopsub test_shortcut test_terminalstore test_appupdate test_tscheck test_strictstart test_stoprule test_listtools test_boxactual test_donestops test_doneflow test_lotident test_modalwords test_fieldreorder test_seedrevise test_filtersaved test_formulaparity test_dashapi test_dashperf test_actimes test_saferegex test_rustplan test_parity test_demomode test_demoswitch; do run python3 $t.py; done
 
 # ---- 落ちた本を単独で回し直して切り分ける（§9.356） -------------------
 # 「通しでだけ落ちる」と「単独でも落ちる」は**直し方がまるで違う**:

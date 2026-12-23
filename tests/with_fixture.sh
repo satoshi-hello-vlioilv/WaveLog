@@ -15,25 +15,12 @@
 # ============================================================
 cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
-API=http://127.0.0.1:5029
+. "$ROOT/tests/lib/server.sh"
 FIXTURE="$ROOT/db/test_fixture"
 
 [ $# -gt 0 ] || { echo "使い方: $0 <コマンド> [引数...]" >&2; exit 2; }
 
-mode(){ curl -s -X POST $API/api/access-mode -H 'Content-Type: application/json' -d "{\"mode\":\"$1\"}" >/dev/null; }
-server_up(){ curl -s -m 3 -o /dev/null "$API/" 2>/dev/null; }
-reap_browsers(){ pkill -f -- '--user-data-dir=/tmp/playwright_chromiumdev_profile' >/dev/null 2>&1; true; }
-restart_server(){
-  curl -s -m 3 -X POST "$API/api/shutdown" >/dev/null 2>&1
-  for _ in $(seq 1 20); do server_up || break; sleep 0.5; done
-  # 裏へ回すのは**単純な命令1つ**（§9.552で踏んだ）。`cd && nohup … &`だと「cd と nohup の組」ごと裏の子シェルになり、
-  # その子シェルがサーバーの終わりを待ち続ける。呼び出しに`>/dev/null`が付いていると、bash が退避した元の出力
-  # （fd 10/11）を子シェルが握ったままになり、`run_all.sh … | tail`の管が閉じない（サーバーが動く限り固まる）。
-  ( cd "$ROOT" || exit 1; nohup python3 -u program/app.py >"$ROOT/tests/server.log" 2>&1 & )
-  for _ in $(seq 1 30); do server_up && return 0; sleep 1; done
-  echo "!! サーバーを起動できませんでした ($ROOT/tests/server.log)" >&2
-  return 1
-}
+build_serve
 
 # 回帰テストと同時に走らせない(先に終わった方が実行中のもう一方の足元で
 # パスを本番へ戻してしまう。run_all.sh と同じロックを共有する)。

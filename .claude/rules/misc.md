@@ -11,11 +11,11 @@
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
 | ダッシュボードの口は Rust の`dash_api.rs`の1か所（元は`dash_sources.rs`・集計は`dash_pivot.rs`）。試験表は凍結 | `test_dashapi.py`・`test_parity.py` | [§9.797](../../docs/decisions/9.797.md) |
-| 写した関数の答えの正は Python。試験表は`parity_cases.py --write`で作り、Rust は`tests/parity.rs`で合わせる | `test_parity.py` | [§9.634](../../docs/decisions/9.634.md) |
-| Rust が答えるかは`routes::ROUTES`の1箇所、答えは`Core::answer()`（窓も HTTP の入口も通る）。移したら Python の側を消す | `test_rustplan.py` | [§9.633](../../docs/decisions/9.633.md) |
-| 影（`Shadow`）は読むだけの GET。比べ方は`shadow::compare()`の1箇所（JSON は値・数は字）。不一致0件で Serve へ | `test_rustplan.py` | [§9.633](../../docs/decisions/9.633.md) |
-| 書き手の対応表`docs/RUST_WRITERS.md`は`rust_progress.py --write`で作る（手で書かない）。`OWNS`を Python が書かない | `test_rustplan.py` | [§9.633](../../docs/decisions/9.633.md) |
-| 業務の Python は Rust へ移す（書き手で切る）。新しい機能は移した領域なら Rust・まだなら Python・移している最中の単位には足さない | — | [§9.632](../../docs/decisions/9.632.md) |
+| 前の Python と同じ答えかは凍結した試験表が見る（Rust は`tests/parity.rs`で合わせる）。表は作り直さない | `test_parity.py` | [§9.634](../../docs/decisions/9.634.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 答える口は`routes::ROUTES`の1箇所、答えは`wavelog_core::answer()`（窓も HTTP の入口も通る） | `test_rustplan.py` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 【§9.812で外した】影の比較（`Shadow`） | — | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 【§9.812で外した】書き手の対応表と物差し（`rust_progress.py`） | — | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 製品は Rust だけ。`backend/`・`program/`に残る`.py`は、版の1行・網の写し・前の版の窓のための物 | `test_rustplan.py` | [§9.632](../../docs/decisions/9.632.md)・[§9.812](../../docs/decisions/9.812.md) |
 | ダッシュボードが数える写しを作るのは Rust の`dash_material.rs`の1か所。材料の指紋が同じなら作らない・元ごとに1本 | `test_dashperf.py`・`test_actimes.py`・`test_parity.py` | [§9.631](../../docs/decisions/9.631.md)・[§9.794](../../docs/decisions/9.794.md) |
 | パネルの元の状態は Rust の`state_of()`の1箇所（ready・copying・unset）。写し中は選べて字で言い、選べないのは置き場が未設定の元だけ | `test_dashsrc.js`・`test_dashapi.py` | [§9.630](../../docs/decisions/9.630.md) |
 | 予定と実績のガントは`ops.plan`（元は作業予定）。実績の棒は行の実績（出どころは列「実績の出どころ」）、予定の枠はまだ終わっていない行（作業中は作業開始＋見積） | `test_parity.py` | [§9.630](../../docs/decisions/9.630.md) |
@@ -39,7 +39,7 @@
 | 計算を直したら、**その計算を説明している字**も直す（字は網にかからない） | — | [§9.420](../../docs/decisions/9.420.md) |
 | フラットネスの全〇は「印を持つボタンだけ」を拾う | — | [§9.320](../../docs/decisions/9.320.md) |
 | 畳んでよいのは「言い回し」だけ。単位・できること・取り違えを防ぐ事実は別 | — | [§9.255](../../docs/decisions/9.255.md) |
-| `program/requirements.txt`は`flask`だけ。増やしたら網も書き直す | `test_noaccess.py` | [§9.268](../../docs/decisions/9.268.md) |
+| 製品は Python の部品を持たない。網の道具は`tests/requirements.txt`（`pyflakes`だけ） | `test_noaccess.py` | [§9.268](../../docs/decisions/9.268.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 折り返す横並びの器へ「1行ぶんの物」を入れるときは`flex:1 0 100%` | — | [§9.250](../../docs/decisions/9.250.md) |
 | 画面が出す「切」の呼び名は`flags.OFF_WORDS`へ全部並べる | `test_bladeset.py`・`test_flags.py` | [§9.377](../../docs/decisions/9.377.md) |
 | 「選ばない」の札は値を持たない | `test_opblank.js` | [§9.286](../../docs/decisions/9.286.md) |

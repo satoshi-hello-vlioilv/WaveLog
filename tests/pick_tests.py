@@ -54,7 +54,7 @@ ALWAYS = ['test_patchlint', 'test_globallint', 'test_dskeylint', 'test_csslint',
           'test_funclen',
           # §9.329 REVIEW 3-2: db_access の層と、読み込みの副作用（1秒未満）
           'test_dblayer',
-          # §9.633: Python→Rust の移行の決まり（書き手の対応表は backend のどの .py の SQL でも変わる・数秒）
+          # §9.633・§9.812: 製品は Rust だけ（どこに Python を足しても見つける・1秒未満）
           'test_rustplan',
           # §9.332: 紙まわりの写しが増えていないこと
           'test_printcore',
@@ -63,10 +63,7 @@ ALWAYS = ['test_patchlint', 'test_globallint', 'test_dskeylint', 'test_csslint',
           # §9.347 REVIEW 3-15: 固定待ちとハーネスの写しが増えていないか（1秒未満）
           'test_waitlint',
           # §9.349 REVIEW 3-21: 関数の中の import が増えていないか（輪を隠す道）
-          'test_importlint',
-          # §9.544: 共有の層が画面のポートを知らない（デスクトップ版の前提・1秒未満）。
-          # 共有の基本部品を読むモジュールを**足した側**からは辿れないので常に見る
-          'test_portdep']
+          'test_importlint']
 
 # 束ねた呼び名。右辺は実際のテスト名。
 G = {}
@@ -240,13 +237,11 @@ G['測定'] = ['test_course', 'test_demoisolate', 'test_tolscale', 'test_lateral
 G['見た目'] = ['test_theme', 'test_scale', 'test_fit', 'test_typescale', 'test_density', 'test_smalltext',
                'test_uiux', 'test_headbar', 'test_uisize', 'test_bootui',
                'test_gridhead']
-G['起動'] = ['test_boot', 'test_bootui', 'test_splashorder', 'test_planstrip', 'test_bootflash', 'test_assetcache',
-             # §9.318・§9.496: ほかのプログラムが読むファイルの置き場の判定
+G['起動'] = ['test_boot', 'test_bootui', 'test_splashorder', 'test_planstrip', 'test_bootflash',
+             # 入口は exe だけ・前の版の窓とつながる
              'test_faststart',
              # §9.410: デスクトップの起動ショートカットとアイコン（入口を作る側）
-             'test_shortcut',
-             # §9.544: デスクトップ版の窓口（標準入出力・ポートなし）。起動の背景処理を共有する
-             'test_sidecar']
+             'test_shortcut']
 G['接続'] = ['test_mastershare', 'test_storage', 'test_storageui', 'test_recshare', 'test_dbopen', 'test_datasource', 'test_tablequery',
              'test_localwork', 'test_dscap',
              'test_qjoin', 'test_qjoinui',
@@ -266,7 +261,7 @@ G['フィルタ'] = ['test_filtersaved', 'test_filtersavedui', 'test_filter', 't
                  'test_filteractive', 'test_filterkeep', 'test_filterlock', 'test_listbar']
 # §9.316: 起動の状況をアプリから取れる（`/api/boot-report`＋ログ・診断の帯）。
 # 置き場は`paths`が解決した実物を出すので、起動まわりを触ったら一緒に回す。
-G['ログ'] = ['test_logs', 'test_logview', 'test_logclean', 'test_error', 'test_bootreport', 'test_saveio']
+G['ログ'] = ['test_logs', 'test_logview', 'test_logclean', 'test_bootreport', 'test_saveio']
 # §9.286 ⑦: 更新履歴の書き方（印は `**`／バッククォート）と窓の作り。
 # 説明文の印を解くのは `WL.markup()` の1箇所なので、マスタの説明文を
 # 出す画面（test_hintlint / test_maint）も一緒に回す。
@@ -301,10 +296,6 @@ RULES = [
     ('static/js/core/base.js', [ALL]),
     # index.html は全画面のマークアップと起動ローダーを1枚で持っている。
     ('templates/index.html', [ALL]),
-    # app.py はアプリの組み立て(Blueprint登録・キャッシュ方針・書込ガード)。
-    # 直接実行する4本は`program/`（§9.404）。
-    ('program/app.py', [ALL]),
-    ('backend/config.py', [ALL]),
 
     # --- 画面(JS) ----------------------------------------------------
     ('static/js/list/list-view.js', g('一覧', '列', 'フィルタ', 'test_fit', 'test_uiux', '更新履歴')),
@@ -578,11 +569,11 @@ RULES = [
     ('desktop/core/src/master_tables.rs', g('test_rawmaster', 'test_modeguard', 'test_eqstd', 'test_mmlist',
                                             'test_crudroutes', 'test_maint', 'test_mmtable')),
     # 置き換えの粘り(§9.108)は写し・共有JSON・RNE公開の全部が通る土台。
-    ('desktop/core/src/rne.rs', ['test_rneextract', 'test_datasource', 'test_modeguard', 'test_setpage', 'test_wkbg', 'test_sidecar']),
+    ('desktop/core/src/rne.rs', ['test_rneextract', 'test_datasource', 'test_modeguard', 'test_setpage', 'test_wkbg']),
     ('desktop/core/src/rne_extract.rs', ['test_rneextract', 'test_parity']),
     ('desktop/core/src/navigator.rs', ['test_rneextract']),
     ('desktop/core/examples/fake_navi.rs', ['test_rneextract']),
-    ('desktop/core/src/measure_context.rs', ['test_srcread', 'test_parity', 'test_choiceusage', 'test_ctxfail', 'test_measitems', 'test_msteps', 'test_rawmaster', 'test_sidecar']),
+    ('desktop/core/src/measure_context.rs', ['test_srcread', 'test_parity', 'test_choiceusage', 'test_ctxfail', 'test_measitems', 'test_msteps', 'test_rawmaster']),
     ('desktop/core/src/operation_read.rs', g('操業データ', 'test_parity', 'test_rustplan', '操業意匠', 'test_msteps', 'test_mcore', 'test_seedrevise', 'test_opchoicewrite', 'test_opitemwrite', 'test_opitemlayout', 'test_opitemensure')),
     # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
     ('static/js/measure/measure-opdata.js', g('操業データ', '測定', '見た目', 'モーダル', '操業意匠')),
@@ -597,13 +588,8 @@ RULES = [
     ('desktop/core/src/schedule_owner.rs', g('test_scowner', 'test_appquit', 'test_scbar')),
     ('desktop/core/src/owner_wire.rs', g('test_scowner')),
     ('tests/fixtures/sort_cases.json', g('test_sortpipe', 'test_sortcustom')),
-    ('backend/schedule_sync.py', g('test_scwriteback', 'test_sclock', 'test_scsync', 'test_scwritespeed',
-                                   'test_screorder', 'test_scdndhold', 'test_scsession',
-                                   'test_scwho', 'test_scowner')),
     ('desktop/core/src/records_export.rs', g('test_share', 'test_flows', 'test_reccopyui',
                                              'test_recsplit', 'test_recstore')),
-    ('backend/logging_setup.py', g('ログ')),
-    ('backend/boot_status.py', g('起動')),
     # デスクトップの起動ショートカットとアイコン（§9.410）。設定の画面は
     # 共通設定の「この端末」の章なので、そちらの網も一緒に回す。
     # 盤はヘッダーの「表示」の節（§9.445）。共通設定は「状態と行き先」だけなので、
@@ -616,11 +602,13 @@ RULES = [
     ('desktop/core/src/zip_read.rs', g('test_appupdate', 'test_rollio')),
     ('tests/lib/make_share.py', g('test_appupdate')),
     ('static/js/master/master-update.js', g('test_appupdate', 'test_appupdateui', 'test_releaseui', 'test_setpage')),
-    # 終わる前の片付けと終了ボタン（§9.301 ②）も watchdog が持つ。
-    ('backend/watchdog.py', g('test_boot', 'test_presence',
-                              'test_appquit', 'test_scowner', 'test_sidecar')),
+    # 起動の記録・片付け（始まりと終わり・§9.812）
+    ('desktop/core/src/life.rs', g('test_faststart', 'test_shortcut', 'test_appquit', 'test_scowner', 'test_presence', 'test_logs')),
+    ('desktop/core/src/boot_report.rs', g('test_bootreport')),
+    ('templates/boot.json', g('test_boot', 'test_bootui')),
+    ('tests/lib/server.sh', [ALL]),
+    ('tests/lib/http_client.py', ['test_dashapi', 'test_dashperf', 'test_qjoin', 'test_finishjoin', 'test_actualmatch', 'test_datasource', 'test_dscap']),
     # 在席（§9.272）。
-    ('backend/errors.py', g('test_error')),
     ('backend/paths.py', g('test_setpage', 'test_dbopen', 'test_datasource',
                            'test_localwork', '起動')),
     ('backend/paths.py', ['test_parity']),
@@ -630,8 +618,7 @@ RULES = [
     ('desktop/core/src/atomic_io.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/datasource.rs', ['test_parity', 'test_rustplan', 'test_datasource', 'test_dsrestart', 'test_dsnav']),
     ('desktop/core/src/master.rs', ['test_parity', 'test_rustplan']),
-    ('backend/core_call.py', ['test_corecall', 'test_sidecar']),
-    ('desktop/core/src/routes.rs', ['test_doors']),
+    ('desktop/core/src/routes.rs', ['test_rustplan', 'test_tscheck', 'test_terminalstore', 'test_scsave']),
     ('backend/paths.py', ['test_demomode']),
     ('desktop/core/src/demo_seed.rs', ['test_demomode', 'test_demoswitch', 'test_demoui', 'test_modeguard', 'test_rustplan']),
     ('desktop/core/src/build_info.rs', ['test_scsave', 'test_demoswitch', 'test_bootreport', 'test_bootui', 'test_presence', 'test_rustplan']),
@@ -640,10 +627,8 @@ RULES = [
     ('static/js/core/demo-mode.js', ['test_demoui']),
     ('static/css/86-demo.css', ['test_demoui', 'test_csslint']),
     ('tests/test_demoui.js', ['test_demoui']),
-    ('tests/test_doors.py', ['test_doors']),
-    ('program/sidecar.py', ['test_corecall', 'test_sidecar']),
+    ('tests/lib/rust_routes.py', ['test_rustplan', 'test_tscheck', 'test_terminalstore']),
     ('desktop/src/selftest.js', ['test_rustplan']),
-    ('desktop/src/sidecar.rs', ['test_corecall', 'test_sidecar']),
     ('desktop/core/src/mirror_state.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/mirror_targets.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/xlsx.rs', ['test_parity', 'test_rustplan', 'test_xlsxexport']),
@@ -812,18 +797,13 @@ RULES = [
     ('backend/changelog.json', g('test_docindex', 'test_boot', '更新履歴')),
     ('desktop/core/src/changelog.rs', ['test_rustplan', 'test_changelog']),
     ('backend/changelog_data.py', g('test_docindex', 'test_boot', '更新履歴')),
-    ('backend/launcher/', g('起動')),
 
     # --- 起動まわりの直接実行スクリプト --------------------------------
-    # `program/`（§9.404）。受け皿の`program/`は**この下**に置く——`hit`は
-    # 当たった規則を全部足すので、`program/app.py`は[ALL]のまま残る。
-    # デスクトップ版の窓口（§9.544）。枠・答えの一致・閉じたときの片付け
+    # 前の版の窓が使う Python（§9.812・消すのは§9.813）
     ('program/sidecar.py', g('起動')),
-    ('program/requirements.txt', g('起動', 'test_noaccess')),
-    # デスクトップ版の窓（§9.544・Rust）。窓口の枠と起動画面の色を見る網を回す
+    # デスクトップ版の窓（§9.544・Rust）。起動画面の色と段・製品の決まりを見る網を回す
     # （Rust そのものは cargo test と CI の自己診断・.github/workflows/desktop.yml）。
-    ('desktop/', g('test_sidecar', 'test_boot', 'test_bootui', 'test_rustplan')),
-    ('tests/lib/rust_progress.py', ['test_rustplan']),
+    ('desktop/', g('test_boot', 'test_bootui', 'test_rustplan')),
     # §9.634: Python→Rust の試験表（答えの正は Python。写した関数を直したら表を作り直す）
     ('tests/lib/parity_cases.py', ['test_parity', 'test_rustplan']),
     ('tests/lib/filter_lab.py', ['test_listtools', 'test_filtersaved', 'test_displayrule']),
@@ -833,7 +813,6 @@ RULES = [
     ('backend/textnorm.py', ['test_parity']),
     ('backend/flags.py', ['test_parity']),
     ('tests/test_formulaparity.py', ['test_parity']),
-    ('backend/launcher/server.py', g('起動', 'test_rustplan')),
     ('program/', g('起動')),
 
     # --- ドキュメント --------------------------------------------------
@@ -857,8 +836,6 @@ RULES = [
     ('.github/', g('test_layers')),
     ('tests/make_fixture.py', [ALL]),
     ('tests/setperm.py', [ALL]),
-    # `import app` の探索先の答え（§9.404）。18本が読むので全部へ倒す。
-    ('tests/apppath.py', [ALL]),
     # 端末の控えを白紙へ戻す道具（§9.545）。ランナーと土台が1本ごとに呼ぶので全部へ倒す。
     ('tests/reset_terminal.py', [ALL]),
     ('tests/make_split_fixture.py', g('test_scsplit')),
@@ -875,7 +852,7 @@ RULES = [
     ('tests/fixtures/import_baseline.json', ['test_importlint']),
     ('tests/fixtures/funclen_baseline.json', ['test_funclen']),
     ('tests/fixtures/wait_baseline.json', ['test_waitlint']),
-    ('program/requirements-dev.txt', ['test_pyflakes']),
+    ('tests/requirements.txt', ['test_pyflakes']),
     ('tests/README.md', ['test_docindex']),
 ]
 

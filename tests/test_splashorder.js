@@ -4,9 +4,9 @@
     表現と、ステップの中で同時に2つぐるぐるしたり、手戻りがあるような動きに見えたりするような表現をわかりやすく秩序の
     見えるステータス表示に変えてほしい」
 
-   窓（Rust）は版の確かめと Python の起動を**同時に**進める（§9.561）。その順のまま段を塗ると、済んだ段が回り直し、
-   2つの段が同時に回り、帯の％が下がっていた。ここでは窓が実際に送る順（`desktop/src/main.rs`の`start()`）を
-   場面ごとに流し、1手ごとに起動画面を数える。
+   前は窓が版の確かめと中身の起動を**同時に**進めていて（§9.561）、来た順のまま段を塗ると、済んだ段が回り直し、
+   2つの段が同時に回り、帯の％が下がっていた。いまの窓は1つずつ進める（`desktop/src/main.rs`の`start()`・§9.812）が、起動画面は
+   先に届いた後の段の知らせを控える（中身は順番に頼らない）。窓が送る順を場面ごとに流し、1手ごとに起動画面を数える。
 
    物差し（場面ごと・1手ごと）:
     S1. 同時に回っている段の数の最大 → 1
@@ -28,8 +28,7 @@ function adapter(isNew){
  const dir=w=>w===DOWN?'down':'up';
  return {
   check:()=>isNew?ver({phase:'check'}):st('update','now','共有の置き場で、配る版を確かめています…'),
-  pyOk:()=>st('python','ok','C:\\Python313\\pythonw.exe'),
-  be:()=>st('backend','now','起動前の確認をしています'),
+  be:()=>st('backend','now','アプリを起こしています'),
   same:()=>isNew?ver({phase:'same',have:HAVE}):st('update','ok',`版 ${HAVE}（配る版と同じ）`),
   found:w=>isNew?ver({phase:'found',have:HAVE,want:w,dir:dir(w)}):st('update','now',`${HAVE} → ${w} にそろえています`),
   copy:(w,i)=>isNew?ver({phase:'copy',have:HAVE,want:w,dir:dir(w),done:i,total:TOTAL}):st('update','now',`写しています ${i}/${TOTAL}`),
@@ -38,7 +37,6 @@ function adapter(isNew){
   failed:w=>isNew?ver({phase:'fail',have:HAVE,want:w,dir:dir(w),why:'置き場に届きません'}):st('update','warn','そろえられませんでした（置き場に届きません）。いまの版で起動します'),
   relaunch:w=>isNew?ver({phase:'relaunch',have:HAVE,want:w,dir:dir(w)}):st('open','now','窓も新しくなったので、開き直しています…'),
   relaunched:w=>isNew?ver({phase:'done',have:HAVE,want:w,dir:dir(w),relaunched:true}):st('update','now','共有の置き場で、配る版を確かめています…'),
-  beNew:()=>st('backend','now','新しい版の中身を読み込んでいます…'),
   beOk:w=>st('backend','ok',`版 ${w||HAVE} ・ 3.1 秒`),
   open:()=>st('open','now','画面を開いています…'),
  };
@@ -46,12 +44,13 @@ function adapter(isNew){
 const copies=w=>Array.from({length:Math.ceil(TOTAL/25)},(_,k)=>['copy',w,k*25+1]);
 /* 場面（窓が送る順）。'new' は窓ごと開き直した後の新しい窓。 */
 const SCENES={
- '同じ版（確かめが後に届く）':[['check'],['pyOk'],['be'],['be'],['be'],['same'],['beOk'],['open']],
- '同じ版（確かめが先に届く）':[['check'],['same'],['pyOk'],['be'],['be'],['beOk'],['open']],
- '新しい版へ更新':[['check'],['pyOk'],['be'],['be'],['found',UP],...copies(UP),['swap',UP],['applied',UP],['beNew'],['be'],['beOk',UP],['open']],
- '前の版へ戻す':[['check'],['pyOk'],['be'],['be'],['found',DOWN],...copies(DOWN),['swap',DOWN],['applied',DOWN],['beNew'],['be'],['beOk',DOWN],['open']],
- '窓ごと開き直す':[['check'],['pyOk'],['be'],['found',UP],...copies(UP),['swap',UP],['applied',UP],['relaunch',UP],['new'],['relaunched',UP],['pyOk'],['be'],['same'],['beOk',UP],['open']],
- '更新できない':[['check'],['pyOk'],['be'],['found',UP],['copy',UP,1],['failed',UP],['beNew'],['beOk'],['open']],
+ '同じ版（確かめが後に届く）':[['check'],['be'],['be'],['be'],['same'],['beOk'],['open']],
+ '同じ版（確かめが先に届く）':[['check'],['same'],['be'],['be'],['beOk'],['open']],
+ '新しい版へ更新':[['check'],['be'],['be'],['found',UP],...copies(UP),['swap',UP],['applied',UP],['be'],['beOk',UP],['open']],
+ 'いまの窓の順（更新を済ませてから起こす）':[['check'],['found',UP],...copies(UP),['swap',UP],['applied',UP],['be'],['beOk',UP],['open']],
+ '前の版へ戻す':[['check'],['be'],['be'],['found',DOWN],...copies(DOWN),['swap',DOWN],['applied',DOWN],['be'],['beOk',DOWN],['open']],
+ '窓ごと開き直す':[['check'],['be'],['found',UP],...copies(UP),['swap',UP],['applied',UP],['relaunch',UP],['new'],['relaunched',UP],['be'],['same'],['beOk',UP],['open']],
+ '更新できない':[['check'],['be'],['found',UP],['copy',UP,1],['failed',UP],['beOk'],['open']],
 };
 
 run('test_splashorder: 起動画面は段を順に1つずつ進め、版を上げる／戻すを言い分ける（§9.606）', async ({page,rec})=>{

@@ -25,7 +25,6 @@ finally で消し、消えたことを確かめる。
 """
 import json
 import os
-os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')   # 共有の予定の口と予定の応答は Rust（網が立てる入口・§9.735）
 import pathlib
 import sys
 

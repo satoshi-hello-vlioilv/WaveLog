@@ -1,6 +1,6 @@
 /* 自己診断（環境変数 WAVELOG_SELFTEST=結果のファイル で起動したときだけ、窓が画面に流し込む・§9.544）。
    本物の WebView の中から、ブラウザ版と同じに動くかを確かめて /__desktop/selftest へ送る。窓は結果を書いて終わる。
-   調べること: 起動が終わる・画面（Python）・部品（Rust）・連結した CSS（Python）・API・404/400・大きな日本語の本文・
+   調べること: 起動が終わる・画面・部品・連結した CSS・API・404/400・大きな日本語の本文・
    日本語の問い合わせ・40本同時・安全な文脈（クリップボード）・保存領域・端末の控え（§9.545）・保存（1つの画面で1本）と
    印刷の書類の組み立て（§9.551）・窓の版とショートカット（§9.552）・速さ。印刷の窓とファイルを選ぶ窓は人が操作する窓なので、ここでは開かない（実機で確かめる）。 */
 (async () => {
@@ -35,7 +35,7 @@
     const ch = await get("/api/changelog");
     ok("大きな答え（更新履歴）が欠けずに届く", ch.r.ok && JSON.parse(ch.text) && ch.text.length > 100000, ch.text.length + " 字");
     const nf = await get("/api/no-such-route");
-    ok("無いところは 404（表に無い道は Python へ回り、その答えが窓まで届く）", nf.by === "python" && nf.r.status === 404, `${nf.by} ${nf.r.status}`);
+    ok("無いところは 404（理由が日本語で届く）", nf.by === "rust" && nf.r.status === 404 && /ありません/.test(JSON.parse(nf.text).error), `${nf.by} ${nf.r.status}`);
     const bad = await get("/api/measurement/backup", json("POST", {}));
     const why = (JSON.parse(bad.text).error || "");
     ok("断りの理由が日本語で届く（測定の保存・400）", bad.by === "rust" && bad.r.status === 400 && /必須/.test(why), why);
@@ -142,7 +142,7 @@
     const bi = JSON.parse((await get("/api/build")).text);
     const info = await (await fetch("/__desktop/info")).json();
     ok("窓の版: 窓を作ったコミットを業務の側（Rust）が名乗る", bi.shell === "desktop" && !!bi.shellCommit && String(info.commit || "").startsWith(bi.shellCommit),
-       `窓 ${bi.shellCommit} / 配ってある窓 ${bi.shellPlaced || "（名乗りなし）"} / 違う=${bi.shellStale}`);
+       `窓 ${bi.shellCommit} / 配ってある窓 ${bi.shellPlaced || "（名乗りなし）"} / 違う=${bi.restartNeeded}`);
     // 入口（§9.554）: 窓として動いているのは版ごとの写し（共有の exe・入口から起こしても、写しへ渡っている）
     ok("入口: 窓は この PC の版ごとの写しで動いている（共有の exe を掴まない）",
        !/Windows/.test(navigator.userAgent) || /\\WaveLog\\desktop\\[^\\]+\\WaveLog\.exe$/i.test(info.exe || ""),
@@ -158,10 +158,10 @@
       ok("ショートカット: 測っていない（.lnk は Windows でだけ作る）", true, navigator.userAgent);
     }
 
-    // 9) 速さ（参考）: Python へ 30 回・Rust の部品 30 回の平均（ミリ秒）
+    // 9) 速さ（参考）: 業務の口と画面の部品へ 30 回ずつの平均（ミリ秒）
     const avg = async (url) => { const s = performance.now(); for (let i = 0; i < 30; i++) await (await fetch(url)).arrayBuffer(); return (performance.now() - s) / 30; };
-    const py = await avg("/api/access-mode"), sh = await avg("/static/js/core/base.js?t=speed");
-    ok("問い合わせの速さ（参考）", py < 300, `Python ${py.toFixed(1)}ms / Rust の部品 ${sh.toFixed(1)}ms`);
+    const api = await avg("/api/access-mode"), sh = await avg("/static/js/core/base.js?t=speed");
+    ok("問い合わせの速さ（参考）", api < 300, `業務の口 ${api.toFixed(1)}ms / 画面の部品 ${sh.toFixed(1)}ms`);
   } catch (e) {
     ok("例外", false, e && (e.stack || e.message || e));
   }
