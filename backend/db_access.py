@@ -182,7 +182,7 @@ SCHEDULE_CACHE_PATH=WORK_DIR/'schedule_cache.sqlite3'
 #    あり、master_repo.pyはdb_accessに依存する側(逆方向)のため、
 #    db_access.py→master_repo.pyの参照は循環importになってしまう。
 #  - path_config_rows/set_path_configは他マスタのCRUDと同じ形にして
-#    routes/masters.pyから直接呼べるようにしてある。
+#    ルートから直接呼べるようにしてある。
 # ========================================================================
 from .path_config import PATH_CONFIG_TABLE  # noqa: E402 表の名前もpath_configの1箇所
 # プロセス起動時に1回だけ解決し、以後は再起動まで固定する項目(DBの接続先
@@ -345,7 +345,8 @@ _LEGACY_PURPOSE_BY_KEY={'SIKALOTNOW':PURPOSE_WORK,'SIKALOTDEF':PURPOSE_QUALITY}
 
 # 実績との突合キー(§9.364)。**予定の明細(仕掛行の写し)と実績の、同じ名前の列**を
 # 順に突き合わせる。既定は利用者の指定どおり3つ。**後から変えられる**ように
-# データソースマスタの[突合キー](JSON配列)が持ち、答えるのは下の1箇所。
+# データソースマスタの[突合キー](JSON配列)が持つ。いまの突合は「完了突合」の行が答え、ここは旧い設定を引き継ぐ材料
+# （読むのは Rust の`join_write.rs`・§9.804）と、保存の形をそろえるためだけに残る。
 DEFAULT_ACTUAL_MATCH_KEYS=('ロット番号','鋳造番号','前工程実績_作業終了_日付')
 
 def parse_match_keys(raw):
@@ -373,16 +374,6 @@ def parse_match_keys(raw):
   name=str(x or '').strip()
   if name and name not in out:out.append(name)
  return out or list(DEFAULT_ACTUAL_MATCH_KEYS)
-
-def actual_match_keys():
- """いま効いている突合キー。**答えるのはここだけ**(§9.364)。
-
- 役割「実績」の行が無ければ既定を返す(突合そのものは呼ぶ側が
- `ACTUAL_DB_KEY`の有無で決める)。"""
- for s in DATA_SOURCES:
-  if (s.get('purpose') or PURPOSE_OTHER)==PURPOSE_ACTUAL:
-   return parse_match_keys(s.get('matchKeys'))
- return list(DEFAULT_ACTUAL_MATCH_KEYS)
 
 def normalize_purpose(raw):
  """保存値・画面からの入力を今の呼び名へ寄せる。知らない値は「その他」。"""

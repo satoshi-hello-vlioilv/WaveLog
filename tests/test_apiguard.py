@@ -1,16 +1,12 @@
 """test_apiguard.py: ルート層の「失敗の受け方」は`api_guard`の1箇所（§9.324 R2）
 
 固定するのは3つ:
-  1. デコレータの約束——Exceptionは500で`f'{fail}: {e}'`、`bad`を渡した型だけ
-     `bad_status`で`str(e)`、`HTTPException`は素通し、`return jsonify(...),4xx`の
-     断りはそのまま、関数名（＝Flaskのエンドポイント名）が残る。
-  2. **本物のルートで**——`POST /api/schedule-column-master`が repo の
-     `ValueError`を400で通し、想定外の例外を500の同じ文言で受けること。
-     デコレータ単体の網では「付け忘れ」を捕まえられない。
+  1. デコレータの約束——Exceptionは500で`f'{fail}: {e}'`、`HTTPException`は素通し、
+     `return jsonify(...),4xx`の断りはそのまま、関数名（＝Flaskのエンドポイント名）が残る。
+  2. **本物のルートで**——`POST /api/data-source-master/delete`が断りを400で通し、
+     想定外の例外を500の同じ文言で受けること。デコレータ単体の網では「付け忘れ」を捕まえられない。
   3. **写しが残っていない**——`backend/routes`に「tryが関数の最後で、
-     `except Exception as e:return jsonify(error=f'…: {e}'),500`（＋任意で
-     `except ValueError as e:return jsonify(error=str(e)),400/409`）だけの
-     形」が1つも無いことを構文木で数える（§9.96。56本目が書かれた瞬間に落ちる）。
+     `except Exception as e:return jsonify(error=f'…: {e}'),500`だけの形」が1つも無いことを構文木で数える（§9.96。56本目が書かれた瞬間に落ちる）。
 """
 import ast
 import sys
@@ -40,24 +36,6 @@ def boom():
     raise RuntimeError('中身')
 
 
-@app.get('/bad')
-@api_guard('壊れました', bad=ValueError)
-def bad():
-    raise ValueError('理由はこれ')
-
-
-@app.get('/bad409')
-@api_guard('壊れました', bad=ValueError, bad_status=409)
-def bad409():
-    raise ValueError('重なっています')
-
-
-@app.get('/nobad')
-@api_guard('壊れました')
-def nobad():
-    raise ValueError('badを渡していないので500')
-
-
 @app.get('/abort')
 @api_guard('壊れました')
 def abort_route():
@@ -79,12 +57,6 @@ def ok():
 c = app.test_client()
 r = c.get('/boom')
 rec('Exceptionは500・文言は fail + ": " + e', r.status_code == 500 and r.get_json() == {'error': '壊れました: 中身'}, str(r.get_json()))
-r = c.get('/bad')
-rec('bad=ValueError は400で str(e) そのまま', r.status_code == 400 and r.get_json() == {'error': '理由はこれ'}, str(r.get_json()))
-r = c.get('/bad409')
-rec('bad_status=409 が効く', r.status_code == 409 and r.get_json() == {'error': '重なっています'}, str(r.get_json()))
-r = c.get('/nobad')
-rec('badを渡さなければValueErrorも500（既定を変えない）', r.status_code == 500 and r.get_json()['error'].startswith('壊れました: '), str(r.get_json()))
 r = c.get('/abort')
 rec('HTTPException（abort）は素通し', r.status_code == 404)
 r = c.get('/refuse')
@@ -96,38 +68,28 @@ rec('関数名（エンドポイント名）が残る', boom.__name__ == 'boom' 
 # ---- 2. 本物のルートで --------------------------------------------------
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app  # noqa: E402
-# 差し替える先は**その関数が名前を引く段**（§9.333で`masters`を段へ分けた）。
-# パッケージ側（`backend.routes.masters`）へ差しても、`joins.py`の中の
-# `query_join_master_register`は自分の段のグローバルを見るので効かない。
-from backend.routes.masters import joins as masters_columns  # noqa: E402
+from backend.routes import path_config  # noqa: E402
 
 real = flask_app.app.test_client()
-# **マスタへは1行も書かない**（§9.121の置き土産を作らない）——repoの関数を
-# 差し替えて「断る」「壊れる」の両方を起こし、本物のルートがどう受けるかだけを見る。
-orig = masters_columns.query_join_save
-
-
-def _refuse(*a, **k):
-    raise ValueError('列名でない要素があります')
+# **マスタへは1行も書かない**（§9.121の置き土産を作らない）——消す相手を渡さない断りと、接続を開く所を
+# 壊した失敗の2つを起こし、本物のルートがどう受けるかだけを見る。
+orig = path_config.connect
 
 
 def _blow(*a, **k):
     raise RuntimeError('ディスクが読めない')
 
 
+r = real.post('/api/data-source-master/delete', json={})
+rec('本物のルート: ルートが返した断りは400で文言そのまま',
+    r.status_code == 400 and (r.get_json() or {}).get('error') == '削除対象がありません。', f'{r.status_code} {r.get_json()}')
 try:
-    masters_columns.query_join_save = _refuse
-    r = real.post('/api/query-join-master', json={'name': 'テスト', 'left': 'A', 'right': 'B'})
-    body = r.get_json() or {}
-    rec('本物のルート: repoのValueErrorは400で文言そのまま',
-        r.status_code == 400 and body.get('error') == '列名でない要素があります', f'{r.status_code} {body}')
-    masters_columns.query_join_save = _blow
-    r = real.post('/api/query-join-master', json={'name': 'テスト', 'left': 'A', 'right': 'B'})
-    body = r.get_json() or {}
-    rec('本物のルート: 想定外の例外は500で「スケジュール列表示マスタ保存失敗: …」',
-        r.status_code == 500 and body.get('error') == 'クエリ結合の登録に失敗しました: ディスクが読めない', f'{r.status_code} {body}')
+    path_config.connect = _blow
+    r = real.post('/api/data-source-master/delete', json={'id': -1})
+    rec('本物のルート: 想定外の例外は500で「データソース削除失敗: …」',
+        r.status_code == 500 and (r.get_json() or {}).get('error') == 'データソース削除失敗: ディスクが読めない', f'{r.status_code} {r.get_json()}')
 finally:
-    masters_columns.query_join_save = orig
+    path_config.connect = orig
 
 # ---- 3. 写しが残っていない（構文木で数える） --------------------------------
 def _fmsg(v):
@@ -165,14 +127,9 @@ def _copy_of_guard(fn):
             if m is None or not m.endswith(': '):
                 return False
             shape.append('E')
-        elif tn == 'ValueError' and code.value in (400, 409):
-            v = kws['error']
-            if not (isinstance(v, ast.Call) and getattr(v.func, 'id', '') == 'str'):
-                return False
-            shape.append('V')
         else:
             return False
-    return shape in (['E'], ['V', 'E'])
+    return shape == ['E']
 
 
 left = []

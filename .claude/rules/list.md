@@ -10,7 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| クエリ結合の一覧・札の語彙・保存前の下見は Rust の`join_master.rs`の1か所。書く口だけ Python | `test_parity.py`・`test_finishjoin.py`・`test_qjoinui.js` | [§9.786](../../docs/decisions/9.786.md) |
+| クエリ結合の一覧・札の語彙・保存前の下見は Rust の`join_master.rs`、書くのは`join_write.rs`の1か所ずつ | `test_parity.py`・`test_finishjoin.py`・`test_qjoinui.js` | [§9.786](../../docs/decisions/9.786.md)・[§9.804](../../docs/decisions/9.804.md) |
 | 品質データ分析・接続の診断・結合の下調べは Rust の`quality_analysis.rs`／`source_read.rs`。読む先は`tables::cfg()`の写し | `test_parity.py`・`test_tablequery.py` | [§9.785](../../docs/decisions/9.785.md) |
 | 列の見せ方・フィルタ・行間を読む GET 8本は Rust の`list_read.rs`の1か所。名前を付けて残す表だけ、読む前に用意する | `test_listread.py`・`test_parity.py` | [§9.780](../../docs/decisions/9.780.md) |
 | 列レイアウト2表を書くのは Rust の`column_layout.rs`の1か所。Flask の口は無い | `test_columnlayout.py`・`test_colscope.py` | [§9.770](../../docs/decisions/9.770.md) |
@@ -20,7 +20,7 @@
 | ソートプリセット3口と一覧表示設定の保存を書くのは Rust の`list_prefs.rs`の1か所。Flask の口は無い | `test_listprefs.py`・`test_colsort.js` | [§9.766](../../docs/decisions/9.766.md) |
 | 一覧の行を返す GET /api/table は Rust（`tableview.rs`・並べ替えが失敗しても一覧は出す・Python の route は無い）。試験表は凍結 | `test_parity.py` | [§9.659](../../docs/decisions/9.659.md) |
 | 一覧の Excel 出力 POST /api/table/export-xlsx は Rust（`xlsx.rs`・全モードで出せる）。試験表は凍結 | `test_xlsxexport.py`・`test_parity.py` | [§9.660](../../docs/decisions/9.660.md) |
-| クエリ結合の読む側は Rust の`query_join.rs`（外の答えは`Sources`の1つの口・書き手は Python）。試験表は凍結 | `test_parity.py` | [§9.658](../../docs/decisions/9.658.md) |
+| クエリ結合の読む側は Rust の`query_join.rs`（外の答えは`Sources`の1つの口）。試験表は凍結 | `test_parity.py` | [§9.658](../../docs/decisions/9.658.md) |
 | 列ごとの並べ替えの2段引き・表示ルールの読み出しは Rust にも在る（`tabledata.rs`・`display_rules.rs`・書き手は Python）。試験表で見張る | `test_parity.py` | [§9.657](../../docs/decisions/9.657.md) |
 | 測定実績の列は使い方の順（基本→測定画面で入れた項目→作った値→仕掛の写し）。群の使い方は`actuals_read.rs`の`group_use()`の1箇所 | `test_acinput.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 測定実績は横に送っても留める列を持たない。行の箱は列の合計の幅、列幅は`WL.list.estimateColumnWidth`の1箇所 | `test_aclayout.js`・`test_acinput.js` | [§9.631](../../docs/decisions/9.631.md) |

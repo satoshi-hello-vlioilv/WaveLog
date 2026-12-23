@@ -437,8 +437,13 @@ pub static ROUTES: &[Route] = &[
     // 品質データ分析・接続の診断・結合の下調べ（どれも読むだけ・§9.785）
     Route { method: "GET", path: "/api/quality/analysis", mode: Mode::Serve, handler: crate::quality_analysis::analysis_get },
     Route { method: "GET", path: "/api/db-diagnose", mode: Mode::Serve, handler: crate::source_read::diagnose_get },
-    // クエリ結合マスタの読む側（§9.786。登録・更新・削除・既定の切り替えはまだ Python）
+    // クエリ結合マスタ（読む側＝§9.786・書く側と起動の引き継ぎ＝§9.804）
     Route { method: "GET", path: "/api/query-join-master", mode: Mode::Serve, handler: crate::join_master::list_get },
+    Route { method: "POST", path: "/api/query-join-master", mode: Mode::Serve, handler: crate::join_write::register_post },
+    Route { method: "POST", path: "/api/query-join-master/update", mode: Mode::Serve, handler: crate::join_write::update_post },
+    Route { method: "POST", path: "/api/query-join-master/delete", mode: Mode::Serve, handler: crate::join_write::delete_post },
+    Route { method: "POST", path: "/api/query-join-master/builtin", mode: Mode::Serve, handler: crate::join_write::builtin_post },
+    Route { method: "POST", path: "/__core/joins/prepare", mode: Mode::Serve, handler: crate::join_write::prepare_post },
     Route { method: "POST", path: "/api/query-join-master/probe", mode: Mode::Serve, handler: crate::join_master::probe_post },
     Route { method: "GET", path: "/api/query-join/keys", mode: Mode::Serve, handler: crate::source_read::join_keys_get },
     Route { method: "POST", path: "/api/query-join/resolve", mode: Mode::Serve, handler: crate::source_read::join_resolve_post },

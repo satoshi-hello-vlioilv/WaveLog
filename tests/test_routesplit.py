@@ -1,42 +1,12 @@
 # -*- coding: utf-8 -*-
-"""test_routesplit.py: ルートの段が1枚へ戻っていないこと（§9.333、REVIEW 3-10）。
+"""test_routesplit.py: ルートの段が1枚へ太らないこと（§9.333、REVIEW 3-10）。
 
-============================================================
-なぜ要るか
-------------------------------------------------------------
-`routes/masters.py`は**73ルート・2,093行**の1枚だった。中身は無関係な9つの
-マスタで、直したい1つへ辿り着くのに関係のない8つを飛ばすことになる。
-段へ分けたが、**次にマスタを1つ足す人が「どこへ書くか」を迷えば、いちばん
-近い段が太っていく**——1枚に戻るのは1回の判断ではなく、20回の小さな判断の
-積み上がりなので、気づいたときには元の大きさに戻っている。
-
-分け方の値打ちは**Blueprintが1つのまま**であること。`access_mode`の
-`_WRITE_ALLOWED_MODES`／`_ENDPOINT_EXTRA_MODES`／`_READ_ONLY_POST_ENDPOINTS`と
-`master_share.WRITING_BLUEPRINTS`は**Blueprint名と関数名**で書いてあるので、
-段を増やしても権限表を触らずに済む。**逆に、段ごとにBlueprintを作ると
-その瞬間に鍵が全部変わり、未宣言のBlueprintは fail-open（素通し）**なので
-**閲覧モードから書けるようになる**（`test_modeguard`の但し書き）。黙って
-穴が空くので、ここで数える。
-
-------------------------------------------------------------
-数えること
-------------------------------------------------------------
- 1. `backend/routes`のどの段も**1ファイル20ルート以下**。まだ分けていない段が
-    あれば**今の件数を上限に固定**する（`PINNED`・いまは無い）
-    ——減ったら下げる。**上げる更新はできない**（`test_eslint`の
-    ベースラインと同じ作法）。
- 2. `masters/`の段はどれも`_base.py`の`bp`を使う（自前のBlueprintを
-    作らない）。
- 3. `masters/__init__.py`が段を**1つ残らず**importしている
-    ——import しないと`@bp.post(...)`が走らず、**そのAPIだけ404**になる。
- 4. 段の中の**相対importが1つ残らず解決する**。段を1つ深くすると
-    `from ..repositories import …` は**1つ足りなくなる**が、その多くは
-    **関数の中**（読み込み時には走らない）ので、import しただけでは気づけない
-    ——実際にこの分割で36件あり、`/api/operation-choice-master`・
-    `/api/roll-master`・`/api/query-join-master` が**500になっていた**
-    （ルート数を数えるだけの網は素通りした。`test_crudroutes`が拾った）。
- 5. 網そのものが素通りしないこと（写しを注いで数える）。
-============================================================
+`routes/masters.py`は73ルート・2,093行の1枚だった。直したい1つへ辿り着くのに関係のない物を飛ばすことになるので段へ
+分け、その後 `masters` の口は全部 Rust へ移った（§9.804）。残った段が太らないことだけを数える:
+ 1. `backend/routes`のどの段も**1ファイル20ルート以下**（Python の口は減らす一方なので、上限を上げる更新はしない）。
+ 2. 段の中の**相対importが1つ残らず解決する**——多くは**関数の中**（読み込み時には走らない）なので、
+    import しただけでは気づけない（段へ分けたときに36件あり、口が500になっていた）。
+ 3. 網そのものが素通りしないこと（写しを注いで数える）。
 """
 import ast
 import importlib
@@ -48,11 +18,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))       # どこから回しても `backend` を引けるように
 ROUTES = ROOT / 'backend' / 'routes'
-MASTERS = ROUTES / 'masters'
 LIMIT = 20
-# まだ分けていない段。**理由を書けないものは載せない。** 数は「今そこにある
-# 件数」で、これを**超えたら落ちる**（減らすのは自由・そのとき数を下げる）。
-PINNED = {}   # いまは無い（`schedule.py`は§9.791で8ルートになった）。形は {'ファイル名': (件数, '理由')}
 R = []
 
 
@@ -75,30 +41,15 @@ def routes_in(tree):
     return n
 
 
-def blueprints_in(tree):
-    """`Blueprint(...)` を呼んでいる箇所の数。"""
-    return sum(1 for n in ast.walk(tree)
-               if isinstance(n, ast.Call) and getattr(n.func, 'id', '') == 'Blueprint')
-
-
 def scan(paths, root=ROOT):
-    """`root`はリポジトリの根（網の試しは一時の置き場を渡す・§9.504）。"""
-    routes, masters = root / 'backend' / 'routes', root / 'backend' / 'routes' / 'masters'
-    big, own = [], []
-    for f in paths:
-        tree = ast.parse(f.read_text(encoding='utf-8'))
-        n = routes_in(tree)
-        cap = PINNED.get(f.name, (LIMIT, ''))[0] if f.parent == routes else LIMIT
-        if n > cap:
-            big.append(f'{f.relative_to(root)}:{n}ルート（上限{cap}）')
-        if f.parent == masters and f.name != '_base.py' and blueprints_in(tree):
-            own.append(str(f.relative_to(root)))
-    return big, own
+    """上限を越えた段。`root`はリポジトリの根（網の試しは一時の置き場を渡す・§9.504）。"""
+    counts = {f.relative_to(root): routes_in(ast.parse(f.read_text(encoding='utf-8'))) for f in paths}
+    return [f'{f}:{n}ルート（上限{LIMIT}）' for f, n in counts.items() if n > LIMIT]
 
 
 def unresolved(paths, root=ROOT):
     """解決できない相対import。**関数の中のものまで見る**——読み込み時には
-    走らないので、`import backend.routes.masters` が通っても残っている。"""
+    走らないので、段を import できても残っている。"""
     bad = []
     for f in paths:
         pkg = 'backend.' + '.'.join(f.relative_to(root / 'backend').parts[:-1])
@@ -125,46 +76,24 @@ def unresolved(paths, root=ROOT):
 
 def main():
     files = sorted(ROUTES.rglob('*.py'))
-    big, own = scan(files)
-    rec(f'どの段も{LIMIT}ルート以下（固定した段はその件数以下）', not big, '; '.join(big))
-    stale = [f'{k}:{v[0]}' for k, v in PINNED.items()
-             if not (ROUTES / k).exists()
-             or routes_in(ast.parse((ROUTES / k).read_text(encoding='utf-8'))) < v[0]]
-    rec('固定した件数が腐っていない（減ったら下げる）', not stale, '; '.join(stale))
-    rec('固定した段には理由が書いてある',
-        all(len(v[1].strip()) >= 20 for v in PINNED.values()))
-    rec('masters の段は自前のBlueprintを作らない（_base.py の1つを使う）',
-        not own, '; '.join(own))
-
-    init = MASTERS / '__init__.py'
-    tree = ast.parse(init.read_text(encoding='utf-8'))
-    imported = set()
-    for n in ast.walk(tree):
-        if isinstance(n, ast.ImportFrom) and n.level == 1 and n.module is None:
-            imported |= {a.name for a in n.names}
-    mods = {f.stem for f in MASTERS.glob('*.py')
-            if not f.stem.startswith('_')}
-    rec('__init__.py が段を1つ残らず import している（漏れるとそのAPIだけ404）',
-        mods <= imported, sorted(mods - imported))
+    big = scan(files)
+    rec(f'どの段も{LIMIT}ルート以下', files and not big, '; '.join(big))
 
     bad = unresolved(files)
     rec('相対importが1つ残らず解決する（関数の中まで）', not bad, '; '.join(bad[:6]))
 
     # ---- 網そのものが素通りしないこと（§9.200） ----
-    # 試しのファイルは**一時の置き場**に同じ形の木を作って置く（本物の`backend/routes/masters/`へ書かない・§9.504）。
+    # 試しのファイルは**一時の置き場**に同じ形の木を作って置く（本物の`backend/routes/`へ書かない・§9.504）。
     # 本物へ書くと、並列で`backend`を歩く網（`test_ddllint`など）が一瞬だけ在るファイルを掴む（§9.549）。
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='wl_split_'))
-    probe = tmp / 'backend' / 'routes' / 'masters' / '_split_probe.py'
+    probe = tmp / 'backend' / 'routes' / '_split_probe.py'
     try:
         probe.parent.mkdir(parents=True)
-        body = 'from flask import Blueprint\nbp2=Blueprint("x",__name__)\n'
-        body += 'def g():\n from ..repositories import master_repo\n return master_repo\n'
+        body = 'def g():\n from .repositories import master_repo\n return master_repo\n'
         body += ''.join(f'@bp.get("/a{i}")\ndef f{i}():pass\n' for i in range(LIMIT + 1))
         probe.write_text(body, encoding='utf-8')
-        big2, own2 = scan([probe], tmp)
-        rec('網が太った段と自前のBlueprintを実際に数える',
-            bool(big2) and bool(own2), (big2, own2))
-        # 段が1つ深いので `..repositories` は届かない＝この分割で36件あった形
+        rec('網が太った段を実際に数える', bool(scan([probe], tmp)), scan([probe], tmp))
+        # `..repositories` と書くべき所の点が1つ足りない＝段へ分けたときに36件あった形
         rec('網が「1つ足りない相対import」を数える（関数の中でも）',
             bool(unresolved([probe], tmp)), unresolved([probe], tmp))
     finally:

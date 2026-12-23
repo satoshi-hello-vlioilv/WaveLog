@@ -43,13 +43,12 @@ from core_ask import ask                                            # noqa: E402
 from plan_lab import Lab                                            # noqa: E402 パスを通してから読む
 from backend import db_access                                       # noqa: E402 パスを通してから読む
 from backend import source_capability                               # noqa: E402 パスを通してから読む
-from backend.repositories import master_repo                                     # noqa: E402 パスを通してから読む
 
 R = []
 
 
 def rec(name, ok, detail=''):
-    R.append(ok)
+    R.append(bool(ok))   # None が混じると失敗に数えない（§9.804）
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
 
@@ -59,7 +58,8 @@ FOLDER.mkdir()
 WIP = TMP / 'wip.sqlite3'
 WK, AK = 'T_WIP_BOX', 'T_ACT_BOX'
 PATTERN = '実績_{設備}.sqlite3'
-START, END = master_repo.BOX_ACTUAL_START_COLUMN, master_repo.BOX_ACTUAL_FINISH_COLUMN
+START, END = 'BOX実績_作業開始_日付', 'BOX実績_作業終了_日付'
+BOX_KEYS = [('ロット番号', 'ﾛｯﾄ番号'), ('鋳造番号', '鋳造番号'), ('BOX番号', 'BOX番号')]
 
 
 def make_db(path, table, columns, rows):
@@ -90,7 +90,7 @@ make_db(FOLDER / '実績_.sqlite3', 'BOX実績', ACOLS, [])    # 設備名が空
 
 DEF = {'id': -1, 'name': 'BOX実績突合（網）', 'purpose': '完了突合', 'left': WK, 'leftTable': '',
        'right': AK, 'rightTable': '',
-       'keys': [{'left': l, 'right': r} for l, r in master_repo.BOX_ACTUAL_JOIN_KEYS],
+       'keys': [{'left': l, 'right': r} for l, r in BOX_KEYS],
        'columns': [], 'prefix': '', 'finishColumn': END, 'startColumn': START, 'finishWhen': 'hit'}
 
 lab = Lab('LS4')
@@ -177,20 +177,22 @@ try:
 
     # ---- 7・8. 定義とデータソースの登録（一時のマスタ） ---------------------
     master = TMP / 'master.sqlite3'
+
+    def saver(path):
+        """結合を保存する道具（製品の書き手＝Rust の`join_write.rs`・§9.804）と、その行を読む道具。"""
+        path = str(path)
+        jid = ask('joins', 'save', path, dict(DEF, name='網の定義', enabled='有効'), None)
+        return (lambda d: ask('joins', 'save', path, d, jid)), (lambda: [d for d in ask('joins', 'list', path) if d['id'] == jid][0])
+    save, row = saver(master)
+    one = row()
+    rec('定義は開始日時列と完了の条件を保存する',
+        one['startColumn'] == START and one['finishWhen'] == 'hit', json.dumps(one, ensure_ascii=False)[:200])
+    save(dict({k: v for k, v in one.items() if k not in ('startColumn', 'finishWhen')}, enabled='有効'))
+    rec('送らなかった開始日時列・完了の条件は消えない（古い画面の保存）',
+        row()['startColumn'] == START and row()['finishWhen'] == 'hit')
+    save(dict(one, purpose='', enabled='有効'))
+    rec('完了突合でない行には開始日時列・条件を残さない', row()['startColumn'] == '' and row()['finishWhen'] == 'gone')
     with db_access.connect(master, False) as c:
-        jid = master_repo.query_join_save(c, dict(DEF, name='網の定義', enabled='有効'), 'tests')
-        def row():
-            return [d for d in master_repo.query_joins(c, include_disabled=True) if d['id'] == jid][0]
-        one = row()
-        rec('定義は開始日時列と完了の条件を保存する',
-            one['startColumn'] == START and one['finishWhen'] == 'hit', json.dumps(one, ensure_ascii=False)[:200])
-        body = {k: v for k, v in one.items() if k not in ('startColumn', 'finishWhen')}
-        master_repo.query_join_save(c, dict(body, enabled='有効'), 'tests', jid=jid)
-        rec('送らなかった開始日時列・完了の条件は消えない（古い画面の保存）',
-            row()['startColumn'] == START and row()['finishWhen'] == 'hit')
-        master_repo.query_join_save(c, dict(one, purpose='', enabled='有効'), 'tests', jid=jid)
-        rec('完了突合でない行には開始日時列・条件を残さない',
-            row()['startColumn'] == '' and row()['finishWhen'] == master_repo.QUERY_JOIN_FINISH_WHEN_DEFAULT)
         key = db_access.register_actual_folder(c)
         again = db_access.register_actual_folder(c)
         rows = [r for r in db_access.data_source_rows(c, include_disabled=True) if r.get('filePattern')]
@@ -199,14 +201,15 @@ try:
             and rows[0]['filePattern'] == db_access.ACTUAL_FOLDER_PATTERN
             and rows[0]['share'] == db_access.ACTUAL_FOLDER_DEFAULT and not rows[0]['listed'],
             json.dumps(rows, ensure_ascii=False, default=str)[:240])
-        made = master_repo.migrate_box_actual_join(c, 'SIKALOTNOW', key)
-        twice = master_repo.migrate_box_actual_join(c, 'SIKALOTNOW', key)
-        box = [d for d in master_repo.query_joins(c, include_disabled=True) if d['right'] == key]
-        rec('BOX実績の完了突合は一度だけ（3つの鍵・開始と終了の列・実績に当たったら）',
-            made and twice is None and len(box) == 1
-            and [(k['left'], k['right']) for k in box[0]['keys']] == list(master_repo.BOX_ACTUAL_JOIN_KEYS)
-            and box[0]['startColumn'] == START and box[0]['finishColumn'] == END
-            and box[0]['finishWhen'] == 'hit', json.dumps(box, ensure_ascii=False)[:240])
+        c.execute("INSERT INTO [データソースマスタ] ([キー],[表示名],[役割],[表示順],[有効]) VALUES (?,'仕掛','仕掛',1,-1)", [WK])
+        c.commit()
+    made, twice = ask('joins', 'migrate', str(master)), ask('joins', 'migrate', str(master))
+    box = [d for d in ask('joins', 'list', str(master)) if d['name'].startswith('BOX実績突合')]
+    rec('BOX実績の完了突合は一度だけ（3つの鍵・開始と終了の列・実績に当たったら）',
+        made[1] and twice == [None, None] and len(box) == 1 and (box[0]['left'], box[0]['right']) == (WK, key)
+        and [(k['left'], k['right']) for k in box[0]['keys']] == BOX_KEYS
+        and box[0]['startColumn'] == START and box[0]['finishColumn'] == END
+        and box[0]['finishWhen'] == 'hit' and box[0]['take'] == 'times', json.dumps([made, twice, box], ensure_ascii=False)[:300])
 
     # ---- 9. できること ------------------------------------------------
     # 下見（全部の設備のファイルを読む・時刻の内訳・残す値の見本）は Rust（試験表 join_master・§9.786）。
@@ -231,21 +234,18 @@ try:
         names_of(take='times') == [START, END] and names_of() == []
         and names_of(take='some', columns=['BOX実績_重量'], prefix='実績_') == ['実績_' + START, '実績_' + END, '実績_BOX実績_重量'])
     # 「一覧に足す」行の相手が設備ごとのファイルなら当てずに名指す も Rust（試験表 query_join・join_master）。
-    with db_access.connect(TMP / 'master2.sqlite3', False) as c2:
-        j2 = master_repo.query_join_save(c2, dict(DEF, name='残す値', take='times', columns=['BOX実績_重量'],
-                                                 enabled='有効'), 'tests')
-        def row2():
-            return [d for d in master_repo.query_joins(c2, include_disabled=True) if d['id'] == j2][0]
-        r1 = row2()
-        rec('「時刻だけ」で保存すると列の並びは持たない', r1['take'] == 'times' and r1['columns'] == [], json.dumps(r1, ensure_ascii=False)[:160])
-        master_repo.query_join_save(c2, {k: v for k, v in dict(r1, enabled='有効').items() if k != 'take'}, 'tests', jid=j2)
-        rec('送らなかった「残す値」は消えない（古い画面の保存）', row2()['take'] == 'times')
-        master_repo.query_join_save(c2, dict(r1, take='some', columns=[], enabled='有効'), 'tests', jid=j2)
-        rec('「選んだ列も残す」で列を1つも選ばなければ「時刻だけ」として保存する', row2()['take'] == 'times')
-        master_repo.query_join_save(c2, dict(r1, take='some', columns=['BOX実績_重量'], enabled='有効'), 'tests', jid=j2)
-        rec('「選んだ列も残す」は列の並びを持つ', row2()['take'] == 'some' and row2()['columns'] == ['BOX実績_重量'])
-        master_repo.query_join_save(c2, dict(row2(), purpose='', enabled='有効'), 'tests', jid=j2)
-        rec('完了突合でない行は「残す値」を持たない（すべて）', row2()['take'] == 'all')
+    save2, row2 = saver(TMP / 'master2.sqlite3')
+    save2(dict(DEF, name='残す値', take='times', columns=['BOX実績_重量'], enabled='有効'))
+    r1 = row2()
+    rec('「時刻だけ」で保存すると列の並びは持たない', r1['take'] == 'times' and r1['columns'] == [], json.dumps(r1, ensure_ascii=False)[:160])
+    save2({k: v for k, v in dict(r1, enabled='有効').items() if k != 'take'})
+    rec('送らなかった「残す値」は消えない（古い画面の保存）', row2()['take'] == 'times')
+    save2(dict(r1, take='some', columns=[], enabled='有効'))
+    rec('「選んだ列も残す」で列を1つも選ばなければ「時刻だけ」として保存する', row2()['take'] == 'times')
+    save2(dict(r1, take='some', columns=['BOX実績_重量'], enabled='有効'))
+    rec('「選んだ列も残す」は列の並びを持つ', row2()['take'] == 'some' and row2()['columns'] == ['BOX実績_重量'])
+    save2(dict(row2(), purpose='', enabled='有効'))
+    rec('完了突合でない行は「残す値」を持たない（すべて）', row2()['take'] == 'all')
 
     # ---- 物差し --------------------------------------------------------------
     with_actual = [p1, p3, p5, p7]

@@ -3,7 +3,7 @@
 //!
 //! 持つのは: **どの結合が効くか**（`definitions_for`）・**行へ当てる**（`apply_joins`）・
 //! **まとめの診断**（`summarize`）・**マスタの定義を読む**（`query_joins`）。画面の一覧と下見は [`crate::join_master`]。
-//! 書き手（`クエリ結合マスタ` を書く所）は Python のまま。
+//! 書き手（`クエリ結合マスタ` を書く所）は [`crate::join_write`]。
 //!
 //! 読む場所はすべて `Sources` が答える（本番は起動時の `DBS`＋`tables::cfg`、試験表は一時の DB）。判定はここ1箇所。
 //!
@@ -29,9 +29,10 @@ const MAX_LEFT_KEYS: usize = 200000;
 pub const KIND_DEFAULT: &str = "left";
 pub const PURPOSE_LIST: &str = "";
 pub const PURPOSE_FINISH: &str = "完了突合";
-const TABLE: &str = "クエリ結合マスタ";
+pub(crate) const TABLE: &str = "クエリ結合マスタ";
 const BUILTIN_NAME: &str = "品質データ";
-const BUILTIN_SWITCH: &str = "builtin_quality_join";
+/// 既定の結合を解除する印（パス設定マスタ。`off`＝使わない・既定は使う）。
+pub(crate) const BUILTIN_SWITCH: &str = "builtin_quality_join";
 const QUALITY_ALIASES: [&str; 3] = ["lotNo", "castingNo", "mfgMaterial"];
 const MAX_KEYS: usize = 6;
 const MAX_COLUMNS: usize = 400;
@@ -126,6 +127,11 @@ pub fn kinds_json() -> Vec<Value> {
 
 fn kind_by_key(k: &str) -> Option<&'static Kind> {
     KINDS.iter().find(|x| x.key == k)
+}
+
+/// 知っている結合の仕方か。
+pub(crate) fn is_kind(k: &str) -> bool {
+    kind_by_key(k).is_some()
 }
 
 /// 定義から結合の仕方を引く。知らない値・未設定は既定（左外部）。
@@ -316,7 +322,7 @@ pub(crate) fn finish_when_of(raw: &Value) -> &'static str {
     }
 }
 
-fn take_of(raw: &Value, columns: &Value) -> &'static str {
+pub(crate) fn take_of(raw: &Value, columns: &Value) -> &'static str {
     match py_strip(&py_str_or_empty(raw)) {
         "times" => "times",
         "some" if !truthy(columns) => "times",

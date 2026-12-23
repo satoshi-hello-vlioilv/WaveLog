@@ -8,6 +8,9 @@
 > どちらも段①〜④を1つの塊にし、途中では動かせない。**§3.4 は「結合は④」と書いたが、目印の書込が①に要る点を見落としていた。**
 > 3表は、起動そのものを Rust へ移す段（P6〜P7）で自然に移る。それまで Python が書き手のままにする（§9.771 の決定記録の判断どおり）。
 > 以下は、その段が来たときの下敷きとして残す。
+>
+> **済み（§9.804）: クエリ結合マスタは Rust へ移した。** 結合の引き継ぎは起動の途中でなくてよく、「準備できた」の後の裏の糸から
+> Rust の口（`/__core/joins/prepare`）へ頼めた。残るのはパス設定マスタとデータソースマスタの2表。
 
 **目的**: パス設定マスタ・データソースマスタ・クエリ結合マスタの書き手を Rust の1か所にする（1つの事実の書き手は1言語）。
 この3表は**起動時に Python が書く道**があるため、書き手だけを先に移せなかった（§9.771 の決定記録）。この文書は、
@@ -22,13 +25,13 @@
 | `db_access.bootstrap()`＝`seed_data_sources` | データソースマスタの既定2件・種の目印 | `program/app.py` の import 時（Python 起動の最初） |
 | 同 `bootstrap()` の旧 `config/local.json` 移行 | パス設定マスタ（`migrate:config/local.json`）・移行の目印 | 同上 |
 | `register_actual_folder`＋`adopt_data_source` | データソースマスタに実績の置き場1行・目印・読み先の追加 | `app.py` の import 時 |
-| `master_repo.migrate_finish_join`・`migrate_box_actual_join` | クエリ結合マスタ1行ずつ・目印 | 同上 |
+| 【§9.804 で Rust へ移した】突合の引き継ぎ2つ（`join_write.rs`の`migrate()`） | クエリ結合マスタ1行ずつ・目印 | 「準備できた」の後の裏の糸 |
 | 【§9.783 で Rust へ移した】旧選択肢の移行（`operation_choice.rs`の`migrate_legacy()`） | 旧選択肢マスタ→操業データ選択肢マスタ | 操業データを最初に読むとき |
 | `schedule_repo`（`_CONFIG_MIGRATION_MARKER`） | schedule.sqlite3 の設定→パス設定マスタ | 予定の写しを最初に作るとき |
 | 【§9.803 で Rust へ移した】`demo_seed`（`set_path_config`） | デモの複製の中のパス設定 | デモを作るとき（複製の中だけ） |
 
-起動後に画面から書く道（準備ができたあとなので Rust の口を呼べる）: `routes/path_config.py` の保存と読み先の上書き・
-`routes/masters/joins.py` の組み込みの切り替え。
+起動後に画面から書く道（準備ができたあとなので Rust の口を呼べる）: `routes/path_config.py` の保存と読み先の上書き。
+（結合の組み込みの切り替えは §9.804 で Rust へ移した）
 
 **Python が読む側**は起動時の1回の写し（`_PATH_CONFIG`・`DBS`・`DATA_SOURCES`）で、**書く前でも同じ見え方になる作り**
 （種の前は`_DEFAULT_DATA_SOURCES`へ落ち、移す値は`_LEGACY_PATH_UPDATES`で重ねる・§9.329）。ここが設計の支点になる。

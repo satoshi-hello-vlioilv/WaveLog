@@ -30,13 +30,11 @@ app=Flask(__name__,
 
 from backend import watchdog, access_mode, rne_scheduler, errors, db_access
 from backend.routes.measurement import bp as measurement_bp
-from backend.routes.masters import bp as masters_bp
 from backend.routes.path_config import bp as path_config_bp
 from backend.routes.rne import bp as rne_bp
 from backend.routes.schedule_start import bp as schedule_start_bp
 
 app.register_blueprint(measurement_bp)
-app.register_blueprint(masters_bp)
 app.register_blueprint(path_config_bp)
 app.register_blueprint(rne_bp)
 app.register_blueprint(schedule_start_bp)
@@ -46,36 +44,14 @@ app.register_blueprint(schedule_start_bp)
 # 読み込んだだけで何が起きるかが呼ぶ側から読めない。
 db_access.bootstrap()
 
-# 旧い突合キー（§9.364の`データソースマスタ[突合キー]`）を、クエリ結合マスタの
-# 「完了突合」1行へ移す（§9.367）。**一度きり**——移したあとは他の結合と同じで、
-# 普通に編集・複製・削除できる。**移行が失敗しても起動は続ける**（実績としての
-# 変換をしないだけで、予定は今までどおり出る）。
-try:
- from backend.repositories import master_repo as _mr
- with db_access.connect(db_access.DBS['MASTER']['path'],False) as _c:
-  _made=_mr.migrate_finish_join(_c,db_access.WORK_DB_KEY,db_access.ACTUAL_DB_KEY,
-                                db_access.actual_match_keys(),
-                                db_access.DEFAULT_ACTUAL_MATCH_KEYS[-1])
- if _made:
-  app_logger().info(
-   '旧い突合キーをクエリ結合マスタの「完了突合」へ移しました（結合ID %s）。'
-   'マスタ管理 > クエリ結合から編集できます。',_made)
-except Exception as _e:
- app_logger().warning('突合キーの移行に失敗しました: %s',_e)
-
-# 実績の置き場（設備ごとのファイル）とBOX実績の完了突合を1回だけ登録する（§9.595）。
-# 入れたデータソースは**この起動から**読めるようにする（更新した最初の起動で突き合わせを止めない）。
+# 実績の置き場（設備ごとのファイル）を1回だけ登録する（§9.595）。入れたデータソースは**この起動から**読めるようにする。
+# その完了突合と、旧い突合キーの引き継ぎは Rust（`join_write.rs`・§9.804）で、起動のあとの裏の糸（`services._masters()`）が頼む。
 # **失敗しても起動は続ける**（突き合わせが効かないだけで、予定は今までどおり出る）。
 try:
- from backend.repositories import master_repo as _mr
  with db_access.connect(db_access.DBS['MASTER']['path'],False) as _c:
   _key=db_access.register_actual_folder(_c)
-  db_access.adopt_data_source(_c,_key)
-  _made=_mr.migrate_box_actual_join(_c,db_access.WORK_DB_KEY,_key)
- if _made:
-  app_logger().info('実績の置き場「%s」と完了突合「%s」（結合ID %s）を登録しました。'
-                    'マスタ管理 > データ接続・クエリ結合から直せます。',
-                    db_access.ACTUAL_FOLDER_DEFAULT,_mr.BOX_ACTUAL_JOIN_NAME,_made)
+  if db_access.adopt_data_source(_c,_key):
+   app_logger().info('実績の置き場「%s」を登録しました。マスタ管理 > データ接続から直せます。',db_access.ACTUAL_FOLDER_DEFAULT)
 except Exception as _e:
  app_logger().warning('実績の置き場の登録に失敗しました: %s',_e)
 

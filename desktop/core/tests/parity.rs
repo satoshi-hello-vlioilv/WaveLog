@@ -87,6 +87,7 @@ pub fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("master_read", "scene") => master_read_scene(a),
         ("schedule_read", _) => schedule_read_call(fun, a),
         ("access_master", _) => access_master_call(fun, a),
+        ("join_write", _) => join_write_call(fun, a),
         ("cleanup", _) => cleanup_call(fun, a),
         ("records_read", _) => records_read_call(a),
         ("date_shift", _) => date_shift_call(a),
@@ -3749,6 +3750,58 @@ fn schedule_read_call(fun: &str, a: &[Value]) -> Value {
 }
 
 /// アクセス権限マスタの一覧・書く操作の並び（§9.787）。設備を消す前の確かめ（`refs`）は予定の材料なので `schedule_read_call` と同じ組み立て。
+/// クエリ結合の書き手（§9.804）。保存・削除の並び（1手ごとの答えと残った行）と、起動のときの一度きりの引き継ぎ。
+fn join_write_call(fun: &str, a: &[Value]) -> Value {
+    use wavelog_core::join_write as jw;
+    let c = rusqlite::Connection::open_in_memory().expect("一時の DB");
+    wavelog_core::sqlfn::register(&c).expect("SQL 関数");
+    let rows = |table: &str, by: &str| -> Vec<Value> {
+        let Ok(mut st) = c.prepare(&format!("SELECT * FROM [{table}] ORDER BY [{by}]")) else { return vec![] };
+        let names: Vec<String> = st.column_names().map(|s| s.to_string()).collect();
+        let row = |r: &rusqlite::Row| {
+            let mut m = Map::new();
+            for (i, n) in names.iter().enumerate().filter(|(_, n)| !n.ends_with("日時")) {
+                let v = wavelog_core::sqlfn::json_of(r.get_ref(i)?);
+                let v = if n.ends_with("JSON") { serde_json::from_str(v.as_str().unwrap_or("")).unwrap_or(v) } else { v };
+                m.insert(n.clone(), v);
+            }
+            Ok(Value::Object(m))
+        };
+        st.query_map([], row).expect("行").collect::<Result<_, _>>().expect("行")
+    };
+    let joins = || rows("クエリ結合マスタ", "結合ID");
+    let save = |x: &Value, id: Option<i64>| match jw::save(&c, x.as_object().expect("本文"), "u1", id) {
+        Ok(id) => json!(id),
+        Err(e) => json!({"refused": e.to_string()}),
+    };
+    match fun {
+        "steps" => {
+            let step = |s: &Value| {
+                let id = s[2].as_i64();
+                let got = if s[0] == json!("save") { save(&s[1], id) } else { json!(jw::delete(&c, id.unwrap_or(0)).expect("消す")) };
+                json!([got, joins()])
+            };
+            json!(a[0].as_array().expect("手順").iter().map(step).collect::<Vec<_>>())
+        }
+        "migrate" => {
+            for sql in a[0].as_array().expect("表") {
+                c.execute_batch(sql.as_str().unwrap_or("")).expect("表");
+            }
+            for r in a[1].as_array().expect("データソース") {
+                let vals = r.as_array().expect("行").iter().map(wavelog_core::sqlfn::sql_of);
+                let sql = "INSERT INTO [データソースマスタ] ([キー],[表示名],[表示順],[有効],[役割],[ファイル名の型],[突合キー]) VALUES (?,?,?,?,?,?,?)";
+                c.execute(sql, rusqlite::params_from_iter(vals)).expect("行");
+            }
+            for x in a[2].as_array().expect("結合") {
+                save(x, None);
+            }
+            let run = || jw::migrate(&c).map(|m| json!([m.finish, m.boxed])).expect("引き継ぎ");
+            json!([[run(), run()], joins(), rows("パス設定マスタ", "設定キー")])
+        }
+        _ => json!(format!("Rust に join_write.{fun} がありません")),
+    }
+}
+
 fn access_master_call(fun: &str, a: &[Value]) -> Value {
     use wavelog_core::access_master as am;
     let named = |c: &rusqlite::Connection, sql: &str| -> Vec<Map<String, Value>> {

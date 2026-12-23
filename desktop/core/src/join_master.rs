@@ -5,7 +5,7 @@
 //!
 //! 結合の当て方は [`crate::query_join`]、完了突合の判定は [`crate::actual_lookup`]、持ち帰る値は [`crate::finish_columns`] の
 //! それぞれ1箇所（一覧・予定と同じ答え）。ここに在るのは「何を数えて見せるか」だけ。
-//! 定義の登録・更新・削除と既定の結合の切り替えはまだ Python（起動の前に読む表なので、起動の流れと一緒に移す）。
+//! 定義の登録・更新・削除と既定の結合の切り替えは [`crate::join_write`]。
 
 use crate::finish_columns::{finish_time_of, iso_raw, resolve_key_column, start_time_of, take_columns, take_names, take_of, EQUIP_TAG};
 use crate::pyish::{py_str, py_str_or_empty, py_strip, truthy};

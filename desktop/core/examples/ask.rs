@@ -1,7 +1,7 @@
 //! 網（Python）が製品の Rust へ1問ずつ聞く道具（§9.798）。**配らない**（`tests/run_all.sh` が作る）。
 //!
 //! 標準入力の1行＝1問 `{"area", "fn", "args"}`、標準出力の1行＝1つの答え `{"ok": …}`／`{"error": …}`。
-//! 純粋な計算は試験表と同じ振り分け（`tests/parity.rs` の `call`）で答える。領域 `plan`・`records`・`update`・`shortcut`・`logfile`・`demo`・`sql` だけは、網が作った**一時のファイル**
+//! 純粋な計算は試験表と同じ振り分け（`tests/parity.rs` の `call`）で答える。領域 `plan`・`records`・`update`・`shortcut`・`logfile`・`demo`・`joins`・`sql` だけは、網が作った**一時のファイル**
 //! （予定・マスタ・仕掛・設備ごとの実績・測定記録）を渡して、製品の呼び口（[`plan_service::expand`]・[`plan_change::decide_start`]・
 //! [`plan_change::decide_progress`]）をそのまま通す。
 
@@ -20,8 +20,8 @@ use wavelog_core::match_io::{Entry, Matcher, Resolve, Unresolved};
 use wavelog_core::plan_change::{self, Stop};
 use wavelog_core::records_read::{self, Where};
 use wavelog_core::{
-    app_icon, app_shortcut, app_update, app_update_http, config_master, demo_seed, equipment_master, formula, logs, lot_identity, paths,
-    plan_service, schedule_plan_write, schedule_repo, sqlfn, tables,
+    app_icon, app_shortcut, app_update, app_update_http, config_master, demo_seed, equipment_master, formula, join_write, logs,
+    lot_identity, paths, plan_service, query_join, schedule_plan_write, schedule_repo, sqlfn, tables,
 };
 
 /// 網が指定した読み先。`{"<鍵>": {"path": ファイルかフォルダ, "pattern": 型, "preferred": 表}}`
@@ -326,6 +326,22 @@ fn demo(fun: &str, a: &[Value]) -> Result<Value, String> {
     }
 }
 
+/// クエリ結合マスタの書き手（`save(ファイル, 中身, ID か null)`・`delete`・`list`・`migrate`・§9.804）。
+fn joins(fun: &str, a: &[Value]) -> Result<Value, String> {
+    let c = Connection::open(a[0].as_str().unwrap_or("")).map_err(|e| e.to_string())?;
+    sqlfn::register(&c).map_err(|e| e.to_string())?;
+    let text = |e: wavelog_core::table_def::Fail| e.to_string();
+    match fun {
+        "save" => {
+            join_write::save(&c, &a[1].as_object().cloned().unwrap_or_default(), "tests", a[2].as_i64()).map(|id| json!(id)).map_err(text)
+        }
+        "delete" => join_write::delete(&c, a[1].as_i64().unwrap_or(0)).map(|n| json!(n)).map_err(text),
+        "list" => query_join::query_joins(&c, true).map(Value::Array),
+        "migrate" => join_write::migrate(&c).map(|m| json!([m.finish, m.boxed])).map_err(text),
+        _ => Err(format!("joins.{fun} がありません")),
+    }
+}
+
 /// ログを消す・区切る（`change(置き場, 道の終わりの字, 本文)` → `[状態, 答え]`・§9.802）。
 fn logfile(a: &[Value]) -> Value {
     let x = a[2].as_object().cloned().unwrap_or_default();
@@ -347,6 +363,7 @@ fn main() {
             "shortcut" => shortcut(fun, &args),
             "logfile" => Ok(logfile(&args)),
             "demo" => demo(fun, &args),
+            "joins" => joins(fun, &args),
             "formula" if fun == "names" => Ok(json!(formula::FUNCS.to_vec())),
             _ => parity::call(area, fun, &args),
         };
