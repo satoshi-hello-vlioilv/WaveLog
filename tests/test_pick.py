@@ -81,7 +81,7 @@ def main():
     #    **数ではなく名前で見る**——本数だけ見ていると、規則を書き換えて
     #    中身が入れ替わっても気づけない。
     cases = [
-        ('backend/routes/logs.py', ['test_logs', 'test_logview']),
+        ('desktop/core/src/logs.rs', ['test_logs', 'test_logview']),
         ('static/js/core/log-view.js', ['test_logview', 'test_logs']),
         ('backend/watchdog.py', ['test_appquit', 'test_sidecar']),
         ('desktop/core/src/schedule_expand.rs', ['test_sccat', 'test_scbalance', 'test_scsplit']),
@@ -111,13 +111,13 @@ def main():
         ' '.join(sorted(got)))
 
     # 9. 絞り込みが実際に効いているか(全部より少ないこと)。
-    got, _ = P.pick(['backend/routes/logs.py'])
+    got, _ = P.pick(['backend/logging_setup.py'])
     rec('絞り込みが効いている(全件より少ない)', 0 < len(got) < len(files),
         f'{len(got)}/{len(files)}本')
 
     # 10. 受け皿(FALLBACKS)は名指しのある file へは足さない。
     #     足し合わせにすると`backend/`の受け皿が全backendへ乗り、
-    #     `routes/logs.py`を直しただけで起動まわりまで付いてくる。
+    #     `logging_setup.py`を直しただけで起動まわりまで付いてくる。
     #     一度そう書いて17本になった(受け皿を分けて9本)。
     over = [t for t in ('test_boot', 'test_assetcache', 'test_bootflash') if t in got]
     rec('受け皿は名指しのあるファイルへ足さない', not over,

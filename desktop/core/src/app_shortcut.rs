@@ -42,6 +42,11 @@ pub fn set_entry(path: PathBuf) {
     let _ = ENTRY.set(path);
 }
 
+/// 窓（デスクトップ版）の中で動いているか。
+pub(crate) fn in_window() -> bool {
+    ENTRY.get().is_some()
+}
+
 /// 判断に要る物。本物は [`Desk::live`]、網は一時のフォルダで作る。
 pub struct Desk<'a> {
     /// アプリのフォルダ（`program` の親）。
@@ -415,7 +420,7 @@ fn live<T>(f: impl FnOnce(&Desk) -> T) -> Option<T> {
         desktop: known_folder(false).unwrap_or_else(|| home.join("Desktop")),
         public: known_folder(true).unwrap_or_else(|| var("PUBLIC").unwrap_or_else(|| PathBuf::from(r"C:\Users\Public")).join("Desktop")),
         runtime,
-        asks: ENTRY.get().is_some() && var("WAVELOG_SELFTEST").is_none(),
+        asks: in_window() && var("WAVELOG_SELFTEST").is_none(),
         why,
         before: &|k| crate::master::path_config(root, &paths::std_env).get(k).map(crate::pyish::py_str_or_empty).unwrap_or_default(),
         links: &Shell,
@@ -424,7 +429,7 @@ fn live<T>(f: impl FnOnce(&Desk) -> T) -> Option<T> {
 
 /// 窓の中で起動したとき、裏で付け替える（[`Desk::migrate`]・起動を待たせない）。
 pub fn start() {
-    if ENTRY.get().is_none() {
+    if !in_window() {
         return;
     }
     let _ = std::thread::Builder::new().name("shortcut-migrate".into()).spawn(|| {

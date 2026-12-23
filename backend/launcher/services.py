@@ -13,11 +13,28 @@
 
 どれも**失敗しても起動は止めない**（画面は前の写し・自分で書く道で動く）。
 """
+import json
+import os
+import platform
+import sys
 import threading
+import time
+
+from backend.launcher import ready
+
+_STARTED=time.strftime('%Y-%m-%d %H:%M:%S')
+
+
+def about():
+ """この Python の素性。Rust は知りようがないので起動のときに1回だけ名乗る（起動の状況の報告が読む・§9.802）。"""
+ try:mismatch=ready.mismatch()
+ except Exception as e:mismatch=[f'確かめられませんでした: {e}']
+ return {'python':sys.executable,'pythonVersion':sys.version.split()[0],'platform':platform.platform(),'cwd':os.getcwd(),
+         'startedAt':_STARTED,'readyMismatch':mismatch}
 
 
 def start(log):
- """共有マスタの最初の取り込みと、起動アイコンの付け替えを裏で始める。`log`は起動の記録（launcher.log）。"""
+ """この Python の素性の名乗りと、共有マスタの最初の取り込みを裏で始める。`log`は起動の記録（launcher.log）。"""
  # 共有上の読み取り専用DBを手元へ写す背景処理は Rust の写す係が持つ（§9.664・窓と HTTP の入口が起動時に始める）。
  # ここ（Python）は写さない——画面は常に手元の写しを読み、写しの場所は`db_access.mirror_local()`が Rust に聞く。
  try:
@@ -36,6 +53,11 @@ def start(log):
    if not core_call.wait_ready():
     log.warning('共有マスタの最初の取り込みを見送りました（Rust が答えません。前の写しで続け、次の起動でもう一度試します）')
     return
+   try:
+    core_call.call('POST','/__core/python/about',body=json.dumps(about(),ensure_ascii=False).encode('utf-8'),
+                   headers={'Content-Type':'application/json'})
+   except core_call.CoreUnavailable as e:
+    log.warning('この Python の素性を名乗れませんでした（起動の状況の報告が「まだ名乗っていません」と言います）: %s',e)
    master_share.startup()
    # 昔は共有の予定 DB に在った設定系マスタの一度きりの引き継ぎ（§9.751）。画面の読み出しは Rust なので、起動のたびに確かめる
    schedule_repo.migrate_config_masters_from_shared()

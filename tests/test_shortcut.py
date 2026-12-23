@@ -216,7 +216,7 @@ rec('前の既定の名前のままなら、いまの既定の名前で作り直
 LIB = (ROOT / 'desktop' / 'core' / 'src' / 'lib.rs').read_text(encoding='utf-8')
 APP = (ROOT / 'desktop' / 'core' / 'src' / 'app_shortcut.rs').read_text(encoding='utf-8')
 rec('付け替えは起動の背景処理の1箇所から・窓の中でだけ・裏の糸で（起動を待たせない）',
-    'app_shortcut::start()' in LIB and 'if ENTRY.get().is_none() {\n        return;' in APP and 'shortcut-migrate' in APP)
+    'app_shortcut::start()' in LIB and 'if !in_window() {\n        return;' in APP and 'shortcut-migrate' in APP)
 
 # ---- 8) 起動アイコンが無ければ作るか聞く（§9.559）。「作成済みか」は名前ではなく行き先で見る（§9.568、利用者の報告） ----
 offer = lambda *a, **k: status(scene(*a, **k))['offer']  # noqa: E731

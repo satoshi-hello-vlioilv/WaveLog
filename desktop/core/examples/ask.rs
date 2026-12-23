@@ -1,7 +1,7 @@
 //! 網（Python）が製品の Rust へ1問ずつ聞く道具（§9.798）。**配らない**（`tests/run_all.sh` が作る）。
 //!
 //! 標準入力の1行＝1問 `{"area", "fn", "args"}`、標準出力の1行＝1つの答え `{"ok": …}`／`{"error": …}`。
-//! 純粋な計算は試験表と同じ振り分け（`tests/parity.rs` の `call`）で答える。領域 `plan`・`records`・`update`・`shortcut`・`sql` だけは、網が作った**一時のファイル**
+//! 純粋な計算は試験表と同じ振り分け（`tests/parity.rs` の `call`）で答える。領域 `plan`・`records`・`update`・`shortcut`・`logfile`・`sql` だけは、網が作った**一時のファイル**
 //! （予定・マスタ・仕掛・設備ごとの実績・測定記録）を渡して、製品の呼び口（[`plan_service::expand`]・[`plan_change::decide_start`]・
 //! [`plan_change::decide_progress`]）をそのまま通す。
 
@@ -20,7 +20,7 @@ use wavelog_core::match_io::{Entry, Matcher, Resolve, Unresolved};
 use wavelog_core::plan_change::{self, Stop};
 use wavelog_core::records_read::{self, Where};
 use wavelog_core::{
-    app_icon, app_shortcut, app_update, app_update_http, config_master, equipment_master, formula, lot_identity, plan_service,
+    app_icon, app_shortcut, app_update, app_update_http, config_master, equipment_master, formula, logs, lot_identity, plan_service,
     schedule_plan_write, schedule_repo, sqlfn, tables,
 };
 
@@ -291,6 +291,13 @@ fn plan(fun: &str, a: &[Value]) -> Result<Value, String> {
     }
 }
 
+/// ログを消す・区切る（`change(置き場, 道の終わりの字, 本文)` → `[状態, 答え]`・§9.802）。
+fn logfile(a: &[Value]) -> Value {
+    let x = a[2].as_object().cloned().unwrap_or_default();
+    let r = logs::change_in(Path::new(a[0].as_str().unwrap_or("")), a[1].as_str().unwrap_or(""), &x, chrono::Local::now());
+    json!([r.status, serde_json::from_slice::<Value>(&r.body).unwrap_or(Value::Null)])
+}
+
 fn main() {
     let mut out = std::io::stdout();
     for line in std::io::stdin().lock().lines() {
@@ -303,6 +310,7 @@ fn main() {
             "sql" => first_column(&args),
             "update" => update(fun, &args),
             "shortcut" => shortcut(fun, &args),
+            "logfile" => Ok(logfile(&args)),
             "formula" if fun == "names" => Ok(json!(formula::FUNCS.to_vec())),
             _ => parity::call(area, fun, &args),
         };

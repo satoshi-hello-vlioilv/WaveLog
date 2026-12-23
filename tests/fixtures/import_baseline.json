@@ -10,7 +10,6 @@
  "backend/rne_extract.py": 1,
  "backend/rne_scheduler.py": 2,
  "backend/rne_worker.py": 1,
- "backend/routes/logs.py": 10,
  "backend/routes/path_config.py": 19,
  "backend/routes/rne.py": 3,
  "backend/storage_layout.py": 12,

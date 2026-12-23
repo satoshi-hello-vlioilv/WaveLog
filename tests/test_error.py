@@ -109,13 +109,12 @@ finally:
 # になる。通常起動(Start.vbs)はコンソールを持たないので、その場合
 # tracebackはどこにも残らない——実際にこれで調査できなかった。
 import logging                                  # noqa: E402
-import logging.handlers                         # noqa: E402
-from backend.logging_setup import app_logger    # noqa: E402
+from backend.logging_setup import _Appender, app_logger    # noqa: E402
 
 log = logging.getLogger('app')
-files = [h for h in log.handlers if isinstance(h, logging.handlers.RotatingFileHandler)]
+files = [h for h in log.handlers if isinstance(h, _Appender)]
 rec('アプリ本体のログがファイルへ出る設定になっている', bool(files),
-    ' / '.join(getattr(h, 'baseFilename', '?') for h in files) or 'ファイル出力なし')
+    ' / '.join(str(h.path) for h in files) or 'ファイル出力なし')
 rec('Flaskと同じロガーを使っている（app.logへ集まる）',
     flask_app.app.logger is log, flask_app.app.logger.name)
 
@@ -124,14 +123,14 @@ probe = logging.getLogger('wavelog_test_probe')
 probe.addHandler(logging.StreamHandler())        # 先を越された状態を再現
 before = len(probe.handlers)
 from backend.logging_setup import get_logger     # noqa: E402
-get_logger('wavelog_test_probe', 'app.log', to_console=False)
-added = [h for h in probe.handlers if isinstance(h, logging.handlers.RotatingFileHandler)]
+get_logger('wavelog_test_probe', 'app.log')
+added = [h for h in probe.handlers if isinstance(h, _Appender)]
 rec('既にハンドラがあってもファイル出力を足せる', bool(added) and len(probe.handlers) > before,
     f'{before}→{len(probe.handlers)}')
 # 二重呼び出しで増えない
-get_logger('wavelog_test_probe', 'app.log', to_console=False)
+get_logger('wavelog_test_probe', 'app.log')
 rec('二重に呼んでもハンドラが増えない',
-    len([h for h in probe.handlers if isinstance(h, logging.handlers.RotatingFileHandler)]) == 1)
+    len([h for h in probe.handlers if isinstance(h, _Appender)]) == 1)
 
 # 実際に書けているか（末尾に自分の印が残ることを確かめる）
 if files:
@@ -140,7 +139,7 @@ if files:
     for h in files:
         h.flush()
     try:
-        tail = pathlib.Path(files[0].baseFilename).read_text(encoding='utf-8', errors='replace')[-4000:]
+        tail = pathlib.Path(files[0].path).read_text(encoding='utf-8', errors='replace')[-4000:]
         rec('書いた内容が app.log に残る', mark in tail)
     except OSError as e:
         rec('書いた内容が app.log に残る', False, str(e))

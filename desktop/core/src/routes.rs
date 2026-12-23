@@ -61,6 +61,13 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/api/logs/files", mode: Mode::Serve, handler: crate::logs::files_get },
     Route { method: "GET", path: "/api/logs/problems", mode: Mode::Serve, handler: crate::logs::problems_get },
     Route { method: "GET", path: "/api/logs/download", mode: Mode::Serve, handler: crate::logs::download_get },
+    Route { method: "POST", path: "/api/logs/rotate", mode: Mode::Serve, handler: crate::logs::rotate_post },
+    Route { method: "POST", path: "/api/logs/clear", mode: Mode::Serve, handler: crate::logs::clear_post },
+    Route { method: "POST", path: "/api/logs/delete-lines", mode: Mode::Serve, handler: crate::logs::delete_lines_post },
+    Route { method: "POST", path: "/api/logs/delete-old", mode: Mode::Serve, handler: crate::logs::delete_old_post },
+    Route { method: "GET", path: "/api/boot-report", mode: Mode::Serve, handler: crate::boot_report::report_get },
+    Route { method: "GET", path: "/api/feedback/context", mode: Mode::Serve, handler: crate::boot_report::context_get },
+    Route { method: "POST", path: "/__core/python/about", mode: Mode::Serve, handler: crate::boot_report::python_post },
     // 端末の控え（読む3つ＝§9.646・書く4つ＝§9.665。書き手は terminal.rs の1か所）
     Route { method: "GET", path: "/api/terminal/records", mode: Mode::Serve, handler: crate::terminal::records_index },
     Route { method: "GET", path: "/api/terminal/settings", mode: Mode::Serve, handler: crate::terminal::settings_get },

@@ -72,7 +72,6 @@ ALLOWED = {
     # 設定そのものを見せる画面。**効いている値**を出すのが役目なので、
     # 写しではなく DBS が正しい。
     'backend/routes/path_config.py': '共通設定の「いま効いている値」',
-    'backend/routes/logs.py': '起動の状況（§9.316。見に行っている先を出す）',
     'backend/source_capability.py': '登録内容の下見（保存前の設定も見る）',
     'backend/db_access.py': 'cfg() の定義そのもの',
     'backend/storage_layout.py': '置き場の一覧（設定を出す側）',

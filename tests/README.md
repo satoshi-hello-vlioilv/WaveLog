@@ -97,7 +97,7 @@ tests/run_all.sh test_screport test_sccat
 ```bash
 tests/run_all.sh --changed          # git の変更 → 関係するテストだけ
 python3 tests/pick_tests.py --why   # 何がどの規則で選ばれたかを見る
-python3 tests/pick_tests.py backend/routes/logs.py   # ファイルを直接指定
+python3 tests/pick_tests.py desktop/core/src/logs.rs   # ファイルを直接指定
 ```
 
 `tests/pick_tests.py` の対応表（変更ファイル → テスト）で絞り込む。
