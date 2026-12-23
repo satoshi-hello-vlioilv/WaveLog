@@ -17,7 +17,7 @@
  3. 切断: 権限が無い／相手が上位／もう居ない／自分自身 を言い分ける・指示が残る・取り消せる
  4. 鍵に区切りの入った物は受け取らない（鍵はそのままファイル名になる）
  5. 記録を消せるのは開発者・メンテナンス者だけで、接続中は消さない
- 6. 切断されたら**書き込みだけ**が止まる（Python が書く口も Rust の門が断る・読み・接続状況・ハートビートは止まらない）
+ 6. 切断されたら**書き込みだけ**が止まる（どの書く口も同じ門が断る・読み・接続状況・ハートビートは止まらない）
  7. ハートビートで在席と接続の記録が書かれ、終わるときに在席だけが消える（同じ接続・新しい接続の数え方は試験表`presence_write`）
 
 一時の置き場に立てたアプリ（`own_app.App`・§9.808）の、この端末の行の区分を置き換えて試す。
@@ -151,7 +151,7 @@ try:
     s, r = call('/api/access-permission-master/delete', {'id': -1})
     rec('切断されると Rust の書く口は403で、切断した人と理由を言う', s == 403 and 'boss' in r['error'] and '点検' in r['error'], r)
     s, r = call('/api/measurement/backup', {'user_id': 'x'})
-    rec('まだ Python が書く口（測定の保存）も、回す前に同じ理由で断る', s == 403 and 'boss' in r['error'] and (r['revoked'] or {}).get('by') == 'boss', r)
+    rec('測定の保存も同じ理由で断る', s == 403 and 'boss' in r['error'] and (r['revoked'] or {}).get('by') == 'boss', r)
     s, r = call('/api/access-mode', {'mode': 'view'})
     rec('モードの切り替えも断る（理由つき）', s == 403 and 'boss' in r['error'], r)
     rec('いまのモードを読むと、切断の指示も載る', (call('/api/access-mode')[1]['revoked'] or {}).get('by') == 'boss')

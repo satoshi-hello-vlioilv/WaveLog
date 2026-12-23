@@ -1,12 +1,10 @@
 """db_access.py: SQLiteデータベースへの接続と共通ヘルパ。
 
 - DBS: 画面から選択できるデータベース(仕掛/品質/マスタ)の定義
-- MEAS_DB: 測定データのバックアップ先(db/records.sqlite3)
 - connect/cols/tables/qi: 接続とスキーマ操作の基本関数(SQLite専用)
 - パス設定マスタ: 仕掛/品質データの読み込み先・スケジュール共有パス等、
   アプリ運用中に変わり得るパス/間隔設定をdb/master.sqlite3側で管理する
   (旧config/local.json。詳細は下記「パス設定マスタ」節を参照)
-- 監査列(登録者ID/更新者ID)とバックアップテーブルの整備
 
 仕掛(SIKALOTNOW)・品質データ(SIKALOTDEF)は工場側の別システムが所有・書込する
 読み取り専用だが、接続先は実機を含め全てSQLiteへ統一した(Access接続は廃止)。旧記述:
@@ -14,16 +12,10 @@
 本アプリ自身が読み書きするローカルストアのため、SQLite(db/フォルダ)へ移行した。
 """
 from pathlib import Path
-import hashlib
-import json as _json
-import threading
-import time
 
-from . import core_call, paths
-from .textnorm import normalize_equipment_name
-from .paths import configured_path, local_config_error
+from . import paths
+from .paths import local_config_error
 from .logging_setup import app_logger
-from .quiet import quiet
 # SQLiteの入出力そのもの（接続・列・後から足す列）は backend/sqlite_io.py が持つ
 # （§9.329）。ここから名前を再公開しているのは、`db_access.connect(...)` 等で
 # 呼んでいる既存の約100箇所を1つも書き換えないため。**新しく書くコードは
@@ -34,8 +26,7 @@ from .sqlite_io import (  # noqa: F401 既存の呼び出し互換のための�
  invalidate_cols_cache,cols,tables,add_missing_columns,ensure_audit_columns)
 
 # DBの置き場所は既定でAPP_ROOT/db。config/local.jsonの"db_dir"で上書き可能
-# (未配置なら従来どおり)。個別ファイルの上書きはDBS['MASTER']['path']/
-# MEAS_DBの設定時にconfigured_pathで別途反映する。
+# (未配置なら従来どおり)。マスタの上書きはDBS['MASTER']['path']が別途反映する。
 # ここ(db_dir/master_db_path/records_db_path)だけは、下記「パス設定マスタ」
 # (db/master.sqlite3側)へ移行できない。マスタDB自体の置き場所を決める値を
 # そのマスタDBの中に保存すると、読みに行く先が分からないまま読みに行く
@@ -52,25 +43,6 @@ WORK_DIR=paths.work_dir()
 # デモモードでは本物の共有（社内サーバー）へ向かわせない——相対で書かれた読み先もデモの置き場の中で引く（§9.737）。
 SIKA_DIR=paths.demo_root()/'source' if paths.demo_active() else Path(r"\\Nlmsrvngy03\Read\【New】仕掛\台帳")
 # 読み取り専用のデータソースを開くのは Rust の`tables::cfg()`の1か所（写しを読む・§9.582）。Python は開かない（§9.809）。
-
-def mirror_post(path,body=None,timeout=60.0):
- """写す係への書き込み系の呼び出し（再読込・今すぐ確かめる・書いたファイルを知らせる・起こす）。答えの JSON を返す。"""
- if not core_call.has_road():return {}
- status,_h,raw=core_call.call('POST',path,'',_json.dumps(body or {}).encode('utf-8'),{'Content-Type':'application/json'},timeout=timeout)
- try:return _json.loads(raw.decode('utf-8'))
- except ValueError as e:raise core_call.CoreUnavailable(f'写す係の答えが JSON ではありません（{path}・{status}）') from e
-
-def records_door(route,body,timeout=60.0):
- """測定記録（`[Web測定バックアップ]`）の書く口（`POST /__core/records/…`・書くのは Rust の`records_store.rs`の1か所・§9.776）。
- 書く先のファイル（`path`）は呼び手が決めて渡す。**届かない・断られたときは例外**（保存の失敗として画面へ返る）。"""
- if not core_call.has_road():raise RuntimeError('書き込み役（Rust）に届きません。アプリを開き直してください。')
- status,_h,raw=core_call.call('POST',route,'',_json.dumps(body,ensure_ascii=False).encode('utf-8'),{'Content-Type':'application/json'},timeout=timeout)
- try:out=_json.loads(raw.decode('utf-8'))
- except ValueError as e:raise RuntimeError(f'書き込み役の答えが JSON ではありません（{route}・{status}）') from e
- if status!=200 or not isinstance(out,dict) or not out.get('ok'):
-  raise RuntimeError(str((out or {}).get('error') or f'書き込みに失敗しました（{route}・{status}）') if isinstance(out,dict) else f'書き込みに失敗しました（{route}・{status}）')
- return out
-
 
 # 旧い置き場からの引き継ぎ(`resolve_local_db`)と、設定値→DBファイル(`resolve_db_file`)は
 # `paths`が答える(§9.497の追補3。読み込んでも何も起きない置き場へ移した)。
@@ -96,7 +68,6 @@ _MASTER_PATH_CONFIGURED=paths.master_db_file()
 from . import master_share as _master_share
 from . import path_config as _path_config
 _MASTER_PATH=_master_share.local_path_of(_MASTER_PATH_CONFIGURED)
-MEAS_DB=resolve_db_file(configured_path('records_db_path'),'records.sqlite3') or resolve_local_db('records.sqlite3',['測定データ.sqlite3','Measurement.sqlite3'])
 # 共有スケジュールDBのローカル作業コピー。**共有から取り直せる**ので
 # WORK_DIR側(§9.109)。毎回の取得で丸ごと置き換えるため、共有・クラウド
 # 同期フォルダーの上にあると置き換えを拒まれる(§9.108)。
@@ -399,195 +370,4 @@ if not WORK_DB_KEY:
  app_logger().warning('データソースマスタに役割「%s」の行がありません。'
                       '測定・予定投入の対象一覧が決まらないため、一覧は閲覧のみになります。'
                       'マスタ管理 > データソースで役割を選んでください。',PURPOSE_WORK)
-# 閲覧用の追加複製先(パス設定マスタの"records_backup_export_path")。
-# 未設定ならNoneのままで、複製を一切行わない(既定は現状維持)。複製は Rust の`records_export.rs`。
-_records_backup_export_override=_static_path_cfg('records_backup_export_path')
-RECORDS_BACKUP_EXPORT_PATH=Path(_records_backup_export_override) if _records_backup_export_override else None
-
-# ---------- 測定データの置き場は設備ごとに1ファイル(§9.258) ----------
-# 共有スペースを正とする運用では、測定データを**設備ごとに1ファイル**へ分ける。
-# 1台の測定端末が担当するのは1設備なので、こうすると「1つのファイルを書くのは
-# いつも1台だけ」が**構造として**成り立つ——クラウド同期で壊れるのは同じ
-# ファイルを2台が変えたときだけなので、その条件そのものが消える(書込役を
-# 立てる§9.192より強い。設定も要らない)。
-#
-#   <records_share_dir>\<設備>\records.sqlite3
-#
-# **ファイル名は据え置く**(`records.sqlite3`)。分ける手段はフォルダなので、
-# 名前まで設備ごとにすると汎用性が落ちる(利用者の指示)。
-#
-# **未設定なら今までどおりMEAS_DB 1本**で、この節は何も変えない——現場で
-# 動いている置き方を黙って変えないため(§9.251の「既定は今までどおり」と
-# 同じ作法)。移行の途中でも、読む側は下記のとおり**旧い置き場も一緒に**
-# 読むので、どちらに保存された記録も消えない。
-_records_share_dir_override=_static_path_cfg('records_share_dir')
-RECORDS_SHARE_DIR=Path(_records_share_dir_override) if _records_share_dir_override else None
-
-# 置き場が決まっていない記録(設備を名乗らない古いレコード)の行き先。
-# **捨てないこと**——設備を書き足す手立ては画面にしか無いので、隠すと
-# 直しようが無くなる(§9.248 ⑥と同じ理由)。
-RECORDS_UNSET_DIR_NAME='_未設定'
-RECORDS_FILE_NAME='records.sqlite3'
-# Windowsがフォルダ名に使えない文字。設備名は現場が付けるので、
-# ここを通さないと**フォルダごと作れない設備**が出る(§9.240でシート名に
-# ついて踏んだのと同じ罠)。
-_RECORDS_BAD_CHARS='<>:"/\\|?*'
-
-def _records_equipment_ident(equipment):
- # 設備の同一判定は**アプリ全体で1つ**(全角/半角のゆれを吸収する。§9.239 ⑥)。
- return normalize_equipment_name(equipment)
-
-def records_dir_name(equipment):
- """設備名 -> その設備の測定データを置くフォルダ名。
-
- 使えない文字は`_`へ落とし、**落としたときだけ**短い識別子を付ける
- ——落とすだけだと`A/B`と`A:B`が同じフォルダになり、**別の設備の測定
- データが1つのファイルに混ざる**。ふつうの設備名(`LS4`等)は素のまま。
- """
- ident=_records_equipment_ident(equipment)
- if not ident:return RECORDS_UNSET_DIR_NAME
- safe=''.join(('_' if (ch in _RECORDS_BAD_CHARS or ord(ch)<32) else ch) for ch in ident)
- safe=safe.rstrip(' .')  # Windowsは末尾の空白とピリオドを落とす
- if safe!=ident or not safe:
-  safe=(safe or 'eq')+'-'+hashlib.sha1(ident.encode('utf-8')).hexdigest()[:6]
- return safe
-
-def records_path_for(equipment,create=False):
- """その設備の測定データを**書き込む**ファイル。
-
- 置き場が未設定なら今までどおりMEAS_DB(この端末のdb/records.sqlite3)。
- `create=True`のときだけフォルダを作る——**読む側では作らない**
- (存在しない設備のフォルダが読むたびに増える)。
- """
- if RECORDS_SHARE_DIR is None:return MEAS_DB
- d=RECORDS_SHARE_DIR/records_dir_name(equipment)
- if create:
-  try:
-   existed=d.is_dir()
-   d.mkdir(parents=True,exist_ok=True)
-   # **作ったときだけ**一覧の覚えを捨てる(毎回捨てると共有の走査が増える)。
-   if not existed:invalidate_records_dirs_cache()
-  except Exception as e:
-   # 共有が不調でも**測定は続けられること**が最優先。手元へ落として理由を残す。
-   app_logger().warning('測定データの置き場(%s)を作れませんでした: %s。この端末の%sへ保存します。',d,e,MEAS_DB)
-   return MEAS_DB
-  # **書く先として渡した時点で覚える**(§9.268)。以後この端末はここを
-  # 写しではなく実物から読む——写しは間隔ぶん古いので、自分の書込が
-  # 自分に見えなくなる。`create=True`は書くときにしか来ない。
-  note_records_written(d/RECORDS_FILE_NAME)
- return d/RECORDS_FILE_NAME
-
-# 設備フォルダの一覧は共有越しの走査になるので、短いあいだ覚える
-# (§9.188と同じ考え方。新しい設備のフォルダが増えるのは稀で、
-#  遅れて見えても実害が無い)。
-RECORDS_DIR_SCAN_TTL_SEC=20.0
-_records_dirs_cache={'paths':None,'ts':0.0}
-_records_dirs_lock=threading.Lock()
-
-def invalidate_records_dirs_cache():
- with _records_dirs_lock:
-  _records_dirs_cache['paths']=None;_records_dirs_cache['ts']=0.0
-
-
-def _holds_records(folder):
- """そのフォルダが測定データのファイルを持つか（§9.620）。**無いと分かったフォルダだけ外す**——置き場には
- 設備のフォルダのほかに、接続の記録（`presence`）など別の役目のフォルダも並ぶ（マスタと同じ置き場にしたとき）。
- 前は全部を設備とみなし、`presence`を「まだ写せていない1本」と数えて、届かないと警告し続けていた。
- 確かめられない（権限・ネットワーク）なら外さない（写しの係が理由を言う）。"""
- try:
-  (folder/RECORDS_FILE_NAME).stat()
-  return True
- except FileNotFoundError:
-  return False
- except OSError:
-  return True
-
-def _records_share_files():
- if RECORDS_SHARE_DIR is None:return []
- now=time.time()
- with _records_dirs_lock:
-  cached=_records_dirs_cache['paths']
-  if cached is not None and (now-_records_dirs_cache['ts'])<RECORDS_DIR_SCAN_TTL_SEC:
-   return cached
- found=[]
- try:
-  for entry in sorted(RECORDS_SHARE_DIR.iterdir(),key=lambda e:e.name):
-   try:
-    if entry.is_dir() and _holds_records(entry):found.append(entry/RECORDS_FILE_NAME)
-   except Exception as _e:quiet('共有の中を辿れない（この項目を飛ばす）',_e);continue
- except Exception as e:
-  # **読めなかったことを「1件も無い」と同じに扱わない**(§9.211 ②)。
-  # 前に読めた一覧があればそれを使い続ける。
-  app_logger().warning('測定データの置き場(%s)を一覧できませんでした: %s',RECORDS_SHARE_DIR,e)
-  with _records_dirs_lock:
-   return _records_dirs_cache['paths'] or []
- with _records_dirs_lock:
-  _records_dirs_cache['paths']=found;_records_dirs_cache['ts']=time.time()
- return found
-
-def records_paths_holding(ids):
- """その記録IDを実際に持っているファイルだけを返す({path: [記録ID,...]})。
-
- 消すときに使う。**持っていないファイルは開かない**——1つの記録は1つの
- ファイルにしか無いので、全部へDELETEを流すと、無関係な設備のファイルまで
- この端末が書いたことになる(§9.258の「1ファイル1書き手」が崩れる)。
- """
- want={str(i).strip() for i in (ids or []) if str(i or '').strip()}
- out={}
- if not want:return out
- for path in records_paths_all():
-  if path is None or path_exists_safe(path) is False:continue
-  try:
-   with connect(path,True) as c:
-    if 'Web測定バックアップ' not in tables(c):continue
-    cur=c.cursor()
-    qs=','.join('?' for _ in want)
-    cur.execute('SELECT [記録ID] FROM [Web測定バックアップ] WHERE [記録ID] IN ('+qs+')',list(want))
-    hit=[str(r[0]) for r in cur.fetchall()]
-  except Exception as e:
-   app_logger().warning('測定データ(%s)を確かめられませんでした: %s',path,e)
-   continue
-  if hit:out[path]=hit
- return out
-
-# ---------- この端末が書いたファイル（§9.268） ----------
-# 測定データの閲覧は手元の写しから（読み手が共有のファイルの錠を持つと、測定端末の書込を待たせる）。**自分が書いたファイルだけは
-# 写しでなく実物を読む**——写しは間隔ぶん古く、自分の書込が自分に見えなくなる。読み方を決めるのは Rust の`records_read.rs`で、
-# ここは「書いた」と知らせるだけ（1ファイルにつき1回）。
-_records_written_here=set()
-_records_written_lock=threading.Lock()
-
-def note_records_written(path):
- """このプロセスがそのファイルへ書いたことを覚える（§9.268）。"""
- if path is None:return
- with _records_written_lock:
-  if str(path) in _records_written_here:return
-  _records_written_here.add(str(path))
- # 写す対象から外れるので、写す係（Rust）に知らせて台帳を作り直させる。
- try:mirror_post('/__core/mirror/written',{'path':str(path)},timeout=5.0)
- except Exception as _e:quiet('写す係へ書いたファイルを知らせられない（次の周回まで写す対象に残る）',_e)
-
-def records_paths_all():
- """測定データを**読む**ときに見るファイルの全部。
-
- 閲覧は全設備の測定データが見られるべき(利用者の指示)なので、設備フォルダを
- 全部並べる。**旧い置き場も必ず末尾に足す**——移行の途中でどちらに保存された
- 記録も消えないようにするため(片方だけを見る形にすると、移行した瞬間に
- それまでの記録が画面から消える)。同じファイルは1回だけ。
- """
- return list(dict.fromkeys(p for p in [*_records_share_files(),MEAS_DB,RECORDS_BACKUP_EXPORT_PATH] if p is not None))
-
-# 共有の予定の置き場を答えるのは Rust の`plan_prep.rs`の1か所（Python は読みも書きもしない・§9.803・§9.808）。
-
-# 測定データのバックアップに残す「誰が・どの端末で」(§9.180)。
-# **共有DBは既に現場で動いているので作り直さない**——他のマスタと同じ
-# 「無ければ足す」で移行する(古い版のアプリが書いた行はNULLのまま読める)。
-# [更新時刻ISO]は**レコード自身の`updatedAt`をそのまま**入れる列(§9.208 ⑤)。
-# [更新日時]はサーバーが`Now()`で押す**その端末の現地時刻**で、画面が持つ
-# `updatedAt`(UTCのISO)とは物差しが違う。文字列で比べていたため、
-#   ・10桁目が' '(0x20)と'T'(0x54)なので、ふつうは常に「共有のほうが古い」
-#   ・現地時刻の日付がUTCの日付を追い越す時間帯(JSTなら0〜9時)は**常に
-#     「共有のほうが新しい」**
-# となり、**自分で保存しただけのデータに「新しい版あり」が付いていた**
-# (実機で報告)。同じ物差しの列を1本足して、そちらで比べる。
-# 表を作る・行を書くのは Rust の`records_store.rs`の1か所（§9.776）。ここは読むだけ（表が無ければ空）。
+# 測定データの置き場（設備ごとに1ファイル）を決めるのは Rust の`records_place.rs`、書くのは`records_store.rs`の1か所（§9.811）。

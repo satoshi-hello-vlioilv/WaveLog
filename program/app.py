@@ -1,9 +1,7 @@
 """app.py: Flask本体の組み立て。
 
-業務APIはほとんど Rust（`desktop/core`）が答える。ここに残るのは backend/routes/ の測定記録の保存・削除だけ。
-ここではFlaskインスタンスの生成、Blueprintの登録、リクエスト共通処理
-(キャッシュ無効化)、ウォッチドッグの組み込みのみを行う(起動制御と業務
-ロジックを分ける方針。詳細はdocs/ARCHITECTURE.md・docs/REBUILD_PLAN.mdを参照)。
+業務APIは**全部** Rust（`desktop/core`）が答える（§9.811）。ここには業務の口も書込も無い——Flaskインスタンスの生成、
+リクエスト共通処理(キャッシュの方針)、ウォッチドッグ（`/api/shutdown`）の組み込みだけ。詳細はdocs/ARCHITECTURE.md。
 """
 import _pycache_bootstrap  # noqa: F401 副作用のためのimport。**いちばん最初に**（.pycの置き場を決める。`program/`の隣に在るので探索先の用意は要らない・§9.406）
 import _approot  # noqa: F401,E402 副作用のためのimport。リポジトリ直下（`backend`の在り処）を探索先へ入れる・§9.404
@@ -28,9 +26,6 @@ app=Flask(__name__,
           static_folder=str(APP_ROOT/'static'))
 
 from backend import watchdog, errors
-from backend.routes.measurement import bp as measurement_bp
-
-app.register_blueprint(measurement_bp)
 
 # ========================================================================
 # キャッシュの方針(§9.97)
@@ -78,8 +73,7 @@ def cache_policy(response):
 #  残らない。別端末での「起動時に Internal Server Error」が切り分けできなかった)
 errors.install(app)
 # プロセスの寿命（片付けて終わる・明示停止）は backend/watchdog.py が持つ。
-# **書込の門（切断・モード）はここに無い**——画面からの問い合わせは必ず Rust が先に受け、Python へ回す前に
-# `routes::gate()`が確かめる（§9.808）。書く口を足したら`routes::PYTHON_WRITES`へ載せること。
+# **書く口をここへ足さない**——業務の口は Rust の`routes::ROUTES`、書込の門（切断・モード）は`master_http::denied()`（§9.811）。
 watchdog.install(app)
 
 if __name__=='__main__':

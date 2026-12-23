@@ -58,7 +58,7 @@
 """
 from flask import request
 
-from ..flags import flag_of
+from backend.flags import flag_of
 
 # 型の印。`str`/`int`/`float`/`list`/`dict` は組み込みの型をそのまま使う
 # （読む人が調べずに分かる）。組み込みに無い2つだけ名前を持つ。

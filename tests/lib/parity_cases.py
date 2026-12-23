@@ -28,6 +28,7 @@ from backend import db_access, flags, master_share, path_config, paths, textnorm
 # 表は Python が作る（答えの正は Python）が、移し終えて Python の側を消した単位は作り直せない。その表は**そのまま正**として残し、
 # Rust だけが合わせ続ける（`test_parity.py` は在ることと中身が空でないことだけ見る）。
 FROZEN = {
+    'records_place': '§9.811: 設備名 → 測定データを置くフォルダ名（使えない字・末尾の点・全角のゆれ）。消す前の db_access.records_dir_name の答え',
     'rne_extract': '§9.810: RNE 抽出の中間 CSV と symnavim.conf の読み方。消す前の backend/rne_extract.py の答え（場面の作り方は §9.810）',
     'measure_context': '§9.809: 測定画面を開くときの材料——品質情報の表・列の選び方と、設備の事実・使用回数。消す前の backend/routes/measurement.py・master_repo.py の答え',
     'access_guard': '§9.678（凍結は§9.808）: 書込を通すか・初期モードと切り替えられるモード・PC名とログインIDの選び方。消す前の backend/access_mode.py の答え',

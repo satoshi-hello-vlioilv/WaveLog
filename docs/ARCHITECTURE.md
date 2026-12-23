@@ -31,7 +31,7 @@
   ブラウザ版（Edge）とデスクトップ版（WebView2）は互いの①を見られないため、アプリ本体が
   `paths.local_root()/terminal/terminal.sqlite3`（書き手は Rust の `desktop/core/src/terminal.rs`・§9.665）に記録と端末の設定を控え、
   画面は開いたときに突き合わせる（記録＝`records-store.js`の`reconcileTerminal()`、設定＝
-  `static/js/core/terminal-sync.js`。JS_FILES の先頭で、画面のJSより先に当てる）。
+  `static/js/core/terminal-sync.js`。`templates/bundle.list` の先頭で、画面のJSより先に当てる）。
 
 ## ディレクトリ構成
 
@@ -119,14 +119,14 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 
 ## バックエンド構成
 
-`program/app.py` はFlaskインスタンスの生成とBlueprint登録のみを行う薄いエントリ
-ポイント(405行→43行)。業務APIは目的別に `backend/routes/` へ分離してある。
+業務APIは全部 `desktop/core`（Rust）が答える（§9.811）。`program/app.py` に業務の口は無く、残るのは
+Flaskインスタンスの生成と、開発と網の入口を止める `/api/shutdown` だけ。
 
 | ファイル | 役割 |
 |---|---|
-| `program/app.py` | Flask本体の組み立て。Blueprint登録・キャッシュ無効化ヘッダ・ウォッチドッグ組み込みのみ |
+| `program/app.py` | Flask本体の組み立て。キャッシュの方針・ウォッチドッグ組み込みのみ |
 | `desktop/core/src/source_read.rs` | データソースの下調べ（接続を1段ずつ試す`/api/db-diagnose`・クエリ結合の引き当て`/api/query-join/keys`・`/api/query-join/resolve`・§9.785）。一覧の行は`tableview.rs`、表と列の名前は`tables.rs` |
-| `backend/routes/measurement.py` | 測定記録の保存と削除（書く先を決めて Rust の`records_store.rs`へ頼む） |
+| `desktop/core/src/records_store.rs`・`records_place.rs` | 測定記録の保存と削除の口・行を書く／どのファイルへ書くか・どのファイルが持っているか（設備ごとに1ファイル・§9.811） |
 | `desktop/core/src/quality_analysis.rs` | 品質データ分析（`/api/quality/analysis`・§9.785） |
 | `desktop/core/src/dash_api.rs` ほか`dash_*.rs` | ダッシュボードの口（数える・列の札・元の並び・設備の木・設備グループ・§9.797）。元は`dash_sources.rs`、1枚の答えは`dash_answer.rs`、集計は`dash_pivot.rs`、作業の区間・稼働率は`dash_work.rs`、ガントといまの作業は`dash_ops.rs`、ABC は`dash_abc.rs`、組み・セットは`dash_store.rs` |
 | `desktop/core/src/join_write.rs` | クエリ結合マスタの書き手（登録・更新・削除・既定の結合の切り替え）と、起動のときの一度きりの引き継ぎ（§9.804）。読む側は`query_join.rs`・`join_master.rs`。マスタの口（前の Blueprint `masters`）はこれで全部 Rust になった（権限の表の鍵`masters.<関数名>`は`access_calc.rs`に残る） |
@@ -137,14 +137,13 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `desktop/core/src/measure_context.rs` | 測定画面を開くときの材料（品質情報・準備の選択肢・設備の最大条数／区分／使わない入力内容・使用回数・§9.809） |
 | `backend/flags.py` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4）。`flag_of(v,off=OFF_WORDS)`／`text_or(x,key)`。`None`は`None`のまま（「送っていない」）。写しは`tests/test_flags.py`が数える |
 | `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（この1行を窓・CI・Python が読む）と更新履歴の本文（`changelog.json`・1版1行。リリースごとに更新・§9.645） |
-| `backend/db_access.py` | 置き場の答え（`APP_ROOT`/`DB_DIR`・データソースの一覧`DBS`・測定記録を書く先）と、Rust の書く口への頼み方。マスタとデータソースは読むだけの設定として起動時に1回見る（開くのも書くのも Rust） |
+| `backend/db_access.py` | 置き場の答え（`APP_ROOT`/`DB_DIR`・データソースの一覧`DBS`)。マスタとデータソースは読むだけの設定として起動時に1回見る（開くのも書くのも Rust） |
 | `desktop/core/src/records_export.rs` | 測定データバックアップ(`records.sqlite3`)の閲覧用複製(定期・差分あり時のみ・§9.777) |
-| `desktop/core/src/access_service.rs`・`master_guard.rs`・`presence_service.rs`・`os_names.rs` | アクセスモードの判定・切替の口／書込の門（Python が書く口も回す前に通す）／ハートビートと在席／OS に聞く PC 名とユーザー名（§9.808） |
+| `desktop/core/src/access_service.rs`・`master_guard.rs`・`presence_service.rs`・`os_names.rs` | アクセスモードの判定・切替の口／書込の門／ハートビートと在席／OS に聞く PC 名とユーザー名（§9.808） |
 | `desktop/core/src/rne.rs`・`rne_extract.rs`・`navigator.rs` | RNE 抽出（§9.810）。周回・手動実行・状態／1件の抽出と働き手（同じ exe の別のプロセス）／`SymNaviA.dll`を呼ぶ側 |
 
-依存方向は `program/sidecar.py`（デスクトップ版）・`backend.launcher.server`（開発と網）→ `program/app.py` → backend.routes.* →
-`backend.db_access`（逆参照なし）。`backend.config` は他へ依存せず、`backend.paths`/`logging_setup`/`watchdog` がこれを参照する。
-`backend.changelog_data` は独立。`program/app.py`・`backend.routes.*` からは絶対import(`from backend.xxx import ...`)、
+依存方向は `program/sidecar.py`（デスクトップ版）・`backend.launcher.server`（開発と網）→ `program/app.py`（`backend.watchdog`・`backend.errors`を組み込む）。`backend.config` は他へ依存せず、`backend.paths`/`logging_setup`/`watchdog` がこれを参照する。
+`backend.changelog_data` は独立。`program/app.py` からは絶対import(`from backend.xxx import ...`)、
 `backend` 内のモジュール同士は相対import(`from .db_access import ...`)で参照する。
 
 > **`backend/` を `app/` へリネームしない**: Pythonは同名のパッケージを
@@ -499,7 +498,7 @@ Box等のクラウド同期フォルダへ複製し、他端末はそれを閲�
   切替時も毎回マスタを読み直して判定するため、マスタ側の変更（権限の追加・剥奪）は次の切替から即座に反映される
   （再起動不要）。権限を持たないモードへは切り替えられない（403）。
 - 書込の門（`master_guard.rs`・表は`access_calc.rs`と`edit_levels.rs`）は、切断・モード・マスタ編集の段を順に見る。Rust の書く口は書く前に
-  自分で通り、まだ Python が書く口（`routes::PYTHON_WRITES`）は Python へ回す前に通る。Python の側に門は無い（§9.808）。
+  自分で通る（§9.811）。
 
 **フロント側の入口ガードと閲覧データ（`access-mode.js`、最後に読み込む）**
 

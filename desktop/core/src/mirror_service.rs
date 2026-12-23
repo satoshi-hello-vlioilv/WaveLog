@@ -1,10 +1,9 @@
 //! 共有の写しを作る係の**常駐の部分**（`backend/db_mirror.py` の周回・錠・公開・口の置き換え・§9.664）。
 //!
 //! 書き手は Rust だけ（Python の `db_mirror.py` は消した）。窓の exe と HTTP の入口（`wavelog-serve`）が起動時に [`start`] を呼ぶ。
-//! Python の呼び手は `core_call` で下の口を叩く（呼ぶ側の対応は §9.664）。
 //!
 //! - 結果の扱い・周回の組み立ては [`crate::mirror_state::Book`]（試験表で Python と比べ済み）。ここは**錠・時計・設定・控え・ログ**を足すだけ。
-//! - 写し直しは1本ずつ（`inner` の錠）。画面の読み（`read_path`・`has_copy`）は台帳のファイルを読むだけなので写している最中も待たない。
+//! - 写し直しは1本ずつ（`inner` の錠）。画面の読み（`local_copy`）は台帳のファイルを読むだけなので写している最中も待たない。
 //! - 最初の周回が済むまでは読む側が待つ（`FIRST_WAIT_SEC`）。前回の起動の写しを出さない。
 
 use crate::mirror::{self, cache_dir, copied, enabled_of, interval_of, update_mode_of, DEFAULT_INTERVAL_SEC};
@@ -14,6 +13,7 @@ use crate::{datasource, error_reply, master, paths, Ask, Reply};
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Condvar, Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -32,6 +32,8 @@ pub struct Service {
     inner: Mutex<Inner>,
     /// この端末が書いた測定データ（写さない・§9.268）。写し直しの錠とは別（書込の最中に待たせない）
     written: Mutex<HashSet<String>>,
+    /// 設備フォルダの一覧を次に使うとき取り直す（この端末が新しい設備のフォルダを作った直後の記録を、覚えの切れる20秒後まで見落とさない）
+    rescan: AtomicBool,
     /// 最初の周回が済んだか
     first: (Mutex<bool>, Condvar),
     /// 起こす合図（`wake`）
@@ -56,6 +58,7 @@ pub fn service() -> &'static Service {
     SERVICE.get_or_init(|| Service {
         inner: Mutex::new(Inner { book: Book::default(), scan: ShareScan::default() }),
         written: Mutex::new(HashSet::new()),
+        rescan: AtomicBool::new(false),
         first: (Mutex::new(false), Condvar::new()),
         wake: (Mutex::new(false), Condvar::new()),
         pub_cfg: Mutex::new(None),
@@ -169,16 +172,24 @@ impl Service {
         }
     }
 
+    /// 設備フォルダの一覧の覚え（取り直す印があれば捨ててから使う）。
+    fn scan<'a>(&self, inner: &'a mut Inner) -> &'a mut ShareScan {
+        if self.rescan.swap(false, Ordering::SeqCst) {
+            inner.scan.forget();
+        }
+        &mut inner.scan
+    }
+
     fn all_targets(&self, inner: &mut Inner) -> Vec<Target> {
         let written = self.written.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let (share, export) = (cfg_path("records_share_dir"), cfg_path("records_backup_export_path"));
-        targets(&sources(), &mut inner.scan, share.as_deref(), export.as_deref(), &written)
+        targets(&sources(), self.scan(inner), share.as_deref(), export.as_deref(), &written)
     }
 
     fn record_targets(&self, inner: &mut Inner) -> Vec<Target> {
         let written = self.written.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let (share, export) = (cfg_path("records_share_dir"), cfg_path("records_backup_export_path"));
-        records_targets(&mut inner.scan, share.as_deref(), export.as_deref(), &written)
+        records_targets(self.scan(inner), share.as_deref(), export.as_deref(), &written)
     }
 
     /// 1周ぶん（自動なら写し直し・手動なら確かめるだけ）。周回の頭と終わりに控える。
@@ -224,15 +235,10 @@ impl Service {
         n
     }
 
-    pub fn records_targets(&self) -> Vec<Target> {
-        let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        self.record_targets(&mut g)
-    }
-
     /// 測定データを読む計画の材料（設備ごとのファイル全部・写す対象・この端末が書いたファイル）。
     pub fn records_inputs(&self) -> (Vec<PathBuf>, Vec<Target>, HashSet<String>) {
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        let files = g.scan.files(cfg_path("records_share_dir").as_deref());
+        let files = self.scan(&mut g).files(cfg_path("records_share_dir").as_deref());
         let targets = self.record_targets(&mut g);
         let written = self.written.lock().unwrap_or_else(|e| e.into_inner()).clone();
         (files, targets, written)
@@ -241,6 +247,7 @@ impl Service {
     pub fn note_written(&self, path: &str) {
         let fresh = self.written.lock().unwrap_or_else(|e| e.into_inner()).insert(path.to_string());
         if fresh {
+            self.rescan.store(true, Ordering::SeqCst);
             self.wake(); // 写す対象から外れるので、次の周回で台帳を作り直させる
         }
     }
@@ -350,11 +357,7 @@ pub fn start() -> bool {
     std::thread::Builder::new().name("db-mirror".into()).spawn(|| service().run()).is_ok()
 }
 
-// ---------------------------------------------------------------- 口（`/__core/mirror/*`・Python の呼び手が `core_call` で叩く）
-fn param(ask: &Ask, k: &str) -> String {
-    crate::query::get(ask.query, k).unwrap_or_default()
-}
-
+// ---------------------------------------------------------------- 口（一覧の「再読込」）
 fn body_json(ask: &Ask) -> Value {
     serde_json::from_slice(ask.body).unwrap_or(Value::Null)
 }
@@ -369,36 +372,6 @@ pub(crate) fn local_copy(key: &str, remote: &Path) -> Option<PathBuf> {
         service().wait_first(FIRST_WAIT_SEC);
     }
     copied(&lv.cache, key, &remote.to_string_lossy())
-}
-
-/// 実際に読む場所＝その元ファイルから作った写し。まだ無ければ `path:null`（共有は直接読まない・R8）。写して読まない設定なら元そのもの。
-pub fn read_path_get(ask: &Ask) -> Reply {
-    let (key, remote) = (param(ask, "key"), param(ask, "remote"));
-    let Some(lv) = live() else {
-        return error_reply(503, "root_unset", "アプリの置き場が決まっていません。");
-    };
-    if !lv.cfg.enabled {
-        return Reply::json(200, &json!({"path": remote}));
-    }
-    if SERVICE.get().is_some() {
-        service().wait_first(FIRST_WAIT_SEC);
-    }
-    match copied(&lv.cache, &key, &remote) {
-        Some(p) => Reply::json(200, &json!({"path": p.to_string_lossy()})),
-        None => {
-            let why = mirror::reason_of(&lv.cache, &key);
-            Reply::json(200, &json!({"path": null, "text": mirror::not_ready_text(&why)}))
-        }
-    }
-}
-
-/// いま読める写しがあるか（待たない・写さない）。写して読まない端末は真。
-pub fn has_copy_get(ask: &Ask) -> Reply {
-    let (key, remote) = (param(ask, "key"), param(ask, "remote"));
-    let Some(lv) = live() else {
-        return error_reply(503, "root_unset", "アプリの置き場が決まっていません。");
-    };
-    Reply::json(200, &json!({"ok": !lv.cfg.enabled || copied(&lv.cache, &key, &remote).is_some()}))
 }
 
 fn item_json(it: &Item) -> Value {
@@ -419,28 +392,6 @@ pub fn refresh_post(ask: &Ask) -> Reply {
     Reply::json(200, &json!({"ok": true, "queued": true}))
 }
 
-pub fn records_refresh_post(ask: &Ask) -> Reply {
-    let manual = body_json(ask).get("manual").map(crate::pyish::truthy).unwrap_or(false);
-    Reply::json(200, &json!({"n": service().refresh_records(manual)}))
-}
-
-pub fn records_targets_get(_ask: &Ask) -> Reply {
-    let ts: Vec<Value> = service().records_targets().iter().map(|(k, p)| json!([k, p.to_string_lossy()])).collect();
-    Reply::json(200, &json!({"targets": ts}))
-}
-
-pub fn written_post(ask: &Ask) -> Reply {
-    if let Some(p) = body_json(ask).get("path").and_then(Value::as_str) {
-        service().note_written(p);
-    }
-    Reply::json(200, &json!({"ok": true}))
-}
-
-pub fn wake_post(_ask: &Ask) -> Reply {
-    service().wake();
-    Reply::json(200, &json!({"ok": true}))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -449,6 +400,7 @@ mod tests {
         Service {
             inner: Mutex::new(Inner { book: Book::default(), scan: ShareScan::default() }),
             written: Mutex::new(HashSet::new()),
+            rescan: AtomicBool::new(false),
             first: (Mutex::new(false), Condvar::new()),
             wake: (Mutex::new(false), Condvar::new()),
             pub_cfg: Mutex::new(None),
@@ -465,6 +417,23 @@ mod tests {
         let t1 = std::time::Instant::now();
         s.wait_first(5.0); // 済んだ後は待たない
         assert!(t1.elapsed() < Duration::from_millis(500));
+    }
+
+    #[test]
+    fn a_file_this_terminal_has_just_made_is_listed_at_once() {
+        let d = std::env::temp_dir().join(format!("wl-mirror-scan-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let s = fresh();
+        let count = || s.scan(&mut s.inner.lock().unwrap()).files(Some(&d)).len();
+        assert_eq!(count(), 0);
+        std::fs::create_dir(d.join("新設備")).unwrap();
+        let p = d.join("新設備").join("records.sqlite3");
+        std::fs::write(&p, b"x").unwrap();
+        assert_eq!(count(), 0, "覚えているあいだは走査しない");
+        s.note_written(&p.to_string_lossy());
+        assert_eq!(count(), 1);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

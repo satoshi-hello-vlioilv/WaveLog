@@ -35,10 +35,10 @@
     const ch = await get("/api/changelog");
     ok("大きな答え（更新履歴）が欠けずに届く", ch.r.ok && JSON.parse(ch.text) && ch.text.length > 100000, ch.text.length + " 字");
     const nf = await get("/api/no-such-route");
-    ok("無いところは 404", nf.r.status === 404, nf.r.status);
+    ok("無いところは 404（表に無い道は Python へ回り、その答えが窓まで届く）", nf.by === "python" && nf.r.status === 404, `${nf.by} ${nf.r.status}`);
     const bad = await get("/api/measurement/backup", json("POST", {}));
     const why = (JSON.parse(bad.text).error || "");
-    ok("Python が答える口も届く（400 と日本語の理由）", bad.by === "python" && bad.r.status === 400 && /必須/.test(why), why);
+    ok("断りの理由が日本語で届く（測定の保存・400）", bad.by === "rust" && bad.r.status === 400 && /必須/.test(why), why);
 
     // 4) 大きな日本語の本文（約 460KB・15.3万字）が往復する——端末の控えの設定へ重ねて読み戻す
     const big = "汚れ位置・発見設備".repeat(17000);

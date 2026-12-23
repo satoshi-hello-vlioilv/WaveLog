@@ -9,20 +9,19 @@
 型・形の10件のうち1件しか止めない（`typeof x` は no-undef の外）。
 
  * 型（§9.566）: 公開の型は**名乗っている式そのもの**から起こし、全ファイルを TypeScript の検査器で見る。
- * 境界（§9.567）: 約束の定義は**サーバーのコードの1か所**——道とメソッドはルート表、受け取る本文は
-   `body({...})`、返す応答の鍵は `return` の字面（`tests/lib/api_contract.py` が読み出す・写しを持たない）。
-   画面の `api('/api/…')` はその道の応答の型を返すので、サーバーが返さない鍵を読むと型の検査で止まる。
-   呼び出しの道・メソッド・送る鍵と値の種類は、ここでルート表と本文の宣言に突き合わせる。
+ * 境界（§9.567）: 画面が呼ぶ `api('/api/…')` の道とメソッドを、サーバーのルート表（Rust の `routes::ROUTES`・
+   `tests/lib/rust_progress.py` が読む・写しを持たない）に突き合わせる。送る鍵・返す鍵は Rust の字面から読み出せない
+   ので見ない（読めた頃の約束は Python の `body({...})` と `return` の字面だった・§9.811 で最後の口が移った）。
 
 ------------------------------------------------------------
 約束
 ------------------------------------------------------------
  * 型の数はファイルごとに**今の件数を超えない**（`tests/fixtures/tscheck_baseline.json`）。
    減ったら上限も下げる——`python3 tests/test_tscheck.py --update`（上げる更新は断る）。
- * 境界の食い違いは**0件**（当たる道が無い・メソッドが違う・宣言に無い鍵を送る・字面の値の種類が宣言と違う）。
+ * 境界の食い違いは**0件**（当たる道が無い・メソッドが違う）。
  * 宣言の中で解けずに any へ倒した項目は0。
  * typescript が無い環境では**落とす**（黙って通さない）。入れ方は`npm i -g typescript@6`（7 系は JS の API を持たない）。
- * 網そのものが素通りしないこと: 型の欠陥2つ・境界の欠陥3つを**記憶の中で**注ぎ、それぞれ新しく1件ずつ
+ * 網そのものが素通りしないこと: 型の欠陥2つ・境界の欠陥2つを**記憶の中で**注ぎ、それぞれ新しく1件ずつ
    出る（本物の置き場へは書かない・§9.504。前から在る診断に当たって通らないよう、注ぐ前との差で見る）。
 ============================================================
 """
@@ -39,8 +38,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
-import api_contract  # noqa: E402  （tests/lib・サーバーのコードから約束を読み出す）
-from backend.routes.body import IDENTITY_KEYS  # noqa: E402  （誰が・どの端末で——どの道でも通す鍵）
+import rust_progress  # noqa: E402  （tests/lib・サーバーのルート表を読む）
 
 TOOL = ROOT / 'tests' / 'lib' / 'js_types.js'
 BASELINE = ROOT / 'tests' / 'fixtures' / 'tscheck_baseline.json'
@@ -58,27 +56,17 @@ PROBES = [
      'const frameShiftCache=WL.ttlCache(5*60*1000,12);',
      'const frameShiftCache=WL.ttlCache({ttl:5*60*1000,max:12});',
      "'{ ttl: number; max: number; }' is not assignable to parameter of type 'number'"),
-    # 境界: サーバーが返さない鍵を読む（応答の鍵は `return` の字面から起こした型）
-    ('static/js/master/master-data.js',
-     "if(typeof window.invalidateSchedulePlanCache==='function')window.invalidateSchedulePlanCache();\n   await loadImportBackupMaint(true);",
-     "void r.deletde;\n   await loadImportBackupMaint(true);",
-     "Property 'deletde' does not exist"),
     # 境界: 無い道を呼ぶ（以前は 404 の HTML がトーストに出た・rules-misc）
     ('static/js/core/base.js',
      "await api('/api/whoami')",
      "await api('/api/whoam')",
      '当たる道が無い'),
-    # 境界: 宣言に無い鍵を送る（値の種類の食い違いは、字面の約束が残る口が無いので作った約束で見る＝`check_kinds()`）
+    # 境界: 読むだけの口へ書く（メソッドの取り違え）
     ('static/js/master/master-data.js',
-     "body:JSON.stringify({ids})});\n   /* 手元に残す記録は",
-     "body:JSON.stringify({idz:ids})});\n   /* 手元に残す記録は",
-     '宣言に無い鍵を送る'),
+     "api('/api/measurement/backup/delete',{method:'POST'",
+     "api('/api/measurement/backup/delete',{method:'PUT'",
+     'メソッドが違う'),
 ]
-
-# 字面の値の種類 → 宣言の型が受け取れるか（`body.py` の `_one()` と同じ読み方）。
-ACCEPTS = {'str': {'string', 'number', 'bool'}, 'int': {'number', 'string'}, 'float': {'number', 'string'},
-           'flag': {'bool', 'number', 'string'}, 'list': {'array'}, 'dict': {'object'}}
-
 
 def rec(name, ok, detail=''):
     R.append(ok)
@@ -90,8 +78,8 @@ def node_cmd():
     return node if pathlib.Path(node).exists() or shutil.which(node) else None
 
 
-def run(node, contract_path, overrides=()):
-    cmd = [node, str(TOOL), '--contract', contract_path]
+def run(node, overrides=()):
+    cmd = [node, str(TOOL)]
     for rel, src in overrides:
         cmd += ['--override', f'{rel}={src}']
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT), timeout=600)
@@ -110,64 +98,38 @@ def _call_rx(url):
     return re.compile('^' + re.escape(url).replace(re.escape('{*}'), '.*') + '$')
 
 
-def boundary(contract, calls):
-    """画面の呼び出しを約束に突き合わせる → [(種類, 呼び出し, 詳しく)]。"""
+def boundary(table, calls):
+    """画面の呼び出しをルート表に突き合わせる → [(種類, 呼び出し, 詳しく)]。"""
     found = []
     for c in calls:
         cr = _call_rx(c['url'])
-        hits = [r for r in contract
+        hits = [r for r in table
                 if _route_rx(r['pattern']).match(c['url'].replace('{*}', 'X1')) or cr.match(r['pattern'].replace('{*}', 'X1'))]
         if not hits:
             found.append(('当たる道が無い', c, ''))
             continue
-        ok = [r for r in hits if c['method'] == '?' or c['method'] in r['methods']]
+        ok = [r for r in hits if c['method'] == '?' or c['method'] == r['method']]
         if not ok:
-            found.append(('メソッドが違う', c, sorted({m for r in hits for m in r['methods']})))
-            continue
-        if c['body'] not in ('literal', 'partial'):
-            continue
-        specs = [r['body'] for r in ok]
-        if any(not isinstance(s, dict) or not s for s in specs):
-            continue   # 宣言が字面でない／本文をそのまま読む道は鍵を比べられない
-        spec = {k: t for s in specs for k, t in s.items()}
-        for k, kind in c['keys']:
-            if k not in spec and k not in IDENTITY_KEYS:
-                found.append(('宣言に無い鍵を送る', c, k))
-            elif k in spec and kind != 'other' and spec[k] in ACCEPTS and kind not in ACCEPTS[spec[k]]:
-                found.append(('値の種類が宣言と違う', c, f'{k}: {kind} → {spec[k]}'))
+            found.append(('メソッドが違う', c, sorted({r['method'] for r in hits})))
     return found
 
 
-def check_kinds():
-    """字と宣言した鍵へ並びを送ったら言う（§9.205 の逆向き）。送った値が受け取れる種類なら黙っている。"""
-    contract = [{'pattern': '/api/t', 'methods': ['POST'], 'body': {'path': 'str'}}]
-    call = {'url': '/api/t', 'method': 'POST', 'body': 'literal', 'keys': [['path', 'array']]}
-    kinds = [[k for k, _, _ in boundary(contract, [dict(call, keys=[['path', v]])])] for v in ('array', 'string')]
-    rec('境界の突き合わせは値の種類も見る', kinds == [['値の種類が宣言と違う'], []], kinds)
-
-
 def main(update=False):
-    check_kinds()
     node = node_cmd()
     rec('node が使える', bool(node))
     if not node:
         return
-    contract = api_contract.contract(api_contract.load_app())
-    kinds = collections.Counter(r['reply']['kind'] for r in contract)
-    fd, cpath = tempfile.mkstemp(suffix='.json')
-    os.close(fd)
-    pathlib.Path(cpath).write_text(json.dumps(contract, ensure_ascii=False), encoding='utf-8')
-    tmp = [cpath]
+    table = [{**r, 'pattern': re.sub(r'\{[^}]*\}', '{*}', r['path'])} for r in rust_progress.rust_table()[0] if r['path'].startswith('/api')]
+    tmp = []
     try:
         try:
-            res = run(node, cpath)
+            res = run(node)
         except RuntimeError as e:
             rec('typescript 6 系が使える（無ければ npm i -g typescript@6）', False, e)
             return
         rec('typescript が使える', True, f"{res['files']}本・WL の項目 {res['wlCount']}・土台の名前 {res['globCount']}")
         rec('起こした宣言に any へ倒した項目が無い（倒れると見張りが黙る）', not res['anyNames'], res['anyNames'])
-        print(f"   約束: 道 {len(contract)}本（応答の鍵が字面で読める {kinds['closed']}・一部 {kinds['open']}・"
-              f"分からない {kinds['unknown']}）／型にした道 {res['apiTyped']}／画面の呼び出し {len(res['calls'])}")
+        print(f"   ルート表: {len(table)}本／画面の呼び出し {len(res['calls'])}")
 
         # ---- 型の件数（ファイルごとの上限）
         now = dict(sorted(collections.Counter(d['file'] for d in res['diagnostics']).items()))
@@ -191,8 +153,8 @@ def main(update=False):
                   + '; '.join(under[:10]) + (' …' if len(under) > 10 else ''))
 
         # ---- 境界（0件）
-        bad = boundary(contract, res['calls'])
-        rec('境界: 画面の呼び出しが道・メソッド・本文の宣言と食い違っていない', not bad,
+        bad = boundary(table, res['calls'])
+        rec('境界: 画面の呼び出しが道・メソッドと食い違っていない', not bad,
             '; '.join(f"{k} {c['file']}:{c['line']} {c['method']} {c['url']} {d}" for k, c, d in bad[:20]))
 
         # ---- 素通りしないこと（記憶の中の差し替えだけで注ぐ）
@@ -209,11 +171,11 @@ def main(update=False):
             pathlib.Path(p).write_text(src, encoding='utf-8')
             tmp.append(p)
             overrides.append((rel, p))
-        got = run(node, cpath, overrides)
+        got = run(node, overrides)
         key = lambda d: (d['file'], d['code'], d['msg'])
         new = [f'{f}|{m}' for f, _, m in (collections.Counter(map(key, got['diagnostics']))
                                          - collections.Counter(map(key, res['diagnostics']))).elements()]
-        new += [f"{c['file']}|{k}" for k, c, _ in boundary(contract, got['calls'])]
+        new += [f"{c['file']}|{k}" for k, c, _ in boundary(table, got['calls'])]
         for rel, _, _, needle in PROBES:
             hit = [x for x in new if x.startswith(rel + '|') and needle in x]
             rec(f'網そのものが素通りしない（{needle[:40]}）', len(hit) == 1, (hit or new)[:2])

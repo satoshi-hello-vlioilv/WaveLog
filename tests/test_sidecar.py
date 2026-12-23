@@ -193,18 +193,15 @@ def direct(method, path, query='', body=b'', headers=None):
     return r.status_code, r.headers.get('Content-Type', ''), r.get_data(), r.headers.get('Cache-Control', '')
 
 
-def big_body():
-    """本文の大きい POST（無い記録を消す＝何も書かない・答えは受け取った件数。途中で欠ければ JSON として読めない）。"""
-    return json.dumps({'ids': [f'試験{i:05d}・日本語の設備・ｶﾅ・①' for i in range(4000)]}, ensure_ascii=False).encode('utf-8')
+BIG = '試験・日本語の設備・ｶﾅ・①\n' .encode('utf-8') * 5000    # 約200KB（枠の長さを数え違えると、後ろの問い合わせごと読めなくなる）
 
 
 CASES = [
     # (名前, method, path, query, body, headers)
     ('部品（版付きの JS・長く使い回す）', 'GET', '/static/js/core/base.js', 't=1', b'', None),
     ('無いところ（404）', 'GET', '/api/no-such-route', '', b'', None),
-    ('400 の理由（日本語）', 'POST', '/api/measurement/backup', '', b'{}', {'Content-Type': 'application/json'}),
-    ('約200KBの日本語の POST', 'POST', '/api/measurement/backup/delete', '', big_body(),
-     {'Content-Type': 'application/json'}),
+    ('約200KBの日本語の本文を持つ POST（受け口は無い）', 'POST', '/api/no-such-route', '', BIG, {'Content-Type': 'text/plain'}),
+    ('大きな本文の次の問い合わせ', 'GET', '/static/js/core/demo-mode.js', 't=1', b'', None),
 ]
 
 
@@ -227,23 +224,22 @@ def check_answers(side):
         rec(f'E3 {name}: 直接呼んだときと同じ答え', ok,
             f'{h["status"]} {len(b)}B {digest(b)} / 直接 {want[0]} {len(want[2])}B {digest(want[2])}')
     rec(f'E3 一致した割合 {same}/{len(CASES)}', same == len(CASES))
-    # 日本語の問い合わせ文字を読む口は、もう Python に無い（最後の1つは§9.809で Rust へ移した）。Rust の側は自己診断が見る。
-    # 40本同時（長い問い合わせが短いものを待たせない・番号で持ち主へ返る）
-    # 渡す件数を1本ずつ変える——答えの件数がそのまま「どの問い合わせへの答えか」になる
-    head = {'Content-Type': 'application/json'}
-    ids = [side.ask('POST', '/api/measurement/backup/delete', '', json.dumps({'ids': [f'無い記録{n}' for n in range(i + 1)]}).encode(), head) for i in range(40)]
+    # 40本同時（長い問い合わせが短いものを待たせない・番号で持ち主へ返る）。1本ずつ違う部品を頼む——答えの中身がそのまま
+    # 「どの問い合わせへの答えか」になる
+    files = sorted((ROOT / 'static' / 'js').rglob('*.js'))[:40]
+    ids = [side.ask('GET', '/' + p.relative_to(ROOT).as_posix(), 't=1') for p in files]
     got = [side.reply(i) for i in ids]
-    ok = sum(1 for i, g in enumerate(got) if g and g[0]['status'] == 200 and json.loads(g[1]).get('requested') == i + 1)
-    rec('E3 40本同時に送っても、全部が自分の番号の答えを受け取る', ok == 40, f'{ok}/40')
+    ok = sum(1 for p, g in zip(files, got) if g and g[0]['status'] == 200 and g[1] == p.read_bytes())
+    rec('E3 40本同時に送っても、全部が自分の番号の答えを受け取る', ok == len(files) == 40, f'{ok}/{len(files)}')
 
 
 def check_frames(side):
     """枠の約束: 壊れた行は捨てて続ける・print や子プロセスの出力が枠に混ざらない。"""
     side.raw(b'this is not json\n')
     side.raw(b'["not", "an", "object"]\n')
-    r = side.call('POST', '/api/measurement/backup', '', b'{}', {'Content-Type': 'application/json'})
+    r = side.call('GET', '/api/no-such-route')
     rec('壊れた行（JSON でない・オブジェクトでない）を捨てて、次の問い合わせに答える',
-        bool(r) and r[0]['status'] == 400)
+        bool(r) and r[0]['status'] == 404)
     code = ('import sys, subprocess; sys.path.insert(0, {prog!r}); import sidecar; '
             'rin, out = sidecar.protocol_streams(); print("noise-print"); '
             'subprocess.run([sys.executable, "-c", "print(\\"child-noise\\")"]); '

@@ -27,11 +27,17 @@ pub type Target = (String, PathBuf);
 #[derive(Default)]
 pub struct ShareScan {
     cached: Option<(Vec<PathBuf>, Instant)>,
+    trouble: Option<String>,
 }
 
 impl ShareScan {
     pub fn forget(&mut self) {
         self.cached = None;
+    }
+
+    /// 直近の一覧を読めなかった理由（読めたら `None`）。
+    pub fn trouble(&self) -> Option<&str> {
+        self.trouble.as_deref()
     }
 
     /// 共有に置かれた設備ごとの測定データのファイル（フォルダ名の並び順）。
@@ -46,8 +52,12 @@ impl ShareScan {
         }
         let rd = match std::fs::read_dir(dir) {
             Ok(rd) => rd,
-            Err(_) => return self.cached.as_ref().map(|(v, _)| v.clone()).unwrap_or_default(),
+            Err(e) => {
+                self.trouble = Some(e.to_string());
+                return self.cached.as_ref().map(|(v, _)| v.clone()).unwrap_or_default();
+            }
         };
+        self.trouble = None;
         let mut names: Vec<(String, PathBuf)> = rd.flatten().map(|e| (e.file_name().to_string_lossy().into_owned(), e.path())).collect();
         names.sort_by(|a, b| a.0.cmp(&b.0));
         let found: Vec<PathBuf> = names

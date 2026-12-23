@@ -1,7 +1,7 @@
 //! 書込ガード: Rust の書き手が受けるマスタの書込を通してよいか（P4 の土台の3つ目・§9.745）。
 //!
-//! 書込のたびに ①切断 ②モード ③マスタ編集の段 を見て断る。Rust の書き手は**書く前に1回**呼び、
-//! まだ Python が書く口（測定の記録の保存・削除）は、Python へ回す前に [`crate::routes::gate`] が呼ぶ（§9.808）。判定の骨格は [`crate::access_calc::write_decision`]・
+//! 書込のたびに ①切断 ②モード ③マスタ編集の段 を見て断る。書き手は**書く前に1回**呼ぶ
+//! （入口は `master_http::denied()`・§9.811）。判定の骨格は [`crate::access_calc::write_decision`]・
 //! マスタ編集の段は [`crate::edit_levels::master_write_check`]（どちらも試験表で Python と突き合わせてある）。ここは材料を集めて渡すだけ。
 //!
 //! 約束:

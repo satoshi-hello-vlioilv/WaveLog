@@ -1,5 +1,5 @@
 /* terminal-sync.js: 端末の控え（§9.545・docs/DESKTOP_MIGRATION_DESIGN.md §8）。
-   **どの画面よりも先に読む**（core.py の JS_FILES の先頭）——画面のJSが localStorage を
+   **どの画面よりも先に読む**（templates/bundle.list の先頭）——画面のJSが localStorage を
    読む前に、控えの設定を当てておくため。
 
    ブラウザの保存領域は「どこから開いたか（オリジン）」と「どのブラウザか」で分かれる。

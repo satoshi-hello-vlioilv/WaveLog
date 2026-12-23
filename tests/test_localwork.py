@@ -127,9 +127,6 @@ try:
         rec('マスタDBは work_dir へ動かさない',
             pathlib.Path(db_access._MASTER_PATH).parent != moved,
             str(db_access._MASTER_PATH))
-        rec('測定データDBは work_dir へ動かさない',
-            pathlib.Path(db_access.MEAS_DB).parent != moved,
-            str(db_access.MEAS_DB))
         # 逆に、作り直せるものは work_dir 側にある。
         rec('スケジュールの作業コピーは work_dir 側にある',
             pathlib.Path(db_access.SCHEDULE_CACHE_PATH).parent

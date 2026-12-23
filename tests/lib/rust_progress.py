@@ -3,7 +3,7 @@
 
 **読むだけ**——答えはそれぞれのコードの1か所にあり、ここは写しを持たない:
 
- * Python のルート       … Flask のルート表（`app.url_map`・`tests/lib/api_contract.py` と同じ読み方）
+ * Python のルート       … Flask のルート表（`app.url_map`。残るのは開発と網の入口を止める`/api/shutdown`だけ・§9.811）
  * Rust のルート         … `desktop/core/src/routes.rs` の `ROUTES`（Serve＝Rust が答える／Shadow＝影で比べている）
  * Rust が書き手の事実   … 同じファイルの `OWNS`
  * 書き手の対応表        … `backend/` の SQL の字面（INSERT・UPDATE・DELETE・REPLACE・CREATE・ALTER・DROP）を
@@ -16,6 +16,7 @@
 """
 import ast
 import json
+import logging
 import pathlib
 import re
 import sys
@@ -168,9 +169,10 @@ def rust_table():
 
 
 def python_routes():
-    sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
-    import api_contract  # 遅延: Flask のアプリを読むのは物差しを出すときだけ
-    app = api_contract.load_app()
+    sys.path.insert(0, str(ROOT))
+    logging.disable(logging.CRITICAL)   # 起動の記録（端末の名前など）を標準出力へ混ぜない
+    from backend.app_module import flask_app  # 遅延: Flask のアプリを読むのは物差しを出すときだけ
+    app = flask_app()
     out = []
     for r in app.url_map.iter_rules():
         if r.endpoint == 'static':
