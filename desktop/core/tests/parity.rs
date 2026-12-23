@@ -91,6 +91,13 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("records_read", _) => records_read_call(a),
         ("date_shift", _) => date_shift_call(a),
         ("actuals", _) => actuals_call(fun, a),
+        ("dash_panel", "clean_panel") => {
+            match wavelog_core::dash_layout::clean_panel(&arg(0), arg(1).as_u64().unwrap_or(0) as usize, arg(2).as_i64().unwrap_or(8)) {
+                Ok(v) => json!(["ok", v]),
+                Err(e) => json!(["err", e]),
+            }
+        }
+        ("dash_store", "scene") => dash_store_scene(a),
         ("presence_admin", "role_capabilities" | "registered_role") => roles_call(fun, a),
         ("presence_admin", _) => presence_admin_call(fun, a),
         ("source_read", _) => source_read_call(fun, a),
@@ -4246,4 +4253,46 @@ fn actuals_call(fun: &str, a: &[Value]) -> Value {
         "plan" => shown(dm::plan_table(&list(&a[0]).iter().map(|x| (x[0].as_str().unwrap().to_string(), list(&x[1]))).collect::<Vec<_>>())),
         _ => json!(format!("Rust に actuals.{fun} がありません")),
     }
+}
+
+// ---- §9.795: ダッシュボードの組み・セット・外した組み込みの置き場（1つの場面＝始めの行と、人ごとの手の並び）--------------------
+fn dash_store_scene(a: &[Value]) -> Value {
+    use wavelog_core::{dash_store as st, dashboard_master as dm};
+    let c = rusqlite::Connection::open_in_memory().unwrap();
+    wavelog_core::sqlfn::register(&c).unwrap();
+    let t = dm::dashboard();
+    t.ensure(&c).unwrap();
+    for r in a[0].as_array().unwrap() {
+        let mut r = r.as_object().cloned().unwrap();
+        r.insert("版".into(), json!(1));
+        t.insert(&c, &r, "").unwrap();
+    }
+    let step = |s: &Value| -> Value {
+        let who = st::Who { login: s[0][0].as_str().unwrap().into(), common: s[0][1] == true, default: s[0][2] == true };
+        let x = s[3].as_object().cloned().unwrap_or_default();
+        let mut out = st::trial(&c, &who, s[1].as_str().unwrap(), s[2].as_i64().unwrap(), &x, s[4].as_i64()).unwrap();
+        // 書いた時刻は場面ごとに違うので落とす。組み込みの中身は最初の場面だけで見る（表が大きくなる）
+        fn blank_time(v: &mut Value) {
+            match v {
+                Value::Object(m) => {
+                    for k in ["updatedAt", "updated_at"] {
+                        if let Some(t) = m.get_mut(k) {
+                            *t = json!("");
+                        }
+                    }
+                    m.values_mut().for_each(blank_time);
+                }
+                Value::Array(l) => l.iter_mut().for_each(blank_time),
+                _ => {}
+            }
+        }
+        blank_time(&mut out);
+        if a[2] != true {
+            for x in out[1].get_mut("items").and_then(Value::as_array_mut).into_iter().flatten().filter(|x| x["builtin"] == true) {
+                x["body"] = Value::Null;
+            }
+        }
+        out
+    };
+    Value::Array(a[1].as_array().unwrap().iter().map(step).collect())
 }

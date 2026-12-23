@@ -111,6 +111,9 @@ _WRITE_ALLOWED_MODES['core']={'edit'}
 _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_update','schedule.row_style_delete_route',
                           'masters.stop_minutes_register','masters.stop_minutes_update','masters.stop_minutes_delete_route',
                           'cleanup.cleanup_run',   # 不要ファイルの掃除（§9.789）
+                          # ダッシュボードの組み・セット・外した組み込み（§9.795）
+                          'masters.dashboards_create','masters.dashboards_update','masters.dashboards_delete','masters.dashboards_hidden',
+                          'masters.dashboard_sets_create','masters.dashboard_sets_update','masters.dashboard_sets_delete',
                           # 設備停止の4表（§9.750）
                           'schedule.stop_reason_register','schedule.stop_reason_update','schedule.stop_reason_delete',
                           'schedule.stop_category_register','schedule.stop_category_update','schedule.stop_category_delete',
@@ -309,7 +312,7 @@ _ENDPOINT_EXTRA_MODES={
  'masters.sort_preset_use':{'schedule'},
  # ダッシュボードの組み・セット（§9.628）。一覧の列・フィルタと同じ「見せ方」の保存で、スケジュールモードの端末も
  # ダッシュボードを使う。置き場ごとの門（共通デフォルト＝開発者・共通＝現場のマスタを書ける端末・自分だけ＝本人）は
- # ハンドラ側の`dashboard.store.Who.gate()`が二重に見る。
+ # 書き手（Rust の`dash_store.rs`の`Who::gate()`・§9.795）が二重に見る。
  'masters.dashboards_create':{'schedule'},
  'masters.dashboards_update':{'schedule'},
  'masters.dashboards_delete':{'schedule'},

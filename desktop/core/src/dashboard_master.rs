@@ -1,18 +1,14 @@
 //! ダッシュボードの組み・セット・外した組み込み（`ダッシュボードマスタ`）と設備グループ（`設備グループマスタ`）を書く側（P4・§9.752）。
 //!
-//! **この2表を書くのはここの1か所**（読む側は Python・Rust のどちらでもよい）。Python の `repositories/dashboard_repo.py` の
-//! 書く関数（`create`・`update`・`delete`・`ensure`）と、`dashboard/store.py` の書く所（名前の重なりの検め・★標準の付け替え・
-//! 設備グループの名称の重なり・表示順の自動）の写し。
+//! **この2表を書くのはここの1か所**: 名前の重なりの検め・版（`版`）の突き合わせ・★標準の付け替え・設備グループの表示順の自動。
+//! 組みとセットの中身の決まり・置き場ごとの権限・画面へ返す形は `dash_store.rs`（§9.795）。
 //!
-//! 分担: **中身の決まり（`layout.py`・`equip_groups.py` の掃除）・書いてよいか（`Who.gate()`）・画面へ返す形は Python**。
-//! ここは掃除済みの行を受けて、**版（`版`）の突き合わせ・重なりの検め・書く**だけをやる。Python の呼び口は
-//! `repositories/dashboard_repo.py` の1箇所（書込サイクルの前後は Python の`before_request`が受け持つ）。
-//!
-//! 口 `POST /__core/dashboard/write`（本文は`{op, …}`）。答えは常に 200 の JSON:
+//! 設備グループはまだ Python（`dashboard/equip_groups.py`）が掃除して口を呼ぶ: `POST /__core/dashboard/write`（本文は`{op, …}`）。
+//! 答えは常に 200 の JSON:
 //!   成功 `{ok:true, id?, deleted?}` ／ 失敗 `{ok:false, kind, error, current?}`
-//!   （kind: `layout`＝決まりに合わない〈400〉・`conflict`＝ほかの PC が先に直した〈409・`current`が今の行〉・`notfound`〈404〉・`error`〈500〉）
+//!   （kind: `layout`＝決まりに合わない〈400〉・`conflict`＝ほかの PC が先に直した〈409・`current`が今の行〉・`notfound`〈404〉・`error`〈500）
 
-use crate::master_http::{body_of, tx};
+use crate::master_http::{body_of, tx, Out};
 use crate::pyish::py_str_or_empty;
 use crate::table_def::{Fail, TableDef};
 use crate::textnorm::normalize_equipment_name as norm;
@@ -21,10 +17,10 @@ use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 
 const SET_DEFAULT: &str = "グループ";
-const LAYOUT_SOURCE: &str = "dash";
-const SET_SOURCE: &str = "dashset";
-/// `layout.SCOPES["me"]`（持ち主の ID を持つ範囲）。
-const SCOPE_ME: &str = "ID";
+pub(crate) const LAYOUT_SOURCE: &str = "dash";
+pub(crate) const SET_SOURCE: &str = "dashset";
+/// 持ち主の ID を持つ範囲（自分だけ）。
+pub(crate) const SCOPE_ME: &str = "ID";
 
 pub fn dashboard() -> TableDef {
     TableDef::new(
@@ -63,13 +59,32 @@ pub fn equip_group() -> TableDef {
     .expect("設備グループマスタの列定義")
 }
 
-/// 書く失敗。`kind`は答えの種類（Python が HTTP の状態へ直す）。
+/// 書く失敗。
 #[derive(Debug)]
-enum Stop {
+pub enum Stop {
+    /// 決まりに合わない（理由の字）
     Layout(String),
+    /// 書いてよい人ではない
+    Forbidden(String),
     Conflict(Option<Value>),
     NotFound(String),
     Db(Fail),
+}
+
+const CONFLICT: &str = "ほかの PC が先に直しました。読み直してから、もう一度直してください。";
+
+impl Stop {
+    /// 画面へ返す答え（表の失敗は書く口の共通の形に任せる）。
+    pub fn out(self) -> Result<Out, Fail> {
+        let (status, body) = match self {
+            Stop::Layout(m) => (400, json!({"error": m})),
+            Stop::Forbidden(m) => (403, json!({"error": m})),
+            Stop::NotFound(m) => (404, json!({"error": m})),
+            Stop::Conflict(cur) => (409, json!({"error": CONFLICT, "current": cur})),
+            Stop::Db(f) => return Err(f),
+        };
+        Ok(Out { status, body })
+    }
 }
 
 impl From<Fail> for Stop {
@@ -84,9 +99,9 @@ impl From<rusqlite::Error> for Stop {
     }
 }
 
-type Row = Map<String, Value>;
+pub type Row = Map<String, Value>;
 
-fn text(m: &Row, k: &str) -> String {
+pub(crate) fn text(m: &Row, k: &str) -> String {
     m.get(k).map(py_str_or_empty).unwrap_or_default()
 }
 
@@ -114,11 +129,11 @@ fn view(t: &TableDef, d: &Row) -> Row {
     out
 }
 
-fn rows(c: &Connection, t: &TableDef) -> Result<Vec<Row>, Fail> {
+pub(crate) fn rows(c: &Connection, t: &TableDef) -> Result<Vec<Row>, Fail> {
     Ok(t.fetch(c, "", &[], None)?.iter().map(|d| view(t, d)).collect())
 }
 
-fn find(c: &Connection, t: &TableDef, id: &Value) -> Result<Option<Row>, Fail> {
+pub(crate) fn find(c: &Connection, t: &TableDef, id: &Value) -> Result<Option<Row>, Fail> {
     Ok(t.get(c, id)?.map(|d| view(t, &d)))
 }
 
@@ -153,14 +168,14 @@ fn vals(t: &TableDef, data: &Row) -> Row {
         .collect()
 }
 
-fn create(c: &Connection, t: &TableDef, data: &Row, uid: &str) -> Result<i64, Stop> {
+pub(crate) fn create(c: &Connection, t: &TableDef, data: &Row, uid: &str) -> Result<i64, Stop> {
     t.ensure(c)?;
     let mut v = vals(t, data);
     v.insert("版".into(), json!(1));
     Ok(t.insert(c, &v, uid)?)
 }
 
-fn update(c: &Connection, t: &TableDef, id: &Value, data: &Row, uid: &str, base: Option<i64>) -> Result<(), Stop> {
+pub(crate) fn update(c: &Connection, t: &TableDef, id: &Value, data: &Row, uid: &str, base: Option<i64>) -> Result<(), Stop> {
     t.ensure(c)?;
     let Some(old) = find(c, t, id)? else {
         return Err(if base.is_some() {
@@ -176,7 +191,7 @@ fn update(c: &Connection, t: &TableDef, id: &Value, data: &Row, uid: &str, base:
     Ok(())
 }
 
-fn delete(c: &Connection, t: &TableDef, id: &Value, base: Option<i64>) -> Result<bool, Stop> {
+pub(crate) fn delete(c: &Connection, t: &TableDef, id: &Value, base: Option<i64>) -> Result<bool, Stop> {
     t.ensure(c)?;
     let Some(old) = find(c, t, id)? else { return Ok(false) };
     check_rev(&old, base)?;
@@ -185,7 +200,7 @@ fn delete(c: &Connection, t: &TableDef, id: &Value, base: Option<i64>) -> Result
 }
 
 /// 名前・★標準を1つに決める組（元・範囲・持ち主。持ち主は範囲が「ID」のときだけ）。
-fn group_of(r: &Row) -> (String, String, String) {
+pub(crate) fn group_of(r: &Row) -> (String, String, String) {
     let scope = text(r, "範囲");
     let owner = if scope == SCOPE_ME { text(r, "ログインID") } else { String::new() };
     (text(r, "元"), scope, owner)
@@ -222,7 +237,7 @@ fn py_str_or_none(v: Option<&Value>) -> String {
 }
 
 /// 組み・セットを作る／直す。★標準を立てたら、同じ置き場のほかの★を降ろす（1回の書き込みで）。→ 書いた行のID
-fn dash_write(c: &Connection, id: Option<&Value>, data: &Row, uid: &str, base: Option<i64>) -> Result<Value, Stop> {
+pub(crate) fn dash_write(c: &Connection, id: Option<&Value>, data: &Row, uid: &str, base: Option<i64>) -> Result<Value, Stop> {
     let t = dashboard();
     t.ensure(c)?;
     let all = rows(c, &t)?;
@@ -315,31 +330,16 @@ fn group_write(c: &Connection, id: Option<&Value>, data: &Row, uid: &str, base: 
     }
 }
 
-fn table_of(name: &str) -> Result<TableDef, Stop> {
-    match name {
-        "dash" => Ok(dashboard()),
-        "group" => Ok(equip_group()),
-        other => Err(Stop::Layout(format!("知らない表です: {other}"))),
-    }
-}
-
 fn run(c: &Connection, x: &Row) -> Result<Value, Stop> {
     let uid = text(x, "uid");
     let id = x.get("id").filter(|v| !v.is_null());
     let base = x.get("baseRev").and_then(|v| crate::master_http::int_of(v).ok());
     let data = x.get("data").and_then(Value::as_object).cloned().unwrap_or_default();
     match text(x, "op").as_str() {
-        "dash_write" => dash_write(c, id, &data, &uid, base).map(|i| json!({"id": i})),
         "group_write" => group_write(c, id, &data, &uid, base).map(|i| json!({"id": i})),
-        "create" => Ok(json!({"id": create(c, &table_of(&text(x, "table"))?, &data, &uid)?})),
-        "update" => {
+        "group_delete" => {
             let i = id.ok_or_else(|| Stop::Layout("id がありません。".into()))?;
-            update(c, &table_of(&text(x, "table"))?, i, &data, &uid, base)?;
-            Ok(json!({"id": i}))
-        }
-        "delete" => {
-            let i = id.ok_or_else(|| Stop::Layout("id がありません。".into()))?;
-            Ok(json!({"deleted": delete(c, &table_of(&text(x, "table"))?, i, base)?}))
+            Ok(json!({"deleted": delete(c, &equip_group(), i, base)?}))
         }
         other => Err(Stop::Layout(format!("知らない操作です: {other}"))),
     }
@@ -347,11 +347,9 @@ fn run(c: &Connection, x: &Row) -> Result<Value, Stop> {
 
 fn fail_json(s: Stop) -> Value {
     match s {
-        Stop::Layout(m) => json!({"ok": false, "kind": "layout", "error": m}),
+        Stop::Layout(m) | Stop::Forbidden(m) => json!({"ok": false, "kind": "layout", "error": m}),
         Stop::NotFound(m) => json!({"ok": false, "kind": "notfound", "error": m}),
-        Stop::Conflict(cur) => {
-            json!({"ok": false, "kind": "conflict", "error": "ほかの PC が先に直しました。読み直してから、もう一度直してください。", "current": cur})
-        }
+        Stop::Conflict(cur) => json!({"ok": false, "kind": "conflict", "error": CONFLICT, "current": cur}),
         Stop::Db(f) => json!({"ok": false, "kind": "error", "error": f.to_string()}),
     }
 }
@@ -381,7 +379,7 @@ pub fn write_post(ask: &Ask) -> Reply {
         Ok(v) => Ok(v),
         Err(s) => {
             let msg = match &s {
-                Stop::Layout(m) | Stop::NotFound(m) => m.clone(),
+                Stop::Layout(m) | Stop::Forbidden(m) | Stop::NotFound(m) => m.clone(),
                 Stop::Conflict(_) => String::new(),
                 Stop::Db(f) => f.to_string(),
             };

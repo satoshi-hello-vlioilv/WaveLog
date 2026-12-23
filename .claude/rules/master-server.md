@@ -14,7 +14,7 @@
 | アクセス権限マスタの一覧も書く口も Rust の`access_master.rs`の1か所（Flask の口は無い）。権限を読む側は表も列も足さない | `test_accessmaster.py`・`test_roleperm.py` | [§9.764](../../docs/decisions/9.764.md)・[§9.787](../../docs/decisions/9.787.md) |
 | 設備・ロール・選択肢の親子は、画面へ答える一覧も語彙も書き手のモジュールが持つ（読む側を別に作らない） | `test_parity.py`・`test_eqmaster.py` | [§9.782](../../docs/decisions/9.782.md) |
 | 設備マスタを書くのは Rust の`equipment_master.rs`の1か所（改名の連動・整え方も）。使っているデータがあれば、消す前に内訳を返す | `test_eqmaster.py`・`test_strictstart.py` | [§9.754](../../docs/decisions/9.754.md)・[§9.787](../../docs/decisions/9.787.md) |
-| ダッシュボード・設備グループの2表を書くのは Rust の`dashboard_master.rs`の1か所。Python は読むのと口の呼び口だけ（掃除と権限は Python） | `test_dashapi.py`・`test_equipgroupui.js` | [§9.752](../../docs/decisions/9.752.md) |
+| ダッシュボードの組みは Rust の`dash_layout.rs`（中身）・`dash_store.rs`（置き場）の1か所 | `test_dashapi.py`・`test_parity.py`・`test_equipgroupui.js` | [§9.752](../../docs/decisions/9.752.md)・[§9.795](../../docs/decisions/9.795.md) |
 | 稼働カレンダー・負荷率上書き・勤務体系の5表と、設定系の表の用意・引き継ぎを書くのは Rust の`config_master.rs`。Python は読むだけ・表を作らない | `test_cfgmaster.py`・`test_workdate.py` | [§9.751](../../docs/decisions/9.751.md) |
 | 設備停止・行表示・勤務体系・稼働カレンダーを画面へ答える GET 7本は Rust の`stop_read.rs`の1か所。読めないを「0件」にしない | `test_parity.py`・`test_cfgmaster.py` | [§9.781](../../docs/decisions/9.781.md) |
 | 設備停止の4表（停止内容・分類・内訳・挿入条件）を書くのは Rust の`stop_master.rs`／`stop_rules.rs`。Python は読むだけ・表を作らない | `test_stopmaster.py`・`test_stopsub.py` | [§9.750](../../docs/decisions/9.750.md) |

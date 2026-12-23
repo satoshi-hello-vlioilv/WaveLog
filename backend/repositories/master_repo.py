@@ -651,7 +651,7 @@ MASTER_EDIT_EXEMPT_ENDPOINTS=(
  'masters.filter_preset_marks','masters.filter_preset_owner','masters.filter_preset_combo',
  'masters.filter_preset_update',
  'masters.schedule_column_master_save','masters.schedule_content_master_save',
- # ダッシュボードの組み・セット(§9.628)。置き場ごとの門は`dashboard.store.Who.gate()`
+ # ダッシュボードの組み・セット(§9.628)。置き場ごとの門は`dash_store.rs`の`Who::gate()`
  'masters.dashboards_create','masters.dashboards_update','masters.dashboards_delete','masters.dashboards_hidden',
  'masters.dashboard_sets_create','masters.dashboard_sets_update','masters.dashboard_sets_delete')
 # 測定画面からの間接登録（§9.322、利用者の指示「測定作業時、汎用カスタム部分の
