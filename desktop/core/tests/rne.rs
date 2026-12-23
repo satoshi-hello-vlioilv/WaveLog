@@ -4,12 +4,12 @@
 use std::path::{Path, PathBuf};
 use wavelog_core::rne_extract::{extract, Order};
 
-/// `cargo test` が一緒に作った代役の場所。
+/// `cargo test` が一緒に作った代役の場所（`target/debug/examples`）。試験の exe の置き場は cargo の版で変わる
+/// （1.100 から `debug/build/<名前>/<印>/out`）ので、自分から上へたどって探す。
 fn fake() -> PathBuf {
-    let dir = std::env::current_exe().unwrap().parent().unwrap().parent().unwrap().join("examples");
-    ["fake_navi.dll", "libfake_navi.so", "libfake_navi.dylib"]
-        .iter()
-        .map(|n| dir.join(n))
+    let me = std::env::current_exe().unwrap();
+    me.ancestors()
+        .flat_map(|d| ["fake_navi.dll", "libfake_navi.so", "libfake_navi.dylib"].map(|n| d.join("examples").join(n)))
         .find(|p| p.is_file())
         .expect("代役の DLL がありません")
 }
