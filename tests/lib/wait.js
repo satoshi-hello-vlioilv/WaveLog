@@ -230,6 +230,12 @@ async function openRecordReport(page,{has='',not=''}={}){
  await page.click('#recordActionBar .report');
  return true;
 }
+/* 帳票の紙が**その設備の設定で描き終わる**まで待つ（§9.814）。紙は先に既定の並びで描き、配置と帳票ブロックが届いてから
+   描き直すので、「紙が在る」だけを待つと設定前の紙を読むことがある。描き直して測り終えるまで紙が`aria-busy`を名乗る。 */
+async function paper(page,ms=25000){
+ await page.waitForSelector('#reportContent:not([aria-busy]) .rp-blocks',{timeout:ms});
+ await settle(page);
+}
 async function listView(page){
  const isOpen=()=>page.evaluate(()=>{const p=document.getElementById('listViewPanel');return !!p&&!p.hidden});
  if(await isOpen())return;
@@ -279,7 +285,7 @@ const X={SETTLE,settle,paint,textOf,
  until:traced('until',until),booted:traced('booted',booted),settleFlags:traced('settleFlags',settleFlags),
  openSchedule:traced('openSchedule',openSchedule),poll:traced('poll',poll),opSave:traced('opSave',opSave),
  answerPrompt:traced('answerPrompt',answerPrompt),answerConfirm:traced('answerConfirm',answerConfirm),
- changed:traced('changed',changed),listView:traced('listView',listView),openRecordReport:traced('openRecordReport',openRecordReport),
+ changed:traced('changed',changed),listView:traced('listView',listView),openRecordReport:traced('openRecordReport',openRecordReport),paper:traced('paper',paper),
  mmTools:traced('mmTools',mmTools),bkEquip:traced('bkEquip',bkEquip),bkSave:traced('bkSave',bkSave),
  track:(page,o)=>{const t=track(page,o);return {idle:traced('idle',t.idle),pending:t.pending}}};
 module.exports=X;

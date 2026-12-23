@@ -29,7 +29,7 @@ async function observe(browser,W){
   await W.booted(page);
   await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
   await W.openRecordReport(page,{has:'L0001'});
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
+  await W.paper(page);
   await page.evaluate(()=>document.fonts&&document.fonts.ready);
   await settle(page);await settle(page);
   return await page.evaluate(()=>{

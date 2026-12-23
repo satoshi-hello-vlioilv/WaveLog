@@ -55,8 +55,7 @@ const openReport=async page=>{
  await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
  await page.waitForSelector('.record-list-row',{timeout:25000});
  await WT.openRecordReport(page);
- await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
- await settle(page);
+ await WT.paper(page);
 };
 const blocks=page=>page.evaluate(()=>[...document.querySelectorAll('[data-rp-block]')].map(e=>e.dataset.rpBlock));
 
@@ -163,6 +162,24 @@ run('test_rpmaster: 既定の帳票ブロックもマスタに載せる（§9.21
     '[data-rp-block="基本情報"] .rp-field-label')].map(e=>e.textContent));
   rec('内容を書き換えると紙に出る',
       labels.includes(TAG)&&labels.length===2,JSON.stringify(labels));
+  /* 設定が遅れて届いても、刷るのは設定どおりの紙（§9.814）。測定画面の「印刷する」は開いてすぐ刷るので、
+     待たないと既定の中身の紙が刷られた。手元の控えは先に捨てる（残っていると、待たなくても設定どおりに見える）。 */
+  await page.evaluate(()=>WL.reportBlocks.forget());
+  let left=Promise.resolve();
+  const late=r=>(left=new Promise(go=>setTimeout(go,600)).then(()=>r.continue()));
+  await page.route('**/api/report-block-master?equipment=*',late);
+  const inked=await page.evaluate(id=>new Promise(done=>{
+   const give=v=>{clearInterval(watch);clearTimeout(giveUp);done(v)};
+   const watch=setInterval(()=>{const w=(document.getElementById('rpPrintFrame')||{}).contentWindow;
+    if(w&&w.document&&w.document.body)w.print=()=>give([...w.document.querySelectorAll(
+      '[data-rp-block="基本情報"] .rp-field-label')].map(e=>e.textContent))},15);
+   const giveUp=setTimeout(()=>give(null),15000);
+   window.openReportForRecord(id,{print:true});
+  }),await seedRecord());
+  await left;
+  await page.unroute('**/api/report-block-master?equipment=*',late);
+  rec('設定が遅れて届いても、開いてすぐ刷る紙は設定どおり（§9.814）',
+      !!inked&&inked.includes(TAG)&&inked.length===2,JSON.stringify(inked));
   await post('/api/report-block-master/update',
     {id:basic.id,equipment:basic.equipment,name:basic.name,order:basic.order,
      span:basic.span,rows:basic.rows,note:basic.note,enabled:true,cols:basic.cols,

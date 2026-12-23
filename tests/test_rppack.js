@@ -40,7 +40,7 @@ run('test_rppack: 紙ぜんたいの余白は「横」と「縦」の別の軸�
   await post('/api/column-layout-master',{target:TARGET,user_id:'test',
     widths:{'__配置版__':43,'行数:基本情報':40+3*6}});
   await page.evaluate(e=>WL.reportSample.open({equipment:e}),EQ);
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
+  await W.paper(page);
   await idle();
   await page.click('#reportArrange');
   await page.waitForSelector('#reportContent .rp-blocks.is-arranging',{timeout:15000});

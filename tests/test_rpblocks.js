@@ -109,8 +109,7 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
   await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
   await page.waitForSelector('.record-list-row',{timeout:25000});
   await WT.openRecordReport(page);
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
-  await settle(page);
+  await WT.paper(page);
 
   /* ---- 1) 紙は24マス×48段（§9.222 ②。利用者の指示で12→24・12→48へ） ---- */
   const base=await page.evaluate(()=>({
@@ -283,8 +282,7 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
   await cleanup();
   await page.evaluate(()=>{WL.columnLayout.forget('report:テスト設備A')});
   await WT.openRecordReport(page).catch(()=>{/* 一覧が出ていなければ開かない（後片付けの道） */});
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:20000});
-  await settle(page);
+  await WT.paper(page);
   const baseKeys=await blocks(page);
   /* **既定はまとめ。** 一度も保存していないうちは、分解した1枚ずつは紙に
      出さない（出すと同じ測定値が2箇所に並ぶ）。中身の無い塊はそもそも紙に
@@ -481,8 +479,7 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
   });
 
   await page.evaluate(id=>window.openReportForRecord(id),'RPPROD-G3');
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:20000});
-  await settle(page);
+  await WT.paper(page);
   const both=await readProduct();
   rec('丈別データが紙に出る',!!both&&both.rows.length===3,
       both?`${both.rows.length}行`:'（節が無い）');
@@ -541,8 +538,7 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
    await WL.records.reliablePut(rec);
   });
   await page.evaluate(id=>window.openReportForRecord(id),'RPPROD-LOOK');
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:20000});
-  await settle(page);
+  await WT.paper(page);
   const look=await prodHeads();
   rec('外観・巻ズレを書いた記録では、その列が紙に出る（§9.393）',
       !!look&&look.見出し.join('/')==='丈/長さ/肉厚/揃い/外観/巻ズレ OS/巻ズレ DS/備考'
@@ -578,15 +574,13 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
   },{off,withBurr});
   await seedOff(['バリ'],false);
   await page.evaluate(id=>window.openReportForRecord(id),'RPPROD-OFF');
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:20000});
-  await settle(page);
+  await WT.paper(page);
   const t1=await measTitle();
   rec('設備で外した入力内容（バリ）は紙の測定データから落ちる（§9.395）',
       /測定データ/.test(t1)&&!/バリ/.test(t1),t1);
   await seedOff(['バリ'],true);
   await page.evaluate(id=>window.openReportForRecord(id),'RPPROD-OFF');
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:20000});
-  await settle(page);
+  await WT.paper(page);
   const t2=await measTitle();
   rec('外してあっても値が入っていれば紙に出す（記録を消さない）',
       /バリ/.test(t2),t2);
@@ -615,13 +609,11 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
 
   /* ---- 等級はこの紙のレコードから引く ---- */
   await page.evaluate(id=>window.openReportForRecord(id),'RPPROD-G3');
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:20000});
-  await settle(page);
+  await WT.paper(page);
   const backG3=await readProduct();
   const g3=backG3&&backG3.rows[1].judge;
   await page.evaluate(id=>window.openReportForRecord(id),'RPPROD-G4');
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:20000});
-  await settle(page);
+  await WT.paper(page);
   const g4rows=await readProduct();
   const g4=g4rows&&g4rows.rows[1].judge;
   rec('切断面等級はその紙のレコードから引く（3級OK・4級NG）',
@@ -629,7 +621,7 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
 
   /* ---- 3つの出し方を切り替えて往復する ---- */
   await page.evaluate(id=>window.openReportForRecord(id),'RPPROD-G3');
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:20000});
+  await WT.paper(page);
   await page.click('#reportArrange');
   await page.waitForSelector('.rp-blocks.is-arranging',{timeout:8000});
   /* この紙だけの見え方は**左上の「紙」ボタン**（§9.274。ダブルクリックは
@@ -763,7 +755,7 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
   await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
   await page.waitForSelector('.record-list-row',{timeout:25000});
   await WT.openRecordReport(page);
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
+  await WT.paper(page);
   await page.click('#reportArrange');
   await page.waitForSelector('#reportContent .rp-blocks.is-arranging',{timeout:15000});
   await settle(page);
@@ -823,8 +815,7 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
    await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
    await page.waitForSelector('.record-list-row',{timeout:25000});
    await WT.openRecordReport(page);
-   await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
-   await settle(page);
+   await WT.paper(page);
    await idle();
    await page.click('#reportArrange');
    await page.waitForSelector('.rp-blocks.is-arranging',{timeout:8000});
@@ -891,8 +882,7 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
    await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
    await page.waitForSelector('.record-list-row',{timeout:25000});
    await WT.openRecordReport(page);
-   await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
-   await settle(page);
+   await WT.paper(page);
    await idle();
    const kept=await page.evaluate(n=>{
     const a=document.querySelector(`[data-rp-block="${CSS.escape(n)}"]`);
@@ -1081,8 +1071,8 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
    await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
    await page.waitForSelector('.record-list-row',{timeout:25000});
    await WT.openRecordReport(page);
-   await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
-   await settle(page);await idle();
+   await WT.paper(page);
+   await idle();
    /* **開いているとは限らない**——前の節が組み換えを開いたままなので、
       素直に押すと閉じてしまう（帯が出ないまま待って落ちる）。 */
    if(await page.evaluate(()=>!!document.getElementById('rpArrangeBar').hidden)){
@@ -1227,8 +1217,8 @@ run('test_rpblocks: 帳票の塊（ブロック）と配置の組み換え（§9
     await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
     await page.waitForSelector('.record-list-row',{timeout:25000});
     await WT.openRecordReport(page);
-    await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
-    await settle(page);await idle();
+    await WT.paper(page);
+    await idle();
     return page.evaluate(()=>{
      const t=document.querySelector('.rp-product-table');
      return t?t.querySelectorAll('tbody tr').length:0;

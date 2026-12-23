@@ -69,8 +69,7 @@ run('test_rpprint: 帳票は**プレビューどおりに刷る**（§9.242 ⑦�
   await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
   await page.waitForSelector('.record-list-row',{timeout:25000});
   await W.openRecordReport(page);
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
-  await settle(page);
+  await W.paper(page);
 
   /* ---- ⑦ プレビューと刷るときで紙の箱が同じ ---- */
   const screen=await geom();
@@ -944,8 +943,7 @@ run('test_rpprint: 帳票は**プレビューどおりに刷る**（§9.242 ⑦�
    await page.waitForSelector('.record-list-row',{timeout:25000});
    const hit=await W.openRecordReport(page,{has:'RPSPLIT-1'});
    if(!hit)return false;
-   await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
-   await settle(page);
+   await W.paper(page);
    return true;
   };
   const paper=()=>page.evaluate(()=>{
@@ -984,8 +982,7 @@ run('test_rpprint: 帳票は**プレビューどおりに刷る**（§9.242 ⑦�
   await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
   const soloOk=await W.openRecordReport(page,{not:'RPSPLIT-1'});
   if(soloOk){
-   await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
-   await settle(page);
+   await W.paper(page);
    const P2=await paper();
    rec('分割の無いロットの紙は増えない（統計の節を出さない）',P2.節===false,
        JSON.stringify({節:P2.節}));
@@ -1041,7 +1038,7 @@ run('test_rpprint: 帳票は**プレビューどおりに刷る**（§9.242 ⑦�
      そのままでは切れ目の道を一度も通らない。
      ========================================================== */
   await page.evaluate(()=>WL.reportSample.open({returnTo:'blocks'}));
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
+  await W.paper(page);
   await idle();
   const sheets=()=>page.evaluate(()=>{
    const MM=96/25.4;

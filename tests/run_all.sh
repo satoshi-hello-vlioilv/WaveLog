@@ -582,6 +582,8 @@ if [ -n "$RETRY" ] && [ -z "$WAVELOG_NO_RETRY" ]; then
     # 決めつけたせいで、通しのたびに顔ぶれの違う赤が出続けた。3つに分ける。
     ng=0
     for _try in 1 2; do
+      # マスタは1回ごとに戻す（§9.814）。途中で止まった本は片付けを通らないので、戻さないと自分の置き土産で「必ず落ちる」と出る。
+      restore_master
       out=$($cmd "$name" 2>&1); rc=$?
       f=$(echo "$out" | grep -c '^FAIL'); fatal=$(echo "$out" | grep -c 'FATAL')
       [ "$rc" -ne 0 ] && [ "$f" -eq 0 ] && [ "$fatal" -eq 0 ] && fatal=1
