@@ -17,7 +17,9 @@ run('test_stopcat: 設備停止分類マスタ(§5.3.1)と入力支援(§9.49)�
     ——実際に通しの1本目でだけ落ちた。一覧が組み上がるまで待つ。 */
  const openTab=async key=>{
   await W.nav(page,'#openMasterMaint');
-  await page.waitForSelector('#masterMaintForm',{timeout:10000});
+  /* 器が**在る**ことだけを待つ（§9.814）。設備停止マスタは専用の画面で、この器を伏せる。読み込みの初めに一瞬だけ
+     見える器を「見えるまで」待っていたので、答えが速くなるとその一瞬を見逃して落ちた。描けたかは下の条件が見る。 */
+  await page.waitForSelector('#masterMaintForm',{state:'attached',timeout:10000});
   await page.evaluate(k=>{const b=document.querySelector(`[data-master="${k}"]`);if(b)b.click()},key);
   try{
    await page.waitForFunction(k=>{

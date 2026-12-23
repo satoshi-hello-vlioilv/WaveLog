@@ -4858,13 +4858,22 @@ ${rpEdVisRow(k)}`;
   rpFitHeight=h;
   if(rpZoom==='fit')fitPage();else if(rpZoom==='width')fitWidth();
  }
+ /* **紙は先に既定の並びで描き、その設備の設定（配置・自作の塊）が届いたら描き直す。** 描き直して測り終えるまで
+    `#reportContent`が`aria-busy`を名乗る。**刷る側は`rpWhenReady()`で待つ**——待たないと、設定が届く前の紙が
+    刷られる（測定画面の「印刷する」で起きた・§9.814）。 */
+ let rpBusyNo=0,rpReady=Promise.resolve();
+ async function rpWhenReady(){let p;do{p=rpReady;await p}while(p!==rpReady)}
  function rpLoadLayoutFor(x){
-  const t=rpTargetOf(x),eq=rpEquipmentOf(x)||'';
+  const t=rpTargetOf(x),eq=rpEquipmentOf(x)||'',no=++rpBusyNo,page=$id('reportContent');
+  page.setAttribute('aria-busy','true');
   /* 設定と**自作の塊**を両方読んでから描き直す（§9.217）。塊だけ先に
      届くと、まだ並びを知らない状態で末尾へ並べてしまう。 */
-  Promise.all([WL.columnLayout.load(t).catch(WL.quiet('列の設定を取れない（既定の並びで出す）')),rpLoadUserBlocks(eq)])
+  rpReady=Promise.all([WL.columnLayout.load(t).catch(WL.quiet('列の設定を取れない（既定の並びで出す）')),rpLoadUserBlocks(eq)])
    .then(()=>{if(rpCurrentLot()&&rpTargetOf(rpCurrentLot())===t)rpRepaint()})
-   .catch(WL.quiet('配置と自作の塊を取れない（既定の並びで出す）'));
+   .catch(WL.quiet('配置と自作の塊を取れない（既定の並びで出す）'))
+   /* 描き直した紙を測るのは2フレーム後（`rpAfterPaint`）。その後に「済み」と言う。 */
+   .then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+   .then(()=>{if(no===rpBusyNo)page.removeAttribute('aria-busy')});
  }
  /* 長手方向の候補に要るロールを先に読む。**この関数だけが取りに行く**
     （紙を描く側は控えを見るだけ・§9.163）。 */
@@ -5118,7 +5127,8 @@ ${rpEdVisRow(k)}`;
    return false;
   }
  }
- function printReport(){
+ async function printReport(){
+  await rpWhenReady();
   if(!rpState.selectedId)return;
   const x=rpState.items.find(i=>i.id===rpState.selectedId);
   const title=`測定帳票_${x?.basic?.lotNo||x?.id||'lot'}`;
@@ -5205,8 +5215,7 @@ ${rpEdVisRow(k)}`;
    }
   }
   selectLot(id);
-  /* 印刷は描画後でないと白紙になるため、1フレーム置いてから開く。 */
-  if(opt.print)requestAnimationFrame(()=>requestAnimationFrame(printReport));
+  if(opt.print)printReport();
  };
  /* ---------- 見本のロットで帳票を見る（§9.253、利用者の指示） ----------
     「全入力可能データのダミーデータを1データ、内部に持っておくこととその
@@ -5288,10 +5297,8 @@ ${rpEdVisRow(k)}`;
   if(typeof WL.measureView.ensureMeasureShape==='function')WL.measureView.ensureMeasureShape(rec);
   rpReturnTo=RP_RETURNS.indexOf(opt.returnTo)>=0?opt.returnTo:'blocks';
   await openReportView();
-  /* **紙を描く前に、その設備の配置と自作の塊を読む**（§9.583 の追補）。`renderReport()`は手元の控えで先に
-     1枚描いて、届いたら描き直す作り。`openReportView()`は控えを捨てるので、読まずに描くと見本の最初の1枚は
-     **コードの既定の中身**になり、「見本を印刷」（2コマ後に刷る）ではマスタで直す前の中身が刷られうる
-     （通しで網が落ちて分かった・単独で6回中5回の再現）。読めなくても紙は出す（既定の中身で・fail-open）。 */
+  /* 紙を描く前に、その設備の配置と自作の塊を読む（§9.583 の追補）——見本の最初の1枚から、マスタで直した中身で見せる。
+     読めなくても紙は出す（既定の中身で・fail-open）。 */
   try{await Promise.all([WL.columnLayout.load(rpTargetOf(rec)),rpLoadUserBlocks(rpEquipmentOf(rec)||'')])}
   catch(e){WL.quiet.note('見本の配置と自作の塊を取れない（既定の並びで出す）',e)}
   updateBackButton();
@@ -5301,7 +5308,7 @@ ${rpEdVisRow(k)}`;
   rpState.items=[rec,...(rpState.items||[]).filter(i=>!rpIsSample(i))];
   renderLotList();
   selectLot(RP_SAMPLE_ID);
-  if(opt.print)requestAnimationFrame(()=>requestAnimationFrame(printReport));
+  if(opt.print)printReport();
  }
  WL.reportSample={open:openSampleReport,id:()=>RP_SAMPLE_ID};
 

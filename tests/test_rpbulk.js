@@ -22,7 +22,7 @@ run('test_rpbulk: 一括印刷も測った紙を刷る（§9.626）', async ({pa
   await W.booted(page);await idle();
   await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
   await W.openRecordReport(page,{has:'L0001'});
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
+  await W.paper(page);
   await idle();
   /* 刷る書類が組み上がったところ（`print()`を呼ぶ直前）で数える。 */
   const got=await page.evaluate(id=>new Promise(resolve=>{

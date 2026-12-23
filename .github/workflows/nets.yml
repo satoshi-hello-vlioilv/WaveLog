@@ -35,6 +35,11 @@ jobs:
           pip install -r tests/requirements.txt
           # typescript は 6 系に止める: 7 は Go で書き直され、検査器の JS の API（require）を持たない（§9.566）
           npm install -g eslint typescript@6
+          rustup component add rustfmt clippy
+      - name: Rust で書いた網の字と lint
+        run: |
+          cargo fmt --check --manifest-path tests/Cargo.toml
+          cargo clippy --locked --manifest-path tests/Cargo.toml --target-dir desktop/target -- -D warnings
       - name: 回す
         run: tests/run_all.sh --pure
 

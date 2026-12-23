@@ -1391,7 +1391,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 `selectDb('...')` 形・`[data-db-key="..."]` セレクタ形まで見ること**
 ——実際にこの3形を取りこぼし、スケジュールモードの仕掛一覧だけが
 直っていない状態で出してしまった。人手の grep は漏れるので、
-`tests/test_dskeylint.py` がコメントを除いた実行コードを機械的に見る。
+`tests/test_dskeylint.rs` がコメントを除いた実行コードを機械的に見る。
 
 | どこ | 何を使うか |
 |---|---|

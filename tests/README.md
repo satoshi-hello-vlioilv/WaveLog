@@ -1,7 +1,7 @@
 # tests — 回帰テスト
 
 ```
-tests/run_all.sh --pure    # 1) サーバー不要の網だけ・並列（66本・40秒）
+tests/run_all.sh --pure    # 1) サーバー不要の網だけ・並列（58本・40秒）
 tests/run_all.sh --smoke   # 2) 起動・一覧・スケジュール・測定 各1本（93秒）
 tests/run_all.sh           # 3) 全件（約39分・**利用者が指示したときだけ**）
 tests/run_all.sh --changed # 変更ファイルに関係するものだけ（§9.103）
@@ -20,7 +20,7 @@ tests/run_all.sh test_sccat test_roll   # 名前を並べるとそれだけ
 
 | 層 | 中身 | 実測 | サーバー |
 | --- | --- | --- | --- |
-| `--pure` | 静的検査・Python単体・予定の計算 65本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
+| `--pure` | 静的検査・単体・予定の計算 58本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
 | `--smoke` | `test_boot` / `test_bootui` / `test_flows` / `test_sccat` / `test_mcore` | 93秒 | 要る |
 | （既定） | 全件 | 約39分 | 要る |
 
@@ -30,6 +30,15 @@ tests/run_all.sh test_sccat test_roll   # 名前を並べるとそれだけ
 
 ```
 cd desktop && cargo build -q -p wavelog-core --example ask
+```
+
+**Rust で書いた網**（§9.814）は `tests/test_<名前>.rs`。1本の実行ファイル `wavelog-nets` にまとめ、`run_all.sh` が作って名前で回す。
+足すときは、`pub fn run(t: &mut Net)` を持つファイルを1つ書き、`tests/nets.rs` の表へ1行（一覧・対応表へ載せるのは他の網と同じ）。
+読む・正規表現・記録の道具は `tests/lib/kit.rs`。1本だけ直に回す・上限を下げるなら:
+
+```
+tests/run_all.sh --net test_eslint            # サーバーを立てない
+tests/run_all.sh --net test_eslint --update   # 上限（tests/fixtures/*_baseline.json）を下げる
 ```
 
 **`--pure` に載せてよいのは「まっさらな取得（DBも設定もサーバーも無い）で

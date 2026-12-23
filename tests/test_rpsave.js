@@ -44,7 +44,7 @@ run('test_rpsave: 帳票の配置は「触ったら裏で保存」（§9.303 ③
   /* **見本のロットで開く**（§9.253）——測定データが1件も無い端末でも同じ紙を
      組める。この網が見るのは「保存の往復」なので、ロットの中身には依らない。 */
   await page.evaluate(e=>WL.reportSample.open({equipment:e}),EQ);
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000}).catch(e=>{throw new Error('帳票が出ない: '+e.message.slice(0,60))});
+  await W.paper(page).catch(e=>{throw new Error('帳票が出ない: '+e.message.slice(0,60))});
   await idle(); await settle(page);
   };
  try{

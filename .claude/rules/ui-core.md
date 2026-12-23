@@ -19,9 +19,9 @@
 | 版の管理は「1行＝名前｜値」（①置く②配る版③各 PC・新しい PC）＋表。説明は ⓘ。配り方は②の`.mm-seg`（通常｜★推奨） | `test_releaseui.js`・`test_appupdateui.js` | [§9.610](../../docs/decisions/9.610.md) |
 | ZIP を置いている最中は表の先頭の行で進む（列は`<colgroup>`で固定・配る系は押せない形・▾ を残さない・棒は青緑） | `test_releaseui.js` | [§9.610](../../docs/decisions/9.610.md) |
 | Enter で次の入力欄へは`WL.base.enterMoves(root)`の1箇所。Enter を自分で使う欄（`data-enter-own`等）からは奪わない | `test_entermove.js` | [§9.606](../../docs/decisions/9.606.md) |
-| 窓の小見出しはいる画面の名前（`WL.base.whereName()`）・題は中身（無ければ文の最初の1文）・決めるボタンは動詞（`confirmLabel`） | `test_modalwords.py`・`test_mmunify.js` | [§9.604](../../docs/decisions/9.604.md) |
-| 同じ操作は同じ言葉: 削除の決めるボタンは「削除する」、やめる側は既定の「キャンセル」（言い換えを渡さない） | `test_modalwords.py` | [§9.604](../../docs/decisions/9.604.md) |
-| 保存していない変更を捨てるかを聞く窓は`WL.mm.confirmDiscard()`の1つ（題・ボタン「変更を捨てる｜戻って続ける」・赤が同じ） | `test_modalwords.py` | [§9.604](../../docs/decisions/9.604.md) |
+| 窓の小見出しはいる画面の名前（`WL.base.whereName()`）・題は中身（無ければ文の最初の1文）・決めるボタンは動詞（`confirmLabel`） | `test_modalwords.rs`・`test_mmunify.js` | [§9.604](../../docs/decisions/9.604.md) |
+| 同じ操作は同じ言葉: 削除の決めるボタンは「削除する」、やめる側は既定の「キャンセル」（言い換えを渡さない） | `test_modalwords.rs` | [§9.604](../../docs/decisions/9.604.md) |
+| 保存していない変更を捨てるかを聞く窓は`WL.mm.confirmDiscard()`の1つ（題・ボタン「変更を捨てる｜戻って続ける」・赤が同じ） | `test_modalwords.rs` | [§9.604](../../docs/decisions/9.604.md) |
 | 窓の頭は白・下に線1本（`.settings-dialog`も編集窓と同じ）。種類の印は`kind`、事実の札は`facts`（文に無い事実だけ） | `test_mmunify.js` | [§9.604](../../docs/decisions/9.604.md) |
 | 盤の画面は帯を持たない。対象は`scopeBarHtml()`の札の行・結果は`headSay()`・状態は`setHeadState()`（どれも`WL.mm`） | `test_mmboard.js` | [§9.602](../../docs/decisions/9.602.md) |
 | 1つだけ選ぶ2〜4択は`.mm-seg`の1つ（1枚の枠を割った形・選んだ札は青緑の塗り。紺の切り替えを作らない） | `test_mmboard.js` | [§9.602](../../docs/decisions/9.602.md) |
@@ -61,7 +61,7 @@
 | 「この端末の見え方」の入口は「表示」バッジの1つ。節を足す（入口は増やさない） | `test_uisize.js` | [§9.421](../../docs/decisions/9.421.md) |
 | 第三者のCSS/JSは**同梱**し、許諾は`static/vendor/<名前>/LICENSE`へ置く | `test_uisize.js` | [§9.421](../../docs/decisions/9.421.md) |
 | 【§9.556で撤回】終了したらタブも閉じる。断られたときだけ案内を出す | `test_appquit.js` | [§9.409](../../docs/decisions/9.409.md) |
-| 拡張は登録表へ: あとに足す`on`／前で断る`gate`／丸ごと持つ`own`（`WL.measureHooks`・`WL.listHooks`）。被せも全置換も作らない | `test_patchlint.py`・`test_tolscale.js` | [§9.352](../../docs/decisions/9.352.md) |
+| 拡張は登録表へ: あとに足す`on`／前で断る`gate`／丸ごと持つ`own`（`WL.measureHooks`・`WL.listHooks`）。被せも全置換も作らない | `test_patchlint.rs`・`test_tolscale.js` | [§9.352](../../docs/decisions/9.352.md) |
 | 押す形をやめたら`cursor:pointer`も消す。押しても何も起きない物に指のカーソルを出さない | — | [§9.385](../../docs/decisions/9.385.md) |
 | マウスを乗せたら**押せることを動きで**言い（1px持ち上げ）、**仲間は群ごと薄く光らせる**（9%）。濃くすると選択中と誤読される | `test_msteps.js` | [§9.396](../../docs/decisions/9.396.md) |
 | 初回の案内は帯の1箇所。空の器は「ここに何が出るか」だけを言う | `test_uiux.js` | [§9.343](../../docs/decisions/9.343.md) |
@@ -70,13 +70,13 @@
 | 浮きメニューの寸法は**面ごとに違ってよい**。揃えるのは値ではなく**値の置き場** | `test_popmenu.js` | [§9.449](../../docs/decisions/9.449.md) |
 | 面の値は`.wl-menu`のトークンを**その面のブロックで宣言し直す**（既定は列見出し） | `test_popmenu.js` | [§9.449](../../docs/decisions/9.449.md) |
 | `role=menu`を名乗るのは**項目を選ぶ面**だけ。読ませる浮きパネルに名乗らせない | `test_popmenu.js` | [§9.448](../../docs/decisions/9.448.md) |
-| 窓は`confirmModal`／`alertModal`／`promptModal`の3つだけ。素の`alert`/`confirm`/`prompt`は呼ばない | `test_patchlint.py`・`test_modalkeep.js` | [§9.342](../../docs/decisions/9.342.md) |
+| 窓は`confirmModal`／`alertModal`／`promptModal`の3つだけ。素の`alert`/`confirm`/`prompt`は呼ばない | `test_patchlint.rs`・`test_modalkeep.js` | [§9.342](../../docs/decisions/9.342.md) |
 | 窓は1枚しかない。窓の中から窓を開かない（名前を直すのはその場、消すのは行の中で2手） | `test_lotcopy.js` | [§9.368](../../docs/decisions/9.368.md) |
 | メニューの入れ子は本体へ足す。1項目のHTMLと配線は`rowMenuItemsHtml`/`bindRowMenuItems`の1箇所 | `test_lotcopy.js` | [§9.368](../../docs/decisions/9.368.md) |
 | 入れ子のメニューを閉じるのは「別の項目に留まったとき」だけ。子の中では閉じない | `test_lotcopy.js` | [§9.398](../../docs/decisions/9.398.md) |
 | メニューの群の見出しは`button`にしない（`.col-head-menu button`が行き先の寸法を配る）。鍵盤でできることは`kbd`でその場に書く | `test_scstop.js` | [§9.399](../../docs/decisions/9.399.md) |
 | 画面の`bodyClass`は自分の`exit`で外す（`enterView`は付けるだけ） | `test_bladeui.js` | [§9.377](../../docs/decisions/9.377.md) |
-| `window.*`への新規公開は名前空間経由 | `test_globallint.py` | [決まり](../../docs/decisions/rules-misc.md) |
+| `window.*`への新規公開は名前空間経由 | `test_globallint.rs` | [決まり](../../docs/decisions/rules-misc.md) |
 | 画面のJSは領域フォルダ。綴りは1つ | `test_loadorder.py` | [§9.334](../../docs/decisions/9.334.md) |
 | 設定の窓は「決める順の番号付きの節」で、同じ値を2箇所に出さない | `test_eqsetup.js` | [§9.257](../../docs/decisions/9.257.md) |
 | モーダルは背景クリックで閉じない | `test_modalkeep.js` | [§9.221](../../docs/decisions/9.221.md) |

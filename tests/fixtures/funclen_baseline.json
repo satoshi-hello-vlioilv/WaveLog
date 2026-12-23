@@ -1,74 +1,74 @@
 {
- "static/js/bladeset/blade-3d.js": [
-  4,
-  140
- ],
- "static/js/bladeset/blade-view.js": [
-  4,
-  115
- ],
- "static/js/core/wl-window.js": [
-  1,
-  17
- ],
- "static/js/list/filters.js": [
-  2,
-  34
- ],
- "static/js/list/list-formula.js": [
-  1,
-  4
- ],
- "static/js/master/master-data.js": [
-  2,
-  37
- ],
- "static/js/master/master-opdata.js": [
-  3,
-  51
- ],
- "static/js/master/master-report.js": [
-  5,
-  37
- ],
- "static/js/measure/defect-locator.js": [
-  2,
-  15
- ],
- "static/js/measure/lot-split.js": [
-  1,
-  22
- ],
- "static/js/measure/measure-input.js": [
-  2,
-  8
- ],
- "static/js/measure/measure-opdata.js": [
-  3,
-  85
- ],
- "static/js/measure/measure-view.js": [
-  1,
-  41
- ],
- "static/js/measure/records-store.js": [
-  1,
-  37
- ],
- "static/js/report/report-dashboard.js": [
-  8,
-  245
- ],
- "static/js/schedule/lot-copy.js": [
-  1,
-  18
- ],
- "static/js/schedule/schedule-print.js": [
-  4,
-  109
- ],
- "static/js/schedule/schedule-view.js": [
-  11,
-  330
- ]
+  "static/js/bladeset/blade-3d.js": {
+    "本数": 4,
+    "超過行数": 140
+  },
+  "static/js/bladeset/blade-view.js": {
+    "本数": 4,
+    "超過行数": 115
+  },
+  "static/js/core/wl-window.js": {
+    "本数": 1,
+    "超過行数": 17
+  },
+  "static/js/list/filters.js": {
+    "本数": 2,
+    "超過行数": 34
+  },
+  "static/js/list/list-formula.js": {
+    "本数": 1,
+    "超過行数": 4
+  },
+  "static/js/master/master-data.js": {
+    "本数": 2,
+    "超過行数": 37
+  },
+  "static/js/master/master-opdata.js": {
+    "本数": 3,
+    "超過行数": 51
+  },
+  "static/js/master/master-report.js": {
+    "本数": 5,
+    "超過行数": 37
+  },
+  "static/js/measure/defect-locator.js": {
+    "本数": 2,
+    "超過行数": 15
+  },
+  "static/js/measure/lot-split.js": {
+    "本数": 1,
+    "超過行数": 22
+  },
+  "static/js/measure/measure-input.js": {
+    "本数": 2,
+    "超過行数": 8
+  },
+  "static/js/measure/measure-opdata.js": {
+    "本数": 3,
+    "超過行数": 85
+  },
+  "static/js/measure/measure-view.js": {
+    "本数": 1,
+    "超過行数": 41
+  },
+  "static/js/measure/records-store.js": {
+    "本数": 1,
+    "超過行数": 37
+  },
+  "static/js/report/report-dashboard.js": {
+    "本数": 8,
+    "超過行数": 245
+  },
+  "static/js/schedule/lot-copy.js": {
+    "本数": 1,
+    "超過行数": 18
+  },
+  "static/js/schedule/schedule-print.js": {
+    "本数": 4,
+    "超過行数": 109
+  },
+  "static/js/schedule/schedule-view.js": {
+    "本数": 11,
+    "超過行数": 330
+  }
 }

@@ -27,7 +27,7 @@
 import json as _json
 import pathlib as _pathlib
 
-APP_VERSION='2.703.0'
+APP_VERSION='2.704.1'
 
 def is_dev(entry):
     """その版が「開発の記録」か。**答えるのはここだけ**(§9.163)。

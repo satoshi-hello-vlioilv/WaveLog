@@ -1,4 +1,4 @@
-# 帳票と紙（109件）
+# 帳票と紙（110件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 紙を刷る前に、設備の配置と塊が届くのを待つ（`rpWhenReady()`・届くまで`aria-busy`） | `test_rpmaster.js` | [§9.814](../../docs/decisions/9.814.md) |
 | 記録した項目の候補（帳票・測定実績・ダッシュボードの列）は Rust の`report_block_read.rs`の`field_catalog()`の1か所 | `test_rbcatalog.js`・`test_actimes.py` | [§9.783](../../docs/decisions/9.783.md) |
 | 帳票ブロックマスタを書くのは Rust の`report_block.rs`の1か所（整え方も） | `test_rbmaster.py`・`test_rbcells.py` | [§9.753](../../docs/decisions/9.753.md) |
 | 帳票の左の一覧は「日付 →（現場歴なら直）→ ロット」の木（`WL.reportTree`）。組み立ては`build()`の1箇所、行は縮まない（`flex:none`） | `test_rptree.js` | [§9.642](../../docs/decisions/9.642.md) |
@@ -31,7 +32,7 @@
 | 丈別データの外観・巻ズレは**中身のある列だけ**出す。列幅は出す列だけで100%に配り直す | `test_rpblocks.js` | [§9.393](../../docs/decisions/9.393.md) |
 | 設備で外した入力内容は紙からも落とす。**値があれば出す**。判定は`rpItemOff()`の1箇所 | `test_rpblocks.js` | [§9.395](../../docs/decisions/9.395.md) |
 | 種を持つ塊（`測定条件`等）は**コードへ行を足しても紙が変わらない**。足す先は道（`calc.*`） | `test_rpblocks.js` | [§9.395](../../docs/decisions/9.395.md) |
-| 紙まわり（用紙・`@page`・mm換算・列幅の配分・刷り出し）は`print-core.js`の1本 | `test_printcore.py` | [§9.332](../../docs/decisions/9.332.md) |
+| 紙まわり（用紙・`@page`・mm換算・列幅の配分・刷り出し）は`print-core.js`の1本 | `test_printcore.rs` | [§9.332](../../docs/decisions/9.332.md) |
 | ピッチ判定・異常位置判定の欄の見せ方は利用者が選べる | `test_rpdefect.js` | [§9.323](../../docs/decisions/9.323-1.md) |
 | 作業予定表の印刷は「紙のための別の割り付け」 | `test_scprint.js` | [§9.115](../../docs/decisions/9.115.md) |
 | 区切りの行間は「日付が変わる行」に効く | — | [§9.295](../../docs/decisions/9.295.md) |

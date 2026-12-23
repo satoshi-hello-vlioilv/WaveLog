@@ -20,7 +20,7 @@
 **出すのはDEBUG**。ふだんのログを埋めずに、必要なときだけ拾えるようにする
 （`log.exception`にすると、正常な経路の見送りがトレースバック付きで並ぶ）。
 
-見張りは`tests/test_quietlint.py`——「広いexceptの本体が何も呼ばず、例外も
+見張りは`tests/test_quietlint.rs`——「広いexceptの本体が何も呼ばず、例外も
 見ていない」＝黙っている、を機械で数える（目で数えない・§9.96）。
 """
 import logging

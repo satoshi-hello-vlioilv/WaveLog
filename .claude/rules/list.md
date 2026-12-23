@@ -95,10 +95,10 @@
 | スケジュールの固定列は`SC_COL_BEFORE`／`SC_COL_AFTER`のどちらかに必ず載せる（載せ忘れると選べない列になる） | `test_scscrap.js` | [§9.389](../../docs/decisions/9.389.md) |
 | 一覧を描き直すときはスクロール位置を`renderGrid()`の入口で控える（戻すのは並べ終えてから） | `test_scpick.js` | [§9.357](../../docs/decisions/9.357.md) |
 | 仕掛一覧から伏せるロットは`WL.scheduleView.hiddenLotSet()`の1箇所が答える | `test_wipgone.js` | [§9.368](../../docs/decisions/9.368.md) |
-| 一覧のJS（`list-view.js`）は閉じてある。外から呼ぶのは`WL.list`の19個。`typeof`の判定も名前空間で書く | `test_eslint.py` | [§9.355](../../docs/decisions/9.355.md) |
+| 一覧のJS（`list-view.js`）は閉じてある。外から呼ぶのは`WL.list`の19個。`typeof`の判定も名前空間で書く | `test_eslint.rs` | [§9.355](../../docs/decisions/9.355.md) |
 | 条件を足す入口はボタン。検索欄の顔をした器を同時に2つ出さない | `test_filter.js` | [§9.345](../../docs/decisions/9.345.md) |
 | 読み込みの秒数は**遅いときだけ**出す。「遅い」の答えは`WL.slowLoadMs`の1箇所。チップを消しても内訳の入口は残す | `test_listcache.js` | [§9.340](../../docs/decisions/9.340.md) |
-| 関数の定義は1箇所 | `test_patchlint.py` | [§9.96](../../docs/decisions/9.96.md) |
+| 関数の定義は1箇所 | `test_patchlint.rs` | [§9.96](../../docs/decisions/9.96.md) |
 | どの列を出すかはサーバーが決めない | — | [§9.165](../../docs/decisions/9.165.md) |
 | 一覧の描画で「ブラウザに測らせない・一度に渡さない」 | `test_listperf.js` | [§9.94](../../docs/decisions/9.94.md) |
 | 一覧は「横に見えている列」しか本文を作らない | `test_listperf.js` | [§9.104](../../docs/decisions/9.104.md) |
@@ -113,7 +113,7 @@
 | 列の設定パネルは「出どころ」で分類する | `test_lcpanel.js` | [§9.105](../../docs/decisions/9.105.md) |
 | 番号・ボタンの列も「出す/出さない」に従う | — | [§9.105](../../docs/decisions/9.105.md) |
 | マスタ管理のタブは「いつの分の応答か」で描く | `test_mmswitch.js` | [§9.331](../../docs/decisions/9.331.md) |
-| 画面の共有状態`S`の鍵は`base.js`の1つのリテラルだけが決める。`Object.seal(S)`で後付けを断る | `test_globallint.py` | [§9.327](../../docs/decisions/9.327.md) |
+| 画面の共有状態`S`の鍵は`base.js`の1つのリテラルだけが決める。`Object.seal(S)`で後付けを断る | `test_globallint.rs` | [§9.327](../../docs/decisions/9.327.md) |
 | 列の設定パネルは差し替え口で使い回す | `test_sccontent.js` | [§9.120](../../docs/decisions/9.120.md) |
 | 列幅は「自動／手動／固定」の3つ | `test_collayout.js` | [§9.119](../../docs/decisions/9.119.md) |
 | 紙の列幅を測るときは「作業以外の行も束ねない形で」測る | — | [§9.296](../../docs/decisions/9.296.md) |
@@ -141,7 +141,7 @@
 | 子ロットは畳んでいる間DOMを作らない | `test_gridchild.js` | [§9.239](../../docs/decisions/9.239.md) |
 | 表の揃えは`WL.columnAlign`の1箇所が答える | — | [§9.239](../../docs/decisions/9.239.md) |
 | 専用の画面（`special:*`）を汎用の描き直しで潰さない | — | [§9.276](../../docs/decisions/9.276.md) |
-| 説明文に生のHTMLタグを書かない。長い説明は畳んで階層にする | `test_hintlint.py` | [§9.276](../../docs/decisions/9.276.md) |
+| 説明文に生のHTMLタグを書かない。長い説明は畳んで階層にする | `test_hintlint.rs` | [§9.276](../../docs/decisions/9.276.md) |
 | 【§9.299で組み直した】操業データ項目の設定窓は「見本の帯＋3列」 | — | [§9.288](../../docs/decisions/9.288.md) |
 | 一覧の道具（`#grid`・`#tabs`・`#genericFilterBar`・`#listToolbar`）を伏せるのは`90-state.css`の`:is()`1本 | `test_actuals.js` | [§9.288](../../docs/decisions/9.288.md) |
 | 実績データの列は「帳票と同じ候補」から作る | — | [§9.288](../../docs/decisions/9.288.md) |
@@ -211,5 +211,5 @@
 | 予定を描くたびに仕掛一覧を作り直さない | — | [§9.224](../../docs/decisions/9.224.md) |
 | 段（タブ）に分けた窓は、描かれていない段の値を控えから読む | — | [§9.223](../../docs/decisions/9.223.md) |
 | 条の設計カードの3点 | `test_splitlive.js` | [§9.221](../../docs/decisions/9.221.md) |
-| 「どれが仕掛でどれが品質か」はキーでなく`データソースマスタ`の`[役割]` | `test_datasource.py`・`test_dskeylint.py`・`test_dsnav.js` | [決まり](../../docs/decisions/rules-misc.md) |
+| 「どれが仕掛でどれが品質か」はキーでなく`データソースマスタ`の`[役割]` | `test_datasource.py`・`test_dskeylint.rs`・`test_dsnav.js` | [決まり](../../docs/decisions/rules-misc.md) |
 | 仕掛から消えたロットは実績で突き合わせる。在席は「仕掛にも在る列」だけで見る | `test_actualmatch.py` | [§9.364](../../docs/decisions/9.364.md) |

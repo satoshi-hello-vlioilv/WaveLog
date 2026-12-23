@@ -110,7 +110,7 @@ run('test_rppaper: 帳票の紙は PC の環境の設定で字の大きさ・中
    /* 物差しが切れを見つけられるかの確かめ（欠陥の注入）。指定があるときだけ紙の字を大きくする（描く前に当て、紙の割り付けにも通す）。 */
    if(process.env.WAVELOG_RPPAPER_INJECT)await page.addStyleTag({content:'#reportContent *{font-size:'+process.env.WAVELOG_RPPAPER_INJECT+'px!important}'});
    await W.openRecordReport(page);
-   await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
+   await W.paper(page);
    await page.evaluate(()=>document.fonts&&document.fonts.ready);
    const screen=await steady(page);
    await page.emulateMedia({media:'print'});

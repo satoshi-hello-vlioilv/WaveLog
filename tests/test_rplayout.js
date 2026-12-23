@@ -57,8 +57,7 @@ run('test_rplayout: 帳票の塊を行のグリッドへ載せ、パレットか
   await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
   await page.waitForSelector('.record-list-row',{timeout:25000});
   await W.openRecordReport(page);
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
-  await settle(page);
+  await W.paper(page);
   await idle();
  };
  try{

@@ -246,7 +246,7 @@
      実際に画面へ出ているのは`filters.js`の数直線(`.accurate-numberline`)で、
      `measure-worklog.js`がその上に指示型のカードをラップで足している。
      消しても画面の出力は1文字も変わらないことを実測で確かめてある
-     (§9.96)。同じ名前の定義を増やさないよう`tests/test_patchlint.py`で見張る。 */
+     (§9.96)。同じ名前の定義を増やさないよう`tests/test_patchlint.rs`で見張る。 */
 
   // 手動入力モード切替時の警告と記録。
   function bindManualModeWarning(){

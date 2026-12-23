@@ -32,7 +32,7 @@ run('test_rprefit: 字の幅が後から変わっても紙を測り直す（§9.
   await W.booted(page);await idle();
   await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));
   await W.openRecordReport(page,{has:'L0001'});
-  await page.waitForSelector('#reportContent .rp-blocks',{timeout:25000});
+  await W.paper(page);
   await idle();await settle(page);
   const before=await cutBlocks(page),f0=await fontsOf(page);
   rec('R1. 広げる前: 器の下で切れている塊 0',!before.length,before.join(' / ')||'0件');

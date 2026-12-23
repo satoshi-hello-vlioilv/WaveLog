@@ -1,0 +1,162 @@
+//! 網の土台: 結果の記録・ファイルの読み方・正規表現。
+
+use fancy_regex::Regex;
+use std::path::{Path, PathBuf};
+
+/// 1本の網の結果。途中で止まれば（panic）終わりの字が出ず、終了コードも 0 にならない——件数を偽らない（§9.244）。
+pub struct Net {
+    /// 上限の表を書き直す（`--update`）
+    pub update: bool,
+    passed: usize,
+    failed: Vec<String>,
+}
+
+impl Net {
+    pub fn new(update: bool) -> Self {
+        Net { update, passed: 0, failed: Vec::new() }
+    }
+
+    pub fn rec(&mut self, name: &str, ok: bool, detail: impl AsRef<str>) {
+        let detail = detail.as_ref();
+        let tail = if detail.is_empty() { String::new() } else { format!(" -- {detail}") };
+        println!("{}: {name}{tail}", if ok { "PASS" } else { "FAIL" });
+        match ok {
+            true => self.passed += 1,
+            false => self.failed.push(name.to_string()),
+        }
+    }
+
+    /// 見つけた欠陥が 0件であること。落ちたときは頭の `show` 件と総数を言う。
+    pub fn none(&mut self, name: &str, found: &[String], show: usize) {
+        let more = if found.len() > show { format!(" … 計{}件", found.len()) } else { String::new() };
+        self.rec(name, found.is_empty(), format!("{}{more}", found.iter().take(show).cloned().collect::<Vec<_>>().join(" / ")));
+    }
+
+    /// 終了コード。1件も確かめていない網は緑にしない。
+    pub fn finish(self) -> i32 {
+        println!("\n{} PASS / {} FAIL", self.passed, self.failed.len());
+        i32::from(!self.failed.is_empty() || self.passed == 0)
+    }
+}
+
+/// リポジトリの根。
+pub fn root() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("tests/ の上が根")
+}
+
+/// 根からの道のファイルの中身。読めなければその場で止まる（「無い」を「問題なし」と読まない）。
+pub fn read(rel: &str) -> String {
+    std::fs::read_to_string(root().join(rel)).unwrap_or_else(|e| panic!("{rel} を読めません: {e}"))
+}
+
+/// 読んだファイル1つ。
+pub struct Src {
+    /// 根からの道（区切りは `/`）
+    pub rel: String,
+    pub text: String,
+}
+
+impl Src {
+    /// ファイルに書かずに網へ食わせる試しの1本（本物の置き場を汚さない・§9.504）。
+    pub fn probe(text: &str) -> Src {
+        Src { rel: "probe.js".into(), text: text.into() }
+    }
+
+    pub fn name(&self) -> &str {
+        self.rel.rsplit('/').next().unwrap_or(&self.rel)
+    }
+}
+
+fn walk(dir: &Path, ext: &str, deep: bool, out: &mut Vec<PathBuf>) {
+    let entries = std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{} を読めません: {e}", dir.display()));
+    for p in entries.map(|e| e.expect("置き場の1件").path()) {
+        if p.is_dir() {
+            if deep {
+                walk(&p, ext, deep, out);
+            }
+        } else if p.extension().is_some_and(|x| x == ext) {
+            out.push(p);
+        }
+    }
+}
+
+fn load(rel_dir: &str, ext: &str, deep: bool) -> Vec<Src> {
+    let mut paths = Vec::new();
+    walk(&root().join(rel_dir), ext, deep, &mut paths);
+    paths.sort();
+    let rel_of = |p: &Path| {
+        p.strip_prefix(root()).expect("根の下").components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
+    };
+    paths.iter().map(|p| rel_of(p)).map(|rel| Src { text: read(&rel), rel }).collect()
+}
+
+/// 置き場の下（入れ子も）の、その拡張子のファイル全部。道の順。
+pub fn tree(rel_dir: &str, ext: &str) -> Vec<Src> {
+    load(rel_dir, ext, true)
+}
+
+/// 置き場のすぐ下だけ。
+pub fn dir(rel_dir: &str, ext: &str) -> Vec<Src> {
+    load(rel_dir, ext, false)
+}
+
+/// 画面の JS 全部。
+pub fn screen_js() -> Vec<Src> {
+    tree("static/js", "js")
+}
+
+/// `at`（バイト位置）の行番号（1から）。
+pub fn line_at(text: &str, at: usize) -> usize {
+    text[..at].matches('\n').count() + 1
+}
+
+/// 字の頭から `n` 文字（報告に載せる切れ端）。
+pub fn head(text: &str, n: usize) -> String {
+    text.chars().take(n).collect()
+}
+
+/// 正規表現。後読み・後方参照も書ける。書き間違いはその場で止まる。
+pub struct Rx(Regex);
+
+/// 当たった1つ。`g(0)` が全体、`g(1)` から組。
+pub struct Hit<'a> {
+    text: &'a str,
+    groups: Vec<Option<(usize, usize)>>,
+}
+
+impl<'a> Hit<'a> {
+    pub fn g(&self, i: usize) -> &'a str {
+        self.groups[i].map_or("", |(a, b)| &self.text[a..b])
+    }
+
+    pub fn start(&self) -> usize {
+        self.groups[0].expect("全体は必ず在る").0
+    }
+
+    pub fn end(&self) -> usize {
+        self.groups[0].expect("全体は必ず在る").1
+    }
+}
+
+pub fn rx(pattern: &str) -> Rx {
+    Rx(Regex::new(pattern).unwrap_or_else(|e| panic!("正規表現 {pattern}: {e}")))
+}
+
+impl Rx {
+    fn hits<'r, 'a: 'r>(&'r self, text: &'a str) -> impl Iterator<Item = Hit<'a>> + 'r {
+        let hits = self.0.captures_iter(text).map(|c| c.expect("照合"));
+        hits.map(|c| Hit { text, groups: (0..c.len()).map(|i| c.get(i).map(|m| (m.start(), m.end()))).collect() })
+    }
+
+    pub fn hit(&self, text: &str) -> bool {
+        self.0.is_match(text).expect("照合")
+    }
+
+    pub fn all<'a>(&self, text: &'a str) -> Vec<Hit<'a>> {
+        self.hits(text).collect()
+    }
+
+    pub fn first<'a>(&self, text: &'a str) -> Option<Hit<'a>> {
+        self.hits(text).next()
+    }
+}
