@@ -43,6 +43,11 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/", mode: Mode::Serve, handler: crate::index::home },
     // 更新履歴（本文は backend/changelog.json・版は changelog_data.py の APP_VERSION・§9.644）
     Route { method: "GET", path: "/api/changelog", mode: Mode::Serve, handler: crate::changelog::changelog },
+    // デスクトップの起動アイコン（§9.801）。判断は app_shortcut.rs・絵は app_icon.rs・.lnk を作るのは lnk.rs
+    Route { method: "GET", path: "/api/app/shortcut", mode: Mode::Serve, handler: crate::app_shortcut::status_get },
+    Route { method: "POST", path: "/api/app/shortcut", mode: Mode::Serve, handler: crate::app_shortcut::create_post },
+    Route { method: "POST", path: "/api/app/shortcut/decline", mode: Mode::Serve, handler: crate::app_shortcut::decline_post },
+    Route { method: "GET", path: "/api/app/icon.png", mode: Mode::Serve, handler: crate::app_shortcut::icon_get },
     // アプリの更新（§9.800）。版を置く・配る・消すのは app_update.rs の1か所。beat はハートビートを受ける Python が聞く
     Route { method: "GET", path: "/api/app/update", mode: Mode::Serve, handler: crate::app_update_http::status_get },
     Route { method: "GET", path: "/api/app/update/progress", mode: Mode::Serve, handler: crate::app_update_http::progress_get },

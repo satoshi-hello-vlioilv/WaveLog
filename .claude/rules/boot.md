@@ -37,7 +37,7 @@
 | 共有の入口から起こされたら手元の写しへ渡し、アプリが無ければ`%USERPROFILE%\WaveLog`へ配る版を写す（`install::run()`＝更新と同じ道） | `test_appupdate.py` | [§9.559](../../docs/decisions/9.559.md) |
 | 渡す設定は窓が`config/install.json`へ写す（`local.json`は書かない）。マスタの置き場は`paths.setting()`の1か所 | `test_appupdate.py` | [§9.568](../../docs/decisions/9.568.md) |
 | 起動アイコンの既定の名前は「WaveLog」。前の既定の名前の控えは決めた名前と読まない（`chosen_name()`の1箇所） | `test_shortcut.py` | [§9.627](../../docs/decisions/9.627.md) |
-| 起動アイコンが無ければ作るか聞く。答えは`desktop_shortcut.offer()`の1箇所。在るかは**行き先**で見る（名前で見ない・みんなのデスクトップも） | `test_shortcut.py` | [§9.559](../../docs/decisions/9.559.md)・[§9.568](../../docs/decisions/9.568.md) |
+| 起動アイコンが無ければ作るか聞く。答えは`app_shortcut.rs`の`offer`の1箇所。在るかは**行き先**で見る（名前で見ない・みんなのデスクトップも） | `test_shortcut.py` | [§9.559](../../docs/decisions/9.559.md)・[§9.568](../../docs/decisions/9.568.md) |
 | 外した入口（Start.vbs・update.bat・setup_app.py）は`RETIRED_DESKTOP`。`.git`のある作業ツリーは触らない | `test_faststart.py` | [§9.559](../../docs/decisions/9.559.md) |
 | 置き場と配る版は Rust の`app_update.rs`の1か所。各PCをそろえるのは窓の`update::check_and_apply()` | `test_appupdate.py` | [§9.555](../../docs/decisions/9.555.md)・[§9.800](../../docs/decisions/9.800.md) |
 | そろえるのは Python を起こす前。届かなければ3秒で打ち切りいまの版で起動。sha256 を全部確かめ、途中で失敗したら全部戻す | `test_appupdate.py` | [§9.555](../../docs/decisions/9.555.md) |
@@ -48,7 +48,7 @@
 | program フォルダは`locate::program_dir()`の1箇所（`--program`→環境変数→exe の上→控え） | `test_shortcut.py` | [§9.554](../../docs/decisions/9.554.md) |
 | 前に`Start.vbs`へ作ったショートカットは起動時に入口へ付け替える（`migrate()`・自分の物だけ） | `test_shortcut.py` | [§9.554](../../docs/decisions/9.554.md) |
 | 窓の版は exe を作ったコミット（CI が埋める）。窓だけ古いかは`desktop_shell.stale()`の1箇所 | `test_presence.py` | [§9.552](../../docs/decisions/9.552.md) |
-| `.lnk`を作る・読むのは窓の副コマンド`--lnk`（JSON 1つ）。決めるのは`desktop_shortcut.py` | `test_shortcut.py` | [§9.552](../../docs/decisions/9.552.md) |
+| 起動アイコンを決めるのは Rust の`app_shortcut.rs`、`.lnk`を作る・読むのは`lnk.rs` | `test_shortcut.py` | [§9.552](../../docs/decisions/9.552.md)・[§9.801](../../docs/decisions/9.801.md) |
 | 窓の自己診断は保存（1つの画面で1本だけ）と印刷の書類も見る。保存の受け手（`on_download`）は**自己診断のときだけ**付ける（付けると既定の案内が消える） | — | [§9.551](../../docs/decisions/9.551.md) |
 | 利用者の起動はデスクトップ版だけ（起動アイコン → この PC の入口の exe）。HTTP の入口`program/app.py`は開発と網のため | `test_faststart.py` | [§9.548](../../docs/decisions/9.548.md) |
 | main へは CI が exe を置く（`publish`・作った元の指紋で置き直しを決める）。手で作った exe を足さない | — | [§9.548](../../docs/decisions/9.548.md) |
@@ -56,13 +56,13 @@
 | デスクトップ版の窓は`desktop/`（Rust）。`/static/`だけ直に返し、残りは Rust の表に載った物だけ Rust・他は Python へ | `test_boot.py`・`test_sidecar.py` | [§9.546](../../docs/decisions/9.546.md) |
 | 窓の Python は PATH の順に最初の`pythonw.exe`がある場所（並べ替えない）。版（`protocol`）が違えば起こさない | `test_sidecar.py` | [§9.546](../../docs/decisions/9.546.md) |
 | 【§9.559で外した】Start.vbs は移行期間のため入口の exe を起こすだけ（写さない）。起動できなければ理由と次の一手 | `test_faststart.py` | [§9.548](../../docs/decisions/9.548.md)・[§9.554](../../docs/decisions/9.554.md) |
-| 起動画面（`desktop/splash`）は`#appBoot`と同じトークン・同じ地。アイコンは`app_icon.py`が描く（`.ico`を置かない） | `test_boot.py` | [§9.546](../../docs/decisions/9.546.md) |
+| 起動画面（`desktop/splash`）は`#appBoot`と同じトークン・同じ地。アイコンは`app_icon.rs`が描く（`.ico`を置かない） | `test_boot.py` | [§9.546](../../docs/decisions/9.546.md) |
 | デスクトップ版の窓口は`program/sidecar.py`（標準入出力の枠・ポートなし）。標準出力は枠だけ。入力が閉じたら`watchdog._exit()`で終わる | `test_sidecar.py` | [§9.544](../../docs/decisions/9.544.md) |
 | 裏の仕事を始めるのは Rust の`start_background()`、Python の分は`services.start()`の1箇所ずつ | `test_sidecar.py` | [§9.544](../../docs/decisions/9.544.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 【§9.559で外した】update.bat は**版を最初に言う**（`ready.version_note()`の1箇所・前回の刻印と比べる） | — | [§9.497](../../docs/decisions/9.497.md) |
 | 【§9.559で外した】update.bat は確かめる前に作り直せる物を片付ける（`file_cleanup.run_for_update()`）。ショートカットの絵は残す | — | [§9.497](../../docs/decisions/9.497.md) |
 | アプリの外（別のプロセス）から設定を読むのは`path_config`。**`db_access`を読み込まない**（共有マスタの写しを作り直す） | `test_dblayer.py` | [§9.497](../../docs/decisions/9.497.md) |
-| ほかのプログラムが読むファイル（ショートカットの絵）の置き場は`paths.browser_dir()`の1箇所 | `test_shortcut.py` | [§9.496](../../docs/decisions/9.496.md) |
+| ほかのプログラムが読むファイル（ショートカットの絵）は Rust が書く（Store 版 Python の書込は写しへ回る） | `test_shortcut.py` | [§9.496](../../docs/decisions/9.496.md)・[§9.801](../../docs/decisions/9.801.md) |
 | `say`の約束は`say(m, bad=False, quiet=False)`。`say=lambda`で渡すときも`quiet`を受ける | `test_faststart.py` | [§9.495](../../docs/decisions/9.495.md) |
 | 【§9.559で外した】`update.bat`の画面は「結果」と「次にすること」だけ（記録は`to_console=False`で`launcher.log`へ） | `test_faststart.py` | [§9.431](../../docs/decisions/9.431.md) |
 | `setup_check.run()`へ渡す`say`は`quiet=True`（記録だけ）を受ける | `test_faststart.py` | [§9.431](../../docs/decisions/9.431.md) |
@@ -76,8 +76,8 @@
 | ファイルを移すときは見張り（`pick_tests.py`・lintの対象・CI）も一緒に動かす | `test_pick.py` | [§9.404](../../docs/decisions/9.404.md) |
 | 起動画面の地は深い紺＋斜めの光。**カードは不透明な白のまま**（透かすと本文が薄れ、描画も重い） | `test_boot.py` | [§9.411](../../docs/decisions/9.411.md) |
 | 【§9.580で器を移した】波紋は左のブランドの面の中だけ（`overflow:hidden`）。輪は**幅と高さ**で広げる（`scale`は線まで太る） | `test_theme.js` | [§9.411](../../docs/decisions/9.411.md) |
-| ショートカットの行き先は入口の exe 1本（＋`--program`・§9.554）。絵は`app_icon.py`。作れない端末は理由を返す | `test_shortcut.py` | [§9.410](../../docs/decisions/9.410.md) |
-| 【§9.552で撤回】補助スクリプト（`make_shortcut.vbs`）へ位置で渡す——いまは窓の副コマンドへ JSON 1つ | `test_shortcut.py` | [§9.486](../../docs/decisions/9.486.md) |
+| ショートカットの行き先は入口の exe 1本（＋`--program`・§9.554）。絵は`app_icon.rs`。作れない端末は理由を返す | `test_shortcut.py` | [§9.410](../../docs/decisions/9.410.md) |
+| 【§9.552で撤回】補助スクリプト（`make_shortcut.vbs`）へ位置で渡す——いまは`lnk.rs`が直に作る | `test_shortcut.py` | [§9.486](../../docs/decisions/9.486.md) |
 | 【§9.559で改めた】起動前の確認は起動の窓口（`sidecar._prepare()`）が受け持ち、刻印で飛ばす | `test_faststart.py` | [§9.225](../../docs/decisions/9.225.md) |
 | 入口の名前は「いつ押すか」を言う。旧名を入口として残さない（入口は1つ） | `test_faststart.py` | [§9.405](../../docs/decisions/9.405.md) |
 | 置き場・名前が変わった古いファイルは`MOVED_AWAY`で片付ける。**新しいほうが在るときだけ**（片方しか無いうちは触らない） | `test_faststart.py` | [§9.405](../../docs/decisions/9.405.md) |

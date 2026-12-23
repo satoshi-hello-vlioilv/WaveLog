@@ -69,7 +69,7 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `backend/logging_setup.py` | ログ初期化。`launcher.log`(起動・停止) と `app.log`(本体) の2系統 |
 | `backend/watchdog.py` | プロセスの寿命。片付けて終わる`_exit()`の1箇所・明示停止(`/api/shutdown`)・終了ボタン(`/api/app/quit`)・ハートビート（在席と版の知らせ） |
 | `backend/desktop_shell.py` | いま動いている窓（exe）と配ってある exe（`program/WaveLog.build.json`）の答え。窓の版は exe を作ったコミットで、窓だけ古いかは`stale()`の1箇所（§9.552） |
-| `backend/desktop_shortcut.py`／`desktop/src/lnk.rs` | デスクトップの起動ショートカット。決めるのは Python、`.lnk`を作る・読むのは窓の副コマンド`WaveLog.exe --lnk`（Windows の部品を直に呼ぶ・§9.552） |
+| `desktop/core/src/app_shortcut.rs`／`lnk.rs`／`app_icon.rs` | デスクトップの起動ショートカット。決める・`.lnk`を Windows の部品で作る・絵を描く、の3本（§9.801） |
 
 `_pycache_bootstrap.py` は `program/app.py`・`program/sidecar.py` の2つで、
 `_approot`の**次に**importしている(直接実行され得るのはこの2本。`setup_app.py`は§9.559で外した)。

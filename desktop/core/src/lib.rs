@@ -17,6 +17,8 @@ pub mod access_state;
 pub mod actual_lookup;
 pub mod actual_source;
 pub mod actuals_read;
+pub mod app_icon;
+pub mod app_shortcut;
 pub mod app_update;
 pub mod app_update_http;
 pub mod atomic_io;
@@ -57,6 +59,7 @@ pub mod index;
 pub mod join_master;
 pub mod lf_model;
 pub mod line_ops;
+pub mod lnk;
 pub mod load_factor;
 pub mod logs;
 pub mod lot_equipment;
@@ -220,6 +223,7 @@ pub fn start_background() {
     schedule_watcher::start(); // 共有の予定の見張り
     schedule_owner::start(); // 書込役
     schedule_keep::start(); // 当たった実績を予定へ残す見回り
+    app_shortcut::start(); // 前の起動アイコンの付け替え（窓の中だけ）
 }
 
 /// 呼べるかの確かめ（`GET /__core/ping`）。Python の `core_call` と枠の網が最初に呼ぶ。

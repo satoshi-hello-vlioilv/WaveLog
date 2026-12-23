@@ -8,7 +8,7 @@
 //!   2. 写しの窓: アプリの中身がまだ無ければ、この PC の決まった場所（`home_app()`＝`%USERPROFILE%\WaveLog`）へ
 //!      **配る版を写す**（`run()`）——写し方と確かめ方（sha256）は更新（`update::check_and_apply()`）と同じ道。
 //!      その前に新しい PC へ渡す設定（`<置き場>\install.json`＝共有のマスタの置き場）を`config\local.json`へ写す。
-//!   3. そのまま起動する。デスクトップの起動アイコンは、画面が「作りますか」と聞く（`desktop_shortcut.offer()`）。
+//!   3. そのまま起動する。デスクトップの起動アイコンは、画面が「作りますか」と聞く（`wavelog_core::app_shortcut`）。
 //!
 //! **写す先を AppData の外にする理由**（利用者の選択）: Microsoft Store 版の Python は`AppData`への書込をその
 //! Python だけに見える写しへ回す（§9.318）。アプリのフォルダの`config\local.json`などは Python も読み書きするので、

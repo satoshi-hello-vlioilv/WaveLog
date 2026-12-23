@@ -245,7 +245,7 @@ G['見た目'] = ['test_theme', 'test_scale', 'test_fit', 'test_typescale', 'tes
                'test_gridhead']
 G['起動'] = ['test_boot', 'test_bootui', 'test_splashorder', 'test_planstrip', 'test_bootflash', 'test_assetcache',
              # §9.318・§9.496: ほかのプログラムが読むファイルの置き場の判定
-             'test_faststart', 'test_browserdir',
+             'test_faststart',
              # §9.410: デスクトップの起動ショートカットとアイコン（入口を作る側）
              'test_shortcut',
              # §9.544: デスクトップ版の窓口（標準入出力・ポートなし）。起動の背景処理を共有する
@@ -631,8 +631,9 @@ RULES = [
     # 共通設定の「この端末」の章なので、そちらの網も一緒に回す。
     # 盤はヘッダーの「表示」の節（§9.445）。共通設定は「状態と行き先」だけなので、
     # あちらの網（test_setpage）と「表示」の網（test_uisize）の両方を回す。
-    ('backend/desktop_shortcut.py', g('test_shortcut', 'test_setpage', 'test_uisize')),
-    ('backend/app_icon.py', g('test_shortcut')),
+    ('desktop/core/src/app_shortcut.rs', g('test_shortcut', 'test_setpage', 'test_uisize')),
+    ('desktop/core/src/lnk.rs', g('test_shortcut')),
+    ('desktop/core/src/app_icon.rs', g('test_shortcut')),
     ('desktop/core/src/app_update.rs', g('test_appupdate', 'test_appupdateui', 'test_releaseui', 'test_setpage')),
     ('desktop/core/src/app_update_http.rs', g('test_appupdate', 'test_appupdateui', 'test_releaseui', 'test_setpage')),
     ('desktop/core/src/zip_read.rs', g('test_appupdate', 'test_rollio')),

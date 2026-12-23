@@ -3,7 +3,6 @@
 窓（Rust・`desktop/`）は Python を起こすとき、**自分が何から作られたか**を環境変数で渡す:
   `WAVELOG_SHELL`        … `desktop`（窓から起こされた）。開発と網の HTTP の入口では空
   `WAVELOG_SHELL_COMMIT` … exe を作ったコミット（CI が作るときに埋める・手元で作った exe は空）
-  `WAVELOG_SHELL_EXE`    … いま動いている exe の場所（手元へ写した版ごとのフォルダの中）
 
 配ってある exe は`program/WaveLog.build.json`（main へ置くときに CI が書く・§9.548）が名乗る。
 
@@ -31,8 +30,7 @@ def running():
     """この Python を起こした窓。窓の外（開発・網）では`kind`が空。"""
     kind = os.environ.get('WAVELOG_SHELL', '')
     return {'kind': kind,
-            'commit': os.environ.get('WAVELOG_SHELL_COMMIT', '') if kind else '',
-            'exe': os.environ.get('WAVELOG_SHELL_EXE', '') if kind else ''}
+            'commit': os.environ.get('WAVELOG_SHELL_COMMIT', '') if kind else ''}
 
 
 def placed():

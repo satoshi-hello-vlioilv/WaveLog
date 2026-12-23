@@ -1951,7 +1951,7 @@
       <div class="lnk-field"><span>絵</span>
        <div class="lnk-icon">
         <!-- **見本は実物と同じ絵**（§9.374）。.ico を描くのと同じ1箇所
-             （app_icon.render）から取るので、色を書き写さない。 -->
+             （app_icon.rs）から取るので、色を書き写さない。 -->
         <label><input type="radio" name="lnkIcon" value="default" data-sc-icon checked>
          <img class="lnk-mark" src="/api/app/icon.png?size=64" alt="" width="20" height="20">
          <span>アプリのマーク</span></label>
@@ -2180,7 +2180,7 @@
   },
  });
  /* 起動したあと、デスクトップに起動アイコンが無ければ作るか聞く（§9.559、利用者の指示「アプリのショートカットが
-    デスクトップになければ、許可を求めつくられる」）。聞くかどうかは**サーバーの1箇所**（`desktop_shortcut.offer()`）が
+    デスクトップになければ、許可を求めつくられる」）。聞くかどうかは**サーバーの1箇所**（`app_shortcut.rs` の `offer`）が
     答える——窓の中・作れる端末・アイコンが無い・この PC で断っていない。断ったら次からは聞かない（「表示」から作れる）。 */
  async function offerShortcut(){
   if(!WL.base.inDesktopShell())return;

@@ -134,7 +134,7 @@
        `CSS ${loaded}/${links.length} 本・--teal=${teal}`);
     fr.remove();
 
-    // 12) 窓の版とショートカット（§9.552）。窓が作ったコミットが中身（Python）へ届き、ショートカットは窓（--lnk）が
+    // 12) 窓の版とショートカット（§9.552）。窓が作ったコミットが中身（Python）へ届き、ショートカットは業務の側（Rust）が
     //     Windows の部品で作って読み戻す（作る名前は自己診断の専用・CI の使い捨ての机に置いたまま終わる）
     const bi = JSON.parse((await get("/api/build")).text);
     const info = await (await fetch("/__desktop/info")).json();
@@ -148,7 +148,7 @@
     if (/Windows/.test(navigator.userAgent)) {
       const mk = await get("/api/app/shortcut", json("POST", { name: lnkName, icon: "", overwrite: true }));
       const st = JSON.parse((await get("/api/app/shortcut?name=" + encodeURIComponent(lnkName))).text);
-      ok("ショートカット: 窓（--lnk）が作り、読み戻した行き先が入口の exe（自分の物と分かる・§9.554）",
+      ok("ショートカット: Windows の部品で作り、読み戻した行き先が入口の exe（自分の物と分かる・§9.554）",
          mk.r.ok && st.exists && st.mine && !st.legacy && /\\WaveLog\\desktop\\WaveLog\.exe$/i.test(st.linkTarget || ""),
          `${mk.r.status} ${mk.text.slice(0, 120)} → ${st.linkTarget}`);
     } else {

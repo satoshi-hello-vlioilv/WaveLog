@@ -4378,12 +4378,15 @@ dependencies = [
  "sha2",
  "tiny_http",
  "unicode-normalization",
+ "windows",
 ]
 
 [[package]]
 name = "wavelog-desktop"
 version = "1.0.0"
 dependencies = [
+ "crc32fast",
+ "flate2",
  "serde",
  "serde_json",
  "sha2",
