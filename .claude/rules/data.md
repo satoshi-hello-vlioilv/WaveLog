@@ -35,8 +35,8 @@
 | 「報告する」は①失敗を選ぶ（同じ失敗は回数で1行）②書く③コピー。要約は送る内容の2行目に1回だけ、起動のログは末尾60行 | `test_feedback.js` | [§9.579](../../docs/decisions/9.579.md) |
 | 書込は全部`api()`から`WL.feedback.request()`へ控える（本文は識別子だけ）。失敗の1通には問い合わせ・そのときのサーバーの記録・共有の状態を入れる | `test_feedback.js`・`test_logs.rs` | [§9.578](../../docs/decisions/9.578.md) |
 | 共有へ書き出せなかったマスタの変更は写しに残し、取り直す前に送り直す（`_settle_pending()`の1箇所）。共有が先に進んでいたら控えへ逃がして言う | `test_mastershare.rs` | [§9.576](../../docs/decisions/9.576.md) |
-| 端末の測定データと設定は端末の控え（`local_root()/terminal`）へも写す。`%TEMP%`・`db/`に置かない | `test_terminalstore.py` | [§9.545](../../docs/decisions/9.545.md) |
-| 端末の控えは Rust の`terminal.rs`の1か所が読み・書く（GET 3つ＋POST 4つ・モードでも切断でも塞がない）。Python に書き手は無い。試験表は凍結 | `test_terminalstore.py`・`test_parity.py`・`test_terminal.js` | [§9.665](../../docs/decisions/9.665.md) |
+| 端末の測定データと設定は端末の控え（`local_root()/terminal`）へも写す。`%TEMP%`・`db/`に置かない | `test_terminalstore.rs` | [§9.545](../../docs/decisions/9.545.md) |
+| 端末の控えは Rust の`terminal.rs`の1か所が読み・書く（GET 3つ＋POST 4つ・モードでも切断でも塞がない）。Python に書き手は無い。試験表は凍結 | `test_terminalstore.rs`・`test_parity.py`・`test_terminal.js` | [§9.665](../../docs/decisions/9.665.md) |
 | 記録は`updatedAt`の新しいほうを採り、消した印より古い記録は戻さない。突き合わせは`reconcileTerminal()`の1箇所 | `test_terminal.js` | [§9.545](../../docs/decisions/9.545.md) |
 | 設定は画面のJSより先に当てる（`terminal-sync.js`が先頭）。手元で変えて送れていない値は手元が勝つ（値の指紋） | `test_terminal.js` | [§9.545](../../docs/decisions/9.545.md) |
 | 【§9.812で外した】共有の層がポート・問い合わせの出どころを読まない決まり | — | [§9.544](../../docs/decisions/9.544.md)・[§9.812](../../docs/decisions/9.812.md) |

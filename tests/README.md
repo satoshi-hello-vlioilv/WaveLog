@@ -20,8 +20,8 @@ tests/run_all.sh test_sccat test_roll   # 名前を並べるとそれだけ
 
 | 層 | 中身 | 実測 | サーバー |
 | --- | --- | --- | --- |
-| `--pure` | 静的検査・単体・予定の計算 100本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
-| `--smoke` | `test_boot` / `test_bootui` / `test_flows` / `test_sccat` / `test_mcore` | 93秒 | 要る |
+| `--pure` | 静的検査・単体・予定の計算 107本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
+| `--smoke` | `test_bootui` / `test_flows` / `test_sccat` / `test_mcore` | 93秒 | 要る |
 | （既定） | 全件 | 約39分 | 要る |
 
 **Rust で書いた網**（§9.814）は `tests/test_<名前>.rs`。1本の実行ファイル `wavelog-nets` にまとめ、`run_all.sh` が作って名前で回す。

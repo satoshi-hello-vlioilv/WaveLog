@@ -52,7 +52,9 @@ pub fn serve(home: &str) {
         let body = if q["body"].is_null() { Vec::new() } else { q["body"].to_string().into_bytes() };
         let (path, query) = s("path").split_once('?').unwrap_or((s("path"), ""));
         let r = door(&Ask { method: s("method"), path, query, headers: json_head(), body: &body });
-        let got = serde_json::from_slice(&r.body).unwrap_or_else(|_| json!(String::from_utf8_lossy(&r.body)));
+        // 字でない答え（Excel のファイル）は、中身と保存名を渡す
+        let file = || json!({"file": r.body, "name": r.header("Content-Disposition")});
+        let got = serde_json::from_slice(&r.body).unwrap_or_else(|_| std::str::from_utf8(&r.body).map_or_else(|_| file(), |s| json!(s)));
         let head = r.header("X-WL-Master-Notice").map(wavelog_core::statics::percent_decode);
         writeln!(out, "{}", json!([r.status, got, head])).and_then(|_| out.flush()).expect("答えを返す");
     }

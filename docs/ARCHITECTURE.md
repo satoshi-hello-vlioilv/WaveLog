@@ -94,7 +94,7 @@
   読めなかった場合の保険も `index.html` に置いてある(12秒)。
 - 段階の一覧は `boot.json` / `index.html` / base.js の分母に同じものが要る
   （以前はブラウザ版の待機画面にも要った・§9.548で外した）。
-  `tests/test_boot.py` が一致を固定し、`tests/test_bootui.js` が
+  `tests/test_boot.rs` が一致を固定し、`tests/test_bootui.js` が
   「覆いが外れた後に組み替えが起きていないこと」を実測する。
 
 ## バックエンド構成

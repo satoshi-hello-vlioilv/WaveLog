@@ -230,29 +230,20 @@ impl RollIndex {
         out
     }
 
-    /// `(行ID, 理由)`。無ければ `(None, None)`。
+    /// `(行ID, 理由)`。無ければ `(None, None)`。ほかの行が使い済みにした行には当てない（当たる行がどれも使い済みなら、その行は新しい）。
     pub fn find(&self, t: &Told) -> (Option<i64>, Option<Why>) {
-        let k = t.key();
-        if self.loose.get(&(k.0.clone(), k.1.clone())).is_none_or(Vec::is_empty) {
-            return (None, None);
-        }
-        let told = t.told_at();
+        let (k, told) = (t.key(), t.told_at());
         for fill in [false, true] {
             let hits = self.hits(&k, &told, fill);
-            match hits.len() {
-                1 => {
-                    let why = if fill {
-                        Why::Blank
-                    } else if told.is_empty() {
-                        Why::Loose
-                    } else {
-                        Why::Exact
-                    };
-                    return (Some(hits[0]), Some(why));
-                }
-                0 => {}
-                _ => return (None, Some(Why::Ambiguous)),
+            if hits.iter().all(|id| self.taken.contains(id)) {
+                continue;
             }
+            let why = match (fill, told.is_empty()) {
+                (true, _) => Why::Blank,
+                (_, true) => Why::Loose,
+                _ => Why::Exact,
+            };
+            return if hits.len() == 1 { (Some(hits[0]), Some(why)) } else { (None, Some(Why::Ambiguous)) };
         }
         (None, None)
     }
@@ -264,26 +255,18 @@ impl RollIndex {
 
     /// `find` と同じ規則で引き、拾った行を使い済みにする。
     pub fn take(&mut self, t: &Told) -> (Option<i64>, Option<Why>) {
-        let (rid, why) = self.find(t);
-        let Some(id) = rid else { return (rid, why) };
+        let hit = self.find(t);
+        self.taken.extend(hit.0);
+        hit
+    }
+
+    /// `at` の鍵が全部同じ行（空欄は「空欄という値」）がちょうど1つなら、その行を使い済みにして返す。同じ鍵で2度は呼ばれない
+    /// （シートの同じ行の2つ目は [`io_read`] が飛ばす）。
+    fn claim(&mut self, k: &Key, at: &[usize]) -> Option<i64> {
+        let hits = self.hits(k, at, false);
+        let id = (hits.len() == 1).then(|| hits[0])?;
         self.taken.insert(id);
-        let old = self.keys.get(&id).cloned().unwrap_or_else(|| roll_key(t.equipment, t.name, t.face.unwrap_or(""), None, None, ""));
-        let new = t.key();
-        // 言われていない列は今の値のまま
-        let k: Key = (
-            new.0.clone(),
-            new.1.clone(),
-            if t.face.is_some() { new.2.clone() } else { old.2.clone() },
-            if t.dmax.is_some() { new.3 } else { old.3 },
-            if t.dmin.is_some() { new.4 } else { old.4 },
-            if t.note.is_some() { new.5.clone() } else { old.5.clone() },
-        );
-        if self.exact.get(&old) == Some(&id) {
-            self.exact.remove(&old);
-        }
-        self.keys.insert(id, k.clone());
-        self.exact.insert(k, id);
-        (rid, why)
+        Some(id)
     }
 
     /// **どの行にも当たらなかった行**（完全入替で消える候補そのもの）。
@@ -560,11 +543,22 @@ fn told<'a>(x: &'a Map<String, Value>, k: &str) -> Option<&'a Value> {
     x.get(k).filter(|v| !v.is_null())
 }
 
+/// どの行へ書くか。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aim {
+    /// 鍵で引き当てる（在れば上書き・無ければ追加）。
+    Find,
+    /// この番号の行を直す。
+    Row(i64),
+    /// 新しい行（取り込みの下見が、どの行でもないと決めた）。
+    New,
+}
+
 /// 1行を書く。**渡していない項目は今の値をそのまま残す**。`x` は画面の形（camelCase）の本文。
-pub fn upsert(c: &Connection, uid: &str, x: &Map<String, Value>, enabled: Option<bool>, roll_id: Option<i64>) -> Result<i64, Fail> {
+pub fn upsert(c: &Connection, uid: &str, x: &Map<String, Value>, enabled: Option<bool>, aim: Aim) -> Result<i64, Fail> {
     ensure(c)?;
     let d = def();
-    let mut roll_id = roll_id;
+    let mut roll_id = if let Aim::Row(id) = aim { Some(id) } else { None };
     let name_told: Option<String> = told(x, "name").map(|v| py_strip(&py_str_or_empty(v)).to_string());
     let equipment: Option<String> = told(x, "equipment").map(|v| py_strip(&py_str_or_empty(v)).to_string());
     let index = RollIndex::new(index_rows(&roll_rows(c, true)?));
@@ -578,7 +572,7 @@ pub fn upsert(c: &Connection, uid: &str, x: &Map<String, Value>, enabled: Option
     let (face_t, note_t) = (told(x, "contactFace").map(py_str), told(x, "note").map(py_str));
     let (dmax_t, dmin_t) = (told(x, "diaMax").and_then(num_of), told(x, "diaMin").and_then(num_of));
     // 自然キーで引き当てるのは prev を読む前（IDを渡さない経路でも「渡していない項目は今の値」を守る）
-    if prev.is_none() && roll_id.is_none() {
+    if aim == Aim::Find {
         if let (Some(name), Some(eq)) = (name_told.as_deref().filter(|n| !n.is_empty()), equipment.as_deref()) {
             if !norm_eq(eq).is_empty() {
                 let t = Told { equipment: eq, name, face: face_t.as_deref(), dmax: dmax_t, dmin: dmin_t, note: note_t.as_deref() };
@@ -859,16 +853,46 @@ fn told_of(v: &Map<String, Value>) -> Told<'_> {
     }
 }
 
-/// ファイルの行を読み、既存の行と突き合わせる。`(plans, add, update, skipped)`。
-fn io_plan(
-    c: &Connection,
-    rows: &[Vec<String>],
-    pos: &HashMap<&str, Option<usize>>,
-    index: &mut RollIndex,
-) -> (Vec<Map<String, Value>>, usize, usize, Vec<Value>) {
-    let mut seen_rows: HashMap<Key, usize> = HashMap::new();
-    let (mut add, mut update) = (0, 0);
-    let (mut skipped, mut plans) = (Vec::new(), Vec::new());
+/// 取り込む1行（下見と保存が同じ物を読む）。
+struct Plan {
+    aim: Aim,
+    vals: Map<String, Value>,
+}
+
+/// ファイルの行を読み、既存の行と突き合わせる。`(取り込む行, 飛ばす行)`。
+///
+/// 突き合わせは2巡する。①シートに在る鍵の列が**全部同じ**行（空のセルは「空欄という値」）を、全部の行ぶん先に取る
+/// ②残りを「言われた列だけ」で引く（空のセルは「触らない」）。1巡で済ませると、備考が空の行が、ほかの行の名指しした
+/// 「予備」の行を取ってしまう（§9.824）。
+fn io_plan(c: &Connection, rows: &[Vec<String>], pos: &HashMap<&str, Option<usize>>, index: &mut RollIndex) -> (Vec<Plan>, Vec<Value>) {
+    let (mut skipped, read) = io_read(c, rows, pos);
+    let at: Vec<usize> =
+        [(2, "contactFace"), (3, "diaMax"), (4, "diaMin"), (5, "note")].iter().filter(|(_, k)| pos[k].is_some()).map(|(i, _)| *i).collect();
+    let claimed: Vec<Option<i64>> = read.iter().map(|(_, v)| index.claim(&told_of(v).key(), &at)).collect();
+    let mut plans = Vec::new();
+    for ((i, vals), hit) in read.into_iter().zip(claimed) {
+        let (rid, why) = if hit.is_some() { (hit, None) } else { index.take(&told_of(&vals)) };
+        if why == Some(Why::Ambiguous) {
+            let name = vals["name"].as_str().unwrap_or("");
+            skipped.push(json!({"row": i, "name": name, "why": format!(
+                "この設備の「{name}」は {} のどれかが違う行が複数登録されています。その列をシートに書いて、どれを直すかを決めてください。",
+                KEY_LABELS[2..].join("・")
+            )}));
+            continue;
+        }
+        plans.push(Plan { aim: rid.map_or(Aim::New, Aim::Row), vals });
+    }
+    skipped.sort_by_key(|s| s["row"].as_i64());
+    (plans, skipped)
+}
+
+/// [`io_read`] の答え: `(飛ばす行, 読めた行)`。
+type Read = (Vec<Value>, Vec<(usize, Map<String, Value>)>);
+
+/// ファイルの行を読む。同じ鍵の2行目は飛ばす。
+fn io_read(c: &Connection, rows: &[Vec<String>], pos: &HashMap<&str, Option<usize>>) -> Read {
+    let mut seen: HashMap<Key, usize> = HashMap::new();
+    let (mut skipped, mut out) = (Vec::new(), Vec::new());
     for (n, r) in rows.iter().enumerate().skip(1) {
         let i = n + 1;
         if r.iter().all(|v| py_strip(v).is_empty()) {
@@ -881,47 +905,26 @@ fn io_plan(
                 continue;
             }
         };
-        let t = told_of(&vals);
-        let name = t.name.to_string();
-        let key = t.key();
-        if let Some(prev_row) = seen_rows.get(&key) {
-            skipped.push(json!({"row": i, "name": name, "why": format!(
-                "同じ（{}）の行が{prev_row}行目にもあります。どちらの値で保存するか決められないので飛ばしました（接触面・ロール径・備考のどれかを分けるか、片方を消してください）。",
+        let key = told_of(&vals).key();
+        if let Some(first) = seen.get(&key) {
+            skipped.push(json!({"row": i, "name": vals["name"], "why": format!(
+                "同じ（{}）の行が{first}行目にもあります。どちらの値で保存するか決められないので飛ばしました（接触面・ロール径・備考のどれかを分けるか、片方を消してください）。",
                 KEY_LABELS.join("・")
             )}));
             continue;
         }
-        seen_rows.insert(key, i);
-        let (rid, why) = index.take(&t);
-        if why == Some(Why::Ambiguous) {
-            skipped.push(json!({"row": i, "name": name, "why": format!(
-                "この設備の「{name}」は {} のどれかが違う行が複数登録されています。その列をシートに足して、どれを直すかを決めてください。",
-                KEY_LABELS[2..].join("・")
-            )}));
-            continue;
-        }
-        if rid.is_some() {
-            update += 1;
-        } else {
-            add += 1;
-        }
-        plans.push(vals);
+        seen.insert(key, i);
+        out.push((i, vals));
     }
-    (plans, add, update, skipped)
+    (skipped, out)
 }
 
 /// 完全入替で消える範囲を `result` へ書き、消す行の ID を返す。
-fn io_replace_scope(
-    index: &RollIndex,
-    plans: &[Map<String, Value>],
-    replace: &str,
-    skipped: &[Value],
-    result: &mut Map<String, Value>,
-) -> Vec<i64> {
+fn io_replace_scope(index: &RollIndex, plans: &[Plan], replace: &str, skipped: &[Value], result: &mut Map<String, Value>) -> Vec<i64> {
     let rest = index.rest();
     let mut kept_blank = 0;
     let remove: Vec<&IndexRow> = if replace == "file" {
-        let eqs: HashSet<String> = plans.iter().map(|v| norm_eq(v["equipment"].as_str().unwrap_or(""))).collect();
+        let eqs: HashSet<String> = plans.iter().map(|p| norm_eq(p.vals["equipment"].as_str().unwrap_or(""))).collect();
         rest.into_iter().filter(|x| eqs.contains(&norm_eq(&x.equipment))).collect()
     } else {
         let mut out = Vec::new();
@@ -976,18 +979,19 @@ pub fn import_rows(c: &Connection, uid: &str, data: &[u8], dry_run: bool, replac
         )));
     }
     let mut index = RollIndex::new(index_rows(&roll_rows(c, true).map_err(bad)?));
-    let (plans, add, update, mut skipped) = io_plan(c, rows, &pos, &mut index);
+    let (plans, mut skipped) = io_plan(c, rows, &pos, &mut index);
+    let add = plans.iter().filter(|p| p.aim == Aim::New).count();
     let mut result = Map::new();
     result.insert("total".into(), json!(rows.len() - 1));
     result.insert("add".into(), json!(add));
-    result.insert("update".into(), json!(update));
+    result.insert("update".into(), json!(plans.len() - add));
     result.insert("sheet".into(), json!(book.sheet));
     result.insert("dryRun".into(), json!(dry_run));
     result.insert("replace".into(), json!(replace));
     let remove = if replace.is_empty() { Vec::new() } else { io_replace_scope(&index, &plans, replace, &skipped, &mut result) };
     if dry_run {
         result.insert("skipped".into(), json!(skipped));
-        result.insert("sample".into(), json!(plans.iter().take(3).collect::<Vec<_>>()));
+        result.insert("sample".into(), json!(plans.iter().take(3).map(|p| &p.vals).collect::<Vec<_>>()));
         return Ok(result);
     }
     if let Some(b) = result.get("blocked").and_then(Value::as_str) {
@@ -996,8 +1000,8 @@ pub fn import_rows(c: &Connection, uid: &str, data: &[u8], dry_run: bool, replac
     }
     // 読めた行を書く。**消すのは書いたあと**（途中で落ちても「余分な行が残る」ほうが直しやすい）
     let mut saved = 0;
-    for v in &plans {
-        match upsert(c, uid, v, v.get("enabled").and_then(Value::as_bool), None) {
+    for Plan { aim, vals: v } in &plans {
+        match upsert(c, uid, v, v.get("enabled").and_then(Value::as_bool), *aim) {
             Ok(_) => saved += 1,
             Err(Fail::Value(m)) => skipped.push(json!({"row": "-", "name": v["name"], "why": m})),
             Err(e) => return Err(bad(e)),
@@ -1032,7 +1036,8 @@ fn save(ask: &Ask, endpoint: &str, need_id: bool) -> Reply {
         Err(m) => return Reply::json(400, &json!({"error": m})),
     };
     let r = write(endpoint, &uid, |c| {
-        tx(c, || upsert(c, &uid, &x, enabled, id)).map(|id| json!({"ok": true, "id": id, "message": "ロールを保存しました。"}))
+        tx(c, || upsert(c, &uid, &x, enabled, id.map_or(Aim::Find, Aim::Row)))
+            .map(|id| json!({"ok": true, "id": id, "message": "ロールを保存しました。"}))
     });
     reply(r, SAVE_FAIL)
 }
@@ -1222,7 +1227,7 @@ mod tests {
     }
 
     fn put(c: &Connection, v: Value) -> Result<i64, Fail> {
-        upsert(c, "u", &body(v), None, None)
+        upsert(c, "u", &body(v), None, Aim::Find)
     }
 
     fn msg<T: std::fmt::Debug>(r: Result<T, Fail>) -> String {
@@ -1285,7 +1290,7 @@ mod tests {
             (Some("設備Ａ"), Some(100.0), Some("B1")),
             "綴りは設備マスタへ寄る"
         );
-        upsert(&c, "u2", &body(json!({"note": "n2"})), None, Some(id)).unwrap();
+        upsert(&c, "u2", &body(json!({"note": "n2"})), None, Aim::Row(id)).unwrap();
         let r = row(&c, id);
         assert_eq!(
             (r["diaMax"].as_f64(), r["diaMin"].as_f64(), r["refNo"].as_str(), r["note"].as_str()),
@@ -1312,7 +1317,7 @@ mod tests {
         assert_eq!(put(&c, json!({"equipment": "設備A", "name": "R", "contactFace": "上"})).unwrap(), id, "同じ組み合わせは上書き");
         let other = put(&c, json!({"equipment": "設備A", "name": "R", "contactFace": "下"})).unwrap();
         assert_ne!(other, id, "接触面ちがいは別の行");
-        let m = msg(upsert(&c, "u", &body(json!({"contactFace": "上"})), None, Some(other)));
+        let m = msg(upsert(&c, "u", &body(json!({"contactFace": "上"})), None, Aim::Row(other)));
         assert!(m.contains("登録済みです") && m.contains("接触面 上") && m.contains("ロール径MAX 未設定"), "{m}");
         assert!(
             msg(put(&c, json!({"equipment": "設備A", "name": "R"}))).contains("のどれかが違う行が複数"),
@@ -1371,6 +1376,36 @@ mod tests {
         let rows = roll_rows(&c, true).unwrap();
         let r2 = rows.iter().find(|x| x["name"] == json!("R2")).unwrap();
         assert_eq!((r2["diaMax"].as_f64(), r2["enabled"].as_bool()), (Some(300.0), Some(false)));
+    }
+
+    /// 書き出したファイルをそのまま取り込み直しても、1本も増えず・減らず・断られない。空の鍵は「空欄という値」で、ほかの行が名指しした
+    /// 行には当てない。
+    #[test]
+    fn excel_の往復_空の備考と_備考ちがいが並んでも_1本ずつ残る() {
+        let all = |c: &Connection| {
+            let of = |x: &Map<String, Value>| (x["note"].as_str().unwrap_or("").to_string(), x["refNo"].as_str().unwrap_or("").to_string());
+            let mut v: Vec<_> = roll_rows(c, true).unwrap().iter().map(of).collect();
+            v.sort();
+            v
+        };
+        let head = vec!["設備名", "ロール名", "接触面", "ロール径MAX", "ロール径MIN", "備考", "基準番号"];
+        let line = |note, no| vec!["設備A", "R", "上", "300", "", note, no];
+        let want = [("", "1"), ("予備", "2")].map(|(a, b)| (a.to_string(), b.to_string()));
+        for rows in [vec![line("", "1"), line("予備", "2")], vec![line("予備", "2"), line("", "1")]] {
+            let c = conn();
+            let file = sheet(std::iter::once(head.clone()).chain(rows).collect());
+            for (what, count) in [("まっさらへ", (2, 0)), ("もう一度", (0, 2))] {
+                let got = import_rows(&c, "u", &file, false, "file").ok().expect(what);
+                assert_eq!((got["add"].as_i64().unwrap(), got["update"].as_i64().unwrap()), count, "{what} {:?}", got["skipped"]);
+                assert_eq!(all(&c), want, "{what}");
+            }
+        }
+        // 片方だけ在る所へ両方を入れる
+        let c = conn();
+        put(&c, json!({"equipment": "設備A", "name": "R", "contactFace": "上", "diaMax": 300, "note": "予備", "refNo": "旧"})).unwrap();
+        let got = import_rows(&c, "u", &sheet(vec![head, line("", "1"), line("予備", "2")]), false, "").ok().unwrap();
+        assert_eq!((got["add"].as_i64(), got["update"].as_i64()), (Some(1), Some(1)));
+        assert_eq!(all(&c), want, "名指しされた行は、空の行に取られない");
     }
 
     #[test]

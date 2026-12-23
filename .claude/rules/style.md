@@ -83,8 +83,8 @@
 | 縮んでよいのは案内だけ | `test_splitlive.js` | [§9.229](../../docs/decisions/9.229.md) |
 | 選ばせ方は「選んだ札のほうが濃い」ことで示す | `test_oppad.js` | [§9.229](../../docs/decisions/9.229.md) |
 | 段のバッジは短く。ロット情報は見切らせない | — | [§9.234](../../docs/decisions/9.234.md) |
-| 自動で入る欄はカードの地で言う | `test_opdata.py`・`test_oppad.js` | [§9.234](../../docs/decisions/9.234.md) |
+| 自動で入る欄はカードの地で言う | `test_opdata.rs`・`test_oppad.js` | [§9.234](../../docs/decisions/9.234.md) |
 | 角丸が土台。ピルと角は使わない | `test_oppad.js` | [§9.227](../../docs/decisions/9.227.md) |
-| 選ばせ方は「器の変数」でそろえる | `test_opdata.py`・`test_opui.js` | [§9.226](../../docs/decisions/9.226.md) |
+| 選ばせ方は「器の変数」でそろえる | `test_opdata.rs`・`test_opui.js` | [§9.226](../../docs/decisions/9.226.md) |
 | 「何で選ばせるか」と「どう見えるか」は別の軸 | — | [§9.223](../../docs/decisions/9.223.md) |
 | 公差外・基準外は確認カードの色で気づかせる。NGの記録はその行の中 | `test_ngcard.js` | [§9.242](../../docs/decisions/9.242.md) |

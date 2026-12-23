@@ -19,7 +19,7 @@
 | 保存したフィルタ7口・その人の印・2表を書くのは Rust の`filter_preset.rs`の1か所。Flask の口は無い | `test_filterpreset.rs`・`test_filtersaved.rs` | [§9.767](../../docs/decisions/9.767.md) |
 | ソートプリセット3口と一覧表示設定の保存を書くのは Rust の`list_prefs.rs`の1か所。Flask の口は無い | `test_listprefs.rs`・`test_colsort.js` | [§9.766](../../docs/decisions/9.766.md) |
 | 一覧の行を返す GET /api/table は Rust（`tableview.rs`・並べ替えが失敗しても一覧は出す・Python の route は無い）。試験表は凍結 | `test_parity.py` | [§9.659](../../docs/decisions/9.659.md) |
-| 一覧の Excel 出力 POST /api/table/export-xlsx は Rust（`xlsx.rs`・全モードで出せる）。試験表は凍結 | `test_xlsxexport.py`・`test_parity.py` | [§9.660](../../docs/decisions/9.660.md) |
+| 一覧の Excel 出力 POST /api/table/export-xlsx は Rust（`xlsx.rs`・全モードで出せる）。試験表は凍結 | `test_xlsxexport.rs`・`test_parity.py` | [§9.660](../../docs/decisions/9.660.md) |
 | クエリ結合の読む側は Rust の`query_join.rs`（外の答えは`Sources`の1つの口）。試験表は凍結 | `test_parity.py` | [§9.658](../../docs/decisions/9.658.md) |
 | 列ごとの並べ替えの2段引き・表示ルールの読み出しは`tabledata.rs`・`display_rules.rs`。試験表は凍結 | `test_parity.py` | [§9.657](../../docs/decisions/9.657.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 測定実績の列は使い方の順（基本→測定画面で入れた項目→作った値→仕掛の写し）。群の使い方は`actuals_read.rs`の`group_use()`の1箇所 | `test_acinput.js` | [§9.630](../../docs/decisions/9.630.md) |
@@ -145,7 +145,7 @@
 | 【§9.299で組み直した】操業データ項目の設定窓は「見本の帯＋3列」 | — | [§9.288](../../docs/decisions/9.288.md) |
 | 一覧の道具（`#grid`・`#tabs`・`#genericFilterBar`・`#listToolbar`）を伏せるのは`90-state.css`の`:is()`1本 | `test_actuals.js` | [§9.288](../../docs/decisions/9.288.md) |
 | 実績データの列は「帳票と同じ候補」から作る | — | [§9.288](../../docs/decisions/9.288.md) |
-| Excel を読むのは Rust の`xlsx_read.rs`、書くのは`xlsx.rs`の1箇所ずつ（一覧もロールも）。依存を足さない | `test_rollio.py` | [§9.240](../../docs/decisions/9.240.md) |
+| Excel を読むのは Rust の`xlsx_read.rs`、書くのは`xlsx.rs`の1箇所ずつ（一覧もロールも）。依存を足さない | `test_rollio.rs` | [§9.240](../../docs/decisions/9.240.md) |
 | マスタ一覧はカテゴリごとに畳め、移行済みは消せる | — | [§9.250](../../docs/decisions/9.250.md) |
 | マスタの表は並べ替え・列幅調整できる。道具は`WL.columnWidthGrip`を使い回す | — | [§9.250](../../docs/decisions/9.250.md) |
 | 決めることが多い編集窓は段（タブ）に分ける | — | [§9.250](../../docs/decisions/9.250.md) |

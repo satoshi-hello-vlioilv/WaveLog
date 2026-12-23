@@ -609,14 +609,13 @@ RULES = [
     ('tests/lib/kit.rs', RUST_NETS), ('tests/lib/js_text.rs', RUST_NETS), ('tests/lib/css.rs', users('css')),
     ('tests/lib/eslint.rs', users('eslint')), ('tests/lib/ratchet.rs', users('ratchet')),
     # 網の中で立てるアプリ1台・一覧の絞り込み・式の例（§9.817）
-    ('tests/lib/app.rs', users('app') + users('share') + users('finish_lab') + users('source_lab')), ('tests/lib/share.rs', users('share') + users('finish_lab')),
+    ('tests/lib/app.rs', users('app') + users('share') + users('finish_lab') + users('source_lab') + users('dash_lab')), ('tests/lib/share.rs', users('share') + users('finish_lab')),
     ('tests/lib/script.rs', users('script')), ('tests/fixtures/steps/', users('script')),
     ('tests/lib/finish_lab.rs', users('finish_lab')), ('tests/lib/records.rs', users('records')),
-    ('tests/lib/list_lab.rs', users('list_lab')), ('tests/lib/source_lab.rs', users('source_lab')),
+    ('tests/lib/list_lab.rs', users('list_lab')), ('tests/lib/source_lab.rs', users('source_lab') + users('dash_lab')), ('tests/lib/dash_lab.rs', users('dash_lab')),
     ('tests/fixtures/formula_cases.json', ['test_formulaparity']),
     ('tests/fixtures/field_reorder_cases.json', ['test_fieldreorder', 'test_strictreorder']),
     ('tests/lib/node.rs', users('node')),
-    ('tests/lib/http_client.py', py_users('http_client')),
     # 在席（§9.272）。
     #   置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
     ('desktop/core/src/paths.rs', ['test_parity', 'test_rustplan']),
@@ -630,7 +629,6 @@ RULES = [
     ('static/js/core/demo-mode.js', ['test_demoui']),
     ('static/css/86-demo.css', ['test_demoui', 'test_csslint']),
     ('tests/test_demoui.js', ['test_demoui']),
-    ('tests/lib/rust_routes.py', ['test_terminalstore']),
     ('desktop/src/selftest.js', ['test_rustplan']),
     ('desktop/core/src/mirror_state.rs', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/mirror_targets.rs', ['test_parity', 'test_rustplan']),
@@ -699,7 +697,6 @@ RULES = [
     ('desktop/core/src/records_store.rs', ['test_recstore', 'test_recsplit', 'test_rustplan', 'test_share', 'test_recshare', 'test_modeguard']),
     ('tests/test_recstore.rs', ['test_recstore']),
     ('desktop/core/src/choice_usage.rs', ['test_choiceusage', 'test_rustplan', 'test_modeguard']),
-    ('tests/lib/xlsx_io.py', ['test_rollio', 'test_xlsxexport']),
     ('desktop/core/src/choice_link.rs', ['test_choicelink', 'test_choicelinkui', 'test_opparent', 'test_rustplan', 'test_modeguard']),
     ('desktop/core/src/master_guard.rs', ['test_parity', 'test_rustplan', 'test_modeguard', 'test_roleperm']),
     ('desktop/core/src/master_sync.rs', ['test_parity', 'test_rustplan']),

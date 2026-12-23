@@ -14,7 +14,7 @@
 | 起動は 版をそろえる → 置き場を決める → `wavelog_core::start()` → 画面、の順に1本で進む | `test_faststart.rs` | [§9.740](../../docs/decisions/9.740.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】Python が Rust を呼ぶ道（`core_call`） | — | [§9.661](../../docs/decisions/9.661.md)・[§9.812](../../docs/decisions/9.812.md) |
 | CSS の連結順・JS の読み込み順は`templates/bundle.list`の1箇所。連結 CSS は Rust が答える | `test_csslint.rs`・`test_loadorder.rs` | [§9.644](../../docs/decisions/9.644.md) |
-| 更新履歴の本文は`changelog.json`（1版1行）、起動の段は`boot.json`。`/`・更新履歴は Rust が答える | `test_changelog.rs`・`test_boot.py` | [§9.645](../../docs/decisions/9.645.md) |
+| 更新履歴の本文は`changelog.json`（1版1行）、起動の段は`boot.json`。`/`・更新履歴は Rust が答える | `test_changelog.rs`・`test_boot.rs` | [§9.645](../../docs/decisions/9.645.md) |
 | 版の目録の名前は`plain_name()`の1箇所（区切り・`.`始まりを断る・payload に`db`／`config`を入れない）。サーバーも同じ | `test_appupdate.rs` | [§9.629](../../docs/decisions/9.629.md) |
 | 窓の外へ開くのは`http`・`https`・`mailto`だけ（`outside_ok()`の1箇所）。`file:`は開かない | — | [§9.629](../../docs/decisions/9.629.md) |
 | 選んだファイルを送る本文はバイト列（`arrayBuffer()`）。`File`をそのまま本文にしない（窓で0バイトで届いた） | — | [§9.615](../../docs/decisions/9.615.md) |
@@ -22,8 +22,8 @@
 | 推奨の更新を知らせるかはRust の`app_update::notice_of()`の1箇所（配る版に札・この PC が違う版・開発の作業ツリーでは出さない） | `test_appupdate.rs`・`test_releaseui.js` | [§9.609](../../docs/decisions/9.609.md) |
 | 画面の「開き直して更新」は窓の`/__desktop/restart`（`launch::restart()`・いまの exe を`--after-pid`で起こし直す） | `test_releaseui.js` | [§9.609](../../docs/decisions/9.609.md) |
 | 起動画面はいまの段だけを塗る（後の段の知らせは控え、前の段が済んだら当てる・済んだ段は塗り直さない・帯は下げない）。答えは`desktop/splash`の`take()` | `test_splashorder.js` | [§9.606](../../docs/decisions/9.606.md) |
-| 版の段は`splash.version()`（字は起動画面の1箇所）。向きは`update::direction()`、開き直す窓へは`--updated`を渡す | `test_splashorder.js`・`test_boot.py` | [§9.606](../../docs/decisions/9.606.md) |
-| 起動の画面が見せる段は4つ。画面の段は`templates/boot.json`、窓の段は`desktop/splash`。技術の言葉を出さない | `test_boot.py`・`test_bootui.js` | [§9.580](../../docs/decisions/9.580.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 版の段は`splash.version()`（字は起動画面の1箇所）。向きは`update::direction()`、開き直す窓へは`--updated`を渡す | `test_splashorder.js`・`test_boot.rs` | [§9.606](../../docs/decisions/9.606.md) |
+| 起動の画面が見せる段は4つ。画面の段は`templates/boot.json`、窓の段は`desktop/splash`。技術の言葉を出さない | `test_boot.rs`・`test_bootui.js` | [§9.580](../../docs/decisions/9.580.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 窓の起動画面と覆いは同じ分割カード。「アプリを起こす」が済んだ時点で60%（覆いが引き継ぐ値） | `test_bootui.js` | [§9.580](../../docs/decisions/9.580.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 終わるときの片付け（書込役・編集セッション・在席）は`life::end()`の1箇所。3秒で見切り、理由を記録へ残す | `test_faststart.rs` | [§9.683](../../docs/decisions/9.683.md)・[§9.768](../../docs/decisions/9.768.md)・[§9.792](../../docs/decisions/9.792.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】子を止める`Sidecar::shutdown()`。待ちに上限を付ける決まりは`life::end()`が引き継ぐ | — | [§9.600](../../docs/decisions/9.600.md)・[§9.793](../../docs/decisions/9.793.md)・[§9.812](../../docs/decisions/9.812.md) |
@@ -53,10 +53,10 @@
 | 利用者の起動はデスクトップ版だけ。HTTP の入口`wavelog-serve`は開発と網のため（同じ Rust） | `test_faststart.rs` | [§9.548](../../docs/decisions/9.548.md)・[§9.812](../../docs/decisions/9.812.md) |
 | main へは CI が exe を置く（`publish`・作った元の指紋で置き直しを決める）。手で作った exe を足さない | — | [§9.548](../../docs/decisions/9.548.md) |
 | 外した物を足すときは`life.rs`の`RETIRED`、端末の手元の物は`RETIRED_LOCAL`へ1行 | — | [§9.548](../../docs/decisions/9.548.md)・[§9.559](../../docs/decisions/9.559.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 窓は`desktop/`（Rust）。`/static/`は直に返し、残りは`wavelog_core::answer()`。表に無い道は`no_route`の404 | `test_boot.py`・`test_rustplan.rs` | [§9.546](../../docs/decisions/9.546.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 窓は`desktop/`（Rust）。`/static/`は直に返し、残りは`wavelog_core::answer()`。表に無い道は`no_route`の404 | `test_boot.rs`・`test_rustplan.rs` | [§9.546](../../docs/decisions/9.546.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】窓の Python の探し方（PATH の順）と版（`protocol`）の確かめ | — | [§9.546](../../docs/decisions/9.546.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.559で外した】Start.vbs は移行期間のため入口の exe を起こすだけ（写さない）。起動できなければ理由と次の一手 | `test_faststart.rs` | [§9.548](../../docs/decisions/9.548.md)・[§9.554](../../docs/decisions/9.554.md) |
-| 起動画面（`desktop/splash`）は`#appBoot`と同じトークン・同じ地。アイコンは`app_icon.rs`が描く（`.ico`を置かない） | `test_boot.py` | [§9.546](../../docs/decisions/9.546.md) |
+| 起動画面（`desktop/splash`）は`#appBoot`と同じトークン・同じ地。アイコンは`app_icon.rs`が描く（`.ico`を置かない） | `test_boot.rs` | [§9.546](../../docs/decisions/9.546.md) |
 | `program/sidecar.py`は目印だけ（前の版の窓がアプリのフォルダを見つけるのに使う）。中身を足さない | `test_faststart.rs` | [§9.544](../../docs/decisions/9.544.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 裏の仕事を始めるのは`wavelog_core::start()`の1箇所（窓も HTTP の入口も通る） | `test_faststart.rs` | [§9.544](../../docs/decisions/9.544.md)・[§9.793](../../docs/decisions/9.793.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.559で外した】update.bat は**版を最初に言う**（`ready.version_note()`の1箇所・前回の刻印と比べる） | — | [§9.497](../../docs/decisions/9.497.md) |
@@ -70,11 +70,11 @@
 | 【§9.812で外した】再確認の理由の1文（`ready.diff()`） | — | [§9.415](../../docs/decisions/9.415.md)・[§9.812](../../docs/decisions/9.812.md) |
 | `program/`に置くのは exe・作った元の指紋・目印だけ。**直下に`.py`も`.bat`も置かない** | `test_faststart.rs` | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 直下に残すのは、移すと**黙って効かなくなる**`.gitignore`／`eslint.config.mjs`だけ（Start.vbs は§9.559で外した） | `test_faststart.rs` | [§9.406](../../docs/decisions/9.406.md) |
-| 前の版の`__pycache__`は「不要ファイルの掃除」で消せる（いまの版は作らない） | `test_cleanup.py` | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md) |
+| 前の版の`__pycache__`は「不要ファイルの掃除」で消せる（いまの版は作らない） | `test_cleanup.rs` | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】`_pycache_bootstrap`・`_approot`の順の決まり | — | [§9.406](../../docs/decisions/9.406.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】`app_module.flask_app()` | — | [§9.404](../../docs/decisions/9.404.md)・[§9.812](../../docs/decisions/9.812.md) |
 | ファイルを移すときは見張り（`pick_tests.py`・lintの対象・CI）も一緒に動かす | `test_pick.py` | [§9.404](../../docs/decisions/9.404.md) |
-| 起動画面の地は深い紺＋斜めの光。**カードは不透明な白のまま**（透かすと本文が薄れ、描画も重い） | `test_boot.py` | [§9.411](../../docs/decisions/9.411.md) |
+| 起動画面の地は深い紺＋斜めの光。**カードは不透明な白のまま**（透かすと本文が薄れ、描画も重い） | `test_boot.rs` | [§9.411](../../docs/decisions/9.411.md) |
 | 【§9.580で器を移した】波紋は左のブランドの面の中だけ（`overflow:hidden`）。輪は**幅と高さ**で広げる（`scale`は線まで太る） | `test_theme.js` | [§9.411](../../docs/decisions/9.411.md) |
 | ショートカットの行き先は入口の exe 1本（＋`--program`・§9.554）。絵は`app_icon.rs`。作れない端末は理由を返す | `test_shortcut.rs` | [§9.410](../../docs/decisions/9.410.md) |
 | 【§9.552で撤回】補助スクリプト（`make_shortcut.vbs`）へ位置で渡す——いまは`lnk.rs`が直に作る | `test_shortcut.rs` | [§9.486](../../docs/decisions/9.486.md) |
@@ -83,12 +83,12 @@
 | 置き場が変わった古い写しも`life.rs`の`RETIRED`が片付ける（前の`MOVED_AWAY`） | — | [§9.405](../../docs/decisions/9.405.md)・[§9.812](../../docs/decisions/9.812.md) |
 | サーバー再起動 | — | [決まり](../../docs/decisions/rules-misc.md) |
 | 起動基盤に触るとき | — | [決まり](../../docs/decisions/rules-misc.md) |
-| 起動オーバーレイ（`#appBoot`） | `test_boot.py`・`test_bootui.js` | [決まり](../../docs/decisions/rules-misc.md) |
+| 起動オーバーレイ（`#appBoot`） | `test_boot.rs`・`test_bootui.js` | [決まり](../../docs/decisions/rules-misc.md) |
 | 枠線なしでも「区切り」と「設備停止」を見分けられるようにする | — | [§9.295](../../docs/decisions/9.295.md) |
 | 作業以外の行は「題名だけ」。内容の列を束ねて置く | `test_scprint.js` | [§9.294](../../docs/decisions/9.294.md) |
 | 起動できない端末のことは、その端末から言えるようにする | `test_bootreport.js` | [§9.163](../../docs/decisions/9.163.md) |
 | 説明文（docstring）にWindowsのパスをそのまま書かない | `test_pywarn.py` | [§9.275](../../docs/decisions/9.275.md) |
-| 掃除してよいのは「消えても取り直せるもの」だけ。判定も定期の掃除も Rust の`cleanup.rs`の1か所（Store 版 Python の専用の写しの側も見る） | `test_cleanup.py`・`test_parity.py` | [§9.249](../../docs/decisions/9.249.md)・[§9.789](../../docs/decisions/9.789.md) |
+| 掃除してよいのは「消えても取り直せるもの」だけ。判定も定期の掃除も Rust の`cleanup.rs`の1か所（Store 版 Python の専用の写しの側も見る） | `test_cleanup.rs`・`test_parity.py` | [§9.249](../../docs/decisions/9.249.md)・[§9.789](../../docs/decisions/9.789.md) |
 | テストをまとめる線引きは「同じ画面を見るために同じ起動を待っているか」 | — | [§9.249](../../docs/decisions/9.249.md) |
 | 設備停止の入口は`#scStopButtons`の1つ | `test_scstop.js` | [§9.181](../../docs/decisions/9.181.md) |
 | データソースは「名称」も再起動待ち | `test_dsrestart.js` | [§9.183](../../docs/decisions/9.183.md) |

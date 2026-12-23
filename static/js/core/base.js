@@ -3199,7 +3199,7 @@ WL.lookSettings={
 
    進捗は、窓の起動画面が進めたぶん（6）＋ここの4段階＝10で1本（窓は60%で渡す）。
    ここの4段階は templates/boot.json の browser_steps が持つ
-   (tests/test_boot.py が一致を固定している)。
+   (tests/test_boot.rs が一致を固定している)。
 
    **解除は必ず起きること**が最優先。どれかの段階が終わらなくても
    BOOT_TIMEOUT_MS で必ず外す(画面が出ないまま固まるのが最悪の結果)。
