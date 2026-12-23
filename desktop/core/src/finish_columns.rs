@@ -1,10 +1,10 @@
-//! 完了突合で、当たった行から**持ち帰る値**と**開始・完了の日時**を決める（`backend/query_join.py` の `take_columns`・
+//! 完了突合で、当たった行から**持ち帰る値**と**開始・完了の日時**を決める（消した `backend/query_join.py` の `take_columns`・
 //! `start_time_of`・`finish_time_of`・`parse_finish_time`・`backend/repositories/master_repo.py` の `take_of`・P5(v)・§9.705）。
 //!
 //! 日時の読みは WaveLog の現場で来る形だけ: ISO（`YYYY-MM-DD`／`YYYYMMDD`＋`T`か空白＋`HH[:MM[:SS[.f]]]`、時差つき）と、
 //! `YYYY/MM/DD`・`YYYY-MM-DD`・`YYYYMMDD(HHMMSS)` の `strptime` の形。Python の `fromisoformat` が読む他の形（区切りが別の字・
 //! 週番号・秒の端数が7桁以上）は**読めない物として空**にする——試験表には入れない。時差つきは**この PC の時差**で
-//! 地方時へ直す（Python の `astimezone()` と同じ）ので、時差に頼る試験は表に入れない。**まだ誰も呼ばない**。
+//! 地方時へ直す（Python の `astimezone()` と同じ）ので、時差に頼る試験は表に入れない。
 
 use crate::actual_source::norm_name;
 use crate::pyish::{py_str, py_str_or_empty, py_strip, truthy};

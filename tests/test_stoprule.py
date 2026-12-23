@@ -30,7 +30,8 @@ from backend.sqlite_io import connect  # noqa: E402 パスを通してから読�
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 import stop_rule_oracle as rr  # noqa: E402 凍結した Python 版（製品は Rust の stop_rules.rs・§9.781）
 import bladeset_oracle as bs  # noqa: E402 パスを通してから読む
-from backend import schedule_calc as sc, rule_cells  # noqa: E402 パスを通してから読む
+from core_ask import ask  # noqa: E402 パスを通してから読む
+from backend import rule_cells  # noqa: E402 パスを通してから読む
 
 R = []
 
@@ -103,18 +104,16 @@ rec('未登録に戻せる（写した側は残る）', not rr.rules_for(mc, 7)[
 rec('一覧は停止理由IDごと', set(rr.rules_all(mc)) == {8, 9})
 
 # ---- 5: 見送り ----
-m = sc.stop_skips_merge([], 3, 11)
-m = sc.stop_skips_merge(m, 3, 11)
-m = sc.stop_skips_merge(m, 4, 11)
+def skip(cur, stop, prev, on=True):
+    return ask('schedule_strict', 'stop_skips_merge', cur, stop, prev, on)
+
+
+m = skip(skip(skip([], 3, 11), 3, 11), 4, 11)
 rec('見送りは「停止×前のロット」の組で1つ（2回足しても1つ）', m == [{'stopId': 3, 'prevId': 11}, {'stopId': 4, 'prevId': 11}], m)
-rec('見送りを外せる', sc.stop_skips_merge(m, 3, 11, on=False) == [{'stopId': 4, 'prevId': 11}])
+rec('見送りを外せる', skip(m, 3, 11, False) == [{'stopId': 4, 'prevId': 11}])
 rec('見送りの読み: 読めない1件は落とし、ほかは残す',
-    sc.stop_skips('[{"stopId":3,"prevId":11},{"stopId":"x"},5]') == [{'stopId': 3, 'prevId': 11}])
-try:
-    sc.stop_skips_merge([], 'a', None)
-    rec('見送りの停止・前のロットが読めなければ断る', False)
-except ValueError as e:
-    rec('見送りの停止・前のロットが読めなければ断る', '指定してください' in str(e), str(e))
+    ask('schedule_strict', 'stop_skips', '[{"stopId":3,"prevId":11},{"stopId":"x"},5]') == [{'stopId': 3, 'prevId': 11}])
+rec('見送りの停止・前のロットが読めなければ断る', skip([], 'a', None) == 'Err')
 
 # ---- 6: 刃組の表の整え方は同じ答え ----
 b = bs.normalize_pick_conditions([{'field': 'source.製造材質', 'op': 'eq', 'value': 'SUS'},

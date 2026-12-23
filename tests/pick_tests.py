@@ -295,6 +295,10 @@ def g(*names):
 # 左は `fnmatch` ではなく単純な前方一致/完全一致で、`/` 終わりはフォルダ。
 # 迷ったら広い方へ倒すこと——余計に回しても遅いだけだが、足りなければ
 # 見落とす。
+# `core_ask.ask()` で製品の Rust へ聞く網（§9.798）
+ASKERS = ['test_donestops', 'test_doneflow', 'test_strictstart', 'test_lotident', 'test_scload', 'test_workdate', 'test_sclock', 'test_boxactual',
+          'test_stoprule', 'test_scsnapread', 'test_recsplit', 'test_eqstd', 'test_actualmatch', 'test_finishjoin', 'test_scwriteback']
+
 RULES = [
     # --- 全部に効くもの ---------------------------------------------
     ('templates/', [ALL]),
@@ -554,7 +558,6 @@ RULES = [
     # §9.324 R1: 表の列定義（CREATE・足す・読む・書く）の器。3つのRepoが乗る。
     ('backend/repositories/table_def.py', g('マスタ', '操業データ', '異常位置', 'test_rpmaster',
                                               'test_rpblocks', 'test_rbmodal', 'test_rollio')),
-    ('backend/lot_equipment.py', g('test_lotequip', 'test_plandup', 'test_scbar')),
     # §9.588: 設備停止の挿入条件（判定表の保存・見送り）と、判定表の共通の部品
     ('backend/rule_cells.py', g('test_stoprule', 'test_bladeset', 'test_holdpick', 'test_bladepick')),
     # §9.612: ロットの見分け方（開始の口は Rust・§9.792）
@@ -592,8 +595,6 @@ RULES = [
     ('backend/db_access.py', g('接続', '一覧', 'test_setpage', 'test_boxactual', 'test_parity')),
     # データソースの「できること」の判定(§9.163)。列名の別名解決も
     # ここが持つので、品質結合(/api/table)の網も回す。
-    # 完了突合の定義と行の読み方だけ（結合の計算は Rust・§9.786）。
-    ('backend/query_join.py', ['test_finishjoin', 'test_actualmatch', 'test_boxactual', 'test_parity']),
     ('backend/source_capability.py', g('test_dscap', 'test_datasource', 'test_dsnav', 'test_boxactual',
                                        'test_tablequery', 'test_uiux',
                                        # §9.285 ④: 仕掛の生の列を帳票の候補へ
@@ -619,14 +620,12 @@ RULES = [
     ('static/js/measure/measure-opdata.js', g('操業データ', '測定', '見た目', 'モーダル', '操業意匠')),
     # §9.325: 読む側は写しに書かない（1秒未満のサーバー側の網）
     ('backend/repositories/schedule_repo.py', g('スケジュール', 'test_scwriteback', 'test_stopeq', 'test_stopsub', 'test_workdate', 'test_scsnapread', 'test_donestops', 'test_doneflow', 'test_rowstyle', 'test_stopmin', 'test_stopmaster', 'test_cfgmaster')),
-    ('backend/schedule_calc.py', g('スケジュール', 'test_scwriteback', 'test_eqstd', 'test_workdate',
-                                   'test_actualmatch', 'test_finishjoin', 'test_strictstart', 'test_boxactual', 'test_donestops', 'test_doneflow',
-                                   'test_lotident')),
+    # 予定を時刻へ置く本体（Python の`schedule_calc.py`は §9.798 で消した）。
+    ('desktop/core/src/schedule_expand.rs', g('スケジュール', 'test_parity', 'test_eqstd', 'test_workdate', 'test_actualmatch', 'test_finishjoin',
+                                              'test_strictstart', 'test_boxactual', 'test_donestops', 'test_doneflow', 'test_lotident', 'test_scload')),
     # ロットの見分け方（§9.612）。予定の行の鍵・一覧の行の鍵・測定の記録を時刻で配る。
     ('backend/lot_identity.py', g('test_lotident', 'test_filterbarui', 'test_doneflow', 'test_actualmatch')),
     # 仕掛から消えたロットの突合（§9.364・§9.365）。
-    ('backend/actual_match.py', g('test_actualmatch', 'test_finishjoin',
-                                  'test_datasource', 'test_dscap', 'test_boxactual', 'test_lotequip')),
     ('backend/sort_order.py', g('列', 'test_tablequery')),
     # 予定を書く口と書込役（§9.792）。書く口には画面の網がぜんぶ乗る。
     ('desktop/core/src/plan_change.rs', g('スケジュール', 'test_planwrite', 'test_scowner', 'test_modeguard', 'test_lotequip')),
@@ -637,7 +636,6 @@ RULES = [
     ('backend/schedule_sync.py', g('test_scwriteback', 'test_sclock', 'test_scsync', 'test_scwritespeed',
                                    'test_screorder', 'test_scdndhold', 'test_atomicio', 'test_scsession',
                                    'test_scwho', 'test_scowner')),
-    ('backend/load_factor.py', g('test_scbalance', 'test_sccat', 'test_screport', 'test_eqstd', 'test_lfui')),
     ('desktop/core/src/records_export.rs', g('test_share', 'test_flows', 'test_reccopyui',
                                              'test_recsplit', 'test_recstore')),
     ('backend/logging_setup.py', g('ログ')),
@@ -812,14 +810,16 @@ RULES = [
     ('desktop/core/src/schedule_watcher.rs', ['test_scwatch', 'test_scwatchui', 'test_scowner', 'test_logs']),
     ('tests/win_clippy.sh', ['test_pick']),
     ('tests/lib/own_app.py', ['test_actimes', 'test_scwatch', 'test_scsession', 'test_recshare', 'test_scowner', 'test_planwrite', 'test_keepactual', 'test_scwriteback']),
-    ('tests/lib/plan_rows.py', ['test_donestops', 'test_doneflow', 'test_strictstart']),
+    ('tests/lib/plan_rows.py', ['test_actimes']),
+    # 網が製品の Rust へ1問ずつ聞く道具（§9.798）。
+    ('desktop/core/examples/ask.rs', ASKERS),
+    ('tests/lib/core_ask.py', ASKERS),
+    ('tests/lib/plan_lab.py', ['test_donestops', 'test_doneflow', 'test_strictstart', 'test_lotident', 'test_scload', 'test_workdate', 'test_boxactual']),
     ('desktop/core/src/schedule_sessions.rs', ['test_scsession', 'test_scowner', 'test_scwho']),
     ('desktop/core/src/schedule_cycle.rs', ['test_scwriteback', 'test_planwrite', 'test_scowner', 'test_scwatch']),
     ('desktop/core/src/schedule_fetch.rs', ['test_scwatch', 'test_scwriteback', 'test_scowner']),
     ('desktop/core/src/schedule_snapshot.rs', ['test_parity']),
     ('desktop/core/src/records_plan.rs', ['test_parity', 'test_rustplan']),
-    ('backend/records_plan.py', ['test_parity', 'test_rustplan', 'test_recshare']),
-    ('backend/plan_response.py', ['test_parity', 'test_rustplan']),
     ('desktop/core/src/lot_equipment.rs', ['test_parity', 'test_rustplan', 'test_lotequip']),
     ('desktop/core/src/lf_model.rs', ['test_parity', 'test_rustplan', 'test_scload']),
     ('desktop/core/src/plan_read.rs', ['test_parity', 'test_rustplan', 'test_scload', 'test_scwriteback']),

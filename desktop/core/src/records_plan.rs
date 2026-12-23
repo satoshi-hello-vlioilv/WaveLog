@@ -1,6 +1,6 @@
 //! 測定データを読む順序と合わせ方（P5(ai)・§9.718）。
 //!
-//! `backend/records_plan.py` と同じ答え。設備フォルダの一覧・写しの場所・ファイルの読みは呼び手が渡す（ここは何も読まない）。
+//! 消した `backend/records_plan.py` と同じ答え。設備フォルダの一覧・写しの場所・ファイルの読みは呼び手が渡す（ここは何も読まない）。
 //! 行の合わせ方は `schedule_repo::merge_backup_rows`。呼ぶのは `records_read.rs`。
 
 use crate::schedule_repo::merge_backup_rows;

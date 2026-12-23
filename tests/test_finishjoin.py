@@ -34,7 +34,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 # noqa: E402 は「ROOT を sys.path へ入れてから import する」ため（ほかの網と同じ作法）。
 import http_client as client                             # noqa: E402 パスを通してから読む（口へは HTTP で聞く）
-from backend import db_access, actual_match, query_join  # noqa: E402 パスを通してから読む
+from backend import db_access  # noqa: E402 パスを通してから読む
 
 R = []
 
@@ -70,7 +70,6 @@ def add_join(name, keys, **kw):
         made_joins.append(j['id'])
     else:
         print('  [join] %s: %s %s' % (name, r.status_code, j))
-    actual_match.forget()
     return j
 
 
@@ -130,7 +129,6 @@ def cleanup():
                                   user_id='tests'))
         except Exception as e:
             print('  [cleanup] 止めた結合を戻せない:', e)
-    actual_match.forget()
     back = [x for x in joins_now()
             if x['id'] in [j for j, _k, _n in paused] and not x.get('active')]
     rec('後片付け: 止めた結合を有効へ戻している', not back, str(back))
@@ -185,7 +183,6 @@ def main():
         client.post('/api/query-join-master/update',
                     json=dict(keep, id=one['id'], name=one['name'],
                               enabled='無効', user_id='tests'))
-        actual_match.forget()
 
     # ---- 1a) 定義が無ければ、実績としての変換はしない（§9.367）----
     # 利用者の言葉「データがなければ実績としての変換はしない。というだけで
@@ -222,7 +219,7 @@ def main():
         one.get('useInSchedule') is True, str(one.get('useInSchedule')))
 
     # ---- 5) 効くのは登録された行だけ（§9.367）----
-    defs = query_join.finish_definitions()
+    defs = [x for x in joins_now() if x.get('purpose') == '完了突合' and x.get('active')]
     rec('効くのは登録された行だけ（保存されていない定義は無い）',
         len(defs) >= 1 and all(not d.get('builtin') for d in defs),
         str([(d.get('name'), bool(d.get('builtin'))) for d in defs]))
@@ -249,14 +246,6 @@ def main():
         str((hit or {}).get('finishedAt')))
     rec('どの定義で当たったかを行が名乗る',
         (hit or {}).get('finishedBy') == TAG + '別名', str((hit or {}).get('finishedBy')))
-
-    # 突合の設定を、定義ごとに答えられる。
-    d = actual_match.describe()
-    dd = (d.get('definitions') or [{}])[0]
-    rec('describe() が登録した定義を答える',
-        dd.get('name') == TAG + '別名' and dd.get('actualColumns') == ['材料ロット', '鋳造番号'],
-        json.dumps({'name': dd.get('name'), 'cols': dd.get('actualColumns')},
-                   ensure_ascii=False))
 
     # ---- 7) 下見は相手の側を見る ----
     mode('edit')

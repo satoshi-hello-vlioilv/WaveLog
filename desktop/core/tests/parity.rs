@@ -33,7 +33,7 @@ fn field_ok(f: &str) -> bool {
     ["板厚", "材質", "幅"].contains(&f) || rule_cells::prefixed_field(&json!(f), "source.")
 }
 
-fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
+pub fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
     let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
     Ok(match (area, fun) {
         ("textnorm", "normalize_equipment_name") => json!(textnorm::normalize_equipment_name(&arg(0))),
@@ -76,7 +76,7 @@ fn call(area: &str, fun: &str, a: &[Value]) -> Result<Value, String> {
         ("datasource", _) => datasource_call(fun, a)?,
         ("tables", _) => tables_call(fun, a)?,
         ("tablesort", _) => tablesort_call(fun, a),
-        ("lot_identity", _) => lot_identity_call(fun, a),
+        ("lot_identity" | "lot_key", _) => lot_identity_call(fun, a),
         ("query_join", _) => query_join_call(fun, a),
         ("tableget", _) => tableget_call(&a[0], &a[1]),
         ("xlsxexport", _) => xlsxexport_call(&a[0]),
@@ -2268,6 +2268,7 @@ fn tables_call(fun: &str, a: &[Value]) -> Result<Value, String> {
     let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null);
     Ok(match fun {
         "equipment_of_file" => json!(tables::equipment_of_file(arg(0).as_str().unwrap_or(""), arg(1).as_str().unwrap_or(""))),
+        "normalize_file_pattern" => json!(datasource::normalize_file_pattern(arg(0).as_str().unwrap_or(""))),
         "norm_name" => json!(tables::norm_name(&wavelog_core::pyish::py_str_or_empty(&arg(0)))),
         "scan_pattern_folder" => {
             let d = temp_dir("tables-scan");

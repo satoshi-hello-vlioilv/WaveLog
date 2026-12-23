@@ -1,9 +1,8 @@
 //! 予定1本の見積を、マスタ DB から引いて解く（P5(w)・§9.706）。
 //!
-//! `backend/schedule_calc.py` の `resolve_estimate`（`load_factor.estimate_work` を含む）の**読む側をつなぐ**。
+//! 消した `backend/schedule_calc.py` の `resolve_estimate`（`load_factor.estimate_work` を含む）の**読む側をつなぐ**。
 //! 設備停止の標準所要分・設備の標準時間・係数の上書きは `schedule_repo`（読むだけ）から引き、同じ展開のあいだは
 //! 設備ごとに1回しか引かない（Python の `memo`）。換算係数のモデルは呼び手が値で渡す（モデルを作る側は別の単位）。
-//! **まだ誰も呼ばない**。
 
 use crate::pyish::py_float;
 use crate::schedule_estimate::Resolver;

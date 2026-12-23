@@ -1,7 +1,7 @@
 //! 作業スケジュールの「さかのぼり」（済んだ行をどこまで出すか）の起点の計算（P5・§9.691）。
 //!
-//! `backend/schedule_calc.py` の `HISTORY_MODES`・`history_mode`・`_shift_starts`・`history_from` を、同じ手順で答える。
-//! 受け取った行と時刻だけで決まる（共有・「いま」を読まない）。**まだ誰も呼ばない**。
+//! 消した `backend/schedule_calc.py` の `HISTORY_MODES`・`history_mode`・`_shift_starts`・`history_from` を、同じ手順で答える。
+//! 受け取った行と時刻だけで決まる（共有・「いま」を読まない）。
 //! 勤務形態の行は `schedule_calendar` と同じ（`[勤務ID, 設備名, 名称, 開始時刻, 終了時刻, 表示順, 有効, 日付補正]`）。
 
 use crate::pyish::{py_str, truthy};

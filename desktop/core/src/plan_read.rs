@@ -3,7 +3,7 @@
 //! `schedule_calc._expand_plan_with` の呼び手（`expand_plan`）が集める材料——共有の予定の行・測定バックアップの索引・
 //! マスタの稼働カレンダー／勤務区分／運用モード・見積——を、`schedule_repo`（読むだけ）と `plan_estimate::Kit` から集めて
 //! `schedule_expand::expand_plan` へ渡す。**書かない**（実績を予定へ残す書込は呼び手の側＝Python のまま）。
-//! 完了突合の探し方（`lookup`）と換算係数のモデルは呼び手が渡す。**まだ誰も呼ばない**。
+//! 完了突合の探し方（`lookup`）と換算係数のモデルは呼び手が渡す。
 
 use crate::lot_identity::Conf;
 use crate::plan_estimate::Kit;

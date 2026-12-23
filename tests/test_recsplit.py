@@ -24,7 +24,9 @@ import pathlib, shutil, sqlite3, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 from backend import db_access as d  # noqa: E402
+from core_ask import ask  # noqa: E402 読むのは Rust の`records_read.rs`（§9.618）
 
 R = []
 def rec(name, ok, detail=''):
@@ -49,6 +51,12 @@ def put(path, rid, equipment, lot, updated='2026-08-28 10:00:00', payload='x'):
     c.close()
 
 
+def read_all(share, meas):
+    """製品の読み方（Rust の`records_read.rs`）で、置き場の全部を合わせた行。"""
+    files = sorted(str(p) for p in share.glob('*/records.sqlite3'))
+    return ask('records', 'rows', {'share': str(share), 'files': files, 'meas': str(meas)})['rows']
+
+
 def ids(rows):
     return sorted(str(r.get('id') or '') for r in rows)
 
@@ -64,7 +72,7 @@ try:
     d.RECORDS_SHARE_DIR = None
     d.MEAS_DB = local
     d.RECORDS_BACKUP_EXPORT_PATH = None
-    d.invalidate_records_dirs_cache(); d.invalidate_backup_rows_cache()
+    d.invalidate_records_dirs_cache()
     rec('未設定なら書き込み先はMEAS_DBのまま',
         d.records_path_for('LS4') == local, str(d.records_path_for('LS4')))
     rec('未設定なら読む先もMEAS_DB 1本',
@@ -100,8 +108,8 @@ try:
     # ---- 4. 読むときは旧い置き場も一緒に ----------------------------------
     put(p4, 'NEW-4', 'LS4', 'L004')
     put(p5, 'NEW-5', 'LS5', 'L005')
-    d.invalidate_records_dirs_cache(); d.invalidate_backup_rows_cache()
-    got = ids(d.merged_backup_rows(force=True))
+    d.invalidate_records_dirs_cache()
+    got = ids(read_all(share, local))
     rec('設備ごとのファイルを全部読む',
         'NEW-4' in got and 'NEW-5' in got, str(got))
     rec('旧い置き場(MEAS_DB)の記録も消えない', 'OLD-1' in got, str(got))
@@ -117,40 +125,16 @@ try:
     # ---- 6. 同じ記録が2つのファイルにあっても二重に出ない ------------------
     # 振り分けの途中（元にも移した先にもある状態）を作る。
     put(local, 'NEW-4', 'LS4', 'L004', updated='2026-08-28 09:00:00')
-    d.invalidate_backup_rows_cache()
-    rows = d.merged_backup_rows(force=True)
+    rows = read_all(share, local)
     hit = [r for r in rows if r.get('id') == 'NEW-4']
     rec('同じ記録が2か所にあっても1件だけ出る', len(hit) == 1, f'{len(hit)}件')
     rec('新しい方の記録が残る',
         bool(hit) and str(hit[0].get('lotNo')) == 'L004', str(hit[:1]))
 
-    # ---- 7. 変わったファイルだけ読み直す ----------------------------------
-    # 設備ごとに分けたことで読む対象がN本になったので、1台が保存するたびに
-    # N本すべてを読み直す形にすると、設備が増えるほど一覧が重くなる。
-    # **ただし「読み直さない」が行き過ぎて、変更を取りこぼしてはいけない。**
-    reads = []
-    _orig_read = d.read_backup_rows
-    def counting_read(path):
-        reads.append(str(path))
-        return _orig_read(path)
-    d.read_backup_rows = counting_read
-    try:
-        d.invalidate_backup_rows_cache()
-        d.merged_backup_rows(force=True)
-        first = len(reads)
-        reads.clear()
-        d.merged_backup_rows(force=True)   # 何も変えずにもう一度
-        rec('何も変わっていなければ読み直さない',
-            first >= 3 and reads == [], f'1回目{first}本 / 2回目{len(reads)}本')
-        # LS5 だけを変える
-        put(p5, 'NEW-5b', 'LS5', 'L006', updated='2026-08-28 11:00:00')
-        reads.clear()
-        got2 = ids(d.merged_backup_rows(force=True))
-        # 1本だけ読み直すこと。写しへの差し替えは Rust の写す係の仕事（道の無いこの網では元を読む・§9.664）。
-        rec('変わったファイルだけ読み直す', len(reads) == 1 and 'LS5' in reads[0], str(reads))
-        rec('変更はちゃんと拾う', 'NEW-5b' in got2, str(got2))
-    finally:
-        d.read_backup_rows = _orig_read
+    # ---- 7. 変わったファイルは読み直す（変わっていないファイルを読み直さないことは Rust の単体試験が見る） ----
+    put(p5, 'NEW-5b', 'LS5', 'L006', updated='2026-08-28 11:00:00')
+    got2 = ids(read_all(share, local))
+    rec('変更はちゃんと拾う', 'NEW-5b' in got2, str(got2))
 
     # ---- 8. 共有が読めなくても止まらない ----------------------------------
     d.RECORDS_SHARE_DIR = tmp / 'no-such-dir'
@@ -179,7 +163,7 @@ try:
         and 'records_share_dir' not in PATH_CONFIG_LIVE_KEYS)
 finally:
     d.RECORDS_SHARE_DIR, d.MEAS_DB, d.RECORDS_BACKUP_EXPORT_PATH = _orig_dir, _orig_meas, _orig_exp
-    d.invalidate_records_dirs_cache(); d.invalidate_backup_rows_cache()
+    d.invalidate_records_dirs_cache()
     shutil.rmtree(tmp, ignore_errors=True)
 
 ng = [x for x in R if not x[1]]

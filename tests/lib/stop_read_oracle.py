@@ -5,12 +5,30 @@
 """
 from backend.db_access import tables
 from backend.quiet import quiet
-from backend.repositories.schedule_repo import STOP_EQUIPMENT_ALL, STOP_REASON_TABLE, stop_equipment_list
+from backend.repositories.master_repo import normalize_equipment_name
 
+STOP_REASON_TABLE='設備停止マスタ'
+STOP_EQUIPMENT_ALL='*'
 STOP_SUB_TABLE='設備停止サブカテゴリマスタ'
 STOP_SUB_ROOT=0   # 親なしは 0（NULL にすると UNIQUE が1件も止めない）
 _STOP_SUB_COLS=('[サブカテゴリID],[停止理由ID],[名称],[標準所要分],[表示順],[有効],'
                 '[更新日時],[更新者ID],[親サブカテゴリID],[既定]')
+
+def stop_equipment_list(stored):
+ """保存文字列を設備名のリストへ。'*'は ['*'] を返す。"""
+ s=str(stored or '').strip()
+ if not s:return []
+ if s==STOP_EQUIPMENT_ALL:return [STOP_EQUIPMENT_ALL]
+ return [p.strip() for p in s.replace('、',',').split(',') if p.strip()]
+
+def stop_equipment_matches(stored,equipment):
+ """この対象設備に、指定の設備が含まれるか。"""
+ items=stop_equipment_list(stored)
+ if not items:return False
+ if items[0]==STOP_EQUIPMENT_ALL:return True
+ target=normalize_equipment_name(equipment)
+ if not target:return False
+ return any(normalize_equipment_name(x)==target for x in items)
 
 def stop_sub_row(c_master,sub_id):
  """1件。**無効化済みも返す**(消えた内訳を参照している予定の名前を出すため)。"""

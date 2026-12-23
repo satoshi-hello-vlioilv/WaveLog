@@ -45,8 +45,8 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:5029')   # 共有の予定の取り直しは Rust の口（網が立てる入口・§9.726）
 # noqa: E402 は「ROOT を sys.path へ入れてから import する」ため（ほかの網と同じ作法）。
 import http_client as client                               # noqa: E402 パスを通してから読む（口へは HTTP で聞く）
-from backend import db_access, actual_match, schedule_sync, schedule_calc as sc  # noqa: E402 パスを通してから読む
-from backend.repositories import schedule_repo as sr       # noqa: E402 パスを通してから読む
+from core_ask import ask                                    # noqa: E402 パスを通してから読む
+from backend import db_access, schedule_sync                # noqa: E402 パスを通してから読む
 
 R = []
 
@@ -162,30 +162,24 @@ def main():
     # 突合の設定は**定義ごと**に答える（§9.365）。旧い突合キーは一度きりの
     # 移行で`クエリ結合マスタ`の普通の1行になっている（§9.367）ので、
     # **保存されていない「既定の1件」は無い**。
-    d = actual_match.describe()
-    one = (d.get('definitions') or [{}])[0]
-    rec('突合の設定を「定義ごと」に答える（保存された行が名乗っている）',
-        d['configured'] and len(d['definitions']) == 1 and not one.get('builtin')
-        and bool(one.get('id')),
-        json.dumps({'n': len(d.get('definitions') or []),
-                    'id': one.get('id'), 'name': one.get('name')}, ensure_ascii=False))
-    rec('仕掛と実績を実際に読めている',
-        d['ready'] and one.get('actualRows', 0) >= 3 and not one.get('actualError'),
-        json.dumps({k: one.get(k) for k in ('workRows', 'actualRows', 'workColumns',
-                                            'actualColumns', 'actualError')},
-                   ensure_ascii=False))
-    # **仕掛には無い列がある**（実測: 仕掛は前工程実績_作業終了_日付を持たない）。
-    # 在席の判定は「仕掛にも実在する列だけ」で行う、が要件。
-    rec('仕掛の在席は「仕掛にも実在する列だけ」で見る',
-        one.get('workColumns') == ['ロット番号', '鋳造番号']
-        and one.get('actualColumns') == ['ロット番号', '鋳造番号', '前工程実績_作業終了_日付'],
-        str(one.get('workColumns')) + ' / ' + str(one.get('actualColumns')))
+    defs = [x for x in joins_now() if x.get('purpose') == '完了突合' and x.get('active')]
+    one = (defs or [{}])[0]
+    rec('突合の設定は保存された行だけ（保存されていない既定の1件は無い）',
+        len(defs) == 1 and not one.get('builtin') and bool(one.get('id')),
+        json.dumps({'n': len(defs), 'id': one.get('id'), 'name': one.get('name')}, ensure_ascii=False))
+    mode('edit')
+    pr = ((client.post('/api/query-join-master/probe', json=one).get_json() or {}).get('result') or {})
+    mode('schedule')
+    rec('仕掛と実績を実際に読めている', pr.get('ok') is True and pr.get('matched', 0) >= 3,
+        json.dumps({k: pr.get(k) for k in ('ok', 'matched', 'table', 'reason')}, ensure_ascii=False))
     # 移行した行も、利用者が名指しした列（§9.364の原文）を完了日時に使う。
     rec('移行した行は「前工程実績_作業終了_日付」を完了日時に使う',
         one.get('finishColumn') == '前工程実績_作業終了_日付',
         str(one.get('finishColumn')))
 
     # ---- 3) 仕掛に在るロットは動かさない ----
+    # **仕掛には無い列がある**（実測: 仕掛は前工程実績_作業終了_日付を持たない）。在席は仕掛にも在る列だけで見るので、
+    # 3つ目の鍵が仕掛に無くても「仕掛にある」と答える。
     with db_access.connect(db_access.cfg('SIKALOTNOW')['path'], True) as c:
         alive = c.execute('SELECT [ロット番号],[鋳造番号] FROM [仕掛] '
                           'WHERE [ロット番号]<>"" LIMIT 1').fetchone()
@@ -236,24 +230,27 @@ def main():
     # ---- 5b) 完了にならない理由を行が名乗る（§9.462） ----
     # 3項目の突合(§7.4)で当たらないのに、同じロットの測定データは完了している
     # ——突き合わせの問題なので、**どの項目が違うか**を行に書く。
-    fin = {'id': 'x', 'startAt': '2026-09-01T08:00:00', 'endAt': '2026-09-01T09:00:00',
-           'status': '完了', 'updatedAt': '1', 'basic': {'castingNo': 'C1', 'mfgMaterial': 'M1'}}
-    lots = {'L1': [fin]}
+    fin = {'id': 'x', 'status': '完了', 'updated_at': '2026-09-01T09:00:00', 'equipment': EQ,
+           'payload': json.dumps({'basic': {'lotNo': 'L1', 'castingNo': 'C1', 'mfgMaterial': 'M1'},
+                                  'workTime': {'startAt': '2026-09-01T08:00:00', 'endAt': '2026-09-01T09:00:00'}})}
+
+    def advance_note(entry, detail):
+        return ask('schedule_unplanned', 'advance_note', [fin], entry, detail)
     base = {'kind': '作業', 'state': '予定', 'parentId': None, 'lotNo': 'L1', 'castingNo': '',
             'missingFromWork': False, 'missingReason': '仕掛にあります。'}
-    n1 = sc.advance_note(dict(base), {'lotNo': 'L1', 'castingNo': 'C1'}, lots)
+    n1 = advance_note(dict(base), {'lotNo': 'L1', 'castingNo': 'C1'})
     rec('測定済みなのに製造材質が予定に無ければ「測定済み・不一致」と名指しする',
         bool(n1) and n1['code'] == 'recordMismatch' and '製造材質（予定: 空' in n1['text']
         and '鋳造番号（' not in n1['text'], json.dumps(n1, ensure_ascii=False)[:200])
-    n2 = sc.advance_note(dict(base), {'lotNo': 'L1', 'castingNo': 'C1', 'mfgMaterial': 'M1'}, lots)
+    n2 = advance_note(dict(base), {'lotNo': 'L1', 'castingNo': 'C1', 'mfgMaterial': 'M1'})
     rec('3項目がそろって一致するなら理由を付けない（完了になる側）', n2 is None, str(n2))
-    n3 = sc.advance_note(dict(base, missingFromWork=None,
+    n3 = advance_note(dict(base, missingFromWork=None,
                               missingReason='予定の側に突合キー（検査番号）の値が揃っていません。'),
-                         {'lotNo': 'L2'}, lots)
+                         {'lotNo': 'L2'})
     rec('仕掛から消えたかを判定できない行は「完了判定できず」と理由を出す',
         bool(n3) and n3['code'] == 'finishUnknown' and '検査番号' in n3['text'], str(n3))
-    n4 = sc.advance_note(dict(base, missingFromWork=None,
-                              missingReason='完了突合の設定がありません'), {'lotNo': 'L2'}, lots)
+    n4 = advance_note(dict(base, missingFromWork=None,
+                              missingReason='完了突合の設定がありません'), {'lotNo': 'L2'})
     rec('完了突合が無いことは行には付けない（全行に共通・warningsで1回言う）', n4 is None, str(n4))
 
     # ---- 6) HITした実績は予定へ保存され、実績が消えても残る ----
@@ -273,8 +270,7 @@ def main():
     try:
         local, _stale = schedule_sync.fetch_snapshot(force=True)
         with db_access.connect(local, True, 'sqlite') as c:
-            row = c.execute('SELECT [%s] FROM [作業予定] WHERE [ロット番号]=?'
-                            % sr.PLAN_ACTUAL_JSON_COLUMN, ['ACT0001']).fetchone()
+            row = c.execute('SELECT [実績JSON] FROM [作業予定] WHERE [ロット番号]=?', ['ACT0001']).fetchone()
             saved = str((row or [''])[0] or '')
     except Exception as e:
         saved = 'error: %s' % e
@@ -296,7 +292,6 @@ def main():
         mode('edit')
         client.post('/api/query-join-master/update',
                     json=dict(body, id=jid, enabled='無効', user_id='tests'))
-        actual_match.forget()
         mode('schedule')
         still = find('ACT0001')
         rec('完了突合を止めても、保存済みなら完了のまま',
@@ -313,7 +308,6 @@ def main():
         mode('edit')
         client.post('/api/query-join-master/update',
                     json=dict(body, id=jid, enabled='有効', user_id='tests'))
-        actual_match.forget()
         mode('schedule')
     back = [x for x in (joins_now())
             if x.get('id') == jid and x.get('active')]

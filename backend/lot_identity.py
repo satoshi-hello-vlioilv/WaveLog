@@ -7,32 +7,22 @@
 
 ・決まりは2つの列の並び: **鍵の列**（同じロットか）と**区別の列**（同じロットの何回目か。例: 前工程の終了日）。
   持つのはデータソースマスタの役割「仕掛」の行の`[ロット識別JSON]`（`{"keys":[…],"pass":[…]}`・空欄＝既定）。
-・答えるのは`identity()`の1箇所。鍵を作るのは`key_of()`の1箇所——**予定の行**（明細＝入れたときの仕掛の行の写し）と
-  **仕掛一覧の行**（`/api/table`が`__lotKey`を添える）の両方がここを通る。画面は鍵を作らず、比べるだけ。
-・書き方の違い（全角・半角・大小・前後の空白）は同じと読む（`norm()`＝NFKC・前後の空白を落として大文字）。
-・列の値は名前で引き、無ければ同じ意味の別名（`source_capability.FEATURE_ALIASES`）で引く（`ﾛｯﾄ番号`・`LTNO`…）。
+・鍵を作るのは Rust の`lot_identity.rs`の1箇所——**予定の行**と**仕掛一覧の行**（`/api/table`が`__lotKey`を添える）の両方が通る。
+  画面は鍵を作らず、比べるだけ。ここ（Python）は決まりを読んで画面へ答え、書くだけ。
+・書き方の違い（全角・半角・大小・前後の空白）は同じと読む（Rust の`norm()`＝NFKC・前後の空白を落として大文字）。
 """
 import json
 import threading
 import time
-import unicodedata
 
 from .quiet import quiet
 from .sqlite_io import add_missing_columns, cols, connect, tables
-from .source_capability import FEATURE_ALIASES
 
 DEFAULT_KEYS = ('ロット番号', '鋳造番号', '製造材質')
 COLUMN = 'ロット識別JSON'
-SEP = '\x1f'
-ROW_KEY = '__lotKey'   # 一覧の応答の行に添える鍵の名前（列ではない＝`columns`に載せない）
 _CACHE_SEC = 20
 _cache = {'at': 0.0, 'value': None}
 _lock = threading.Lock()
-
-
-def norm(value):
-    """書き方の違いを同じと読む（NFKC・前後の空白を落として大文字）。"""
-    return unicodedata.normalize('NFKC', str(value if value is not None else '')).strip().upper()
 
 
 def _names(v):
@@ -63,40 +53,6 @@ def parse(raw):
     keys = _names(v.get('keys'))
     passes = [n for n in _names(v.get('pass')) if n not in keys]
     return {'keys': keys or list(DEFAULT_KEYS), 'pass': passes, 'note': note, 'isDefault': not keys and not passes}
-
-
-def _alias_group(name):
-    """その名前と同じ意味の列名（別名の表の1組＋画面の鍵の名前）。無ければその名前だけ。"""
-    for key, group in FEATURE_ALIASES.items():
-        if name == key or name in group:
-            return [name] + [g for g in group if g != name] + ([key] if key != name else [])
-    return [name]
-
-
-def value_of(row, name):
-    """行のその列の値（名前 → 同じ意味の別名の順）。無ければ ''。"""
-    for n in _alias_group(name):
-        v = row.get(n)
-        if v is not None and str(v).strip() != '':
-            return v
-    return ''
-
-
-def key_of(row, conf=None):
-    """1行の鍵。鍵の列の先頭（ふつうはロット番号）が空なら ''（見分けられない＝どれとも同じにしない）。"""
-    c = conf or identity()
-    parts = [norm(value_of(row or {}, n)) for n in list(c['keys']) + list(c['pass'])]
-    if not parts or not parts[0]:
-        return ''
-    return SEP.join(parts)
-
-
-def attach(rows, conf=None):
-    """一覧の行（dict の並び）へ鍵を添える（`ROW_KEY`）。列を絞る前の行で呼ぶ（鍵の列が出す列に無くても作れる）。"""
-    c = conf or identity()
-    for r in rows:
-        r[ROW_KEY] = key_of(r, c)
-    return rows
 
 
 def _read():

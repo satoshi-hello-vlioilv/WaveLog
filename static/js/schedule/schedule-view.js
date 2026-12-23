@@ -11,7 +11,7 @@
   view     全設備選択可(▾)。読み取り専用
   schedule 全設備選択可(▾)。追加・並べ替え・設備停止投入が可能
 
-時刻展開・実績突合はbackend/schedule_calc.py(GET /api/schedule/plan)が
+時刻展開・実績突合は Rust の schedule_expand.rs(GET /api/schedule/plan)が
 行う。ここは表示に徹する(CLAUDE.mdの「関数の定義は1箇所」、§7.1)。
 
 ── このファイルを分割しない理由(docs/REFACTORING_PLAN.md フェーズ3.2) ──
@@ -317,7 +317,7 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
  }
  /* ---------- 再計算の基準時刻(§9.198、利用者の指示) ----------
     「現在時刻を5分刻みに変換して、計算の開始時刻の見栄えを良くしてほしい」。
-    丸めるのはサーバー(schedule_calc)で、こちらは**丸めたことを書く**役。
+    丸めるのはサーバー(schedule_placer.rs)で、こちらは**丸めたことを書く**役。
     黙って5分ずれた時刻を出すと「時計と合っていない」と読まれる。 */
  function updateRefreshHint(){
   const btn=$('#scRefresh');if(!btn)return;
@@ -2972,7 +2972,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  /* ---------- 全体俯瞰ボード(§9.9) ----------
     設備ごとに1行、右側へ「残作業量」を色分けした帯(次24/48時間の
     ミニタイムライン)を並べる。時刻計算はGET /api/schedule/overview
-    (backend/schedule_calc.expand_plan()を設備分ループしたもの)に
+    (schedule_expand.rs を設備分ループしたもの)に
     一本化し、ここでは色分け・幅計算などの表示ロジックのみを行う
     (CLAUDE.mdの「関数の定義は1箇所」、§7.1と同じ方針)。 */
  function loadLevelClass(pendingMinutes){
@@ -7807,7 +7807,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   const catShown=timelineColumnKeys().includes('__cat__');   // 状態の字の置き場（§9.518）
   const canFixTimes=!!(e.actual&&e.actual.manual);
   const manualTimes=canFixTimes;
-  /* 行の「開始」「終了」（§9.611）。出すかはサーバーの答え（`progress`＝start／end・`schedule_calc.progress_caps()`）。
+  /* 行の「開始」「終了」（§9.611）。出すかはサーバーの答え（`progress`＝start／end・`schedule_strict.rs`）。
      作業の「開始」は今までどおり測定画面を開く道（`startBtnHtml`）。ここは設備停止の開始と、始まった行の終了。 */
   const progress=e.progress==='end'||(e.progress==='start'&&e.kind==='設備停止')?e.progress:'';
   const progressOk=!!progress&&!!scState.canEnterTimes;
@@ -10607,8 +10607,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
       なるので、そういった都合よく使える枠を実装してください。スケジュールが
       押し出してくる際は連動してロットが自然にその設定枠に入るようにします」
 
-    決めごと（サーバー側は backend/repositories/schedule_repo.py の
-    normalize_frame / backend/schedule_calc.py の frame_target）:
+    決めごと（サーバー側は Rust の plan_spec.rs と schedule_calendar.rs の frame_target）:
      ・枠が持つのは **日付と直の名称** だけ。実時刻は展開のたびに勤務形態
        マスタから引き直す（直の時間帯を直したら枠も追随する）。
      ・**枠自身は時間を使わない**（見積0分）。効くのは「ここから先は

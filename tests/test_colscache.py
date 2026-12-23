@@ -11,8 +11,8 @@ sys.path.insert(0,_ROOT)
 os.chdir(_ROOT)
 from pathlib import Path
 from backend import db_access
-# 一覧の行に添える鍵（§9.612・`__lotKey`）は列ではない（画面がロットを比べるための鍵）。名前は製品の1箇所から引く。
-from backend.lot_identity import ROW_KEY
+# 一覧の行に添える鍵（§9.612・`__lotKey`）は列ではない（画面がロットを比べるための鍵）。
+ROW_KEY='__lotKey'
 
 R=[]
 def rec(n,ok,d=''):

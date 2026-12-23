@@ -11,11 +11,14 @@ from ...db_access import DBS, connect, set_path_config
 from ...access_mode import request_user_id
 from ..body import body, any_
 from ._base import bp
-from ... import query_join
 from ...repositories.master_repo import (
  query_join_save,
  query_join_delete,
 )
+
+# 既定の結合を解除する印（パス設定マスタ。'off'＝使わない）。**既定は on**——今まで何も設定せずに品質列が出ていた
+# 現場の見え方を変えない。読むのは Rust の`query_join.rs`。
+BUILTIN_QUALITY_SWITCH_KEY='builtin_quality_join'
 
 
 # ========================================================================
@@ -88,7 +91,7 @@ def query_join_master_builtin():
  on=x.get('enabled')
  on=(str(on).strip().lower() not in ('0','false','off','no','無効')) if on is not None else True
  with connect(DBS['MASTER']['path'],False) as c:
-  set_path_config(c,query_join.BUILTIN_QUALITY_SWITCH_KEY,'' if on else 'off',uid)
+  set_path_config(c,BUILTIN_QUALITY_SWITCH_KEY,'' if on else 'off',uid)
  return jsonify(ok=True,enabled=on,updated_by=uid,
                 message='既定の品質データ結合を使います。' if on
                         else '既定の品質データ結合を解除しました。品質の列は一覧に出なくなります。')

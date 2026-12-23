@@ -1,8 +1,8 @@
 //! 測定の記録（実績）の索引と、予定の行への配り方（P5(b)・§9.685）。
 //!
-//! `backend/schedule_calc.py` の「実績突合」のうち、**記録の行と予定の行だけで決まる部分**
+//! 消した `backend/schedule_calc.py` の「実績突合」のうち、**記録の行と予定の行だけで決まる部分**
 //! （`normalize_match_key`・`_build_actual_index`・`record_finished`・`_record_at`／`_record_end`・`assign_actuals`・`match_actual`）を
-//! 同じ手順で答える。ファイル・共有・「いま」を読まない。**まだ誰も呼ばない**（呼び手は Python のまま）。
+//! 同じ手順で答える。ファイル・共有・「いま」を読まない。
 //!
 //! 索引は「鍵 → 最新の記録（＋時刻順の全記録 `history`）」。JSON には**鍵の初出の順に並べた配列**で出す（Python の dict の並びと同じ）。
 //! 鍵は（ロット番号・鋳造番号・製造材質）を `normalize_match_key` で畳んだ3つの字。

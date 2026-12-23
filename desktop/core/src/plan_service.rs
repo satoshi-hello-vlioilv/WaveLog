@@ -3,7 +3,7 @@
 //! `backend/routes/schedule.py` の `plan_list` と同じ手順: 設備を読む → 共有の写しを開く（開くだけ・取り直さない）→ 改訂番号 →
 //! 展開（`plan_read::read_expand`）→ 設計設備の注意（`lot_equipment::plan_warning`）→ 応答（`plan_response::payload`）。
 //! **読むだけ**。実績を予定へ残す書込（`_persist_actual_sources`）はしない（その注意文は空）。
-//! 外の物（写し・マスタ・測定の記録・完了突合の読み先・この端末の権限・いま）は [`Env`] が渡す。**まだ誰も呼ばない**。
+//! 外の物（写し・マスタ・測定の記録・完了突合の読み先・この端末の権限・いま）は [`Env`] が渡す。
 
 use crate::lot_equipment::{self, Rows};
 use crate::lot_identity::Conf;

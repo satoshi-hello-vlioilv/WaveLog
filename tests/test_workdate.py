@@ -25,68 +25,55 @@ import sys
 from datetime import datetime
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-from backend import schedule_calc                           # noqa: E402
-from backend.repositories import schedule_repo as sr        # noqa: E402
+import cfg_tables  # noqa: E402 パスを通してから読む
+from core_ask import ask  # noqa: E402 パスを通してから読む
+from plan_lab import Lab  # noqa: E402 パスを通してから読む
 
 R = []
 
 
 def rec(name, ok, detail=''):
-    R.append((name, ok, detail))
-    print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
+    R.append(bool(ok))
+    print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + str(detail)) if detail else ''))
 
 
-def rows_for(segments):
-    """resolve_shift_info へ渡す形（勤務ID,設備名,名称,開始,終了,表示順,有効,日付補正）。"""
-    return [(i, '', s[0], s[1], s[2], i * 10, -1,
-             sr.segment_day_offset(s[1], s[2], s[3] if len(s) > 3 else None))
-            for i, s in enumerate(segments, start=1)]
+def offset(start, end, raw):
+    return ask('schedule_repo', 'segment_day_offset', start, end, raw)
 
 
-try:
-    # ---- 1) 既定の決め方 ----
-    rec('日を跨ぐ区分の既定は -1（跨いだ部分は前の日として数える）',
-        sr.segment_day_offset('23:00', '07:00', None) == -1,
-        str(sr.segment_day_offset('23:00', '07:00', None)))
-    rec('日を跨がない区分は必ず 0（当てる時間帯が無い）',
-        sr.segment_day_offset('08:15', '17:05', None) == 0
-        and sr.segment_day_offset('08:15', '17:05', -1) == 0,
-        f"{sr.segment_day_offset('08:15','17:05',None)}/{sr.segment_day_offset('08:15','17:05',-1)}")
-    rec('明示した 0 は「暦どおり」として効く（解除できる）',
-        sr.segment_day_offset('23:00', '07:00', 0) == 0)
-    rec('とんでもない値は丸める（±7日）',
-        sr.segment_day_offset('23:00', '07:00', -99) == -7
-        and sr.segment_day_offset('23:00', '07:00', 99) == 7)
-    rec('壊れた値は既定へ落とす（例外にしない）',
-        sr.segment_day_offset('23:00', '07:00', 'あ') == -1)
-    rec('日跨ぎの判定は1箇所（crosses_midnight）',
-        sr.crosses_midnight('23:00', '07:00') and not sr.crosses_midnight('08:15', '17:05'),
-        '')
+# ---- 1) 既定の決め方 ----
+rec('日を跨ぐ区分の既定は -1（跨いだ部分は前の日として数える）', offset('23:00', '07:00', None) == -1, offset('23:00', '07:00', None))
+rec('日を跨がない区分は必ず 0（当てる時間帯が無い）', offset('08:15', '17:05', None) == 0 and offset('08:15', '17:05', -1) == 0)
+rec('明示した 0 は「暦どおり」として効く（解除できる）', offset('23:00', '07:00', 0) == 0)
+rec('とんでもない値は丸める（±7日）', offset('23:00', '07:00', -99) == -7 and offset('23:00', '07:00', 99) == 7)
+rec('壊れた値は既定へ落とす（例外にしない）', offset('23:00', '07:00', 'あ') == -1)
 
-    # ---- 2) 当たる時間帯 ----
-    rows = rows_for([('1直', '07:00', '15:00'), ('2直', '15:00', '23:00'),
-                     ('3直', '23:00', '07:00')])
-    before = schedule_calc.resolve_shift_info([], rows, datetime(2026, 8, 18, 23, 30))
-    after = schedule_calc.resolve_shift_info([], rows, datetime(2026, 8, 19, 2, 0))
-    day = schedule_calc.resolve_shift_info([], rows, datetime(2026, 8, 19, 9, 0))
-    rec('跨ぐ前（23:30）は補正しない', before == ('3直', 0), str(before))
-    rec('跨いだ後（翌2:00）に補正が当たる', after == ('3直', -1), str(after))
-    rec('跨がない勤務は補正0', day == ('1直', 0), str(day))
-    # 現場歴の日付: 23:30 も 翌2:00 も同じ日になる（＝まとめが割れない）。
-    d1 = (datetime(2026, 8, 18, 23, 30)).date()
-    d2 = (datetime(2026, 8, 19, 2, 0)).date().toordinal() + after[1]
-    rec('日を跨いでも同じ日付になる（まとめが割れない）',
-        d1.toordinal() == d2, f'{d1} / {d1.fromordinal(d2)}')
-    rec('名称だけ返す従来の関数も同じ判定を通る',
-        schedule_calc.resolve_shift_label([], rows, datetime(2026, 8, 19, 2, 0)) == '3直')
+# ---- 2) 当たる時間帯 ----
+SHIFTS = [('1直', '07:00', '15:00'), ('2直', '15:00', '23:00'), ('3直', '23:00', '07:00')]
+rows = [[i, '', n, a, b, i * 10, -1, offset(a, b, None)] for i, (n, a, b) in enumerate(SHIFTS, start=1)]
 
-    # ---- 3) 保存・読み出しは Rust が書く（§9.751）ので`test_cfgmaster.py`が HTTP で見張る（時刻の HH:MM・既定の -1・跨がなければ補正なし）----
-finally:
-    pass
 
-print('\n=== SUMMARY ===')
-ng = [x for x in R if not x[1]]
-print('%d/%d passed' % (len(R) - len(ng), len(R)))
-raise SystemExit(1 if ng else 0)
+def shift_at(t):
+    return ask('schedule_calendar', 'resolve_shift_info', [], rows, t.isoformat())
+
+
+BEFORE, AFTER, DAY = datetime(2026, 8, 18, 23, 30), datetime(2026, 8, 19, 2, 0), datetime(2026, 8, 19, 9, 0)
+rec('跨ぐ前（23:30）は補正しない', shift_at(BEFORE) == ['3直', 0], shift_at(BEFORE))
+rec('跨いだ後（翌2:00）に補正が当たる', shift_at(AFTER) == ['3直', -1], shift_at(AFTER))
+rec('跨がない勤務は補正0', shift_at(DAY) == ['1直', 0], shift_at(DAY))
+
+# ---- 3) 予定の行の現場歴の日付（まとめの鍵）まで通して見る ----
+# 保存・読み出し（時刻の HH:MM・既定の -1・跨がなければ補正なし）は`test_cfgmaster.py`が HTTP で見張る。
+EQ = '現場歴試験設備'
+with Lab(EQ, datetime(2026, 8, 18, 12, 0)) as lab:
+    cfg_tables.shift_set(lab.master, '三交替', [{'name': n, 'start': a, 'end': b, 'dayOffset': None} for n, a, b in SHIFTS], [EQ])
+    lots = [(k, '作業', k, 20, {'固定開始日時': t.strftime('%Y-%m-%d %H:%M:%S')}) for k, t in (('L1', BEFORE), ('L2', AFTER), ('L3', DAY))]
+    by = lab.plan('days', lots).expand()[1]
+    got = [(by[k]['workDate'], by[k]['shift']) for k in ('L1', 'L2', 'L3')]
+    rec('日を跨いでも同じ日付・同じ勤務になる（まとめが割れない）', got[0] == got[1] == ('2026-08-18', '3直'), got)
+    rec('次の勤務からは暦どおり', got[2] == ('2026-08-19', '1直'), got)
+
+print(f'\n== {sum(R)}/{len(R)} PASS ==')
+sys.exit(0 if all(R) else 1)

@@ -20,7 +20,7 @@ jobs:
   pure:
     name: 純粋な網（サーバー不要・並列）
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15   # Rust へ聞く道具（ask）を作る分を含む（§9.798）
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

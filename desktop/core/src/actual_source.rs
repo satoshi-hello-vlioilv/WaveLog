@@ -1,8 +1,8 @@
-//! 完了突合の「仕掛にまだあるか／相手に当たるか」を引く側（`backend/actual_match.py` の `_load`・`plan_values`・`_in_work`・
+//! 完了突合の「仕掛にまだあるか／相手に当たるか」を引く側（消した `backend/actual_match.py` の `_load`・`plan_values`・`_in_work`・
 //! `_find_right`・P5(u)・§9.704）。**開いた1ファイルから突合キー→行の索引を作る**所と、**索引を引く所**を Rust にも作る。
 //!
-//! 読む先の決め方（設備ごとのファイル・版の控え）は呼び手が渡す（[`Cached`]）。**まだ誰も呼ばない**。答えの正は Python で、
-//! 試験表（`schedule_source`）で突き合わせる。DATETIME の列を `datetime` へ直す接続（Python）と違い、ここは字のまま読む
+//! 読む先の決め方（設備ごとのファイル・版の控え）は呼び手が渡す（[`Cached`]）。
+//! 答えは凍結した試験表（`schedule_source`）で見張る。DATETIME の列を `datetime` へ直していた Python と違い、ここは字のまま読む
 //! （試験表には日時の列を入れない・突合キーに日時の列が来たときの字の違いは見ていない）。
 
 use crate::actual_lookup::{Why, CODE_AMBIGUOUS, CODE_KEYS, CODE_READ};

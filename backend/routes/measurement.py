@@ -5,7 +5,7 @@
 """
 from flask import Blueprint, request, jsonify
 
-from ..db_access import DBS, cfg, qi, connect, cols, tables, records_door, records_path_for, records_paths_holding, note_records_written, invalidate_backup_rows_cache, NotCopiedYet, QUALITY_DB_KEY, path_exists_safe
+from ..db_access import DBS, cfg, qi, connect, cols, tables, records_door, records_path_for, records_paths_holding, note_records_written, NotCopiedYet, QUALITY_DB_KEY, path_exists_safe
 from ..access_mode import request_user_id, request_pc_name
 from .body import body, any_
 from ..repositories.master_repo import (read_equipment_max_strips, read_equipment_kind,
@@ -180,10 +180,6 @@ def backup():
     note_records_written(path)
    except Exception as e:
     app_logger().warning('設備を移した測定データ(%s)の置き去りを消せませんでした: %s',path,e)
-  # 実績バックアップのキャッシュ(§9.41)を捨てる。作業スケジュールの実績突合が
-  # 保存直後の測定を必ず拾えるようにするため(署名でも変化は拾えるが、
-  # 同一秒内の連続保存を取りこぼさないよう明示的に捨てる)。
-  invalidate_backup_rows_cache()
   return jsonify(ok=True,direction='IndexedDB -> records.sqlite3',meas_path=str(target))
  except Exception as e:return jsonify(error=str(e)),500
 
@@ -216,7 +212,5 @@ def backup_delete():
    deleted+=int(records_door('/__core/records/delete',{'path':str(path),'ids':list(hit)}).get('deleted') or 0)
    # **書いた先は覚える**(§9.268)。以後この端末はここを実物から読む。
    note_records_written(path)
-  # 実績突合が次の描画で必ず消えた状態を見るようにする(§9.41のキャッシュ)。
-  invalidate_backup_rows_cache()
   return jsonify(ok=True,deleted=deleted,requested=len(ids))
  except Exception as e:return jsonify(error=str(e)),500

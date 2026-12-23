@@ -1,8 +1,8 @@
 //! 予定の行を画面へ渡す形にする段（P5(g)・§9.690）。
 //!
-//! `backend/schedule_calc.py` の `_record_key`・`_entry_of_row`・`_assign_work_dates`（現場歴の日付）・`_copy_parent_times`・
+//! 消した `backend/schedule_calc.py` の `_record_key`・`_entry_of_row`・`_assign_work_dates`（現場歴の日付）・`_copy_parent_times`・
 //! `_finalize_actuals`／`_actual_view`（実績の見せ方）・`find_plan_target` を、同じ手順で答える。
-//! 予定の行は JSON（`Value`）の並びで、手順の途中で行を書き換える。**まだ誰も呼ばない**。
+//! 予定の行は JSON（`Value`）の並びで、手順の途中で行を書き換える。
 //! 時刻の字はタイムゾーンの無い形だけ読む（`schedule_state::parse_dt`）。
 
 use crate::pyish::{py_str, py_str_or_empty, py_strip, truthy};

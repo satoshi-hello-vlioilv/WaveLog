@@ -1,8 +1,8 @@
 //! 予定の展開の全体（P5(k)・§9.694）。
 //!
-//! `backend/schedule_calc.py` の `_expand_plan_with` を、段ごとの Rust（`schedule_plan`・`schedule_settle`・`schedule_unplanned`・
+//! 消した `backend/schedule_calc.py` の `_expand_plan_with` を、段ごとの Rust（`schedule_plan`・`schedule_settle`・`schedule_unplanned`・
 //! `schedule_strict`・`schedule_placer`・`schedule_view`・`schedule_lookback`）を**同じ順に呼ぶだけ**で答える。
-//! DB・共有・換算係数のモデルを読むもの（見積・実績の突合・運用モード・換算係数）は**呼び手が値か関数で渡す**。**まだ誰も呼ばない**。
+//! DB・共有・換算係数のモデルを読むもの（見積・実績の突合・運用モード・換算係数）は**呼び手が値か関数で渡す**。
 
 use crate::lot_identity::Conf;
 use crate::schedule_actuals::Index;

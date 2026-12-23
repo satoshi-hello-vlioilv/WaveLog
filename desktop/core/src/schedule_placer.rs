@@ -1,8 +1,8 @@
 //! 予定を1本ずつ時刻へ置く段（P5(j)・§9.693）。
 //!
-//! `backend/schedule_calc.py` の `_finish_join_missing_note`・`_plan_anchor`・`_Placer`（展開の④起点・⑤置く）を、同じ手順で答える。
+//! 消した `backend/schedule_calc.py` の `_finish_join_missing_note`・`_plan_anchor`・`_Placer`（展開の④起点・⑤置く）を、同じ手順で答える。
 //! 見積（`resolve_estimate`・設備停止マスタと換算係数を読む）は**呼び手が関数で渡す**。それ以外は稼働カレンダー・勤務形態の行と
-//! 時刻だけで決まる。予定の行は JSON（`Value`）で、手順の途中で書き換える。**まだ誰も呼ばない**。
+//! 時刻だけで決まる。予定の行は JSON（`Value`）で、手順の途中で書き換える。
 //! 時刻の字はタイムゾーンの無い形だけ読む（`schedule_view::parse_value`）。明細が辞書でない行は想定しない。
 
 use crate::pyish::{py_str, truthy};

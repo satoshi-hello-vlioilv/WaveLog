@@ -26,7 +26,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from backend.db_access import connect, cols, tables            # noqa: E402
-from backend.repositories import schedule_repo as sr           # noqa: E402
 sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
 import stop_read_oracle as so                                   # noqa: E402  設備停止の読み方の凍結した Python 版（§9.781）
 import bladeset_oracle as bs                                    # noqa: E402  読む側の Python 版の写し（製品は Rust・§9.779）
@@ -300,24 +299,10 @@ rec('履歴の明細はそのまま戻る', h[1]['detail'] == {'spacer': {'10': 
 # ---------------------------------------------------------------------------
 # 5. 設備停止マスタの連携機能
 # ---------------------------------------------------------------------------
-c5 = fresh()
-# 書き手は Rust（§9.750）。ここは**読む側**だけ見る（書く側は`test_stopmaster.py`が HTTP で見る）。
-cur5 = c5.cursor()
-cur5.execute('CREATE TABLE [設備停止マスタ] ([停止理由ID] INTEGER PRIMARY KEY AUTOINCREMENT,[設備名] TEXT,[分類] TEXT,[名称] TEXT,'
-             '[標準所要分] REAL,[色キー] TEXT,[連携機能] TEXT,[表示順] INTEGER,[有効] INTEGER,'
-             '[登録者ID] TEXT,[更新者ID] TEXT,[登録日時] DATETIME,[更新日時] DATETIME)')
-cur5.execute('INSERT INTO [設備停止マスタ] ([設備名],[分類],[名称],[標準所要分],[色キー],[連携機能],[表示順],[有効]) VALUES (?,?,?,?,?,?,10,-1)',
-             [EQ, '段取り', '刃組み', 60, '', so.STOP_LINK_BLADESET])
-c5.commit()
-sid = cur5.execute('SELECT [停止理由ID] FROM [設備停止マスタ]').fetchone()[0]
-rec('設備停止マスタに[連携機能]がある', '連携機能' in cols(c5, sr.STOP_REASON_TABLE, use_cache=False))
-got = [r for r in sr.stop_reason_rows(c5, EQ) if r[0] == sid][0]
-rec('連携機能が読める', got[10] == so.STOP_LINK_BLADESET, str(got[10]))
+# 行を書く・読むのは`test_stopmaster.py`と試験表`stop_read`（§9.750・§9.781）。ここは鍵と呼び名だけ。
 rec('呼び名も答える', so.stop_link_label(so.STOP_LINK_BLADESET) == '刃組ガイダンス')
 rec('知らない鍵は「なし」へ倒れる', so.stop_link_key('ありえない鍵') == so.STOP_LINK_NONE)
 rec('「なし」の呼び名は「なし」', so.stop_link_label('') == 'なし')
-rec('表が無いあいだ Python は読んでも作らない（空で答える）',
-    sr.stop_reason_rows(fresh(), EQ) == [])
 
 # ---- 語彙を画面へ書き写していない（§9.163） ----
 defs_js = (ROOT / 'static/js/master/master-defs.js').read_text(encoding='utf-8')

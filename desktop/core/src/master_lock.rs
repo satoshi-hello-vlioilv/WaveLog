@@ -1,7 +1,7 @@
 //! 共有マスタの錠（`backend/master_share.py` の `_read_lock`・`_expired`・`lock_status`・`_is_mine`・`acquire_lock`・`writes_master`）の
 //! **純粋な判定**（§9.670）。錠のファイルの字・「いま」・名乗りを引数で受け、答えだけ返す。
 //!
-//! 答えの正は Python で、試験表（`master_lock`・`tests/lib/parity_cases.py`）で突き合わせる。**まだ誰も呼ばない**。
+//! 答えは凍結した試験表（`master_lock`）で見張る。
 //! 錠のファイルを書く・消す・待つ・共有の置き場を決める側は Python のまま。
 //! 日時は `presence_files::parse_naive` が読める形（時差なし）だけ。時差つき・読めない形は「期限切れ」（Python は
 //! 時差つきと素の日時を比べて例外 → 期限切れに倒す）。

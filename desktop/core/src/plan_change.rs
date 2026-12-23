@@ -118,7 +118,7 @@ pub fn relayed(path: &str, x: &Body, w: Caller) -> Option<Reply> {
 // ---- 断りと書込 ---------------------------------------------------------------------------------------
 
 /// 書くのをやめる理由。
-enum Stop {
+pub enum Stop {
     /// この1件ができない理由（400）。まとめ書込では、その1件だけの失敗にする。
     Item(String),
     /// 全部やめる（答えはこのまま返す）。
@@ -241,38 +241,37 @@ fn with(v: &Value, more: Value) -> Value {
 /// 時刻を置く前の予定の状態（測定の実績・手で入れた時刻・開始判定・終わった設備停止・計画外の作業中）を組んで `f` へ渡す。
 /// 「一番上のロット」と書く物は、画面と同じ段を同じ順で通した答えから決める。
 fn with_states<T>(
-    live: &Live,
+    live: &dyn Env,
+    mc: &Connection,
     c: &Connection,
     equipment: &str,
     now: NaiveDateTime,
     f: impl FnOnce(&[Value], MinutesOf, &Index) -> Result<T, Stop>,
 ) -> Result<T, Stop> {
-    let (eq, mc) = (json!(equipment), master()?);
-    {
-        let records = live.backup_rows();
-        let (index, defs) = (build_actual_index(&records), live.finish_defs());
-        let model = lf_model::compute_model(&records, &eq, &live.stamp()).unwrap_or(None);
-        let kit = Kit::new(&mc, &eq, model.as_ref());
-        let failed: RefCell<Option<String>> = RefCell::new(None);
-        let minutes = |e: &Value| match kit.resolve(e) {
-            Ok(v) => v["minutes"].as_f64().unwrap_or(0.0),
-            Err(why) => {
-                failed.borrow_mut().get_or_insert(why);
-                0.0
-            }
-        };
-        let mut rows = sr::plan_rows(c, &eq, false);
-        rows.iter_mut().for_each(|r| [15, 16].into_iter().for_each(|i| r[i] = sr::datetime_text(&r[i])));
-        let (mut entries, matched) = schedule_plan::plan_entries(&rows, &index, &live.conf(), &|d, p| live.lookup(d, p, &defs));
-        settle_started_stops(&mut entries, now, &minutes, false, None); // 書いた事実だけで決める（後ろの始まりから起こさない）
-        settle_passed_stops(&mut entries, now, &minutes);
-        let (mut all, _) = schedule_unplanned::unplanned_entries(&index, &eq, &matched, now, &Value::Null)?;
-        all.append(&mut entries);
-        let out = f(&all, &minutes, &index)?;
-        match failed.into_inner() {
-            Some(why) => Err(Stop::Error(why)), // 見積が読めないまま決めた時刻を書かない
-            None => Ok(out),
+    let eq = json!(equipment);
+    let records = live.backup_rows();
+    let (index, defs) = (build_actual_index(&records), live.finish_defs());
+    let model = lf_model::compute_model(&records, &eq, &live.stamp()).unwrap_or(None);
+    let kit = Kit::new(mc, &eq, model.as_ref());
+    let failed: RefCell<Option<String>> = RefCell::new(None);
+    let minutes = |e: &Value| match kit.resolve(e) {
+        Ok(v) => v["minutes"].as_f64().unwrap_or(0.0),
+        Err(why) => {
+            failed.borrow_mut().get_or_insert(why);
+            0.0
         }
+    };
+    let mut rows = sr::plan_rows(c, &eq, false);
+    rows.iter_mut().for_each(|r| [15, 16].into_iter().for_each(|i| r[i] = sr::datetime_text(&r[i])));
+    let (mut entries, matched) = schedule_plan::plan_entries(&rows, &index, &live.conf(), &|d, p| live.lookup(d, p, &defs));
+    settle_started_stops(&mut entries, now, &minutes, false, None); // 書いた事実だけで決める（後ろの始まりから起こさない）
+    settle_passed_stops(&mut entries, now, &minutes);
+    let (mut all, _) = schedule_unplanned::unplanned_entries(&index, &eq, &matched, now, &Value::Null)?;
+    all.append(&mut entries);
+    let out = f(&all, &minutes, &index)?;
+    match failed.into_inner() {
+        Some(why) => Err(Stop::Error(why)), // 見積が読めないまま決めた時刻を書かない
+        None => Ok(out),
     }
 }
 
@@ -537,9 +536,9 @@ fn find_target(entries: &[Value], x: &Body) -> Option<Value> {
     exact.or(if same.len() == 1 { same.first() } else { None }).map(|e| e["id"].clone())
 }
 
-/// 開始してよいか・何を書くか（読むだけの下見も、書く直前の決め直しも同じ1本）。
-fn decide(live: &Live, c: &Connection, equipment: &str, x: &Body, now: NaiveDateTime) -> Result<Value, Stop> {
-    with_states(live, c, equipment, now, |entries, minutes_of, index| {
+/// 開始してよいか・何を書くか（読むだけの下見も、書く直前の決め直しも同じ1本）。書かない。
+pub fn decide_start(live: &dyn Env, mc: &Connection, c: &Connection, equipment: &str, x: &Body, now: NaiveDateTime) -> Result<Value, Stop> {
+    with_states(live, mc, c, equipment, now, |entries, minutes_of, index| {
         let id = find_target(entries, x);
         // 予定に無くても、**既に始めた記録**（計画外の作業・前に開いた下書き）の続きは開ける。止めるのは「新しく始めること」
         let s = |k: &str| json!(text(x, k));
@@ -548,6 +547,21 @@ fn decide(live: &Live, c: &Connection, equipment: &str, x: &Body, now: NaiveDate
         }
         let plan = strict::strict_start_plan(entries, id.as_ref().unwrap_or(&Value::Null), now, minutes_of);
         Ok(with(&plan, json!({"id": id})))
+    })
+}
+
+/// 行の「開始」「終了」で何を書くか。書かない。
+pub fn decide_progress(
+    live: &dyn Env,
+    mc: &Connection,
+    c: &Connection,
+    equipment: &str,
+    id: &Value,
+    action: &str,
+    now: NaiveDateTime,
+) -> Result<Value, Stop> {
+    with_states(live, mc, c, equipment, now, |entries, minutes_of, _| {
+        strict::progress_plan(entries, id, action, now, minutes_of, Some(&sec(now))).map_err(Stop::Item)
     })
 }
 
@@ -583,7 +597,7 @@ fn start(w: &Desk, path: &str, x: &Body) -> Reply {
                 return Reply::json(503, &json!({"error": t, "strict": true}));
             }
         };
-        match decide(w.live, &shared, &equipment, x, now()) {
+        match master().map_err(Stop::from).and_then(|mc| decide_start(w.live, &mc, &shared, &equipment, x, now())) {
             Err(s) => return s.reply(),
             Ok(p) if !truthy(&p["ok"]) => return start_refused(&p),
             Ok(p) if truthy(&p["already"]) => return started_already(&p),
@@ -593,7 +607,7 @@ fn start(w: &Desk, path: &str, x: &Body) -> Reply {
     write(w, path, x, |c| {
         let t = now();
         // 読んでから書くまでに、別の端末が開始・並べ替えをしているかもしれない
-        let p = decide(w.live, c, &equipment, x, t)?;
+        let p = decide_start(w.live, &master()?, c, &equipment, x, t)?;
         if !truthy(&p["ok"]) {
             return Err(Stop::All(start_refused(&p)));
         }
@@ -619,9 +633,7 @@ fn progress(w: &Desk, path: &str, x: &Body) -> Reply {
     }
     write(w, path, x, |c| {
         let (t, who) = (now(), w.who(x));
-        let p = with_states(w.live, c, &equipment, t, |entries, minutes_of, _| {
-            strict::progress_plan(entries, id, &action, t, minutes_of, Some(&sec(t))).map_err(Stop::Item)
-        })?;
+        let p = decide_progress(w.live, &master()?, c, &equipment, id, &action, t)?;
         if !truthy(&p["ok"]) {
             return Err(Stop::Item(py_str_or_empty(&p["error"])));
         }

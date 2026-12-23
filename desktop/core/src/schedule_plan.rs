@@ -1,9 +1,9 @@
 //! 予定表の行を予定の形にし、測定の実績・完了突合を当てる段（P5(i)・§9.692）。
 //!
-//! `backend/schedule_calc.py` の `_plan_entries`・`_apply_actual_source`・`_done_by_join` を、同じ手順で答える。
+//! 消した `backend/schedule_calc.py` の `_plan_entries`・`_apply_actual_source`・`_done_by_join` を、同じ手順で答える。
 //! 完了突合の問い合わせ（`actual_match.lookup`）だけは共有・設定を読むので、**呼び手が関数で渡す**
 //! （Python の側の試験表は同じ答えを返す差し替えで呼ぶ）。それ以外は行・索引・ロットの見分け方だけで決まる。
-//! **まだ誰も呼ばない**。明細（`detail`）は辞書だけを想定する（辞書でなければ Python は例外）。
+//! 明細（`detail`）は辞書だけを想定する（辞書でなければ Python は例外）。
 
 use crate::lot_identity::{key_of, Conf};
 use crate::pyish::{py_str, py_str_or_empty, truthy};

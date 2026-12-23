@@ -11,7 +11,7 @@
    使うかどうか・どのデータとして使うかを選べるようにする）。
 
 ② **同じ処理を2つ持たない。** 品質データ結合は保存されない1件の定義として
-   同じエンジン(backend/query_join.py)へ移した。別々に持つと、片方だけ
+   同じエンジン(いまは Rust の query_join.rs)へ移した。別々に持つと、片方だけ
    直した状態が作れる（§9.163でキー文字列の直接比較が散って実際に壊れた形）。
 
 ③ **役割は各1件。** 仕掛／品質／スケジュールは1件ずつしか付けられない
@@ -41,7 +41,8 @@ sys.path.insert(0, str(ROOT))
 
 import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
 import app as flask_app                                     # noqa: E402
-from backend import db_access, query_join                   # noqa: E402
+from backend import db_access                               # noqa: E402
+from backend.routes.masters.joins import BUILTIN_QUALITY_SWITCH_KEY   # noqa: E402
 
 R = []
 
@@ -68,7 +69,7 @@ def purge():
         conn.execute("DELETE FROM [クエリ結合マスタ] WHERE [結合名] LIKE ?", (NAME_PREFIX + '%',))
         conn.execute("DELETE FROM [データソースマスタ] WHERE [キー] LIKE 'QJTEST%'")
         conn.execute("DELETE FROM [パス設定マスタ] WHERE [設定キー]=?",
-                     (query_join.BUILTIN_QUALITY_SWITCH_KEY,))
+                     (BUILTIN_QUALITY_SWITCH_KEY,))
         conn.commit()
         conn.close()
     except Exception:

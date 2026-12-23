@@ -70,10 +70,16 @@ def seen(app):
     return [e['title'] for e in j.get('entries') or []], any('ローカルキャッシュ' in w for w in j.get('warnings') or [])
 
 
+def lined(c):
+    """設備の有効な行を並びの順で → [(名前, 表示順)]。"""
+    return c.cursor().execute('SELECT [予定名称],[表示順] FROM [作業予定] WHERE [設備名]=? AND ([有効] IS NULL OR [有効]<>0) '
+                              'ORDER BY [表示順],[予定ID]', [EQ]).fetchall()
+
+
 def in_share():
     c = connect(shared, True)
     try:
-        return [r[7] for r in sr.plan_rows(c, EQ)]
+        return [n for n, _ in lined(c)]
     finally:
         c.close()
 
@@ -123,7 +129,7 @@ try:
     c.commit()
 
     def seq():
-        return [r[7] for r in sr.plan_rows(c, EQ)]
+        return [n for n, _ in lined(c)]
 
     # W3: 状態欄が空（前の版の行）。画面と並べ替えは「予定」と読む行
     c.execute('UPDATE [作業予定] SET [状態]=NULL WHERE [予定ID]=?', [pid['R']])
@@ -156,9 +162,9 @@ try:
     c.commit()
 
     def dup_state():
-        rows = sr.plan_rows(c, EQ)
-        nums = [r[2] for r in rows]
-        return [r[7] for r in rows], len(nums) - len(set(nums))
+        rows = lined(c)
+        nums = [r[1] for r in rows]
+        return [r[0] for r in rows], len(nums) - len(set(nums))
     add(c, 'x', position=f"before:{did['A']}")
     s10, d10 = dup_state()
     rec('W10 「この行の前へ」: 表示順の重なり 0・組んだ前後（x A B C D）のまま', d10 == 0 and s10 == list('xABCD'), (s10, d10))
@@ -171,9 +177,13 @@ try:
     # ---- W6: 予定の先頭の前へ入れた設備停止は、表示順の後ろで作業が始まっていても完了にしない（§9.638・§9.643） ----
     # 見分けるのは登録日時ではなく並び: 終わったと読むのは**すぐ後ろの作業ロットが始まった**停止だけ（§9.643）。
     from datetime import datetime, timedelta
-    from backend import schedule_calc as sc
+    from core_ask import ask
     now = datetime.now()
     started = (now - timedelta(hours=1)).isoformat(timespec='seconds')
+
+    def passed(rows):
+        """終わったと読む設備停止を決めたあとの行（製品の Rust・`schedule_settle.rs`）。"""
+        return ask('schedule_settle', 'settle_passed_stops', rows, now.isoformat(timespec='seconds'), {})
 
     def ents(stop_made, lot_made=None):
         """表示順: 停止S・予定のロットP・作業中のロットR（画面では R が上・S は予定の先頭の前）＋ R のすぐ前の停止T。"""
@@ -182,16 +192,13 @@ try:
                 {'id': 3, 'kind': '設備停止', 'state': '予定', 'createdAt': stop_made},
                 {'id': 4, 'kind': '作業', 'state': '着手', 'lotNo': 'R', 'createdAt': lot_made or '',
                  'actual': {'startAt': started}}]
-    late = ents(now.isoformat(timespec='seconds'))
-    sc._settle_passed_stops(late, now, lambda e: 30)
-    early = ents((now - timedelta(hours=2)).isoformat(timespec='seconds'))
-    sc._settle_passed_stops(early, now, lambda e: 30)
+    late = passed(ents(now.isoformat(timespec='seconds')))
+    early = passed(ents((now - timedelta(hours=2)).isoformat(timespec='seconds')))
     rec('W6 予定のロットの前の停止は、後ろで別のロットが始まっていても予定のまま（入れた時刻によらない）',
         late[0]['state'] == '予定' and early[0]['state'] == '予定', [late[0]['state'], early[0]['state']])
     # W8: すぐ後ろのロットが始まった停止は完了（時刻の登録を促す・§9.514）。実績が後から届いた（停止を入れた時刻より前に
     # 始まっていた）ロットでも、作業の行が後から入って開始をさかのぼって登録したときでも同じ。
-    retro = ents((now - timedelta(minutes=5)).isoformat(timespec='seconds'), now.isoformat(timespec='seconds'))
-    sc._settle_passed_stops(retro, now, lambda e: 30)
+    retro = passed(ents((now - timedelta(minutes=5)).isoformat(timespec='seconds'), now.isoformat(timespec='seconds')))
     rec('W8 すぐ後ろのロットが始まった停止は完了（入れた時刻が開始より後でも・作業の行が後から入っても）',
         late[2]['state'] == '完了' and early[2]['state'] == '完了' and retro[2]['state'] == '完了',
         [late[2]['state'], early[2]['state'], retro[2]['state']])
@@ -204,8 +211,7 @@ try:
                  {'id': 3, 'kind': '設備停止', 'state': '予定', 'createdAt': now.isoformat(timespec='seconds'), 'order': 3},
                  {'id': 4, 'kind': '作業', 'state': '完了', 'lotNo': 'L1', 'order': 4,
                   'actual': {'startAt': started, 'endAt': (now - timedelta(minutes=30)).isoformat(timespec='seconds')}}]
-    sc._settle_passed_stops(done_ents, now, lambda e: 30)
-    sc._settle_stop_times(done_ents, lambda e: 30)
+    done_ents = ask('schedule_settle', 'settle_stop_times', passed(done_ents), None, {})
     rec('W7 予定のロットの前の停止は、完了で自動の時刻を入れない（共有へ書き戻さない）',
         done_ents[0]['state'] == '予定' and 'stopTimesToSave' not in done_ents[0],
         {k: done_ents[0].get(k) for k in ('state', 'doneReason')})

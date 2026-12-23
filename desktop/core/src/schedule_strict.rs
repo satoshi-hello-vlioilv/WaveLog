@@ -1,9 +1,8 @@
 //! 予定の行の「開始」「終了」と厳密モード（P5(f)・§9.689）。
 //!
-//! `backend/schedule_calc.py` の `start_flag`／`stop_skips`／`stop_skips_merge`／`_apply_start_flag`・厳密モードの一番上のロット
+//! 消した `backend/schedule_calc.py` の `start_flag`／`stop_skips`／`stop_skips_merge`／`_apply_start_flag`・厳密モードの一番上のロット
 //! `strict_top`・開始の計画 `strict_start_plan`・行の「開始」「終了」の `progress_caps`／`progress_plan` を、同じ手順で答える。
 //! 予定の行は JSON（`Value`）の並び。見積の分は呼び手の関数、「いま」と保存の時刻の字（`at`）は引数（`None` なら書かない）。
-//! **まだ誰も呼ばない**。
 
 use crate::pyish::{py_int_str, py_str, py_str_or_empty, truthy};
 use crate::schedule_settle::{
