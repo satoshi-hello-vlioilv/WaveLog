@@ -11,7 +11,7 @@
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
 | テーブル生データの6本と表の扱いの定数は Rust の`master_tables.rs`の1か所。消せる表は`RETIRED`だけ | `test_rawmaster.py`・`test_modeguard.py` | [§9.778](../../docs/decisions/9.778.md) |
-| アクセス権限マスタの一覧も書く口も Rust の`access_master.rs`の1か所（Flask の口は無い）。権限を読む側は表も列も足さない | `test_accessmaster.py`・`test_roleperm.py` | [§9.764](../../docs/decisions/9.764.md)・[§9.787](../../docs/decisions/9.787.md) |
+| アクセス権限マスタの一覧も書く口も Rust の`access_master.rs`の1か所（Flask の口は無い）。権限を読む側は表も列も足さない | `test_accessmaster.py`・`test_roleperm.rs` | [§9.764](../../docs/decisions/9.764.md)・[§9.787](../../docs/decisions/9.787.md) |
 | 設備・ロール・選択肢の親子は、画面へ答える一覧も語彙も書き手のモジュールが持つ（読む側を別に作らない） | `test_parity.py`・`test_eqmaster.py` | [§9.782](../../docs/decisions/9.782.md) |
 | 設備マスタを書くのは Rust の`equipment_master.rs`の1か所（改名の連動・整え方も）。使っているデータがあれば、消す前に内訳を返す | `test_eqmaster.py`・`test_strictstart.rs` | [§9.754](../../docs/decisions/9.754.md)・[§9.787](../../docs/decisions/9.787.md) |
 | ダッシュボードの組みは Rust の`dash_layout.rs`（中身）・`dash_store.rs`（置き場）の1か所 | `test_dashapi.py`・`test_parity.py`・`test_equipgroupui.js` | [§9.752](../../docs/decisions/9.752.md)・[§9.795](../../docs/decisions/9.795.md) |
@@ -32,7 +32,7 @@
 | 外したら何が起き何が残るかはサーバーの語彙（`equipment_master.rs`の`FEATURES`・`MEASURE_OFF`）。画面へ写さない | `test_equse.js` | [§9.542](../../docs/decisions/9.542.md) |
 | 端末ができることは`access_master.rs`の`capabilities()`の1箇所（既存の判定を掛け合わせるだけ）。書込は編集可能モードだけ | `test_parity.py`・`test_accessmaster.py` | [§9.538](../../docs/decisions/9.538.md) |
 | 見張りは同じファイルの`watch()`（できる端末の台数・1台以下を名指し）。登録の無い端末は数えない | `test_parity.py` | [§9.538](../../docs/decisions/9.538.md) |
-| 表示列の編集はアクセス権限マスタの1列（3段・既定は編集可）。判定は`column_edit_check()`の1箇所・帳票の紙には掛けない | `test_roleperm.py`・`test_roleui.js` | [§9.512](../../docs/decisions/9.512.md) |
+| 表示列の編集はアクセス権限マスタの1列（3段・既定は編集可）。判定は`column_edit_check()`の1箇所・帳票の紙には掛けない | `test_roleperm.rs`・`test_roleui.js` | [§9.512](../../docs/decisions/9.512.md) |
 | 表示列の編集は**マスタ編集と別の軸**。画面は列レイアウトの応答（対象ごとの`canEditOwnColumns`／`canEditCommonColumns`）を読むだけ | `test_roleui.js` | [§9.512](../../docs/decisions/9.512.md) |
 | 設備停止は3階層（分類→停止内容→内訳）。**内訳は名称を割らない**（集計は名称で束ねる） | `test_stopsub.py` | [§9.389](../../docs/decisions/9.389.md) |
 | 停止内容の複製は**内訳の木ごと**写す。写しの名前を数えるのは`stop_reason_copy_name()`の1箇所 | `test_scstop.js` | [§9.400](../../docs/decisions/9.400.md) |

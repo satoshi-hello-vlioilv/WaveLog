@@ -61,7 +61,7 @@
 | 予定を書く口は`plan_change.rs`の`DOORS`の1つの表（書込役が受けるのも同じ）。行を書くのは`schedule_plan_write.rs` | `test_planwrite.py`・`test_scwriteback.py`・`test_scinsertpos.js` | [§9.732](../../docs/decisions/9.732.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 何を残すかの答えは`schedule_keep::take()`の1か所（応答の`keepPending`と見回りが同じ答え）。周回も書き手も Rust | `test_keepactual.py`・`test_boxactual.py` | [§9.730](../../docs/decisions/9.730.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 共有の予定の見張りの状態は Rust の`schedule_watch`、周回と「いま取り込む」は`schedule_watcher`の1か所 | `test_scwatch.py`・`test_scwriteback.py` | [§9.729](../../docs/decisions/9.729.md)・[§9.791](../../docs/decisions/9.791.md) |
-| 編集セッションは画面の口も書き手も Rust の`schedule_sessions`の1か所。書く口は`check_session()`で聞く | `test_scsession.py`・`test_scowner.py` | [§9.728](../../docs/decisions/9.728.md)・[§9.791](../../docs/decisions/9.791.md)・[§9.792](../../docs/decisions/9.792.md) |
+| 編集セッションは画面の口も書き手も Rust の`schedule_sessions`の1か所。書く口は`check_session()`で聞く | `test_scsession.rs`・`test_scowner.py` | [§9.728](../../docs/decisions/9.728.md)・[§9.791](../../docs/decisions/9.791.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 共有の予定の書込サイクル（錠・取り直し・版の確かめ・押し出し）は Rust の`schedule_cycle::run()`の1箇所。Python から入る口は無い | `test_scwriteback.py`・`test_scowner.py` | [§9.727](../../docs/decisions/9.727.md)・[§9.793](../../docs/decisions/9.793.md) |
 | 共有の予定の写しの取り直しは Rust の`schedule_fetch`の1箇所。表の無いファイル（0バイト）は写さない | `test_scwatch.py`・`test_scwriteback.py` | [§9.726](../../docs/decisions/9.726.md)・[§9.791](../../docs/decisions/9.791.md) |
 | 共有の予定の写しを取り直すかの決めは Rust の`schedule_snapshot`の1箇所（見かけが変わっていたら使わない）。試験表は凍結 | `test_parity.py` | [§9.725](../../docs/decisions/9.725.md) |
@@ -73,7 +73,7 @@
 | 完了突合が持ち帰る列の名前（予定の応答の内容欄の候補）は Rust の`finish_columns.rs`の1か所（定義は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.719](../../docs/decisions/9.719.md) |
 | 測定データを読む順序（置き場の全部・写しか実物か）と合わせ方は Rust の`records_plan.rs`の1か所（読む物は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.718](../../docs/decisions/9.718.md) |
 | 端末の名乗り（PC 名を決めて覚える・ログイン ID）は Rust の`identity.rs`の1か所（出どころは呼び手が渡す）。試験表は凍結 | `test_parity.py`・`test_pcname.rs` | [§9.716](../../docs/decisions/9.716.md) |
-| アクセス権限マスタを読む側（有効な行・この端末の権限）は Rust の`access_repo.rs`の1か所（無い列は空）。試験表は凍結 | `test_parity.py`・`test_roleperm.py` | [§9.715](../../docs/decisions/9.715.md) |
+| アクセス権限マスタを読む側（有効な行・この端末の権限）は Rust の`access_repo.rs`の1か所（無い列は空）。試験表は凍結 | `test_parity.py`・`test_roleperm.rs` | [§9.715](../../docs/decisions/9.715.md) |
 | アクセスモードの答え方（起動時・切り替えの可否・応答）は Rust の`access_state.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.714](../../docs/decisions/9.714.md) |
 | 予定を現場で動かせる端末かの判定（現場段取りの設備の読み方を含む）は Rust の`line_ops_decide()`の1か所。試験表は凍結 | `test_parity.py`・`test_fieldreorder.rs` | [§9.713](../../docs/decisions/9.713.md) |
 | 予定の応答の組み立て（警告・内容欄の候補の列・時刻を入れてよいか・応答の鍵）は Rust の`plan_response.rs`の1か所（材料は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.712](../../docs/decisions/9.712.md) |

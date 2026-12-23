@@ -4,19 +4,19 @@
 //! 純粋な計算は試験表と同じ振り分け（`tests/parity.rs` の `call`）で、予定（`plan`）は `tests/lib/desk.rs` が答える（Rust の網と共有）。
 //! 領域 `records`・`update`・`shortcut`・`logfile`・`demo`・`joins`・`sql` などは、網が作った**一時のファイル**を渡して製品の呼び口を通す。
 
+#[path = "../../../tests/lib/desk.rs"]
+mod desk;
 #[allow(dead_code)]
 #[path = "../tests/parity.rs"]
 mod parity;
-#[path = "../../../tests/lib/desk.rs"]
-mod desk;
 
+use desk::sql_value;
 use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use wavelog_core::lnk::{Links, Make};
 use wavelog_core::records_read::{self, Where};
-use desk::sql_value;
 use wavelog_core::{app_icon, app_shortcut, app_update, app_update_http, demo_seed, formula, join_write, logs, paths, query_join, sqlfn};
 
 /// 測定記録を製品と同じ読み方で（`share`・`files`・`meas`・`export`）。写しは作らない（元をそのまま読む）。

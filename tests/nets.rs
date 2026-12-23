@@ -25,6 +25,8 @@ mod node;
 mod plan_lab;
 #[path = "lib/ratchet.rs"]
 mod ratchet;
+#[path = "lib/records.rs"]
+mod records;
 
 /// 名前から `mod` と表の行を作る（`mod` だけ書いて表に載せ忘れる、を作れなくする）。
 macro_rules! nets {
@@ -59,6 +61,15 @@ nets!(
     test_pcname,
     test_printcore,
     test_quietlint,
+    test_presence,
+    test_recshare,
+    test_recsplit,
+    test_recstore,
+    test_roleperm,
+    test_scsession,
+    test_srcread,
+    test_startup,
+    test_storage,
     test_rustplan,
     test_saferegex,
     test_savechip,

@@ -17,15 +17,15 @@
 | デモモードは起動の設定3つをデモ用の置き場へ差し替えるだけ。印は端末ごと・書くのは`paths::set_demo()`・抜けるのは誰でもどのモードでも | `test_demomode.py`・`test_demoswitch.py` | [§9.736](../../docs/decisions/9.736.md)・[§9.803](../../docs/decisions/9.803.md) |
 | 写す係（周回・錠・状態の控え）は Rust の`mirror_service.rs`の1箇所 | `test_listcache.js`・`test_parity.py` | [§9.664](../../docs/decisions/9.664.md)・[§9.812](../../docs/decisions/9.812.md) |
 | RNE 抽出は Rust の`rne.rs`（周回）・`rne_extract.rs`（1件＝1プロセス・働き手は同じ exe）。試験は代役の DLL | `test_rneextract.py`・`test_parity.py` | [§9.810](../../docs/decisions/9.810.md) |
-| 読み取り専用のデータソースを開くのは Rust の`tables::cfg()`の1か所（写しを読む）。Python は開かない | `test_srcread.py`・`test_parity.py` | [§9.664](../../docs/decisions/9.664.md)・[§9.809](../../docs/decisions/9.809.md) |
+| 読み取り専用のデータソースを開くのは Rust の`tables::cfg()`の1か所（写しを読む）。Python は開かない | `test_srcread.rs`・`test_parity.py` | [§9.664](../../docs/decisions/9.664.md)・[§9.809](../../docs/decisions/9.809.md) |
 | 手元の記録で共有に届いていない物は一覧を開いたとき未送信へ戻して送る（`markUnshared()`・サーバーが答えたときだけ） | `test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |
-| サーバーの一覧の行は`inShare`（その版が共有の置き場にあるか）を持つ。`withdrawn`は送り直さない | `test_recshare.py`・`test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |
+| サーバーの一覧の行は`inShare`（その版が共有の置き場にあるか）を持つ。`withdrawn`は送り直さない | `test_recshare.rs`・`test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |
 | 測定データの設備のフォルダは records.sqlite3 を持つものだけ（`_holds_records()`・無いと分かったら外す・確かめられないなら残す） | `test_parity.py` | [§9.620](../../docs/decisions/9.620.md) |
 | 写せない理由は`mirror::explain()`の1箇所（種類・人の言葉・次の一手）。設備ごとの読み方は`records_read::copy_report()` | `test_parity.py`・`test_reccopyui.js` | [§9.619](../../docs/decisions/9.619.md) |
 | 測定データの`-journal`が元ごと同じ形で60秒残ったら写す（`_stale_marks()`）。`-wal`等は見送る・R8は変えない | `test_parity.py` | [§9.619](../../docs/decisions/9.619.md) |
 | 写せない理由のログは変わったときと写せるようになったときに1行ずつ（`_log_change()`の1箇所） | `test_parity.py` | [§9.619](../../docs/decisions/9.619.md) |
-| 測定記録を読む口（一覧・1件・設備・日付と直）は Rust の`records_read.rs`の1か所。答える前にほかの端末の元を確かめ、変わったファイルだけ写し直す | `test_recshare.py`・`test_listcache.js`・`test_parity.py` | [§9.618](../../docs/decisions/9.618.md)・[§9.790](../../docs/decisions/9.790.md) |
-| 閲覧・スケジュールモードの一覧も同じ`rows_of()`を読む。他の PC の分が入るかは答えの`shared`、副題が言う | `test_recshare.py` | [§9.616](../../docs/decisions/9.616.md) |
+| 測定記録を読む口（一覧・1件・設備・日付と直）は Rust の`records_read.rs`の1か所。答える前にほかの端末の元を確かめ、変わったファイルだけ写し直す | `test_recshare.rs`・`test_listcache.js`・`test_parity.py` | [§9.618](../../docs/decisions/9.618.md)・[§9.790](../../docs/decisions/9.790.md) |
+| 閲覧・スケジュールモードの一覧も同じ`rows_of()`を読む。他の PC の分が入るかは答えの`shared`、副題が言う | `test_recshare.rs` | [§9.616](../../docs/decisions/9.616.md) |
 | 測定を開くときは同じ記録IDの新しいほう（手元・共有・`latestRecordFor()`）。完了なら聞く。空は無いときだけ | `test_recshareui.js` | [§9.616](../../docs/decisions/9.616.md) |
 | 一覧は共有が新しければ状態も共有側で見せる（一覧の写しだけ・中身は開くときに取り込む） | `test_recshareui.js` | [§9.616](../../docs/decisions/9.616.md) |
 | 「ファイル名の型」（`{設備}`）で設備ごとのファイル。設備で引くのは Rust の`tables::cfg_for_key()`の1箇所。フォルダは1つの表として開かない | `test_boxactual.py` | [§9.595](../../docs/decisions/9.595.md) |
@@ -40,7 +40,7 @@
 | 記録は`updatedAt`の新しいほうを採り、消した印より古い記録は戻さない。突き合わせは`reconcileTerminal()`の1箇所 | `test_terminal.js` | [§9.545](../../docs/decisions/9.545.md) |
 | 設定は画面のJSより先に当てる（`terminal-sync.js`が先頭）。手元で変えて送れていない値は手元が勝つ（値の指紋） | `test_terminal.js` | [§9.545](../../docs/decisions/9.545.md) |
 | 【§9.812で外した】共有の層がポート・問い合わせの出どころを読まない決まり | — | [§9.544](../../docs/decisions/9.544.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 権限を**読むのに書込を要らない**。無い列は空として読み、読めない理由は`permissionError` | `test_roleperm.py` | [§9.523](../../docs/decisions/9.523.md) |
+| 権限を**読むのに書込を要らない**。無い列は空として読み、読めない理由は`permissionError` | `test_roleperm.rs` | [§9.523](../../docs/decisions/9.523.md) |
 | 共有の元を見るのは`_remote_stat()`の1箇所。**前は届いていた元**だけ待って取り直す（合計2.5秒まで・`_known_good()`） | `test_parity.py` | [§9.495](../../docs/decisions/9.495.md) |
 | 届かなかった理由は**元の名前とOSの答え**まで残す。早めるのは**自動・届かなくなった最初の1回**だけ（`next_wait_sec()`・`fails`） | `test_parity.py` | [§9.495](../../docs/decisions/9.495.md) |
 | 写し直しは1本ずつ（錠）。起動は最初の周回を待って読む。更新は`update_mode()`（auto／manual） | `test_parity.py`・`test_listcache.js` | [§9.463](../../docs/decisions/9.463.md) |
@@ -66,7 +66,7 @@
 | スライサーは Rust（`tabledata.rs`）。SQL 関数は`sqlfn::register()`の1箇所。試験表は凍結 | `test_parity.py` | [§9.655](../../docs/decisions/9.655.md) |
 | ログビュワー（Rust の`logs.rs`／`static/js/core/log-view.js`）は「1行」でなく「1件」で扱う | `test_logs.rs`・`test_logview.js` | [§9.99](../../docs/decisions/9.99.md) |
 | 新しいキャッシュは`WL.ttlCache()`を使う | — | [§9.67](../../docs/decisions/9.67.md) |
-| 共有のデータは「読むのは写し・書くのは実物」で揃える | `test_recshare.py` | [§9.268](../../docs/decisions/9.268.md) |
+| 共有のデータは「読むのは写し・書くのは実物」で揃える | `test_recshare.rs` | [§9.268](../../docs/decisions/9.268.md) |
 | 共有マスタの錠は「持ち主が自分なら引き継ぐ」。名乗れない端末は自分と言わない | `test_mastershare.py` | [§9.384](../../docs/decisions/9.384.md) |
 | 錠待ち（409）は錠が切れるまで粘る。編集権(423)は待っても戻らないので即言う | `test_scfail.js`・`test_mastershare.py` | [§9.384](../../docs/decisions/9.384.md) |
 | 元データは「見る」と「取り込む」を分ける。見るのは全端末・書くのは書ける端末だけ | `test_scperm.js` | [§9.378](../../docs/decisions/9.378.md) |
@@ -79,30 +79,30 @@
 | 画面から来る「入/切」は Rust の`flags.rs`の1箇所で真偽へ直す | `test_parity.py` | [§9.324](../../docs/decisions/9.324-1.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 網の道具（置き場・SQLite を開く）は`tests/pycopy/`。製品は使わない・機能を足さない | `test_rustplan.rs` | [§9.329](../../docs/decisions/9.329.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 作業予定を「読む側」は写しに書かない | `test_scsnapread.rs` | [§9.325](../../docs/decisions/9.325.md) |
-| 接続の記録は端末ごとに1ファイル（`presence/history/`）。書くのはその端末だけ・TTLより長く途切れたら新しい接続 | `test_presence.py` | [§9.513](../../docs/decisions/9.513.md) |
-| 運用中の最新版・最新でない端末・利用者ごとの合計は`fleet_summary()`の1箇所。版は数で比べ、版が空は要更新 | `test_presence.py`・`test_presenceui.js` | [§9.513](../../docs/decisions/9.513.md) |
-| 運用中の最新版は`presence_calc::latest_version()`の1箇所（接続状況の一覧が読む）。【§9.610】古い版の知らせは外した | `test_presence.py` | [§9.515](../../docs/decisions/9.515.md) |
-| 最新版の判定に**開発者の端末を数えない**（`counts_for_latest()`の1箇所）。区分はマスタの登録から引く（在席の自己申告を使わない） | `test_presence.py`・`test_presenceui.js` | [§9.516](../../docs/decisions/9.516.md) |
-| 在席は端末ごとに1ファイル。切断は「書き込みだけ」を止める（ハートビートは断らない・在席も書く） | `test_presence.py`・`test_presenceui.js` | [§9.272](../../docs/decisions/9.272.md)・[§9.808](../../docs/decisions/9.808.md) |
-| 接続状況の画面の5本は Rust の`presence_admin.rs`の1か所。置き場に届かないときは「誰も居ない」と言わない・鍵に区切りを許さない | `test_presence.py`・`test_presenceui.js`・`test_parity.py` | [§9.788](../../docs/decisions/9.788.md) |
+| 接続の記録は端末ごとに1ファイル（`presence/history/`）。書くのはその端末だけ・TTLより長く途切れたら新しい接続 | `test_presence.rs` | [§9.513](../../docs/decisions/9.513.md) |
+| 運用中の最新版・最新でない端末・利用者ごとの合計は`fleet_summary()`の1箇所。版は数で比べ、版が空は要更新 | `test_presence.rs`・`test_presenceui.js` | [§9.513](../../docs/decisions/9.513.md) |
+| 運用中の最新版は`presence_calc::latest_version()`の1箇所（接続状況の一覧が読む）。【§9.610】古い版の知らせは外した | `test_presence.rs` | [§9.515](../../docs/decisions/9.515.md) |
+| 最新版の判定に**開発者の端末を数えない**（`counts_for_latest()`の1箇所）。区分はマスタの登録から引く（在席の自己申告を使わない） | `test_presence.rs`・`test_presenceui.js` | [§9.516](../../docs/decisions/9.516.md) |
+| 在席は端末ごとに1ファイル。切断は「書き込みだけ」を止める（ハートビートは断らない・在席も書く） | `test_presence.rs`・`test_presenceui.js` | [§9.272](../../docs/decisions/9.272.md)・[§9.808](../../docs/decisions/9.808.md) |
+| 接続状況の画面の5本は Rust の`presence_admin.rs`の1か所。置き場に届かないときは「誰も居ない」と言わない・鍵に区切りを許さない | `test_presence.rs`・`test_presenceui.js`・`test_parity.py` | [§9.788](../../docs/decisions/9.788.md) |
 | 在席の純粋な計算（端末キー・版の並べ方・最新版・配布の集計）は Rust の`presence_calc.rs`の1か所（試験表は凍結） | `test_parity.py` | [§9.666](../../docs/decisions/9.666.md) |
 | 在席のファイルを読む側（一覧・記録・切断の指示）は Rust の`presence_files.rs`の1か所（試験表は凍結） | `test_parity.py` | [§9.667](../../docs/decisions/9.667.md) |
-| 在席を書くのは Rust の`presence_service.rs`の1か所（画面のハートビートもここ）。終わるときは`leave_remembered()`が閉じる | `test_presence.py`・`test_parity.py` | [§9.677](../../docs/decisions/9.677.md)・[§9.808](../../docs/decisions/9.808.md) |
+| 在席を書くのは Rust の`presence_service.rs`の1か所（画面のハートビートもここ）。終わるときは`leave_remembered()`が閉じる | `test_presence.rs`・`test_parity.py` | [§9.677](../../docs/decisions/9.677.md)・[§9.808](../../docs/decisions/9.808.md) |
 | 書込の門の表とモード・PC 名の判定は Rust の`access_calc.rs`の1か所。試験表は凍結 | `test_parity.py`・`test_modeguard.py` | [§9.678](../../docs/decisions/9.678.md)・[§9.808](../../docs/decisions/9.808.md) |
-| 区分を変えてよいか・与えてよい段かは Rust の`roles.rs`・`edit_levels.rs`の1か所。試験表は凍結 | `test_parity.py`・`test_roleperm.py` | [§9.681](../../docs/decisions/9.681.md) |
-| 編集の段と書込の通し方（`master_write_check`）は Rust の`edit_levels.rs`の1か所。試験表は凍結 | `test_parity.py`・`test_roleperm.py` | [§9.680](../../docs/decisions/9.680.md)・[§9.744](../../docs/decisions/9.744.md) |
+| 区分を変えてよいか・与えてよい段かは Rust の`roles.rs`・`edit_levels.rs`の1か所。試験表は凍結 | `test_parity.py`・`test_roleperm.rs` | [§9.681](../../docs/decisions/9.681.md) |
+| 編集の段と書込の通し方（`master_write_check`）は Rust の`edit_levels.rs`の1か所。試験表は凍結 | `test_parity.py`・`test_roleperm.rs` | [§9.680](../../docs/decisions/9.680.md)・[§9.744](../../docs/decisions/9.744.md) |
 | PC 名とログイン ID を OS に聞くのは Rust の`os_names.rs`の1か所。`COMPUTERNAME`は15文字で切れるので先に見ない | `test_pcname.rs`・`test_parity.py` | [§9.679](../../docs/decisions/9.679.md)・[§9.808](../../docs/decisions/9.808.md) |
-| 権限区分の判定（`role_can`・登録上の区分）は Rust の`roles.rs`の1か所。試験表は凍結 | `test_parity.py`・`test_roleperm.py` | [§9.668](../../docs/decisions/9.668.md) |
+| 権限区分の判定（`role_can`・登録上の区分）は Rust の`roles.rs`の1か所。試験表は凍結 | `test_parity.py`・`test_roleperm.rs` | [§9.668](../../docs/decisions/9.668.md) |
 | 共有マスタの錠の純粋な判定（期限・自分の錠か・取れるか・書く要求か）は Rust の`master_lock.rs`にも在る。表で見張る | `test_parity.py` | [§9.670](../../docs/decisions/9.670.md) |
 | 共有マスタの取り込み・送り直しの判定（取り込むか・送り直すか控えか・改訂番号）は Rust の`master_sync.rs`にも在る | `test_parity.py` | [§9.671](../../docs/decisions/9.671.md) |
 | 共有マスタの書込サイクル（錠・取り込み・送り直し・押し出し）のファイルの上は Rust の`master_cycle.rs`にも在る。場面の表で見張る | `test_parity.py` | [§9.672](../../docs/decisions/9.672.md) |
 | Rust の書き手は書く前に`master_guard::live()`を通す（切断・モード・マスタ編集の段）。試験表で見張る | `test_parity.py` | [§9.745](../../docs/decisions/9.745.md) |
 | Rust の書き手が共有マスタへ書くときは`master_write::run()`を通す（錠・取り直し・押し出し。本体が失敗しても終わりは通す） | `test_parity.py` | [§9.743](../../docs/decisions/9.743.md) |
 | 共有マスタの書込サイクルは Rust の`master_write::run()`の1か所。`master_share.py`は開くファイルと共有かの見立てだけ | `test_mastershare.py`・`test_parity.py` | [§9.674](../../docs/decisions/9.674.md)・[§9.807](../../docs/decisions/9.807.md) |
-| 起動のときにマスタへ書くのは Rust の`startup.rs`の1か所（種・引き継ぎ・共有の最初の取り込み）。Python の起動は書かない | `test_startup.py`・`test_mastershare.py` | [§9.674](../../docs/decisions/9.674.md)・[§9.806](../../docs/decisions/9.806.md)・[§9.813](../../docs/decisions/9.813.md) |
+| 起動のときにマスタへ書くのは Rust の`startup.rs`の1か所（種・引き継ぎ・共有の最初の取り込み）。Python の起動は書かない | `test_startup.rs`・`test_mastershare.py` | [§9.674](../../docs/decisions/9.674.md)・[§9.806](../../docs/decisions/9.806.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 置き場の答えの純粋な判定（種類・絶対パス・検め・同じ根）は Rust の`storage_calc.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.669](../../docs/decisions/9.669.md) |
-| 置き場の答えは Rust の`storage_layout.rs`の1箇所。`config/local.json`もここが書く（**デモ中は書かない**） | `test_storage.py`・`test_storageui.js`・`test_demoswitch.py` | [§9.267](../../docs/decisions/9.267.md)・[§9.805](../../docs/decisions/9.805.md) |
-| 測定データは設備ごとに1ファイル。書く先と、持っているファイルの答えは Rust の`records_place.rs`の1か所 | `test_recsplit.py` | [§9.258](../../docs/decisions/9.258.md)・[§9.811](../../docs/decisions/9.811.md) |
+| 置き場の答えは Rust の`storage_layout.rs`の1箇所。`config/local.json`もここが書く（**デモ中は書かない**） | `test_storage.rs`・`test_storageui.js`・`test_demoswitch.py` | [§9.267](../../docs/decisions/9.267.md)・[§9.805](../../docs/decisions/9.805.md) |
+| 測定データは設備ごとに1ファイル。書く先と、持っているファイルの答えは Rust の`records_place.rs`の1か所 | `test_recsplit.rs` | [§9.258](../../docs/decisions/9.258.md)・[§9.811](../../docs/decisions/9.811.md) |
 | 測定データの保存は端末内と共有DBの両方へ | `test_share.js` | [§9.91](../../docs/decisions/9.91.md) |
 | 編集セッションは「名乗る役」。止める役はやめた | `test_scowner.py`・`test_scwho.js` | [§9.291](../../docs/decisions/9.291.md) |
 | 同期のタイミングはチップを押すと開く。秒読みはしない | — | [§9.292](../../docs/decisions/9.292.md) |
@@ -135,7 +135,7 @@
 | 仕掛由来の添え書きは1行・置き場を選べる | — | [§9.233](../../docs/decisions/9.233.md) |
 | 接続先はすべてSQLite（Access接続は廃止） | `test_dbopen.rs` | [決まり](../../docs/decisions/rules-misc.md) |
 | マスタの保存先は`db/master.sqlite3`に集約 | — | [§9.27](../../docs/decisions/9.27.md) |
-| パス設定・データソースを画面から書くのは Rust の`path_config_write.rs`の1か所。保存できる設定は全部、画面へ返す | `test_storage.py`・`test_datasource.py` | [§9.192](../../docs/decisions/9.192.md)・[§9.805](../../docs/decisions/9.805.md) |
+| パス設定・データソースを画面から書くのは Rust の`path_config_write.rs`の1か所。保存できる設定は全部、画面へ返す | `test_storage.rs`・`test_datasource.py` | [§9.192](../../docs/decisions/9.192.md)・[§9.805](../../docs/decisions/9.805.md) |
 | 共有上の読み取り専用DBは Rust の写す係（`mirror_service.rs`）が手元へ写し、画面は写しを読む | `test_listcache.js` | [決まり](../../docs/decisions/rules-misc.md) |
 | Windows は開いているファイルを置き換えさせない。待ってやり直すのは Rust の`atomic_io.rs`の1か所（試験は Windows の CI で回る） | `test_rneextract.py` | [§9.108](../../docs/decisions/9.108.md)・[§9.810](../../docs/decisions/9.810.md) |
 | 網が DB を開いたら必ず閉じる（`with pycopy.db_access.connect()`は抜けたら閉じる・Windows で消せなくなる） | `test_mastershare.py` | [§9.270](../../docs/decisions/9.270.md)・[§9.563](../../docs/decisions/9.563.md)・[§9.813](../../docs/decisions/9.813.md) |

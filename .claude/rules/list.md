@@ -14,7 +14,7 @@
 | 品質データ分析・接続の診断・結合の下調べは Rust の`quality_analysis.rs`／`source_read.rs`。読む先は`tables::cfg()`の写し | `test_parity.py`・`test_tablequery.py` | [§9.785](../../docs/decisions/9.785.md) |
 | 列の見せ方・フィルタ・行間を読む GET 8本は Rust の`list_read.rs`の1か所。名前を付けて残す表だけ、読む前に用意する | `test_listread.py`・`test_parity.py` | [§9.780](../../docs/decisions/9.780.md) |
 | 列レイアウト2表を書くのは Rust の`column_layout.rs`の1か所。Flask の口は無い | `test_columnlayout.py`・`test_colscope.py` | [§9.770](../../docs/decisions/9.770.md) |
-| 作業スケジュールの表示の2表（列表示・内容表示）を書くのは Rust の`schedule_display.rs`の1か所。Flask の口は無い | `test_schedisplay.py`・`test_roleperm.py` | [§9.769](../../docs/decisions/9.769.md) |
+| 作業スケジュールの表示の2表（列表示・内容表示）を書くのは Rust の`schedule_display.rs`の1か所。Flask の口は無い | `test_schedisplay.py`・`test_roleperm.rs` | [§9.769](../../docs/decisions/9.769.md) |
 | 列プリセット3口・表示ルール2口・2表を書くのは Rust の`column_prefs.rs`の1か所。Flask の口は無い | `test_columnprefs.py`・`test_displayrule.rs` | [§9.768](../../docs/decisions/9.768.md) |
 | 保存したフィルタ7口・その人の印・2表を書くのは Rust の`filter_preset.rs`の1か所。Flask の口は無い | `test_filterpreset.py`・`test_filtersaved.py` | [§9.767](../../docs/decisions/9.767.md) |
 | ソートプリセット3口と一覧表示設定の保存を書くのは Rust の`list_prefs.rs`の1か所。Flask の口は無い | `test_listprefs.py`・`test_colsort.js` | [§9.766](../../docs/decisions/9.766.md) |

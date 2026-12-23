@@ -34,17 +34,19 @@ fn less(a: &Names, b: &Names) -> Vec<String> {
     a.difference(b).cloned().collect()
 }
 
+/// 動かすとできる物（`.gitignore` にある）。数えると、アプリを1度でも動かした端末でだけ「在る」と答えてしまう（§9.816）。
+const RUN_MADE: [&str; 5] = ["db", "config/local.json", "config/local.json.bak", "config/install.json", "config/update.json"];
+
 /// リポジトリに在るファイルの、道と名前（取り寄せた物・作った物の置き場は見ない）。
 fn everything(at: &Path, out: &mut Names) {
     for e in std::fs::read_dir(at).unwrap_or_else(|e| panic!("{}: {e}", at.display())).map(|e| e.expect("置き場の1件")) {
         let name = e.file_name().to_string_lossy().into_owned();
+        let rel = e.path().strip_prefix(root()).expect("根の下").to_string_lossy().replace('\\', "/");
         match e.file_type() {
+            _ if RUN_MADE.contains(&rel.as_str()) => {}
             Ok(k) if k.is_dir() && ["node_modules", ".git", "target"].contains(&name.as_str()) => {}
             Ok(k) if k.is_dir() => everything(&e.path(), out),
-            _ => {
-                let rel = e.path().strip_prefix(root()).expect("根の下").to_string_lossy().replace('\\', "/");
-                out.extend([rel, name]);
-            }
+            _ => out.extend([rel, name]),
         }
     }
 }

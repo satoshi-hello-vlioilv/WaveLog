@@ -1,0 +1,62 @@
+//! 完了した測定データはどの PC のどのモードの一覧にも届く（§9.616・§9.790）。
+//!
+//! 利用者の報告: 「測定完了済みのデータに関して、全PCで見られるようにしてください。自動的に同期されておらず、測定したそのPCでしか
+//! 閲覧できないような状態になっている」。共有の置き場（設備ごとのフォルダ）へ**別の PC が書いた完了**を置き、各モードの一覧の口が
+//! それを返すかを見る。共有は直接読まず手元の写しから（§9.618）なので、あとから書かれた分が次に開いたときに出るかも見る。
+
+use crate::app::App;
+use crate::kit::{Net, Temp};
+use crate::records::{ids, seed};
+use serde_json::{json, Value};
+
+const RID: &str = "LS4|L1|K1|C1";
+const LATER: &str = "LS4|L2|K1|C1";
+const LIST: &str = "/api/measurement/backup/summary";
+const VIEW: &str = "/api/measurement/backup/list-view";
+
+pub fn run(t: &mut Net) {
+    let dir = Temp::new("recshare");
+    let share = dir.at("share");
+    let file = share.join("LS4/records.sqlite3");
+    seed(&file, RID, "LS4", "完了");
+    seed(&dir.at("pc/db/records.sqlite3"), "MINE", "LS5", "編集中"); // この端末の手元に在るのは自分の1件だけ
+    let mut a = App::new(dir.at("pc"), &[("records_share_dir", &share.to_string_lossy())]);
+
+    let edit = a.get(LIST);
+    let light = edit["items"].as_array().is_some_and(|v| v.iter().all(|x| x.get("payload").is_none()));
+    t.rec("編集モードの一覧の見出しに別の PC の完了が届く（中身は運ばない）", ids(&edit) == [RID, "MINE"] && light, ids(&edit).join(" / "));
+    let one = a.get("/api/measurement/backup/get?id=LS4%7CL1%7CK1%7CC1");
+    let body: Value = serde_json::from_str(one["item"]["payload"].as_str().unwrap_or("{}")).unwrap_or(Value::Null);
+    t.rec("開くときの1件は中身つき", body["status"] == "完了", body.to_string());
+    let no = a.call("GET", "/api/measurement/backup/get?id=%20", Value::Null);
+    t.rec("記録IDが無い問い合わせは断る", no == (400, json!({"error": "記録IDがありません。"})), format!("{no:?}"));
+
+    let view = a.get(VIEW);
+    let hit = view["items"].as_array().into_iter().flatten().find(|x| x["id"] == RID).cloned().unwrap_or(Value::Null);
+    let full = hit["status"] == "完了" && hit["payload"].as_str().is_some_and(|p| !p.is_empty());
+    t.rec("閲覧・スケジュールモードの一覧にも別の PC の完了が届く（中身つき）", full, view["count"].to_string());
+    let eq = a.get("/api/measurement/actuals/equipments")["items"].clone();
+    t.rec("実績のある設備に別の PC の設備も並ぶ", eq == json!([{"name": "LS4", "count": 1}, {"name": "LS5", "count": 1}]), eq.to_string());
+    t.rec("置き場があれば一覧は「他の PC の分も入っている」と答える", edit["shared"] == true && view["shared"] == true, "");
+
+    seed(&file, LATER, "LS4", "完了");
+    let now = ids(&a.get(LIST));
+    t.rec("別の PC があとから書いた完了が、次に開いたときに出る", now.contains(&LATER.into()), now.join(" / "));
+
+    let (code, j) = a.post("/api/measurement/records/recopy", json!({}));
+    let files = j["files"].clone();
+    let only = files.as_array().is_some_and(|v| v.len() == 1 && v[0]["equipment"] == "LS4" && v[0]["state"] == "copied" && v[0]["why"].is_null());
+    t.rec("「写し直す」がファイルごとの読み方を返す（§9.619）", code == 200 && only, files.to_string());
+    let layout = a.get("/api/storage-layout");
+    let row = layout["items"].as_array().into_iter().flatten().find(|x| x["key"] == "recordsShare").cloned().unwrap_or(Value::Null);
+    t.rec("共通設定の置き場の行も同じ答え", row["files"] == files, row["files"].to_string());
+
+    // 置き場が未設定 → この端末の分だけ。名乗りもそう言う（共有と名乗ると「全部見えている」と読まれる）
+    seed(&dir.at("alone/db/records.sqlite3"), "MINE", "LS5", "編集中");
+    let mut b = App::new(dir.at("alone"), &[]);
+    let (edit, view) = (b.get(LIST), b.get(VIEW));
+    let mine = ids(&edit) == ["MINE"] && ids(&view) == ["MINE"];
+    let said = edit["shared"] == false && view["shared"] == false && view["configured"] == false;
+    t.rec("置き場が未設定なら一覧は「この端末の分だけ」と答える（共有と名乗らない）", mine && said, "");
+    t.rec("置き場が未設定なら、読み方の一覧は空", b.post("/api/measurement/records/recopy", json!({})).1["files"] == json!([]), "");
+}

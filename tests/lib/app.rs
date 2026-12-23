@@ -9,7 +9,16 @@ use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
-use wavelog_core::{answer, Ask};
+
+use wavelog_core::{answer, Ask, Reply};
+
+/// 製品の表には無い、網だけの口（`wavelog-serve` の `TEST_DOORS` と同じ役目）。
+fn door(ask: &Ask) -> Reply {
+    match ask.path {
+        "/__core/schedule/leave" => wavelog_core::life::leave_post(ask), // 終わるときの片付け
+        _ => answer(ask),
+    }
+}
 
 /// 子の側: 根を決めて業務を始め、標準入力が閉じるまで1行ずつ答える。
 pub fn serve(home: &str) {
@@ -22,7 +31,7 @@ pub fn serve(home: &str) {
         let body = if q["body"].is_null() { Vec::new() } else { q["body"].to_string().into_bytes() };
         let (path, query) = s("path").split_once('?').unwrap_or((s("path"), ""));
         let headers = vec![("Content-Type".to_string(), "application/json".to_string())];
-        let r = answer(&Ask { method: s("method"), path, query, headers, body: &body });
+        let r = door(&Ask { method: s("method"), path, query, headers, body: &body });
         let got = serde_json::from_slice(&r.body).unwrap_or_else(|_| json!(String::from_utf8_lossy(&r.body)));
         writeln!(out, "{}", json!([r.status, got])).and_then(|_| out.flush()).expect("答えを返す");
     }
@@ -44,24 +53,43 @@ impl Drop for Run {
 /// 1台のアプリ。手を離すと止まる。
 pub struct App {
     home: PathBuf,
+    env: Vec<(String, String)>,
     run: Run,
 }
 
 impl App {
     /// `home`（まだ無い置き場）に立てる。`conf` はパス設定マスタの行（`pc_name` で端末の名前を分ける）。
     pub fn new(home: PathBuf, conf: &[(&str, &str)]) -> App {
-        std::fs::create_dir_all(home.join("db")).expect("アプリの置き場");
-        conf.iter().for_each(|(k, v)| set_conf(&home, k, Some(v)));
-        let run = App::start(&home);
-        App { home, run }
+        App::with_env(home, conf, &[])
     }
 
-    fn start(home: &Path) -> Run {
+    /// 環境変数も渡して立てる（設定の値の中の `%名前%` に効く）。
+    pub fn with_env(home: PathBuf, conf: &[(&str, &str)], env: &[(&str, &str)]) -> App {
+        let env = env.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>();
+        std::fs::create_dir_all(home.join("db")).expect("アプリの置き場");
+        conf.iter().for_each(|(k, v)| set_conf(&home, k, Some(v)));
+        let run = App::start(&home, &env);
+        App { home, env, run }
+    }
+
+    /// 開き直す（起動のときに1回だけ決まる物を、決め直させる）。
+    pub fn restart(&mut self) {
+        let _ = self.run.child.kill();
+        let _ = self.run.child.wait();
+        self.run = App::start(&self.home, &self.env);
+    }
+
+    fn start(home: &Path, env: &[(String, String)]) -> Run {
         let mut c = Command::new(std::env::current_exe().expect("自分の道"));
         for (k, _) in std::env::vars().filter(|(k, _)| k.starts_with("WAVELOG_")) {
             c.env_remove(k);
         }
-        c.env("LOCALAPPDATA", home.join("local")).env("HOME", home).current_dir(home).arg("--app").arg(home);
+        c.env("LOCALAPPDATA", home.join("local"))
+            .env("HOME", home)
+            .envs(env.iter().map(|(k, v)| (k, v)))
+            .current_dir(home)
+            .arg("--app")
+            .arg(home);
         let mut child = c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().expect("アプリを立てる");
         let (ask, reply) = (child.stdin.take().expect("入力"), BufReader::new(child.stdout.take().expect("出力")));
         Run { child, ask, reply }
@@ -94,6 +122,12 @@ impl App {
 
     pub fn at(&self, rel: &str) -> PathBuf {
         self.home.join(rel)
+    }
+
+    /// アプリのログ（世代も含めて全部）。
+    pub fn log(&self) -> String {
+        let files = std::fs::read_dir(self.at("local/WaveLog/logs")).into_iter().flatten().flatten().map(|f| f.path());
+        files.filter(|p| p.to_string_lossy().contains("app.log")).filter_map(|p| std::fs::read_to_string(p).ok()).collect()
     }
 
     /// マスタへ直に書く・読む（画面の門を通さず、前提を置く・結果を確かめる）。

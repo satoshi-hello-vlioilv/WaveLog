@@ -108,7 +108,7 @@ run('test_storageui: 置き場を1枚で見せて、その場で直す（§9.267
    JSON.stringify(byKey('recordsShare')));
  rec('在る置き場には「作る」を出さない（在るものを作りに行ったように見せない）',
    byKey('master').make===false,JSON.stringify(byKey('master')));
- /* **下見は1つも作らない**——サーバー側は`test_storage.py`が見ているので、
+ /* **下見は1つも作らない**——サーバー側は`test_storage.rs`が見ているので、
     ここは「押すと確認の窓が出て、そこに作るものが並ぶ」ことを見る。 */
  await page.evaluate(()=>document.querySelector('[data-pc-make]').click());
  await page.waitForSelector('#appConfirmModal:not([hidden])',{timeout:15000});

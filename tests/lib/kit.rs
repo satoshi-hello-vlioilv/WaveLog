@@ -193,3 +193,15 @@ impl Rx {
         self.hits(text).next()
     }
 }
+
+/// 裏の糸の仕事が済むのを、結果そのもので待つ（上限20秒）。
+pub fn until(mut done: impl FnMut() -> bool) -> bool {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while !done() {
+        if std::time::Instant::now() > end {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    true
+}

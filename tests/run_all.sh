@@ -70,7 +70,7 @@ test_dbopen test_displayrule test_docindex test_dskeylint \
 test_eslint test_faststart \
 test_globallint test_hintlint test_layers test_loadorder test_localwork test_logs \
 test_modalwords test_patchlint test_pcname test_pick test_presence test_roleperm \
-test_printcore test_pyflakes test_pywarn test_quietlint test_recsplit test_recstore \
+test_printcore test_pyflakes test_pywarn test_quietlint test_recshare test_recsplit test_recstore test_scsession \
 test_savechip \
 test_scsnapread test_shortcut test_sortpipe test_startup test_storage \
 test_workdate test_waitlint test_funclen \

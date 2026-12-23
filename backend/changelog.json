@@ -1,4 +1,5 @@
 [
+{"version":"2.708.0","dev":true,"notes":["検証の網9本を Python から Rust へ移しました（§9.818）。使い方は同じです。"]},
 {"version":"2.707.0","dev":true,"notes":["検証の網8本を Python から Rust へ移しました（§9.817）。使い方は同じです。"]},
 {"version":"2.706.0","dev":true,"notes":["検証の網8本を Python から Rust へ移しました（§9.816）。使い方は同じです。"]},
 {"version":"2.705.0","dev":true,"notes":["検証の網9本を Python から Rust へ移しました（§9.815）。使い方は同じです。"]},

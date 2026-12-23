@@ -277,13 +277,16 @@ def g(*names):
 # 迷ったら広い方へ倒すこと——余計に回しても遅いだけだが、足りなければ
 # 見落とす。
 # `core_ask.ask()` で製品の Rust へ聞く網（§9.798）
-ASKERS = ['test_lotident', 'test_boxactual', 'test_stoprule', 'test_recsplit', 'test_eqstd', 'test_actualmatch', 'test_finishjoin', 'test_scwriteback']
-
-# 一時の予定を製品の計算へ通す Rust の網（`plan_lab.rs`・§9.815）
-PLANNERS = ['test_donestops', 'test_doneflow', 'test_strictstart', 'test_scload', 'test_sclock', 'test_workdate']
+ASKERS = ['test_lotident', 'test_boxactual', 'test_stoprule', 'test_eqstd', 'test_actualmatch', 'test_finishjoin', 'test_scwriteback']
 
 # Rust で書いた網（ファイルが在る物が全部・§9.814）
 RUST_NETS = sorted(p.stem for p in TESTS.glob('test_*.rs'))
+
+
+def users(lib):
+    """その道具（`tests/lib/<名前>.rs`）を使う Rust の網。使っているかは網の中の `crate::<名前>` が言う（ここへ書き写さない・§9.818）。"""
+    return [n for n in RUST_NETS if f'crate::{lib}::' in (TESTS / f'{n}.rs').read_text(encoding='utf-8')]
+
 
 RULES = [
     # --- 全部に効くもの ---------------------------------------------
@@ -548,7 +551,7 @@ RULES = [
     # データソースの「できること」の判定(§9.163・§9.805)
     # 起動のときにマスタへ書くこと（§9.806）
     ('desktop/core/src/startup.rs', ['test_startup', 'test_rustplan', 'test_mastershare', 'test_datasource', 'test_boxactual', 'test_storage']),
-    ('tests/test_startup.py', ['test_startup']),
+    ('tests/test_startup.rs', ['test_startup']),
     ('desktop/core/src/source_capability.rs', ['test_parity', 'test_rustplan', 'test_dscap', 'test_datasource', 'test_dsnav', 'test_boxactual']),
     ('desktop/core/src/mirror_service.rs', g('test_dbopen', 'test_listcache', 'test_boxactual',
                                              'test_srcread', 'test_rustplan')),
@@ -602,13 +605,13 @@ RULES = [
     ('tests/lib/server.sh', [ALL]),
     # Rust で書いた網の土台と入口（§9.814）
     ('tests/nets.rs', RUST_NETS), ('tests/Cargo.toml', RUST_NETS), ('tests/Cargo.lock', RUST_NETS), ('tests/rustfmt.toml', []),
-    ('tests/lib/kit.rs', RUST_NETS), ('tests/lib/js_text.rs', RUST_NETS), ('tests/lib/css.rs', ['test_csslint']),
-    ('tests/lib/eslint.rs', ['test_eslint', 'test_funclen']), ('tests/lib/ratchet.rs', ['test_eslint', 'test_funclen', 'test_csslint', 'test_tscheck', 'test_waitlint']),
+    ('tests/lib/kit.rs', RUST_NETS), ('tests/lib/js_text.rs', RUST_NETS), ('tests/lib/css.rs', users('css')),
+    ('tests/lib/eslint.rs', users('eslint')), ('tests/lib/ratchet.rs', users('ratchet')),
     # 網の中で立てるアプリ1台・一覧の絞り込み・式の例（§9.817）
-    ('tests/lib/app.rs', ['test_displayrule', 'test_fieldreorder', 'test_localwork', 'test_pcname']),
-    ('tests/lib/list_lab.rs', ['test_displayrule', 'test_listtools']),
+    ('tests/lib/app.rs', users('app')), ('tests/lib/records.rs', users('records')),
+    ('tests/lib/list_lab.rs', users('list_lab')),
     ('tests/fixtures/formula_cases.json', ['test_formulaparity']),
-    ('tests/lib/node.rs', ['test_eslint', 'test_faststart', 'test_formulaparity', 'test_funclen', 'test_saferegex', 'test_tscheck']),
+    ('tests/lib/node.rs', users('node')),
     ('tests/lib/http_client.py', ['test_dashapi', 'test_dashperf', 'test_qjoin', 'test_finishjoin', 'test_actualmatch', 'test_datasource', 'test_dscap']),
     # 在席（§9.272）。
     #   置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
@@ -721,8 +724,7 @@ RULES = [
     ('tests/lib/choice_usage_oracle.py', ['test_choiceusage']),
     ('desktop/core/src/records_place.rs', ['test_recsplit', 'test_recstore', 'test_recshare']),
     ('desktop/core/src/records_store.rs', ['test_recstore', 'test_recsplit', 'test_rustplan', 'test_share', 'test_recshare', 'test_modeguard']),
-    ('tests/test_recstore.py', ['test_recstore']),
-    ('tests/lib/records_store_oracle.py', ['test_recstore']),
+    ('tests/test_recstore.rs', ['test_recstore']),
     ('desktop/core/src/choice_usage.rs', ['test_choiceusage', 'test_rustplan', 'test_modeguard']),
     ('tests/lib/xlsx_io.py', ['test_rollio', 'test_xlsxexport']),
     ('desktop/core/src/choice_link.rs', ['test_choicelink', 'test_choicelinkui', 'test_opparent', 'test_rustplan', 'test_modeguard']),
@@ -761,13 +763,13 @@ RULES = [
     ('desktop/core/src/schedule_watch.rs', ['test_scwatch', 'test_scwriteback', 'test_scwatchui']),
     ('desktop/core/src/schedule_watcher.rs', ['test_scwatch', 'test_scwatchui', 'test_scowner', 'test_logs']),
     ('tests/win_clippy.sh', ['test_pick']),
-    ('tests/lib/own_app.py', ['test_demoswitch', 'test_actimes', 'test_scwatch', 'test_scsession', 'test_recshare', 'test_scowner', 'test_planwrite', 'test_keepactual', 'test_scwriteback', 'test_presence', 'test_roleperm', 'test_pcname']),
+    ('tests/lib/own_app.py', ['test_demoswitch', 'test_actimes', 'test_scwatch', 'test_scowner', 'test_planwrite', 'test_keepactual', 'test_scwriteback']),
     ('tests/lib/plan_rows.py', ['test_actimes']),
     # 網が製品の Rust へ1問ずつ聞く道具（§9.798）。
     ('desktop/core/examples/ask.rs', ASKERS),
     ('tests/lib/core_ask.py', ASKERS),
     ('tests/lib/plan_lab.py', ['test_lotident', 'test_boxactual']),
-    ('tests/lib/plan_lab.rs', PLANNERS), ('tests/lib/desk.rs', PLANNERS + ['test_scsnapread'] + ASKERS),
+    ('tests/lib/plan_lab.rs', users('plan_lab')), ('tests/lib/desk.rs', users('desk') + ASKERS),
     ('desktop/core/src/schedule_sessions.rs', ['test_scsession', 'test_scowner', 'test_scwho']),
     ('desktop/core/src/schedule_cycle.rs', ['test_scwriteback', 'test_planwrite', 'test_scowner', 'test_scwatch']),
     ('desktop/core/src/schedule_fetch.rs', ['test_scwatch', 'test_scwriteback', 'test_scowner']),
@@ -803,7 +805,7 @@ RULES = [
     ('desktop/', g('test_boot', 'test_bootui', 'test_rustplan')),
     # §9.634: Python→Rust の試験表（答えの正は Python。写した関数を直したら表を作り直す）
     # 前の Python の写し（§9.813）。読む網が多いので、置き場と試験表の代表で見る
-    ('tests/pycopy/', ['test_parity', 'test_storage', 'test_datasource', 'test_terminalstore', 'test_bladeset']),
+    ('tests/pycopy/', ['test_parity', 'test_datasource', 'test_terminalstore', 'test_bladeset']),
     ('tests/lib/parity_cases.py', ['test_parity', 'test_rustplan']),
     ('tests/lib/filter_lab.py', ['test_filtersaved']),
     ('tests/lib/table_def_oracle.py', ['test_opchoicewrite', 'test_opitemwrite', 'test_opitemensure', 'test_opitemlayout', 'test_bladeparts', 'test_bladerules', 'test_bladelog']),
