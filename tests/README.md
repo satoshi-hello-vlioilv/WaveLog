@@ -159,7 +159,7 @@ run('test_x: 何を見るか（§9.xxx）', async ({page,rec,B,W,idle,paint,errs
 | 起動の覆いが外れた | `W.booted(page)` のあと `idle()` |
 | 画面ぶんの取得が静まった（保存・読み込み・タブ切替） | `idle(quiet=400,cap=6000)`（長い処理は上限を上げる） |
 | 同期で DOM が変わった（クラス・属性・関数を直に呼んだ） | `paint()`（描画2巡） |
-| 画面の条件が真になった | `W.until(page,fn,arg,{ms,what})`（＋350msの落ち着き。時間切れでも投げず `WAIT-TIMEOUT:` を出す） |
+| 画面の条件が真になった | `W.until(page,fn,arg,{ms,what})`（＋350msの落ち着き。時間切れでも投げないが、その網は最後に落ちる・§9.828） |
 | サーバーの答えが条件を満たした | `W.poll(fn,pred,ms)` |
 | 作業スケジュールが開いた／作業可否が落ち着いた | `W.openSchedule(page,EQ)`／`W.settleFlags(page)` |
 

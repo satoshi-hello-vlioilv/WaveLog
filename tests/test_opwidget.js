@@ -701,6 +701,21 @@ run('test_opwidget: トグルの作り直しと、足した2つの選ばせ方�
   const top=await val();
   rec('押し続けても上限を超えない',top===12,String(top));
 
+  /* 押すと画面が描き直されてボタンが動く・外れる場所でも、離したら止まる（§9.828）。
+     離した合図をボタンだけで受けていたので、一覧の拡大が1押しで上限（200%）まで動いていた。 */
+  for(const how of ['動く','外れて戻る']){
+   await page.evaluate(h=>{
+    window.__clear();window.__n=0;
+    const bed=document.getElementById('wbed'),b=document.createElement('button');
+    b.type='button';b.id='holdMove';b.textContent='＋';bed.appendChild(b);
+    WL.base.holdRepeat(b,()=>{window.__n++;if(h==='動く')b.style.marginLeft='400px';else{b.remove();bed.appendChild(b);b.style.marginLeft='400px'}});
+   },how);
+   await page.click('#holdMove');
+   await page.waitForTimeout(900);   // 固定待ち: くり返しが始まる400msを過ぎても増えないこと（起きないことを見る）
+   const n=await page.evaluate(()=>window.__n);
+   rec(`押した拍子にボタンが${how}場所でも、離したら止まる`,n===1,String(n));
+  }
+
   rec('コンソールに例外が出ない',errs.length===0,errs.slice(0,3).join(' / '));
 
 

@@ -761,26 +761,31 @@ function onTyped(el,fn){
 }
 /* 押している間くり返す（§9.585、利用者の指示「スピナーのボタンで、長押しにより連続的に変化する機能」）。
    押した瞬間に1回、`HOLD.delay`待ってからくり返し、押し続けるほど間が詰まる（`HOLD.fastest`まで）。
-   離す・外れる・取り消す・窓を離れると止まる。`fn()`が`false`を返したら止まる（上下限に着いて動かなくなった）。
+   離す・外れる・取り消す・窓を離れると止まる。離した合図は**窓で**受ける（§9.828）——`fn()`が画面を描き直して
+   ボタンが外れて置き直されると、離した合図はボタンへ届かず、上限まで動き続けていた（一覧の拡大が1押しで200%）。
+   `fn()`が`false`を返したら止まる（上下限に着いて動かなくなった）。
    鍵盤（Enter／Space）と`el.click()`は**1回ずつ**（`click`の`detail`が0）。マウスの`click`は押下で済ませてあるので捨てる。
    以前はマスタの数の欄（`master-maint.js`）だけが自前で持っていた——同じ「押し続ける」を2つの速さで持たない。 */
 const HOLD={delay:400,every:110,fastest:40,accel:0.85};
+let holdStop=null;                          // いま押しているボタンの止め方（押せるのは1度に1つ）
+const holdEnd=()=>{if(holdStop)holdStop()};
+['pointerup','pointercancel'].forEach(k=>window.addEventListener(k,holdEnd,true));
+window.addEventListener('blur',holdEnd);
 function holdRepeat(btn,fn){
  if(!btn||btn.dataset.wlHold)return;
  btn.dataset.wlHold='1';
  let t=0;
- const stop=()=>{clearTimeout(t);t=0};
+ const stop=()=>{clearTimeout(t);t=0;if(holdStop===stop)holdStop=null};
  btn.addEventListener('pointerdown',e=>{
   if(e.button!==0||btn.disabled)return;
   e.preventDefault();                       // 焦点を打っている欄から奪わない
-  stop();
-  if(fn()===false)return;
+  holdEnd();holdStop=stop;
+  if(fn()===false){stop();return}
   let gap=HOLD.every;
-  const tick=()=>{if(fn()===false){stop();return}gap=Math.max(HOLD.fastest,gap*HOLD.accel);t=setTimeout(tick,gap)};
+  const tick=()=>{if(!btn.isConnected||fn()===false){stop();return}gap=Math.max(HOLD.fastest,gap*HOLD.accel);t=setTimeout(tick,gap)};
   t=setTimeout(tick,HOLD.delay);
  });
- ['pointerup','pointerleave','pointercancel'].forEach(k=>btn.addEventListener(k,stop));
- window.addEventListener('blur',stop);
+ btn.addEventListener('pointerleave',stop);
  btn.addEventListener('contextmenu',e=>{if(t)e.preventDefault()});   // 指で長押ししたときのメニューを出さない
  btn.addEventListener('click',e=>{e.preventDefault();if(e.detail===0)fn()});
 }
