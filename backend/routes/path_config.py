@@ -123,7 +123,6 @@ _PATH_CONFIG_CHOICE_FIELDS={
  'schedule_watch_enabled':('共有スケジュールの見張り',('auto','on','off')),
  'schedule_owner_enabled':('共有スケジュールの書き込み役',('on','off')),
  'schedule_session_block':('編集セッションで操作を止める',('on','off')),
- 'builtin_quality_join':('既定の品質データ結合',('on','off')),
  'schedule_source_sync':('元データが変わったときの扱い',('auto','confirm')),
  'cleanup_auto_enabled':('不要ファイルの定期掃除',('on','off')),
 }

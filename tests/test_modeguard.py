@@ -206,7 +206,8 @@ def check_all_blueprints_declared():
             continue
         writable.setdefault(rule.endpoint.split('.')[0], []).append(rule.endpoint)
 
-    rec('非GETを持つBlueprintを実際のURLマップから拾える', len(writable) >= 5, f'{len(writable)}個')
+    # Python の口は減る一方なので数では固定しない（書く口がまだ残っている Blueprint の名前で確かめる）
+    rec('非GETを持つBlueprintを実際のURLマップから拾える', {'measurement', 'path_config'} <= set(writable), '・'.join(sorted(writable)))
     undeclared = sorted(bp for bp in writable if bp not in am._WRITE_ALLOWED_MODES)
     rec('非GETを持つBlueprintが全部_WRITE_ALLOWED_MODESに宣言されている',
         not undeclared,

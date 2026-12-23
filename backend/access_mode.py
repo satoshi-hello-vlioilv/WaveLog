@@ -114,6 +114,9 @@ _SERVED_BY_RUST=frozenset({'schedule.row_style_register','schedule.row_style_upd
                           'logs.rotate_now','logs.clear_log','logs.delete_lines','logs.delete_old',   # ログの整理（§9.802）
                           'core.app_shortcut_create','core.app_shortcut_decline',   # 起動アイコン（§9.801）
                           'core.demo_set',   # デモモードの入切（§9.803）
+                          # クエリ結合（§9.804）
+                          'masters.query_join_master_register','masters.query_join_master_update','masters.query_join_master_delete',
+                          'masters.query_join_master_builtin',
                           # ダッシュボードの組み・セット・外した組み込み（§9.795）
                           'masters.dashboards_create','masters.dashboards_update','masters.dashboards_delete','masters.dashboards_hidden',
                           'masters.dashboard_sets_create','masters.dashboard_sets_update','masters.dashboard_sets_delete',

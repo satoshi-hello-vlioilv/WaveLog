@@ -543,11 +543,7 @@ RULES = [
                           'test_waiting', 'test_nav', 'test_loadorder', 'test_eslint', 'test_tscheck', 'test_funclen')),
     ('static/css/63-dashboard.css', g('見た目', 'test_dashboard', 'test_csslint')),
     ('tests/lib/formula_parity.js', g('test_formulaparity')),
-    # §9.333で段（`equipment.py`/`operation.py`…）へ分けた。**末尾の`/`で丸ごと**
-    # 見る——段ごとに書き分けると、段を1つ足したときだけ当たらずに全件へ倒れる。
-    ('backend/routes/masters/', g('マスタ', '列', 'test_modeguard', 'test_apiguard',
-                                  'test_mastershare', 'test_body', 'test_stoprule')),
-    ('backend/routes/common.py', g('マスタ', 'test_modeguard', 'test_crudroutes', 'test_error')),
+    ('backend/routes/common.py', g('マスタ', 'test_modeguard', 'test_apiguard', 'test_crudroutes', 'test_error')),
     # §9.612: ロットの見分け方（開始の口は Rust・§9.792）
     ('backend/routes/schedule_start.py', g('test_lotident', 'test_filterbarui', 'test_modeguard', 'test_routesplit')),
     ('backend/routes/measurement.py', g('測定', 'test_modeguard', 'test_reccopyui',
@@ -556,6 +552,7 @@ RULES = [
     # §9.785: 品質データ分析・接続の診断・結合の下調べ（Rust）
     ('desktop/core/src/quality_analysis.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_uiux']),
     ('desktop/core/src/join_master.rs', ['test_parity', 'test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_finishjoin']),   # クエリ結合の一覧と下見（§9.786）
+    ('desktop/core/src/join_write.rs', ['test_rustplan', 'test_qjoin', 'test_qjoinui', 'test_finishjoin', 'test_boxactual', 'test_actualmatch', 'test_modeguard']),   # クエリ結合の書き手（§9.804）
     ('desktop/core/src/source_read.rs', ['test_parity', 'test_rustplan', 'test_tablequery', 'test_qjoin', 'test_finishjoin', 'test_logview']),
     ('desktop/core/src/logs.rs', ['test_parity', 'test_rustplan', 'test_logs', 'test_logview', 'test_logclean', 'test_bootreport', 'test_modeguard']),
     ('desktop/core/src/log_file.rs', ['test_rustplan', 'test_logs', 'test_logview']),

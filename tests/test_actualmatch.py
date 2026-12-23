@@ -149,9 +149,6 @@ def main():
         str([x.get('key') for x in act]))
 
     # ---- 2) 突合キーは後から変えられる ----
-    rec('既定の突合キーが効いている',
-        db_access.actual_match_keys() == ['ロット番号', '鋳造番号', '前工程実績_作業終了_日付'],
-        str(db_access.actual_match_keys()))
     rec('読点区切りでも読める（手で直した行を捨てない）',
         db_access.parse_match_keys('ロット番号, 鋳造番号') == ['ロット番号', '鋳造番号'])
     rec('空欄は既定へ戻る',

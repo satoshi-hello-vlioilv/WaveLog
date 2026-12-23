@@ -32,17 +32,12 @@ import json
 import pathlib
 import sqlite3
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
-import apppath  # noqa: F401 `program/` を探索先へ（§9.404）
-import app as flask_app                                     # noqa: E402
+import http_client                                          # noqa: E402 パスを通してから読む（口へは HTTP で聞く）
 from backend import db_access                               # noqa: E402
-from backend.routes.masters.joins import BUILTIN_QUALITY_SWITCH_KEY   # noqa: E402
 
 R = []
 
@@ -52,7 +47,7 @@ def rec(name, ok, detail=''):
     print(('PASS' if ok else 'FAIL') + ': ' + name + ((' -- ' + detail) if detail else ''))
 
 
-client = flask_app.app.test_client()
+BUILTIN_SWITCH = 'builtin_quality_join'   # 既定の品質データ結合を使うか（書くのは Rust の`join_write.rs`）
 UID = 'test-qjoin'
 NAME_PREFIX = 'テスト結合'
 WORK = db_access.WORK_DB_KEY
@@ -69,44 +64,24 @@ def purge():
         conn.execute("DELETE FROM [クエリ結合マスタ] WHERE [結合名] LIKE ?", (NAME_PREFIX + '%',))
         conn.execute("DELETE FROM [データソースマスタ] WHERE [キー] LIKE 'QJTEST%'")
         conn.execute("DELETE FROM [パス設定マスタ] WHERE [設定キー]=?",
-                     (BUILTIN_QUALITY_SWITCH_KEY,))
+                     (BUILTIN_SWITCH,))
         conn.commit()
         conn.close()
     except Exception:
         pass
 
 
-def rust(path, body=None):
-    """Rust が答える口（一覧の行・§9.659／結合の下調べと引き直し・§9.785／結合の一覧と下見・§9.786）は実サーバーの入口（5029）へ聞く。"""
-    url = 'http://127.0.0.1:5029' + urllib.parse.quote(path, safe='/?&=:,%[]{}"')
-    data = None if body is None else json.dumps(body).encode('utf-8')
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, data=data, headers={'Content-Type': 'application/json'}), timeout=60) as r:
-            return r.status, json.loads(r.read() or b'{}')
-    except urllib.error.HTTPError as e:
-        try:
-            return e.code, json.loads(e.read() or b'{}')
-        except ValueError:
-            return e.code, {}
-
-
-RUST_PATHS = ('/api/table?', '/api/query-join/', '/api/query-join-master/probe')
-
-
 def post(path, body):
-    if path.startswith(RUST_PATHS):
-        return rust(path, body)
-    r = client.post(path, json=body)
+    r = http_client.post(path, json=body)
     return r.status_code, (r.get_json() or {})
 
 
 def get(path):
-    if path.startswith(RUST_PATHS) or path == '/api/query-join-master':
-        return rust(path)
-    r = client.get(path)
+    r = http_client.get(path)
     return r.status_code, (r.get_json() or {})
 
 
+http_client.post('/api/access-mode', json={'mode': 'edit'})   # マスタを書けるのは編集モードだけ
 purge()
 try:
     # ---- 1) 役割の汎用化 ----

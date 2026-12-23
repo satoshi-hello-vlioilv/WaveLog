@@ -21,8 +21,7 @@ import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
-from backend.repositories import master_repo as mr  # noqa: E402 パスを通してから読む
-from backend.sqlite_io import connect  # noqa: E402 パスを通してから読む
+from core_ask import ask  # noqa: E402 パスを通してから読む
 from own_app import App  # noqa: E402 パスを通してから読む
 
 R = []
@@ -62,13 +61,10 @@ def terminal(name, mode, joined=True):
                            'sikalotnow_path': WIP, 'sikalotdef_path': ACT, 'schedule_watch_interval_sec': 1})
     apps.append(app)
     if joined:
-        c = connect(app.home / 'db' / 'master.sqlite3')
-        try:
-            mr.query_join_save(c, {'name': '実績の突合', 'left': 'SIKALOTNOW', 'right': 'SIKALOTDEF', 'purpose': '完了突合',
-                                   'keys': [{'left': 'ロット番号', 'right': 'ロット番号'}], 'columns': [], 'startColumn': '開始',
-                                   'finishColumn': '終了', 'finishWhen': 'hit', 'take': 'all'}, 'test')
-        finally:
-            c.close()
+        ask('joins', 'save', str(app.home / 'db' / 'master.sqlite3'),
+            {'name': '実績の突合', 'left': 'SIKALOTNOW', 'right': 'SIKALOTDEF', 'purpose': '完了突合',
+             'keys': [{'left': 'ロット番号', 'right': 'ロット番号'}], 'columns': [], 'startColumn': '開始',
+             'finishColumn': '終了', 'finishWhen': 'hit', 'take': 'all'}, None)
     app.mode(mode)
     return app
 

@@ -61,6 +61,12 @@ def start(log):
    master_share.startup()
    # 昔は共有の予定 DB に在った設定系マスタの一度きりの引き継ぎ（§9.751）。画面の読み出しは Rust なので、起動のたびに確かめる
    schedule_repo.migrate_config_masters_from_shared()
+   # クエリ結合の一度きりの引き継ぎ（旧い突合キー・BOX実績の突合・§9.804）。目印も中身も Rust が持ち、届かなければ次の起動で
+   try:
+    status,_h,raw=core_call.call('POST','/__core/joins/prepare',body=b'{}',headers={'Content-Type':'application/json'})
+    if status!=200:log.warning('クエリ結合の引き継ぎができませんでした: %s',raw.decode('utf-8','replace')[:300])
+   except core_call.CoreUnavailable as e:
+    log.warning('クエリ結合の引き継ぎを頼めませんでした（次の起動でもう一度試します）: %s',e)
   threading.Thread(target=_masters,name='master-startup',daemon=True).start()
  except Exception as e:
   log.warning('共有マスタの取り込みを始められませんでした: %s',e)

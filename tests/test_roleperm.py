@@ -172,9 +172,9 @@ try:
                     masterEditStored=level, matchedId=None)
 
     am._permission_flags = lambda: flags(O, FULL)   # 設備作業者＝保存値によらず非表示
-    # 書込ガードは今も Flask に残る書き口で見る（設備マスタの書き口は Rust へ移った・§9.754。
-    # 操業データ項目の書き口も Rust へ移った・§9.761／§9.762 ので、クエリ結合の口で見る）
-    r = post('/api/query-join-master', {'name': PREFIX + 'IT'})
+    # 書込ガードは今も Flask に残る書き口で見る（`masters` の口は全部 Rust へ移った・§9.804 ので、データソースの口で見る。
+    # 消す相手を渡さないので、通っても 400 で何も書かない）
+    r = post('/api/data-source-master/delete', {})
     rec('⑨ 設備作業者はマスタへ書けない（書込ガードが断る）',
         r.status_code == 403 and 'マスタは変更できません' in str((r.get_json() or {}).get('error')),
         f'{r.status_code} {str(r.get_json())[:80]}')
@@ -182,9 +182,9 @@ try:
     rec('④ 見せ方（列レイアウト）は設備作業者でも保存できる', ok, str(why))
 
     am._permission_flags = lambda: flags(U, FULL)
-    r = post('/api/query-join-master', {'name': PREFIX + 'IT'})
+    r = post('/api/data-source-master/delete', {})
     rec('⑨ 編集可なら書込ガードは通す（触っていない端末を巻き添えにしない）',
-        r.status_code != 403, f'{r.status_code} {str(r.get_json())[:70]}')
+        r.status_code == 400, f'{r.status_code} {str(r.get_json())[:70]}')
 
     # ==== 8. 列が足りない古いマスタでも読める ============================
     with db_access.connect(tdb, False) as c:
