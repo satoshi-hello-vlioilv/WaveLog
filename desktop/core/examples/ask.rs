@@ -1,7 +1,7 @@
 //! 網（Python）が製品の Rust へ1問ずつ聞く道具（§9.798）。**配らない**（`tests/run_all.sh` が作る）。
 //!
 //! 標準入力の1行＝1問 `{"area", "fn", "args"}`、標準出力の1行＝1つの答え `{"ok": …}`／`{"error": …}`。
-//! 純粋な計算は試験表と同じ振り分け（`tests/parity.rs` の `call`）で答える。領域 `plan`・`records`・`update`・`shortcut`・`logfile`・`sql` だけは、網が作った**一時のファイル**
+//! 純粋な計算は試験表と同じ振り分け（`tests/parity.rs` の `call`）で答える。領域 `plan`・`records`・`update`・`shortcut`・`logfile`・`demo`・`sql` だけは、網が作った**一時のファイル**
 //! （予定・マスタ・仕掛・設備ごとの実績・測定記録）を渡して、製品の呼び口（[`plan_service::expand`]・[`plan_change::decide_start`]・
 //! [`plan_change::decide_progress`]）をそのまま通す。
 
@@ -20,8 +20,8 @@ use wavelog_core::match_io::{Entry, Matcher, Resolve, Unresolved};
 use wavelog_core::plan_change::{self, Stop};
 use wavelog_core::records_read::{self, Where};
 use wavelog_core::{
-    app_icon, app_shortcut, app_update, app_update_http, config_master, equipment_master, formula, logs, lot_identity, plan_service,
-    schedule_plan_write, schedule_repo, sqlfn, tables,
+    app_icon, app_shortcut, app_update, app_update_http, config_master, demo_seed, equipment_master, formula, logs, lot_identity, paths,
+    plan_service, schedule_plan_write, schedule_repo, sqlfn, tables,
 };
 
 /// 網が指定した読み先。`{"<鍵>": {"path": ファイルかフォルダ, "pattern": 型, "preferred": 表}}`
@@ -276,6 +276,13 @@ fn plan(fun: &str, a: &[Value]) -> Result<Value, String> {
     if matches!(fun, "rows" | "row") {
         return plan_rows(fun, a);
     }
+    if fun == "add" {
+        let mut op = a[1].as_object().cloned().unwrap_or_default();
+        op.extend([("op".into(), json!("add")), ("master".into(), json!(""))]);
+        let who = schedule_plan_write::Who { uid: "tester".into(), pc: String::new() };
+        let r = schedule_plan_write::write_file(Path::new(a[0].as_str().unwrap_or("")), &who, &Value::Object(op));
+        return r.map(|v| v["id"].clone()).map_err(|e| format!("{e:?}"));
+    }
     let (spec, x) = (a.first().unwrap_or(&null), a.get(1).unwrap_or(&null));
     let now = NaiveDateTime::parse_from_str(spec["now"].as_str().unwrap_or(""), "%Y-%m-%dT%H:%M:%S").map_err(|e| format!("now: {e}"))?;
     let (sources, work) = (Sources(spec["sources"].clone()), spec["work"].as_str().unwrap_or(""));
@@ -288,6 +295,34 @@ fn plan(fun: &str, a: &[Value]) -> Result<Value, String> {
         "start" => plan_change::decide_start(&d, &mc, &c, eq, &body, now).map_err(stopped),
         "progress" => plan_change::decide_progress(&d, &mc, &c, eq, &x["id"], x["action"].as_str().unwrap_or(""), now).map_err(stopped),
         _ => Err(format!("plan.{fun} がありません")),
+    }
+}
+
+/// デモモード（§9.803）。1つ目はデモの置き場。印（`flag`）だけは`LOCALAPPDATA`の下を見る。
+fn demo(fun: &str, a: &[Value]) -> Result<Value, String> {
+    let file = |v: &Value| v.as_str().map(PathBuf::from);
+    let place = || demo_seed::Place::at(a.first().and_then(file).unwrap_or_default());
+    match fun {
+        "flag" => {
+            if let Some(on) = a.first().and_then(Value::as_bool) {
+                paths::set_demo(on).map_err(|e| e.to_string())?;
+            }
+            Ok(json!({"active": paths::demo_active(), "pending": paths::demo_pending(), "root": paths::demo_root()}))
+        }
+        "kind" => Ok(json!(place().kind())),
+        "lots" => Ok(json!(demo_seed::lots())),
+        "build" => place().build(a[1] == json!(true)).map(|b| json!(b)),
+        "import" => {
+            let one = |s: &Value| demo_seed::Real {
+                key: s["key"].as_str().unwrap_or("").into(),
+                label: s["label"].as_str().unwrap_or("").into(),
+                folder: s["folder"] == json!(true),
+                files: s["files"].as_array().into_iter().flatten().map(|f| (f[0].as_str().unwrap_or("").into(), file(&f[1]))).collect(),
+            };
+            let sources: Vec<demo_seed::Real> = a[2].as_array().into_iter().flatten().map(one).collect();
+            place().import(&file(&a[1]).ok_or("マスタがありません")?, &sources, file(&a[3]).as_deref())
+        }
+        _ => Err(format!("demo.{fun} がありません")),
     }
 }
 
@@ -311,6 +346,7 @@ fn main() {
             "update" => update(fun, &args),
             "shortcut" => shortcut(fun, &args),
             "logfile" => Ok(logfile(&args)),
+            "demo" => demo(fun, &args),
             "formula" if fun == "names" => Ok(json!(formula::FUNCS.to_vec())),
             _ => parity::call(area, fun, &args),
         };

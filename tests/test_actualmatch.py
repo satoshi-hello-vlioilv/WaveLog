@@ -46,7 +46,7 @@ import os as _os; _os.environ.setdefault('WAVELOG_CORE_URL','http://127.0.0.1:50
 # noqa: E402 は「ROOT を sys.path へ入れてから import する」ため（ほかの網と同じ作法）。
 import http_client as client                               # noqa: E402 パスを通してから読む（口へは HTTP で聞く）
 from core_ask import ask                                    # noqa: E402 パスを通してから読む
-from backend import db_access, schedule_sync                # noqa: E402 パスを通してから読む
+from backend import db_access                # noqa: E402 パスを通してから読む
 
 R = []
 
@@ -268,8 +268,8 @@ def main():
         (client.get('/api/schedule/plan?equipment=' + EQ).get_json() or {}).get('keepPending') == 0, '')
     saved = ''
     try:
-        local, _stale = schedule_sync.fetch_snapshot(force=True)
-        with db_access.connect(local, True, 'sqlite') as c:
+        # 直前の読み（`keepPending`）が共有を確かめてあるので、手元の写しは新しい
+        with db_access.connect(db_access.SCHEDULE_CACHE_PATH, True, 'sqlite') as c:
             row = c.execute('SELECT [実績JSON] FROM [作業予定] WHERE [ロット番号]=?', ['ACT0001']).fetchone()
             saved = str((row or [''])[0] or '')
     except Exception as e:

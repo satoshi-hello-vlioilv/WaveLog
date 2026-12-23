@@ -25,7 +25,7 @@
 | `master_repo.migrate_finish_join`・`migrate_box_actual_join` | クエリ結合マスタ1行ずつ・目印 | 同上 |
 | 【§9.783 で Rust へ移した】旧選択肢の移行（`operation_choice.rs`の`migrate_legacy()`） | 旧選択肢マスタ→操業データ選択肢マスタ | 操業データを最初に読むとき |
 | `schedule_repo`（`_CONFIG_MIGRATION_MARKER`） | schedule.sqlite3 の設定→パス設定マスタ | 予定の写しを最初に作るとき |
-| `demo_seed`（`set_path_config`） | デモの複製の中のパス設定 | デモを作るとき（複製の中だけ） |
+| 【§9.803 で Rust へ移した】`demo_seed`（`set_path_config`） | デモの複製の中のパス設定 | デモを作るとき（複製の中だけ） |
 
 起動後に画面から書く道（準備ができたあとなので Rust の口を呼べる）: `routes/path_config.py` の保存と読み先の上書き・
 `routes/masters/joins.py` の組み込みの切り替え。

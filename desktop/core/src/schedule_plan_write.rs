@@ -5,7 +5,7 @@
 //! 空の名称…）も、行の位置の決め（`表示順`のずらし・「この行の前」）もここが答える。
 //! 設備停止マスタ・内訳・枠の整形（マスタを読んで決める所）は呼び手が済ませ、**決めた値**を渡す。
 
-use crate::{error_reply, sqlfn, Ask, Reply};
+use crate::sqlfn;
 use rusqlite::types::Value as Sql;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
 use serde_json::{json, Map, Value};
@@ -556,15 +556,7 @@ fn run(c: &Connection, who: &Who, op: &Value) -> Result<Value, Fail> {
     }
 }
 
-fn fail_json(e: &Fail) -> Value {
-    match e {
-        Fail::Value(t) => json!({"ok": false, "kind": "value", "text": t}),
-        Fail::Stale { order, uid, pc } => json!({"ok": false, "kind": "stale", "order": order, "uid": uid, "pc": pc}),
-        Fail::Db(t) => json!({"ok": false, "kind": "error", "text": t}),
-    }
-}
-
-/// 1つの取引で開いて書く（失敗なら全部やめる）。デモの仮の予定（Python）と、網の材料づくりが使う。
+/// 1つの取引で開いて書く（失敗なら全部やめる）。デモの仮の予定（`demo_seed`）と、網の材料づくりが使う。
 pub fn write_file(cache: &Path, who: &Who, op: &Value) -> Result<Value, Fail> {
     let mut c = Connection::open(cache)?;
     sqlfn::register(&c)?;
@@ -572,25 +564,6 @@ pub fn write_file(cache: &Path, who: &Who, op: &Value) -> Result<Value, Fail> {
     let out = run(&tx, who, op)?;
     tx.commit()?;
     Ok(out)
-}
-
-/// `POST /__core/schedule/plan/write`（`{cache, uid, pc, op:{op:…}}`）→ `{ok, …}` か `{ok:false, kind, …}`。
-pub fn write_post(ask: &Ask) -> Reply {
-    let b: Value = serde_json::from_slice(ask.body).unwrap_or(Value::Null);
-    let cache = b.get("cache").and_then(Value::as_str).unwrap_or("");
-    if cache.is_empty() {
-        return error_reply(400, "bad_request", "cache が要ります。");
-    }
-    let who = Who { uid: b.get("uid").map(str_of).unwrap_or_default(), pc: b.get("pc").map(str_of).unwrap_or_default() };
-    match write_file(Path::new(cache), &who, b.get("op").unwrap_or(&Value::Null)) {
-        Ok(mut out) => {
-            if let Some(o) = out.as_object_mut() {
-                o.insert("ok".into(), json!(true));
-            }
-            Reply::json(200, &out)
-        }
-        Err(e) => Reply::json(200, &fail_json(&e)),
-    }
 }
 
 #[cfg(test)]
@@ -842,9 +815,6 @@ mod tests {
         let r = write_file(&path, &w, &json!({"op":"add","equipment":"E","kind":"作業","estimateMinutes":[1]}));
         assert!(r.is_err());
         assert_eq!(n(&path), before);
-        assert_eq!(fail_json(&Fail::Value("x".into()))["kind"], "value");
-        assert_eq!(fail_json(&Fail::Stale { order: vec![1], uid: "u".into(), pc: "p".into() })["kind"], "stale");
-        assert_eq!(fail_json(&Fail::Db("d".into()))["kind"], "error");
         assert!(matches!(write_file(&path, &w, &json!({"op":"nope"})), Err(Fail::Db(_))), "知らない操作は断る");
         let _ = std::fs::remove_dir_all(&dir);
     }

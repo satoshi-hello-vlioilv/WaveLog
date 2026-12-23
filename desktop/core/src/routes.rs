@@ -65,6 +65,10 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/logs/clear", mode: Mode::Serve, handler: crate::logs::clear_post },
     Route { method: "POST", path: "/api/logs/delete-lines", mode: Mode::Serve, handler: crate::logs::delete_lines_post },
     Route { method: "POST", path: "/api/logs/delete-old", mode: Mode::Serve, handler: crate::logs::delete_old_post },
+    Route { method: "GET", path: "/api/build", mode: Mode::Serve, handler: crate::build_info::build_get },
+    Route { method: "GET", path: "/api/whoami", mode: Mode::Serve, handler: crate::build_info::whoami_get },
+    Route { method: "GET", path: "/api/demo", mode: Mode::Serve, handler: crate::demo_seed::state_get },
+    Route { method: "POST", path: "/api/demo", mode: Mode::Serve, handler: crate::demo_seed::set_post },
     Route { method: "GET", path: "/api/boot-report", mode: Mode::Serve, handler: crate::boot_report::report_get },
     Route { method: "GET", path: "/api/feedback/context", mode: Mode::Serve, handler: crate::boot_report::context_get },
     Route { method: "POST", path: "/__core/python/about", mode: Mode::Serve, handler: crate::boot_report::python_post },
@@ -356,7 +360,6 @@ pub static ROUTES: &[Route] = &[
         handler: crate::operation_layout::record_layout_post,
     },
     Route { method: "POST", path: "/api/operation-item-master/group", mode: Mode::Serve, handler: crate::operation_layout::group_post },
-    Route { method: "POST", path: "/__core/equipment/op", mode: Mode::Serve, handler: crate::equipment_master::op_post },
     Route { method: "GET", path: "/__core/records/copy-report", mode: Mode::Serve, handler: crate::records_read::copy_report_get },
     Route { method: "POST", path: "/__core/records/save", mode: Mode::Serve, handler: crate::records_store::save_post },
     Route { method: "POST", path: "/__core/records/delete", mode: Mode::Serve, handler: crate::records_store::delete_post },
@@ -463,12 +466,8 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/__core/master/abort", mode: Mode::Serve, handler: crate::master_service::abort_post },
     Route { method: "POST", path: "/__core/master/refresh", mode: Mode::Serve, handler: crate::master_service::refresh_post },
     Route { method: "POST", path: "/__core/master/startup", mode: Mode::Serve, handler: crate::master_service::startup_post },
-    // 手元の写しを開く前の確かめ・取り直し（§9.791。画面の読みは`plan_live`が中で同じ物を呼ぶ）
-    Route { method: "POST", path: "/__core/schedule/prepare", mode: Mode::Serve, handler: crate::plan_prep::prepare_post },
     // 終わるときの片付け: 書込役をやめ、編集セッションを手放す（§9.792）
     Route { method: "POST", path: "/__core/schedule/leave", mode: Mode::Serve, handler: crate::schedule_owner::leave_post },
-    // 予定の行（作業予定）を書く側（書き手は schedule_plan_write.rs の1か所・書込サイクルの中だけ・§9.732）
-    Route { method: "POST", path: "/__core/schedule/plan/write", mode: Mode::Serve, handler: crate::schedule_plan_write::write_post },
     // 在席のファイルを書く側（自分の在席と接続の記録。書き手は presence_write.rs の1か所・§9.676）
     // 現在のアクセスモード（持つのはここの1か所・§9.717）
     Route { method: "GET", path: "/__core/access/mode", mode: Mode::Serve, handler: crate::access_service::mode_get },

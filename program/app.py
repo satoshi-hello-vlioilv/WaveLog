@@ -29,14 +29,12 @@ app=Flask(__name__,
           static_folder=str(APP_ROOT/'static'))
 
 from backend import watchdog, access_mode, rne_scheduler, errors, db_access
-from backend.routes.core import bp as core_bp
 from backend.routes.measurement import bp as measurement_bp
 from backend.routes.masters import bp as masters_bp
 from backend.routes.path_config import bp as path_config_bp
 from backend.routes.rne import bp as rne_bp
 from backend.routes.schedule_start import bp as schedule_start_bp
 
-app.register_blueprint(core_bp)
 app.register_blueprint(measurement_bp)
 app.register_blueprint(masters_bp)
 app.register_blueprint(path_config_bp)

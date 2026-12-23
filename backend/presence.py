@@ -55,7 +55,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import core_call, desktop_shell, paths
+from . import core_call, paths
 from .changelog_data import APP_VERSION
 from .logging_setup import app_logger
 from .quiet import quiet
@@ -98,7 +98,7 @@ def presence_dir():
 def _door(path, body, timeout=10.0):
     """書く側は Rust の口（`/__core/presence/*`・§9.676）。答えの JSON（書けなかった・道が無いときは None）。
 
-    置き場・版・窓の版は**呼ぶ側のここで決めて毎回渡す**（設定の読み出しは Python が持つ）。
+    置き場・版は**呼ぶ側のここで決めて毎回渡す**（設定の読み出しは Python が持つ）。窓の版は Rust が自分で名乗る（§9.803）。
     Rust を呼べない使い方（単発のスクリプト・純粋な網）では何も書かない——在席は運用のための副産物。"""
     if not core_call.has_road():
         return None
@@ -110,15 +110,6 @@ def _door(path, body, timeout=10.0):
     except (core_call.CoreUnavailable, ValueError) as e:
         app_logger().debug('在席の口を呼べませんでした: %s', e)
         return None
-
-
-def shell_mark():
-    """在席と記録へ書く「窓の版」（§9.552）。窓の外（開発・網）は空、窓の中は作ったコミットの
-    短い形、コミットを名乗らない古い exe は`?`（窓の中なのは確か・版は分からない）。"""
-    run = desktop_shell.running()
-    if not run['kind']:
-        return ''
-    return desktop_shell.short(run['commit']) or '?'
 
 
 def touch(login_id, pc_name, mode='', role='', view='', force=False, now=None):
@@ -135,7 +126,7 @@ def touch(login_id, pc_name, mode='', role='', view='', force=False, now=None):
         _state['wrote_at'] = t
     body = {'login': str(login_id or ''), 'pc': str(pc_name or ''), 'mode': str(mode or ''),
             'role': str(role or ''), 'view': str(view or ''), 'force': bool(force),
-            'version': str(APP_VERSION or ''), 'shell': shell_mark()}
+            'version': str(APP_VERSION or '')}
     if now is not None:
         body['now'] = float(now)
     r = _door('/__core/presence/touch', body)
@@ -176,7 +167,7 @@ def leave(login_id, pc_name, now=None):
     接続の記録には**終わりまでの接続時間**を書き足し、次に繋いだときは
     新しい接続として数える（§9.513・Rust が持つ）。"""
     body = {'login': str(login_id or ''), 'pc': str(pc_name or ''),
-            'version': str(APP_VERSION or ''), 'shell': shell_mark()}
+            'version': str(APP_VERSION or '')}
     if now is not None:
         body['now'] = float(now)
     _door('/__core/presence/leave', body)

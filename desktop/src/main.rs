@@ -465,6 +465,7 @@ fn start(app: AppHandle, slot: Arc<OnceLock<AppRouter>>, splash: Arc<Splash>, fr
     // Python が起きて共有の写しを読みに来る前に、置き場を決めて裏の周回を始める
     wavelog_core::env::init(&root);
     wavelog_core::app_shortcut::set_entry(launch::entry_path());
+    wavelog_core::build_info::set_shell(env!("WAVELOG_BUILD_COMMIT"));
     wavelog_core::start_background();
     let sup = Supervisor::new(py, program.clone(), locate::local_root().join("logs"), progress);
     let t0 = Instant::now();

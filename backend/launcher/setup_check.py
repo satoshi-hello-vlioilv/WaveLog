@@ -20,6 +20,7 @@
 """
 import compileall
 import importlib.util
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -190,8 +191,7 @@ def _retired_ok():
     """外した物を片付けてよいか（`RETIRED`・`RETIRED_DESKTOP`の合図）。**デスクトップ版の窓の中で動いているとき**だけ真
     ——その PC はもう exe から起動しているので、外した入口を起こす者は居ない（§9.559）。開発の作業ツリー（`.git`）は
     触らない（更新の`update.rs`と同じ線引き）。"""
-    from .. import desktop_shell   # 遅延: 起動前の確認の読み込みを軽く保つ
-    return desktop_shell.running()['kind'] == 'desktop' and not (APP_ROOT / '.git').exists()
+    return os.environ.get('WAVELOG_SHELL') == 'desktop' and not (APP_ROOT / '.git').exists()
 
 
 def _unlink(path, label, say):

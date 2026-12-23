@@ -29,6 +29,9 @@ class App:
         with socket.socket() as s:
             s.bind(('127.0.0.1', 0))
             self.port = s.getsockname()[1]
+        self.start()
+
+    def start(self):
         env = {k: v for k, v in os.environ.items() if not k.startswith('WAVELOG_')}
         env.update(LOCALAPPDATA=str(self.home / 'local'), HOME=str(self.home))
         self.p = subprocess.Popen([str(SERVE), '--port', str(self.port), '--inner', '1', '--static', str(self.home / 'static')],
@@ -38,6 +41,11 @@ class App:
             if time.monotonic() > end or self.p.poll() is not None:
                 raise RuntimeError('もう1台ぶんのアプリが立ち上がらない')
             time.sleep(0.05)  # 待ち: 入口が開くまで（上限は上の20秒）
+
+    def restart(self):
+        """開き直す（起動のときに1回だけ決まる物を、決め直させる）。"""
+        self.close()
+        self.start()
 
     def conf(self, **values):
         """パス設定マスタの値を入れる（`None`なら消す）。呼ぶたびに読み直す設定は、その場で効く。"""

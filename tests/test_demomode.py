@@ -4,12 +4,14 @@
  1. 印が無い／壊れている／offなら通常の運用（`local.json`をそのまま読む）
  2. 印がonなら、マスタの置き場を決める3つ（db_dir・master_db_path・records_db_path）が全部デモ用の置き場の下になる
  3. デモ中は`local.json`の共有を指す値も、共有から渡された設定（install.json）も見ない
- 4. 印を書くのは`set_demo()`の1か所・効くのは開き直したあと（動いている間は変わらない）
- 5. 入れるのは開発者・メンテナンス者だけ（`role_can('demo:use')`）・抜けるのは誰でも（ルート）
+ 4. 印を書くのは Rust の`paths::set_demo()`の1か所・効くのは開き直したあと（動いている間は変わらない）
+ 5. 入れるのは開発者・メンテナンス者だけ（`demo:use`）
+ 6・7. 中身（仮データ・実データの写し）は Rust の`demo_seed.rs`が**デモの置き場の中にだけ**作る（§9.803）
 """
 import json
 import os
 import pathlib
+import sqlite3
 import sys
 import tempfile
 
@@ -17,9 +19,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 TMP = pathlib.Path(tempfile.mkdtemp(prefix='wl-demo-'))
 os.environ['LOCALAPPDATA'] = str(TMP / 'local')
-os.environ.setdefault('WAVELOG_CORE_URL', 'http://127.0.0.1:5029')  # 予定を書く口（Rust）
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+from core_ask import AskError, ask  # noqa: E402
 from backend import paths  # noqa: E402
-from backend.repositories.master_repo import role_can  # noqa: E402
 
 R = []
 
@@ -46,17 +48,19 @@ for bad in ('{', '', '[true]', '{"on":false}', '{"on":1}'):
     paths.reset_demo_cache()
     rec(f'1: 印が {bad!r} なら通常', not paths.demo_active())
 
-# 4. 書き手と効くタイミング
+# 4. 書き手（Rust）と効くタイミング
 flag.unlink()
 paths.reset_demo_cache()
-rec('4: 通常で起動している', not paths.demo_active())
-paths.set_demo(True)
-rec('4: 印を書いても動いている間は変わらない（開き直すと入る）', not paths.demo_active() and paths.demo_pending())
+st = ask('demo', 'flag', None)
+rec('4: 印が無ければ通常で起動している', not paths.demo_active() and not st['active'] and not st['pending'])
+rec('4: デモの置き場の答えは Rust も Python も同じ', st['root'] == str(paths.demo_root()), st['root'])
+st = ask('demo', 'flag', True)
+rec('4: 印を書いても動いている間は変わらない（開き直すと入る）', not st['active'] and st['pending'] and not paths.demo_active())
 paths.reset_demo_cache()
-rec('4: 開き直すとデモ', paths.demo_active() and not paths.demo_pending())
-paths.set_demo(False)
-rec('4: 抜ける印を書いても今はデモのまま（開き直すと抜ける）', paths.demo_active() and paths.demo_pending())
-paths.set_demo(True)
+rec('4: 開き直すとデモ（Rust が書いた印を Python が読む）', paths.demo_active())
+st = ask('demo', 'flag', False)
+rec('4: 取り消せば、開き直しても通常のまま', not st['pending'] and json.loads(flag.read_text(encoding='utf-8')) == {'on': False})
+ask('demo', 'flag', True)
 
 # 2・3. デモ中
 demo_db = paths.demo_root() / 'db'
@@ -74,50 +78,58 @@ rec('2: 作業の置き場もデモ用（共有の写しを混ぜない）', str
 
 # 5. 権限
 for role, want in (('開発者', True), ('メンテナンス者', True), ('一般ユーザー', False), ('設備作業者', False)):
-    rec(f'5: 入れるのは開発者・メンテナンス者だけ（{role}）', role_can(role, 'demo:use') is want)
+    rec(f'5: 入れるのは開発者・メンテナンス者だけ（{role}）', ask('roles', 'role_can', role, 'demo:use', None) is want)
 
 # 6. 仮データ（§9.737）: デモの置き場の中にだけ作る・共有へ向かう設定が1つも無い・冪等・作り直せる
-import sqlite3  # noqa: E402
-from backend import demo_seed  # noqa: E402
 root = paths.demo_root()
-rec('6: 作る前は未作成', not demo_seed.seeded())
-rec('6: 作ると True', demo_seed.build() is True)
-rec('6: 印が立つ', demo_seed.seeded())
-rec('6: 2回目は何もしない', demo_seed.build() is False)
-with sqlite3.connect(str(demo_seed.master_file())) as c:
-    pv = dict(c.execute('SELECT [設定キー],[設定値] FROM [パス設定マスタ]').fetchall())
-if demo_seed.equipment_seeded():  # 設備マスタの口（Rust）が無い環境（--pure）では仮の設備だけ後回し（印に equipment:false）
-    with sqlite3.connect(str(demo_seed.master_file())) as c:
-        eq = [r[0] for r in c.execute('SELECT [設備名] FROM [設備マスタ] ORDER BY [表示順]')]
-    rec('6: 設備が入る', eq == list(demo_seed.EQUIPMENTS), eq)
-with sqlite3.connect(str(demo_seed.master_file())) as c:
-    roles = dict(c.execute('SELECT [キー],[役割] FROM [データソースマスタ]').fetchall())
+MASTER, SHARE = root / 'db' / 'master.sqlite3', root / 'share' / 'schedule.sqlite3'
+EQUIPMENTS, LOTS, PLANS = ['デモ設備A', 'デモ設備B'], 24, 6
+
+
+def read(path, sql):
+    c = sqlite3.connect(str(path))
+    try:
+        return c.execute(sql).fetchall()
+    finally:
+        c.close()
+
+
+rec('6: 作る前は未作成', ask('demo', 'kind', str(root)) is None)
+rec('6: 作ると True', ask('demo', 'build', str(root), False) is True)
+rec('6: 印が立つ（仮データ）', ask('demo', 'kind', str(root)) == 'sample')
+stamp = MASTER.stat().st_mtime_ns
+rec('6: 2回目は何もしない', ask('demo', 'build', str(root), False) is False and MASTER.stat().st_mtime_ns == stamp)
+pv = dict(read(MASTER, 'SELECT [設定キー],[設定値] FROM [パス設定マスタ]'))
+eq = [r[0] for r in read(MASTER, 'SELECT [設備名] FROM [設備マスタ] ORDER BY [表示順]')]
+rec('6: 設備が入る', eq == EQUIPMENTS, eq)
+roles = dict(read(MASTER, 'SELECT [キー],[役割] FROM [データソースマスタ]'))
 rec('6: 仕掛・品質のデータソースに役割がある（無いと仕掛が閲覧のみになる）',
-    roles.get('SIKALOTNOW') == '仕掛' and roles.get('SIKALOTDEF') == '品質', roles)
+    roles == {'SIKALOTNOW': '仕掛', 'SIKALOTDEF': '品質'}, roles)
+rec('6: 既定のデータソースの種の目印がある（起動のときに二重に入れない）', pv.get('__data_sources_seeded__') == 'done')
 path_keys = [k for k in pv if k.endswith('_path')]
 rec('6: パス設定が全部デモの置き場の中（共有へ向かう物が無い）',
-    path_keys and all(str(pathlib.Path(pv[k])).startswith(str(root)) for k in path_keys), pv)
-with sqlite3.connect(pv['sikalotnow_path']) as c:
-    n, e = c.execute('SELECT COUNT(*),COUNT(DISTINCT [BOX設計_設備名]) FROM 仕掛').fetchone()
-rec('6: 仕掛に仮のロットが入り、設備はデモ設備だけ', n == demo_seed.LOTS_PER_EQUIPMENT * 2 and e == 2, (n, e))
-if demo_seed.plan_seeded():  # 予定の口（Rust）が無い環境（--pure）では仮の予定だけ後回し（印に plan:false）
-    with sqlite3.connect(pv['schedule_share_path']) as c:
-        pl = c.execute("SELECT [設備名],COUNT(*),COUNT(DISTINCT [ロット番号]) FROM [作業予定] WHERE [種別]='作業' AND [有効]=-1 GROUP BY [設備名] ORDER BY [設備名]").fetchall()
-    rec('6: 共有スケジュール（デモの置き場の中）に仮の予定が設備ごとに入る',
-        pl == [(eq, demo_seed.PLAN_PER_EQUIPMENT, demo_seed.PLAN_PER_EQUIPMENT) for eq in demo_seed.EQUIPMENTS], pl)
-else:
-    rec('6: 予定の口が無い環境では仮の予定を後回しにして印へ残す（plan:false）', not demo_seed.plan_seeded() and demo_seed.seeded())
-rec('6: 同じ種なら同じ中身', demo_seed.lots() == demo_seed.lots())
+    len(path_keys) == 4 and all(pv[k].startswith(str(root)) for k in path_keys), pv)
+n, e = read(pv['sikalotnow_path'], 'SELECT COUNT(*),COUNT(DISTINCT [BOX設計_設備名]) FROM 仕掛')[0]
+rec('6: 仕掛に仮のロットが入り、設備はデモ設備だけ', n == LOTS * 2 and e == 2, (n, e))
+kinds = read(pv['sikalotnow_path'], 'SELECT COUNT(DISTINCT [製造材質]),COUNT(DISTINCT [用途名]),COUNT(DISTINCT [取引先]) FROM 仕掛')[0]
+rec('6: 材質・用途・取引先が偏らない（一覧の見本になる）', kinds == (5, 5, 4), kinds)
+rec('6: 品質は仕掛と同じロット・実績は空の表', read(pv['sikalotdef_path'], 'SELECT COUNT(*) FROM 品質データ')[0][0] == LOTS * 2
+    and read(pv['sikalotact_path'], 'SELECT COUNT(*) FROM 実績')[0][0] == 0)
+pl = read(pv['schedule_share_path'], "SELECT [設備名],COUNT(*),COUNT(DISTINCT [ロット番号]) FROM [作業予定] "
+          "WHERE [種別]='作業' AND [有効]=-1 GROUP BY [設備名] ORDER BY [設備名]")
+rec('6: 共有スケジュール（デモの置き場の中）に仮の予定が設備ごとに入る', pl == [(q, PLANS, PLANS) for q in EQUIPMENTS], pl)
+rec('6: 毎回同じ中身', ask('demo', 'lots') == ask('demo', 'lots'))
 marker = root / 'extra.txt'
 marker.write_text('x', encoding='utf-8')
-demo_seed.build(reset=True)
-rec('6: reset で全部作り直す（手で足した物も消える）', not marker.exists() and demo_seed.seeded())
+ask('demo', 'build', str(root), True)
+rec('6: reset で全部作り直す（手で足した物も消える）', not marker.exists() and ask('demo', 'kind', str(root)) == 'sample')
+(root / 'seed.json').write_text('{"version": 2, "plan": false, "equipment": true}', encoding='utf-8')
+rec('6: 前の版が予定を入れ残した印なら作り直す', ask('demo', 'build', str(root), False) is True)
 rec('6: 実運用の置き場へ書いていない（デモの外に master.sqlite3 を作らない）',
     not any(p for p in TMP.rglob('master.sqlite3') if not str(p).startswith(str(root))))
 
 # 7. 実データの取り込み（§9.759）: 手元の写しだけを複製する・複製の読み先は全部デモの置き場の中・実データのファイルは1つも変えない
 import hashlib  # noqa: E402
-from backend import demo_seed as ds  # noqa: E402
 from backend.db_access import ensure_path_config_table, set_path_config  # noqa: E402
 
 REAL = TMP / 'real'
@@ -152,43 +164,48 @@ def digests():
 
 before = digests()
 files_before = sorted(str(p) for p in TMP.rglob('*') if p.is_file() and not str(p).startswith(str(paths.demo_root())))
-srcs = [{'key': 'SIKALOTNOW', 'label': '仕掛', 'folder': False, 'files': [('now.sqlite3', REAL / 'now.sqlite3')], 'note': ''},
-        {'key': 'ACT', 'label': '実績', 'folder': True, 'files': [('実績_実設備1.sqlite3', REAL / 'act' / '実績_実設備1.sqlite3'),
-                                                                   ('実績_実設備2.sqlite3', None)], 'note': ''},
-        {'key': 'SIKALOTDEF', 'label': '品質', 'folder': False, 'files': [('def.sqlite3', None)], 'note': ''}]
-rep = ds.import_from(REAL / 'master.sqlite3', srcs, REAL / 'sched.sqlite3')
+srcs = [{'key': 'SIKALOTNOW', 'label': '仕掛', 'folder': False, 'files': [('now.sqlite3', str(REAL / 'now.sqlite3'))]},
+        {'key': 'ACT', 'label': '実績', 'folder': True, 'files': [('実績_実設備1.sqlite3', str(REAL / 'act' / '実績_実設備1.sqlite3')),
+                                                                   ('実績_実設備2.sqlite3', None)]},
+        {'key': 'SIKALOTDEF', 'label': '品質', 'folder': False, 'files': [('def.sqlite3', None)]}]
+rep = ask('demo', 'import', str(root), str(REAL / 'master.sqlite3'), srcs, str(REAL / 'sched.sqlite3'))
 rt = paths.demo_root()
 rec('7: 実データのファイルは1つも変わらない', digests() == before)
 rec('7: デモの置き場の外へ何も作らない', sorted(str(p) for p in TMP.rglob('*') if p.is_file() and not str(p).startswith(str(rt))) == files_before)
-rec('7: 印は実データの写し（仮データの印ではない）', ds.seeded(ds.KIND_REAL) and not ds.seeded() and ds.kind() == ds.KIND_REAL)
-with sqlite3.connect(str(ds.master_file())) as c:
+rec('7: 印は実データの写し（仮データの印ではない）', ask('demo', 'kind', str(root)) == 'real')
+with sqlite3.connect(str(MASTER)) as c:
     eq = [r[0] for r in c.execute('SELECT [設備名] FROM [設備マスタ] ORDER BY [設備ID]')]
     pc = dict(c.execute('SELECT [設定キー],[設定値] FROM [パス設定マスタ]').fetchall())
 rec('7: マスタの中身が実データのまま（設備が食い違わない）', eq == ['実設備1', '実設備2'], eq)
-with sqlite3.connect(str(ds.source_dir() / 'SIKALOTNOW' / 'now.sqlite3')) as c:
+with sqlite3.connect(str(root / 'source' / 'SIKALOTNOW' / 'now.sqlite3')) as c:
     lots_ = [r[0] for r in c.execute('SELECT [ロット番号] FROM 仕掛 ORDER BY 1')]
 rec('7: 元データを写せる', lots_ == ['R001', 'R002'], lots_)
-rec('7: 設備ごとのファイルの元はフォルダごと・写せた分だけ入る', sorted(p.name for p in (ds.source_dir() / 'ACT').iterdir()) == ['実績_実設備1.sqlite3'])
-with sqlite3.connect(str(ds.share_file())) as c:
+rec('7: 設備ごとのファイルの元はフォルダごと・写せた分だけ入る', sorted(p.name for p in (root / 'source' / 'ACT').iterdir()) == ['実績_実設備1.sqlite3'])
+with sqlite3.connect(str(SHARE)) as c:
     rec('7: 共有スケジュールを写せる', c.execute('SELECT [ロット番号] FROM 作業予定').fetchall() == [('R001',)])
 paths_in = {k: v for k, v in pc.items() if k.endswith('_path') or k.endswith('_dir')}
 rec('7: 読み先の設定が全部デモの置き場の中（共有へ向かう物が無い）', paths_in and all(str(rt) in v for v in paths_in.values()), paths_in)
-rec('7: 共有スケジュールの置き場はデモの複製', pc.get('schedule_share_path') == str(ds.share_file()))
+rec('7: 共有スケジュールの置き場はデモの複製', pc.get('schedule_share_path') == str(SHARE))
 rec('7: 写せなかった元データも読み先はデモの置き場の中（共有へ戻さない）', str(rt) in pc.get('sikalotdef_path', '') and str(rt) in pc.get('act_path', ''), pc)
 rec('7: 外の置き場の設定は空へ戻す・抽出は止める', 'update_dir' not in pc and 'records_share_dir' not in pc and pc.get('rne_extract_enabled') == 'off', pc)
 rec('7: 写せなかったものを報告に挙げる', sorted(rep['skipped']) == ['品質: def.sqlite3', '実績: 実績_実設備2.sqlite3'] and rep['schedule'] == 'ok', rep)
-rec('7: 予定が無ければ空から始める（複製を作らない）', ds.import_from(REAL / 'master.sqlite3', srcs, None)['schedule'] == 'none' and not ds.share_file().exists())
-# 仮データへ戻すと、実データの写しは消えて仮データになる（混ざらない）
-ds.build()
-with sqlite3.connect(str(ds.master_file())) as c:
-    names = [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE name='設備マスタ'")]
-    rec('7: 仮データで入り直すと実データの写しは消える', ds.kind() == ds.KIND_SAMPLE and not (ds.source_dir() / 'ACT').exists())
-# デモ中は取り込めない（置き場がデモの複製だから）
+rec('7: 予定が無ければ空から始める（複製を作らない）', ask('demo', 'import', str(root), str(REAL / 'master.sqlite3'), srcs, None)['schedule'] == 'none' and not SHARE.exists())
+broken = REAL / 'broken.sqlite3'
+broken.write_bytes(b'not a database')
+rep = ask('demo', 'import', str(root), str(REAL / 'master.sqlite3'),
+          [{'key': 'SIKALOTNOW', 'label': '仕掛', 'folder': False, 'files': [('now.sqlite3', str(broken))]}], None)
+rec('7: 壊れた写しは報告に挙げ、残りは続ける', rep['skipped'] == ['仕掛: now.sqlite3'] and ask('demo', 'kind', str(root)) == 'real', rep)
 try:
-    ds.gather_real()
-    rec('7: デモ中は取り込めない', False)
-except ValueError as e:
-    rec('7: デモ中は取り込めない（実データへ戻ってから）', 'デモを終わって' in str(e), str(e))
+    ask('demo', 'import', str(root), str(REAL / '無いマスタ.sqlite3'), srcs, None)
+    rec('7: マスタを写せなければ、入れたことにしない', False)
+except AskError as e:
+    rec('7: マスタを写せなければ、入れたことにしない', ask('demo', 'kind', str(root)) is None, str(e))
+# 仮データへ戻すと、実データの写しは消えて仮データになる（混ざらない）
+ask('demo', 'import', str(root), str(REAL / 'master.sqlite3'), srcs, None)
+ask('demo', 'build', str(root), False)
+names = [r[0] for r in read(MASTER, 'SELECT [設備名] FROM [設備マスタ] ORDER BY [表示順]')]
+rec('7: 仮データで入り直すと実データの写しは消える', ask('demo', 'kind', str(root)) == 'sample' and names == EQUIPMENTS
+    and not (root / 'source' / 'ACT').exists(), names)
 
 ng = R.count(False)
 print(f'\n{R.count(True)} PASS / {ng} FAIL')

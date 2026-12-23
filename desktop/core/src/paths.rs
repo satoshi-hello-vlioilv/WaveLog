@@ -122,16 +122,37 @@ pub fn decode_config(raw: &[u8]) -> Option<String> {
     (!bad).then(|| s.into_owned())
 }
 
-/// デモモードの印（`<ローカル領域>/runtime/demo.json`・書き手は Python の`set_demo()`だけ・§9.736）。
+/// デモモードの印（`<ローカル領域>/runtime/demo.json`・書き手は [`set_demo`] だけ・§9.736）。
 pub fn demo_flag_path() -> PathBuf {
     env::local_root().join("runtime").join("demo.json")
+}
+
+/// デモの置き場の根（マスタ・仮の元データ・共有の予定の複製が全部この中）。
+pub fn demo_root() -> PathBuf {
+    env::local_root().join("demo")
+}
+
+/// 印を書く（デモの入切）。効くのは開き直したとき（動いている間は変えない）。
+pub fn set_demo(on: bool) -> std::io::Result<()> {
+    let path = demo_flag_path();
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d)?;
+    }
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, serde_json::json!({"on": on}).to_string())?;
+    crate::atomic_io::replace(&tmp, &path, 1.0).map(drop)
+}
+
+/// 印と今の動作がずれているか（開き直すと入る／抜ける）。
+pub fn demo_pending() -> bool {
+    read_demo_flag() != demo_active()
 }
 
 /// 端末の控え（`terminal/terminal.sqlite3`）を置く根。**デモ中はデモの置き場の中**（デモで作った測定の記録・設定が、
 /// 通常へ戻ったあとの実運用の控えへ混ざらない・§9.765）。通常は`local_root`そのもの。
 pub fn terminal_root() -> PathBuf {
     if demo_active() {
-        env::local_root().join("demo")
+        demo_root()
     } else {
         env::local_root()
     }
@@ -160,7 +181,7 @@ pub fn parse_demo_flag(raw: &[u8]) -> bool {
 
 /// デモ中の起動の設定（Python の`demo_config()`と同じ3つ）。この PC の`local.json`も共有から渡された設定も見ない。
 pub fn demo_config() -> Map<String, Value> {
-    let root = env::local_root().join("demo").join("db");
+    let root = demo_root().join("db");
     let s = |p: PathBuf| Value::String(p.to_string_lossy().into_owned());
     let mut m = Map::new();
     m.insert("db_dir".into(), s(root.clone()));

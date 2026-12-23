@@ -68,7 +68,8 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | `backend/paths.py` | `%LOCALAPPDATA%` 配下の解決、共有フォルダー配置の検出、`config/local.json` の読込(`load_local_config`/`configured_path`。マスタDB自体の置き場所を決める3項目専用のブートストラップ設定。それ以外の運用設定はパス設定マスタ(`db_access.py`)へ移行済み) |
 | `backend/logging_setup.py` | ログ初期化。`launcher.log`(起動・停止) と `app.log`(本体) の2系統 |
 | `backend/watchdog.py` | プロセスの寿命。片付けて終わる`_exit()`の1箇所・明示停止(`/api/shutdown`)・終了ボタン(`/api/app/quit`)・ハートビート（在席と版の知らせ） |
-| `backend/desktop_shell.py` | いま動いている窓（exe）と配ってある exe（`program/WaveLog.build.json`）の答え。窓の版は exe を作ったコミットで、窓だけ古いかは`stale()`の1箇所（§9.552） |
+| `desktop/core/src/build_info.rs` | いま動いている物の名乗り（`/api/build`・`/api/whoami`）。版・窓の作った元と、開き直しが要るか（中身の`.py`が起動より新しい／窓が配ってある exe と違う・§9.803） |
+| `desktop/core/src/demo_seed.rs` | デモモードの入切（`/api/demo`）と中身（仮データ・実データの写し）。書く先はデモの置き場の中だけ（§9.803） |
 | `desktop/core/src/app_shortcut.rs`／`lnk.rs`／`app_icon.rs` | デスクトップの起動ショートカット。決める・`.lnk`を Windows の部品で作る・絵を描く、の3本（§9.801） |
 
 `_pycache_bootstrap.py` は `program/app.py`・`program/sidecar.py` の2つで、
@@ -124,7 +125,6 @@ importされるだけの起動部品（`backend/launcher/`）を含むそれ以�
 | ファイル | 役割 |
 |---|---|
 | `program/app.py` | Flask本体の組み立て。Blueprint登録・キャッシュ無効化ヘッダ・ウォッチドッグ組み込みのみ |
-| `backend/routes/core.py` | トップページ・`/api/build`・`/api/whoami`・`/api/changelog` |
 | `desktop/core/src/source_read.rs` | データソースの下調べ（接続を1段ずつ試す`/api/db-diagnose`・クエリ結合の引き当て`/api/query-join/keys`・`/api/query-join/resolve`・§9.785）。一覧の行は`tableview.rs`、表と列の名前は`tables.rs` |
 | `backend/routes/measurement.py` | 測定コンテキスト・マスタ診断・バックアップAPI |
 | `desktop/core/src/quality_analysis.rs` | 品質データ分析（`/api/quality/analysis`・§9.785） |
@@ -278,9 +278,8 @@ API経由でRNE(Navigator問い合わせ定義)を実行し、ローカルSQLite
 
 ## フロントエンド構成
 
-読み込み順に意味がある。**並びの唯一の定義は `backend/routes/core.py` の `JS_FILES`**
-（§9.324 R3。`templates/index.html` の起動ローダーはそれを描くだけ。CSSの `CSS_FILES` と
-同じ作法）。`tests/test_loadorder.py` が「`static/js` の全部が1度ずつ載っている」
+読み込み順に意味がある。**並びの唯一の定義は `templates/bundle.list`**
+（§9.644。`templates/index.html` の起動ローダーはそれを描くだけ。CSS の並びも同じ1枚）。`tests/test_loadorder.py` が「`static/js` の全部が1度ずつ載っている」
 「`base.js` が先頭・`access-mode.js` が末尾・マスタ管理は定義→盤→専用画面」を固定する。
 
 ### 1. コア5ファイル（旧 core.js を機能別に分割）
@@ -908,7 +907,7 @@ CSSは1ファイル3,900行から**16ファイル**へ分けてある（VER1.86.
 | `90-state.css` | `state` / `mode` / `print` / `utility` |
 | `95-boot.css` | 起動オーバーレイ（組み上がるまで本体を見せない） |
 
-**配信は1本にまとめる。** `backend/routes/core.py` の `CSS_FILES` が並びを
+**配信は1本にまとめる。** `templates/bundle.list` が並びを
 持ち、`/css/app.css` が読み込み順に連結して返す（更新時刻でキャッシュ）。
 分割の目的は「人が読み書きしやすいこと」なので、ブラウザまで分ける必要は
 ない。**この `<link>` は描画を止める**ので、最初の描画の時点で全ファイルが
@@ -920,8 +919,8 @@ CSSは1ファイル3,900行から**16ファイル**へ分けてある（VER1.86.
 
 **守ること**
 
-- **読み込み順を変えない。** 順序の唯一の定義は `backend/routes/core.py` の
-  `CSS_FILES`。`tests/test_csslint.py` がそこを読み、ディスクの中身と
+- **読み込み順を変えない。** 順序の唯一の定義は
+  `templates/bundle.list`。`tests/test_csslint.py` がそこを読み、ディスクの中身と
   食い違っていないか、テンプレートが個別ファイルを直接読んでいないかを
   固定している。
 - **レイヤの並びを宣言してよいのは `00-base.css` だけ。** 他が宣言し直すと
@@ -1434,7 +1433,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 - **CSSを2本に分ける。** `/css/boot.css`（`00-base.css`＋`95-boot.css`、18KB）
   だけが描画をブロックし、残り（`/css/app.css`、271KB）は `media="print"` で
   読んでから `all` へ移す。分ける前は356KBが描画をブロックしていた。
-  並びは `BOOT_CSS_FILES` → `BODY_CSS_FILES`（`backend/routes/core.py`）で、
+  並びは `templates/bundle.list` の起動用 → 本体用の順で、
   カスケードの順序は変わらない。**URLに `?t=` が付くので長期キャッシュ可**。
 - **アプリのJSは、起動オーバーレイが描かれてから読む**（`index.html` の
   起動ローダー）。`</body>`直前の`<script>`17本はパーサーをそこで止め、

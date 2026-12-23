@@ -82,7 +82,8 @@ fn dir(b: &Value) -> PathBuf {
     PathBuf::from(text(b, "dir"))
 }
 
-fn me(b: &Value) -> Me<'_> {
+/// 窓の版は本文に頼らず、窓（この exe）が自分で名乗る（§9.803）。
+fn me<'a>(b: &'a Value, shell: &'a str) -> Me<'a> {
     Me {
         login: text(b, "login"),
         pc: text(b, "pc"),
@@ -90,7 +91,7 @@ fn me(b: &Value) -> Me<'_> {
         role: text(b, "role"),
         view: text(b, "view"),
         version: text(b, "version"),
-        shell: text(b, "shell"),
+        shell,
     }
 }
 
@@ -98,9 +99,10 @@ fn me(b: &Value) -> Me<'_> {
 pub fn touch_post(ask: &Ask) -> Reply {
     let b = body(ask);
     let force = b.get("force").map(crate::pyish::truthy).unwrap_or(false);
-    let wrote = writer().touch(&dir(&b), &me(&b), force, &clock(&b));
+    let shell = crate::build_info::shell_mark();
+    let m = me(&b, &shell);
+    let wrote = writer().touch(&dir(&b), &m, force, &clock(&b));
     if wrote && b.get("now").is_none() {
-        let m = me(&b);
         *last() = Some(Owner { dir: dir(&b), login: m.login.into(), pc: m.pc.into(), version: m.version.into(), shell: m.shell.into() });
     }
     Reply::json(200, &json!({"ok": true, "wrote": wrote}))
@@ -109,7 +111,7 @@ pub fn touch_post(ask: &Ask) -> Reply {
 /// 自分の在席を消し、接続の記録を閉じる。
 pub fn leave_post(ask: &Ask) -> Reply {
     let b = body(ask);
-    writer().leave(&dir(&b), &me(&b), &clock(&b));
+    writer().leave(&dir(&b), &me(&b, &crate::build_info::shell_mark()), &clock(&b));
     *last() = None;
     Reply::json(200, &json!({"ok": true}))
 }

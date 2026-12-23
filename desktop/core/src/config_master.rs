@@ -266,14 +266,15 @@ pub fn migrate(master: &Connection, snapshot: &std::path::Path) -> Result<Map<St
     Ok(moved)
 }
 
-/// 口 `POST /__core/config/prepare`（`{snapshot}`・省けば表の用意だけ）。答え: `{ok:true, moved:{表: 行数}}`。
+/// 口 `POST /__core/config/prepare`（`{migrate}`・偽なら表の用意だけ）。答え: `{ok:true, migrated, moved:{表: 行数}}`。
+/// `migrated` は共有の予定の写しを見て引き継ぎを終えたか。共有が未設定・まだ届かないあいだは偽（表の用意だけ済む）。
 /// 呼ぶのは Python の移行（起動の裏の糸・`services._masters()`）だけ（書込サイクルの外・Python が直に master へ書いていたのと同じ）。
 pub fn prepare_post(ask: &Ask) -> Reply {
     let x = match body_of(ask) {
         Ok(m) => m,
         Err(r) => return r,
     };
-    let snapshot = text(x.get("snapshot"));
+    let snapshot = x.get("migrate").is_some_and(truthy).then(shared_copy).flatten();
     let Some(path) = crate::datasource::dbs().map(|d| d.master_path.clone()) else {
         return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。");
     };
@@ -281,11 +282,23 @@ pub fn prepare_post(ask: &Ask) -> Reply {
         let c = Connection::open(&path)?;
         c.busy_timeout(std::time::Duration::from_secs(10))?;
         crate::sqlfn::register(&c)?;
-        tx(&c, || if snapshot.is_empty() { ensure_all(&c).map(|_| Map::new()) } else { migrate(&c, std::path::Path::new(&snapshot)) })
+        tx(&c, || match &snapshot {
+            Some(p) => migrate(&c, p),
+            None => ensure_all(&c).map(|_| Map::new()),
+        })
     };
     match run() {
-        Ok(moved) => Reply::json(200, &json!({"ok": true, "moved": moved})),
+        Ok(moved) => Reply::json(200, &json!({"ok": true, "migrated": snapshot.is_some(), "moved": moved})),
         Err(e) => Reply::json(500, &json!({"error": e.to_string()})),
+    }
+}
+
+/// 共有の予定の手元の写し（確かめて、要れば取り直したもの）。共有が未設定・届かず写しも無ければ None。
+fn shared_copy() -> Option<std::path::PathBuf> {
+    use crate::plan_prep::{live_config, place, prepare_live, Prep};
+    match prepare_live(&live_config()) {
+        Prep::Ready { .. } => place().map(|p| p.cache),
+        _ => None,
     }
 }
 

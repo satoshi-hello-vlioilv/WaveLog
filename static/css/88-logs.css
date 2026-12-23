@@ -2,7 +2,7 @@
    88-logs.css — ログ・診断（§9.99・§9.510）
    ------------------------------------------------------------
    読み込み順＝カスケードの順序。並びの唯一の定義は
-   backend/routes/core.py の CSS_FILES で、tests/test_csslint.py が固定する。
+   templates/bundle.list で、tests/test_csslint.py が固定する。
    レイヤの宣言とトークンは 00-base.css が持つ。
 
    形は3つだけ（§9.510・統一感は「型の数を減らす」ことで作る）

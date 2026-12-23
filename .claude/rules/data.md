@@ -12,9 +12,9 @@
 | --- | --- | --- |
 | 測定データの閲覧用の複製は Rust の`records_export.rs`の1か所。汚れは書き手の口が立てる・共有の置き場があれば写さない | — | [§9.777](../../docs/decisions/9.777.md) |
 | デモ中の測定記録は別の入れ物（IndexedDB `-demo`・端末の控えの根`terminal_root()`）。実運用の共有を上書きしない | `test_demoisolate.js` | [§9.765](../../docs/decisions/9.765.md) |
-| デモに実データの写しで入るのは`demo_seed.import_from()`の1か所（手元の写しだけ読む・書くのはデモの置き場の中だけ・読み先は全部複製へ） | `test_demomode.py` | [§9.760](../../docs/decisions/9.760.md) |
-| デモの仮データ（仕掛・予定）は`demo_seed.build()`が**デモの置き場の中にだけ**作る。本物の共有へ向かう既定はデモで塞ぐ | `test_demomode.py` | [§9.737](../../docs/decisions/9.737.md)・[§9.739](../../docs/decisions/9.739.md) |
-| デモモードは起動の設定3つ（マスタの置き場）をデモ用の置き場へ差し替えるだけ（共有を指す道を1か所で閉じる）。印は端末ごと・書き手は`set_demo()`・効くのは開き直し | `test_demomode.py` | [§9.736](../../docs/decisions/9.736.md) |
+| デモに実データの写しで入るのは Rust の`demo_seed.rs`の`import()`の1か所（手元の写しだけ読む・読み先は全部複製へ） | `test_demomode.py`・`test_demoswitch.py` | [§9.760](../../docs/decisions/9.760.md)・[§9.803](../../docs/decisions/9.803.md) |
+| デモの仮データ（仕掛・予定）は`demo_seed.rs`の`build()`が**デモの置き場の中にだけ**作る。本物の共有へ向かう既定はデモで塞ぐ | `test_demomode.py` | [§9.737](../../docs/decisions/9.737.md)・[§9.739](../../docs/decisions/9.739.md) |
+| デモモードは起動の設定3つをデモ用の置き場へ差し替えるだけ。印は端末ごと・書くのは`paths::set_demo()`・抜けるのは誰でもどのモードでも | `test_demomode.py`・`test_demoswitch.py` | [§9.736](../../docs/decisions/9.736.md)・[§9.803](../../docs/decisions/9.803.md) |
 | 写す係（周回・錠・状態の控え）は Rust の`mirror_service.rs`の1箇所。Python は`core_call`で呼び、写しの Python は無い | `test_listcache.js`・`test_rustplan.py` | [§9.664](../../docs/decisions/9.664.md) |
 | 写しの場所は`mirror_read()`が1秒だけ覚える（`cfg()`は数千回・Rust への往復は1回8.6ms） | `test_dblayer.py` | [§9.664](../../docs/decisions/9.664.md) |
 | 手元の記録で共有に届いていない物は一覧を開いたとき未送信へ戻して送る（`markUnshared()`・サーバーが答えたときだけ） | `test_recresend.js` | [§9.621](../../docs/decisions/9.621.md) |

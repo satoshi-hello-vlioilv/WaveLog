@@ -770,45 +770,6 @@ pub fn names_it(items: &[String], equipment: &Value) -> bool {
     !target.is_empty() && items.iter().any(|x| norm(&json!(x)) == target)
 }
 
-/// 口 `POST /__core/equipment/op`（`{op: ensure|seed, …}`）。呼ぶのは Python の読む側（表の用意）とデモの仮のマスタだけ。`ensure` は `path`（別のマスタの置き場）も受ける（デモの仮のマスタ・試験の一時の表）。
-pub fn op_post(ask: &Ask) -> Reply {
-    let x = match body_of(ask) {
-        Ok(m) => m,
-        Err(r) => return r,
-    };
-    let op = text_of(x.get("op"));
-    let path = match x.get("path").filter(|v| truthy(v)) {
-        Some(p) => std::path::PathBuf::from(py_str(p)),
-        None => match crate::datasource::dbs().map(|d| d.master_path.clone()) {
-            Some(p) => p,
-            None => return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。"),
-        },
-    };
-    let uid = text_of(x.get("uid"));
-    let run = || -> Result<Value, Fail> {
-        let c = Connection::open(&path)?;
-        c.busy_timeout(std::time::Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        if op == "ensure" && is_ready(&c)? {
-            return Ok(json!({"ok": true, "created": false}));
-        }
-        match op.as_str() {
-            "ensure" => tx(&c, || ensure(&c)).map(|made| json!({"ok": true, "created": made})),
-            "seed" => {
-                let names: Vec<String> =
-                    x.get("names").and_then(Value::as_array).map(|a| a.iter().map(item_of).collect()).unwrap_or_default();
-                tx(&c, || seed(&c, &uid, &names)).map(|n| json!({"ok": true, "added": n}))
-            }
-            other => Err(Fail::Value(format!("知らない操作です: {other}"))),
-        }
-    };
-    match run() {
-        Ok(v) => Reply::json(200, &v),
-        Err(Fail::Value(m)) => Reply::json(400, &json!({"ok": false, "error": m})),
-        Err(e) => Reply::json(500, &json!({"ok": false, "error": e.to_string()})),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

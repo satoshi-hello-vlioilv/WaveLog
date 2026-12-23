@@ -10,7 +10,7 @@
    ファイル間の受け渡しは **`WL.mm`** の1つだけ（素の`window.*`を増やさない）。
    専用画面は `WL.mm.registerSpecial(key,{load,onEditorClose,dirty})` で名乗り、
    盤は `WL.mm.special` の登録簿から引く——画面を1つ足しても盤の`if`を
-   足さなくてよい。読み込み順は backend/routes/core.py の JS_FILES
+   足さなくてよい。読み込み順は templates/bundle.list
    （master-defs.js → master-maint.js → 専用画面の3本）。
    ============================================================ */
 (function(){

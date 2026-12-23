@@ -9,8 +9,8 @@ use crate::datasource::{self, Dbs, PURPOSE_SCHEDULE};
 use crate::schedule_fetch::{self, Outcome};
 use crate::schedule_snapshot::snapshot_fresh;
 use crate::schedule_watch::{Sig, Watch};
-use crate::{env, master, paths, Ask, Reply};
-use serde_json::{json, Map, Value};
+use crate::{env, master, paths};
+use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -170,34 +170,10 @@ fn prepare_at(place: &Place, set: Settings) -> Prep {
     })
 }
 
-/// `POST /__core/schedule/prepare`（`{shared, cache, force?}`）→ `{ok, stale}`か`{ok:false, text}`。
-///
-/// 手元の写しを開く Python（予定を書く前の下見・裏の見回り・ダッシュボード）が、開く前に通す。場所は呼び手が渡す。
-pub fn prepare_post(ask: &Ask) -> Reply {
-    let b: Value = serde_json::from_slice(ask.body).unwrap_or(Value::Null);
-    let at = |k: &str| b.get(k).and_then(Value::as_str).filter(|s| !s.is_empty()).map(PathBuf::from);
-    let (Some(shared), Some(cache)) = (at("shared"), at("cache")) else {
-        return crate::error_reply(400, "bad_request", "shared と cache が要ります。");
-    };
-    let place = Place { shared: Some(shared), cache };
-    let set = live_settings();
-    let prep = if b.get("force").and_then(Value::as_bool).unwrap_or(false) {
-        let sig = place.shared.as_deref().and_then(sig_of);
-        crate::schedule_watch::with(|w| refetch(&place, set, w, sig))
-    } else {
-        prepare_at(&place, set)
-    };
-    let v = match prep {
-        Prep::Ready { stale } => json!({"ok": true, "stale": stale}),
-        Prep::Unavailable(t) => json!({"ok": false, "text": t}),
-        Prep::NotConfigured => json!({"ok": false, "text": ""}),
-    };
-    Reply::json(200, &v)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     use std::cell::Cell;
 
     #[test]

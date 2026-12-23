@@ -69,7 +69,7 @@ def local_config_path():
 # 起動の設定（マスタの置き場を決める3つ）をデモ用の置き場へ差し替えるだけで、共有へ向かう道が全部閉じる——
 # 共有の置き場・データソース・スケジュールの共有はどれもマスタの中の設定（パス設定マスタ）が決めるので、
 # デモ用のマスタが持つ値（デモ用の置き場）しか見えなくなる。**切り替えは端末ごと・開き直したときに効く**。
-# 印は`runtime_dir()/demo.json`（書くのは`set_demo()`の1か所＝Python・読むのは Rust も）。
+# 印は`runtime_dir()/demo.json`（書くのは Rust の`paths::set_demo()`の1か所・ここは読むだけ・§9.803）。
 # ========================================================================
 DEMO_FLAG='demo.json'
 DEMO_DIR_NAME='demo'
@@ -102,22 +102,6 @@ def demo_config():
  """デモ中の起動の設定。**この PC の`config/local.json`も共有から渡された設定も見ない**（共有を指す値が1つも入らない）。"""
  root=demo_root()/'db'
  return {'db_dir':str(root),'master_db_path':str(root/'master.sqlite3'),'records_db_path':str(root)}
-
-def set_demo(on):
- """印を書く（デモの入切）。**書き手はここだけ**。効くのは開き直したとき（動いている間は変えない）。"""
- path=demo_flag_path()
- path.parent.mkdir(parents=True,exist_ok=True)
- tmp=path.with_suffix('.tmp')
- tmp.write_text(json.dumps({'on':bool(on)}),encoding='utf-8')
- os.replace(tmp,path)
-
-def demo_pending():
- """印と今の動作がずれているか（開き直すと入る／抜ける）。"""
- try:disk=json.loads(demo_flag_path().read_text(encoding='utf-8')).get('on') is True
- except Exception as _e:
-  quiet('デモモードの印を読めない（通常の運用として数える）',_e)
-  disk=False
- return disk!=demo_active()
 
 # 直近の読み込みで何が起きたか。None=問題なし。
 _local_config_error=None

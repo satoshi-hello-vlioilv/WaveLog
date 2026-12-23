@@ -576,7 +576,6 @@ RULES = [
     ('backend/bundle.py', ['test_csslint', 'test_loadorder', 'test_globallint']),
     ('desktop/core/src/bundle.rs', ['test_rustplan']),
     ('desktop/core/src/env.rs', ['test_rustplan']),
-    ('backend/routes/core.py', g('起動', 'test_error', 'test_nav')),
 
     # --- サーバー(その他) --------------------------------------------
     ('backend/access_mode.py', g('権限', '保存の帯', 'test_nav', 'test_crudroutes', 'test_colscope',
@@ -658,8 +657,10 @@ RULES = [
     ('backend/core_call.py', ['test_corecall', 'test_sidecar']),
     ('desktop/core/src/routes.rs', ['test_doors']),
     ('backend/paths.py', ['test_demomode']),
-    ('backend/demo_seed.py', ['test_demomode']),
+    ('desktop/core/src/demo_seed.rs', ['test_demomode', 'test_demoswitch', 'test_demoui', 'test_modeguard', 'test_rustplan']),
+    ('desktop/core/src/build_info.rs', ['test_scsave', 'test_demoswitch', 'test_bootreport', 'test_bootui', 'test_presence', 'test_rustplan']),
     ('tests/test_demomode.py', ['test_demomode']),
+    ('tests/test_demoswitch.py', ['test_demoswitch']),
     ('static/js/core/demo-mode.js', ['test_demoui']),
     ('static/css/86-demo.css', ['test_demoui', 'test_csslint']),
     ('tests/test_demoui.js', ['test_demoui']),
@@ -801,7 +802,7 @@ RULES = [
     ('desktop/core/src/schedule_watch.rs', ['test_scwatch', 'test_scwriteback', 'test_scwatchui']),
     ('desktop/core/src/schedule_watcher.rs', ['test_scwatch', 'test_scwatchui', 'test_scowner', 'test_logs']),
     ('tests/win_clippy.sh', ['test_pick']),
-    ('tests/lib/own_app.py', ['test_actimes', 'test_scwatch', 'test_scsession', 'test_recshare', 'test_scowner', 'test_planwrite', 'test_keepactual', 'test_scwriteback']),
+    ('tests/lib/own_app.py', ['test_demoswitch', 'test_actimes', 'test_scwatch', 'test_scsession', 'test_recshare', 'test_scowner', 'test_planwrite', 'test_keepactual', 'test_scwriteback']),
     ('tests/lib/plan_rows.py', ['test_actimes']),
     # 網が製品の Rust へ1問ずつ聞く道具（§9.798）。
     ('desktop/core/examples/ask.rs', ASKERS),

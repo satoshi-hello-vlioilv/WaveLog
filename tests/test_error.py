@@ -88,19 +88,8 @@ rec('WinError 59 に手がかりが出る', 'WinError 59' in os_error_hint(net_e
 rec('ファイルが無い場合の手がかりが出る', 'ファイル' in os_error_hint(FileNotFoundError('x')))
 rec('ふつうの例外には余計な手がかりを付けない', os_error_hint(ValueError('x')) == '')
 
-# ---- 5) 共有が応答しなくても起動直後の画面は出る（本題） ----
-orig_stat, orig_glob = pathlib.Path.stat, pathlib.Path.glob
-pathlib.Path.stat = lambda self, *a, **k: (_ for _ in ()).throw(net_error())
-pathlib.Path.glob = lambda self, p, *a, **k: (_ for _ in ()).throw(net_error())   # 3.12 から case_sensitive を受ける
-try:
-    # トップページ（/）は Rust が描く（§9.644）。更新時刻が取れなくても画面を出す決まりは wavelog-core の index の試験が見る
-    r = client.get('/api/build')
-    rec('静的ファイルのstatが失敗しても起動確認の応答は出る',
-        r.status_code == 200 and len(r.data) > 10, f'{r.status_code} / {len(r.data)}バイト')
-except Exception as e:
-    rec('静的ファイルのstatが失敗しても起動確認の応答は出る', False, f'{type(e).__name__}: {e}')
-finally:
-    pathlib.Path.stat, pathlib.Path.glob = orig_stat, orig_glob
+# 5) 起動直後の画面と版の答え（/・/api/build）は Rust が返す。更新時刻が取れなくても返す決まりは wavelog-core の
+#    index・build_info の試験が見る（§9.644・§9.803）
 
 # ---- 6) tracebackが本当に app.log へ残る（ここが抜けると調査ができない） ----
 # Flask は app.logger へ初めて触れたときハンドラの無いロガーへ既定の
