@@ -9,7 +9,7 @@
   「条件は列のデータを組み合わせて条件テーブルを判定条件とし、その設備停止の挿入数、挿入すべきそれぞれの時間と
    自動挿入か、警告のみか選べるようにします。」
 
-**表の作りは判定表**（刃組の保持方式・刃選択と同じ・`backend/rule_cells.py`）: 列＝境目の前後のロットの値、
+**表の作りは判定表**（刃組の保持方式・刃選択と同じ・Rust の`rule_cells.rs`）: 列＝境目の前後のロットの値、
 行＝1つの決まり、右端＝答え（挿入数・それぞれの時間・自動で入れるか知らせるだけか）。上から最初に当たった行、
 最後の行は「どれにも当てはまらないとき」（既定は 0本＝要らない）。
 
@@ -26,7 +26,7 @@
 import json
 
 from backend.db_access import add_missing_columns, cols, ensure_audit_columns, tables
-from backend import rule_cells
+import rule_cells_oracle as rule_cells
 
 TABLE = '設備停止挿入条件マスタ'
 # (群の鍵, 接頭辞, 呼び名, 説明, 型, 選択肢)。**列の顔ぶれはここ1箇所**（画面は`vocab()`を読むだけ）。

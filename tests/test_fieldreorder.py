@@ -19,10 +19,12 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests' / 'lib')]
 
 from backend.db_access import connect                           # noqa: E402
-from backend.repositories import master_repo as mr              # noqa: E402
+from core_ask import ask                                        # noqa: E402 並べ替えてよい設備かは製品の Rust へ聞く
+
+allows = lambda stored, eq: ask('line_ops', 'field_reorder_equipment_allows', stored, eq)   # noqa: E731
 
 R = []
 
@@ -49,7 +51,7 @@ def main():
         got['op1'] == 'LS-4' and got['op2'] in ('LS3,LS-4', 'LS3, LS-4'), got)
     rec('2. すべての設備（*）と別の設備は触らない', got['op3'] == '*' and got['op4'] == 'LS5', got)
     rec('3. M6: 改名した設備を、段取り可の端末がまだ並べ替えられる',
-        mr.field_reorder_equipment_allows(got['op1'], 'LS-4') and mr.field_reorder_equipment_allows(got['op2'], 'LS-4'),
+        allows(got['op1'], 'LS-4') and allows(got['op2'], 'LS-4'),
         got)
     c.close()
     bad = [n for n, ok in R if not ok]

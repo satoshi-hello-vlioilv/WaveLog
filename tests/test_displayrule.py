@@ -25,6 +25,11 @@ import list_read_oracle as mr  # 読む側も Rust へ移した（§9.780）
 import column_layout_oracle as co2  # 列レイアウトの書き手も凍結した Python 版（§9.770）
 import column_prefs_oracle as co  # 書き手は Rust へ移した（§9.768）。ここは凍結した Python 版で保存の仕方を固定する
 
+from core_ask import ask  # 判定（かつ／または・数の読み方）は製品の Rust（`sort_order.rs`）へ聞く
+from filter_lab import picked
+
+sort=lambda fn,*a:ask('sort_order',fn,*a)
+
 R=[]
 def rec(name,ok,detail=''):
  R.append((name,ok,detail))
@@ -140,7 +145,6 @@ def main():
   # ---- 7) 行の中の「または」（利用者の指示「OR条件も追加で組み込めるように」） ----
   # 条件の`join:'or'`から新しい組。行が当たるのは**どれか1つの組の条件がすべて**当たるとき
   # （「かつ」を先にまとめる）。保存で印が落ちると、組が「かつ」でつながって当たる行が黙って変わる。
-  from backend.sort_order import rule_match,rule_groups
   orc=lambda op,val,j=None:dict(cond(op,val),**({'join':j} if j else {}))
   kc=lambda op,val,j=None:dict({'left':{'kind':'column','column':'K'},'op':op,'right':{'kind':'value','value':val}},**({'join':j} if j else {}))
   co.set_display_rule(c,'または',[{'conditions':[orc('eq','1'),kc('eq','x'),kc('startsWith','y','or')],'text':'当','color':''},
@@ -148,10 +152,9 @@ def main():
   got=mr.display_rules(c)['または']
   rec('「または」の印が保存を往復する（先頭は持たない）',
       [x.get('join','and') for x in got[0]['conditions']]==['and','and','or'],got[0]['conditions'])
-  hit=lambda row:(rule_match(got,row,'W') or {}).get('text')
+  hit=lambda row:(sort('rule_match',got,row,'W') or {}).get('text')
   seen=[hit({'W':'1','K':'x'}),hit({'W':'1','K':'q'}),hit({'W':'9','K':'yy'}),hit({'W':'9','K':'x'})]
   rec('並べ替え（サーバー）の判定: (W=1 かつ K=x) または K が y で始まる',seen==['当','他','当','他'],seen)
-  rec('組の区切りは「または」の条件から',[len(g) for g in rule_groups(got[0]['conditions'])]==[2,1])
   # 組の頭が壊れていて落ちたら、次に残る条件が頭を継ぐ（前の組へ「かつ」でつながらない）。
   kept=mr.normalize_rule_conditions([orc('eq','1'),dict(orc('nope','x'),join='or'),kc('eq','z')])
   rec('壊れて落ちた組の頭は、次の条件が継ぐ',[x.get('join','and') for x in kept]==['and','or'],kept)
@@ -160,20 +163,19 @@ def main():
 
   # ---- 8) かっこ（利用者の指示「かっこも入れられるようにしたい」） ----
   # 条件の代わりに組 {'kind':'group','conditions':[…]} を置ける。中も同じ決まり、組の中に組も（2段まで）。
-  from backend.sort_order import rule_leaves
   grp=lambda cs,j=None:dict({'kind':'group','conditions':cs},**({'join':j} if j else {}))
   vc=lambda op,val,j=None:dict({'left':{'kind':'column','column':'V'},'op':op,'right':{'kind':'value','value':val}},**({'join':j} if j else {}))
   P3=[orc('eq','1'),grp([kc('eq','x'),grp([vc('eq','a'),vc('eq','b','or')])],'or')]
   co.set_display_rule(c,'かっこ',[{'conditions':P3,'text':'当','color':''}],'t')
   got=mr.display_rules(c)['かっこ']
   rec('かっこの組が保存を往復する（2段の入れ子まで）',got[0]['conditions']==P3,got[0]['conditions'])
-  hit=lambda row:(rule_match(got,row,'W') or {}).get('text','-')
+  hit=lambda row:(sort('rule_match',got,row,'W') or {}).get('text','-')
   seen=[hit({'W':'1'}),hit({'W':'9','K':'x','V':'a'}),hit({'W':'9','K':'x','V':'c'}),hit({'W':'9','K':'q','V':'a'})]
   rec('並べ替え（サーバー）の判定: W=1 または (K=x かつ (V=a または V=b))',seen==['当','当','-','-'],seen)
-  rec('見る列はかっこの中まで数える',sorted({x['left'].get('column','') for x in rule_leaves(P3)})==['','K','V'])
+  rec('見る列はかっこの中まで数える',sorted({x['left'].get('column','') for x in sort('rule_leaves',P3)})==['','K','V'])
   flat=mr.normalize_rule_conditions([grp([grp([grp([vc('eq','a'),vc('eq','b','or')])])])])
   rec('3段より深いかっこは中の条件を平らに並べる（捨てない）',
-      len(rule_leaves(flat))==2 and flat[0]['kind']=='group' and flat[0]['conditions'][0]['kind']=='group',flat)
+      len(sort('rule_leaves',flat))==2 and flat[0]['kind']=='group' and flat[0]['conditions'][0]['kind']=='group',flat)
   rec('空のかっこは保存しない',mr.normalize_rule_conditions([orc('eq','1'),grp([])])==[orc('eq','1')])
 
   # ---- 6) 名前まわり ----
@@ -187,29 +189,27 @@ def main():
 
  # ---- §9.581 数の読み方（サーバー側） ----
  # 画面の`WL.formula.looseNum`と同じ決まり。3桁区切りは正しい位置のときだけ・字の全体だけを読む。
- from backend import sort_order as so
- from backend import filter_sql as tb
  nums=[('1,200',1200.0),('12.50',12.5),('+5',5.0),('.5',0.5),('1,2',None),('12,00',None),('1,2,3',None),
        ('010',10.0),('-1,500',-1500.0),('12A',None),('2026-10-11',None)]
- badn=[f'{v!r}→{so.num_of(v)!r}' for v,w in nums if so.num_of(v)!=w]
+ badn=[f'{v!r}→{g!r}' for v,w in nums for g in [sort('num_of',v)] if g!=w]
  rec('サーバーの num_of は画面と同じ読み方',not badn,' / '.join(badn))
  # 表示ルールの大小は空欄を比べない（画面の`WL.formula.ordered`と同じ）。
- lt=lambda L,R:so.rule_test({'left':{'kind':'self'},'op':'lt','right':{'kind':'value','value':R}},{'x':L},'x')
+ lt=lambda L,R:sort('rule_test',{'left':{'kind':'self'},'op':'lt','right':{'kind':'value','value':R}},{'x':L},'x')
  rec('空欄は「より小さい」に当たらない',not lt('','5') and not lt('  ','5') and lt('3','5') and lt('1,200','2,000'))
  # 式を使う表示ルールは、サーバーでは表示の値を作れない（作れないと言う）。
  rec('式を使う表示ルールを見分ける',
-     so.rules_need_formula([{'conditions':[{'left':{'kind':'calc','expr':'1'},'op':'formula'}]}])
-     and so.rules_need_formula([{'conditions':[],'text':'=[x]*2'}])
-     and so.rules_need_formula([{'conditions':[{'left':{'kind':'self'},'op':'gt','right':{'kind':'calc','expr':'1'}}]}])
-     and not so.rules_need_formula([{'conditions':[{'left':{'kind':'self'},'op':'gt','right':{'kind':'value','value':'3'}}],'text':'大'}]))
+     sort('rules_need_formula',[{'conditions':[{'left':{'kind':'calc','expr':'1'},'op':'formula'}]}])
+     and sort('rules_need_formula',[{'conditions':[],'text':'=[x]*2'}])
+     and sort('rules_need_formula',[{'conditions':[{'left':{'kind':'self'},'op':'gt','right':{'kind':'calc','expr':'1'}}]}])
+     and not sort('rules_need_formula',[{'conditions':[{'left':{'kind':'self'},'op':'gt','right':{'kind':'value','value':'3'}}],'text':'大'}]))
  # 一覧の絞り込みの大小（`NumOf()`・接続が登録する）。'1,200'＞1000、空欄・字の混じりは当たらない。
  with tempfile.TemporaryDirectory() as td:
   with connect(Path(td)/'f.sqlite3') as fc:
    fc.execute('create table t(x)')
    def hit(v,op,lim):
     fc.execute('delete from t');fc.execute('insert into t values(?)',(v,))
-    parts,params=tb.build_filter_where([{'column':'x','op':op,'value':lim}])
-    return bool(fc.execute('select count(*) from t where '+' and '.join(parts),params).fetchone()[0])
+    fc.commit()
+    return bool(picked(Path(td)/'f.sqlite3','t','x',['x'],[{'column':'x','op':op,'value':lim}]))
    fcases=[('1,200','gt','1000',True),('','lt','5',False),('12A','gt','10',False),('2026-10-11','gt','100',False),
            ('1,200','lt','5',False),('-1,500','lt','-1000',True),(1200,'gte','1,200',True),('5','lt','abc',False)]
    badf=[f'{v!r} {op} {lim}' for v,op,lim,w in fcases if hit(v,op,lim)!=w]

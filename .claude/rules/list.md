@@ -29,7 +29,7 @@
 | 【§9.631で固定を外した】測定画面で入れた項目は既定で全部出す（期間に値の無い列は「出す ▸」の1押し） | `test_acinput.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 測定実績の並べ替えは見出しを押す（既定は作業開始の古い順・端末に覚える）。数の列は揃えの道具へ「数」と渡して右寄せ | `test_acinput.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 測定実績の帳票は行を2回押す（操作の列は既定で出さない）。行を押すと選ぶ | `test_actuals.js` | [§9.630](../../docs/decisions/9.630.md) |
-| 利用者の正規表現は入れ子の繰り返しを断る（`safe_regex`と`WL.formula.safeRegExp()`の同じ決まり）。素のまま照合しない | `test_saferegex.py` | [§9.629](../../docs/decisions/9.629.md) |
+| 利用者の正規表現は入れ子の繰り返しを断る（`safe_regex.rs`と`WL.formula.safeRegExp()`の同じ決まり）。素のまま照合しない | `test_saferegex.py` | [§9.629](../../docs/decisions/9.629.md) |
 | 狭い器の帯は2段（検索｜フィルタ ▾｜道具・見せ方 ▾／件数の札 ▾｜元データ｜遅い｜ページ）。条件の札・伏せる・結合は面へ本物を貸す | `test_listbarrows.js` | [§9.617](../../docs/decisions/9.617.md) |
 | 入らないときは畳まずに詰める（`fitBars()`の1箇所・段ごとの詰める順）。1段目は2段目の出入りで動かない | `test_listbarrows.js` | [§9.617](../../docs/decisions/9.617.md) |
 | 「フィルタ ▾」は条件の数と変更あり、件数の札は伏せの数を言う（同じ場所）。遅いは「遅い 2.6秒」の字・押すと内訳 | `test_listbarrows.js`・`test_listcache.js` | [§9.617](../../docs/decisions/9.617.md) |

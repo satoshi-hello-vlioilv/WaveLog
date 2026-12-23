@@ -196,9 +196,6 @@ def read_equipment_kind(c,equipment):
 #    (空欄で「任意」扱い)は現状サポートしない。
 # ========================================================================
 ACCESS_PERMISSION_TABLE='アクセス権限マスタ'
-# スケジュールモード(docs/SCHEDULE_MODE_DESIGN.md §3.2)で追加した3列。
-# 既存の ensure_audit_columns と同じ「列が無ければ ALTER TABLE で足す」方式。
-_SCHEDULE_PERMISSION_COLUMNS=(('スケジュール可否','INTEGER'),('現場段取り可否','INTEGER'),('現場段取り対象設備','TEXT'))
 # ------------------------------------------------------------------------
 # 権限区分（§9.272、利用者の指示「アクセス権限マスタに上位概念としてカテゴリ
 # 追加し、開発者、メンテナンス者、一般ユーザーの3タイプを作ってください」）
@@ -226,7 +223,6 @@ ROLE_DEFAULT=ROLE_USER
 # ここ1箇所が答える——ルートにも画面にも書き写さない（写すと「画面では
 # 押せるのにサーバーが断る」が作れる）。
 ROLE_RANK={ROLE_DEVELOPER:3,ROLE_MAINTAINER:2,ROLE_USER:1,ROLE_OPERATOR:0}
-_ROLE_COLUMNS=(('権限区分','TEXT'),('マスタ編集','TEXT'))
 
 def normalize_role(value):
  """保存値 -> 4つのどれか。知らない綴り・空欄は既定（一般ユーザー）。"""
@@ -278,17 +274,11 @@ def normalize_master_edit(value):
  v=str(value or '').strip()
  return v if v in MASTER_EDIT_LEVELS else MASTER_EDIT_DEFAULT
 
-def master_edit_rank(value):
- return MASTER_EDIT_RANK.get(normalize_master_edit(value),0)
 
 def master_edit_cap(role):
  """その区分に**付与できる上限**。画面の選択欄もこれで絞る。"""
  return ROLE_MASTER_EDIT_CAP.get(normalize_role(role),MASTER_EDIT_HIDDEN)
 
-def master_edit_options(role):
- """その区分で選べる段（上限まで）。**画面へ写さないための窓口**。"""
- top=master_edit_rank(master_edit_cap(role))
- return [lv for lv in MASTER_EDIT_LEVELS if MASTER_EDIT_RANK[lv]<=top]
 
 def master_edit_effective(role,stored):
  """保存値に区分の上限を掛けた**実際に効く段**。
@@ -311,9 +301,6 @@ def master_edit_effective(role,stored):
 ADMIN_MASTER_KEYS=('accessPermission','pathConfig','dataSource','queryJoin',
                    'cleanup','rawTable')
 
-def master_scope_of(key):
- """タブのキー -> 'admin'（管理のマスタ）/ 'field'（現場のマスタ）。"""
- return 'admin' if str(key or '').strip() in ADMIN_MASTER_KEYS else 'field'
 
 def master_edit_can(level,action,scope='field'):
  """この段で何ができるか。**ここ1箇所が答える**（§9.163）。
@@ -362,7 +349,6 @@ COLUMN_EDIT_SELF='自分の分だけ'
 COLUMN_EDIT_FULL='編集可'
 COLUMN_EDIT_LEVELS=(COLUMN_EDIT_NONE,COLUMN_EDIT_SELF,COLUMN_EDIT_FULL)
 COLUMN_EDIT_DEFAULT=COLUMN_EDIT_FULL
-_COLUMN_EDIT_COLUMNS=(('表示列編集','TEXT'),)
 
 def normalize_column_edit(value):
  """保存値 -> 3段のどれか。知らない綴り・空欄は既定（編集可）。"""
@@ -387,34 +373,6 @@ def column_edit_capabilities(level):
          'canEditOwnColumns':column_edit_can(lv,'own'),
          'canEditCommonColumns':column_edit_can(lv,'common')}
 
-# 段が掛からない対象。`report:<設備>`は**帳票の紙の配置**（§9.174）で、同じ
-# 列レイアウトマスタに住んでいるが「表示列」ではない（帳票ブロック・帳票
-# レイアウトマスタと組で決めるもの）。住まいが同じだけで絞ると、帳票を
-# 直す人が表示列の段で止まる。
-COLUMN_EDIT_EXEMPT_PREFIXES=('report:',)
-
-def column_edit_applies(target):
- """その対象に「表示列の編集」の段が掛かるか。"""
- return not str(target or '').startswith(COLUMN_EDIT_EXEMPT_PREFIXES)
-
-def column_edit_for_target(level,target):
- """その対象で何ができるか（画面の列の設定パネルが読む）。"""
- if not column_edit_applies(target):
-  return {'columnEdit':COLUMN_EDIT_FULL,'canEditOwnColumns':True,'canEditCommonColumns':True}
- return column_edit_capabilities(level)
-
-def column_edit_check(level,owner,target=''):
- """列の見せ方を保存してよいか。`owner`は保存先（''＝みんなと同じ）。
-    `(ok, reason)`を返す。理由は**次にすること**まで言う。"""
- if target and not column_edit_applies(target):return True,''
- lv=normalize_column_edit(level)
- if not column_edit_can(lv,'own'):
-  return False,('この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。'
-                '変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。')
- if not owner and not column_edit_can(lv,'common'):
-  return False,('この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。'
-                '列の設定で「自分だけ」に切り替えてから変えてください。')
- return True,''
 
 # 何ができるか。**ここ1箇所が答える**（§9.163）——画面にもルートにも
 # 書き写さない。写すと「画面には切断ボタンが出るのにサーバーが断る」が作れる。
@@ -576,37 +534,6 @@ _DEFAULT_PERMISSION_FLAGS={'canEdit':True,'canSchedule':False,'canFieldReorder':
  # 自分では触れない、を判定するのに要る。登録が無ければNone。
  'matchedId':None}
 
-# 現場段取りの対象設備。1設備だけでなく、複数設備とワイルドカードも書ける。
-#   ''          … 未設定（権限なし。空欄は「全設備許可」ではない）
-#   '*'         … すべての設備（開発・保守用の全設備権限）
-#   'A,B,C'     … 列挙した設備だけ
-# 保存はTEXT1列のまま。列を増やすと既存行の移行が要るうえ、判定する場所
-# (サーバー2箇所・画面2箇所)を全部直さないと食い違うため、文字列の書式で
-# 表現して**判定はこの関数1つに集約**する。
-FIELD_REORDER_ALL='*'
-def field_reorder_equipment_list(stored):
- """保存文字列を設備名のリストへ。'*'は ['*'] を返す。"""
- s=str(stored or '').strip()
- if not s:return []
- if s==FIELD_REORDER_ALL:return [FIELD_REORDER_ALL]
- return [p.strip() for p in s.replace('、',',').split(',') if p.strip()]
-
-def field_reorder_equipment_allows(stored,equipment):
- """この保存内容で、指定の設備の並べ替えを許してよいか。"""
- items=field_reorder_equipment_list(stored)
- if not items:return False
- if items[0]==FIELD_REORDER_ALL:return True
- target=normalize_equipment_name(equipment)
- if not target:return False
- return any(normalize_equipment_name(x)==target for x in items)
-
-def line_ops_decide(mode,flags,equipment):
- """この設備の予定を**現場で動かせる端末か**の純粋な判定（§9.518・§9.592・§9.713）。スケジュールモードは可・
- 編集モードでなければ不可・編集モードはスケジュール可否か、現場段取りでその設備を持つこと。Rust にも在る。"""
- if mode=='schedule':return True
- if mode!='edit':return False
- return bool(flags.get('canSchedule')) or (bool(flags.get('canFieldReorder'))
-        and field_reorder_equipment_allows(flags.get('fieldReorderEquipment'),equipment))
 
 def permission_flags(c,login_id,pc_name):
  # ログインID・PC名は汎用的に使えるよう、どちらか一方だけの登録
@@ -655,160 +582,6 @@ def _permission_row(rows,login_id,pc_name):
   else:
    global_rule=r
  return exact or login_only or pc_only or global_rule
-
-# ------------------------------------------------------------------------
-# 権限区分・マスタ編集を「書き換えてよいか」（§9.322、利用者の指示
-# 「権限区分に関しての変更はより上位権限を持つ人からの変更しか受け付けない
-#  ようにして、自分自身で自分の権限区分を触れないようにしてください」）
-#
-# **判定はこの1箇所**（§9.163）——登録・更新・削除の3つのルートが同じここを
-# 通る。散らすと「登録では通るのに更新では断られる」が作れる。
-#
-# 3つの門を順に見る:
-#   ① 自分の区分を決めている行か     … 自分では触れない（自己昇格を塞ぐ唯一の門）
-#   ② まだ管理者が1人も居ないか      … 居なければ通す（最初の1人を作る道。
-#                                      これが無いと、既定の一般ユーザーしか
-#                                      居ない新しい現場で開発者を作れない）
-#   ③ 相手の区分・与える区分より上位か … `role_can(...,'role:grant',...)`
-# ------------------------------------------------------------------------
-def has_admin_role_row(c):
- """一般ユーザーより上位の区分を持つ有効な行が1つでもあるか。"""
- if ACCESS_PERMISSION_TABLE not in tables(c):return False
- return has_admin_in_rows(access_permission_master_rows(c))
-
-def has_admin_in_rows(rows):
- """行の中に、一般ユーザーより上位の区分があるか（純粋な判定・Rust にも在る）。"""
- top=role_rank(ROLE_USER)
- return any(role_rank(r[11] if len(r)>11 else '')>top for r in rows)
-
-def identity_covers(row_login,row_pc,login_id,pc_name):
- """この行は、その人・その端末に当たるか（空欄＝問わない）。
-
- `permission_flags`の一致度判定と同じ読み方。**新しく作る行**には権限IDが
- まだ無く「効いている行か」で見分けられないので、こちらで見る。"""
- rl=normalize_identity_part(row_login);rp=normalize_identity_part(row_pc)
- tl=normalize_identity_part(login_id);tp=normalize_identity_part(pc_name)
- return (not rl or rl==tl) and (not rp or rp==tp)
-
-def role_change_check(c,actor_login,actor_pc,old_role,new_role,
-                      row_id=None,row_login='',row_pc=''):
- """区分を`old_role`から`new_role`へ変えてよいか。`(ok, reason)`を返す。
-
- `row_id`が無い（新規登録）ときは、その行が自分に当たるかで自己判定する。
- **変わらないなら何も要らない**——区分に触っていない更新（名前や編集可否
- だけを直す、既定のまま新しい端末を登録する）を巻き添えにしない。
- 判定そのものは`role_change_decide()`の1箇所（Rust にも在る・§9.681）。ここは読み出しだけ。"""
- old=normalize_role(old_role);new=normalize_role(new_role)
- if old==new:return True,''
- me=permission_flags(c,actor_login,actor_pc)
- return role_change_decide(me,lambda:has_admin_role_row(c),actor_login,actor_pc,old,new,row_id,row_login,row_pc)
-
-def role_change_decide(me,has_admin,actor_login,actor_pc,old_role,new_role,row_id=None,row_login='',row_pc=''):
- """`role_change_check`の純粋な判定。`me`＝操作する端末の権限（`role`・`matchedId`）、
- `has_admin`＝管理者が1人でも居るかを答える呼べる物（必要になるまで読まない）。"""
- old=normalize_role(old_role);new=normalize_role(new_role)
- if old==new:return True,''
- mine=(row_id is not None and me.get('matchedId') is not None
-       and str(row_id)==str(me['matchedId'])) \
-      or (row_id is None and identity_covers(row_login,row_pc,actor_login,actor_pc))
- if mine:
-  return False,('自分の権限区分は自分では変更できません'
-                f'（いまの区分: {me["role"]}）。上位の区分を持つ人に変更してもらってください。')
- if not has_admin():
-  # まだ誰も管理者が居ない＝最初の1人を作る場面。ここを塞ぐと、既定
-  # （一般ユーザー）しか居ない現場で開発者を1つも作れない。
-  return True,''
- actor=me['role']
- if not role_can(actor,'role:grant',old):
-  return False,(f'この端末の権限区分（{actor}）では、{old}の登録の区分を変更できません。'
-                'より上位の区分を持つ人に依頼してください。')
- if not role_can(actor,'role:grant',new):
-  return False,(f'この端末の権限区分（{actor}）では、{new}を与えられません。'
-                '自分より上位（同格を含む）の区分は付与できません。')
- return True,''
-
-def master_edit_check(role,level):
- """その区分にその段を与えてよいか。`(ok, reason)`を返す（§9.322、利用者の
- 指示「権限区分以上の権限は付与できないようにしてください」）。"""
- r=normalize_role(role);lv=normalize_master_edit(level)
- cap=master_edit_cap(r)
- if master_edit_rank(lv)<=master_edit_rank(cap):return True,''
- return False,(f'権限区分「{r}」に「{lv}」は与えられません（上限は「{cap}」）。'
-               '先に権限区分を上げるか、マスタ編集を上限までにしてください。')
-
-# ---- 書式(§9.88 段3) ----------------------------------------------------
-# 値を「どう整形して見せるか」。**保存するのは指定だけ**で、整形そのものは
-# 画面側が行う(サーバーは生の値を返す。並べ替えや絞り込みは生の値で効く
-# ままにしたいので、整形をサーバーへ持ち込まない)。
-FORMAT_KINDS=('','number','datetime','text')
-
-def normalize_format(raw):
- """保存できる書式指定へ整える。何も指定が無ければNone(=そのまま表示)。"""
- if not isinstance(raw,dict):return None
- kind=str(raw.get('kind') or '').strip()
- if kind not in FORMAT_KINDS:kind=''
- pattern=str(raw.get('pattern') or '').strip()[:60]
- try:decimals=int(raw.get('decimals')) if raw.get('decimals') not in (None,'') else None
- except (TypeError,ValueError):decimals=None
- if decimals is not None:decimals=max(0,min(6,decimals))
- thousands=bool(raw.get('thousands'))
- prefix=str(raw.get('prefix') or '')[:8]
- suffix=str(raw.get('suffix') or '')[:8]
- if not kind and not pattern and decimals is None and not thousands and not prefix and not suffix:
-  return None
- return {'kind':kind,'pattern':pattern,'decimals':decimals,
-         'thousands':thousands,'prefix':prefix,'suffix':suffix}
-
-
-# ---- 揃え(§9.239 ④、利用者の指示) ------------------------------------
-# 「数値は右詰め、文字列は左詰めなど自動で書式に合わせた設定になりますが、
-#  手動での任意変更もできるようにしてください。また、カラムの文字列は
-#  データとは別で中央位置をデフォルトにして、データの位置に追従するか、
-#  別で設定するか選べるようにしてください」。
-#
-# **2つの値を別々に持つ**——値の揃えと見出しの揃えは「別のもの」だと
-# 利用者が明示している。1つにまとめると「見出しだけ中央」が表現できない。
-#  値  : ''=自動(書式が数値なら右・それ以外は左) / left / center / right
-#  見出し: ''=既定(中央) / follow(値に追従) / left / center / right
-# **既定を空文字で表す**のは他の設定と同じ約束（列を足しても既存行が
-# 勝手に変わらない）。解決そのものは画面が持つ——サーバーは生の値を返し、
-# 整形も揃えも画面側だけで行う（並べ替え・絞り込みを生の値で効かせたまま
-# にするため。§9.88 段3と同じ理由）。
-VALUE_ALIGNS=('','left','center','right')
-HEAD_ALIGNS=('','follow','left','center','right')
-
-def normalize_align(value,head=False):
- """保存できる揃えへ整える。知らない値は''(=既定)へ倒す。"""
- v=str(value or '').strip().lower()
- return v if v in (HEAD_ALIGNS if head else VALUE_ALIGNS) else ''
-
-
-# 段組の配置（§9.553）。**1件ぶんを「段×横96マス」の盤**に置く——どの段の・何マス目から・何マスぶん。
-# 盤の寸法は画面の`WL.recordLayout`（`record-layout.js`の`UNITS`/`LINES`）と同じ値（網`test_recordlayout`が突き合わせる）。
-# サーバーは保存する値を盤に収まる形へ整えるために使う。
-# §9.577で24→96マスにした（幅を中身から配るため）。配置は何マスの盤で置いたか（`u`）を名乗り、
-# **名乗らない配置は24マスの頃の物**として倍へ読み替える（画面の`onBoard()`と同じ決まり）。
-PLACE_UNITS=96
-PLACE_LINES=4
-PLACE_LEGACY_UNITS=24
-
-def normalize_place(value):
- """保存できる配置へ整える。読めない・盤からはみ出す値はNone（＝置いていない・自動で置く）。
-
- **はみ出しを縮めて救わない**——縮めると利用者が決めていない幅が保存され、
- 「置いたとおりに出ない」が黙って起きる。"""
- if isinstance(value,str):
-  try:value=json.loads(value) if value.strip() else None
-  except ValueError:return None
- if not isinstance(value,dict):return None
- try:
-  line=int(value.get('line'));col=int(value.get('col'));span=int(value.get('span'))
-  units=int(value.get('u') or PLACE_LEGACY_UNITS)
- except (TypeError,ValueError):return None
- if units<=0 or PLACE_UNITS%units:return None
- col,span=col*(PLACE_UNITS//units),span*(PLACE_UNITS//units)
- if not (1<=line<=PLACE_LINES and 0<=col<PLACE_UNITS and 1<=span<=PLACE_UNITS-col):return None
- return {'line':line,'col':col,'span':span,'u':PLACE_UNITS}
 
 
 # ------------------------------------------------------------------------

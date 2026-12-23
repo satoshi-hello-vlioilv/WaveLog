@@ -7,7 +7,7 @@
 import unicodedata
 
 from backend.repositories.master_repo import tables
-from backend.repositories.table_def import TableDef
+from table_def_oracle import TableDef
 from backend.repositories.master_repo import normalize_equipment_name
 import stop_read_oracle as sr
 from backend.quiet import quiet

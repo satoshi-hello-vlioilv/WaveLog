@@ -24,9 +24,9 @@ const CASES=[['LS4','LS4'],['ＬＳ４','LS4'],['LS4','ＬＳ４'],['ls4','LS4']
  ['*','LS4'],['','LS4'],['LS-4','LS－4'],['ｽﾘｯﾀｰ1','スリッター1'],['テスト設備Ａ','テスト設備A'],['LS4','LS5']];
 const serverAnswers=()=>JSON.parse(execFileSync('python3',['-c',`
 import json,sys
-sys.path.insert(0,'.')
-from backend.repositories.master_repo import field_reorder_equipment_allows as f
-print(json.dumps([f(a,b) for a,b in json.loads(sys.argv[1])]))
+sys.path.insert(0,'tests/lib')
+from core_ask import ask
+print(json.dumps([ask('line_ops','field_reorder_equipment_allows',a,b) for a,b in json.loads(sys.argv[1])]))
 `,JSON.stringify(CASES)],{cwd:__dirname+'/..',encoding:'utf-8'}));
 
 /* この端末の権限の行を読み書きする（名乗りはランナーが環境変数で渡す・§9.370）。 */

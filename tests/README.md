@@ -20,13 +20,13 @@ tests/run_all.sh test_sccat test_roll   # 名前を並べるとそれだけ
 
 | 層 | 中身 | 実測 | サーバー |
 | --- | --- | --- | --- |
-| `--pure` | 静的検査・Python単体・予定の計算 66本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
+| `--pure` | 静的検査・Python単体・予定の計算 65本 | 40秒（並列8・Rust を作る時間は別） | **要らない** |
 | `--smoke` | `test_boot` / `test_bootui` / `test_flows` / `test_sccat` / `test_mcore` | 93秒 | 要る |
 | （既定） | 全件 | 約39分 | 要る |
 
 **予定の計算・突き合わせは製品の Rust へ聞く**（§9.798）。`tests/lib/core_ask.py` の `ask(領域, 関数, 引数…)` が
 `desktop/core/examples/ask.rs` を起こして1問ずつ聞く。一時の予定とマスタから展開・開始・終了まで頼むなら
-`tests/lib/plan_lab.py`。`run_all.sh` は毎回作り直す。`python3 test_….py` を直に回すときは先に:
+`tests/lib/plan_lab.py`、一覧の絞り込みを一時の表に当てるなら `tests/lib/filter_lab.py`。`run_all.sh` は毎回作り直す。`python3 test_….py` を直に回すときは先に:
 
 ```
 cd desktop && cargo build -q -p wavelog-core --example ask

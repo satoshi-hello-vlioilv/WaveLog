@@ -1,8 +1,8 @@
-# マスタ（サーバー側）（51件）
+# マスタ（サーバー側）（50件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
-`TableDef`・設備停止の3階層・既定値のたどり方
+`table_def.rs`・設備停止の3階層・既定値のたどり方
 
 行は**守ることだけ**を書いてある。なぜそうなのか・実測値・撤回した案・踏んだ罠は
 「くわしく」の先（[`docs/decisions/`](../../docs/decisions/README.md)）にある。
@@ -22,7 +22,7 @@
 | 行表示マスタを書くのは Rust の`row_style.rs`の1か所。題名の見せ方の語彙もここが持つ | `test_rowstyle.py`・`test_modeguard.py` | [§9.748](../../docs/decisions/9.748.md) |
 | ロールマスタを書くのは Rust の`roll.rs`の1か所（Excel の取り込みも）。書く口の道具は`master_http.rs`の1か所 | `test_rollio.py`・`test_roll.js` | [§9.747](../../docs/decisions/9.747.md) |
 | 選択肢リンクマスタを書くのは Rust の`choice_link.rs`の1か所。1段だけ・子で一意 | `test_choicelink.py` | [§9.746](../../docs/decisions/9.746.md) |
-| マスタ1表の列定義は Rust の`table_def.rs`にも在る（まだ呼ばない・表ごとに SQL を手で書かない）。試験表で見張る | `test_parity.py` | [§9.742](../../docs/decisions/9.742.md) |
+| マスタ1表の列定義は Rust の`table_def.rs`の1か所（表ごとに SQL を手で書かない）。試験表は凍結 | `test_parity.py` | [§9.742](../../docs/decisions/9.742.md)・[§9.799](../../docs/decisions/9.799.md) |
 | 現場段取りの対象設備も改名に追従する（`equipment_name_references()`）。画面の比べ方はサーバーと同じ NFKC＋大文字 | `test_fieldreorder.py`・`test_strictreorder.js` | [§9.606](../../docs/decisions/9.606.md) |
 | 専用の画面が持つ表は`COVERED_BY`へ（同じ呼び名を2つ出さない）。内部データの列の見せ方は`column_views()`（対応表の`views`） | `test_mmlist.js` | [§9.599](../../docs/decisions/9.599.md) |
 | 設備停止の挿入条件は`設備停止挿入条件マスタ`（停止内容ごとの判定表）。列の群は`stop_rules.rs`の1箇所、整えるのは`rule_cells.rs` | `test_stoprule.py` | [§9.588](../../docs/decisions/9.588.md) |
@@ -45,7 +45,6 @@
 | 時間マスタが持つのは「分」だけ。スライダーの両端は**選択肢そのもの**から作る | `test_stopsub.py` | [§9.389](../../docs/decisions/9.389.md) |
 | 既定の分は「サブ → 親 → 無し」の3段。空欄を0にしない | `test_stopsub.py` | [§9.389](../../docs/decisions/9.389.md) |
 | エラーを捨てるときは理由を1行残す。黙って捨てない | `test_quietlint.py` | [§9.328](../../docs/decisions/9.328.md) |
-| マスタ1表の列定義は`TableDef`の1箇所 | `test_tabledef.py` | [§9.324](../../docs/decisions/9.324-1.md) |
 | 測定画面から選択肢マスタへ足せる。既定は足せない | `test_opinline.js` | [§9.323](../../docs/decisions/9.323-1.md) |
 | 設備の有効・無効は「機能ごと」。保存値は「使わない機能」 | `test_eqfeature.js` | [§9.132](../../docs/decisions/9.132.md) |
 | 入力内容も設備ごとに出し分ける。保存値は「使わない入力内容」・**すべては外せない**（400で断り、行き先まで言う） | `test_measitems.js` | [§9.392](../../docs/decisions/9.392.md) |

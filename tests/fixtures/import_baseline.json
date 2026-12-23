@@ -13,7 +13,6 @@
  "backend/routes/logs.py": 11,
  "backend/routes/path_config.py": 19,
  "backend/routes/rne.py": 3,
- "backend/sort_order.py": 1,
  "backend/storage_layout.py": 12,
  "backend/watchdog.py": 5
 }

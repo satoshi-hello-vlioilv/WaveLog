@@ -6,13 +6,114 @@
 """
 import json
 
-from backend import sort_order
 from backend.db_access import tables
 from backend.textnorm import normalize_equipment_name
 from backend.quiet import quiet
-from backend.repositories.master_repo import normalize_align, normalize_format, normalize_place
 
 FILTER_PRESET_TABLE='フィルタプリセットマスタ'
+
+# ---- 並べ替えの決まり・書式・揃え・配置の整え方（消した Python 版の写し・§9.799） ----
+KINDS=('empty','num','date','text')
+
+def normalize_spec(x):
+ """保存された/画面から来た並べ替え設定を正す。**何も指定が無ければNone**
+    （＝今までどおりSQLのORDER BY。既定の挙動を変えない）。"""
+ if x in (None,'',{}):return None
+ if isinstance(x,str):
+  try:x=json.loads(x)
+  except (TypeError,ValueError):return None
+ if not isinstance(x,dict):return None
+ buckets=[]
+ for k in (x.get('buckets') or []):
+  k=str(k or '').strip()
+  if k in KINDS and k not in buckets:buckets.append(k)
+ if buckets:
+  # 書き漏らした塊は末尾へ(既定の順で)。落とすと行が消えたように見える。
+  buckets+=[k for k in KINDS if k not in buckets]
+ on='display' if str(x.get('on') or '')=='display' else 'raw'
+ natural=bool(x.get('natural'))
+ if not buckets and on=='raw' and not natural:return None
+ return {'buckets':buckets,'on':on,'natural':natural}
+
+
+def spec_json(spec):
+ """マスタへ入れる文字列。指定なしは空文字（行を汚さない）。"""
+ spec=normalize_spec(spec)
+ return json.dumps(spec,ensure_ascii=False,sort_keys=True) if spec else ''
+
+# ---- 書式(§9.88 段3) ----------------------------------------------------
+# 値を「どう整形して見せるか」。**保存するのは指定だけ**で、整形そのものは
+# 画面側が行う(サーバーは生の値を返す。並べ替えや絞り込みは生の値で効く
+# ままにしたいので、整形をサーバーへ持ち込まない)。
+FORMAT_KINDS=('','number','datetime','text')
+
+def normalize_format(raw):
+ """保存できる書式指定へ整える。何も指定が無ければNone(=そのまま表示)。"""
+ if not isinstance(raw,dict):return None
+ kind=str(raw.get('kind') or '').strip()
+ if kind not in FORMAT_KINDS:kind=''
+ pattern=str(raw.get('pattern') or '').strip()[:60]
+ try:decimals=int(raw.get('decimals')) if raw.get('decimals') not in (None,'') else None
+ except (TypeError,ValueError):decimals=None
+ if decimals is not None:decimals=max(0,min(6,decimals))
+ thousands=bool(raw.get('thousands'))
+ prefix=str(raw.get('prefix') or '')[:8]
+ suffix=str(raw.get('suffix') or '')[:8]
+ if not kind and not pattern and decimals is None and not thousands and not prefix and not suffix:
+  return None
+ return {'kind':kind,'pattern':pattern,'decimals':decimals,
+         'thousands':thousands,'prefix':prefix,'suffix':suffix}
+
+
+# ---- 揃え(§9.239 ④、利用者の指示) ------------------------------------
+# 「数値は右詰め、文字列は左詰めなど自動で書式に合わせた設定になりますが、
+#  手動での任意変更もできるようにしてください。また、カラムの文字列は
+#  データとは別で中央位置をデフォルトにして、データの位置に追従するか、
+#  別で設定するか選べるようにしてください」。
+#
+# **2つの値を別々に持つ**——値の揃えと見出しの揃えは「別のもの」だと
+# 利用者が明示している。1つにまとめると「見出しだけ中央」が表現できない。
+#  値  : ''=自動(書式が数値なら右・それ以外は左) / left / center / right
+#  見出し: ''=既定(中央) / follow(値に追従) / left / center / right
+# **既定を空文字で表す**のは他の設定と同じ約束（列を足しても既存行が
+# 勝手に変わらない）。解決そのものは画面が持つ——サーバーは生の値を返し、
+# 整形も揃えも画面側だけで行う（並べ替え・絞り込みを生の値で効かせたまま
+# にするため。§9.88 段3と同じ理由）。
+VALUE_ALIGNS=('','left','center','right')
+HEAD_ALIGNS=('','follow','left','center','right')
+
+def normalize_align(value,head=False):
+ """保存できる揃えへ整える。知らない値は''(=既定)へ倒す。"""
+ v=str(value or '').strip().lower()
+ return v if v in (HEAD_ALIGNS if head else VALUE_ALIGNS) else ''
+
+
+# 段組の配置（§9.553）。**1件ぶんを「段×横96マス」の盤**に置く——どの段の・何マス目から・何マスぶん。
+# 盤の寸法は画面の`WL.recordLayout`（`record-layout.js`の`UNITS`/`LINES`）と同じ値（網`test_recordlayout`が突き合わせる）。
+# サーバーは保存する値を盤に収まる形へ整えるために使う。
+# §9.577で24→96マスにした（幅を中身から配るため）。配置は何マスの盤で置いたか（`u`）を名乗り、
+# **名乗らない配置は24マスの頃の物**として倍へ読み替える（画面の`onBoard()`と同じ決まり）。
+PLACE_UNITS=96
+PLACE_LINES=4
+PLACE_LEGACY_UNITS=24
+
+def normalize_place(value):
+ """保存できる配置へ整える。読めない・盤からはみ出す値はNone（＝置いていない・自動で置く）。
+
+ **はみ出しを縮めて救わない**——縮めると利用者が決めていない幅が保存され、
+ 「置いたとおりに出ない」が黙って起きる。"""
+ if isinstance(value,str):
+  try:value=json.loads(value) if value.strip() else None
+  except ValueError:return None
+ if not isinstance(value,dict):return None
+ try:
+  line=int(value.get('line'));col=int(value.get('col'));span=int(value.get('span'))
+  units=int(value.get('u') or PLACE_LEGACY_UNITS)
+ except (TypeError,ValueError):return None
+ if units<=0 or PLACE_UNITS%units:return None
+ col,span=col*(PLACE_UNITS//units),span*(PLACE_UNITS//units)
+ if not (1<=line<=PLACE_LINES and 0<=col<PLACE_UNITS and 1<=span<=PLACE_UNITS-col):return None
+ return {'line':line,'col':col,'span':span,'u':PLACE_UNITS}
 
 def filter_preset_members(raw):
  """`[メンバーJSON]`→プリセットIDの配列。**壊れていたら空**(＝ふつうの
@@ -182,7 +283,7 @@ def column_layout_for(c,target,owner=''):
   if len(row)>13 and row[13] is not None and bool(row[13]):locks.append(name)
   # 並べ替え。**壊れた値は「指定なし」**（設定1つで一覧が開けなくならない）。
   if len(row)>14:
-   spec=sort_order.normalize_spec(row[14])
+   spec=normalize_spec(row[14])
    if spec:sorts[name]=spec
   # 揃え(§9.239 ④)。**どちらも既定なら持たない**——空の辞書が並ぶと
   # 「触った列」と「触っていない列」が見分けられなくなる。

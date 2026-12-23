@@ -6,16 +6,45 @@
 """
 import json
 
-from backend import sort_order
 from backend.access_mode import request_user_id
 from backend.db_access import add_missing_columns, ensure_audit_columns, tables
 from backend.repositories.master_repo import (
-    column_edit_check, column_edit_for_target, normalize_align, normalize_format, normalize_place,
+    COLUMN_EDIT_FULL, column_edit_can, column_edit_capabilities, normalize_column_edit,
 )
 from backend.routes.body import Body, any_
 from list_read_oracle import (
-    COLUMN_LAYOUT_SCOPE_TABLE, COLUMN_LAYOUT_TABLE, column_layout_for, column_layout_owner, normalize_column_width,
+    COLUMN_LAYOUT_SCOPE_TABLE, COLUMN_LAYOUT_TABLE, column_layout_for, column_layout_owner, normalize_align, normalize_column_width,
+    normalize_format, normalize_place, spec_json,
 )
+
+# 段が掛からない対象。`report:<設備>`は**帳票の紙の配置**（§9.174）で、同じ
+# 列レイアウトマスタに住んでいるが「表示列」ではない（帳票ブロック・帳票
+# レイアウトマスタと組で決めるもの）。住まいが同じだけで絞ると、帳票を
+# 直す人が表示列の段で止まる。
+COLUMN_EDIT_EXEMPT_PREFIXES=('report:',)
+
+def column_edit_applies(target):
+ """その対象に「表示列の編集」の段が掛かるか。"""
+ return not str(target or '').startswith(COLUMN_EDIT_EXEMPT_PREFIXES)
+
+def column_edit_for_target(level,target):
+ """その対象で何ができるか（画面の列の設定パネルが読む）。"""
+ if not column_edit_applies(target):
+  return {'columnEdit':COLUMN_EDIT_FULL,'canEditOwnColumns':True,'canEditCommonColumns':True}
+ return column_edit_capabilities(level)
+
+def column_edit_check(level,owner,target=''):
+ """列の見せ方を保存してよいか。`owner`は保存先（''＝みんなと同じ）。
+    `(ok, reason)`を返す。理由は**次にすること**まで言う。"""
+ if target and not column_edit_applies(target):return True,''
+ lv=normalize_column_edit(level)
+ if not column_edit_can(lv,'own'):
+  return False,('この端末の「表示列の編集」は「変更不可」です。列の並び・幅・表示は保存されません。'
+                '変更が要る場合は、アクセス権限マスタで「表示列の編集」を上げてもらってください。')
+ if not owner and not column_edit_can(lv,'common'):
+  return False,('この端末の「表示列の編集」は「自分の分だけ」です。みんなと同じ表示列は変えられません。'
+                '列の設定で「自分だけ」に切り替えてから変えてください。')
+ return True,''
 
 def ensure_column_layout_table(c):
  names=tables(c);created=False
@@ -123,7 +152,7 @@ def _layout_column_maps(sorts,aligns,places):
  並びに載っていない列が理由なく生き残る）。"""
  sortspec={}
  for k,v in (sorts if isinstance(sorts,dict) else {}).items():
-  txt=sort_order.spec_json(v)
+  txt=spec_json(v)
   if txt:sortspec[str(k or '').strip()]=txt
  # 揃え(§9.239 ④)。
  align={}

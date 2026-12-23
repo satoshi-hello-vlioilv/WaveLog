@@ -75,7 +75,7 @@
 | 端末の名乗り（PC 名を決めて覚える・ログイン ID・中継の名乗り）は Rust にも在る（出どころは呼び手が渡す）。試験表で見張る | `test_parity.py` | [§9.716](../../docs/decisions/9.716.md) |
 | アクセス権限マスタを読む側（有効な行・この端末の権限）は Rust にも在る（読むだけ・無い列は空）。試験表で見張る | `test_parity.py` | [§9.715](../../docs/decisions/9.715.md) |
 | アクセスモードの答え方（起動時・切り替えの可否・応答）は`access_state`の1箇所（Rust にも在る）。試験表で見張る | `test_parity.py` | [§9.714](../../docs/decisions/9.714.md) |
-| 予定を現場で動かせる端末かの判定（現場段取りの設備の読み方を含む）は`line_ops_decide()`の1箇所（Rust にも在る）。試験表で見張る | `test_parity.py` | [§9.713](../../docs/decisions/9.713.md) |
+| 予定を現場で動かせる端末かの判定（現場段取りの設備の読み方を含む）は Rust の`line_ops_decide()`の1か所。試験表は凍結 | `test_parity.py`・`test_fieldreorder.py` | [§9.713](../../docs/decisions/9.713.md) |
 | 予定の応答の組み立て（警告・内容欄の候補の列・時刻を入れてよいか・応答の鍵）は Rust の`plan_response.rs`の1か所（材料は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.712](../../docs/decisions/9.712.md) |
 | ロットの設計設備が予定の設備と合っているかの判定は Rust の`lot_equipment.rs`の1か所（仕掛の行の引き方は呼び手が渡す）。試験表は凍結 | `test_parity.py` | [§9.711](../../docs/decisions/9.711.md) |
 | 完了突合の読む先を決める側（設備ごとのファイルの選び方・実際のデータソースへの道）は Rust の`tables.rs`の1か所。試験表は凍結 | `test_parity.py` | [§9.710](../../docs/decisions/9.710.md) |
