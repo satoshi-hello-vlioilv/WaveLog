@@ -25,7 +25,7 @@ const APP_ID: &str = "wavelog";
 const PORT_DEFAULT: i64 = 5030;
 const TTL_DEFAULT: i64 = 90;
 /// 名乗ってから読み直すまで。結果整合の共有では、書いた直後は他の端末の書込が見えていないことがある。
-const CLAIM_WAIT: Duration = Duration::from_millis(1500);
+pub(crate) const CLAIM_WAIT: Duration = Duration::from_millis(1500);
 /// 繋がるまでの上限。落ちている PC は数秒で分かる（前の版は答えの待ちと同じ12秒だった）。
 const CONNECT: Duration = Duration::from_secs(3);
 /// 頼んでから答えを待つ上限（書込サイクルは共有の遅さで数秒かかる）。
@@ -40,7 +40,7 @@ const URLS_KEEP: Duration = Duration::from_secs(60);
 const EXIT_BUDGET: Duration = Duration::from_secs(2);
 const BAD_TOKEN: &str = "合言葉が違います";
 
-fn now() -> f64 {
+pub(crate) fn now() -> f64 {
     crate::schedule_watch::clock()
 }
 
@@ -97,7 +97,7 @@ impl Conf {
 // ---- 目印 -------------------------------------------------------------------------------------------
 
 /// 目印を読む。無ければ空・**読めなければ理由**。
-fn read_marker(path: &Path) -> Result<Value, String> {
+pub(crate) fn read_marker(path: &Path) -> Result<Value, String> {
     match std::fs::read_to_string(path) {
         Ok(t) => serde_json::from_str(&t).map_err(|e| format!("目印を読めません: {e}")),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(json!({})),
@@ -105,7 +105,7 @@ fn read_marker(path: &Path) -> Result<Value, String> {
     }
 }
 
-fn write_marker(path: &Path, v: &Value) -> Result<(), String> {
+pub(crate) fn write_marker(path: &Path, v: &Value) -> Result<(), String> {
     let go = || -> std::io::Result<()> {
         std::fs::create_dir_all(path.parent().unwrap_or(Path::new(".")))?;
         let tmp = path.with_extension(format!("{}.tmp", master_service::new_token()));
@@ -126,7 +126,7 @@ fn alive(m: &Value, ttl: i64) -> bool {
     !s(m, "id").is_empty() && beat(m).is_some_and(|b| now() - b < ttl as f64)
 }
 
-fn urls_of(m: &Value) -> Vec<String> {
+pub(crate) fn urls_of(m: &Value) -> Vec<String> {
     m.get("urls")
         .and_then(Value::as_array)
         .into_iter()
@@ -147,7 +147,7 @@ fn host() -> String {
 }
 
 /// 他の PC から届きうる自分の行き先。**1つに決めない**（網が複数あると、自分から見える番地と相手から届く番地が違う）。
-fn find_urls(port: u16) -> Vec<String> {
+pub(crate) fn find_urls(port: u16) -> Vec<String> {
     use std::net::{IpAddr, ToSocketAddrs, UdpSocket};
     let host = host();
     let mut out: Vec<String> = Some(&host).filter(|h| !h.is_empty()).map(|h| format!("http://{h}:{port}")).into_iter().collect();

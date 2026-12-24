@@ -116,6 +116,7 @@ nets!(
     test_pcname,
     test_peers,
     test_browsers,
+    test_equipservers,
     test_pick,
     test_planwrite,
     test_presence,

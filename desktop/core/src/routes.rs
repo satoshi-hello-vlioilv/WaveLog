@@ -35,6 +35,11 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/browsers/ask", lan: Anyone, handler: crate::browsers::ask_post },
     Route { method: "GET", path: "/api/browsers/door", lan: No, handler: crate::lan::door_get },
     Route { method: "POST", path: "/api/browsers/door", lan: No, handler: crate::lan::door_post },
+    // 設備のサーバー（§9.838）
+    Route { method: "GET", path: "/api/servers", lan: Anyone, handler: crate::equip_servers::list_get },
+    Route { method: "POST", path: "/api/servers/go", lan: Anyone, handler: crate::equip_servers::go_post },
+    Route { method: "POST", path: "/api/servers/hand", lan: Anyone, handler: crate::equip_servers::hand_post },
+    Route { method: "GET", path: "/arrive", lan: Anyone, handler: crate::equip_servers::arrive_get },
     Route { method: "GET", path: "/api/browsers", lan: Allowed, handler: crate::browsers::list_get },
     Route { method: "POST", path: "/api/browsers/allow", lan: Allowed, handler: crate::browsers::allow_post },
     Route { method: "POST", path: "/api/browsers/refuse", lan: Allowed, handler: crate::browsers::refuse_post },

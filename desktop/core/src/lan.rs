@@ -14,9 +14,11 @@ use crate::access_state::ModeHolder;
 use crate::http_door::{self, Door, Request};
 use crate::mirror_state::Level;
 use crate::peer::{self, Peer};
+use crate::pyish::py_str_or_empty;
 use crate::routes::{self, Lan};
+use crate::schedule_repo::equipment_value;
 use crate::storage_layout::{self, Stop};
-use crate::{browsers, env, error_reply, master_http, mirror_service, paths, statics, Ask, Reply};
+use crate::{browsers, env, equip_servers, error_reply, master_http, mirror_service, paths, statics, Ask, Reply};
 use chrono::{DateTime, Local};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -196,11 +198,11 @@ pub fn door_get(_ask: &Ask) -> Reply {
     Reply::json(
         200,
         &json!({"ok": true, "name": peer::server_name(), "open": open.is_some(), "port": n, "urls": urls, "seen": seen, "error": error, "demo": paths::demo_active(),
-                "firewall": rule, "blocked": shut().map(|d| d.error).unwrap_or_default(), "canJudge": browsers::judge().is_ok()}),
+                "firewall": rule, "blocked": shut().map(|d| d.error).unwrap_or_default(), "canJudge": browsers::judge().is_ok(), "mine": equip_servers::mine()}),
     )
 }
 
-/// `POST /api/browsers/door`: 開ける・閉じる（`{on, port?}`）。この PC の設定へ書き、その場で効かせる。
+/// `POST /api/browsers/door`: 開ける・閉じる（`{on, port?, equipment?}`）。この PC の設定へ書き、その場で効かせる。
 pub fn door_post(ask: &Ask) -> Reply {
     if let Some(d) = shut() {
         return master_http::refusal(d);
@@ -230,11 +232,28 @@ pub fn door_post(ask: &Ask) -> Reply {
             return error_reply(409, "port_busy", &format!("{n}番は使えません（{e}）。別の番号にしてください。"));
         }
     }
-    if let Err(Stop::Refused(e) | Stop::Failed(e)) = storage_layout::put_local(root, KEY, if on { json!(n) } else { json!("") }) {
+    // 受け持つ設備は、1設備1台を確かめてから決める（閉じても、次に開けるときのために覚えておく・§9.838）
+    let equipment = x.get("equipment").map(py_str_or_empty).unwrap_or_else(equip_servers::chosen);
+    if on && !equipment.is_empty() {
+        let there = master_http::open_master().is_ok_and(|c| equipment_value(&c, &json!(equipment), "設備名").is_some());
+        if !there {
+            return error_reply(400, "bad_request", &format!("「{equipment}」は設備マスタにありません。設備を選び直してください。"));
+        }
+        if let Err(r) = equip_servers::take(&equipment, n) {
+            return r;
+        }
+    }
+    let put = |k: &str, v: Value| storage_layout::put_local(root, k, v);
+    let kept = if on { put(equip_servers::KEY, json!(equipment)) } else { Ok(()) };
+    if let Err(Stop::Refused(e) | Stop::Failed(e)) = kept.and_then(|()| put(KEY, if on { json!(n) } else { json!("") })) {
         return error_reply(500, "local_json", &e);
+    }
+    if !on {
+        equip_servers::quit();
     }
     match fit() {
         Ok(_) => {
+            equip_servers::wake();
             log(
                 Level::Info,
                 &if on {

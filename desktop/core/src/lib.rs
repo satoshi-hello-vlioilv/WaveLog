@@ -51,6 +51,7 @@ pub mod demo_seed;
 pub mod display_rules;
 pub mod edit_levels;
 pub mod env;
+pub mod equip_servers;
 pub mod equipment_master;
 pub mod finish_columns;
 pub mod http_door;
@@ -217,6 +218,13 @@ pub struct Ask<'a> {
     pub body: &'a [u8],
 }
 
+impl Ask<'_> {
+    /// 見出しの値（無ければ空）。
+    pub fn header(&self, name: &str) -> &str {
+        self.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map_or("", |(_, v)| v)
+    }
+}
+
 /// 1つの問い合わせに答える（答えを決めるのはここの1箇所）。
 pub fn answer(ask: &Ask) -> Reply {
     match routes::find(routes::ROUTES, ask.method, ask.path) {
@@ -241,6 +249,7 @@ pub fn start() {
     schedule_keep::start(); // 当たった実績を予定へ残す見回り
     rne::start(); // RNE 抽出の周回（§9.810）
     lan::start(); // ほかの PC のブラウザの受け口（設定した PC だけ・§9.836）
+    equip_servers::start(); // 設備のサーバーの目印（受け口を開けた PC だけ・§9.838）
     app_shortcut::start(); // 前の起動アイコンの付け替え（窓の中だけ）
 }
 

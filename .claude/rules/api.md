@@ -1,4 +1,4 @@
-# APIとルート（31件）
+# APIとルート（34件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,9 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 設備ごとのサーバー（1設備1台）を決めるのも、ブラウザを渡すのも`equip_servers.rs`の1か所。見分けるのは PC 名でなく`my_id()` | `test_equipservers.rs` | [§9.838](../../docs/decisions/9.838.md) |
+| ブラウザが設備の予定を書く口は、書込役へ頼む前に`equip_servers::denied()`を通す（番号だけの更新も設備を引く） | `test_equipservers.rs` | [§9.838](../../docs/decisions/9.838.md) |
+| 受け口を開けた PC だけが、30秒ごとに共有のマスタの変更を取り込む（`master_write::catch_up()`・見比べるあいだは書く番を取らない） | `test_equipservers.rs` | [§9.838](../../docs/decisions/9.838.md) |
 | 受け口の入切は`lan.rs`の`door_post()`の1か所（開けられたときだけ`local.json`へ書く）。届いたかはサーバーが見た時刻で言う | `test_browsers.rs`・`test_browserui.js` | [§9.837](../../docs/decisions/9.837.md) |
 | 口の表の1行ごとに、ブラウザへ見せるか（`Lan::No`／`Anyone`／`Allowed`）を書く。この PC の物と測定の記録を書く口は`No` | `test_browsers.rs` | [§9.836](../../docs/decisions/9.836.md) |
 | ブラウザの依頼を断る順は`lan.rs`、申し込みと許可は`browsers.rs`の1か所。札はマスタに残さない（指紋だけ）・自分より上の区分は許可できない | `test_browsers.rs` | [§9.836](../../docs/decisions/9.836.md) |

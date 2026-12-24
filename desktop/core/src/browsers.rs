@@ -76,20 +76,36 @@ fn finger_of(token: &str) -> String {
     hex(&Sha256::digest(token.as_bytes()))
 }
 
-fn new_token() -> Result<String, String> {
+pub(crate) fn new_token() -> Result<String, String> {
     let mut b = [0u8; 32];
     getrandom::fill(&mut b).map_err(|e| format!("乱数を作れません: {e}"))?;
     Ok(hex(&b))
 }
 
+/// クッキーの見出しから、札を取り出す（無ければ・形が違えば空）。
+pub(crate) fn token_in(cookie: &str) -> String {
+    let token = cookie.split(';').filter_map(|kv| kv.trim().split_once('=')).find(|(k, _)| *k == COOKIE).map_or("", |(_, v)| v);
+    token.chars().filter(|_| token.len() == 64 && token.bytes().all(|b| b.is_ascii_hexdigit())).collect()
+}
+
 /// クッキーの見出しから、札の指紋を取り出す（無ければ・形が違えば空）。
 pub fn finger_in(cookie: &str) -> String {
-    let token = cookie.split(';').filter_map(|kv| kv.trim().split_once('=')).find(|(k, _)| *k == COOKIE).map_or("", |(_, v)| v);
-    if token.len() == 64 && token.bytes().all(|b| b.is_ascii_hexdigit()) {
-        finger_of(token)
-    } else {
-        String::new()
-    }
+    Some(token_in(cookie)).filter(|t| !t.is_empty()).map(|t| finger_of(&t)).unwrap_or_default()
+}
+
+/// この札が、許可したブラウザの物か（読めなければ、許可していない側に倒す）。
+pub(crate) fn known_token(token: &str) -> bool {
+    matches!(known(&finger_in(&format!("{COOKIE}={token}"))), Ok(Some(_)))
+}
+
+/// 秘密の字どうしが同じか（指紋で比べるので、何文字目まで合っていたかが答えの速さに出ない）。空どうしは同じと言わない。
+pub(crate) fn same_secret(a: &str, b: &str) -> bool {
+    !a.is_empty() && finger_of(a) == finger_of(b)
+}
+
+/// 札を渡す見出し。
+pub(crate) fn set_cookie(token: &str) -> String {
+    format!("{COOKIE}={token}; Path=/; Max-Age=34560000; HttpOnly; SameSite=Strict")
 }
 
 /// 許可してあるブラウザの名乗り（名前・端末名）。許可していなければ `None`。
@@ -243,7 +259,7 @@ pub fn ask_post(ask: &Ask) -> Reply {
             Ok(t) => t,
             Err(e) => return error_reply(500, "random", &e),
         };
-        cookie = Some(format!("{COOKIE}={token}; Path=/; Max-Age=34560000; HttpOnly; SameSite=Strict"));
+        cookie = Some(set_cookie(&token));
         finger_of(&token)
     };
     w.0 += 1;

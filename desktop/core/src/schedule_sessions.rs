@@ -277,6 +277,9 @@ fn change(ask: &Ask, endpoint: &str, f: impl Fn(&Path, &str, &str, &str, &Env) -
     if eq.is_empty() {
         return no(400, WHICH);
     }
+    if let Some(r) = crate::equip_servers::denied(eq) {
+        return r;
+    }
     let Some(path) = shared_sessions() else { return no(400, NOT_CONFIGURED) };
     let (login, pc) = plan_live::me();
     let sleep = || std::thread::sleep(VERIFY_DELAY);

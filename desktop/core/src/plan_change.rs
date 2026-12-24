@@ -100,10 +100,12 @@ pub fn post(ask: &Ask) -> Reply {
     if let Some(r) = master_http::denied(bp, endpoint) {
         return r;
     }
-    match master_http::body_of(ask) {
-        Ok(x) => Desk::open(&Caller::me(), |w| run(w, path, &x)),
-        Err(r) => r,
-    }
+    let x = match master_http::body_of(ask) {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
+    // サーバーの決まった設備を、ブラウザがほかのサーバーから直すのは断る（書込役へ頼む前に・§9.838）
+    crate::equip_servers::denied_body(&x).unwrap_or_else(|| Desk::open(&Caller::me(), |w| run(w, path, &x)))
 }
 
 /// 書込役の受け口から。受けない道なら `None`。
@@ -668,6 +670,9 @@ pub fn run_mode_post(ask: &Ask) -> Reply {
     }
     if equipment.is_empty() {
         return no(400, "どの設備の運用モードか指定してください。");
+    }
+    if let Some(r) = crate::equip_servers::denied(&equipment) {
+        return r;
     }
     if !Caller::me().line_ops(&json!(equipment)) {
         return no(403, RUN_MODE_DENIED);
