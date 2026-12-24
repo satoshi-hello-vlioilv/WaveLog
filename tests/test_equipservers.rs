@@ -17,9 +17,9 @@ fn door(a: &mut App, port: u16, equipment: &str) -> (i64, Value) {
     a.post("/api/browsers/door", json!({"on": true, "port": port, "equipment": equipment}))
 }
 
-/// 目印の中身（設備の名前順）。
+/// 目印の中身（設備の名前順）。書いている途中の一時ファイルは数えない（見張りの延ばしと重なると、1枚多く見える）。
 fn marks(dir: &Path) -> Vec<Value> {
-    let files = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|f| f.path());
+    let files = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|f| f.path()).filter(|p| p.extension().is_some_and(|x| x == "json"));
     let mut all: Vec<Value> =
         files.filter_map(|p| serde_json::from_str(&std::fs::read_to_string(p).ok()?).ok()).collect();
     all.sort_by_key(|m| m["equipment"].as_str().unwrap_or("").to_string());
@@ -58,6 +58,9 @@ fn one_each(t: &mut Net) {
             x.post("/api/equipment-master", json!({"name": eq}));
         }
     }
+    // 書きかけの一時ファイル（目印は、書いてから置き換える）は、製品もこの網も目印と数えない
+    std::fs::create_dir_all(&dir).expect("目印のフォルダ");
+    std::fs::write(dir.join("half.0.tmp"), json!({"equipment": "設備A", "id": "書きかけ", "pc": "書きかけ"}).to_string()).expect("書きかけ");
     // ---- 1設備1台 ----
     let (code, v) = door(&mut a, pa, "設備A");
     let ok = code == 200 && v["mine"]["serving"] == true && marks(&dir).len() == 1 && marks(&dir)[0]["pc"] == "PC-A";
