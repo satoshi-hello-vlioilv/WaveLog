@@ -15,7 +15,7 @@
 | 答える口は`routes::ROUTES`の1箇所、答えは`wavelog_core::answer()`（窓も HTTP の入口も通る） | `test_rustplan.rs` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】影の比較（`Shadow`） | — | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】書き手の対応表と物差し（`rust_progress.py`） | — | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |
-| 製品は Rust だけ。配る物に残る`.py`は、前の版の窓が読む2つ（版の1行・目印）だけ | `test_rustplan.rs` | [§9.632](../../docs/decisions/9.632.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
+| 製品は Rust だけ。配る物に`.py`を1本も置かない | `test_rustplan.rs` | [§9.632](../../docs/decisions/9.632.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.833](../../docs/decisions/9.833.md) |
 | ダッシュボードが数える写しを作るのは Rust の`dash_material.rs`の1か所。材料の指紋が同じなら作らない・元ごとに1本 | `test_dashperf.rs`・`test_actimes.rs`・`test_parity.rs` | [§9.631](../../docs/decisions/9.631.md)・[§9.794](../../docs/decisions/9.794.md) |
 | パネルの元の状態は Rust の`state_of()`の1箇所（ready・copying・unset）。写し中は選べて字で言い、選べないのは置き場が未設定の元だけ | `test_dashsrc.js`・`test_dashapi.rs` | [§9.630](../../docs/decisions/9.630.md) |
 | 予定と実績のガントは`ops.plan`（元は作業予定）。実績の棒は行の実績（出どころは列「実績の出どころ」）、予定の枠はまだ終わっていない行（作業中は作業開始＋見積） | `test_parity.rs` | [§9.630](../../docs/decisions/9.630.md) |

@@ -17,7 +17,6 @@
 //!  11. 版を消す（§9.584）: **配っている版は消せない**
 //!  12. 推奨の更新の札（§9.609）: 置いてある版だけに付く・一言は短く切る・一覧に載る・外せる・版を消すと札も消える。知らせ（`notice_of()`）は
 //!      配る版に札があり、この PC が違う版のときだけ・開発の作業ツリーでは出さない
-//!  13. 前の版の窓のための Python 2つが無い ZIP も置ける（§9.832）
 //!
 //! 同時に2本は置かない・消している間に配る版に選ばれた・中身を消し切れなかった、は Rust の単体試験が見る。
 
@@ -32,14 +31,13 @@ use wavelog_core::{paths, roles, xlsx};
 
 /// GitHub の「Download ZIP」と同じ形（頭に`WaveLog-main/`）の小さな ZIP。`extra` は足す・差し替える物、`drop` は入れない物。
 fn make_zip(version: &str, extra: &[(&str, &str)], drop: &[&str]) -> Vec<u8> {
-    let ver = format!("# x\nAPP_VERSION='{version}'\n");
+    let log = json!([{"version": version, "notes": []}, {"version": "9.0.0", "notes": []}]).to_string();
     let mut all: Vec<(&str, &str)> = vec![
-        ("backend/changelog_data.py", &ver),
+        ("backend/changelog.json", &log),
         ("backend/a.py", "print(1)\n"),
         ("backend/__pycache__/a.cpython-312.pyc", "junk"),
         ("static/js/core/base.js", "//\n"),
         ("templates/index.html", "<html></html>"),
-        ("program/sidecar.py", "#\n"),
         ("program/WaveLog.exe", "MZexe"),
         ("program/WaveLog.build.json", r#"{"commit": "abcdef1234"}"#),
         ("Start.vbs", "' x"),
@@ -133,7 +131,6 @@ fn refused(r: &Value, word: &str) -> bool {
 pub fn run(t: &mut Net) {
     let b = placing(t);
     refusing(t, &b);
-    without_python(t);
     manifest(t, &b);
     releasing(t, &b);
     shared_words(t);
@@ -191,20 +188,6 @@ fn refusing(t: &mut Net, b: &Base) {
     let r = b.put(&make_zip("../9", &[], &[]));
     t.rec("版の字が道に使えない物は断る", refused(&r, ""), r["error"].to_string());
     t.rec("断ったあとに書きかけのフォルダを残さない", b.folders() == ["9.1.0"], format!("{:?}", b.folders()));
-}
-
-/// 13. 前の版の窓のための Python 2つが無い ZIP も置ける（§9.832）。版は更新履歴の先頭から読む
-fn without_python(t: &mut Net) {
-    let gone = ["backend/changelog_data.py", "program/sidecar.py"];
-    let log = |v: &str| format!(r#"[{{"version":"{v}","notes":[]}},{{"version":"9.0.0","notes":[]}}]"#);
-    let b = Base::new();
-    let r = b.put(&make_zip("", &[("backend/changelog.json", &log("9.3.0"))], &gone));
-    t.rec("2つの Python が無くても置ける", r["ok"] == true && r["version"] == "9.3.0", r.to_string());
-    let r = b.put(&make_zip("9.4.0", &[("backend/changelog.json", &log("9.9.9"))], &[]));
-    t.rec("1行のファイルが在る版（前の版へ戻すとき）は、その字を版と読む", r["version"] == "9.4.0", r.to_string());
-    let r = b.put(&make_zip("", &[("backend/changelog.json", &log("../9"))], &gone));
-    t.rec("版の字が道に使えない物は、更新履歴から読んでも断る", refused(&r, "changelog.json"), r["error"].to_string());
-    t.rec("置いたのは2つだけ", b.folders() == ["9.3.0", "9.4.0"], format!("{:?}", b.folders()));
 }
 
 /// 3. 目録は中身と合う

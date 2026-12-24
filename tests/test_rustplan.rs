@@ -41,9 +41,7 @@ pub fn run(t: &mut Net) {
     let one = spawns("fn x() { Command::new(\"pythonw.exe\").spawn(); }");
     t.rec("注入: Python を起こせば見つける", one == ["\"pythonw.exe\""] && script.hit(&one[0]), "");
 
-    t.none("窓と画面の置き場に Python は無い", &python_in(&["desktop/src", "desktop/core", "templates", "static"]), 10);
-    let left = python_in(&["backend", "program"]);
-    t.rec("配る物に残る Python は、前の版の窓が読む物だけ", left == ["backend/changelog_data.py", "program/sidecar.py"], left.join(" / "));
+    t.none("配る物に Python は1本も無い（§9.833）", &python_in(&["backend", "program", "desktop/src", "desktop/core", "templates", "static"]), 10);
 
     t.none("網・道具・CI も Python を持たない（§9.827）", &python_in(&["tests", ".github", "docs"]), 10);
     let calls = rx(r"(?m)^[^#\n]*\b(?:python3?|pip3?) .*$");
@@ -51,9 +49,6 @@ pub fn run(t: &mut Net) {
     let calls_in: Vec<String> = shells.iter().flat_map(|f| calls.all(&read(f)).iter().map(|m| format!("{f}: {}", m.g(0).trim())).collect::<Vec<_>>()).collect();
     t.none("ランナーと CI は Python を呼ばない", &calls_in, 10);
     t.rec("注入: 呼べば見つける（注意書きは数えない）", calls.hit("  python3 a.py") && calls.hit("x=\"$(python3 -c 1)\"") && !calls.hit("# python3 a.py"), "");
-    let version = read("backend/changelog_data.py");
-    let code: Vec<&str> = version.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
-    t.rec("版のファイルに在るのは、版の1行だけ（前の版の窓も字として読む）", code.len() == 1 && rx(r"^APP_VERSION='\d+\.\d+\.\d+'$").hit(code[0]), code.join(" / "));
 
     let rows: Vec<(&str, &str)> = ROUTES.iter().map(|r| (r.method, r.path)).collect();
     t.rec("業務の口を1つの表から読めている", rows.len() > 200, format!("{}口", rows.len()));

@@ -7,11 +7,11 @@
 use crate::kit::{head, read, root, rx, Net};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
-use wavelog_core::changelog::{is_dev, payload, version_in, version_of, HISTORY};
+use wavelog_core::changelog::{is_dev, payload, version_in, HISTORY};
 
 pub fn run(t: &mut Net) {
     let version = version_in(root()).unwrap_or_default();
-    let log: Vec<Value> = serde_json::from_str(&read("backend/changelog.json")).expect("更新履歴");
+    let log: Vec<Value> = serde_json::from_str(&read(HISTORY)).expect("更新履歴");
     let of = |e: &Value| e["version"].as_str().unwrap_or("").to_string();
     let notes: Vec<(String, &str)> =
         log.iter().flat_map(|e| e["notes"].as_array().into_iter().flatten().map(move |n| (of(e), n.as_str().unwrap_or("")))).collect();
@@ -31,11 +31,12 @@ pub fn run(t: &mut Net) {
     // 2. 印が閉じている（`**` が奇数個だと、強調がそこから先を全部飲み込む）
     t.none("強調・コードの印が閉じている", &pick(&|n| n.matches("**").count() % 2 + n.matches('`').count() % 2 > 0), 4);
 
-    // 3. いま動いている版が先頭にある（画面のバッジは APP_VERSION・窓は先頭の版に「いま動いている版」の印）
+    // 3. 先頭の版がアプリの版（§9.833）。書き足す場所を間違えると版が上がらないので、いちばん新しい数が先頭にあることを見る
     let first = log.first().map(of).unwrap_or_default();
-    t.rec("APP_VERSION が更新履歴の先頭と一致する", !version.is_empty() && first == version, format!("APP_VERSION={version} / 先頭={first}"));
-    let bare = version_of(None, Some(read(HISTORY).as_bytes()));
-    t.rec("更新履歴だけからも同じ版を読める（§9.832）", bare.as_deref() == Some(&version), format!("{bare:?}"));
+    t.rec("アプリの版は更新履歴の先頭の版", rx(r"^\d+\.\d+\.\d+$").hit(&version) && first == version, format!("版={version} / 先頭={first}"));
+    let number = |v: &str| v.split('.').map(|p| p.parse().unwrap_or(0)).collect::<Vec<u64>>();
+    let newest = log.iter().map(of).max_by_key(|v| number(v)).unwrap_or_default();
+    t.rec("先頭の版がいちばん新しい（足すのは先頭）", newest == version, format!("いちばん新しい={newest}"));
     let mut seen = BTreeSet::new();
     let dup: Vec<String> = log.iter().map(of).filter(|v| !seen.insert(v.clone())).collect();
     t.none("同じ版が2つ無い（レールの跳び先が決まらない）", &dup, 4);

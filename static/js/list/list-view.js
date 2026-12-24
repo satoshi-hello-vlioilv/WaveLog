@@ -1006,7 +1006,7 @@ let changelogLoaded=false,clEntries=[],clNow='',clDevCount=0;
 /* 「開発の記録」は既定で伏せる（§9.336、REVIEW 3-12）。現場の人が開く画面に
    テストの名前・§番号・中のファイル名が並ぶのをやめるため。**消さずに伏せる**
    ので、ボタン1つでいつでも出せる（§4）。**分けているのはサーバー**
-   （`changelog_data`の判定）で、画面は`e.dev`を読むだけ（§9.163）。
+   （`changelog.rs`の判定）で、画面は`e.dev`を読むだけ（§9.163）。
    置き場はこの端末（読み方の好み・§9.199）。 */
 const CL_DEV_KEY='ChangelogShowDevV1';
 function clShowDev(){try{return localStorage.getItem(CL_DEV_KEY)==='1'}
