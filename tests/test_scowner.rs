@@ -224,11 +224,12 @@ fn relayed(t: &mut Net, d: &Desk, a: &mut App) {
 
     // 何台もが同時に頼んでも、断らずに全部書く（同じ便に相乗りする・§9.834）
     let gate = std::sync::Barrier::new(12);
+    let ask = |i: usize| {
+        gate.wait();
+        d.relay("add", note(&format!("同時{i}")))
+    };
     let said: Vec<Said> = std::thread::scope(|s| {
-        let ask = &|i: usize| {
-            gate.wait();
-            d.relay("add", note(&format!("同時{i}")))
-        };
+        let ask = &ask;
         let all: Vec<_> = (0..12).map(|i| s.spawn(move || ask(i))).collect();
         all.into_iter().map(|h| h.join().expect("同時の1台")).collect()
     });
