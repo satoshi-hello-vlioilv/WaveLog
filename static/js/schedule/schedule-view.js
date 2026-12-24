@@ -497,8 +497,11 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
       `書込役へ届かなかったので、あと約${Math.round(own.relayDownSec)}秒は`
       +`直接書きます${own.relayDownWhy?`（${own.relayDownWhy}）`:''}`));
    if(own.takenFrom&&own.takenFrom.pc)
-    rows.push(syncMenuRow('引き取り',`${own.takenFrom.pc} から引き取りました`,
-      `${own.takenFrom.by_pc||''}が実行`));
+    rows.push(own.takenFrom.auto
+      ?syncMenuRow('引き継ぎ',`${own.takenFrom.pc} から引き継ぎました`,
+        `応答が無かったので、${own.takenFrom.by_pc||''}が自動で引き継ぎました`)
+      :syncMenuRow('引き取り',`${own.takenFrom.pc} から引き取りました`,
+        `${own.takenFrom.by_pc||''}が実行`));
    rows.push(ownerActionHtml(own));
   }
   if(st.lastError)rows.push(syncMenuRow('最後のエラー',st.lastError,
