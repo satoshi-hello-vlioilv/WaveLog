@@ -12,10 +12,11 @@
 //!  7. 応答しない書込役だけ、理由を言い分けて引き取れる。誰から引き取ったかが残る（延ばしても消えない）
 //!  8. 終わるときは目印と自分の編集セッションを片付ける（人の分は残す）
 //!  9. 落ちた書込役は、頼めなかった端末が引き継ぐ（何台が同時でも1台・1件も断らない・§9.840）
+//! 10. 書込役でない PC は書込役につないで待ち、書かれたらすぐ取り込む。線が切れたら落ちたと分かる（§9.841）
 
 use crate::app::App;
 use crate::kit::{until, until_for, Net};
-use crate::share::{rows, titles, Share, PLAN};
+use crate::share::{rows, titles, Share, PLAN, SYNC};
 use serde_json::{json, Map, Value};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -176,6 +177,7 @@ pub fn run(t: &mut Net) {
     slow(t, &d);
     heir(t, &d, &mut b);
     rush(t);
+    news(t);
 
     // 1: 切る道
     let mut c = pc("PC-C", &[("schedule_owner_enabled", "off")]);
@@ -387,6 +389,19 @@ fn heir(t: &mut Net, d: &Desk, b: &mut App) {
     t.rec("アプリが落ちた書込役は、頼めなかった端末がその場で引き継いで書く", ok, format!("{code} {j} {}", m["pc"]));
     let ok = m["taken_from"]["pc"] == "GHOST-PC" && m["taken_from"]["auto"] == true && d.ping().1["pc"] == "PC-B";
     t.rec("自分で引き継いだことが目印に残り、受け口も開いている", ok, m["taken_from"].to_string());
+    // 繋がるのに答えずに切る相手（混んでいる）は、落ちたのではない
+    let busy = TcpListener::bind("127.0.0.1:0").expect("混んでいる相手");
+    let at = busy.local_addr().expect("口").to_string();
+    let cut = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let n = cut.clone();
+    std::thread::spawn(move || busy.incoming().flatten().for_each(|_| {
+        n.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }));
+    let ready = gone(b, json!([format!("http://{at}")]));
+    let asked = until(|| cut.load(std::sync::atomic::Ordering::SeqCst) >= 2); // 待ちに来て切られ、確かめに来た
+    std::thread::sleep(Duration::from_secs(2)); // 待ち: 引き継ぐなら済んでいる長さ
+    let still = d.marker()["pc"] == "GHOST-PC";
+    t.rec("繋がるのに答えを切る相手からは、落ちたと決めて引き継がない", ready && asked && still, format!("{ready} {asked} {}", d.marker()));
     // 延ばしが途切れたかは自分の時計で測る（相手の時計が進んでいて、目印だけは期限内に見える）
     d.ghost(json!([LOST]));
     let keep = d.marker();
@@ -394,6 +409,50 @@ fn heir(t: &mut Net, d: &Desk, b: &mut App) {
     let ready = until(|| owner(b)["ownerPc"] == "GHOST-PC");
     let took = until_for(60, || d.marker()["pc"] == "PC-B");
     t.rec("届かない書込役の延ばしも途切れたら、誰も書かなくても引き継ぐ", ready && took, d.marker()["taken_from"].to_string());
+}
+
+/// 10: 書込役につないで待ち、書かれたらすぐ取り込む（§9.841）。見張りは60秒ごとなので、速ければ知らせで来た。
+fn news(t: &mut Net) {
+    let share = Share::new("scowner_news");
+    let port = free_port();
+    let d = Desk { port, mark: share.file("schedule.owner.json"), sessions: share.file("schedule.sessions.json") };
+    let mut all: Vec<App> = (0..3)
+        .map(|i| {
+            let port = if i == 0 { port } else { free_port() }.to_string();
+            let conf = [("schedule_owner_port", &*port), ("schedule_watch_interval_sec", "60"), ("schedule_watch_pause_sec", "60")];
+            let mut a = share.pc(&format!("PC-{i}"), &conf);
+            a.mode("schedule");
+            a.settled();
+            until(|| !owner(&mut a)["ownerPc"].as_str().unwrap_or("").is_empty()); // 最初の1台が書込役
+            a
+        })
+        .collect();
+    let on = all.iter_mut().all(|a| until(|| owner(a)["news"] == true));
+    t.rec("書込役でない PC は、書込役につないで待つ（つながっているかを答える）", on, owner(&mut all[2]).to_string());
+    let rev = |a: &mut App| a.get(SYNC)["revision"].as_i64().unwrap_or(-1);
+    let mut late = Vec::new();
+    for (i, who) in [1, 0, 2, 1].into_iter().enumerate() {
+        let (code, j) = write(&mut all[who], "add", note(&format!("知らせ{i}")));
+        let (want, from) = (j["revision"].as_i64().unwrap_or(i64::MAX), Instant::now());
+        let ok = code == 200 && all.iter_mut().all(|a| until_for(5, || rev(a) >= want && !one(a, &format!("知らせ{i}")).is_null()));
+        if !ok || from.elapsed().as_secs_f64() > 3.0 {
+            late.push(format!("{i}: {:.1}秒 {ok}", from.elapsed().as_secs_f64()));
+        }
+        std::thread::sleep(Duration::from_millis(1200)); // 待ち: 知らせを受けた PC が、また待ち始めるまで
+    }
+    t.none("どの PC が書いても、ほかの全部の PC に3秒かからずに届く", &late, 4);
+    let held = d.knock("/owner/news", Some(json!({"after": 0})), "違う");
+    t.rec("知らせも合言葉が違えば断る", held.0 == 403, format!("{held:?}"));
+    let now = rev(&mut all[1]);
+    let from = Instant::now();
+    let j = all[1].get(&format!("/api/schedule/news?after={}", now - 1));
+    let soon = from.elapsed().as_secs_f64() < 2.0;
+    t.rec("画面の問い合わせは、もう変わっていればすぐ答える", soon && j["revision"] == now, format!("{j} {:.1}秒", from.elapsed().as_secs_f64()));
+
+    // つないだ線が切れたら、落ちたと分かる（誰も書かなくても・目印の期限90秒を待たない）
+    drop(all.remove(0));
+    let heir = until_for(12, || all.iter_mut().any(|a| owner(a)["isOwner"] == true));
+    t.rec("書込役が落ちたら、誰も書かなくてもすぐ次が引き継ぐ", heir && d.marker()["taken_from"]["pc"] == "PC-0", d.marker()["taken_from"].to_string());
 }
 
 /// 9: 何台もが同時に「頼めなかった」とき。引き継ぐのは1台で、残りはその端末へ頼み直す（1件も断らない）。

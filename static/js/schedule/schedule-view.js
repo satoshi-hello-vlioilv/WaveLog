@@ -155,7 +155,7 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
   return {entries:r.entries||[],anchor:r.anchor,warnings:r.warnings||[],
    loadFactor:r.loadFactor,historyKey,historyFrom:r.historyFrom||null,
    historyHours:r.historyHours,historyModes:r.historyModes,historyGroups:r.historyGroups,
-   fetchedAt,timings:r.timings,anchorRounded:r.anchorRounded,
+   fetchedAt,revision:r.revision,timings:r.timings,anchorRounded:r.anchorRounded,
    runMode:r.runMode||'',strictTop:r.strictTop||null,recordsPending:!!r.recordsPending};
  }
  let scOverviewCache=null;      // {rows,fetchedAt}
@@ -467,11 +467,13 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
    return `<div class="sc-sync-body">${screenReadRows().join('')}${syncMenuRow(
      '共有スケジュール','置き場が未設定です',
      'マスタ管理 > 共通設定 の「置き場」で決めます')}</div>`;
+  const news=!!(own&&own.enabled&&own.news);   // 書込役から「変わった」がすぐ届くか（§9.841）
   const rows=[
    ...screenReadRows(),
    syncMenuRow('見張り',
-     !st.enabled?'使わない設定':(st.running?'動いています':'止まっています'),
-     st.enabled?`${st.intervalSec}秒ごとに共有の改訂番号を確かめ、変わっていたら取り込みます`
+     !st.enabled?'使わない設定':(st.running?(news?'変わるとすぐ届きます':'動いています'):'止まっています'),
+     st.enabled&&news?`どの PC が書いても、1〜2秒で取り込みます（念のため${st.intervalSec}秒ごとにも確かめます）`
+     :st.enabled?`${st.intervalSec}秒ごとに共有の改訂番号を確かめ、変わっていたら取り込みます`
                :'読むたびに共有を見にいきます（そのぶん共有を掴む時間が増えます）'),
    syncMenuRow('次の確認',nextCheckText(st)||'—',
      st.enabled?`取り込んだ直後は${st.pauseSec}秒休みます（更新が続くときに共有を掴み続けないため）`:''),
@@ -686,6 +688,7 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
   try{
    const st=await api('/api/schedule/sync-status');
    scSyncState=st;
+   followNews();
    /* 書き込み役は**別の問い合わせ**（取り込みの状態とは別の話なので混ぜない）。
       **入れていない現場では聞き続けない**——10秒ごとに聞く必要があるのは
       「持ち主が入れ替わったか」を追うときだけで、offのままの現場では
@@ -703,15 +706,59 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
       ので、直前の値と比べるだけでは自分の変更で読み直してしまう。 */
    if(scSyncSeen===null){scSyncSeen=st.revision;return}
    if(st.revision===scSyncSeen)return;
+   /* **自分の書込をほかの PC の変更と言わない**（§9.841）。知らせは書込の答えより先に届くことがある。書込の列が
+      残っているあいだと、自分が書いた番号までは、書込の後の読み直しが受け持つ。 */
+   if(scWriting||writesBusy()||st.revision<=scBehind.rev)return;
    if(canAutoReload()){
     scSyncSeen=null;renderSyncBanner(false);
-    await refreshCurrentMode(true);
-    showToast&&showToast('他のPCの変更を取り込みました','共有スケジュールが更新されていました',3000);
+    await reloadForNews();
+    newsToast();
    }else{
     renderSyncBanner(true);
    }
   }catch(e){WL.quiet.note('見張りの表示はベストエフォート',e)}
  }
+ /* ほかの端末が予定を変えたときの読み直し（§9.841）。**予定だけ**を取り直す——1秒ほどで届くようになったので、
+    「再計算」と同じだけ（仕掛の行・在席・部材まで）取り直すと、続けて直されるたびに重い読みが重なる。 */
+ async function reloadForNews(){
+  if(scState.boardMode==='board')return loadOverviewBoard(true);
+  if(scState.boardMode==='blade'||scState.boardMode==='history')return refreshCurrentMode(true);
+  return loadPlan(true);
+ }
+ /* 続けて直されているあいだ、同じ知らせを出し続けない。 */
+ const SC_NEWS_TOAST_GAP_MS=60000;
+ let scNewsToastAt=-Infinity;
+ function newsToast(){
+  const now=performance.now();
+  if(now-scNewsToastAt<SC_NEWS_TOAST_GAP_MS)return;
+  scNewsToastAt=now;
+  showToast&&showToast('他のPCの変更を取り込みました','共有スケジュールが更新されていました',3000);
+ }
+ /* ---------- 変わったらすぐ知る（§9.841） ----------
+    「この番号から変わるまで待って」と自分のサーバーへ頼んでおき、答えが来たら上の巡回を1回早める。
+    **画面が見えているあいだだけ・1本だけ**——ブラウザは1つの相手へ6本しかつながないので、開いたままのタブが
+    それぞれ握ると、ほかの問い合わせが通らなくなる。切れても10秒ごとの巡回が残り、次の巡回でまた頼む。 */
+ const SC_NEWS_GAP_MS=300;
+ let scNews=null;
+ async function followNews(){
+  if(scNews||!scSyncTimer||document.hidden)return;
+  const mine=scNews=new AbortController();
+  try{
+   while(!mine.signal.aborted){
+    const rev=scSyncState&&scSyncState.revision;
+    const r=await api('/api/schedule/news?after='+(rev==null?'':rev),{quiet:true,signal:mine.signal});
+    if(mine.signal.aborted)return;
+    if(r.revision!==rev)await refreshSyncBadge();
+    await sleep(SC_NEWS_GAP_MS);
+   }
+  }catch(e){if(!mine.signal.aborted)WL.quiet.note('変わったかを待てない（10秒ごとの巡回で追いつく）',e)}
+  finally{if(scNews===mine)scNews=null}
+ }
+ function stopNews(){const c=scNews;scNews=null;if(c)c.abort()}
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)stopNews();
+  else if(scSyncTimer)refreshSyncBadge();
+ });
  async function syncNow(){
   try{
    const st=await api('/api/schedule/sync-now',{quiet:true,method:'POST',
@@ -2539,6 +2586,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
      こちらはサーバー側が間隔を持っているので、そこまで細かく見なくてよい。 */
   refreshSyncBadge();
   scSyncTimer=setInterval(refreshSyncBadge,10000);
+  followNews();
   /* 在席（誰が編集権を持っているか）も同じ周期で取り直す（§9.211 ②）。
      **TTLは90秒**なので10秒で十分間に合う。読むだけなので共有への負荷も
      小さい（小さなJSONを1枚読む）。 */
@@ -2548,6 +2596,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  function stopLockPolling(){
   if(scLockTimer){clearInterval(scLockTimer);scLockTimer=null}
   if(scSyncTimer){clearInterval(scSyncTimer);scSyncTimer=null}
+  stopNews();
   if(scWhoTimer){clearInterval(scWhoTimer);scWhoTimer=null}
  }
 
@@ -4033,7 +4082,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  }
  function applyPlanResult(r,fetchedAt){
   /* 読み直したので、共有の見張りの基準を置き直す(§9.188)。 */
-  scSyncSeen=null;renderSyncBanner(false);
+  scSyncSeen=r.revision??null;renderSyncBanner(false);
   /* 読み込みの内訳(§9.198)。サーバーが測った値をそのまま持つ。 */
   scLastTimings=r.timings?Object.assign({},r.timings):null;
   noteRecords(r.recordsPending);
@@ -4079,6 +4128,12 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   const n=Number(r&&r.revision);
   if(Number.isFinite(n)&&n>scBehind.rev)scBehind.rev=n;
   return r;
+ }
+ /* 予定を書く問い合わせはここを通す。書いているあいだと、書いた番号までは「ほかの PC の変更」と読まない（§9.841）。 */
+ let scWriting=0;
+ async function ownWrite(run){
+  scWriting++;
+  try{return noteWriteRevision(await run())}finally{scWriting--}
  }
  /* 予定の応答が「まだ残していない実績がある」（keepPending）と言ったら、実績を残す見回りを起こす（§9.734）。
     残す書き手は裏の見回り1箇所（書込役の端末だけが書く）。画面は起こすだけ・失敗しても読みは通す。 */
@@ -8366,9 +8421,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     const path={add:'/api/schedule/plan/add',update:'/api/schedule/plan/update',
                 delete:'/api/schedule/plan/delete',reorder:'/api/schedule/plan/reorder'}[op.op];
     const {op:_omit,...body}=op;
-    const r=await api(path,{method:'POST',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify(withUserId(body))});
-    noteWriteRevision(r);
+    const r=await ownWrite(()=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify(withUserId(body))}));
     if(onSuccess)onSuccess(r);
     return r;
    },
@@ -8452,7 +8506,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
      if(batch.length>1){
       let handled=false;
       try{
-       const r=noteWriteRevision(await api('/api/schedule/plan/batch',{method:'POST',headers:{'Content-Type':'application/json'},
+       const r=await ownWrite(()=>api('/api/schedule/plan/batch',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify(withUserId({ops:batch.map(b=>b.op)}))}));
        const results=r.results||[];
        batch.forEach((b,i)=>{
@@ -10746,9 +10800,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  async function sendProgress(e,action,btn){
   if(btn)btn.disabled=true;
   try{
-   const r=await api('/api/schedule/plan/progress',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({equipment:scState.equipment,id:e.id,action})});
-   noteWriteRevision(r);
+   const r=await ownWrite(()=>api('/api/schedule/plan/progress',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({equipment:scState.equipment,id:e.id,action})}));
    const name=e.kind==='設備停止'?(e.title||'設備停止'):(e.lotNo||'ロット');
    showToast&&showToast(action==='end'?`${name} を終えました`:`${name} を始めました`,
     r&&r.next?'次の設備停止が始まりました（予定の時間が過ぎると自動で終わります）。':'',4000);
@@ -11748,7 +11801,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    // 今開いていない設備への追加(§9.5): 楽観描画の対象タイムラインが無い
    // ため従来どおり即時反映する。
    try{
-    await api('/api/schedule/plan/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(planAddPayload(target,row,children))});
+    await ownWrite(()=>api('/api/schedule/plan/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(planAddPayload(target,row,children))}));
     showToast&&showToast('予定へ追加しました',childAddedNote(target,children),3200);
    }catch(e){showToast&&showToast('追加に失敗しました',e.message,5000)}
    return;
@@ -11795,7 +11848,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    let okCount=0;const failedLots=[];
    for(const row of rows){
     try{
-     await api('/api/schedule/plan/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(planAddPayload(target,row,childrenOf.get(row)))});
+     await ownWrite(()=>api('/api/schedule/plan/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(planAddPayload(target,row,childrenOf.get(row)))}));
      okCount++;
     }catch(e){failedLots.push(pick(row,'lotNo')||'?')}
    }
@@ -11898,8 +11951,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     row.scrollIntoView({block:'nearest'});row.classList.remove('sc-row-flash');void row.offsetWidth;row.classList.add('sc-row-flash')};
    go();
   },
-  /* 予定を書いたほかの口（時刻の窓・開始の関門）が、返ってきた改訂番号を渡す（§9.613）。 */
-  noteWriteRevision:r=>noteWriteRevision(r),
+  /* 予定を書くほかの口（時刻の窓・開始の関門）も通す（§9.613・§9.841）。 */
+  ownWrite:run=>ownWrite(run),
   /* 元データの取り込み（§9.375）の状態。**答えは1箇所**——網も報告も
      ここを読む（画面の字を数えると、言い回しを直すたびに嘘になる）。 */
   sourceSync:()=>({mode:scSourceSyncMode,keys:sourceSyncKeys(),

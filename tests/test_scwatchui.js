@@ -10,13 +10,15 @@
     3. 変わったことに気づいたら読み直す。ただし**触っている最中は
        勝手に読み直さない**——掴んで動かしている途中に行が入れ替わると、
        何をしていたか分からなくなる。そのときは帯で知らせる
-    4. 帯の「読み直す」で読み直せる */
+    4. 帯の「読み直す」で読み直せる
+    5. ほかの人が書いたら、触らなくても1〜2秒で出る（§9.841）。自分の書込は「他のPCの変更」と言わない
+    6. 「変わるまで待つ」問い合わせは、画面が見えているあいだだけ・1本だけ */
 'use strict';
 const {run}=require('./lib/harness.js');
 const API='http://127.0.0.1:5029';
 const EQ='テスト設備A';
 
-run('test_scwatchui: 共有の見張りの見え方（§9.188）', async ({page,rec,B,W,paint,errs,browser})=>{
+run('test_scwatchui: 共有の見張りの見え方（§9.188）', async ({page,rec,B,W,idle,paint,errs,browser})=>{
  const setMode=m=>page.evaluate(async mm=>{await fetch('/api/access-mode',{method:'POST',
    headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:mm})})},m);
  try{
@@ -69,6 +71,10 @@ run('test_scwatchui: 共有の見張りの見え方（§9.188）', async ({page,
   rec('畳んだ先に共有の見張り・次の確認・最後の取込がある',
       ['見張り','次の確認','最後に取り込んだ'].every(k=>syncMenu.keys.includes(k)),
       JSON.stringify(syncMenu.keys));
+  await W.poll(()=>page.evaluate(()=>api('/api/schedule/owner-status')),r=>r.news,20000);
+  const word=()=>page.evaluate(()=>[...document.querySelectorAll('#scSyncMenu .sc-sync-row')]
+    .find(x=>/^見張り/.test(x.innerText))?.innerText.replace(/\s+/g,' ')||'');
+  rec('「見張り」の行が、変わるとすぐ届く状態かを言う',/すぐ届きます/.test(await W.poll(word,x=>/すぐ/.test(x),12000)),await word());
   rec('畳んだ先に「いま取り込む」がある',syncMenu.acts.includes('いま取り込む'),
       JSON.stringify(syncMenu.acts));
   await page.evaluate(()=>document.body.click());
@@ -81,8 +87,8 @@ run('test_scwatchui: 共有の見張りの見え方（§9.188）', async ({page,
       now.ok&&['fetched','same','paused','unknown','off'].includes(now.result),JSON.stringify(now).slice(0,160));
 
   /* ---- 3) 触っている最中は勝手に読み直さない ---- */
-  const idle=await page.evaluate(()=>WL.scheduleView.canAutoReload());
-  rec('何もしていなければ読み直してよい',idle===true,String(idle));
+  const free=await page.evaluate(()=>WL.scheduleView.canAutoReload());
+  rec('何もしていなければ読み直してよい',free===true,String(free));
   await page.evaluate(()=>WL.listColumns.open());
   await page.waitForSelector('#listColumnPanel .lc-item',{timeout:10000});
   const busy=await page.evaluate(()=>WL.scheduleView.canAutoReload());
@@ -117,6 +123,52 @@ run('test_scwatchui: 共有の見張りの見え方（§9.188）', async ({page,
   rec('帯はタイムラインより下に出る（一覧の上端を動かさない）',!!(banner&&banner.下に出る));
   rec('帯が出ても一覧の上端が動かない',!!(banner&&banner.上端===banner.上端閉),
       banner?`${banner.上端閉} -> ${banner.上端}`:'なし');
+
+  /* ---- 5) 自分の書込を「他のPCの変更」と言わない（知らせは1分に1回なので、ほかの人の書込より先に見る） ---- */
+  await page.waitForFunction(()=>WL.scheduleView.canAutoReload(),null,{timeout:8000});
+  await page.evaluate(()=>{window.__said=[];const say=window.showToast;
+   window.showToast=(...a)=>{window.__said.push(a[0]);return say(...a)};
+   const box=document.getElementById('scSyncBanner');
+   new MutationObserver(()=>{if(!box.hidden)window.__said.push('帯')}).observe(box,{attributes:true,childList:true})});
+  for(const n of [1,2,3]){
+   await page.evaluate(async([e,t])=>WL.scheduleView.ownWrite(()=>api('/api/schedule/plan/add',{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({equipment:e,kind:'コメント',title:t,user_id:'tester'})})),[EQ,'自分の'+n]);
+   await page.evaluate(()=>api('/api/schedule/sync-status'));
+  }
+  await idle();
+  const said=await page.evaluate(()=>window.__said.filter(x=>/他のPC|帯/.test(x)));
+  rec('自分の書込を「他のPCの変更」と言わない',said.length===0,JSON.stringify(said));
+
+  /* ---- 6) ほかの人が書いたら、触らなくても1〜2秒で出る（§9.841） ---- */
+  const add=title=>page.request.post(API+'/api/schedule/plan/add',{data:{equipment:EQ,kind:'コメント',title,user_id:'other'}});
+  const shown=t=>page.waitForFunction(x=>document.getElementById('scTimeline').innerText.includes(x),t,{timeout:9000}).then(()=>true,()=>false);
+  /* 巡回（10秒ごと）の直後に書く: 巡回が拾ったのか、知らせで来たのかを分ける */
+  await page.waitForResponse(r=>/sync-status/.test(r.url()),{timeout:15000});
+  let t0=Date.now();
+  await add('ほかの人の1行');
+  const got=await shown('ほかの人の1行');
+  rec('ほかの人が書いた行が、触らなくても2秒かからずに出る',got&&Date.now()-t0<2000,`${Date.now()-t0}ms`);
+  rec('ほかの人の書込は、取り込んだことを1回だけ言う',
+      await page.evaluate(()=>window.__said.filter(x=>/他のPC/.test(x)).length)===1);
+
+  /* ---- 7) 待つ1本は、見えているあいだだけ握る（ブラウザは1つの相手へ6本しかつながない） ---- */
+  const held=[],live=new Set(),mine=f=>r=>{if(/schedule\/news/.test(r.url()))f(r)};
+  page.on('request',mine(r=>{held.push(r);live.add(r)}));
+  for(const e of ['requestfinished','requestfailed'])page.on(e,mine(r=>live.delete(r)));
+  const look=on=>page.evaluate(h=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>h});
+   document.dispatchEvent(new Event('visibilitychange'))},!on);
+  await add('握り直させる1行');   // 数え始める前から握っている1本は見えないので、答えさせて握り直させる
+  await shown('握り直させる1行');
+  await W.poll(async()=>live.size,n=>n===1,8000,50);
+  await look(false);
+  const dropped=await W.poll(async()=>live.size,n=>n===0,3000,50)===0,before=held.length;   // 答えは20秒来ないので、減ったのは切ったから
+  await add('見ていないあいだの1行');
+  await page.waitForTimeout(1500);   // 固定待ち: 「頼まない」ことを見るので、待つ条件が無い
+  rec('画面が隠れたら待つのをやめる',dropped&&held.length===before,`切った ${dropped}・その後 ${held.length-before}`);
+  t0=Date.now();
+  await look(true);
+  rec('戻ったらすぐ追いつき、また待ち始める',await shown('見ていないあいだの1行')&&Date.now()-t0<2000&&held.length>before,
+      `${Date.now()-t0}ms・${held.length-before}`);
  }catch(e){
   console.error('FATAL',e);rec('例外なく終わる',false,e.message);
  }finally{

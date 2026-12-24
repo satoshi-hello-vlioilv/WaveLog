@@ -172,7 +172,8 @@ const paint=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>req
    ttf の要求が切り替えの合図より**後に**届く回があり外し損ねた（順番に頼れない）。
    `idle()`が待つのは画面ぶんのデータと資材で、アイコンの字形は網が読む値を決めない。 */
 const UNREAD_MS=1000;
-function track(page,{ignore=/\/api\/heartbeat/}={}){
+/* 予定の「変わるまで待つ」（§9.841）は、答えが来ないのがふつうなので数えない。 */
+function track(page,{ignore=/\/api\/(heartbeat|schedule\/news)/}={}){
  /* 取得中のものを**要求ごとに**持つ（数だけだと、終わりの合図が来ない
     要求が1つ混ざったときに何が塞いでいるのか分からない）。 */
  const live=new Map();   // 要求 → {t:出た時刻, res:応答が届いた時刻（未着は0）}

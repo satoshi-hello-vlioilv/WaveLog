@@ -141,6 +141,15 @@ pub fn status_get(_ask: &Ask) -> Reply {
     ok_with(live_status(), json!({}))
 }
 
+/// 画面が待つ長さの上限（窓も LAN のブラウザも、この間は答えを返さずに待つ）。
+const HOLD: Duration = Duration::from_secs(20);
+
+/// `GET /api/schedule/news?after=<改訂番号>`（§9.841）。手元の写しがその番号から変わるまで待って、いまの番号を答える。
+pub fn news_get(ask: &Ask) -> Reply {
+    let after = crate::query::get(ask.query, "after").and_then(|v| v.parse::<i64>().ok());
+    Reply::json(200, &json!({"ok": true, "revision": watch::wait_news(HOLD, |rev| rev != after)}))
+}
+
 /// `POST /api/schedule/sync-now`（いま取り込む）。**読むだけ**なのでどのモードからも通す。
 pub fn now_post(_ask: &Ask) -> Reply {
     let got = plan_prep::place().map_or(Check::Off.word(), |p| check(&p, live_settings()));

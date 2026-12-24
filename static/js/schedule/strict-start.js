@@ -54,14 +54,13 @@
   if (WL.records && WL.records.findDraftForRow && await WL.records.findDraftForRow(row)) return undefined;
   let r;
   try {
-   r = await api('/api/schedule/plan/start', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+   r = await WL.scheduleView.ownWrite(() => api('/api/schedule/plan/start', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(withUserId({ equipment, id: info.id ?? '', lotNo: pick(row, 'lotNo'), castingNo: pick(row, 'castingNo'),
-                                      mfgMaterial: pick(row, 'mfgMaterial') })) });
+                                      mfgMaterial: pick(row, 'mfgMaterial') })) }));
   } catch (e) {
    if (e && e.status === 409 && e.code) { await refuse(e); return false; }
    return (await cannotCheck(e)) ? undefined : false;
   }
-  WL.scheduleView?.noteWriteRevision?.(r);
   if (r && r.strict && r.stops && r.stops.length && typeof showToast === 'function')
    showToast('開始しました（厳密モード）', `上の設備停止 ${r.stops.length}件に実際の時刻を入れました: ${stopsText(r.stops)}`, 8000);
   return undefined;

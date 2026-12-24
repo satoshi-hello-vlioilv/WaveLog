@@ -253,7 +253,7 @@ desktop/core/src/schedule_expand.rs: @スケジュール test_parity test_eqstd 
 # 予定を書く口と書込役（§9.792）。書く口には画面の網がぜんぶ乗る。
 desktop/core/src/plan_change.rs: @スケジュール test_planwrite test_scowner test_modeguard test_lotequip
 desktop/core/src/plan_spec.rs: test_planwrite test_plandup test_stopflow test_scframe test_sccomment
-desktop/core/src/schedule_owner.rs: test_scowner test_appquit test_scbar
+desktop/core/src/schedule_owner.rs: test_scowner test_appquit test_scbar test_scwatchui
 desktop/core/src/owner_wire.rs: test_scowner
 tests/fixtures/sort_cases.json: test_sortpipe test_sortcustom
 desktop/core/src/records_export.rs: test_share test_flows test_reccopyui test_recsplit test_recstore
@@ -405,7 +405,7 @@ desktop/core/src/plan_live.rs: test_rustplan
 desktop/core/src/plan_prep.rs: test_scwatch test_scwriteback test_scowner
 desktop/core/src/schedule_plan_write.rs: test_scwriteback test_scinsertpos test_plandup test_planwrite test_strictstart test_doneflow test_donestops
 desktop/core/src/schedule_keep.rs: test_keepactual test_boxactual test_actualmatch test_doneflow test_donestops
-desktop/core/src/schedule_watch.rs: test_scwatch test_scwriteback test_scwatchui
+desktop/core/src/schedule_watch.rs: test_scwatch test_scwriteback test_scwatchui test_scowner
 desktop/core/src/schedule_watcher.rs: test_scwatch test_scwatchui test_scowner test_logs
 tests/win_clippy.sh: test_pick
 desktop/core/src/schedule_sessions.rs: test_scsession test_scowner test_scwho
