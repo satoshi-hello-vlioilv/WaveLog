@@ -2,6 +2,7 @@
 //!
 //! [`run`] が1サイクル: 錠を取る → 共有を取り直す → 錠を確かめる → 手元の写しを1つの取引で書き換える → 共有の版を確かめる →
 //! 版を1つ進める → 共有へ押し出す → 錠を返す。**錠のファイル `schedule.lock.json` と共有の予定の書き手はここの1か所**。
+//! 同時に来た書込は1サイクルに相乗りする（[`Trip`]・§9.834）。共有への往復は件数でなく**便の数**ぶんで済む。
 
 use crate::master_cycle::{copy_db, verify};
 use crate::master_lock;
@@ -11,13 +12,14 @@ use chrono::{Local, NaiveDateTime};
 use rusqlite::Connection;
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 pub const LOCK_FILENAME: &str = "schedule.lock.json";
 const META_TABLE: &str = "スケジュールメタ";
 
 /// 失敗の種類。
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Fail {
     /// 他の端末が錠を持っている（持ち主・端末・あと何秒）。
     Held { login: String, pc: String, remaining: i64 },
@@ -242,9 +244,9 @@ pub fn close(cyc: Cycle, uid: &str) -> Result<i64, Fail> {
     r
 }
 
-/// 開く → `f` が手元の写しを**1つの取引で**書き換える → 閉じる。`f` が断ったら取引ごと戻し、共有へは何も出さない。
+/// 開く → `f` が手元の写しを**1つの取引で**書き換える → 閉じる。`f` が断ったら取引ごと戻し、その1件は共有へ何も出さない。
 /// 同じ端末の中の書込は1本ずつ順番に通す（書込役は何台もの頼みを同時に受ける。錠の取り合いにすると「編集中」と断ることになる）。
-/// 番が来なければ（[`schedule_fetch::turn`]）写しに触らず断る。
+/// 先に来た書込が開いている最中なら、その便（[`Trip`]）に相乗りする。順番が来なければ写しに触らず断る。
 pub fn run<T, E: From<Fail> + From<rusqlite::Error>>(
     place: &Place,
     login: &str,
@@ -252,30 +254,190 @@ pub fn run<T, E: From<Fail> + From<rusqlite::Error>>(
     uid: &str,
     f: impl FnOnce(&Connection) -> Result<T, E>,
 ) -> Result<(T, i64), E> {
-    let Some(_turn) = schedule_fetch::turn() else { return Err(place.busy().into()) };
-    let cyc = open(place, login, pc)?;
-    let write = || -> Result<T, E> {
-        let mut c = Connection::open(&place.cache)?;
-        c.busy_timeout(Duration::from_secs(10))?;
-        crate::sqlfn::register(&c)?;
-        let tx = c.transaction()?;
-        let v = f(&tx)?;
-        tx.commit()?;
-        Ok(v)
-    };
-    // 途中で落ちても（パニック）錠は返す。返さないと、ほかの端末が期限まで待たされる
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(write)) {
-        Ok(Ok(v)) => Ok((v, close(cyc, uid)?)),
-        Ok(Err(e)) => {
-            cyc.abort();
-            Err(e)
+    let mut f = Some(f);
+    for _ in 0..BOARDINGS {
+        let (trip, first) = Trip::board(place);
+        if first {
+            return trip.drive(place, (login, pc, uid), &mut f);
         }
-        Err(p) => {
-            cyc.abort();
-            std::panic::resume_unwind(p)
+        if let Some(r) = trip.ride(place, uid, &mut f) {
+            return r;
+        }
+    }
+    Err(place.busy().into())
+}
+
+/// `f` を手元の写しへ1つの取引で当てる。
+fn write<T, E: From<rusqlite::Error>>(cache: &Path, f: &mut Option<impl FnOnce(&Connection) -> Result<T, E>>) -> Result<T, E> {
+    let f = f.take().expect("1件の書込を当てるのは1回だけ");
+    let mut c = Connection::open(cache)?;
+    c.busy_timeout(Duration::from_secs(10))?;
+    crate::sqlfn::register(&c)?;
+    let tx = c.transaction()?;
+    let v = f(&tx)?;
+    tx.commit()?;
+    Ok(v)
+}
+
+// ---- 相乗り ------------------------------------------------------------------------------------------
+
+/// 乗れなかったら次の便へ並び直す回数（頼んだ側は12秒で諦めるので、それより長く並ばせない）。
+const BOARDINGS: usize = 2;
+/// 1つの便が書込を受け続ける長さ。過ぎたら残りは次の便へ回す（錠を持つ長さに上限を置く）。
+const RIDE: Duration = Duration::from_secs(2);
+
+/// 1回の書込サイクル（便）。**先頭の1件が開き、開き終わるまでに来た書込が相乗りし、先頭が閉じる**（§9.834）。
+/// どの1件も自分の取引で書くので、断られた1件は自分のぶんだけが戻る。共有へ押し出せなければ、全員に同じ理由を返す。
+struct Trip {
+    shared: PathBuf,
+    cache: PathBuf,
+    /// 写しへ書く席（1つ）。
+    seat: Mutex<()>,
+    board: Mutex<Board>,
+    changed: Condvar,
+}
+
+#[derive(Default)]
+struct Board {
+    /// 相乗りして、まだ書き終わっていない件数。
+    riders: usize,
+    opened: Option<Instant>,
+    /// 書けた最後の人（共有の「最終更新者」になる）。誰も書けなければ、共有へは何も出さない。
+    writer: Option<String>,
+    end: Option<End>,
+}
+
+#[derive(Clone)]
+enum End {
+    /// 共有へ押し出した結果（書いたあとの版）。
+    Closed(Result<i64, Fail>),
+    /// 写しに触る番が来なかった（何も始めていないので、並び直せる）。
+    NoTurn,
+}
+
+/// いま乗れる便（写しごとに1つまで）。
+static BOARDING: Mutex<Vec<Arc<Trip>>> = Mutex::new(Vec::new());
+
+/// 途中で落ちた書込があっても続ける（守っている中身は、どの行でもそろっている）。
+fn held<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// 手を離すと `.0` を1回だけ行う（途中で落ちても、待っている人を残さない）。
+struct Finally<F: FnMut()>(F);
+
+impl<F: FnMut()> Drop for Finally<F> {
+    fn drop(&mut self) {
+        (self.0)();
+    }
+}
+
+impl Trip {
+    /// 乗れる便に乗る。無ければ自分が先頭の便を作る（`true`）。
+    fn board(place: &Place) -> (Arc<Trip>, bool) {
+        let mut now = held(&BOARDING);
+        if let Some(t) = now.iter().find(|t| t.shared == place.shared && t.cache == place.cache) {
+            t.set(|b| b.riders += 1);
+            return (t.clone(), false);
+        }
+        let (shared, cache) = (place.shared.clone(), place.cache.clone());
+        let t = Arc::new(Trip { shared, cache, seat: Mutex::default(), board: Mutex::default(), changed: Condvar::new() });
+        now.push(t.clone());
+        (t, true)
+    }
+
+    /// もう乗せない。
+    fn shut(self: &Arc<Self>) {
+        held(&BOARDING).retain(|t| !Arc::ptr_eq(t, self));
+    }
+
+    fn set(&self, f: impl FnOnce(&mut Board)) {
+        f(&mut held(&self.board));
+        self.changed.notify_all();
+    }
+
+    fn wait(&self, until: impl Fn(&Board) -> bool) -> MutexGuard<'_, Board> {
+        self.changed.wait_while(held(&self.board), |b| !until(b)).unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// 相乗りして書く。この便で書けなかった（番が来ない・時間切れ）なら `None`＝並び直す。
+    fn ride<T, E: From<Fail> + From<rusqlite::Error>>(
+        &self,
+        place: &Place,
+        uid: &str,
+        f: &mut Option<impl FnOnce(&Connection) -> Result<T, E>>,
+    ) -> Option<Result<(T, i64), E>> {
+        let v = {
+            let _off = Finally(|| self.set(|b| b.riders -= 1));
+            let opened = match &*self.wait(|b| b.opened.is_some() || b.end.is_some()) {
+                Board { end: Some(End::Closed(Err(e))), .. } => return Some(Err(e.clone().into())),
+                b => b.opened?,
+            };
+            let _seat = held(&self.seat);
+            if opened.elapsed() > RIDE {
+                return None;
+            }
+            let v = match write(&place.cache, f) {
+                Ok(v) => v,
+                Err(e) => return Some(Err(e)),
+            };
+            held(&self.board).writer = Some(uid.to_string());
+            v
+        };
+        let end = self.wait(|b| b.end.is_some()).end.clone();
+        Some(match end {
+            Some(End::Closed(r)) => r.map(|rev| (v, rev)).map_err(E::from),
+            _ => unreachable!("開いた便は必ず閉じる"),
+        })
+    }
+
+    /// 先頭として開き、自分のぶんを書き、相乗りした全員が書き終わったら閉じる。
+    fn drive<T, E: From<Fail> + From<rusqlite::Error>>(
+        self: &Arc<Self>,
+        place: &Place,
+        (login, pc, uid): (&str, &str, &str),
+        f: &mut Option<impl FnOnce(&Connection) -> Result<T, E>>,
+    ) -> Result<(T, i64), E> {
+        // どこで抜けても乗り場を片付け、待っている人へ終わりを知らせる
+        let _end = Finally(|| {
+            self.shut();
+            self.set(|b| {
+                b.end.get_or_insert_with(|| End::Closed(Err(Fail::Unavailable(BROKEN.into()))));
+            });
+        });
+        let Some(_turn) = schedule_fetch::turn() else {
+            self.set(|b| b.end = Some(End::NoTurn));
+            return Err(place.busy().into());
+        };
+        let cyc = open(place, login, pc).inspect_err(|e| self.set(|b| b.end = Some(End::Closed(Err(e.clone())))))?;
+        self.set(|b| b.opened = Some(Instant::now()));
+        // 途中で落ちても（パニック）錠は返す。返さないと、ほかの端末が期限まで待たされる
+        let mine = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _seat = held(&self.seat);
+            write(&place.cache, f)
+        }));
+        if matches!(mine, Ok(Ok(_))) {
+            held(&self.board).writer = Some(uid.to_string());
+        }
+        self.shut();
+        let writer = self.wait(|b| b.riders == 0).writer.take();
+        let closed = match writer {
+            Some(who) => close(cyc, &who),
+            None => {
+                cyc.abort();
+                Err(Fail::Unavailable(BROKEN.into())) // 誰も書いていないので、これを待つ人は居ない
+            }
+        };
+        self.set(|b| b.end = Some(End::Closed(closed.clone())));
+        match mine {
+            Ok(Ok(v)) => Ok((v, closed?)),
+            Ok(Err(e)) => Err(e),
+            Err(p) => std::panic::resume_unwind(p),
         }
     }
 }
+
+const BROKEN: &str = "一緒に書いていた別の書き込みが途中で止まったため、書けませんでした。もう一度どうぞ。";
 
 #[cfg(test)]
 mod tests {
@@ -373,6 +535,92 @@ mod tests {
             stop.store(true, std::sync::atomic::Ordering::Relaxed);
         });
         assert_eq!((said, rows(&p.shared), rows(&p.cache)), (vec![], 25, 25));
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// 同時に来た書込は1つの便に相乗りする（§9.834）: 全部書け、共有への往復は件数よりずっと少ない。
+    /// 断られた1件・途中で落ちた1件は自分のぶんだけが戻り、ほかの人を巻き込まない。
+    #[test]
+    fn 同時に来た書込は相乗りし断られた1件だけが戻る() {
+        let d = scratch("ride");
+        let p = Place { verify_delay: Duration::from_millis(200), ..place(&d) };
+        run(&p, "a", "PC-A", "u", |c| -> Result<(), Said> { Ok(c.execute_batch("CREATE TABLE t(a)")?) }).unwrap();
+        let one = |i: i64| {
+            run(&p, "a", "PC-A", "u", |c| -> Result<(), Said> {
+                std::thread::sleep(Duration::from_millis(5)); // 書くのに時間がかかっても、全員が書き終わるまで閉じない
+                c.execute("INSERT INTO t VALUES (?)", [i])?;
+                match i {
+                    7 => Err(Said("断る".into())),
+                    8 => panic!("途中で落ちる（この字は試験の一部）"),
+                    _ => Ok(()),
+                }
+            })
+        };
+        let gate = std::sync::Barrier::new(24);
+        let got: Vec<_> = std::thread::scope(|s| {
+            let (one, gate) = (&one, &gate);
+            let all: Vec<_> = (0..24)
+                .map(|i| {
+                    s.spawn(move || {
+                        gate.wait();
+                        one(i)
+                    })
+                })
+                .collect();
+            all.into_iter().map(|h| h.join()).collect()
+        });
+        let bad: Vec<usize> = (0..24).filter(|i| !matches!(got[*i], Ok(Ok(_)))).collect();
+        assert_eq!((bad, rows(&p.shared), rows(&p.cache)), (vec![7, 8], 22, 22));
+        let trips = schedule_fetch::shared_revision(&p.shared).unwrap() - 1;
+        assert!(trips <= 3, "24件が{trips}便");
+        assert!(!p.lock_path().exists(), "錠は返してある");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// 便の最後に押し出せなければ、相乗りした全員が「書けなかった」と知る（1人だけ「書けた」と答えない）。
+    #[test]
+    fn 押し出せなければ相乗りした全員へ同じ理由を返す() {
+        let d = scratch("rideall");
+        let p = Place { verify_delay: Duration::from_millis(200), ..place(&d) };
+        run(&p, "a", "PC-A", "u", |c| -> Result<(), Said> { Ok(c.execute_batch("CREATE TABLE t(a)")?) }).unwrap();
+        let sql = format!("UPDATE [{META_TABLE}] SET [改訂番号]=[改訂番号]+5");
+        let gate = std::sync::Barrier::new(6);
+        let wrote = std::thread::scope(|s| {
+            let (p, sql, gate) = (&p, &sql, &gate);
+            let all: Vec<_> = (0..6)
+                .map(|i| {
+                    s.spawn(move || {
+                        gate.wait();
+                        run(p, "a", "PC-A", "u", |c| -> Result<(), Said> {
+                            Connection::open(&p.shared)?.execute(sql, [])?; // 書いているあいだに、ほかの PC が共有の版を進めた
+                            Ok(c.execute("INSERT INTO t VALUES (?)", [i]).map(|_| ())?)
+                        })
+                    })
+                })
+                .collect();
+            all.into_iter().map(|h| h.join().unwrap()).filter(|r| r.is_ok()).count()
+        });
+        assert_eq!((wrote, rows(&p.shared)), (0, 0));
+        assert!(!p.lock_path().exists(), "断っても錠は返す");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// 先頭が開けなければ（別の PC が錠を持つ）、相乗りした人も待たされ続けずに、同じ持ち主の名前で断られる。
+    #[test]
+    fn 先頭が開けなければ相乗りした人も同じ理由で断られる() {
+        let d = scratch("ridelock");
+        let p = Place { verify_delay: Duration::from_millis(200), ..place(&d) };
+        p.write_lock("b", "PC-B", "theirs", Local::now().naive_local()).unwrap();
+        let (trip, first) = Trip::board(&p);
+        assert!(first);
+        let asked = std::thread::scope(|s| {
+            let rider = s.spawn(|| run(&p, "a", "PC-A", "u", |_| -> Result<(), Said> { Ok(()) }));
+            drop(trip.wait(|b| b.riders == 1));
+            let mine = trip.drive(&p, ("a", "PC-A", "u"), &mut Some(|_: &Connection| -> Result<(), Said> { Ok(()) }));
+            [mine.unwrap_err().0, rider.join().unwrap().unwrap_err().0]
+        });
+        assert!(asked.iter().all(|t| t.contains("PC-B")), "{asked:?}");
+        assert!(held(&trip.board).riders == 0 && p.lock_path().exists(), "他人の錠は消さない");
         std::fs::remove_dir_all(&d).ok();
     }
 
