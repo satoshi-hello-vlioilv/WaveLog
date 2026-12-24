@@ -11,9 +11,10 @@
 //!  6. 届かなければ自分で書く。そのあいだは次の書込を待たせない
 //!  7. 応答しない書込役だけ、理由を言い分けて引き取れる。誰から引き取ったかが残る（延ばしても消えない）
 //!  8. 終わるときは目印と自分の編集セッションを片付ける（人の分は残す）
+//!  9. 落ちた書込役は、頼めなかった端末が引き継ぐ（何台が同時でも1台・1件も断らない・§9.840）
 
 use crate::app::App;
-use crate::kit::{until, Net};
+use crate::kit::{until, until_for, Net};
 use crate::share::{rows, titles, Share, PLAN};
 use serde_json::{json, Map, Value};
 use std::io::{Read, Write};
@@ -173,6 +174,8 @@ pub fn run(t: &mut Net) {
     leaving(t, &d, a, &mut b);
     silent(t, &d, &mut b);
     slow(t, &d);
+    heir(t, &d, &mut b);
+    rush(t);
 
     // 1: 切る道
     let mut c = pc("PC-C", &[("schedule_owner_enabled", "off")]);
@@ -318,27 +321,26 @@ fn leaving(t: &mut Net, d: &Desk, mut a: App, b: &mut App) {
     t.rec("書込役が居なければ引き取らせない（巡回で決まる）", ok, p.to_string());
 }
 
+/// 名前が引けない行き先（届かないが、アプリが落ちたとは分からない）。
+const LOST: &str = "http://wl-no-such-host.invalid:5030";
+
 /// 6・7: 応答しない書込役。
 fn silent(t: &mut Net, d: &Desk, b: &mut App) {
     let note_has = |p: &Value, w: &str| p["note"].as_str().unwrap_or("").contains(w);
-    let dead = format!("http://127.0.0.1:{}", free_port());
-    d.ghost(json!([dead]));
+    d.ghost(json!([LOST]));
     let p = probe(b);
-    let ok = p["state"] == "refused" && p["canTake"] == true && note_has(&p, "アプリ");
-    t.rec("「PCは動いているがアプリが落ちた」を言い分け、引き取れると言う", ok, p.to_string());
+    t.rec("名前が引けないことを言い分ける", p["state"] == "unknown-host" && p["canTake"] == true, p.to_string());
     let (code, j) = write(b, "add", note("届かない"));
-    let ok = code == 200 && marks(&j)[1] && j["relayNote"].as_str().unwrap_or("").contains(&dead) && !one(b, "届かない").is_null();
+    let ok = code == 200 && marks(&j)[1] && j["relayNote"].as_str().unwrap_or("").contains(LOST) && !one(b, "届かない").is_null();
     t.rec("届かなければ自分で書き、そのことを言う", ok, format!("{code} {j}"));
+    t.rec("届かないだけの相手からは、勝手に引き継がない", d.marker()["pc"] == "GHOST-PC", d.marker().to_string());
     let st = owner(b);
     let rest = st["relayDownSec"].as_f64().unwrap_or(0.0);
-    let ok = 0.0 < rest && rest <= 30.0 && st["relayDownWhy"].as_str().unwrap_or("").contains(&dead);
+    let ok = 0.0 < rest && rest <= 30.0 && st["relayDownWhy"].as_str().unwrap_or("").contains(LOST);
     t.rec("休んでいることを画面へ出せる（理由つき）", ok, st.to_string());
     let (code, j) = write(b, "add", note("休み中"));
     let ok = code == 200 && j.get("relayFallback").is_none() && owner(b)["relayFail"] == st["relayFail"];
     t.rec("休んでいるあいだは頼みに行かず、すぐ自分で書く", ok, format!("{code} {j}"));
-    d.ghost(json!(["http://wl-no-such-host.invalid:5030"]));
-    let p = probe(b);
-    t.rec("名前が引けないことを言い分ける", p["state"] == "unknown-host" && p["canTake"] == true, p.to_string());
     d.ghost(json!([]));
     let p = probe(b);
     t.rec("受け口の書いていない目印も言い分ける", p["state"] == "no-url" && p["canTake"] == true, p.to_string());
@@ -347,14 +349,18 @@ fn silent(t: &mut Net, d: &Desk, b: &mut App) {
     let p = probe(b);
     drop(mute);
     t.rec("返事が無いときは、見分けられないと書く", p["state"] == "timeout" && note_has(&p, "見分けられません"), p.to_string());
-
+    let dead = format!("http://127.0.0.1:{}", free_port());
     d.ghost(json!([dead]));
+    let p = probe(b);
+    let ok = p["state"] == "refused" && p["canTake"] == true && note_has(&p, "アプリ");
+    t.rec("「PCは動いているがアプリが落ちた」を言い分け、引き取れると言う", ok, p.to_string());
+
     let (code, j) = b.post("/api/schedule/owner-take", json!({}));
     let m = d.marker();
     let ok = code == 200 && j["isOwner"] == true && m["pc"] == "PC-B" && owner(b)["relayDownSec"].as_f64() == Some(0.0);
     t.rec("応答しない書込役は引き取れる", ok, format!("{code} {j}"));
     let from = &m["taken_from"];
-    let ok = from["pc"] == "GHOST-PC" && from["by_pc"] == "PC-B" && from["state"] == "refused";
+    let ok = from["pc"] == "GHOST-PC" && from["by_pc"] == "PC-B" && from["state"] == "refused" && from["auto"] == false;
     t.rec("誰から引き取ったかを目印に残す", ok, from.to_string());
     let open = until(|| d.ping().0 == 200);
     t.rec("引き取ったらすぐ受け口を開く", open && d.ping().1["pc"] == "PC-B", format!("{:?}", d.ping()));
@@ -365,6 +371,59 @@ fn silent(t: &mut Net, d: &Desk, b: &mut App) {
     let now = d.marker();
     let same = now["taken_from"] == m["taken_from"] && now["since"] == m["since"];
     t.rec("延ばしても、誰から引き取ったかは消えない", later && same, now["taken_from"].to_string());
+}
+
+/// 9: 落ちた書込役は、頼めなかった端末がその場で引き継ぐ（§9.840）。
+fn heir(t: &mut Net, d: &Desk, b: &mut App) {
+    let dead = format!("http://127.0.0.1:{}", free_port());
+    let gone = |b: &mut App, urls: Value| {
+        d.ghost(urls);
+        until(|| owner(b)["ownerPc"] == "GHOST-PC") // 次の巡回で譲る
+    };
+    let ready = gone(b, json!([dead]));
+    let (code, j) = write(b, "add", note("引き継いで書く"));
+    let m = d.marker();
+    let ok = ready && code == 200 && marks(&j) == [false; 2] && m["pc"] == "PC-B" && !one(b, "引き継いで書く").is_null();
+    t.rec("アプリが落ちた書込役は、頼めなかった端末がその場で引き継いで書く", ok, format!("{code} {j} {}", m["pc"]));
+    let ok = m["taken_from"]["pc"] == "GHOST-PC" && m["taken_from"]["auto"] == true && d.ping().1["pc"] == "PC-B";
+    t.rec("自分で引き継いだことが目印に残り、受け口も開いている", ok, m["taken_from"].to_string());
+    // 延ばしが途切れたかは自分の時計で測る（相手の時計が進んでいて、目印だけは期限内に見える）
+    d.ghost(json!([LOST]));
+    let keep = d.marker();
+    d.put(&keep, json!({"beat": clock() + 1000.0}));
+    let ready = until(|| owner(b)["ownerPc"] == "GHOST-PC");
+    let took = until_for(60, || d.marker()["pc"] == "PC-B");
+    t.rec("届かない書込役の延ばしも途切れたら、誰も書かなくても引き継ぐ", ready && took, d.marker()["taken_from"].to_string());
+}
+
+/// 9: 何台もが同時に「頼めなかった」とき。引き継ぐのは1台で、残りはその端末へ頼み直す（1件も断らない）。
+fn rush(t: &mut Net) {
+    let share = Share::new("scowner_rush");
+    let mut all: Vec<App> = (0..6)
+        .map(|i| {
+            let port = free_port().to_string();
+            let mut a = share.pc(&format!("PC-{i}"), &[("schedule_owner_port", &*port)]);
+            a.mode("schedule");
+            a.settled();
+            a
+        })
+        .collect();
+    let known = all.iter_mut().all(|a| until(|| !owner(a)["ownerPc"].as_str().unwrap_or("").is_empty()));
+    let who = all.iter_mut().position(|a| owner(a)["isOwner"] == true).unwrap_or(0);
+    drop(all.remove(who)); // 書込役が落ちた（目印は残る）
+    let one = |i: usize, j: usize| {
+        json!({"path": format!("{PLAN}/add"), "body": {"equipment": format!("設備{i}"), "kind": "コメント", "title": format!("{j}人目"), "user_id": "u"}})
+    };
+    let said: Vec<Value> = std::thread::scope(|s| {
+        let ask = |(i, a): (usize, &mut App)| a.post("/__core/together", json!((0..3).map(|j| one(i, j)).collect::<Vec<_>>())).1;
+        let all: Vec<_> = all.iter_mut().enumerate().map(|x| s.spawn(move || ask(x))).collect();
+        all.into_iter().map(|h| h.join().expect("同時の1台")).collect()
+    });
+    let took = said.iter().flat_map(|v| v.as_array().into_iter().flatten()).filter(|x| x[0] == 200).count();
+    let there = share.column("SELECT COUNT(*) FROM [作業予定]");
+    let heirs = until(|| all.iter_mut().filter_map(|a| (owner(a)["isOwner"] == true).then_some(())).count() == 1);
+    let ok = known && took == 15 && there == ["15"] && heirs;
+    t.rec("書込役が落ちた直後に5台×3人が同時に書いても、1回で全部書け、書込役は1台", ok, format!("書けた {took}・在る {there:?}・{heirs}"));
 }
 
 /// 繋いで黙る相手。

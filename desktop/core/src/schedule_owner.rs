@@ -9,6 +9,9 @@
 //!   * 目印を読めないのは「居ない」ではない（共有越しでは読みだけ失敗することがある）。分からないときは何もしない
 //!   * 頼むのは共有の予定を書く道だけ（`plan_change::DOORS`）。読み・マスタ・編集セッションは各端末が自分で行う
 //!   * 応答しない書込役だけ引き取れる。誰から引き取ったかは目印に残す
+//!   * **アプリが落ちた書込役は、頼めなかった端末がその場で引き継ぐ**（§9.840）。PC は応えるのに受け口が閉じているか、届かないうえに
+//!     目印の延ばしも途切れたときだけ。届かないだけの相手からは引き継がない（自分の側が塞がれているだけのことがある）
+//!   * 目印を書く前に受け口を開ける（目印だけ見えて受け口が無い時間を作ると、頼みに来た端末に「落ちた」と見える）
 
 use crate::owner_wire::{self, Listener, Miss, Request};
 use crate::plan_change::{self, Caller};
@@ -34,6 +37,8 @@ const ANSWER: Duration = Duration::from_secs(12);
 const DOWN_SEC: f64 = 30.0;
 /// 切ってあるときに設定を見に来る間隔（共有には触らない。入れたら再起動なしで効く）。
 const OFF_WAIT_SEC: u64 = 60;
+/// 頼む相手が替わったとき、追いかける回数。
+const FOLLOW: usize = 4;
 const FIRST_WAIT: Duration = Duration::from_secs(2);
 /// 自分の行き先を覚えておく長さ（名前引きは網の調子で待たされ、状態は10秒ごとに聞かれる）。
 const URLS_KEEP: Duration = Duration::from_secs(60);
@@ -91,6 +96,11 @@ impl Conf {
 
     fn beat_sec(&self) -> u64 {
         (self.ttl / 3).max(10) as u64
+    }
+
+    /// 延ばしがこれだけ途切れたら、1回は延ばし損ねている。
+    fn silence(&self) -> Duration {
+        Duration::from_secs(self.beat_sec() * 3 / 2)
     }
 }
 
@@ -254,8 +264,10 @@ fn knock(base: &str) -> (Seen, String) {
 #[derive(Default)]
 struct State {
     owner: bool,
-    /// 最後に読んだ（書いた）目印。
+    /// 最後に読んだ（書いた）目印。変えるのは [`State::mark`] だけ。
     marker: Value,
+    /// その目印の延ばしを、最後に見たとき（**この PC の時計で**測る。相手の時計とずれていても、途切れたことは分かる）。
+    seen: Option<Instant>,
     /// 最後に話せた行き先。
     url: String,
     last_error: String,
@@ -267,16 +279,30 @@ struct State {
     door: Option<Listener>,
 }
 
+impl State {
+    fn mark(&mut self, v: Value) {
+        if s(&v, "id") != s(&self.marker, "id") {
+            (self.down_until, self.down_why) = (0.0, String::new()); // 書込役が替わったら、前の人に届かなかったことは忘れる
+        }
+        if self.seen.is_none() || (s(&v, "id"), beat(&v)) != (s(&self.marker, "id"), beat(&self.marker)) {
+            self.seen = Some(Instant::now());
+        }
+        self.marker = v;
+    }
+}
+
 pub struct Owner {
     /// このプロセスの札と、受け口の合言葉。
     id: String,
     token: String,
     st: Mutex<State>,
+    /// 引き継ぎは1つずつ（同時に頼めなかった書込が、それぞれ名乗らないように）。
+    turn: Mutex<()>,
 }
 
 impl Owner {
     fn new() -> Owner {
-        Owner { id: master_service::new_token(), token: master_service::new_token(), st: Mutex::default() }
+        Owner { id: master_service::new_token(), token: master_service::new_token(), st: Mutex::default(), turn: Mutex::default() }
     }
 
     fn st(&self) -> MutexGuard<'_, State> {
@@ -294,19 +320,32 @@ impl Owner {
     fn yield_to(&self, marker: Value) -> bool {
         let mut st = self.st();
         st.owner = false;
-        st.marker = marker;
+        st.mark(marker);
         false
     }
 
     /// 書込役になる・延ばす。待つのは**新しく名乗るとき**だけ（延ばすときは取り合いが起きない）。
-    fn claim(&self, c: &Conf, force: bool, taken: Option<Value>, me: &(String, String), wait: &dyn Fn()) -> bool {
+    /// `over` は引き取ってよい相手の札。生きている目印でも、**その相手のときだけ**上書きする（先に引き継いだ別の端末を消さない）。
+    fn claim(self: &Arc<Self>, c: &Conf, over: Option<&str>, taken: Option<Value>, me: &(String, String), wait: &dyn Fn()) -> bool {
         let Some(path) = c.on() else { return false };
-        let Some(cur) = self.read(path) else { return false };
-        let mine = s(&cur, "id") == self.id;
-        if !mine && alive(&cur, c.ttl) && !force {
+        let theirs = |m: &Value| s(m, "id") != self.id && alive(m, c.ttl) && over != Some(&s(m, "id"));
+        let Some(mut cur) = self.read(path) else { return false };
+        if theirs(&cur) {
             return self.yield_to(cur);
         }
+        let mine = s(&cur, "id") == self.id;
+        if !mine {
+            self.open_door(c);
+        }
         let urls = my_urls(c.port);
+        if !mine {
+            // 受け口と行き先の支度は数秒かかることがある。そのあいだに名乗った端末を消さないよう、書く直前にもう一度見る
+            let Some(again) = self.read(path) else { return false };
+            if theirs(&again) {
+                return self.yield_to(again);
+            }
+            cur = again;
+        }
         let t = now();
         let mut v = json!({"id": self.id, "app_id": APP_ID, "token": self.token, "urls": urls, "port": c.port, "login": me.0, "pc": me.1,
                            "beat": t, "since": if mine { cur["since"].clone() } else { json!(t) }});
@@ -327,7 +366,11 @@ impl Owner {
         let mut st = self.st();
         st.owner = true;
         st.url = urls.first().cloned().unwrap_or_default();
-        st.marker = v;
+        st.mark(v);
+        drop(st);
+        if !mine {
+            log(Level::Info, &format!("共有スケジュールの書込役になりました（受け口 {}）", urls.join(", ")));
+        }
         true
     }
 
@@ -345,15 +388,16 @@ impl Owner {
         c.on().is_some() && !st.owner && now() >= st.down_until && !s(&st.marker, "token").is_empty() && alive(&st.marker, c.ttl)
     }
 
-    /// 書込役へ頼む。戻りは相手の答え、頼めなければ理由（呼び手は自分で書く）。
-    fn relay(&self, path: &Path, door: &str, body: &Value, w: &Caller) -> Result<(u16, Value), String> {
-        let marker = self.st().marker.clone();
+    /// 書込役へ頼む。戻りは相手の答え、頼めなければ理由。
+    fn relay(&self, path: &Path, door: &str, body: &Value, w: &Caller) -> Result<(u16, Value), Lost> {
+        let mut marker = self.st().marker.clone();
         let mut got = self.ask_owner(&marker, door, body, w);
         if got == Err(Ask1::BadToken) {
             // 書込役が入れ替わった直後は手元の目印が古い。読み直して、合言葉が変わっていれば1回だけやり直す
             if let Some(fresh) = self.read(path).filter(|f| !s(f, "token").is_empty() && s(f, "token") != s(&marker, "token")) {
-                self.st().marker = fresh.clone();
+                self.st().mark(fresh.clone());
                 got = self.ask_owner(&fresh, door, body, w);
+                marker = fresh;
             }
         }
         let mut st = self.st();
@@ -364,21 +408,15 @@ impl Owner {
                 Ok((status, v))
             }
             Err(e) => {
-                let why = match e {
-                    Ask1::BadToken => "持ち主の合言葉が合いません".to_string(),
-                    Ask1::Denied(t) => format!("書込役が受け付けませんでした: {t}"),
-                    Ask1::Missed(t) => {
-                        // 次の書込は待たせない（目印は期限まで生きて見えるので、覚えないと書くたびに待つ）
-                        st.down_until = now() + DOWN_SEC;
-                        st.down_why = t.clone();
-                        t
-                    }
+                let (gone, why) = match e {
+                    Ask1::BadToken => (None, "持ち主の合言葉が合いません".to_string()),
+                    Ask1::Denied(t) => (None, format!("書込役が受け付けませんでした: {t}")),
+                    // 相手は**頼むときに使った目印**から（待つあいだに別の端末が引き継いでいると、手元の目印はもうその端末の物）
+                    Ask1::Missed(t, shut) => (Some(Gone { id: s(&marker, "id"), shut }), t),
                 };
                 st.relay_fail += 1;
                 st.last_error = why.clone();
-                drop(st);
-                wake();
-                Err(why)
+                Err(Lost { gone, why })
             }
         }
     }
@@ -388,7 +426,7 @@ impl Owner {
         let last = self.st().url.clone();
         urls.sort_by_key(|u| *u != last); // 前に話せた行き先から
         let raw = json!({"path": door, "body": body, "login": w.login, "pc": w.pc, "mode": w.mode}).to_string();
-        let mut why = "書込役の受け口が分かりません".to_string();
+        let (mut why, mut shut) = ("書込役の受け口が分かりません".to_string(), !urls.is_empty());
         for u in urls {
             let r =
                 owner_wire::call(&u, "POST", "/owner/relay", Some((TOKEN_HEADER, &s(marker, "token"))), raw.as_bytes(), CONNECT, ANSWER);
@@ -403,18 +441,21 @@ impl Owner {
                     };
                 }
                 // 頼みは届いた（書かれたかもしれない）。別の行き先へ同じ頼みを重ねない
-                Err(Miss::NoAnswer(t)) => return Err(Ask1::Missed(format!("{u}: {t}"))),
-                Err(e) => why = format!("{u}: {}", e.text()),
+                Err(Miss::NoAnswer(t)) => return Err(Ask1::Missed(format!("{u}: {t}"), false)),
+                Err(e) => {
+                    shut &= matches!(e, Miss::Refused(_));
+                    why = format!("{u}: {}", e.text());
+                }
             }
         }
-        Err(Ask1::Missed(why))
+        Err(Ask1::Missed(why, shut))
     }
 
     /// 書込役が応答するか、しないならなぜか。確かめるだけ（共有へ書かない）。
-    fn probe(&self, c: &Conf) -> (bool, Value) {
+    fn probe(&self, c: &Conf) -> (Seen, Value) {
         let Some(path) = c.on() else {
             return (
-                false,
+                Seen::Nobody,
                 json!({"state": "none", "label": "書込役を使わない設定です", "note": "マスタ管理 > 共通設定で入れられます", "canTake": false, "tried": []}),
             );
         };
@@ -424,7 +465,7 @@ impl Owner {
             let v = json!({"state": state, "label": label, "note": if seen == Seen::Nobody { &nobody } else { note }, "canTake": take,
                            "ownerPc": s(m, "pc"), "ownerLogin": s(m, "login"), "aliveSec": beat(m).map(|b| tenth(now() - b)),
                            "ttlSec": c.ttl, "tried": tried});
-            (take, v)
+            (seen, v)
         };
         let known = {
             let st = self.st();
@@ -435,7 +476,7 @@ impl Owner {
         };
         // 目印を読めないあいだは、決めつけて引き取らせない
         let Some(marker) = self.read(path).filter(|m| !s(m, "id").is_empty()) else { return say(Seen::Nobody, vec![], &known) };
-        self.st().marker = marker.clone();
+        self.st().mark(marker.clone());
         let (mut worst, mut tried) = (None, Vec::new());
         for u in urls_of(&marker) {
             let (seen, detail) = knock(&u);
@@ -449,23 +490,76 @@ impl Owner {
     }
 
     /// 書込役を引き取る。**応答しないときだけ**（生きている相手から奪うと、二重に書ける状態を作る）。
-    fn take_over(&self, c: &Conf, me: &(String, String), wait: &dyn Fn()) -> (bool, bool, Value) {
-        let (can, probe) = self.probe(c);
-        if !can {
+    fn take_over(self: &Arc<Self>, c: &Conf, me: &(String, String), wait: &dyn Fn()) -> (bool, bool, Value) {
+        let (seen, probe) = self.probe(c);
+        if !seen.words().3 {
             return (false, false, probe);
         }
-        let prev = {
-            let mut st = self.st();
-            (st.down_until, st.down_why) = (0.0, String::new());
-            st.marker.clone()
-        };
-        let from = json!({"pc": s(&prev, "pc"), "login": s(&prev, "login"), "state": probe["state"], "by_login": me.0, "by_pc": me.1, "at": now()});
-        let ok = self.claim(c, true, Some(from), me, wait);
+        let ok = self.take_from(c, &probe, me, false, wait);
+        (true, ok, probe)
+    }
+
+    /// 応答しないと分かった相手（手元の目印）から引き取る。`auto` は人が押したのでなく、頼めなかった端末が自分で引き継いだか。
+    fn take_from(self: &Arc<Self>, c: &Conf, probe: &Value, me: &(String, String), auto: bool, wait: &dyn Fn()) -> bool {
+        let prev = self.st().marker.clone();
+        let from = json!({"pc": s(&prev, "pc"), "login": s(&prev, "login"), "state": probe["state"], "auto": auto,
+                          "by_login": me.0, "by_pc": me.1, "at": now()});
+        let ok = self.claim(c, Some(&s(&prev, "id")), Some(from), me, wait);
         if ok {
             let who = Some(s(&prev, "pc")).filter(|p| !p.is_empty()).unwrap_or_else(|| "不明".into());
-            log(Level::Info, &format!("書込役を引き取りました（{who} → このPC / 理由: {}）", s(&probe, "state")));
+            log(Level::Info, &format!("書込役を引き取りました（{who} → このPC / 理由: {}）", s(probe, "state")));
         }
-        (true, ok, probe)
+        ok
+    }
+
+    /// 届かず、引き継ぎもしなかった。次の書込は待たせない（目印は期限まで生きて見えるので、覚えないと書くたびに待つ）。
+    fn rest(&self, gone: &str, why: &str) {
+        let mut st = self.st();
+        if s(&st.marker, "id") != gone {
+            return; // もう別の端末に替わっている
+        }
+        (st.down_until, st.down_why) = (now() + DOWN_SEC, why.to_string());
+    }
+
+    /// 目印の延ばしが途切れてから、どれだけ経ったか（この PC が見ていた長さ）。
+    fn silent_for(&self) -> Duration {
+        self.st().seen.map_or(Duration::ZERO, |at| at.elapsed())
+    }
+
+    /// 頼めなかった書込役が落ちていれば、引き継ぐ（§9.840）。戻りは「頼む相手が替わったか」（自分になった・ほかの端末が先になった）。
+    /// アプリだけが落ちた（`shut`）ならその場で。届かないだけなら、目印の延ばしも途切れるまで待つ（待たずに `false`）。
+    fn succeed(self: &Arc<Self>, gone: &Gone, c: &Conf, me: &(String, String), wait: &dyn Fn()) -> bool {
+        let _one = self.turn.lock().unwrap_or_else(|e| e.into_inner());
+        let replaced = || {
+            let st = self.st();
+            st.owner || s(&st.marker, "id") != gone.id
+        };
+        if replaced() {
+            return true;
+        }
+        // 叩き直す前に目印を見る（ほかの端末が先に引き継いだ・片付けて終わったのなら、それで分かる）
+        let Some(cur) = c.on().and_then(|p| self.read(p)) else { return false };
+        if s(&cur, "id").is_empty() {
+            self.claim(c, None, None, me, wait);
+        } else {
+            self.st().mark(cur);
+            if replaced() {
+                return true;
+            }
+            if !gone.shut && self.silent_for() < c.silence() {
+                return false;
+            }
+            let (seen, probe) = self.probe(c);
+            if replaced() {
+                return true;
+            }
+            if !seen.words().3 || !self.open_door(c) {
+                return false;
+            }
+            self.take_from(c, &probe, me, true, wait);
+        }
+        self.fit_door(c);
+        replaced()
     }
 
     /// 画面へ出す状態。
@@ -512,28 +606,35 @@ impl Owner {
 
     /// 受け口を、いまの役と設定に合わせる（書込役のときだけ開く・ポートを変えたら掴み直す）。
     fn fit_door(self: &Arc<Self>, c: &Conf) {
-        let want = self.st().owner && c.on().is_some();
+        if self.st().owner && c.on().is_some() {
+            self.open_door(c);
+            return;
+        }
+        let old = self.st().door.take();
+        drop(old); // 閉じるのは錠の外で（起こす接続を1つ張る）
+    }
+
+    /// 受け口を開ける（開いていればそのまま）。戻りは開いているか。
+    fn open_door(self: &Arc<Self>, c: &Conf) -> bool {
         let old = {
             let mut st = self.st();
-            if want && st.door.as_ref().is_some_and(|d| d.port == c.port) {
-                return;
+            if st.door.as_ref().is_some_and(|d| d.port == c.port) {
+                return true;
             }
             st.door.take()
         };
-        drop(old); // 閉じるのは錠の外で（起こす接続を1つ張る）
-        if !want {
-            return;
-        }
+        drop(old);
         let me = self.clone();
         match owner_wire::listen(c.port, Arc::new(move |r| me.answer(r))) {
             Ok(d) => {
                 self.st().door = Some(d);
-                log(Level::Info, &format!("共有スケジュールの書込役になりました（受け口 {}）", my_urls(c.port).join(", ")));
+                true
             }
             Err(e) => {
                 let why = format!("受け口を開けません({}): {e}", c.port);
                 log(Level::Warning, &format!("書込役の{why}"));
                 self.st().last_error = why;
+                false
             }
         }
     }
@@ -544,7 +645,22 @@ impl Owner {
 enum Ask1 {
     BadToken,
     Denied(String),
-    Missed(String),
+    /// 届かなかった理由と、どの行き先も「PC は応えるのに受け口が閉じている」だったか。
+    Missed(String, bool),
+}
+
+/// 届かなかった書込役（目印の札）。`shut` は、PC は応えるのに受け口が閉じている（アプリが落ちた）と分かったか。
+#[derive(Debug)]
+struct Gone {
+    id: String,
+    shut: bool,
+}
+
+/// 頼めなかった書込。届いて断られたのなら `gone` は `None`。
+#[derive(Debug)]
+struct Lost {
+    gone: Option<Gone>,
+    why: String,
 }
 
 fn owner() -> &'static Arc<Owner> {
@@ -585,7 +701,11 @@ pub fn start() {
             loop {
                 let c = Conf::live();
                 if c.on().is_some() {
-                    o.claim(&c, false, None, &plan_live::me(), &sleep_claim);
+                    let me = plan_live::me();
+                    if !o.claim(&c, None, None, &me, &sleep_claim) && o.silent_for() >= c.silence() {
+                        let gone = Gone { id: s(&o.st().marker, "id"), shut: false };
+                        o.succeed(&gone, &c, &me, &sleep_claim);
+                    }
                 } else {
                     o.st().owner = false;
                 }
@@ -636,9 +756,27 @@ pub enum Relayed {
 pub fn relay(door: &str, body: &Map<String, Value>, w: &Caller) -> Relayed {
     let (o, c) = (owner(), Conf::live());
     let Some(path) = c.on().filter(|_| o.should_relay(&c)) else { return Relayed::No };
-    match o.relay(path, door, &Value::Object(body.clone()), w) {
-        Err(why) => {
+    let body = Value::Object(body.clone());
+    let mut got = o.relay(path, door, &body, w);
+    // 落ちていれば引き継ぐ。自分がなれば自分で書き、ほかの端末がなっていれば、そちらへ頼み直す（何台もが同時に名乗ると、
+    // 頼み直した相手がもう次の端末へ譲っていることがあるので、数回まで追いかける）
+    for _ in 0..FOLLOW {
+        let Err(Lost { gone: Some(gone), .. }) = &got else { break };
+        if !o.succeed(gone, &c, &plan_live::me(), &sleep_claim) {
+            break;
+        }
+        if !o.should_relay(&c) {
+            return Relayed::No;
+        }
+        got = o.relay(path, door, &body, w);
+    }
+    match got {
+        Err(Lost { gone, why }) => {
+            if let Some(g) = gone {
+                o.rest(&g.id, &why);
+            }
             log(Level::Warning, &format!("書込役へ頼めなかったので自分で書きます({door}): {why}"));
+            wake();
             Relayed::Failed(why)
         }
         Ok((status, mut v)) => {
