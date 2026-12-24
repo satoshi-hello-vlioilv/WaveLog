@@ -11,6 +11,7 @@
 //! **データ（`db`・`config`）は版に入れない**——各 PC のアプリのフォルダに残り、入れ替えで触らない。
 
 use crate::atomic_io;
+use crate::changelog::{version_of, HISTORY, VERSION_LINE};
 use crate::zip_read::{entries, read_entry, Entry};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
@@ -30,9 +31,10 @@ pub const ORIGIN_KEY: &str = "from";
 pub const ORIGIN_INSTALL: &str = "install";
 /// 版に入れる物（アプリのフォルダの最上位の名前）。**データと開発の物は入れない**。窓はこの並びを目録から読む。
 pub const PAYLOAD: [&str; 5] = ["backend", "static", "templates", "program", "README.md"];
-/// 版に欠かせない物（無い ZIP は断る）。
-const VERSION_FILE: &str = "backend/changelog_data.py";
-const REQUIRED: [&str; 3] = [VERSION_FILE, "program/sidecar.py", "program/WaveLog.exe"];
+/// アプリのフォルダの印（アプリの根からの道）。窓（`locate.rs`）は、これの在るフォルダをアプリと見る。
+pub const APP_MARK: &str = "templates/index.html";
+/// 版に欠かせない物（無い ZIP は断る）。前の版の窓のための `program/sidecar.py` は数えない（§9.832）。
+const REQUIRED: [&str; 2] = [APP_MARK, "program/WaveLog.exe"];
 pub const MANIFEST: &str = "manifest.json";
 pub const RELEASE: &str = "release.json";
 pub const RECOMMEND: &str = "recommend.json";
@@ -231,8 +233,8 @@ fn open_zip(data: &[u8]) -> Result<Package<'_>, String> {
     // アプリのフォルダにあたる頭（GitHub の ZIP は `WaveLog-main/` が付く）
     let head = list
         .iter()
-        .find_map(|e| e.name.strip_suffix(VERSION_FILE).map(str::to_string))
-        .ok_or("アプリの ZIP ではありません（backend/changelog_data.py が入っていません）。")?;
+        .find_map(|e| [HISTORY, VERSION_LINE].iter().find_map(|f| e.name.strip_suffix(f)).map(str::to_string))
+        .ok_or("アプリの ZIP ではありません（backend/changelog.json が入っていません）。")?;
     let mut files: BTreeMap<String, Entry> = list
         .into_iter()
         .filter(|e| !e.name.ends_with('/'))
@@ -242,10 +244,12 @@ fn open_zip(data: &[u8]) -> Result<Package<'_>, String> {
     if !lack.is_empty() {
         return Err(format!("欠かせない物が入っていません: {}", lack.join("・")));
     }
-    let body = read_entry(data, &files[VERSION_FILE]).ok_or_else(|| damaged(VERSION_FILE))?;
-    let version = crate::changelog::app_version(&String::from_utf8_lossy(&body)).unwrap_or_default();
+    let body = |rel: &str| files.get(rel).map(|e| read_entry(data, e).ok_or_else(|| damaged(rel))).transpose();
+    let (line, history) = (body(VERSION_LINE)?, body(HISTORY)?);
+    let line = line.map(|b| String::from_utf8_lossy(&b).into_owned());
+    let version = version_of(line.as_deref(), history.as_deref()).unwrap_or_default();
     if !safe_version(&version) {
-        return Err(format!("版を読めません（APP_VERSION）: '{version}'"));
+        return Err(format!("版を読めません（{}）", if line.is_some() { VERSION_LINE } else { HISTORY }));
     }
     files.retain(|rel, _| payload_name(rel));
     Ok(Package { data, files, version })
@@ -473,7 +477,7 @@ mod tests {
         let vf = format!("# x\nAPP_VERSION='{version}'\n");
         crate::xlsx::zip(&[
             ("W-main/backend/changelog_data.py", vf.into_bytes()),
-            ("W-main/program/sidecar.py", b"#\n".to_vec()),
+            ("W-main/templates/index.html", b"<html></html>".to_vec()),
             ("W-main/program/WaveLog.exe", b"MZexe".to_vec()),
             ("W-main/db/master.sqlite3", b"DATA".to_vec()),
         ])

@@ -4,13 +4,13 @@
 //! マスタや更新履歴へ書いた字の中の HTML がそのまま効く）ので、**生の HTML タグを書くと字のまま画面に出る**——実測で `<b>` が186個、
 //! `<code>` が29個並んでいた。書くほうの印は `**強調**` とバッククォート囲みの2つだけ、解くのは `WL.markup()` の1箇所。
 
-use crate::kit::{head, read, rx, Net};
+use crate::kit::{head, read, root, rx, Net};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
-use wavelog_core::changelog::{app_version, is_dev, payload};
+use wavelog_core::changelog::{is_dev, payload, version_in, version_of, HISTORY};
 
 pub fn run(t: &mut Net) {
-    let version = app_version(&read("backend/changelog_data.py")).unwrap_or_default();
+    let version = version_in(root()).unwrap_or_default();
     let log: Vec<Value> = serde_json::from_str(&read("backend/changelog.json")).expect("更新履歴");
     let of = |e: &Value| e["version"].as_str().unwrap_or("").to_string();
     let notes: Vec<(String, &str)> =
@@ -34,6 +34,8 @@ pub fn run(t: &mut Net) {
     // 3. いま動いている版が先頭にある（画面のバッジは APP_VERSION・窓は先頭の版に「いま動いている版」の印）
     let first = log.first().map(of).unwrap_or_default();
     t.rec("APP_VERSION が更新履歴の先頭と一致する", !version.is_empty() && first == version, format!("APP_VERSION={version} / 先頭={first}"));
+    let bare = version_of(None, Some(read(HISTORY).as_bytes()));
+    t.rec("更新履歴だけからも同じ版を読める（§9.832）", bare.as_deref() == Some(&version), format!("{bare:?}"));
     let mut seen = BTreeSet::new();
     let dup: Vec<String> = log.iter().map(of).filter(|v| !seen.insert(v.clone())).collect();
     t.none("同じ版が2つ無い（レールの跳び先が決まらない）", &dup, 4);

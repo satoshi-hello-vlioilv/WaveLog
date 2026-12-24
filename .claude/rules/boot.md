@@ -1,4 +1,4 @@
-# 起動・停止・監視（90件）
+# 起動・停止・監視（91件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -14,6 +14,7 @@
 | 起動は 版をそろえる → 置き場を決める → `wavelog_core::start()` → 画面、の順に1本で進む | `test_faststart.rs` | [§9.740](../../docs/decisions/9.740.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】Python が Rust を呼ぶ道（`core_call`） | — | [§9.661](../../docs/decisions/9.661.md)・[§9.812](../../docs/decisions/9.812.md) |
 | CSS の連結順・JS の読み込み順は`templates/bundle.list`の1箇所。連結 CSS は Rust が答える | `test_csslint.rs`・`test_loadorder.rs` | [§9.644](../../docs/decisions/9.644.md) |
+| 版の答えは`changelog::version_in()`の1か所（窓も版を置く側も）。1行のファイルが無ければ更新履歴の先頭 | `test_changelog.rs`・`test_appupdate.rs` | [§9.832](../../docs/decisions/9.832.md) |
 | 更新履歴の本文は`changelog.json`（1版1行）、起動の段は`boot.json`。`/`・更新履歴は Rust が答える | `test_changelog.rs`・`test_boot.rs` | [§9.645](../../docs/decisions/9.645.md) |
 | 版の目録の名前は`plain_name()`の1箇所（区切り・`.`始まりを断る・payload に`db`／`config`を入れない）。サーバーも同じ | `test_appupdate.rs` | [§9.629](../../docs/decisions/9.629.md) |
 | 窓の外へ開くのは`http`・`https`・`mailto`だけ（`outside_ok()`の1箇所）。`file:`は開かない | — | [§9.629](../../docs/decisions/9.629.md) |

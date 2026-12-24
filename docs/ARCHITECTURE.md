@@ -115,13 +115,13 @@
 | `desktop/core/src/logs.rs`・`log_file.rs`・`boot_report.rs` | ログ・診断（`/api/logs*`・`/api/boot-report`・`/api/feedback/context`・§9.802）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。ファイルへ足す・短くする・世代を送るのは`log_file.rs`の1か所（1件ごとに開いて閉じる）。消す・区切るは`access_calc.rs`の`WRITE_ALLOWED`でeditへ限定。接続の診断（`/api/db-diagnose`）は`source_read.rs`が持ち、画面は同じ「ログ・診断」に同居する（§9.101） |
 | `desktop/core/src/measure_context.rs` | 測定画面を開くときの材料（品質情報・準備の選択肢・設備の最大条数／区分／使わない入力内容・使用回数・§9.809） |
 | `desktop/core/src/flags.rs` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4） |
-| `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（この1行を窓・CI・網が読む）と更新履歴の本文（`changelog.json`・1版1行。リリースごとに更新・§9.645） |
+| `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（前の版の窓が読む1行）と更新履歴の本文。版の答えは`changelog::version_in()`の1か所（§9.832）。本文は1版1行・リリースごとに更新（§9.645） |
 | `desktop/core/src/records_export.rs` | 測定データバックアップ(`records.sqlite3`)の閲覧用複製(定期・差分あり時のみ・§9.777) |
 | `desktop/core/src/access_service.rs`・`master_guard.rs`・`presence_service.rs`・`os_names.rs` | アクセスモードの判定・切替の口／書込の門／ハートビートと在席／OS に聞く PC 名とユーザー名（§9.808） |
 | `desktop/core/src/rne.rs`・`rne_extract.rs`・`navigator.rs` | RNE 抽出（§9.810）。周回・手動実行・状態／1件の抽出と働き手（同じ exe の別のプロセス）／`SymNaviA.dll`を呼ぶ側 |
 
-配る物に残る `.py` は2つだけ: `backend/changelog_data.py`（版の1行。窓・CI・網が読む）と `program/sidecar.py`
-（前の版の窓のための目印）。どちらも、全部の PC が新しい窓になったら無くせる（P8・[計画](RUST_MIGRATION_PLAN.md)）。
+配る物に残る `.py` は2つだけ: `backend/changelog_data.py`（版の1行）と `program/sidecar.py`（目印）。どちらも前の版の窓のための
+物で、いまの版は無くても動く。次の版で外す（§9.832）。
 
 ### 仕掛/品質データのローカル運用(RNE定期抽出)
 

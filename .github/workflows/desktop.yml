@@ -56,15 +56,21 @@ jobs:
         working-directory: desktop
         run: cargo build --release --locked
 
-      # 入口の道（§9.554・§9.559）を4回たどる。
+      # 入口の道（§9.554・§9.559・§9.832）を5回たどる。
       #   1回目: アプリのフォルダの program\WaveLog.exe を直に起こす。ZIP で届いた物と同じ「インターネットから来た」
       #          印を付けておき、exe が版ごとの写しと入口を置いて、**どちらからも印を外した**ことを確かめる。
       #   2回目: 入口（この PC の exe・起動アイコンの行き先）から。入口が写しへ渡す（毎日の道）。
       #   3回目: 共有の置き場の配る入口から、**まだアプリの無い PC**へ（§9.559）。置き場は本物の道（publish_zip・set_release）
       #          で作り、写す先は WAVELOG_INSTALL_ROOT。写した中身で起動し、入口・置き場の控えが置かれたことを確かめる。
       #   4回目: 配る版を新しくして起動（起動のはじめに確かめ、違えば入れ替えてから始める・§9.555・§9.812）。
+      #          配る版には、前の版の窓のための Python 2つ（版の1行・目印）を入れない（§9.832）。
+      #   5回目: **現場に残っている古い版（VER2.666.0）の exe と中身**から、4回目と同じ版へ上がる（§9.832）。古い窓が
+      #          入れ替え、新しい窓へ渡すところまで本物で通す。古い版を使う PC が無くなったら、この回ごと外す。
       # 起こすのは呼び出し（CreateProcess）なので、印があっても実行前の警告は出ない（警告はエクスプローラー・WSH の道）。
-      - name: 自己診断（本物の WebView2・ポートなし・入口の道を4回）
+      - name: 自己診断（本物の WebView2・ポートなし・入口の道を5回）
+        env:
+          # VER2.666.0 の exe を main へ置いたコミット（中身も同じ版）
+          OLD_RELEASE: cbc1d7da90bbf57bf74aa7de672af060b2486324
         run: |
           Copy-Item desktop\target\release\WaveLog.exe program\WaveLog.exe
           Set-Content -Path program\WaveLog.exe -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
@@ -99,10 +105,30 @@ jobs:
           & $make $share --bump
           if ($LASTEXITCODE -ne 0) { Write-Host "新しい版を置けませんでした"; exit 7 }
           $r4 = Run-Selftest "update" { & "$dir\WaveLog.exe" --program "$env:WAVELOG_INSTALL_ROOT\program" }
-          $after4 = Select-String -Path "$env:WAVELOG_INSTALL_ROOT\backend\changelog_data.py" -Pattern "-ci'" -Quiet
+          function Test-Settled($root) {
+            $first = (Get-Content "$root\backend\changelog.json" -Raw -Encoding utf8 | ConvertFrom-Json)[0].version
+            $left = @("backend\changelog_data.py", "program\sidecar.py") | Where-Object { Test-Path "$root\$_" }
+            Write-Host "${root} の版: ${first}・残った Python: $($left -join ', ')"
+            return ($first -like "*-ci") -and -not $left
+          }
+          $after4 = Test-Settled $env:WAVELOG_INSTALL_ROOT
+          # 5回目: 古い版の PC を別のフォルダに作り、その exe を直に起こす（置き場は、その PC の local.json で渡す）
+          $old = "$env:RUNNER_TEMP\oldpc\WaveLog"
+          New-Item -ItemType Directory -Force "$old\config" | Out-Null
+          git fetch --quiet --depth 1 origin $env:OLD_RELEASE
+          git archive --format=tar --output "$env:RUNNER_TEMP\old.tar" $env:OLD_RELEASE backend static templates program README.md
+          if ($LASTEXITCODE -ne 0) { Write-Host "古い版を取り出せませんでした"; exit 7 }
+          tar -xf "$env:RUNNER_TEMP\old.tar" -C $old
+          @{ update_dir = $share } | ConvertTo-Json | Set-Content -Encoding utf8 "$old\config\local.json"
+          $was = (Select-String -Path "$old\backend\changelog_data.py" -Pattern "^APP_VERSION='(.+)'").Matches[0].Groups[1].Value
+          Write-Host "古い PC の版: $was"
+          $r5 = Run-Selftest "from-old" { & "$old\program\WaveLog.exe" }
+          $after5 = Test-Settled $old
           Get-ChildItem "$env:LOCALAPPDATA\WaveLog\logs" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName -Tail 25 -Encoding utf8 }
-          if (-not $r1 -or -not $r2 -or -not $r3 -or -not $r4) { exit 2 }
+          if (-not $r1 -or -not $r2 -or -not $r3 -or -not $r4 -or -not $r5) { exit 2 }
           if (-not $after4) { Write-Host "起動のときに配る版へそろっていません（4回目）"; exit 9 }
+          if (-not $after5 -or $was -ne "2.666.0") { Write-Host "古い版（${was}）から配る版へそろっていません（5回目）"; exit 9 }
+          if ($r5.program -and $r5.program -notlike "$old*") { Write-Host "5回目が別の中身で起動しています: $($r5.program)"; exit 8 }
           if (-not (Select-String -Path "$env:LOCALAPPDATA\WaveLog\logs\desktop.log" -Pattern "TIMING" -Quiet)) { Write-Host "起動の時間の記録（TIMING）がありません"; exit 9 }
           if (-not (Test-Path "$env:WAVELOG_INSTALL_ROOT\templates\index.html")) { Write-Host "共有の入口から写していません（$env:WAVELOG_INSTALL_ROOT）"; exit 8 }
           if (-not (Test-Path "$env:WAVELOG_INSTALL_ROOT\config\update.json")) { Write-Host "置き場の控え（config\update.json）がありません"; exit 8 }
@@ -117,7 +143,7 @@ jobs:
           foreach ($word in "--- 起動 ---", "終了理由", "--- 終了 ---") {
             if (-not (Select-String -Path "$env:LOCALAPPDATA\WaveLog\logs\launcher.log" -SimpleMatch $word -Encoding utf8 -Quiet)) { Write-Host "起動と終了の記録（launcher.log）に「$word」がありません"; exit 9 }
           }
-          if (-not $r1.ok -or -not $r2.ok -or -not $r3.ok -or -not $r4.ok) { exit 1 }
+          if (-not $r1.ok -or -not $r2.ok -or -not $r3.ok -or -not $r4.ok -or -not $r5.ok) { exit 1 }
           Copy-Item "$env:RUNNER_TEMP\selftest-entry.json" "$env:RUNNER_TEMP\selftest.json"
 
       # 置く物をまとめる: exe・自己診断の結果・**作った元の指紋**（publish が比べる）。
@@ -165,7 +191,7 @@ jobs:
           if [ "$have" = "$now" ] && [ -f program/WaveLog.exe ]; then echo "同じ元から作った exe がもう置いてある"; exit 0; fi
           cp built/WaveLog.exe program/WaveLog.exe
           jq -n --arg source "$now" --arg commit "$BUILT_SHA" --slurpfile st built/selftest.json \
-            --arg version "$(sed -n "s/^APP_VERSION='\([^']*\)'.*/\1/p" backend/changelog_data.py)" \
+            --arg version "$(jq -r '.[0].version' backend/changelog.json)" \
             --arg builtAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson size "$(stat -c %s program/WaveLog.exe)" \
             '{$source, $commit, $version, $builtAt, $size, selftest: ($st[0].results | "\(map(select(.ok)) | length)/\(length)")}' > built/build.json
           mv built/build.json program/WaveLog.build.json

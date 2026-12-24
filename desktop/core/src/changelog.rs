@@ -1,23 +1,60 @@
-//! 更新履歴（`GET /api/changelog`・§9.644）。本文は `backend/changelog.json`（1版1行・先頭が最新）、
-//! 版は `backend/changelog_data.py` の `APP_VERSION='…'` の1行——窓（`update.rs`）・CI・Python と同じ読み方の約束。
+//! 更新履歴（`GET /api/changelog`・§9.644）と、アプリの版。本文は `backend/changelog.json`（1版1行・先頭が最新）。
 //!
-//! 「開発の記録か」の答えは [`is_dev`] の1箇所（Python の `changelog_data.is_dev()` と同じ）。画面へ判定を写さない。
+//! 版の答えは [`version_in`]／[`version_of`] の1箇所（§9.832・窓も版を置く側もここを読む）: [`VERSION_LINE`] が在ればその1行、
+//! 無ければ [`HISTORY`] の先頭の版。前の版の窓は前者しか読まないので、前者を外すまでは両方を持つ。
+//!
+//! 「開発の記録か」の答えは [`is_dev`] の1箇所。画面へ判定を写さない。
 
 use crate::{env, error_reply, Ask, Reply};
 use serde_json::{json, Value};
+use std::io::BufRead;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::SystemTime;
 
-/// 手元の版（`APP_VERSION='…'` の行）。読めなければ `None`。
+/// 更新履歴の本文（アプリの根からの道）。
+pub const HISTORY: &str = "backend/changelog.json";
+/// 版の1行だけのファイル（アプリの根からの道）。前の版の窓が、手元の版を確かめるのに読む。
+pub const VERSION_LINE: &str = "backend/changelog_data.py";
+
+/// アプリのフォルダの版。読めなければ `None`。
+pub fn version_in(root: &Path) -> Option<String> {
+    let line = std::fs::read_to_string(root.join(VERSION_LINE)).ok();
+    version_of(line.as_deref(), std::fs::File::open(root.join(HISTORY)).ok().map(std::io::BufReader::new))
+}
+
+/// 版。1行のファイルが在ればその答えで決まり（読めない字なら `None`）、無ければ更新履歴の先頭。
+pub fn version_of(line: Option<&str>, history: Option<impl BufRead>) -> Option<String> {
+    match line {
+        Some(text) => app_version(text),
+        None => newest(history?),
+    }
+}
+
+/// 更新履歴の先頭の版。**先頭の1件だけ読む**（本文は約 1MB あり、起動のたびに全部は読まない）。
+fn newest(mut history: impl BufRead) -> Option<String> {
+    let mut lead = Vec::new();
+    history.read_until(b'[', &mut lead).ok()?;
+    if lead.pop() != Some(b'[') || !lead.trim_ascii().is_empty() {
+        return None;
+    }
+    let first = serde_json::Deserializer::from_reader(history).into_iter::<Value>().next()?.ok()?;
+    first["version"].as_str().filter(|v| plain(v)).map(str::to_string)
+}
+
+/// 版の字か（数字で始まり、英数字・点・ハイフンだけ）。
+fn plain(v: &str) -> bool {
+    v.starts_with(|c: char| c.is_ascii_digit()) && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+}
+
+/// 版の1行（`APP_VERSION='…'`）を読む。読めなければ `None`。
 pub fn app_version(py_text: &str) -> Option<String> {
     py_text.lines().find_map(|l| {
         let rest = l.strip_prefix("APP_VERSION")?.trim_start().strip_prefix('=')?.trim();
         let q = rest.chars().next().filter(|c| *c == '\'' || *c == '"')?;
         let body = &rest[1..];
         let v = &body[..body.find(q)?];
-        (!v.is_empty() && v.chars().next()?.is_ascii_digit() && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-'))
-            .then(|| v.to_string())
+        plain(v).then(|| v.to_string())
     })
 }
 
@@ -53,7 +90,7 @@ pub fn payload(version: &str, entries: &[Value]) -> Value {
 static CACHE: Mutex<Option<(SystemTime, Vec<Value>)>> = Mutex::new(None);
 
 fn entries_in(root: &Path) -> Result<Vec<Value>, String> {
-    let path = root.join("backend").join("changelog.json");
+    let path = root.join(HISTORY);
     let mtime = std::fs::metadata(&path).and_then(|m| m.modified()).map_err(|e| e.to_string())?;
     let mut guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((t, v)) = guard.as_ref() {
@@ -72,10 +109,9 @@ pub fn changelog(_ask: &Ask) -> Reply {
     let Some(root) = env::root() else {
         return error_reply(503, "root_unset", "アプリの置き場が決まっていません。");
     };
-    let version = std::fs::read_to_string(root.join("backend").join("changelog_data.py")).ok().and_then(|t| app_version(&t));
-    match (version, entries_in(root)) {
+    match (version_in(root), entries_in(root)) {
         (Some(v), Ok(rows)) => Reply::json(200, &payload(&v, &rows)),
-        (None, _) => error_reply(500, "version_unreadable", "版（backend/changelog_data.py の APP_VERSION）を読めません。"),
+        (None, _) => error_reply(500, "version_unreadable", "版（backend/changelog.json の先頭）を読めません。"),
         (_, Err(e)) => error_reply(500, "changelog_unreadable", &format!("更新履歴（backend/changelog.json）を読めません: {e}")),
     }
 }
@@ -91,6 +127,21 @@ mod tests {
         assert_eq!(app_version("APP_VERSION='' \n"), None);
         assert_eq!(app_version("# APP_VERSION='1'\n"), None, "コメントは読まない");
         assert_eq!(app_version("APP_VERSION=x\n"), None);
+    }
+
+    #[test]
+    fn the_version_comes_from_the_line_or_else_from_the_newest_entry() {
+        let of = |line: Option<&str>, history: &str| version_of(line, Some(history.as_bytes()));
+        let log = "[\n{\"version\":\"2.722.0\",\"notes\":[\"[a]\"]},\n{\"version\":\"2.721.0\",\"notes\":[]}\n]";
+        assert_eq!(of(Some("APP_VERSION='2.1.0'\n"), log).as_deref(), Some("2.1.0"), "1行のファイルが在ればそれ");
+        assert_eq!(of(None, log).as_deref(), Some("2.722.0"), "無ければ先頭の版");
+        assert_eq!(of(Some("壊れた字"), log), None, "在るのに読めないなら、別の答えで代えない");
+        assert_eq!(of(None, "[{\"version\":\"9.1.0\"}, ここから先は壊れていても読まない").as_deref(), Some("9.1.0"));
+        for bad in ["", "[]", "{}", "[1]", "x[{\"version\":\"1\"}]", "[{\"version\":\"../1\"}]", "[{\"version\":\"\"}]", "[{\"notes\":[]}]"]
+        {
+            assert_eq!(of(None, bad), None, "{bad}");
+        }
+        assert_eq!(version_of(None, None::<&[u8]>), None);
     }
 
     #[test]
@@ -115,8 +166,7 @@ mod tests {
     fn real_data_is_sound() {
         let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
         let rows = entries_in(root).unwrap();
-        let v = app_version(&std::fs::read_to_string(root.join("backend/changelog_data.py")).unwrap()).unwrap();
-        assert_eq!(rows[0]["version"], v.as_str(), "先頭の版は APP_VERSION と同じ");
+        assert_eq!(rows[0]["version"], version_in(root).unwrap().as_str(), "先頭の版はアプリの版と同じ");
         assert!(rows.len() > 500 && rows.iter().all(|e| e["notes"].is_array()));
     }
 }
