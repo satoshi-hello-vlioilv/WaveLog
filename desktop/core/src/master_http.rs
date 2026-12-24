@@ -42,7 +42,11 @@ pub fn pc_name_or(x: &Map<String, Value>, pc: &str) -> String {
     said(x, &["pc_name", "pcName", "端末名"]).unwrap_or_else(|| pc.to_string()).chars().take(80).collect()
 }
 
+/// 本文が名乗った名前。ブラウザの相手の名乗りはサーバーが決めた物だけを使う（本文でほかの人になりすませない・§9.835）。
 fn said(x: &Map<String, Value>, keys: &[&str]) -> Option<String> {
+    if crate::peer::now().is_some() {
+        return None;
+    }
     keys.iter().map(|k| x.get(*k).map(crate::pyish::py_str_or_empty).unwrap_or_default().trim().to_string()).find(|v| !v.is_empty())
 }
 
