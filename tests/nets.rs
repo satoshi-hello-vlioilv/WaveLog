@@ -114,6 +114,7 @@ nets!(
     test_parity,
     test_patchlint,
     test_pcname,
+    test_peers,
     test_pick,
     test_planwrite,
     test_presence,

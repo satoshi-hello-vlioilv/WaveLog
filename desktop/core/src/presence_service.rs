@@ -5,16 +5,18 @@
 use crate::presence_write::{Clock, Me, Writer, WRITE_INTERVAL_SEC};
 use crate::{Ask, Reply};
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 use std::time::Instant;
 
-fn writer() -> std::sync::MutexGuard<'static, Writer> {
-    static W: OnceLock<Mutex<Writer>> = OnceLock::new();
-    W.get_or_init(|| Mutex::new(Writer::default())).lock().unwrap_or_else(|e| e.into_inner())
+/// 在席を書く係を1回だけ借りる。**人ごとに1つ**——1つを使い回すと、2人が交互に知らせるたびに「新しい接続」と数える（§9.835）。
+fn writer<R>(me: &Me, f: impl FnOnce(&mut Writer) -> R) -> R {
+    static W: Mutex<BTreeMap<(String, String), Writer>> = Mutex::new(BTreeMap::new());
+    f(W.lock().unwrap_or_else(|e| e.into_inner()).entry((me.login.into(), me.pc.into())).or_default())
 }
 
-/// 最後に書いた在席の持ち主（置き場つき）。終わるときに閉じるために覚える（§9.677）。
+/// 書いた在席の持ち主（置き場つき）。終わるときに閉じるために覚える（§9.677）。この PC の人と、ブラウザの相手（§9.835）。
 struct Owner {
     dir: PathBuf,
     login: String,
@@ -23,17 +25,18 @@ struct Owner {
     shell: String,
 }
 
-fn last() -> std::sync::MutexGuard<'static, Option<Owner>> {
-    static L: OnceLock<Mutex<Option<Owner>>> = OnceLock::new();
-    L.get_or_init(|| Mutex::new(None)).lock().unwrap_or_else(|e| e.into_inner())
+fn wrote_for() -> std::sync::MutexGuard<'static, Vec<Owner>> {
+    static L: Mutex<Vec<Owner>> = Mutex::new(Vec::new());
+    L.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// 窓が終わるとき: 最後に書いた在席を閉じる（在席を消し、接続の記録に終わりまでの時間を書く）。覚えが無ければ何もしない。
+/// 窓が終わるとき: 書いた在席を閉じる（在席を消し、接続の記録に終わりまでの時間を書く）。覚えが無ければ何もしない。
 pub fn leave_remembered() {
-    let Some(o) = last().take() else { return };
-    let clk = now();
-    let me = Me { login: &o.login, pc: &o.pc, mode: "", role: "", view: "", version: &o.version, shell: &o.shell };
-    writer().leave(&o.dir, &me, &clk);
+    let (all, clk) = (std::mem::take(&mut *wrote_for()), now());
+    for o in all {
+        let me = Me { login: &o.login, pc: &o.pc, mode: "", role: "", view: "", version: &o.version, shell: &o.shell };
+        writer(&me, |w| w.leave(&o.dir, &me, &clk));
+    }
 }
 
 /// 在席の置き場と、どこから決まったか（共有のマスタ → 共有の作業予定 → この端末の手元）。
@@ -54,35 +57,43 @@ pub fn now() -> Clock {
     Clock { epoch: now.timestamp_micros() as f64 / 1e6, local: now.naive_local() }
 }
 
-/// 在席を裏で書く係の控え（同時に1本・書く間隔を空ける）。
+/// 在席を裏で書く係の控え（人ごとに同時に1本・書く間隔を空ける）。
+#[derive(Default)]
 struct Beat {
     at: Option<Instant>,
     busy: bool,
 }
 
-static BEAT: Mutex<Beat> = Mutex::new(Beat { at: None, busy: false });
+static BEATS: Mutex<BTreeMap<(String, String), Beat>> = Mutex::new(BTreeMap::new());
 
-fn beat() -> std::sync::MutexGuard<'static, Beat> {
-    BEAT.lock().unwrap_or_else(|e| e.into_inner())
+/// `who`（ログイン ID・PC 名）の控えを1回だけ借りる。
+fn beat<R>(who: &(String, String), f: impl FnOnce(&mut Beat) -> R) -> R {
+    f(BEATS.lock().unwrap_or_else(|e| e.into_inner()).entry(who.clone()).or_default())
 }
 
 /// 自分の在席を書く（裏の糸で）。画面の口は待たない——共有が遅いときに、在席を書くことがハートビートを止めては本末転倒（§9.98）。
 /// 走っている間と、書く間隔の内の依頼は捨てる（次のハートビートが来る）。
 fn touch_soon(view: String) {
-    {
-        let mut b = beat();
-        if b.busy || b.at.is_some_and(|t| t.elapsed().as_secs_f64() < WRITE_INTERVAL_SEC) {
-            return;
+    let who = crate::plan_live::me();
+    let rest = beat(&who, |b| {
+        let rest = b.busy || b.at.is_some_and(|t| t.elapsed().as_secs_f64() < WRITE_INTERVAL_SEC);
+        if !rest {
+            (b.at, b.busy) = (Some(Instant::now()), true);
         }
-        (b.at, b.busy) = (Some(Instant::now()), true);
+        rest
+    });
+    if rest {
+        return;
     }
-    let run = move || {
+    let me = who.clone();
+    // ブラウザの相手の在席は、その相手の名乗りで書く（裏の糸へ名乗りを運ぶ・§9.835）
+    let run = crate::peer::carry(move || {
         let done = std::panic::catch_unwind(|| touch_live(&view));
-        beat().busy = false;
+        beat(&me, |b| b.busy = false);
         drop(done);
-    };
+    });
     if std::thread::Builder::new().name("presence".into()).spawn(run).is_err() {
-        beat().busy = false;
+        beat(&who, |b| b.busy = false);
     }
 }
 
@@ -98,9 +109,11 @@ fn touch_live(view: &str) {
 
 /// 在席を書き、書けたら持ち主を覚える（終わるときに閉じるため）。
 fn touch(dir: PathBuf, me: &Me, force: bool, clk: &Clock) -> bool {
-    let wrote = writer().touch(&dir, me, force, clk);
+    let wrote = writer(me, |w| w.touch(&dir, me, force, clk));
     if wrote {
-        *last() = Some(Owner { dir, login: me.login.into(), pc: me.pc.into(), version: me.version.into(), shell: me.shell.into() });
+        let mut all = wrote_for();
+        all.retain(|o| (o.login.as_str(), o.pc.as_str()) != (me.login, me.pc));
+        all.push(Owner { dir, login: me.login.into(), pc: me.pc.into(), version: me.version.into(), shell: me.shell.into() });
     }
     wrote
 }
@@ -132,6 +145,24 @@ mod tests {
         assert!(!entry.exists(), "終わったら在席は消える");
         assert!(d.join("history").join("svc-pc@svc-u.json").exists(), "接続の記録は残る");
         leave_remembered(); // 2回目は何もしない
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// 2人が交互に知らせても、それぞれ1つの接続のまま。終わるときは2人とも閉じる（ブラウザの相手・§9.835）。
+    #[test]
+    fn 交互に知らせる2人はそれぞれ1つの接続() {
+        let d = std::env::temp_dir().join(format!("wl-presence-two-{}", std::process::id()));
+        std::fs::remove_dir_all(&d).ok();
+        let me = |pc: &'static str| Me { login: "two-u", pc, mode: "edit", role: "", view: "", version: "1.0.0", shell: "" };
+        for _ in 0..3 {
+            assert!(touch(d.clone(), &me("two-a"), true, &now()) && touch(d.clone(), &me("two-b"), true, &now()));
+        }
+        leave_remembered();
+        for pc in ["two-a", "two-b"] {
+            assert!(!d.join(format!("{pc}@two-u.json")).exists(), "{pc} の在席は消える");
+            let h = std::fs::read_to_string(d.join("history").join(format!("{pc}@two-u.json"))).unwrap();
+            assert_eq!(serde_json::from_str::<Value>(&h).unwrap()["sessions"], 1, "{pc}: {h}");
+        }
         std::fs::remove_dir_all(&d).ok();
     }
 }

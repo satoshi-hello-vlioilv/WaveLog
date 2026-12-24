@@ -1,4 +1,4 @@
-# APIとルート（25件）
+# APIとルート（27件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,8 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| いま答えている相手（ブラウザ）は`peer.rs`の1か所。見分けるのは名乗り・権限・モードを答える所だけで、使う側は相手を知らない | `test_peers.rs` | [§9.835](../../docs/decisions/9.835.md) |
+| 名乗りの要る仕事を裏の糸へ回すときは`peer::carry()`を通す。相手の名乗りはサーバーが決めた物だけを使い、本文の物は読まない | `test_peers.rs` | [§9.835](../../docs/decisions/9.835.md) |
 | アクセスモードを持ち画面へ答えるのは Rust の`access_service.rs`の1か所。決めていなければ権限から決めて答える | `test_modeguard.rs`・`test_roleperm.rs` | [§9.717](../../docs/decisions/9.717.md)・[§9.808](../../docs/decisions/9.808.md) |
 | 業務の口は全部 Rust の`routes::ROUTES`。書く口は`master_http::denied()`で切断とモードを確かめる | `test_modeguard.rs`・`test_rustplan.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.808](../../docs/decisions/9.808.md) |
 | 予定の応答へ鍵を足したら`plan_list()`の`jsonify`にも足す（計算の結果を選んで返している。計算だけ見る網は素通りする） | `test_strictmode.js` | [§9.588](../../docs/decisions/9.588.md) |

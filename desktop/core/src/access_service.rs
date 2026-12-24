@@ -13,12 +13,20 @@ fn holder() -> &'static ModeHolder {
     H.get_or_init(ModeHolder::new)
 }
 
+/// モードの持ち主: ブラウザの相手ならその相手（§9.835）、そうでなければこのアプリ。
+fn with_holder<R>(f: impl FnOnce(&ModeHolder) -> R) -> R {
+    match crate::peer::now() {
+        Some(p) => f(&p.mode),
+        None => f(holder()),
+    }
+}
+
 /// いまのモード（決めていなければ、権限から決める）。
 pub fn mode() -> String {
-    match holder().get() {
+    with_holder(|h| match h.get() {
         (m, true) => m,
-        _ => holder().start_once(&plan_live::live_flags()),
-    }
+        _ => h.start_once(&plan_live::live_flags()),
+    })
 }
 
 /// 起動のときに1回: モードと、この端末の名乗りを決めて記録に残す。PC 名が取れない端末で、どの出どころが何を返したかがログだけで分かる。
@@ -62,7 +70,7 @@ pub fn mode_post(ask: &Ask) -> Reply {
         Ok(m) => m,
         Err(r) => return r,
     };
-    match holder().set(x.get("mode").unwrap_or(&Value::Null), &plan_live::live_flags()) {
+    match with_holder(|h| h.set(x.get("mode").unwrap_or(&Value::Null), &plan_live::live_flags())) {
         Ok(mode) => Reply::json(200, &json!({"ok": true, "mode": mode})),
         Err((status, error)) => Reply::json(status, &json!({"error": error})),
     }

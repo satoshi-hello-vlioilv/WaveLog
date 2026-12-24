@@ -70,6 +70,9 @@ pub(crate) fn pc_candidates() -> crate::identity::Candidates {
 
 /// ログイン ID の出どころ（OS が答えるユーザー名 → 環境変数）。権限の照合に使う値なので、設定で名乗り直せるようにはしない（§9.272）。
 pub(crate) fn login_values() -> Vec<Value> {
+    if let Some(p) = crate::peer::now() {
+        return vec![json!(p.login)]; // ブラウザの相手（§9.835）
+    }
     let mut v = vec![json!(crate::os_names::user())];
     v.extend(["USERNAME", "USER", "LOGNAME"].iter().map(|k| json!(std::env::var(k).unwrap_or_default())));
     v
@@ -141,7 +144,11 @@ impl Env for Live<'_> {
 pub(crate) fn live_flags() -> Value {
     let info = pc_info();
     let login = crate::identity::current_login_id(&login_values);
-    flags_of(&login, info.get("name").unwrap_or(&Value::Null))
+    let flags = flags_of(&login, info.get("name").unwrap_or(&Value::Null));
+    match crate::peer::now() {
+        Some(p) if !p.allowed => crate::peer::look_only(flags),
+        _ => flags,
+    }
 }
 
 /// 名乗り（ログイン ID・PC 名）からの権限。書込役が、頼んだ端末の権限を引くのにも使う。
@@ -161,6 +168,9 @@ pub(crate) fn me() -> (String, String) {
 
 /// この端末の素性（名前・出どころ・試した順）。共通設定で名乗り直したら、その場で効く（再起動を待たせない）。
 pub(crate) fn pc_info() -> Value {
+    if let Some(p) = crate::peer::now() {
+        return json!({"name": p.pc, "source": "ブラウザの登録", "tried": []});
+    }
     names().info(&pc_override, &pc_candidates)
 }
 

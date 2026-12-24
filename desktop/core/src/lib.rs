@@ -87,6 +87,7 @@ pub mod owner_wire;
 pub mod path_config_read;
 pub mod path_config_write;
 pub mod paths;
+pub mod peer;
 pub mod plan_change;
 pub mod plan_estimate;
 pub mod plan_live;

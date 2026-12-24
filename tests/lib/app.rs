@@ -10,6 +10,8 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
+use wavelog_core::access_state::ModeHolder;
+use wavelog_core::peer::{self, Peer};
 use wavelog_core::{answer, Ask, Reply};
 
 /// 製品の表には無い、網だけの口（`wavelog-serve` の `TEST_DOORS` と同じ役目）。
@@ -18,6 +20,7 @@ fn door(ask: &Ask) -> Reply {
         "/__core/schedule/leave" => wavelog_core::life::leave_post(ask), // 終わるときの片付け
         "/__core/dashboard/material" => wavelog_core::dash_material::material_post(ask), // ダッシュボードが数える写し
         "/__core/together" => together(ask),
+        "/__core/crowd" => crowd(ask),
         _ => answer(ask),
     }
 }
@@ -33,6 +36,30 @@ fn together(ask: &Ask) -> Reply {
     let got = std::thread::scope(|s| {
         let runs: Vec<_> = list.iter().map(|q| s.spawn(move || one(q))).collect();
         runs.into_iter().map(|r| r.join().expect("同時の1本")).collect::<Vec<_>>()
+    });
+    Reply::json(200, &json!(got))
+}
+
+/// ブラウザの人たちが**同時に**聞く（§9.835）。並びの1件は `{who: {login, pc, allowed, mode}, method, path, body}`。
+/// モードは、画面と同じ口（`POST /api/access-mode`）で先に決めてから聞く。
+fn crowd(ask: &Ask) -> Reply {
+    let list: Vec<Value> = serde_json::from_slice(ask.body).expect("問いの並び");
+    let one = |q: &Value| {
+        let (s, who) = (|v: &Value| v.as_str().unwrap_or("").to_string(), &q["who"]);
+        let peer = std::sync::Arc::new(Peer { login: s(&who["login"]), pc: s(&who["pc"]), allowed: who["allowed"] == true, mode: ModeHolder::new() });
+        let say = |method: &str, path: &str, body: &Value| {
+            let (body, (path, query)) = (body.to_string().into_bytes(), path.split_once('?').unwrap_or((path, "")));
+            let r = peer::answer_for(&peer, &Ask { method, path, query, headers: json_head(), body: &body });
+            json!([r.status, serde_json::from_slice(&r.body).unwrap_or(Value::Null)])
+        };
+        if who["mode"].is_string() {
+            say("POST", "/api/access-mode", &json!({"mode": who["mode"]}));
+        }
+        say(q["method"].as_str().unwrap_or("GET"), &s(&q["path"]), &q["body"])
+    };
+    let got = std::thread::scope(|s| {
+        let runs: Vec<_> = list.iter().map(|q| s.spawn(move || one(q))).collect();
+        runs.into_iter().map(|r| r.join().expect("同時の1人")).collect::<Vec<_>>()
     });
     Reply::json(200, &json!(got))
 }
