@@ -459,6 +459,13 @@ mod tests {
         }
     }
 
+    /// 写しに触る番はアプリに1つ＝試験どうしでも1つ。`run` を通す試験は1本ずつ行う
+    /// （読み直しを絶えず回す試験が番を取り続け、並んだ別の試験が5秒待って断られた・Windows の CI で踏んだ）。
+    fn alone() -> MutexGuard<'static, ()> {
+        static ONE: Mutex<()> = Mutex::new(());
+        held(&ONE)
+    }
+
     fn at(s: &str) -> NaiveDateTime {
         crate::presence_files::parse_naive(s).unwrap()
     }
@@ -513,6 +520,7 @@ mod tests {
     /// 置き換えると、書いた行が消えたまま「書けた」と答えるか、書込が理由の分からない失敗になる。
     #[test]
     fn 読み直しが重なっても書いた行は消えない() {
+        let _alone = alone();
         let d = scratch("turn");
         let p = place(&d);
         std::fs::create_dir_all(p.shared.parent().unwrap()).unwrap();
@@ -542,6 +550,7 @@ mod tests {
     /// 断られた1件・途中で落ちた1件は自分のぶんだけが戻り、ほかの人を巻き込まない。
     #[test]
     fn 同時に来た書込は相乗りし断られた1件だけが戻る() {
+        let _alone = alone();
         let d = scratch("ride");
         let p = Place { verify_delay: Duration::from_millis(200), ..place(&d) };
         run(&p, "a", "PC-A", "u", |c| -> Result<(), Said> { Ok(c.execute_batch("CREATE TABLE t(a)")?) }).unwrap();
@@ -580,6 +589,7 @@ mod tests {
     /// 便の最後に押し出せなければ、相乗りした全員が「書けなかった」と知る（1人だけ「書けた」と答えない）。
     #[test]
     fn 押し出せなければ相乗りした全員へ同じ理由を返す() {
+        let _alone = alone();
         let d = scratch("rideall");
         let p = Place { verify_delay: Duration::from_millis(200), ..place(&d) };
         run(&p, "a", "PC-A", "u", |c| -> Result<(), Said> { Ok(c.execute_batch("CREATE TABLE t(a)")?) }).unwrap();
@@ -608,6 +618,7 @@ mod tests {
     /// 先頭が開けなければ（別の PC が錠を持つ）、相乗りした人も待たされ続けずに、同じ持ち主の名前で断られる。
     #[test]
     fn 先頭が開けなければ相乗りした人も同じ理由で断られる() {
+        let _alone = alone();
         let d = scratch("ridelock");
         let p = Place { verify_delay: Duration::from_millis(200), ..place(&d) };
         p.write_lock("b", "PC-B", "theirs", Local::now().naive_local()).unwrap();
