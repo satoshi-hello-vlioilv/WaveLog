@@ -29,7 +29,7 @@
 [スケジュール] test_screport test_doneflowui test_stopkeepui test_startwork test_scsync test_sccat test_scbalance test_scbatch test_screorder test_scdndhold
     test_scperm test_scperf test_wkfast test_scsplit test_scprint test_scdrop test_scpick test_sccontent test_workable test_scframe test_wkbg
     test_orphan test_histdel test_sclock test_scwritespeed test_split_layout test_sccols test_sctimecols test_scinsert test_audittrail test_scmodecols
-    test_scstop test_scwarm test_scundecided test_stopflow test_stoppos test_sctimesedit test_scscrap test_scsubtotal test_sccolpanel test_schistui
+    test_scstop test_scwarm test_scpending test_scundecided test_stopflow test_stoppos test_sctimesedit test_scscrap test_scsubtotal test_sccolpanel test_schistui
     test_scwatchui test_scwatch test_sccomment test_scowner test_scrowstyle test_scload test_scbar test_scsave test_schistory test_wipgone
     test_lotcopy test_scfail test_plandup test_lotequip test_lotscan test_scinsertpos test_scscrollkeep test_feedback test_scdragscroll test_srcsync
     test_scsession test_scwho test_strictmode test_strictreorder test_stoprules
@@ -225,8 +225,9 @@ desktop/core/src/env.rs: test_rustplan
 desktop/core/src/startup.rs: test_startup test_rustplan test_mastershare test_datasource test_boxactual test_storage
 tests/test_startup.rs: test_startup
 desktop/core/src/source_capability.rs: test_parity test_rustplan test_datasource test_dsnav test_boxactual
-desktop/core/src/mirror_service.rs: test_dbopen test_listcache test_boxactual test_srcread test_rustplan
+desktop/core/src/mirror_service.rs: test_scpending test_dbopen test_listcache test_boxactual test_srcread test_rustplan
 # 不要ファイルの掃除（§9.249・§9.789）。消す道具なので、触ったら実物の置き場で確かめる網まで回す。
+desktop/core/src/record_facts.rs: test_parity test_rustplan test_scpending test_actualmatch test_lfui test_scperf
 desktop/core/src/records_read.rs: test_recshare test_parity test_rustplan test_recstore test_reccopyui test_recresend test_recshareui test_rptree
     test_share test_storageui test_lfui
 desktop/core/src/cleanup.rs: test_cleanup test_parity test_rustplan test_modeguard test_mmset
@@ -373,7 +374,7 @@ desktop/core/src/master_guard.rs: test_parity test_rustplan test_modeguard test_
 desktop/core/src/master_sync.rs: test_parity test_rustplan
 desktop/core/src/master_lock.rs: test_parity test_rustplan
 desktop/core/src/presence_files.rs: test_parity test_rustplan test_presence
-desktop/core/src/schedule_read.rs: test_parity test_rustplan test_lfui test_scperf test_scwarm
+desktop/core/src/schedule_read.rs: test_parity test_rustplan test_lfui test_scperf test_scwarm test_scpending
 desktop/core/src/schedule_history.rs: test_parity test_rustplan test_schistui test_actualmatch
 desktop/core/src/load_factor.rs: test_parity test_rustplan
 desktop/core/src/schedule_unplanned.rs: test_parity test_rustplan test_actualmatch

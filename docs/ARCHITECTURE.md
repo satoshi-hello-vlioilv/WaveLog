@@ -1095,7 +1095,7 @@ return withWaiting({title:'…を読み込んでいます', detail:'…', progre
 **設備の台数ぶん全件読み直していた**（設備10台で60回）のを見つけた。
 
 - **設備ごとにループする処理で、ループの外で1回作れるものを中で作らない。**
-  予定の展開が使う実績の索引（Rust の `schedule_actuals.rs`）がその代表例
+  予定の展開が使う実績の索引（Rust の `record_facts.rs`・§9.829）がその代表例
   （`docs/decisions/9.41.md`）。
 - 共有を読む共通関数には、**ファイルの署名（更新時刻+サイズ）+ TTL** の
   キャッシュを入れる（測定の記録なら `records_read.rs`）。TTL 内は `stat` すら

@@ -156,7 +156,7 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
    loadFactor:r.loadFactor,historyKey,historyFrom:r.historyFrom||null,
    historyHours:r.historyHours,historyModes:r.historyModes,historyGroups:r.historyGroups,
    fetchedAt,timings:r.timings,anchorRounded:r.anchorRounded,
-   runMode:r.runMode||'',strictTop:r.strictTop||null};
+   runMode:r.runMode||'',strictTop:r.strictTop||null,recordsPending:!!r.recordsPending};
  }
  let scOverviewCache=null;      // {rows,fetchedAt}
  /* ---------- 取得中の応答は「いつの分か」で捨てる(§9.200) ----------
@@ -628,6 +628,7 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
   const parts=[];
   const hm=scFetchedAt?new Date(scFetchedAt).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'';
   if(!hm){const s0=syncChipText(st);if(s0)parts.push(s0)}
+  if(scRecordsPending)parts.push('取り込み中');
   if(slow)parts.push(`読み込み ${(t.total/1000).toFixed(1)}秒`);
   if(err)parts.push('同期エラー');
   el.hidden=!hm&&!parts.length;
@@ -637,6 +638,7 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
    +`<span class="hd-caret" aria-hidden="true">▾</span>`;
   el.classList.toggle('is-slow',slow);
   el.title=[hm?`この画面の読込: ${fmtFetchedAt(scFetchedAt)}`:'','この時点で読み込んだ内容です。',
+            scRecordsPending?RECORDS_PENDING_TEXT:'',
             ...(t?timingLines(t):[]),
             st&&st.configured?`共有は${st.intervalSec}秒ごとに確かめ、変わっていたら取り込みます。`:'',
             st&&st.configured?`最後の取込: ${st.snapshotAgeSec==null?'まだありません':agoOf(st.snapshotAgeSec)}`:'',
@@ -2985,6 +2987,25 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  // ため数秒かかることがある。パネル内の「読み込んでいます…」だけだと画面
  // 全体では無反応に見えるので、WAITING表示も併せて出す(withWaitingは
  // 速いときには出ないため、ローカル検証時の操作感は変わらない)。
+ const overviewCacheOf=r=>({rows:r.equipment||[],fetchedAt:Date.now(),recordsPending:!!r.recordsPending});
+ /* 俯瞰を取りに行くのはここ1箇所。先読みの途中に押されたら、その続きを待つ（同じ重い問い合わせを2本走らせない）。
+    予定を変えたあと（世代が進んだあと）は、変える前に出した問い合わせを使わない（§9.200）。 */
+ let scOverviewReq=null;
+ function overviewFetch(){
+  const gen=planGen();
+  if(scOverviewReq&&scOverviewReq.gen===gen)return scOverviewReq.promise;
+  const req={gen};
+  req.promise=api('/api/schedule/overview?'+PROVISIONAL.slice(1)).then(r=>{
+   if(r&&r.configured&&gen===planGen())scOverviewCache=overviewCacheOf(r);
+   return r;
+  }).finally(()=>{if(scOverviewReq===req)scOverviewReq=null});
+  scOverviewReq=req;
+  return req.promise;
+ }
+ function showOverview(c){
+  scState.overview=c.rows;
+  noteRecords(c.recordsPending);renderOverviewBoard();updateFreshnessUi(c.fetchedAt);
+ }
  async function loadOverviewBoard(force){
   if(!force&&scOverviewCache)return loadOverviewBoardInner(false);
   if(typeof WL.records.withWaiting!=='function')return loadOverviewBoardInner(force);
@@ -2994,20 +3015,17 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  async function loadOverviewBoardInner(force){
   const board=$('#scBoard');if(!board)return;
   if(!force&&scOverviewCache){
-   scState.overview=scOverviewCache.rows;
-   renderOverviewBoard();updateFreshnessUi(scOverviewCache.fetchedAt);
+   showOverview(scOverviewCache);
    return;
   }
-  board.innerHTML='<div class="sc-empty-note">読み込んでいます…</div>';
+  if(!board.querySelector('.sc-board-row'))board.innerHTML='<div class="sc-empty-note">読み込んでいます…</div>';
   try{
-   const r=await api('/api/schedule/overview');
+   const r=await overviewFetch();
    if(!r.configured){
     board.innerHTML='<div class="sc-empty-note">スケジュール機能が設定されていません(config/local.jsonのschedule_share_path未設定)。</div>';
     return;
    }
-   scState.overview=r.equipment||[];
-   scOverviewCache={rows:scState.overview,fetchedAt:Date.now()};
-   renderOverviewBoard();updateFreshnessUi(scOverviewCache.fetchedAt);
+   showOverview(scOverviewCache||overviewCacheOf(r));
   }catch(e){
    board.innerHTML=`<div class="sc-empty-note">俯瞰ボードを取得できませんでした: ${esc(e.message)}</div>`;
   }
@@ -3066,6 +3084,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   }).join('');
   board.innerHTML=`
    <div class="sc-board-toolbar">
+    ${scRecordsPending?`<span class="sc-board-note">${esc(RECORDS_PENDING_TEXT)}</span>`:''}
     <div class="sc-board-sort">
      <button type="button" class="sc-board-sort-btn${scState.overviewSort==='order'?' active':''}" data-sort="order">表示順</button>
      <button type="button" class="sc-board-sort-btn${scState.overviewSort==='busy'?' active':''}" data-sort="busy">混雑順</button>
@@ -3886,7 +3905,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   if(!eq||scPlanCache.has(eq)||warmingPlans.has(eq))return;
   warmingPlans.add(eq);
   const key=scState.historyKey,gen=planGen();
-  api('/api/schedule/plan?equipment='+encodeURIComponent(eq)+'&history='+encodeURIComponent(key))
+  api('/api/schedule/plan?equipment='+encodeURIComponent(eq)+'&history='+encodeURIComponent(key)+PROVISIONAL)
    .then(r=>{
     // 先読みのあいだに予定を変えていたら捨てる(§9.200)
     if(gen!==planGen())return;
@@ -3993,6 +4012,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   scSyncSeen=null;renderSyncBanner(false);
   /* 読み込みの内訳(§9.198)。サーバーが測った値をそのまま持つ。 */
   scLastTimings=r.timings?Object.assign({},r.timings):null;
+  noteRecords(r.recordsPending);
   scState.entries=r.entries||[];scState.anchor=r.anchor;scState.warnings=r.warnings||[];
   scState.runMode=String(r.runMode||'');scState.strictTop=r.strictTop||null;
   /* 予定を取り直したら**設備停止の追加パネルも描き直す**（§9.402の追補）。
@@ -4042,6 +4062,30 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   if(r&&Number(r.keepPending)>0)api('/api/schedule/keep/wake',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(e=>console.warn('実績の保持を起こせませんでした（読みは通す）:',e&&e.message));
   return r;
  }
+ /* 起動直後の答え（`recordsPending`）は、ほかの端末の測定データを取り込み終える前の内容（§9.829）。待たせずに
+    前回の内容で出し、チップが「取り込み中」と言い、終わったら1回読み直す。秒の単位の話なので10秒ごとの巡回を待たない。
+    **`PROVISIONAL`を付けて頼むのは、ここで読み直す画面だけ**（紙・下見・書く側は最新を待つ）。 */
+ const PROVISIONAL='&provisional=1';
+ const RECORDS_PENDING_TEXT='ほかの端末の測定データを取り込んでいる最中です。前回の内容で出しています（終わりしだい、自動で読み直します）。';
+ let scRecordsPending=false,scFollowTimer=null;
+ function noteRecords(pending){
+  scRecordsPending=!!pending;
+  if(!pending||scFollowTimer)return;
+  scFollowTimer=setTimeout(async()=>{
+   scFollowTimer=null;
+   if(!scRecordsPending||!scSyncTimer)return;   // もう読み直した・画面を離れた（次に開いたとき、控えの印がまた起こす）
+   try{
+    if(!(await api('/api/schedule/sync-status',{quiet:true})).recordsPending&&canAutoReload()){
+     scPlanCache.clear();scOverviewCache=null;   // ほかの設備の先読みも、取り込み終える前の物
+     if(scState.boardMode==='board')await loadOverviewBoardInner(true);
+     else if(scState.boardMode==='history')scRecordsPending=false;
+     else await loadPlan(true);
+     return;
+    }
+   }catch(e){WL.quiet.note('取り込みの終わりを確かめられない（もう1度聞く）',e)}
+   noteRecords(scRecordsPending);
+  },1000);
+ }
  function planBehind(r){
   const n=Number(r&&r.revision);
   return !!r&&!!r.configured&&r.revision!=null&&Number.isFinite(n)&&scBehind.rev>0&&n<scBehind.rev
@@ -4083,7 +4127,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   /* 書込がまだ残っている間に出した読みは、その書込を含まない（§9.613）。印を付けて出す。 */
   return {eq,gen:planGen(),busy:writesBusy(),
           promise:api('/api/schedule/plan?equipment='+encodeURIComponent(eq)
-    +'&history='+encodeURIComponent(scState.historyKey))};
+    +'&history='+encodeURIComponent(scState.historyKey)+PROVISIONAL)};
  }
  async function planApply(req){
   if(!req)return;
@@ -12071,16 +12115,14 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   const am=window.accessMode||{};
   const jobs=[];
   try{
-   if(am.mode==='schedule')jobs.push(api('/api/schedule/overview').then(r=>{
-    if(r&&r.configured&&!scOverviewCache)scOverviewCache={rows:r.equipment||[],fetchedAt:Date.now()};
-   }));
+   if(am.mode==='schedule')jobs.push(overviewFetch());
    const eq=(am.mode==='edit'&&typeof currentConfiguredEquipment==='function')
     ?currentConfiguredEquipment():'';
    if(eq){
     jobs.push(WL.columnLayout.load('timeline:'+eq));
     const gen=planGen();
     jobs.push(api('/api/schedule/plan?equipment='+encodeURIComponent(eq)
-      +'&history='+encodeURIComponent(scState.historyKey)).then(r=>{
+      +'&history='+encodeURIComponent(scState.historyKey)+PROVISIONAL).then(r=>{
      if(gen!==planGen())return;      // 先読み中に予定を変えていたら捨てる(§9.200)
      setHistoryVocab(r);             // 語彙は先読みでも受け取る(§9.366)
      setSourceSyncMode(r);           // 元データの扱いも同じ応答が運ぶ(§9.375)

@@ -16,7 +16,7 @@ use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 /// 読む先（`_source` の答え）。`preferred` は既定の表。
 #[derive(Clone, Debug)]
@@ -68,7 +68,9 @@ type Stamp = (String, u128, u64);
 pub struct Matcher<'a> {
     resolve: &'a dyn Resolve,
     work_key: &'a str,
-    cache: Mutex<HashMap<Slot, (Stamp, std::sync::Arc<Loaded>)>>,
+    cache: Mutex<HashMap<Slot, (Stamp, Arc<Loaded>)>>,
+    /// 読む先（鍵・設備ごと）。決めるたびに設定を読み直すので、1回の応答のあいだは1度だけ決める（§9.829）。
+    places: Mutex<HashMap<(String, String), Result<Entry, Unresolved>>>,
 }
 
 fn open_failed(path: &Path, e: &rusqlite::Error) -> String {
@@ -89,19 +91,25 @@ fn open_failed(path: &Path, e: &rusqlite::Error) -> String {
 impl<'a> Matcher<'a> {
     /// `work_key` は役割「仕掛」のデータソースの鍵（無ければ空）。
     pub fn new(resolve: &'a dyn Resolve, work_key: &'a str) -> Self {
-        Matcher { resolve, work_key, cache: Mutex::new(HashMap::new()) }
+        Matcher { resolve, work_key, cache: Default::default(), places: Default::default() }
     }
 
     /// 控えを捨てる（`forget`）。
     pub fn forget(&self) {
         self.cache.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        self.places.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+
+    fn place(&self, key: &str, equipment: &str) -> Result<Entry, Unresolved> {
+        let mut g = self.places.lock().unwrap_or_else(|e| e.into_inner());
+        g.entry((key.to_string(), equipment.to_string())).or_insert_with(|| self.resolve.source(key, equipment)).clone()
     }
 
     fn load(&self, key: &str, table: &Value, key_names: &[String], mode: Option<&str>, equipment: &str) -> Loaded {
         if key.is_empty() {
             return Default::default();
         }
-        let entry = match self.resolve.source(key, equipment) {
+        let entry = match self.place(key, equipment) {
             Ok(e) => e,
             Err(u) => return (Default::default(), Vec::new(), Some(Err::Why(why_of(u)))),
         };
@@ -113,29 +121,17 @@ impl<'a> Matcher<'a> {
         if let Err(e) = c.query_row("SELECT count(*) FROM sqlite_master", [], |r| r.get::<_, i64>(0)) {
             return (Default::default(), Vec::new(), Some(Err::Plain(format!("読み込みに失敗しました: {e}"))));
         }
-        src::load_index(&c, &entry.preferred, table, key_names, mode)
+        src::load_index(c, &entry.preferred, table, key_names, mode)
     }
 
-    /// 版が同じなら読み直さない（`_cached`）。`mode` は `Some(UNIQUE_ROWS)`／`Some("")`（中身も）／`None`（あるだけ）。
-    fn cached_mode(&self, key: &str, table: &Value, key_names: &[String], mode: Option<&'static str>, equipment: &str) -> Loaded {
-        (*self.cached_arc(key, table, key_names, mode, equipment)).clone()
-    }
-
-    /// `cached_mode` の、写さずに共有で返す版（1件ずつ引く道は全行の索引を毎回写さない）。
-    fn cached_arc(
-        &self,
-        key: &str,
-        table: &Value,
-        key_names: &[String],
-        mode: Option<&'static str>,
-        equipment: &str,
-    ) -> std::sync::Arc<Loaded> {
-        use std::sync::Arc;
+    /// 版が同じなら読み直さない（`_cached`）。写さずに共有で返す（1件引くたびに全行の索引を写さない）。
+    /// `mode` は `Some(UNIQUE_ROWS)`／`Some("")`（中身も）／`None`（あるだけ）。
+    fn cached_arc(&self, key: &str, table: &Value, key_names: &[String], mode: Option<&'static str>, equipment: &str) -> Arc<Loaded> {
         if key.is_empty() {
             return Arc::default();
         }
         let equipment = if self.resolve.is_pattern(key) { equipment } else { "" };
-        let entry = match self.resolve.source(key, equipment) {
+        let entry = match self.place(key, equipment) {
             Ok(e) => e,
             Err(u) => return Arc::new((Default::default(), Vec::new(), Some(Err::Why(why_of(u))))),
         };
@@ -187,10 +183,7 @@ impl<'a> Matcher<'a> {
             }
             vals.push(s);
         }
-        match index.get(&vals) {
-            Some(src::Slot::Row(m)) => Some(m.clone()),
-            _ => None,
-        }
+        index.get(&vals)?.row()
     }
 
     /// 1件ぶんの判定（`lookup`）。`defs` は効いている完了突合の定義（表示順）。
@@ -200,8 +193,8 @@ impl<'a> Matcher<'a> {
 }
 
 impl Cached for Matcher<'_> {
-    fn cached(&self, key: &str, table: &Value, key_names: &[String], want_rows: bool, equipment: &str) -> Loaded {
-        self.cached_mode(key, table, key_names, if want_rows { Some("") } else { None }, equipment)
+    fn cached(&self, key: &str, table: &Value, key_names: &[String], want_rows: bool, equipment: &str) -> Arc<Loaded> {
+        self.cached_arc(key, table, key_names, if want_rows { Some("") } else { None }, equipment)
     }
 }
 
@@ -282,10 +275,7 @@ impl Matcher<'_> {
         if err.as_ref().is_some_and(Err::truthy) || *used != names {
             return None;
         }
-        match index.get(&vec![lot]) {
-            Some(src::Slot::Row(m)) => Some(m.clone()),
-            _ => None,
-        }
+        index.get(&vec![lot])?.row()
     }
 }
 

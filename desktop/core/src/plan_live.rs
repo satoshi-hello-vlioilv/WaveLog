@@ -7,7 +7,7 @@ use crate::lot_equipment::Rows;
 use crate::lot_identity::Conf;
 use crate::match_io::{work_key, DbsResolve, Matcher};
 use crate::plan_service::Env;
-use crate::{access_repo, datasource, env, master, paths, query_join};
+use crate::{access_repo, datasource, env, master, mirror_service, paths, query_join};
 use chrono::{Local, NaiveDateTime};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
@@ -18,11 +18,20 @@ const SYNC_KEY: &str = "schedule_source_sync";
 
 pub struct Live<'a> {
     matcher: Matcher<'a>,
+    /// 起動直後、ほかの端末の記録を取り込み終えるのを待たずに前回の写しで答える（予定を**見せる**口だけ・§9.829）。
+    at_once: bool,
 }
 
 impl<'a> Live<'a> {
     pub fn new(resolve: &'a DbsResolve, work_key: &'a str) -> Self {
-        Live { matcher: Matcher::new(resolve, work_key) }
+        Live { matcher: Matcher::new(resolve, work_key), at_once: false }
+    }
+
+    /// 後で読み直す画面（`provisional=1`）には、待たせずに前回の写しで答える。1度も写せていない端末は待つ（実績の無い予定を見せない）。
+    pub fn for_screen(mut self, ask: &crate::Ask) -> Self {
+        let wants = crate::query::get(ask.query, "provisional").as_deref() == Some("1");
+        self.at_once = wants && mirror_service::settling() && !crate::records_read::uncopied();
+        self
     }
 }
 
@@ -76,6 +85,15 @@ impl Env for Live<'_> {
     }
     fn backup_rows(&self) -> Vec<Value> {
         crate::records_read::merged_rows()
+    }
+    fn records(&self) -> std::sync::Arc<crate::record_facts::Facts> {
+        if !self.at_once {
+            mirror_service::settled(); // 書く側・数える側は、前回の起動の写しで決めない
+        }
+        crate::record_facts::live()
+    }
+    fn records_pending(&self) -> bool {
+        self.at_once && mirror_service::settling()
     }
     fn conf(&self) -> Conf {
         crate::lot_identity::identity()
@@ -156,6 +174,6 @@ fn names() -> &'static crate::identity::PcNames {
 pub fn plan_get(ask: &crate::Ask) -> crate::Reply {
     let resolve = DbsResolve;
     let wk = work_key();
-    let live = Live::new(&resolve, &wk);
+    let live = Live::new(&resolve, &wk).for_screen(ask);
     crate::plan_service::answer(&live, ask)
 }

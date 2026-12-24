@@ -14,7 +14,7 @@ use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Condvar, Mutex, OnceLock};
+use std::sync::{Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// 起動して最初の周回が済むまで、読む側が待つ長さ（§9.463）。
@@ -22,14 +22,13 @@ pub const FIRST_WAIT_SEC: f64 = 30.0;
 /// 状態の控えの版（読む側が見る）。
 const STATE_VERSION: i64 = 1;
 
-struct Inner {
-    book: Book,
-    scan: ShareScan,
-}
-
 pub struct Service {
-    /// 写し直しは1本ずつ（背景の周回と「再読込」が同じ`.tmp`へ書かない・§9.463）
-    inner: Mutex<Inner>,
+    /// 写し直しは1本ずつ（背景の周回と「再読込」が同じ`.tmp`へ書かない・§9.463）。**写しているあいだずっと持つので、読む側は取らない**
+    inner: Mutex<Book>,
+    /// 設備フォルダの一覧の覚え。写し直しの錠とは別（読む側もここを聞くので、写し終わりを待たせない・§9.829）
+    scan: Mutex<ShareScan>,
+    /// 背景の周回を始めたか（始めていないプロセスで最初の周回を待たない）
+    running: AtomicBool,
     /// この端末が書いた測定データ（写さない・§9.268）。写し直しの錠とは別（書込の最中に待たせない）
     written: Mutex<HashSet<String>>,
     /// 設備フォルダの一覧を次に使うとき取り直す（この端末が新しい設備のフォルダを作った直後の記録を、覚えの切れる20秒後まで見落とさない）
@@ -56,7 +55,9 @@ pub fn records_paths() -> (Option<PathBuf>, Option<PathBuf>) {
 
 pub fn service() -> &'static Service {
     SERVICE.get_or_init(|| Service {
-        inner: Mutex::new(Inner { book: Book::default(), scan: ShareScan::default() }),
+        inner: Mutex::new(Book::default()),
+        scan: Mutex::new(ShareScan::default()),
+        running: AtomicBool::new(false),
         written: Mutex::new(HashSet::new()),
         rescan: AtomicBool::new(false),
         first: (Mutex::new(false), Condvar::new()),
@@ -166,23 +167,24 @@ impl Service {
     }
 
     /// 設備フォルダの一覧の覚え（取り直す印があれば捨ててから使う）。
-    fn scan<'a>(&self, inner: &'a mut Inner) -> &'a mut ShareScan {
+    fn scan(&self) -> MutexGuard<'_, ShareScan> {
+        let mut g = self.scan.lock().unwrap_or_else(|e| e.into_inner());
         if self.rescan.swap(false, Ordering::SeqCst) {
-            inner.scan.forget();
+            g.forget();
         }
-        &mut inner.scan
+        g
     }
 
-    fn all_targets(&self, inner: &mut Inner) -> Vec<Target> {
+    fn all_targets(&self) -> Vec<Target> {
         let written = self.written.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let (share, export) = (cfg_path("records_share_dir"), cfg_path("records_backup_export_path"));
-        targets(&sources(), self.scan(inner), share.as_deref(), export.as_deref(), &written)
+        targets(&sources(), &mut self.scan(), share.as_deref(), export.as_deref(), &written)
     }
 
-    fn record_targets(&self, inner: &mut Inner) -> Vec<Target> {
+    fn record_targets(&self) -> Vec<Target> {
         let written = self.written.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let (share, export) = (cfg_path("records_share_dir"), cfg_path("records_backup_export_path"));
-        records_targets(self.scan(inner), share.as_deref(), export.as_deref(), &written)
+        records_targets(&mut self.scan(), share.as_deref(), export.as_deref(), &written)
     }
 
     /// 1周ぶん（自動なら写し直し・手動なら確かめるだけ）。周回の頭と終わりに控える。
@@ -191,12 +193,12 @@ impl Service {
             return vec![];
         };
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        let inner = &mut *g;
-        self.publish(&lv.cache, &inner.book, Some(lv.cfg));
-        let ts = self.all_targets(inner);
-        let out = inner.book.cycle(&lv.cache, &ts, lv.cfg, &now, &std_sleep);
-        flush_logs(&mut inner.book);
-        self.publish(&lv.cache, &inner.book, None);
+        let book = &mut *g;
+        self.publish(&lv.cache, book, Some(lv.cfg));
+        let ts = self.all_targets();
+        let out = book.cycle(&lv.cache, &ts, lv.cfg, &now, &std_sleep);
+        flush_logs(book);
+        self.publish(&lv.cache, book, None);
         out
     }
 
@@ -206,11 +208,11 @@ impl Service {
             return vec![];
         };
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        let inner = &mut *g;
-        let ts = self.all_targets(inner);
-        let out = inner.book.refresh_all(&lv.cache, &ts, lv.cfg, &now, &std_sleep);
-        flush_logs(&mut inner.book);
-        self.publish(&lv.cache, &inner.book, Some(lv.cfg));
+        let book = &mut *g;
+        let ts = self.all_targets();
+        let out = book.refresh_all(&lv.cache, &ts, lv.cfg, &now, &std_sleep);
+        flush_logs(book);
+        self.publish(&lv.cache, book, Some(lv.cfg));
         out
     }
 
@@ -220,19 +222,18 @@ impl Service {
             return 0;
         };
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        let inner = &mut *g;
-        let ts = self.record_targets(inner);
-        let n = inner.book.refresh_records(&lv.cache, manual, &ts, lv.cfg, &now, &std_sleep);
-        flush_logs(&mut inner.book);
-        self.publish(&lv.cache, &inner.book, Some(lv.cfg));
+        let book = &mut *g;
+        let ts = self.record_targets();
+        let n = book.refresh_records(&lv.cache, manual, &ts, lv.cfg, &now, &std_sleep);
+        flush_logs(book);
+        self.publish(&lv.cache, book, Some(lv.cfg));
         n
     }
 
     /// 測定データを読む計画の材料（設備ごとのファイル全部・写す対象・この端末が書いたファイル）。
     pub fn records_inputs(&self) -> (Vec<PathBuf>, Vec<Target>, HashSet<String>) {
-        let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        let files = self.scan(&mut g).files(cfg_path("records_share_dir").as_deref());
-        let targets = self.record_targets(&mut g);
+        let files = self.scan().files(cfg_path("records_share_dir").as_deref());
+        let targets = self.record_targets();
         let written = self.written.lock().unwrap_or_else(|e| e.into_inner()).clone();
         (files, targets, written)
     }
@@ -255,6 +256,11 @@ impl Service {
         self.first.1.notify_all();
     }
 
+    /// 起こしてから最初の周回がまだ済んでいないか（手元にあるのは前回の起動の写し）。
+    fn first_pending(&self) -> bool {
+        self.running.load(Ordering::SeqCst) && !*self.first.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     /// 最初の周回が済むまで待つ（済んでいれば待たない）。
     fn wait_first(&self, sec: f64) {
         let g = self.first.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -266,9 +272,9 @@ impl Service {
         let (deadline, mut retry);
         {
             let g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-            let wait = live().map_or(60, |l| g.book.next_wait_sec(l.cfg));
+            let wait = live().map_or(60, |l| g.next_wait_sec(l.cfg));
             deadline = now() + wait as f64;
-            retry = g.book.retry_at();
+            retry = g.retry_at();
         }
         loop {
             let due = retry.map_or(deadline, |r| deadline.min(r));
@@ -283,7 +289,7 @@ impl Service {
                 return;
             }
             drop(g);
-            retry = self.inner.lock().unwrap_or_else(|e| e.into_inner()).book.retry_at();
+            retry = self.inner.lock().unwrap_or_else(|e| e.into_inner()).retry_at();
         }
     }
 
@@ -347,6 +353,7 @@ pub fn start() -> bool {
     if STARTED.set(()).is_err() {
         return false;
     }
+    service().running.store(true, Ordering::SeqCst); // 裏の糸が動き出す前に聞かれても「まだ」と答える
     std::thread::Builder::new().name("db-mirror".into()).spawn(|| service().run()).is_ok()
 }
 
@@ -361,14 +368,24 @@ pub(crate) fn local_copy(key: &str, remote: &Path) -> Option<PathBuf> {
     if !lv.cfg.enabled {
         return remote.exists().then(|| remote.to_path_buf());
     }
-    if SERVICE.get().is_some() {
-        service().wait_first(FIRST_WAIT_SEC);
-    }
+    settled();
     copied(&lv.cache, key, &remote.to_string_lossy())
 }
 
 fn item_json(it: &Item) -> Value {
     Value::Object(it.clone())
+}
+
+/// 手元の写しが前回の起動のまま（最初の周回がまだ）か（§9.829）。
+pub fn settling() -> bool {
+    SERVICE.get().is_some_and(Service::first_pending)
+}
+
+/// 最初の周回が済むのを待つ（上限[`FIRST_WAIT_SEC`]秒・済んでいれば待たない）。
+pub fn settled() {
+    if settling() {
+        service().wait_first(FIRST_WAIT_SEC);
+    }
 }
 
 /// 今すぐ確かめ、元が変わっていれば写し直す（一覧の「再読込」・`wait` なら終えるまで待って結果を返す・§9.463）。
@@ -391,7 +408,9 @@ mod tests {
 
     fn fresh() -> Service {
         Service {
-            inner: Mutex::new(Inner { book: Book::default(), scan: ShareScan::default() }),
+            inner: Mutex::new(Book::default()),
+            scan: Mutex::new(ShareScan::default()),
+            running: AtomicBool::new(false),
             written: Mutex::new(HashSet::new()),
             rescan: AtomicBool::new(false),
             first: (Mutex::new(false), Condvar::new()),
@@ -412,13 +431,29 @@ mod tests {
         assert!(t1.elapsed() < Duration::from_millis(500));
     }
 
+    /// 写している最中でも読む側は待たない（写し直しの錠を持たせたまま、読む側の材料が答える・§9.829）。
+    #[test]
+    fn readers_do_not_wait_for_a_copy_in_progress() {
+        let s = std::sync::Arc::new(fresh());
+        assert!(!s.first_pending()); // 周回を始めていないプロセスでは待たせない
+        s.running.store(true, Ordering::SeqCst);
+        let copying = s.inner.lock().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let reader = s.clone();
+        std::thread::spawn(move || tx.send((reader.records_inputs().1.len(), reader.first_pending())));
+        assert_eq!(rx.recv_timeout(Duration::from_secs(10)).expect("写し終わりを待っている"), (0, true));
+        drop(copying);
+        s.set_first();
+        assert!(!s.first_pending());
+    }
+
     #[test]
     fn a_file_this_terminal_has_just_made_is_listed_at_once() {
         let d = std::env::temp_dir().join(format!("wl-mirror-scan-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         let s = fresh();
-        let count = || s.scan(&mut s.inner.lock().unwrap()).files(Some(&d)).len();
+        let count = || s.scan().files(Some(&d)).len();
         assert_eq!(count(), 0);
         std::fs::create_dir(d.join("新設備")).unwrap();
         let p = d.join("新設備").join("records.sqlite3");

@@ -9,11 +9,13 @@ use crate::lot_equipment::{self, Rows};
 use crate::lot_identity::Conf;
 use crate::plan_read::{read_expand, Source};
 use crate::plan_response::{self, conf_json, history_hours_arg, Input};
-use crate::schedule_actuals::build_actual_index;
-use crate::{finish_columns, lf_model, line_ops, query, schedule_repo as sr, Ask, Reply};
+use crate::record_facts::Facts;
+use crate::{finish_columns, line_ops, query, schedule_repo as sr, Ask, Reply};
 use chrono::NaiveDateTime;
 use rusqlite::Connection;
 use serde_json::{json, Map, Value};
+use std::cell::Cell;
+use std::sync::Arc;
 use std::time::Instant;
 
 /// 外の答え。
@@ -24,6 +26,14 @@ pub trait Env {
     fn master(&self) -> Option<Connection>;
     /// 測定バックアップの行（`records_plan::merged` の答え）。
     fn backup_rows(&self) -> Vec<Value>;
+    /// 測定の記録から作る材料（実績の索引・換算係数）。本番は変わらないあいだ使い回す（[`crate::record_facts::live`]）。
+    fn records(&self) -> Arc<Facts> {
+        Arc::new(Facts::of(&self.backup_rows()))
+    }
+    /// いまの答えが、ほかの端末の記録を取り込み終える前の物か（画面は取り込み終えたら読み直す）。
+    fn records_pending(&self) -> bool {
+        false
+    }
     fn conf(&self) -> Conf;
     /// 完了突合の定義（役割が「完了突合」で左が仕掛のもの）。
     fn finish_defs(&self) -> Vec<Value>;
@@ -85,15 +95,24 @@ pub fn expand(
     history: Option<&Value>,
     history_hours: f64,
 ) -> Result<Value, String> {
-    let rows = env.backup_rows();
-    let model = lf_model::compute_model(&rows, equipment, &env.stamp()).unwrap_or(None);
-    let lookup = |d: &Value, p: &Value| env.lookup(d, p, defs);
-    read_expand(&Source {
+    // 遅いときに「どこが遅いか」を画面が言う（§9.198）。突合に掛けた時間は展開の中で起きるので、分けて数える
+    let t = Instant::now();
+    let records = env.records();
+    let model = records.model(equipment, &env.stamp()).unwrap_or(None);
+    let (gathered, matching) = (ms(t), Cell::new(0.0));
+    let lookup = |d: &Value, p: &Value| {
+        let t = Instant::now();
+        let found = env.lookup(d, p, defs);
+        matching.set(matching.get() + t.elapsed().as_secs_f64() * 1000.0);
+        found
+    };
+    let t = Instant::now();
+    let mut out = read_expand(&Source {
         shared,
         master,
         equipment,
         now: env.now(),
-        index: &build_actual_index(&rows),
+        index: &records.index,
         conf,
         lookup: &lookup,
         model: model.as_ref(),
@@ -101,7 +120,9 @@ pub fn expand(
         history_hours: json!(history_hours),
         include_unplanned: true,
         datetime_cols: true,
-    })
+    })?;
+    out["timings"] = json!({"actual": round1(gathered + matching.get()), "expand": round1(ms(t) - matching.get())});
+    Ok(out)
 }
 
 pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
@@ -124,6 +145,7 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
     let revision = json!(sr::revision_of(&shared));
     let eq_val = json!(equipment);
     let (conf, defs) = (env.conf(), env.finish_defs());
+    let pending = env.records_pending(); // 読む前に見る（読んでいる間に終わっても、もう1度読み直すだけで済む）
     let mut result = match expand(env, &shared, &master, &eq_val, &conf, &defs, history_val.as_ref(), history_hours) {
         Ok(v) => v,
         Err(e) => return crate::error_reply(500, "plan_expand", &e),
@@ -154,6 +176,7 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
     match payload {
         Ok(mut v) => {
             v["keepPending"] = json!(keep_pending);
+            v["recordsPending"] = json!(pending);
             Reply::json(200, &v)
         }
         Err(e) => crate::error_reply(500, "plan_payload", &e),
@@ -161,7 +184,11 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
 }
 
 fn ms(t: Instant) -> f64 {
-    (t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0
+    round1(t.elapsed().as_secs_f64() * 1000.0)
+}
+
+fn round1(x: f64) -> f64 {
+    (x * 10.0).round() / 10.0
 }
 
 #[cfg(test)]

@@ -3010,7 +3010,7 @@ fn slot_json(s: &wavelog_core::actual_source::Slot) -> Value {
     match s {
         Slot::Present => json!(true),
         Slot::Ambiguous => Value::Null,
-        Slot::Row(m) => Value::Object(m.clone()),
+        Slot::Row(_) | Slot::Stored { .. } => s.row().map_or(json!("読めない"), Value::Object),
     }
 }
 
@@ -3059,7 +3059,7 @@ impl wavelog_core::actual_source::Cached for ScriptedCache {
         key_names: &[String],
         want_rows: bool,
         equipment: &str,
-    ) -> wavelog_core::actual_source::Loaded {
+    ) -> std::sync::Arc<wavelog_core::actual_source::Loaded> {
         use wavelog_core::actual_lookup::Why;
         use wavelog_core::actual_source::{Err, Slot};
         self.calls.borrow_mut().push(json!([key, table, key_names, want_rows, equipment]));
@@ -3082,7 +3082,7 @@ impl wavelog_core::actual_source::Cached for ScriptedCache {
             }
             _ => None,
         };
-        (index, strs(&self.spec["used"]), err)
+        std::sync::Arc::new((index, strs(&self.spec["used"]), err))
     }
 }
 
@@ -3491,7 +3491,7 @@ fn source_call(fun: &str, a: &[Value]) -> Value {
                 Value::String(s) => Some(s),
                 _ => Some(String::new()),
             };
-            let (index, used, err) = src::load_index(&c, &arg(1), &arg(2), &strs(&arg(3)), want.as_deref());
+            let (index, used, err) = src::load_index(c, &arg(1), &arg(2), &strs(&arg(3)), want.as_deref());
             json!([index.iter().map(|(k, v)| json!([k, slot_json(v)])).collect::<Vec<_>>(), used, err_json(&err)])
         }
         "plan_values" => {
@@ -3587,7 +3587,8 @@ fn records_plan_call(fun: &str, a: &[Value]) -> Value {
     let mine: HashSet<String> = strs("mine").into_iter().collect();
     let paths = rp::paths_all(&strs("files"), spec["meas"].as_str(), spec["export"].as_str());
     let plan = rp::read_plan(&paths, &targets, &mine, &|k, _| copies.get(k).cloned().flatten());
-    let rows = rp::merged(&plan, spec["share"].as_str(), &|u| spec["tables"][u].as_array().cloned().unwrap_or_default());
+    let sources = rp::sources(&plan, spec["share"].as_str(), &|u| spec["tables"][u].as_array().cloned().unwrap_or_default());
+    let rows = wavelog_core::schedule_repo::merge_backup_rows(&sources);
     json!({"paths": paths, "plan": plan.iter().map(|(r, u)| json!([r, u])).collect::<Vec<_>>(), "rows": rows})
 }
 
@@ -3791,7 +3792,7 @@ fn schedule_read_call(fun: &str, a: &[Value]) -> Value {
     let args = |k: &str| a[0][k].as_str().unwrap_or("").to_string();
     let out = match fun {
         "load-factors" => {
-            schedule_read::load_factors(&env.master().expect("マスタ"), &env.backup_rows(), &args("equipment"), "X").expect("答え")
+            schedule_read::load_factors(&env.master().expect("マスタ"), &env.records(), &args("equipment"), "X").expect("答え")
         }
         "overview" => schedule_read::overview(&env).expect("答え"),
         "history" => schedule_history::answer(&env, &args).expect("答え"),

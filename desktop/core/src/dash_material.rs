@@ -14,9 +14,7 @@ use crate::master_http::body_of;
 use crate::plan_service::{try_open, Env, Opened};
 use crate::pyish::{py_float, py_str, py_str_or_empty, py_strip, truthy};
 use crate::schedule_state::{parse_dt, JOIN_TIMES_FROM};
-use crate::{
-    datasource, env, equipment_master, master, match_io, paths, plan_live, plan_read, records_read, schedule_actuals, sqlfn, Ask, Reply,
-};
+use crate::{datasource, env, equipment_master, master, match_io, paths, plan_live, plan_read, records_read, sqlfn, Ask, Reply};
 use rusqlite::{params_from_iter, Connection};
 use serde_json::{json, Map, Value};
 use sha1::{Digest, Sha1};
@@ -297,21 +295,18 @@ pub fn plan_entries(env: &dyn Env) -> Result<Vec<(String, Vec<Value>)>, Fail> {
     };
     let bad = |e: String| fail(format!("作業予定を読めません: {e}"));
     let names = equipment_master::names_using(&master, "schedule").map_err(|e| bad(e.to_string()))?;
-    let (now, rows) = (env.now(), env.backup_rows());
-    let index = schedule_actuals::build_actual_index(&rows);
-    let at = env.stamp();
-    let models = crate::lf_model::Models::new(&rows, &at).ok();
+    let (now, at, records) = (env.now(), env.stamp(), env.records());
     let (conf, defs) = (env.conf(), env.finish_defs());
     let lookup = |d: &Value, p: &Value| env.lookup(d, p, &defs);
     let one = |name: String| -> Result<(String, Vec<Value>), String> {
         let equipment = json!(name);
-        let model = models.as_ref().and_then(|m| m.of(&equipment));
+        let model = records.model(&equipment, &at).unwrap_or(None);
         let mut plan = plan_read::read_expand(&plan_read::Source {
             shared: &shared,
             master: &master,
             equipment: &equipment,
             now,
-            index: &index,
+            index: &records.index,
             conf: &conf,
             lookup: &lookup,
             model: model.as_ref(),

@@ -8,8 +8,10 @@
 //! 鍵は（ロット番号・鋳造番号・製造材質）を `normalize_match_key` で畳んだ3つの字。
 
 use crate::pyish::{py_str_or_empty, py_strip, take_chars, truthy};
+use crate::record_facts::payload_of;
 use serde_json::{json, Map, Value};
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use unicode_normalization::UnicodeNormalization;
 
 pub type Key = [String; 3];
@@ -30,7 +32,25 @@ pub struct Entry {
     pub history: Vec<Value>,
 }
 
-pub type Index = Vec<Entry>;
+/// 索引。並びは鍵の初出の順（`Deref` で並びとして読める）、1件を引くのは [`Index::find`]。
+#[derive(Default)]
+pub struct Index {
+    entries: Vec<Entry>,
+    at: HashMap<Key, usize>,
+}
+
+impl Index {
+    pub fn find(&self, key: &Key) -> Option<&Entry> {
+        self.at.get(key).map(|&i| &self.entries[i])
+    }
+}
+
+impl std::ops::Deref for Index {
+    type Target = [Entry];
+    fn deref(&self) -> &[Entry] {
+        &self.entries
+    }
+}
 
 fn get<'a>(v: &'a Value, k: &str) -> &'a Value {
     v.get(k).unwrap_or(&Value::Null)
@@ -88,14 +108,16 @@ pub fn record_end(a: &Value) -> String {
 
 /// 測定データの行（`payload` は JSON の字）から索引を作る。読めない行・3項目が欠けた行は突合の対象にしない。
 pub fn build_actual_index(rows: &[Value]) -> Index {
+    index_of(rows, &rows.iter().map(payload_of).collect::<Vec<_>>())
+}
+
+/// [`build_actual_index`] の、読み終えた記録の中身（行と同じ並び）から作る版（中身を読むのは [`crate::record_facts`]）。
+pub fn index_of(rows: &[Value], payloads: &[Option<Value>]) -> Index {
     let mut hist: Vec<(Key, Vec<Value>)> = Vec::new();
-    for row in rows {
-        let raw = match get(row, "payload") {
-            v if truthy(v) => crate::pyish::py_str(v),
-            _ => "{}".to_string(),
-        };
-        let Ok(payload) = serde_json::from_str::<Value>(&raw) else { continue };
-        let basic = or_empty_obj(get(&payload, "basic"));
+    let mut at: HashMap<Key, usize> = HashMap::new();
+    for (row, payload) in rows.iter().zip(payloads) {
+        let Some(payload) = payload else { continue };
+        let basic = or_empty_obj(get(payload, "basic"));
         let text = |k: &str| py_strip(&py_str_or_empty(get(&basic, k))).to_string();
         let (lot, casting, material) = (text("lotNo"), text("castingNo"), text("mfgMaterial"));
         if lot.is_empty() || casting.is_empty() || material.is_empty() {
@@ -110,8 +132,8 @@ pub fn build_actual_index(rows: &[Value]) -> Index {
                 json!("")
             }
         };
-        let work_time = or_empty_obj(get(&payload, "workTime"));
-        let settings = or_empty_obj(get(&payload, "settings"));
+        let work_time = or_empty_obj(get(payload, "workTime"));
+        let settings = or_empty_obj(get(payload, "settings"));
         let id = row.get("id").cloned().unwrap_or_else(|| json!(""));
         let mut a = Map::new();
         a.insert("id".into(), id);
@@ -120,23 +142,27 @@ pub fn build_actual_index(rows: &[Value]) -> Index {
         a.insert("updatedAt".into(), updated_at);
         a.insert(
             "equipment".into(),
-            json!(strip_text(&[get(&settings, "registeredEquipment"), get(&payload, "registeredEquipment"), get(row, "equipment")])),
+            json!(strip_text(&[get(&settings, "registeredEquipment"), get(payload, "registeredEquipment"), get(row, "equipment")])),
         );
-        a.insert("status".into(), json!(strip_text(&[get(row, "status"), get(&payload, "status")])));
+        a.insert("status".into(), json!(strip_text(&[get(row, "status"), get(payload, "status")])));
         a.insert("basic".into(), basic.clone());
         a.insert("key".into(), json!(key));
-        a.insert("createdBy".into(), json!(strip_text(&[get(&payload, "createdBy"), get(row, "created_by")])));
-        a.insert("createdPc".into(), json!(strip_text(&[get(&payload, "createdPc"), get(row, "created_pc")])));
+        a.insert("createdBy".into(), json!(strip_text(&[get(payload, "createdBy"), get(row, "created_by")])));
+        a.insert("createdPc".into(), json!(strip_text(&[get(payload, "createdPc"), get(row, "created_pc")])));
         a.insert("updatedBy".into(), json!(strip_text(&[get(row, "updated_by")])));
         a.insert("updatedPc".into(), json!(strip_text(&[get(row, "updated_pc")])));
-        a.insert("createdAt".into(), json!(strip_text(&[get(&payload, "createdAt"), get(row, "created_at")])));
+        a.insert("createdAt".into(), json!(strip_text(&[get(payload, "createdAt"), get(row, "created_at")])));
         let a = Value::Object(a);
-        match hist.iter_mut().find(|(k, _)| *k == key) {
-            Some((_, l)) => l.push(a),
-            None => hist.push((key, vec![a])),
+        match at.get(&key) {
+            Some(&i) => hist[i].1.push(a),
+            None => {
+                at.insert(key.clone(), hist.len());
+                hist.push((key, vec![a]));
+            }
         }
     }
-    hist.into_iter()
+    let entries = hist
+        .into_iter()
         .map(|(key, mut lst)| {
             // 時刻の順（同じ並びのものは入れた順のまま＝安定な並べ替え）
             lst.sort_by(|x, y| {
@@ -150,7 +176,8 @@ pub fn build_actual_index(rows: &[Value]) -> Index {
             }
             Entry { key, latest: latest.clone(), history: lst }
         })
-        .collect()
+        .collect();
+    Index { entries, at }
 }
 
 fn text_of(v: &Value) -> String {
@@ -163,21 +190,19 @@ fn text_of(v: &Value) -> String {
 /// その予定の行を入れる前に終わっていた記録は当てない／当てられる行のうち記録の始まりより前に入れた最後の行へ
 /// （無ければ当てられる最初の行）／行は当たった記録のうち最新のものを持つ。予定IDは整数（Python の並べ替えは同じ型の中だけ）。
 pub fn assign_actuals<'a>(index: &'a Index, plans: &[(i64, Key, String)]) -> Vec<(i64, &'a Value)> {
-    let mut by_key: Vec<(&Key, Vec<(String, i64)>)> = Vec::new();
+    let mut by_key: Vec<(&'a Entry, Vec<(String, i64)>)> = Vec::new();
+    let mut seen: HashMap<&Key, usize> = HashMap::new();
     for (pid, key, created) in plans {
-        if !index.iter().any(|e| e.key == *key) {
-            continue;
+        let Some(entry) = index.find(key) else { continue };
+        let slot = *seen.entry(key).or_insert(by_key.len());
+        if slot == by_key.len() {
+            by_key.push((entry, Vec::new()));
         }
-        let c = take_chars(created, 19).replace(' ', "T");
-        match by_key.iter_mut().find(|(k, _)| *k == key) {
-            Some((_, g)) => g.push((c, *pid)),
-            None => by_key.push((key, vec![(c, *pid)])),
-        }
+        by_key[slot].1.push((take_chars(created, 19).replace(' ', "T"), *pid));
     }
     let mut out: Vec<(i64, &'a Value)> = Vec::new();
-    for (key, mut group) in by_key {
+    for (entry, mut group) in by_key {
         group.sort();
-        let entry = index.iter().find(|e| e.key == *key).expect("索引にある鍵");
         for a in &entry.history {
             let (end, at) = (record_end(a), record_at(a));
             let ok: Vec<&(String, i64)> = group.iter().filter(|(c, _)| !(!end.is_empty() && !c.is_empty() && end < *c)).collect();
@@ -206,7 +231,7 @@ pub fn match_actual<'a>(index: &'a Index, lot: &Value, casting: &Value, material
         return None;
     }
     let key: Key = [normalize_match_key(lot), normalize_match_key(casting), normalize_match_key(material)];
-    index.iter().find(|e| e.key == key).map(|e| &e.latest)
+    index.find(&key).map(|e| &e.latest)
 }
 
 /// 索引を JSON へ（鍵の初出の順・最新の記録に `history` を足した形＝Python の `dict(latest, history=lst)`）。

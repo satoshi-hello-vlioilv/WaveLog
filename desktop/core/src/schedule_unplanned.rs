@@ -11,6 +11,7 @@ use crate::schedule_state::parse_dt;
 use crate::textnorm::normalize_equipment_name;
 use chrono::{Duration, NaiveDateTime};
 use serde_json::{json, Map, Value};
+use std::collections::{HashMap, HashSet};
 
 /// 合成の行の ID の頭（`UNPLANNED_ID_PREFIX`）。
 pub const UNPLANNED_ID_PREFIX: &str = "actual:";
@@ -42,13 +43,10 @@ pub fn unplanned_detail(basic: &Value) -> Value {
 }
 
 /// 「ロット番号だけ → 記録の並び」（3項目の突合で当たらなかった理由を言うためだけに使う）。
-pub fn lot_index(index: &Index) -> Vec<(String, Vec<&Value>)> {
-    let mut out: Vec<(String, Vec<&Value>)> = Vec::new();
-    for e in index {
-        match out.iter_mut().find(|(k, _)| *k == e.key[0]) {
-            Some((_, l)) => l.push(&e.latest),
-            None => out.push((e.key[0].clone(), vec![&e.latest])),
-        }
+pub fn lot_index(index: &Index) -> HashMap<&str, Vec<&Value>> {
+    let mut out: HashMap<&str, Vec<&Value>> = HashMap::new();
+    for e in index.iter() {
+        out.entry(&e.key[0]).or_default().push(&e.latest);
     }
     out
 }
@@ -58,7 +56,7 @@ fn text(v: &Value) -> String {
 }
 
 /// 完了にならない（繰り上がらない）理由。直せば完了になる行にだけ付く。無ければ `None`。
-pub fn advance_note(entry: &Value, detail: &Value, lots: &[(String, Vec<&Value>)]) -> Option<Value> {
+pub fn advance_note(entry: &Value, detail: &Value, lots: &HashMap<&str, Vec<&Value>>) -> Option<Value> {
     if py_str_or_empty(get(entry, "kind")) != "作業" || !get(entry, "parentId").is_null() {
         return None;
     }
@@ -69,7 +67,7 @@ pub fn advance_note(entry: &Value, detail: &Value, lots: &[(String, Vec<&Value>)
     let done: Vec<&Value> = if lot.is_empty() {
         Vec::new()
     } else {
-        lots.iter().find(|(k, _)| *k == lot).map(|(_, l)| l.iter().copied().filter(|a| record_finished(a)).collect()).unwrap_or_default()
+        lots.get(lot.as_str()).map(|l| l.iter().copied().filter(|a| record_finished(a)).collect()).unwrap_or_default()
     };
     if !done.is_empty() {
         let mut a = done[0];
@@ -147,7 +145,8 @@ pub fn unplanned_entries(
     let cutoff = if history_hours.is_null() { None } else { hours_of(history_hours).map(|h| now - delta_hours(h)) };
     let mut running: Vec<Timed> = Vec::new();
     let mut done: Vec<Timed> = Vec::new();
-    for e in index {
+    let matched: HashSet<&[String; 3]> = matched.iter().collect();
+    for e in index.iter() {
         let a = &e.latest;
         if matched.contains(&e.key) || !truthy(get(a, "startAt")) {
             continue;

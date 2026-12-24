@@ -16,7 +16,7 @@ use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 /// 1回の問い合わせで日付を引く記録の数の上限。
@@ -78,7 +78,7 @@ fn live_copy() -> impl Fn(&str, &str) -> Option<String> {
 }
 
 // ---------------------------------------------------------------- 行
-type Rows = Arc<Vec<Value>>;
+pub(crate) type Rows = Arc<Vec<Value>>;
 type Mark = (std::time::SystemTime, u64);
 
 static SEEN: Mutex<Option<HashMap<String, (Mark, Rows)>>> = Mutex::new(None);
@@ -122,19 +122,21 @@ pub fn version_now() -> String {
 }
 
 fn read_file(path: &str) -> Vec<Value> {
-    let p = Path::new(path);
-    if !p.exists() {
-        return Vec::new();
-    }
-    Connection::open_with_flags(p, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI)
+    Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI)
         .ok()
         .and_then(|c| schedule_repo::backup_file_rows(&c).ok())
         .unwrap_or_default()
 }
 
 /// 1ファイルの行。見かけが前と同じなら読み直さない（見かけが取れないときは覚えない）。
+/// 無いファイルはいつも同じ空（自分では測らない端末に手元の記録は無い。毎回新しい空を返すと「変わった」と読まれる・§9.829）。
 fn file_rows(path: &str) -> Rows {
-    let mark = std::fs::metadata(path).ok().and_then(|m| m.modified().ok().map(|t| (t, m.len())));
+    static NOTHING: OnceLock<Rows> = OnceLock::new();
+    let seen = std::fs::metadata(path);
+    if seen.as_ref().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
+        return NOTHING.get_or_init(Rows::default).clone();
+    }
+    let mark = seen.ok().and_then(|m| m.modified().ok().map(|t| (t, m.len())));
     let lock = || SEEN.lock().unwrap_or_else(|e| e.into_inner());
     if let (Some(k), Some(seen)) = (&mark, lock().as_ref()) {
         if let Some((_, rows)) = seen.get(path).filter(|(old, _)| old == k) {
@@ -150,8 +152,22 @@ fn file_rows(path: &str) -> Rows {
 
 /// 記録IDごとに新しい版を1件ずつ。
 pub fn rows_of(w: &Where, read: ReadCopy) -> Vec<Value> {
+    schedule_repo::merge_backup_rows(&sources_of(w, read))
+}
+
+/// いま読む先ごとの行（合わせる前）。変わっていないファイルは前と同じ物を返すので、同じ物かどうかで「変わったか」が分かる。
+pub(crate) fn sources() -> Vec<(bool, Rows)> {
+    live().map(|w| sources_of(&w, &live_copy())).unwrap_or_default()
+}
+
+/// 読む先のどれかが、まだ1度も写せていないか（前回の起動の写しも無い）。
+pub(crate) fn uncopied() -> bool {
+    live().is_some_and(|w| w.plan(&live_copy()).iter().any(|(_, used)| used.is_none()))
+}
+
+fn sources_of(w: &Where, read: ReadCopy) -> Vec<(bool, Rows)> {
     let plan = w.plan(read);
-    let rows = records_plan::merged(&plan, w.share.as_deref(), &file_rows);
+    let rows = records_plan::sources(&plan, w.share.as_deref(), &file_rows);
     // 写しは写すたびに名前が変わる。読まなくなったファイルの分を抱え続けない
     let using: HashSet<&str> = plan.iter().filter_map(|(_, u)| u.as_deref()).collect();
     if let Some(m) = SEEN.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
@@ -364,6 +380,8 @@ mod tests {
         put(&a, "3");
         assert_eq!(rows_of(&at(None), &raw).len(), 2, "変わったら読み直す（1と3・b は読まない）");
         assert!(!SEEN.lock().unwrap().as_ref().unwrap().contains_key(&text(&b)), "読まなくなったファイルの分は持たない");
+        let none = text(&d.join("none.sqlite3"));
+        assert!(Arc::ptr_eq(&file_rows(&none), &file_rows(&none)), "無いファイルも「変わっていない」と分かる");
         let held = file_rows(&text(&a));
         forget(&a);
         assert!(!Arc::ptr_eq(&held, &file_rows(&text(&a))), "書き手が知らせたら読み直す");
