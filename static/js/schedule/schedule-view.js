@@ -1997,6 +1997,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    if(!eq){renderUnconfigured();return}
    scState.equipment=eq;
   }
+  /* ブラウザの人は「見る設備」を1つ覚えている（§9.837）。許可の前（閲覧）でも、その設備から見せる（選び直しはいつもどおり）。 */
+  else if(!scState.equipment&&WL.base.inBrowser())scState.equipment=currentConfiguredEquipment()||'';
   applyFieldReorderPermission();
   // schedule/viewモードでは、設備を1つ選ぶ前に「全設備の中でどこが空いて
   // いるか」を見せる俯瞰ボードを既定表示にする(§9.9)。editモードは自設備
@@ -3367,7 +3369,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     'go'＝押せる／'locked'＝厳密モードでいまは押せない（**見える形で残す**——どのロットを一番上へ入れ替えれば
     始められるかが読める・利用者の指示）／''＝出さない（可でない・作業でない・開始できない端末）。 */
  function startStateOf(e,workable){
-  if(!(scState.canStartWork&&e&&e.kind==='作業'&&e.state==='予定'&&!e.__pending&&!e.unplanned
+  if(!(scState.canStartWork&&!WL.base.inBrowser()&&e&&e.kind==='作業'&&e.state==='予定'&&!e.__pending&&!e.unplanned
        &&(workable||workableOf(e)).state==='ok'))return '';
   return strictAllows(e)?'go':'locked';
  }
@@ -8323,7 +8325,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     なり、サーバーは別の操作として受けてしまう（それでは何も変わらない）。
     時刻から作らない（§9.400）——同じミリ秒に2件積むことがある。 */
  function newOpId(){
-  try{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID()}
+  try{return WL.base.newId()}
   catch(e){WL.quiet.note('身元を作れない（下の作り方で続ける）',e)}
   const r=()=>Math.random().toString(36).slice(2,10);
   return 'op-'+r()+r()+r();

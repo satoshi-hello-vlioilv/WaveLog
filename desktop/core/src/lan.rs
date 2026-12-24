@@ -15,13 +15,18 @@ use crate::http_door::{self, Door, Request};
 use crate::mirror_state::Level;
 use crate::peer::{self, Peer};
 use crate::routes::{self, Lan};
-use crate::{browsers, env, error_reply, mirror_service, paths, statics, Ask, Reply};
+use crate::storage_layout::{self, Stop};
+use crate::{browsers, env, error_reply, master_http, mirror_service, paths, statics, Ask, Reply};
+use chrono::{DateTime, Local};
+use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::net::{IpAddr, TcpListener};
+use std::net::{IpAddr, TcpListener, UdpSocket};
 use std::sync::{Arc, Mutex, OnceLock};
 
 /// 受け口の番号を決める設定の名前（この PC だけの物）。
 pub const KEY: &str = "browser_port";
+/// 画面から開けたときの番号。
+const PORT_DEFAULT: u16 = 5080;
 
 fn log(level: Level, text: &str) {
     mirror_service::app_log(level, text);
@@ -93,8 +98,21 @@ fn judge(r: &Request) -> Reply {
     peer::answer_for(&p, &ask)
 }
 
+/// ほかの PC から最後に届いた時刻と相手。**届いているか**（社内の通り道・Windows のファイアウォール）は、開いただけでは分からない。
+static SEEN: Mutex<Option<(DateTime<Local>, IpAddr)>> = Mutex::new(None);
+
+/// 社内でのこの PC の番地。宛先を決めるだけで、何も送らない。
+fn my_ip() -> Option<IpAddr> {
+    let s = UdpSocket::bind("0.0.0.0:0").ok()?;
+    s.connect("10.255.255.255:9").ok()?;
+    s.local_addr().ok().map(|a| a.ip()).filter(|ip| !ip.is_loopback() && !ip.is_unspecified())
+}
+
 /// 1つの依頼に答える。
 pub fn answer(r: Request) -> Reply {
+    if !r.from.is_loopback() && Some(r.from) != my_ip() {
+        *SEEN.lock().unwrap_or_else(|e| e.into_inner()) = Some((Local::now(), r.from));
+    }
     let mut reply = judge(&r);
     reply.headers.push(("X-Content-Type-Options".into(), "nosniff".into()));
     reply.headers.push(("X-Frame-Options".into(), "SAMEORIGIN".into())); // よそのページの枠の中で押させない
@@ -149,6 +167,86 @@ pub fn start() {
 /// 終わるとき。
 pub fn stop() {
     *OPEN.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+// ---------------------------------------------------------------- 画面からの入切（この PC の画面だけ）
+/// この画面から入切してよいか。社内の網へ開く物なので、この PC の置き場の設定と同じ門（編集モード・管理のマスタを直せる端末）を通す。
+fn shut() -> Option<crate::master_guard::Denied> {
+    crate::master_guard::live("POST", "path_config", "path_config.browsers_door")
+}
+
+/// `GET /api/browsers/door`: 受け口は開いているか・どのアドレスで開くか・ほかの PC から届いたことがあるか。
+pub fn door_get(_ask: &Ask) -> Reply {
+    let (open, want) = (port(), wanted());
+    let n = open.or(want.clone().ok().flatten()).unwrap_or(PORT_DEFAULT);
+    let urls: Vec<Value> = std::iter::once((peer::server_name(), "PC の名前"))
+        .chain(my_ip().map(|ip| (ip.to_string(), "番地")))
+        .map(|(host, by)| json!({"url": format!("http://{host}:{n}/"), "by": by}))
+        .collect();
+    let seen = SEEN
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .map(|(at, from)| json!({"at": at.format("%Y-%m-%dT%H:%M:%S").to_string(), "from": from.to_string()}));
+    let error = match (&want, open) {
+        (Err(e), _) => e.clone(),
+        (Ok(Some(w)), None) => format!("{w}番の受け口が開いていません。ほかのアプリが使っていないか確かめてください。"),
+        _ => String::new(),
+    };
+    let rule = format!("netsh advfirewall firewall add rule name=\"WaveLog {n}\" dir=in action=allow protocol=TCP localport={n}");
+    Reply::json(
+        200,
+        &json!({"ok": true, "name": peer::server_name(), "open": open.is_some(), "port": n, "urls": urls, "seen": seen, "error": error, "demo": paths::demo_active(),
+                "firewall": rule, "blocked": shut().map(|d| d.error).unwrap_or_default(), "canJudge": browsers::judge().is_ok()}),
+    )
+}
+
+/// `POST /api/browsers/door`: 開ける・閉じる（`{on, port?}`）。この PC の設定へ書き、その場で効かせる。
+pub fn door_post(ask: &Ask) -> Reply {
+    if let Some(d) = shut() {
+        return master_http::refusal(d);
+    }
+    if let Err(why) = browsers::judge() {
+        return error_reply(403, "not_judge", &why);
+    }
+    if paths::demo_active() {
+        return error_reply(409, "demo", "デモモードのあいだは、ブラウザの受け口は開きません。");
+    }
+    let x = match master_http::body_of(ask) {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
+    let Some(root) = env::root() else { return error_reply(503, "unavailable", "まだ始まっていません。") };
+    let on = x.get("on") == Some(&json!(true));
+    let n = match x.get("port") {
+        None => port().unwrap_or(PORT_DEFAULT),
+        Some(v) => match v.as_u64().and_then(|n| u16::try_from(n).ok()).filter(|n| *n >= 1024) {
+            Some(n) => n,
+            None => return error_reply(400, "bad_request", "番号は 1024〜65535 で入れてください。"),
+        },
+    };
+    // 開けてから書く（使えない番号を設定に残さない）
+    if on && port() != Some(n) {
+        if let Err(e) = TcpListener::bind(("0.0.0.0", n)) {
+            return error_reply(409, "port_busy", &format!("{n}番は使えません（{e}）。別の番号にしてください。"));
+        }
+    }
+    if let Err(Stop::Refused(e) | Stop::Failed(e)) = storage_layout::put_local(root, KEY, if on { json!(n) } else { json!("") }) {
+        return error_reply(500, "local_json", &e);
+    }
+    match fit() {
+        Ok(_) => {
+            log(
+                Level::Info,
+                &if on {
+                    format!("ブラウザの受け口を開きました（{n}番）")
+                } else {
+                    "ブラウザの受け口を閉じました".into()
+                },
+            );
+            door_get(ask)
+        }
+        Err(e) => error_reply(500, "door", &e),
+    }
 }
 
 #[cfg(test)]

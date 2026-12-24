@@ -33,6 +33,8 @@ pub static ROUTES: &[Route] = &[
     // ブラウザの申し込みと許可（§9.836）。申し込むのは、まだ許可していない相手
     Route { method: "GET", path: "/api/browsers/me", lan: Anyone, handler: crate::browsers::me_get },
     Route { method: "POST", path: "/api/browsers/ask", lan: Anyone, handler: crate::browsers::ask_post },
+    Route { method: "GET", path: "/api/browsers/door", lan: No, handler: crate::lan::door_get },
+    Route { method: "POST", path: "/api/browsers/door", lan: No, handler: crate::lan::door_post },
     Route { method: "GET", path: "/api/browsers", lan: Allowed, handler: crate::browsers::list_get },
     Route { method: "POST", path: "/api/browsers/allow", lan: Allowed, handler: crate::browsers::allow_post },
     Route { method: "POST", path: "/api/browsers/refuse", lan: Allowed, handler: crate::browsers::refuse_post },

@@ -3392,7 +3392,7 @@ WL.rne=(()=>{
    「どちらをするか」を選ばせる(押す前に選択肢が見える形に揃える)。 */
 /* RNEから作り直せるのは、抽出定義(RNEファイル)を持つデータソース。
    キーで決め打ちしない(§9.87)。 */
-function rneTargetDbs(){return WL.dataSource.views().map(x=>x.key)}
+function rneTargetDbs(){return WL.base.inBrowser()?[]:WL.dataSource.views().map(x=>x.key)}
 /* 「再読込」は、**共有からの写しを取り直してから**読み直す(§9.89)。
    画面が読んでいるのは手元の写しなので、写しを更新せずに読み直しても
    同じ内容が出るだけ。押した人の期待(最新が見たい)と食い違う。

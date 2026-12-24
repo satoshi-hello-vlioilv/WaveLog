@@ -1075,8 +1075,8 @@
     const t = el && el.querySelector(".dash-pb table"); if (!t) return "";
     return [...t.rows].map((r) => [...r.cells].map((c) => c.innerText.replace(/\s+/g, " ").trim()).join("\t")).join("\r\n");
   }
-  async function copyText(text, done) {
-    try { await navigator.clipboard.writeText(text); say(done); } catch (_) { say("この PC ではクリップボードに入れられませんでした"); }
+  async function copyAndSay(text, done) {
+    try { await WL.base.copyText(text); say(done); } catch (_) { say("この PC ではクリップボードに入れられませんでした"); }
   }
   /** 写したパネルを置く（at のマスから・無ければ空いた所）。大きさは写した時のまま、入らなければ小さく */
   function paste(at) {
@@ -1111,7 +1111,7 @@
       { icon: "🖼", label: "パネルの画像をコピー", why: "Excel・メール・チャットに貼り付けられます", run: () => shot("copy", el, name) },
       { icon: "⤓", label: "パネルの画像を保存", run: () => shot("save", el, name) },
       { icon: "▦", label: "表の値をコピー", disabled: !tsv, why: tsv ? "タブ区切りで、Excel にそのまま貼り付けられます" : "表のパネルだけ（ほかは画像で）",
-        run: () => copyText(tsv, "表の値をコピーしました（Excel に貼り付けられます）") },
+        run: () => copyAndSay(tsv, "表の値をコピーしました（Excel に貼り付けられます）") },
       { group: "組む" },
       { icon: "✎", label: "組む…", key: "Enter", run: () => openEditor(id) },
       { icon: "Ａ", label: "題を変える…", run: async () => {

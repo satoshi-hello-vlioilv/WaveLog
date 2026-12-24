@@ -42,7 +42,8 @@
   else if(d.waiting)parts.push(`いま始められるロットはありません（予定 ${d.waiting}件はまだ${eq}に仕掛かっていません）`);
   if(!rest)parts.splice(0,parts.length,'予定はありません');
   /* 次にすることは1つ: 測っている途中があれば続き、無ければ次の1本。 */
-  const go=d.doing.length?{label:`測定の続きを開く（${lotOf(d.doing[0])}）`,entry:d.doing[0]}
+  const go=WL.base.inBrowser()?null   // 測定はサーバー役の PC で行う（§9.837）。押せない物を主役の色で出さない
+   :d.doing.length?{label:`測定の続きを開く（${lotOf(d.doing[0])}）`,entry:d.doing[0]}
    :d.next?{label:`次の測定を始める（${lotOf(d.next)}）`,entry:d.next}:null;
   return {meta:parts.join('・'),go};
  }

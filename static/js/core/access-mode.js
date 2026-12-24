@@ -147,6 +147,7 @@ openReportView()がwindow.loadViewModeRecordsを呼ぶ(コア/拡張ファイル
    const chip=$('#accessModeBadge');
    if(chip){chip.classList.toggle('is-view',mode==='view');chip.classList.toggle('is-schedule',mode==='schedule')}
   }
+  WL.browserUse.paint(); // 許可の前のブラウザでは、モードの札の代わりに「見るだけ」の札を出す（§9.837）
   /* マスタ管理の入口（§9.322）。**「非表示」なら行き先ごと消す**——押せるのに
      何も出ない入口を残さない（§CLAUDE 4）。設備作業者はここで消える。
      開いたままで区分が変わった場合に備えて、開いていたら閉じて一覧へ戻す。 */
@@ -253,10 +254,13 @@ openReportView()がwindow.loadViewModeRecordsを呼ぶ(コア/拡張ファイル
  /* 関門は登録で（§9.352）。被せだと読み込み順が答えの順になる。lot-split の
     「子ロットなら親へ読み替える」（priority 20）より後に断る（priority 10）——被せの
     ときと同じ順（外側の lot-split が先に走っていた）。 */
+ const measureElsewhere=()=>{showToast&&showToast('測定は、サーバー役の PC で行います','ブラウザでは、見る・予定の編集・マスタ管理ができます。',6000);return false};
  WL.measureHooks.gate('openMeasurement',()=>{
+  if(WL.base.inBrowser())return measureElsewhere();
   if(accessMode.mode!=='edit'){showToast&&showToast(`${MODE_LABELS[accessMode.mode]||accessMode.mode}です`,'新しい測定を開始・再開するには編集モードへ切り替えてください。',5000);return false}
  },{priority:10});
  WL.measureHooks.gate('resumeRecordFromList',()=>{
+  if(WL.base.inBrowser())return measureElsewhere();
   if(accessMode.mode!=='edit'){showToast&&showToast(`${MODE_LABELS[accessMode.mode]||accessMode.mode}です`,'編集を再開するには編集モードへ切り替えてください。',5000);return false}
  },{priority:10});
 

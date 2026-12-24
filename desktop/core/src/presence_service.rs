@@ -124,7 +124,9 @@ fn touch(dir: PathBuf, me: &Me, force: bool, clk: &Clock) -> bool {
 pub fn heartbeat_post(ask: &Ask) -> Reply {
     let view: String = crate::query::get(ask.query, "view").unwrap_or_default().chars().take(40).collect();
     touch_soon(view);
-    Reply::json(200, &json!({"ok": true, "update": crate::app_update_http::beat()}))
+    // 更新はサーバー役の PC の物なので、ブラウザには知らせない
+    let update = if crate::peer::now().is_some() { Value::Null } else { crate::app_update_http::beat() };
+    Reply::json(200, &json!({"ok": true, "update": update, "browser": crate::browsers::beat()}))
 }
 
 #[cfg(test)]

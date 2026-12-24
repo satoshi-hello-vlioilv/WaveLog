@@ -17,7 +17,9 @@
    （当てるのは core/terminal-sync.js）。tojson は山かっこと＆を逃がすので、値に閉じタグが入っていても閉じられない。 */
 window.__wlTerminal={{ terminal|tojson }};
 /* デモモードか（§9.765）。ブラウザ側の測定の保存（IndexedDB・localStorage）をデモと通常で分ける名前の印。サーバーが起動時の印で埋める。 */
-window.__wlDemo={{ demo|tojson }};</script>
+window.__wlDemo={{ demo|tojson }};
+/* ほかの PC のブラウザで開いているか（§9.837）。この PC の物を出さない印。 */
+window.__wlBrowser={{ browser|tojson }};</script>
 <script>/* 保険。base.jsが読めない/例外で止まった場合でも、必ず本体を見せる。 */
 setTimeout(function(){var r=document.documentElement;r.classList.remove('app-booting');r.classList.remove('boot-cold');
  var o=document.getElementById('appBoot');if(o)o.remove()},12000);</script></head><body><!-- デモモードの帯（§9.738）。デモ中だけ出る・中身は demo-mode.js。 --><div class="demo-banner" id="demoBanner" role="status" hidden><b class="demo-tag">デモモード</b><span>実運用のデータには書き込みません。ここで見えるのは仮のデータです。</span><button type="button" data-demo-leave>デモを終わって実データに戻る</button></div>

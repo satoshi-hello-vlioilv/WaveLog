@@ -49,7 +49,8 @@
   {key:'report',label:'報告する',icon:'fa-paper-plane',tip:'困ったことを開発へ送る文章を作ります'},
   {key:'logs',label:'ログを見る',icon:'fa-list-ul',tip:'この端末の記録を時間順に読みます'},
   {key:'check',label:'点検と整理',icon:'fa-stethoscope',tip:'起動の状況・接続の診断・ログの整理'},
- ];
+ /* ログの記録と整理はサーバー役の PC の物。ほかの PC のブラウザには報告だけを出す（§9.837）。 */
+ ].filter(s=>s.key==='report'||!WL.base.inBrowser());
  const STEP_DEFAULT='report';
  const LEVELS=[['all','すべて'],['problem','警告とエラー'],['error','エラー'],
                ['warning','警告'],['info','情報']];

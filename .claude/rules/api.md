@@ -1,4 +1,4 @@
-# APIとルート（30件）
+# APIとルート（31件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 受け口の入切は`lan.rs`の`door_post()`の1か所（開けられたときだけ`local.json`へ書く）。届いたかはサーバーが見た時刻で言う | `test_browsers.rs`・`test_browserui.js` | [§9.837](../../docs/decisions/9.837.md) |
 | 口の表の1行ごとに、ブラウザへ見せるか（`Lan::No`／`Anyone`／`Allowed`）を書く。この PC の物と測定の記録を書く口は`No` | `test_browsers.rs` | [§9.836](../../docs/decisions/9.836.md) |
 | ブラウザの依頼を断る順は`lan.rs`、申し込みと許可は`browsers.rs`の1か所。札はマスタに残さない（指紋だけ）・自分より上の区分は許可できない | `test_browsers.rs` | [§9.836](../../docs/decisions/9.836.md) |
 | HTTP の読み書きと上限は`http_door.rs`の1か所。LAN へ開くのは、その PC の`local.json`に`browser_port`があるときだけ | `test_browsers.rs` | [§9.836](../../docs/decisions/9.836.md) |

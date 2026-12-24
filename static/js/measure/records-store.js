@@ -660,7 +660,7 @@ async function openMeasurementCore(row){
  /* 完了した記録は一覧から開くときと同じく、再編集するかを先に聞く（断れば何も書かない）。 */
  if(found&&found.status==='完了'&&!await unlockCompletedForEdit(found))return;
  if(found){await resumeStoredMeasure(found,row);showToast(found.status==='測定値NG'?'NG登録データを直接再開しました':'編集中データを直接再開しました',`${found.basic?.lotNo||pick(row,'lotNo')} / ${found.updatedAt?new Date(found.updatedAt).toLocaleString('ja-JP'):''}`);return}
- const m=WL.measureView.blankMeasure(row);m.id=WL.base.lotKey(row)||crypto.randomUUID();S.measure=WL.measureView.ensureMeasureShape(m);WL.measureView.renderMeasurement();$('#measureModal').hidden=false;requestAnimationFrame(()=>$('#deviceInput').focus());await loadMeasurementContext(true);
+ const m=WL.measureView.blankMeasure(row);m.id=WL.base.lotKey(row)||WL.base.newId();S.measure=WL.measureView.ensureMeasureShape(m);WL.measureView.renderMeasurement();$('#measureModal').hidden=false;requestAnimationFrame(()=>$('#deviceInput').focus());await loadMeasurementContext(true);
  const first=WL.measureView.collect();await reliablePut(first);
  // 作った時点で共有DBにも置く(§9.91)。ここで置いておかないと、測定を
  // 始めた事実そのものが他のPCから見えない。
@@ -1194,6 +1194,7 @@ function closeRecordRowMenu(){
 /* 削除できない理由。**判定は1箇所**——ボタンの出し分けと、押したときの
    断りが別々だと片方だけ直った状態が作れる。 */
 function recordDeleteBlockReason(x){
+ if(WL.base.inBrowser())return '測定データを消せるのは、サーバー役の PC の画面だけです。';
  if((window.accessMode?.mode||'edit')!=='edit')return '閲覧モードでは端末内のデータを消せません。';
  if(x.remoteOnly)return '別のPCで保存された内容です。この端末には実体が無いので、消す場合はそのPCから操作してください。';
  if(x.status==='完了')return '完了したデータはこの一覧からは消せません。測り直すときは「内容を開く」から再開してください。';
@@ -2014,7 +2015,7 @@ function bindAppSettingsControls(){
 function updateEquipmentEntryPoints(){
  const equipment=currentConfiguredEquipment(),configured=!!equipment,banner=$('#equipmentSetupBanner');
  const header=$('.hd-chip-equip'),headerName=$('#headerEquipmentName');if(header){header.classList.toggle('is-unset',!configured)}if(headerName)headerName.textContent=equipment||'未設定';
- if(banner){banner.classList.toggle('configured',configured);const title=$('#equipmentSetupTitle'),help=$('#equipmentSetupHelp'),button=banner.querySelector('button');if(title)title.textContent=configured?`使用設備: ${equipment}`:'最初に使用設備を設定してください';if(help)help.textContent=configured?'この端末の登録設備です。変更する場合は右のボタンを押してください。':'測定を開始する前に、この端末で使用する設備を登録します。';if(button)button.textContent=configured?'使用設備を変更':'使用設備を設定'}
+ if(banner){banner.classList.toggle('configured',configured);const title=$('#equipmentSetupTitle'),help=$('#equipmentSetupHelp'),button=banner.querySelector('button');if(title)title.textContent=configured?`使用設備: ${equipment}`:WL.base.inBrowser()?'見る設備を選んでください':'最初に使用設備を設定してください';if(help)help.textContent=configured?'この端末の登録設備です。変更する場合は右のボタンを押してください。':WL.base.inBrowser()?'選ぶと、この設備の作業予定と一覧が開きます。このブラウザが覚えます。':'測定を開始する前に、この端末で使用する設備を登録します。';if(button)button.textContent=configured?'使用設備を変更':'使用設備を設定'}
  {const configured=!!currentConfiguredEquipment(),banner=$('#equipmentSetupBanner');if(banner)banner.classList.toggle('configured',configured)}
 }
 /* Equipment master final workflow. */

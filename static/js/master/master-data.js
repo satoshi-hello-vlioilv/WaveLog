@@ -2172,6 +2172,7 @@
  WL.lookSettings.register({
   key:'shortcut',
   title:'デスクトップの起動アイコン',
+  when:()=>!WL.base.inBrowser(),
   render(host){
    host.innerHTML=shortcutPanelHtml();
    bindShortcutPanel(host);
@@ -3845,10 +3846,9 @@
   }
   const text=lines.map(r=>r.join('\t')).join('\n');
   const done=()=>showToast('表をコピーしました',`${rows.length}行。表計算ソフトやメールへそのまま貼れます。`);
-  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(done).catch(e=>{
+  WL.base.copyText(text).then(done).catch(e=>{
    WL.quiet.note('クリップボードへ写せない（CSVで保存を案内する）',e);
    showToast('コピーできませんでした','「CSVで保存」を使ってください。',5200)});
-  else showToast('コピーできませんでした','「CSVで保存」を使ってください。',5200);
  }
 
  /* 接続状況（§9.272・§9.513 → §9.601）: 頭の下に「これまでに接続した端末の版」の帯（最新版／最新でない版／対象外を台数つきで）→
@@ -4880,5 +4880,5 @@
     編集窓を開いて使い回すので、窓を閉じたら描き直す（`onEditorClose`）。 */
  WL.mm.registerSpecial('stop-master',{load:loadStopSubMaint,dirty:ssbDirty});
  WL.mm.registerSpecial('stop-minutes',{load:loadStopMinutesMaint});
- Object.assign(WL.mm,{dropRetiredTable,loadMasterTableCatalog,mtState});
+ Object.assign(WL.mm,{mountSetPage,setTableHtml,dropRetiredTable,loadMasterTableCatalog,mtState});
 })();

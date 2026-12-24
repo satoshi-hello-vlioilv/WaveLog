@@ -61,6 +61,7 @@
 
  WL.demoMode={load,on,paint,state:()=>st};
  WL.onReady(()=>{
+  if(WL.base.inBrowser())return; // 入切はサーバー役の PC の物
   const b=banner();if(b)b.addEventListener('click',e=>{if(e.target.closest('[data-demo-leave]'))set(false)});
   load();
  });

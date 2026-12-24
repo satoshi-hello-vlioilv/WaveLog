@@ -1,4 +1,4 @@
-# 画面の土台（71件）
+# 画面の土台（74件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,9 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| ブラウザの申し込みと許可の札は`WL.browserUse`の1か所。席は帯と測定画面の左の下の2つ（出入りしてもほかの物を動かさない） | `test_browserui.js` | [§9.837](../../docs/decisions/9.837.md) |
+| ブラウザかは`WL.base.inBrowser()`、身元は`WL.base.newId()`の1か所（`crypto.randomUUID`は http://PC名 では無い） | `test_browserui.js` | [§9.837](../../docs/decisions/9.837.md) |
+| ブラウザで押しても答えられない物は出さない（測定・この PC の物。マスタは定義の`serverOnly`） | `test_browserui.js` | [§9.837](../../docs/decisions/9.837.md) |
 | デモ中は全幅の帯の1つで言う（`WL.demoMode`・チップは持たない）。入口は「表示」の節、効くのは開き直したあと | `test_demoui.js` | [§9.738](../../docs/decisions/9.738.md) |
 | 起動時の画面は`WL.startView`の1箇所（既定はダッシュボード・「表示」の節で端末ごとに選ぶ）。ダッシュボードは左メニューのいちばん上（ホーム） | `test_homenav.js` | [§9.630](../../docs/decisions/9.630.md) |
 | 畳んだ入口から本物を押したら、本物の面は畳んだ入口の下に出す（`WL.popMenu.proxy()`） | `test_filterbarui.js` | [§9.612](../../docs/decisions/9.612.md) |

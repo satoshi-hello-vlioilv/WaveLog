@@ -1,4 +1,4 @@
-# マスタ管理の画面（85件）
+# マスタ管理の画面（86件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 受け口・申し込み・許可したブラウザは「ブラウザの利用」（`master-browser.js`）の1か所。閉じる・取り消すは聞いてから | `test_browserui.js` | [§9.837](../../docs/decisions/9.837.md) |
 | Excel の取り込みの下見は番号（`xioTurn`）の新しい物だけを出す。取り込みで送るのは下見で見せた物そのもの | `test_rollwipe.js` | [§9.828](../../docs/decisions/9.828.md) |
 | 「測定データの保存」は持たない。置き場・ファイルごとの読み方・写し直すは共通設定の置き場の行の1箇所 | `test_reccopyui.js`・`test_storageui.js` | [§9.619](../../docs/decisions/9.619.md) |
 | 左の一覧の2行の項目は40pxの1つ（余白`--space-1`／`--space-2`・行送り1.3）。共通設定などの段の札も同じ | `test_mmunify.js` | [§9.604](../../docs/decisions/9.604.md) |

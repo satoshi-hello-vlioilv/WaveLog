@@ -63,6 +63,15 @@ pub fn terminal_settings(local_root: &Path) -> Value {
     crate::terminal::settings(local_root, 0).unwrap_or(Value::Null)
 }
 
+/// 画面のJSが読む前に要る印。
+#[derive(Clone, Copy, Default)]
+pub struct Marks {
+    /// デモモードか（§9.765）。
+    pub demo: bool,
+    /// ほかの PC のブラウザで開いているか（§9.837）。
+    pub browser: bool,
+}
+
 /// 描く。材料は呼ぶ側が渡す（試験で置き場を差し替えられる）。
 pub fn render(
     template: &str,
@@ -70,7 +79,7 @@ pub fn render(
     token: &str,
     js: &[String],
     terminal: &Value,
-    demo: bool,
+    marks: Marks,
     boot: &Boot,
 ) -> Result<String, String> {
     let mut env = Environment::new();
@@ -98,7 +107,7 @@ pub fn render(
     let t = env.get_template("index.html").map_err(|e| e.to_string())?;
     t.render(context! {
         build => "current", asset_token => token, app_version => version, js_files => Serde(js),
-        terminal => Serde(terminal), demo => demo, boot_phases => Serde(&boot.phases), boot_keys => &boot.keys,
+        terminal => Serde(terminal), demo => marks.demo, browser => marks.browser, boot_phases => Serde(&boot.phases), boot_keys => &boot.keys,
     })
     .map_err(|e| format!("{e:#}"))
 }
@@ -127,8 +136,9 @@ pub fn home(_ask: &Ask) -> Reply {
     };
     let token = asset_token(root, &css, &version);
     // 端末の控えは**この PC の人の**設定。ほかの PC のブラウザへ渡すと、使用設備や列の見せ方がサーバー役の PC の物に変わってしまう（§9.836）
-    let mine = if crate::peer::now().is_some() { Value::Null } else { terminal_settings(&crate::paths::terminal_root()) };
-    match render(&template, &version, &token, &get(bundle::JS), &mine, crate::paths::demo_active(), &boot) {
+    let browser = crate::peer::now().is_some();
+    let mine = if browser { Value::Null } else { terminal_settings(&crate::paths::terminal_root()) };
+    match render(&template, &version, &token, &get(bundle::JS), &mine, Marks { demo: crate::paths::demo_active(), browser }, &boot) {
         Ok(html) => {
             Reply { status: 200, headers: vec![("Content-Type".into(), "text/html; charset=utf-8".into())], body: html.into_bytes() }
         }
@@ -158,7 +168,7 @@ mod tests {
     #[test]
     fn renders_like_jinja() {
         let js = vec!["core/a.js".to_string(), "list/b.js".to_string()];
-        let html = render(TPL, "2.1.0", "123", &js, &json!({"rev": 1}), false, &boot()).unwrap();
+        let html = render(TPL, "2.1.0", "123", &js, &json!({"rev": 1}), Marks::default(), &boot()).unwrap();
         assert!(html.contains("<b>VER2.1.0</b>'core/a.js','list/b.js'"), "/ を逃がさない（<script> の中は実体参照を解かない）: {html}");
         assert!(html.contains(r#"<li data-phase="update" class="is-done">版をそろえる</li>"#));
         assert!(html.contains(r#"<li data-phase="screen" data-boot-keys="assets list" class="is-current">画面</li>"#));
@@ -166,9 +176,9 @@ mod tests {
 
     #[test]
     fn escapes_only_what_jinja_escapes() {
-        let t = render("{{ app_version }}", "<a&'\">/", "t", &[], &json!(null), false, &boot()).unwrap();
+        let t = render("{{ app_version }}", "<a&'\">/", "t", &[], &json!(null), Marks::default(), &boot()).unwrap();
         assert_eq!(t, "&lt;a&amp;&#39;&#34;&gt;/", "& < > ' \" だけ逃がす");
-        let j = render("{{ terminal|tojson }}", "v", "t", &[], &json!({"x": "<script>&'日本"}), false, &boot()).unwrap();
+        let j = render("{{ terminal|tojson }}", "v", "t", &[], &json!({"x": "<script>&'日本"}), Marks::default(), &boot()).unwrap();
         assert!(!j.contains('<') && !j.contains('&') && !j.contains('\'') && j.contains("日本"), "{j}");
         assert!(j.contains("\\u003c") && j.contains("\\u0026") && j.contains("\\u0027"), "{j}");
     }
@@ -221,12 +231,21 @@ mod tests {
         let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
         let t = std::fs::read_to_string(root.join("templates/index.html")).unwrap();
         let list = bundle::parse(&std::fs::read_to_string(root.join("templates/bundle.list")).unwrap());
-        let html =
-            render(&t, "2.0.0", "TOK", &list[bundle::JS], &json!({"rev": 0, "revs": {}, "values": {}}), false, &boot_in(root).unwrap())
-                .unwrap();
+        let html = render(
+            &t,
+            "2.0.0",
+            "TOK",
+            &list[bundle::JS],
+            &json!({"rev": 0, "revs": {}, "values": {}}),
+            Marks::default(),
+            &boot_in(root).unwrap(),
+        )
+        .unwrap();
         assert!(html.contains("/css/boot.css?t=TOK") && html.contains("VER2.0.0"));
         assert!(html.contains("window.__wlDemo=false;"), "通常はブラウザの保存の名前にデモの印を付けない（§9.765）");
-        let demo = render(&t, "2.0.0", "TOK", &list[bundle::JS], &json!(null), true, &boot_in(root).unwrap()).unwrap();
+        let demo =
+            render(&t, "2.0.0", "TOK", &list[bundle::JS], &json!(null), Marks { demo: true, ..Marks::default() }, &boot_in(root).unwrap())
+                .unwrap();
         assert!(demo.contains("window.__wlDemo=true;"));
         assert!(html.contains("'core/terminal-sync.js',"), "JS は先頭が控え");
         assert!(!html.contains("{{") && !html.contains("{%"), "式が残っていない");

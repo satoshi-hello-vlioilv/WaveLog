@@ -76,7 +76,7 @@ const SCHEDULE_NO: [&str; 18] = [
     "/api/bladeset",
 ];
 /// 頭が上に当たらない、編集モードだけの口。
-const SCHEDULE_NO_ONE: [&str; 3] = ["/api/measurement/backup", "/api/measurement/choice-usage", "/api/schedule/plan/start"];
+const SCHEDULE_NO_ONE: [&str; 4] = ["/api/browsers/door", "/api/measurement/backup", "/api/measurement/choice-usage", "/api/schedule/plan/start"];
 /// 刃組のうち、スケジュールモードの端末が書く物（条の設計と、組んだ記録）。
 const SCHEDULE_BLADE: [&str; 2] = ["/api/bladeset/strip-design", "/api/bladeset/history"];
 

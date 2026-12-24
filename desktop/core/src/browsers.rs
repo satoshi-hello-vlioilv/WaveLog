@@ -49,11 +49,20 @@ struct Waiting {
     finger: String,
     login: String,
     pc: String,
+    /// 直したい物（`plan`／`master`）。許可する人が見て決める材料で、これだけでは何も許さない。
+    want: &'static str,
     from: IpAddr,
     at: DateTime<Local>,
 }
 
 static WAITING: Mutex<(u64, Vec<Waiting>)> = Mutex::new((0, Vec::new()));
+
+/// 断った相手の指紋（新しい順に60件）。「断られた」と「アプリを開き直した」を、申し込んだ人へ言い分けるためだけに持つ。
+static REFUSED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn refused() -> MutexGuard<'static, Vec<String>> {
+    REFUSED.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 fn waiting() -> MutexGuard<'static, (u64, Vec<Waiting>)> {
     WAITING.lock().unwrap_or_else(|e| e.into_inner())
@@ -100,7 +109,7 @@ fn same(a: &str, b: &str) -> bool {
 // ---- 許可してよいか ----------------------------------------------------------------------------------------------
 
 /// 許可・取り消しをしてよい人か（サーバー役の PC の人か、アクセス権限マスタを直せるブラウザの人）。よければ、その人の権限。
-fn judge() -> Result<Value, String> {
+pub(crate) fn judge() -> Result<Value, String> {
     let me = plan_live::live_flags();
     let Some(p) = peer::now() else { return Ok(me) };
     let (bp, ep) = (json!("masters"), json!("masters.access_permission_master_update"));
@@ -157,15 +166,43 @@ fn word(x: &Map<String, Value>, k: &str) -> String {
 
 /// `GET /api/browsers/me`: いま開いている物が何か（`window`＝サーバー役の PC・`none`＝申し込む前・`waiting`・`allowed`）。
 pub fn me_get(_ask: &Ask) -> Reply {
-    let server = plan_live::pc_info()["name"].clone();
-    let Some(p) = peer::now() else { return Reply::json(200, &json!({"ok": true, "state": "window", "server": server})) };
+    Reply::json(200, &me())
+}
+
+fn me() -> Value {
+    let Some(p) = peer::now() else { return json!({"ok": true, "state": "window", "server": plan_live::pc_info()["name"]}) };
     let asked = waiting().1.iter().find(|w| !p.finger.is_empty() && w.finger == p.finger).cloned();
     let (state, login, pc) = match (p.allowed, &asked) {
         (true, _) => ("allowed", p.login.clone(), p.pc.clone()),
         (_, Some(w)) => ("waiting", w.login.clone(), w.pc.clone()),
+        _ if !p.finger.is_empty() && refused().contains(&p.finger) => ("refused", String::new(), String::new()),
         _ => ("none", String::new(), String::new()),
     };
-    Reply::json(200, &json!({"ok": true, "state": state, "name": login, "pc": pc, "server": peer::server_name()}))
+    json!({"ok": true, "state": state, "name": login, "pc": pc, "server": peer::server_name()})
+}
+
+/// 在席の合図（15秒ごと）に載せる: ブラウザには「いま許可されているか」、決めてよい人には「待っている申し込み」。専用の周期を足さない。
+/// 待っている申し込みが無いあいだは、マスタを読まない。
+pub fn beat() -> Value {
+    let mut v = me();
+    let some = !waiting().1.is_empty();
+    v["asks"] = if some && judge().is_ok() { master_http::open_master().map(|c| asks(&c)).unwrap_or_default().into() } else { json!([]) };
+    v
+}
+
+/// この名乗りが、いまの権限マスタで何をできるか（行が無ければ `None`）。
+fn seen(access: &[Vec<Value>], login: &str, pc: &str) -> Option<Value> {
+    permission_row(access, &json!(login), &json!(pc)).map(|r| can_of(&crate::roles::flags_of_row(r)))
+}
+
+/// 待っている申し込み。
+fn asks(c: &Connection) -> Vec<Value> {
+    let access = crate::access_repo::permission_rows(c);
+    let one = |w: &Waiting| {
+        json!({"no": w.no, "name": w.login, "pc": w.pc, "want": w.want, "from": w.from.to_string(), "at": w.at.format("%Y-%m-%dT%H:%M:%S").to_string(),
+               "can": seen(&access, &w.login, &w.pc)})
+    };
+    waiting().1.iter().map(one).collect()
 }
 
 /// `POST /api/browsers/ask`: 申し込む（`name`・`pc`）。もう一度押せば、待っている申し込みの名前が変わるだけ。
@@ -188,6 +225,7 @@ pub fn ask_post(ask: &Ask) -> Reply {
     if same(&pc, &peer::server_name()) {
         return error_reply(400, "bad_request", "その呼び名はサーバー役の PC の名前です。別の呼び名を入れてください。");
     }
+    let want = if word(&x, "want") == "master" { "master" } else { "plan" };
     let mut w = waiting();
     let mut cookie = None;
     let finger = if w.1.iter().any(|q| !p.finger.is_empty() && q.finger == p.finger) {
@@ -211,7 +249,8 @@ pub fn ask_post(ask: &Ask) -> Reply {
     w.0 += 1;
     let no = w.0;
     w.1.retain(|q| q.finger != finger);
-    w.1.push(Waiting { no, finger, login: login.clone(), pc: pc.clone(), from: p.from, at: Local::now() });
+    refused().retain(|q| *q != finger);
+    w.1.push(Waiting { no, finger, login: login.clone(), pc: pc.clone(), want, from: p.from, at: Local::now() });
     let mut r = Reply::json(200, &json!({"ok": true, "state": "waiting", "name": login, "pc": pc}));
     r.headers.extend(cookie.map(|c| ("Set-Cookie".into(), c)));
     r
@@ -226,21 +265,12 @@ pub fn list_get(_ask: &Ask) -> Reply {
     let run = || -> Result<Value, Fail> {
         let c = master_http::open_master()?;
         let access = crate::access_repo::permission_rows(&c);
-        let seen =
-            |login: &str, pc: &str| permission_row(&access, &json!(login), &json!(pc)).map(|r| can_of(&crate::roles::flags_of_row(r)));
-        let wait: Vec<Value> = waiting()
-            .1
-            .iter()
-            .map(|w| {
-                json!({"no": w.no, "name": w.login, "pc": w.pc, "from": w.from.to_string(), "at": w.at.format("%Y-%m-%dT%H:%M:%S").to_string(),
-                       "can": seen(&w.login, &w.pc)})
-            })
-            .collect();
+        let wait = asks(&c);
         let have: Vec<Value> = rows(&c)?
             .iter()
             .map(|r| {
                 let (login, pc) = (py_str_or_empty(&r["名前"]), py_str_or_empty(&r["端末名"]));
-                json!({"id": r["端末ID"], "can": seen(&login, &pc), "name": login, "pc": pc, "at": r["登録日時"], "by": r["登録者ID"]})
+                json!({"id": r["端末ID"], "can": seen(&access, &login, &pc), "name": login, "pc": pc, "at": r["登録日時"], "by": r["登録者ID"]})
             })
             .collect();
         let levels: Vec<Value> = LEVELS.iter().map(|(k, l)| json!({"key": k, "label": l})).collect();
@@ -329,6 +359,9 @@ pub fn refuse_post(ask: &Ask) -> Reply {
         let (_, x) = judged(ask, "browsers.refuse")?;
         let w = waiting_of(&x)?;
         waiting().1.retain(|q| q.no != w.no);
+        let mut r = refused();
+        r.insert(0, w.finger);
+        r.truncate(60);
         Ok(Reply::json(200, &json!({"ok": true})))
     };
     run().unwrap_or_else(|r| r)
