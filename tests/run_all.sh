@@ -34,7 +34,7 @@ test_roleperm test_rollio test_rowstyle test_rustplan test_saferegex test_savech
 test_scsession test_scsnapread test_scwatch test_scwriteback test_scwritespeed test_shortcut test_sortpipe test_srcread test_startup test_stopmaster \
 test_stopmin test_stoprule test_storage test_strictstart test_tablequery test_terminalstore test_tscheck test_waitlint test_workdate test_xlsxexport"
 # 画面の網（編集モードで始める。要る網は自分で切り替える）と、スケジュールモードのまま回す網
-EDIT_TESTS="test_dashboard test_dashsrc test_homenav test_demoui test_browserui test_acinput test_aclayout test_stopcat test_stopsubui test_workable test_wkbg test_mcore \
+EDIT_TESTS="test_dashboard test_dashsrc test_homenav test_demoui test_browserui test_equipserverui test_acinput test_aclayout test_stopcat test_stopsubui test_workable test_wkbg test_mcore \
 test_burr test_ngcard test_ngdone test_designfix test_devdigits test_recvalues test_reclayout test_ctxfail test_msteps test_orphan test_audit test_sub \
 test_maint test_setpage test_nav test_navwords test_popmenu test_uiux test_histdel test_uisize test_master test_mmtable test_shift test_waiting \
 test_listcache test_ttlcache test_flows test_dbequip test_course test_tolscale test_lateraljudge test_entermove test_qualitynote test_dimboth \

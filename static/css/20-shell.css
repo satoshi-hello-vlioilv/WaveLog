@@ -352,6 +352,47 @@ button.hd-chip:hover{border-color:var(--teal);background:var(--pale)}
 .brw-steps>.is-now>i{border-color:var(--teal);background:var(--teal);color:var(--surface)}
 .brw-steps>.is-done{color:var(--ink)}
 .brw-steps>.is-done>i{border-color:var(--teal);background:var(--teal-tint);color:var(--teal-ink)}
+/* 設備ごとのサーバーを行き来する札と面（§9.839・core/equip-server.js）。線＝設備とサーバー役の PC のつながり。
+   実線＝動いている／橙の破線と×＝止まっている・届かない／灰の点線＝まだ開けていない／線なし＝まだ決まっていない。
+   形で分かり、隣の札が同じことを字で言う。 */
+.eqs-word{font-weight:var(--fw-ui);color:var(--warn-fg)}
+.eqs-word[hidden],.sc-server-keep[hidden]{display:none}
+.hd-chip.is-watch{border-color:var(--warn-border);background:var(--warn-bg)}
+button.hd-chip.is-watch:hover,.hd-chip.is-watch[aria-expanded="true"]{border-color:var(--warn);background:var(--warn-bg)}
+.sc-server-keep{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;height:var(--bar-h);padding:0 var(--bar-px);border:1px solid var(--line-mid);border-radius:var(--radius-sm);background:var(--surface);
+  color:var(--ink);font-family:inherit;font-size:var(--bar-fs);font-weight:var(--fw-ui);white-space:nowrap;cursor:pointer}
+.sc-server-keep>b{display:inline-block;max-width:9em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.sc-server-keep:hover{border-color:var(--teal);background:var(--pale)}
+.eqs-line{display:flex;align-items:center;gap:3px;min-width:0;color:var(--warn-fg)}
+.eqs-line::before,.eqs-line::after{content:'';flex:1;border-top:2px solid var(--teal)}
+.eqs-line.is-ok::after,.eqs-line.is-open::after{display:none}
+.eqs-line.is-stop::before,.eqs-line.is-stop::after{border-top:2px dashed var(--warn)}
+.eqs-line.is-open::before{border-top-style:dotted}
+.eqs-line.is-shut::before,.eqs-line.is-shut::after{border-top:2px dotted var(--line-strong)}
+.eqs-line.is-shut::after{display:none}
+.eqs-line.is-none::before,.eqs-line.is-none::after{border-color:transparent}
+.eqs-line>i{font-style:normal;font-weight:var(--fw-strong);line-height:1}
+.eqs-tag{display:inline-flex;align-items:center;gap:var(--space-1);font-size:var(--fs-sm);font-weight:var(--fw-ui);white-space:nowrap;color:var(--teal-ink)}
+.eqs-tag>i{flex:none;width:9px;height:9px;border-radius:var(--radius-round);background:var(--teal)}
+.eqs-tag.is-stop{color:var(--warn-fg)}
+.eqs-tag.is-stop>i{border:2px solid var(--warn);background:none}
+.eqs-tag.is-open>i{border:2px solid var(--teal);background:none}
+.eqs-tag.is-none{color:var(--ink-2)}
+.eqs-tag.is-none>i{border:2px dotted var(--line-strong);background:none}
+.wl-menu.eqs-pop{--menu-w-max:none;--menu-overflow:hidden;display:flex;flex-direction:column;width:calc(480px * var(--ui-scale));padding:var(--space-2);color:var(--ink)}
+.eqs-why{padding:var(--space-1) var(--space-2) var(--space-2);margin-bottom:var(--space-1);border-bottom:1px solid var(--line-soft)}
+.eqs-why>h4{margin:0 0 2px;font-size:var(--fs-title)}
+.eqs-why>p{margin:0;color:var(--ink-2);font-size:var(--fs-sm);line-height:1.6}
+.wl-menu.eqs-pop .mm-btn-ghost{display:inline-flex;align-items:center;width:auto;height:var(--bar-h);margin-top:var(--space-2);padding:0 var(--space-3);border:1px solid var(--line-mid);font-size:var(--fs-base-sm)}
+.eqs-head,.wl-menu .eqs-row{display:grid;grid-template-columns:14px minmax(0,1.1fr) 44px minmax(0,1fr) 11em;align-items:center;gap:0 var(--space-2);padding:0 var(--space-2)}
+.eqs-head{min-height:24px;font-size:var(--fs-sm);font-weight:var(--fw-ui);color:var(--ink-2)}
+.eqs-list{overflow:auto;min-height:0}
+.wl-menu .eqs-row{height:calc(38px * var(--ui-scale));font-weight:var(--fw-body)}
+.eqs-row>b,.eqs-row>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eqs-row>b{font-size:var(--fs)}
+.eqs-row>small{color:var(--ink-2)}
+.wl-menu .eqs-row.is-on{--menu-item-hover:var(--teal-tint);background:var(--teal-tint)}
+.eqs-foot{margin:var(--space-1) 0 0;padding:var(--space-1) var(--space-2) 0;border-top:1px solid var(--line-soft);color:var(--ink-2);font-size:var(--fs-sm)}
 /* 押せない状態チップ（`.hd-chip-static`＝現場段取り）。**正常のときは中立**——素の`.hd-chip`
    （白地・`--line`の枠）のまま色を足さない（§9.338）。以前はここで橙
    （`--warn-*`）を当てており、**正常な「並べ替え可」が全画面でずっと橙**で、

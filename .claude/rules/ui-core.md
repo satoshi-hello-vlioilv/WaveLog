@@ -1,4 +1,4 @@
-# 画面の土台（74件）
+# 画面の土台（76件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,8 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| ブラウザの人が設備を選ぶ・移る・見るだけになるのは`WL.equipServer`の1か所。直す道具は`watching()`を見る | `test_equipserverui.js` | [§9.839](../../docs/decisions/9.839.md) |
+| 後から読まれる部品も使う支度は`WL.boot.loaded`を待つ（`onReady`は自分より後の JS を待たない） | `test_equipserverui.js` | [§9.839](../../docs/decisions/9.839.md) |
 | ブラウザの申し込みと許可の札は`WL.browserUse`の1か所。席は帯と測定画面の左の下の2つ（出入りしてもほかの物を動かさない） | `test_browserui.js` | [§9.837](../../docs/decisions/9.837.md) |
 | ブラウザかは`WL.base.inBrowser()`、身元は`WL.base.newId()`の1か所（`crypto.randomUUID`は http://PC名 では無い） | `test_browserui.js` | [§9.837](../../docs/decisions/9.837.md) |
 | ブラウザで押しても答えられない物は出さない（測定・この PC の物。マスタは定義の`serverOnly`） | `test_browserui.js` | [§9.837](../../docs/decisions/9.837.md) |

@@ -1645,7 +1645,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  // splitListCollapsed)で利用者が幅を調整する方針にしたため、ここは常に
  // 分割レイアウトを組み立てる(ポップアップ表示中は先に畳む)。
  async function showSplitList(){
-  if(!scState.fullControl||scState.boardMode!=='single'||!scState.equipment)return;
+  if(!scState.fullControl){hideSplitList();return}   // 見るだけになった（§9.839）: 前に開いた一覧を残さない
+  if(scState.boardMode!=='single'||!scState.equipment)return;
   if(listModalOpen)closeListModal();
   ensureSplitWrap();
   document.body.classList.add('sc-split');
@@ -1972,18 +1973,22 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   const am=window.accessMode||{mode:'edit',canFieldReorder:false,fieldReorderEquipment:''};
   // fullControl: 追加・削除・設備停止投入まで可能なのはscheduleモードだけ
   // (§3.1.1のとおり、現場段取りは並べ替え1操作のみに限定する)。
-  scState.fullControl=(am.mode==='schedule');
+  /* ブラウザの人は「見る設備」を1つ覚えている（§9.837）。設備ごとにサーバーが違うので、直せるかはその設備で決まる（§9.839）。 */
+  const inBrowser=WL.base.inBrowser();
+  if(inBrowser){scState.equipment=currentConfiguredEquipment()||'';await WL.equipServer.ready()}
+  const watch=WL.equipServer.watching();
+  scState.fullControl=(am.mode==='schedule')&&!watch;
   // §9.44: 並べ替えの可否は**サーバーと同じ条件**で判定する。以前は
   // canFieldReorderだけを見ていたため、現場段取り可の端末なら
   // 「現場段取り対象設備」が未設定でも/別設備でも行がドラッグでき、
   // 動かした瞬間に403で弾かれていた(画面は「並べ替え可」と表示したまま)。
   // 対象設備は1端末につき1設備で、空欄は「未設定」であって全設備許可ではない
   // (§3.1.1・§3.2)。ここを緩めるとAPI側の縛りと食い違うので合わせるだけにする。
-  scState.fieldReorderGranted=(am.mode==='edit'&&!!am.canFieldReorder);
+  scState.fieldReorderGranted=(am.mode==='edit'&&!!am.canFieldReorder&&!watch);
   scState.fieldReorderTarget=String(am.fieldReorderEquipment||'').trim();
   scState.fieldReorderOnly=false;   // 対象設備が決まってから改めて立てる
   scState.editable=scState.fullControl;
-  scState.pickerEnabled=(am.mode!=='edit');
+  scState.pickerEnabled=(am.mode!=='edit')||inBrowser;
   // §9.35: 予定から測定を開始できるのは、実際に測定する端末(編集モード)だけ。
   // scheduleモードは計画専用の端末、viewモードは閲覧専用のため出さない。
   scState.canStartWork=(am.mode==='edit');
@@ -1992,13 +1997,11 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   // EXTRA_MODESの`measurement.backup_delete`)と必ず揃えること。
   // 閲覧モードには出さない。
   scState.canDeleteHistory=(am.mode==='edit'||am.mode==='schedule');
-  if(am.mode==='edit'){
+  if(am.mode==='edit'&&!inBrowser){
    const eq=currentConfiguredEquipment();
    if(!eq){renderUnconfigured();return}
    scState.equipment=eq;
   }
-  /* ブラウザの人は「見る設備」を1つ覚えている（§9.837）。許可の前（閲覧）でも、その設備から見せる（選び直しはいつもどおり）。 */
-  else if(!scState.equipment&&WL.base.inBrowser())scState.equipment=currentConfiguredEquipment()||'';
   applyFieldReorderPermission();
   // schedule/viewモードでは、設備を1つ選ぶ前に「全設備の中でどこが空いて
   // いるか」を見せる俯瞰ボードを既定表示にする(§9.9)。editモードは自設備
@@ -2020,6 +2023,16 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   startLockPolling();
  }
  window.openScheduleView=openScheduleView;
+ /* 直せる⇔見るだけが替わった・設備を替えた（§9.839）。段はそのままで開き直す。届かないあいだは読めないので、直す道具だけ引っ込める。 */
+ document.addEventListener('wl:equip-server',ev=>{
+  if(!document.body.classList.contains('sc-mode'))return;
+  const chosen=!!(ev.detail&&ev.detail.chosen),mode=scState.boardMode;
+  if(WL.equipServer.stateOf()!=='lost'){openScheduleView({mode:chosen&&mode==='board'?'single':mode}).catch(WL.quiet('予定を開き直せない（次の巡回で追いつく）'));return}
+  scState.fullControl=scState.fieldReorderGranted=scState.canEnterTimes=scState.canSetRunMode=false;
+  applyFieldReorderPermission();applyBoardModeUi();
+  if(mode==='single'&&scState.equipment)renderTimeline();
+  if(document.body.classList.contains('sc-split'))WL.list.renderGrid();   // 左の一覧の「＋予定」も引っ込める（場所は動かさない）
+ });
 
  /* ================= 刃組スケジュール一覧（§9.383、利用者の指示） =================
     「作業スケジュールを切り替えて刃組スケジュール一覧としても出せるように
@@ -2319,7 +2332,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   /* 印刷は予定表を刷る口（schedule-print.js）。履歴の段では刷るものが違うので出さない。 */
   const prt=$('#scPrintBtn');if(prt)prt.hidden=inHist;
   updateViewMenuUi();
-  if(scState.pickerEnabled)$('#scEquipmentSelect').hidden=inBoard;
+  if(scState.pickerEnabled)$('#scEquipmentSelect').hidden=inBoard||WL.base.inBrowser();
+  $('#scServerChip').hidden=!WL.base.inBrowser();WL.equipServer.paint();
   updateSideUi();
   /* 予定を**直す**道具は、見るだけの履歴の段には出さない（押せても何も起きない物を残さない）。 */
   const stopBtn=$('#scStopModalBtn');if(stopBtn)stopBtn.hidden=!scState.fullControl||inBoard||inHist;
@@ -2474,6 +2488,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
 
  async function renderEquipmentControl(am){
   const sel=$('#scEquipmentSelect'),fixed=$('#scEquipmentFixed');
+  if(WL.base.inBrowser()){sel.hidden=fixed.hidden=true;return}   // 設備の札（#scServerChip）が受け持つ
   if(scState.pickerEnabled){
    fixed.hidden=true;sel.hidden=false;
    if(typeof WL.records.loadEquipmentMaster==='function')await WL.records.loadEquipmentMaster();
@@ -3102,7 +3117,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
       200〜500msがそのまま準備に使える。取ったものはキャッシュへ入れるだけで
       画面は触らない(見ている俯瞰ボードが勝手に変わらない)。 */
    row.addEventListener('mouseenter',()=>warmPlan(row.dataset.equipment),{once:true});
-   const go=()=>{scState.equipment=row.dataset.equipment;$('#scEquipmentSelect').value=scState.equipment;switchToSingle()};
+   const go=()=>{
+    if(WL.base.inBrowser()){WL.equipServer.choose(row.dataset.equipment);return}
+    scState.equipment=row.dataset.equipment;$('#scEquipmentSelect').value=scState.equipment;switchToSingle();
+   };
    row.onclick=go;
    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
   });
@@ -3422,7 +3440,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     class="srm-item${o.key===cur?' is-on':''}" data-run-mode="${esc(o.key)}"${can?'':' aria-disabled="true"'}>
     <i class="fa-${o.key===cur?'solid fa-circle-dot':'regular fa-circle'}" aria-hidden="true"></i><b>${esc(o.label)}</b><small>${esc(o.note||'')}</small></button>`).join('')
    +`<p class="srm-foot">${esc(scState.equipment)}の全端末に効きます。`
-   +(can?'切り替えられるのは並べ替えできる端末です。':'<b>この端末では切り替えられません</b>（並べ替えできる端末＝スケジュールモード、またはアクセス権限マスタの「現場段取り」でこの設備を持つ端末だけ）。')+'</p>';
+   +(can?'切り替えられるのは並べ替えできる端末です。':WL.equipServer.watching()?'<b>いまは見るだけなので、切り替えられません</b>（理由は「設備」の札を押すと出ます）。':'<b>この端末では切り替えられません</b>（並べ替えできる端末＝スケジュールモード、またはアクセス権限マスタの「現場段取り」でこの設備を持つ端末だけ）。')+'</p>';
   m.querySelectorAll('[data-run-mode]').forEach(b=>{b.onclick=()=>{
    if(!can||b.dataset.runMode===cur){WL.popMenu.close();return}
    WL.popMenu.close();setRunMode(b.dataset.runMode)}});
@@ -3704,9 +3722,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   const v=r&&String(r.sourceSyncMode||'').trim();
   if(v==='auto'||v==='confirm')scSourceSyncMode=v;
   /* 実際の時刻を入れてよいか（§9.518）も**同じ応答**が運ぶ——予定を受けた3箇所がここを通る。 */
-  if(r&&'canEnterTimes' in r){scState.canEnterTimes=!!r.canEnterTimes;scState.timesDenied=String(r.timesDenied||'')}
+  const watch=WL.equipServer.watching(); // 見るだけの設備では、時刻も運用も変えられない（§9.839）
+  if(r&&'canEnterTimes' in r){scState.canEnterTimes=!!r.canEnterTimes&&!watch;scState.timesDenied=String(r.timesDenied||'')}
   /* 運用モードを切り替えられるか（§9.592）も同じ応答（同じ答え`line_ops_allowed()`）。語彙もサーバー。 */
-  if(r&&'canSetRunMode' in r){scState.canSetRunMode=!!r.canSetRunMode;scState.runModes=Array.isArray(r.runModes)?r.runModes:[]}
+  if(r&&'canSetRunMode' in r){scState.canSetRunMode=!!r.canSetRunMode&&!watch;scState.runModes=Array.isArray(r.runModes)?r.runModes:[]}
  }
  /* 見る項目。**内容欄に出している項目そのもの**——「表示中の列すべて」を
     1箇所で答える（別々に組み立てると、見えている列と直る列が食い違う）。 */
@@ -11834,6 +11853,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
 
  WL.scheduleView={
   equipment:()=>scState.equipment||'',
+  mode:()=>document.body.classList.contains('sc-mode')?scState.boardMode:'',
   /* 予定の行のその列の値（結合 → 完了突合 → 写しの順・`entryValueOf()`）。設備停止マスタの「試した結果」が
      予定の判定（足りない設備停止）と同じ値で数えるための口（§9.590）。 */
   valueOf:(e,key)=>entryValueOf(e,key),

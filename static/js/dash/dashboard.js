@@ -1336,5 +1336,5 @@
   }
   WL.dashboard.open = openView;
   // 起動時の画面（§9.630 ⑤・答えは WL.startView の1箇所）。元データの一覧（/api/catalog）の答えを待たずに開く
-  WL.onReady(() => { ensureNav(); if (WL.startView.get() === "dashboard") openView(); });
+  WL.onReady(() => { ensureNav(); if (WL.startView.first() === "dashboard") openView(); });
 })();

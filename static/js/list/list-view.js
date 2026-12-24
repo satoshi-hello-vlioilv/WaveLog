@@ -59,7 +59,7 @@ async function init(){
  const equipped=typeof currentConfiguredEquipment==='function'&&currentConfiguredEquipment();
  /* 起動時の画面は`WL.startView`の1箇所が答える（§9.630 ⑤・既定はダッシュボード）。仕掛一覧は左メニューから開いたときに読む。 */
  /* 起動時の画面がダッシュボードなら、ダッシュボードが自分で開く（dashboard.js・元データの一覧を待たない）。 */
- if(WL.startView.get()==='dashboard'){/* 仕掛一覧は左メニューから開いたときに読む */}
+ if(WL.startView.first()!=='list'){/* 仕掛一覧は左メニューから開いたときに読む */}
  else if(initialDbBtn&&equipped){try{await selectDb(initialKey,initialDbBtn)}catch(e){console.warn('初期表示(仕掛一覧)の読み込みに失敗しました',e)}}
  /* **見出しは繰り返さない**（§9.343、画面基準8）。「最初に使用設備を
     設定してください」は上の帯（`#equipmentSetupBanner`）が既に言っており、
@@ -1728,7 +1728,7 @@ async function selectDbCore(k,b){
  const label=WL.base.databaseLabel(k);
  return WL.records.withWaiting({title:`${label}へ切り替えています`,detail:`接続先を確認しています: ${label}`,
    progress:'テーブル構成を確認しています',step:1},async report=>{
-  try{S.db=k;WL.base.setActiveNav(k);
+  try{S.db=k;if(!WL.isInternalDbSwitch())WL.base.setActiveNav(k);
    let result=tablesCache.get(k);
    if(!result){result=await api(`/api/tables?db=${encodeURIComponent(k)}`);rememberTables(k,result)}
    else if(!tablesVerified.has(k)){
@@ -1957,10 +1957,12 @@ const uniqueKeys=keys=>{
  return out;
 };
 WL.uniqueColumnKeys=uniqueKeys;
+/* 予定へ入れられるか（選択・＋予定の列を出すか）。見るだけの設備（§9.839）では出さない。 */
+const canAddPlan=()=>window.accessMode?.mode==='schedule'&&!WL.equipServer.watching();
 /* 今の画面で出しうる列を既定の並びで返す。`cols`を省くと`S.columns`。 */
 function listColumnKeys(cols){
  const isWork=WL.dataSource.isWork(S.db);
- const canPlan=isWork&&window.accessMode?.mode==='schedule';
+ const canPlan=isWork&&canAddPlan();
  const out=[];
  if(canPlan)out.push('__select__','__plan__');
  out.push('#');
@@ -2131,7 +2133,7 @@ function gridScope(){
     ときだけ出す(押せないボタンを他モードで見せない)。判定はキーの文字列
     ではなくデータソースマスタの役割で行う(§9.87)。 */
  const isWork=WL.dataSource.isWork(S.db),hasLotDsp=WL.dataSource.hasLot(S.db);
- const canPlan=isWork&&window.accessMode?.mode==='schedule';
+ const canPlan=isWork&&canAddPlan();
  const g={isWork,hasLotDsp,canPlan,
   lotCol:hasLotDsp?findColumnFor('lotNo'):null,castCol:hasLotDsp?findColumnFor('castingNo'):null,
   /* 絞っている列（条件・スライサー）。見出しの ▼ を塗る（§9.614）。 */

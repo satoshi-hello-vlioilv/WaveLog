@@ -3692,28 +3692,20 @@ html[data-hint="off"] .mm-def-hint{display:none}
 .mm-set-check{display:inline-flex;align-items:center;gap:var(--space-1);font-size:var(--fs-sm);color:var(--ink-2);white-space:nowrap}
 .mm-set-path{font-family:var(--font-mono,monospace);font-size:var(--fs-sm);color:var(--ink-2)}
 /* ブラウザの利用（§9.837）: この PC ── 届いているか ── ほかの PC。線は開いているときだけ実線。 */
-.brw-fig{display:grid;grid-template-columns:minmax(0,1fr) 220px minmax(0,1.6fr);align-items:stretch}
-.brw-node{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1);min-width:0;padding:var(--space-2) var(--space-3);
-  border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface)}
-.brw-node.is-off{border-style:dashed}
-.brw-node.is-off .brw-url{color:var(--muted)}
-.brw-node>b{font-size:var(--fs-title)}
-.brw-node small,.brw-k,.brw-note{color:var(--ink-2);font-size:var(--fs-sm);line-height:1.6}
-.brw-node button{height:var(--bar-h);padding:0 var(--space-3);border-radius:var(--radius-sm);font-size:var(--fs-base-sm)}
-.brw-node>button{margin-top:auto}
-.brw-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2)}
-.brw-url{font-family:var(--font-mono,monospace);font-size:var(--fs-title);font-weight:var(--fw-ui);color:var(--teal-ink);user-select:all}
-.brw-line.is-sub{align-self:stretch}
-.brw-line.is-sub>[data-brw-help]{margin-left:auto}
-.brw-line>small+.brw-url{font-size:var(--fs-base-sm)}
-.brw-wire{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.brw-wire::before{content:'';position:absolute;inset:50% 0 auto;border-top:2px dashed var(--line-strong)}
-.brw-wire.is-ok::before{border-top-style:solid;border-color:var(--teal)}
-.brw-wire>*{position:relative}
-.brw-wire>.mm-set-tag{box-shadow:0 0 0 4px var(--surface)}
-.brw-wire>small{padding:0 var(--space-1);background:var(--surface);color:var(--ink-2);font-size:var(--fs-sm)}
-.brw-wire.is-ok>.mm-set-tag{background:var(--success-bg);color:var(--success)}
-.brw-wire.is-wait>.mm-set-tag{background:var(--warn-bg);color:var(--warn-fg)}
+.brw-map .mm-row:not(.head){min-height:44px}
+.brw-map .mm-row.is-me{min-height:56px;background:var(--teal-tint)}
+.brw-map button:not(.wl-tip-i){height:var(--bar-h);padding:0 var(--space-3);border-radius:var(--radius-sm);font-size:var(--fs-base-sm);white-space:nowrap}
+.brw-map .brw-line button{height:var(--ctl-h-xs);padding:0 var(--space-2);font-size:var(--fs-sm)}
+.brw-map small,.brw-note{color:var(--ink-2);font-size:var(--fs-sm)}
+.brw-line{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2)}
+.brw-url{font-family:var(--font-mono,monospace);font-size:var(--fs-base-sm);color:var(--teal-ink);user-select:all}
+.brw-off .brw-url{color:var(--ink-2)}
+.brw-foot{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-2) var(--space-3) 0}
+.brw-wire{display:flex;flex-direction:column;align-items:flex-start;line-height:1.5}
+.brw-swap{display:grid;gap:var(--space-3);margin:0;padding:0;list-style:none}
+.brw-swap>li{display:grid;grid-template-columns:9em 1fr;gap:2px var(--space-3)}
+.brw-swap i{margin:0 var(--space-2);font-style:normal;color:var(--ink-2)}
+.brw-swap small{grid-column:2;color:var(--ink-2);font-size:var(--fs-sm)}
 .brw-h{display:flex;align-items:center;gap:var(--space-2);margin:0 0 var(--space-1);font-size:var(--fs)}
 .brw-h>small{font-size:var(--fs-sm);font-weight:var(--fw-body);color:var(--ink-2)}
 .brw-pop .brw-from,.brw-from{color:var(--ink-2);font-size:var(--fs-sm)}

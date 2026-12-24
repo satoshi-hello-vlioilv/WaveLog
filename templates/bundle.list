@@ -46,6 +46,8 @@ core/feedback.js
 core/demo-mode.js
 # ほかの PC のブラウザから使うときの申し込みと許可（§9.837）。在席の合図（base.js）が運ぶ状態を見せる。
 core/browser-use.js
+# ブラウザが設備ごとのサーバーを行き来する（§9.839）。設備の札と面・見るだけの訳・届かないときの行き先。
+core/equip-server.js
 core/wl-window.js
 # 浮きメニューの器のふるまい（§9.448）。置き場所・外クリック・Esc・
 # 矢印キー・role を1箇所で持つ。**画面より先**——どの面も開くときに呼ぶ。

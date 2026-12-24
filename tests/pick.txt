@@ -297,10 +297,12 @@ desktop/core/src/demo_seed.rs: test_demomode test_demoswitch test_demoui test_mo
 desktop/core/src/build_info.rs: test_scsave test_demoswitch test_bootreport test_bootui test_presence test_rustplan
 static/js/core/demo-mode.js: test_demoui
 static/js/core/browser-use.js: test_browserui
-static/js/master/master-browser.js: test_browserui
+static/js/core/equip-server.js: test_equipserverui test_browserui test_eqsetup
+static/js/master/master-browser.js: test_browserui test_equipserverui
 static/css/86-demo.css: test_demoui test_csslint
 tests/test_demoui.js: test_demoui
 tests/test_browserui.js: test_browserui
+tests/test_equipserverui.js: test_equipserverui
 desktop/src/selftest.js: test_rustplan
 desktop/core/src/mirror_state.rs: test_parity test_rustplan
 desktop/core/src/mirror_targets.rs: test_parity test_rustplan
