@@ -22,7 +22,7 @@ export NODE_PATH="${NODE_PATH:-/opt/node22/lib/node_modules}"
 . "$ROOT/tests/lib/server.sh"
 
 # サーバーの要らない網。**まっさらな取得（DB も設定もサーバーも無い）で通る物だけ**——CI の1段目がそのまま確かめる
-PURE_TESTS="test_accessmaster test_actimes test_actualmatch test_appupdate test_bladelog test_bladeparts test_bladerules test_bladeset test_boot test_boxactual \
+PURE_TESTS="test_accessmaster test_actimes test_actualmatch test_appupdate test_bladelog test_bladeparts test_bladerules test_bladeset test_boot test_boxactual test_browsers \
 test_cfgmaster test_changelog test_choicelink test_choiceusage test_cleanup test_colsave test_colscope test_columnlayout test_columnprefs \
 test_crudroutes test_csslint test_dashapi test_dashperf test_datasource test_dbopen test_demomode test_demoswitch test_displayrule test_docindex \
 test_doneflow test_donestops test_dskeylint test_eqmaster test_eqstd test_eslint test_faststart test_fieldreorder test_filterpreset test_filtersaved \

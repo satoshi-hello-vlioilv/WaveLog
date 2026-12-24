@@ -21,6 +21,8 @@ const WRITE_ALLOWED: &[(&str, &[&str])] = &[
     ("schedule_start", &["edit"]),
     ("presence", &["edit", "schedule", "view"]),
     ("core", &["edit"]),
+    // ブラウザの許可。サーバー役の PC の人なら、測定中でも閲覧中でも決められる（誰が決めてよいかは browsers が見る）
+    ("browsers", &["edit", "schedule", "view"]),
 ];
 
 const EXTRA_MODES: &[(&str, &[&str])] = &[

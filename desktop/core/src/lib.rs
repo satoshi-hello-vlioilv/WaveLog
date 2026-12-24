@@ -22,6 +22,7 @@ pub mod bladeset_parts;
 pub mod bladeset_read;
 pub mod bladeset_rules;
 pub mod boot_report;
+pub mod browsers;
 pub mod build_info;
 pub mod bundle;
 pub mod changelog;
@@ -52,10 +53,12 @@ pub mod edit_levels;
 pub mod env;
 pub mod equipment_master;
 pub mod finish_columns;
+pub mod http_door;
 pub mod identity;
 pub mod index;
 pub mod join_master;
 pub mod join_write;
+pub mod lan;
 pub mod lf_model;
 pub mod life;
 pub mod line_ops;
@@ -237,6 +240,7 @@ pub fn start() {
     schedule_owner::start(); // 書込役
     schedule_keep::start(); // 当たった実績を予定へ残す見回り
     rne::start(); // RNE 抽出の周回（§9.810）
+    lan::start(); // ほかの PC のブラウザの受け口（設定した PC だけ・§9.836）
     app_shortcut::start(); // 前の起動アイコンの付け替え（窓の中だけ）
 }
 

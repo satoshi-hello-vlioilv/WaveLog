@@ -13,7 +13,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| 検証サーバーは1つの接続に1本のスレッド（`bin/serve.rs`）。数を決めたスレッドの組へ接続を積まない | — | [§9.831](../../docs/decisions/9.831.md) |
+| 検証サーバーは1つの接続に1本のスレッド（`http_door.rs`）。数を決めたスレッドの組へ接続を積まない | — | [§9.831](../../docs/decisions/9.831.md) |
 | Rust の網は`tests/test_*.rs`と`nets.rs`の表1行。ほかの言葉で書かない・`desktop/`のワークスペースに入れない | `test_layers.rs` | [§9.814](../../docs/decisions/9.814.md)・[§9.827](../../docs/decisions/9.827.md) |
 | 書く口を順に押して答えと表の中身を見る網は、筋書き（`tests/fixtures/steps/`）を`script::play`で押す。答えは作り直さず行を手で直す | `test_listprefs.rs`・`test_columnlayout.rs`・`test_opitemwrite.rs` | [§9.821](../../docs/decisions/9.821.md)・[§9.822](../../docs/decisions/9.822.md) |
 | 予定の計算の網は製品の関数を直に呼ぶ（材料は`plan_lab.rs`・写しを正にしない）。画面と同じ答えかは`tests/fixtures/`の1つの見本を両方が読む | `test_doneflow.rs`・`test_scload.rs` | [§9.798](../../docs/decisions/9.798.md)・[§9.815](../../docs/decisions/9.815.md) |

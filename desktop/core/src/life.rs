@@ -173,6 +173,7 @@ pub fn end(why: &str) {
 }
 
 fn leave() -> (bool, Vec<String>) {
+    crate::lan::stop(); // 先に受け口を閉じる（片付けの途中で新しい依頼を受けない）
     let got = schedule_owner::leave();
     presence_service::leave_remembered();
     got
