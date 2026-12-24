@@ -413,13 +413,9 @@ pub(crate) mod tests {
 
     /// 版のフォルダと目録を作る（`wavelog_core::app_update` が作る物と同じ形）。
     pub(crate) fn version(share: &Path, v: &str, body: &str) {
-        version_as(share, v, body, ("backend/changelog_data.py", format!("APP_VERSION='{v}'\n")));
-    }
-
-    /// 版の字の持ち方（`stamp`）を選んで作る。
-    fn version_as(share: &Path, v: &str, body: &str, stamp: (&str, String)) {
         let root = share.join("versions").join(v);
-        let files = [stamp, ("backend/a.py", body.to_string()), ("program/WaveLog.exe", format!("exe {v}"))];
+        let files =
+            [("backend/changelog.json", history(v)), ("backend/a.py", body.to_string()), ("program/WaveLog.exe", format!("exe {v}"))];
         let mut list = vec![];
         for (p, text) in &files {
             let f = root.join(p);
@@ -431,11 +427,15 @@ pub(crate) mod tests {
         fs::write(root.join("manifest.json"), man.to_string()).unwrap();
     }
 
+    fn history(v: &str) -> String {
+        serde_json::json!([{"version": v, "notes": []}, {"version": "1.0.0", "notes": []}]).to_string()
+    }
+
     fn app(root: &Path, v: &str) {
         fs::create_dir_all(root.join("backend")).unwrap();
         fs::create_dir_all(root.join("program")).unwrap();
         fs::create_dir_all(root.join("db")).unwrap();
-        fs::write(root.join("backend/changelog_data.py"), format!("# x\nAPP_VERSION='{v}'\n")).unwrap();
+        fs::write(root.join("backend/changelog.json"), history(v)).unwrap();
         fs::write(root.join("backend/old_only.py"), "old").unwrap();
         fs::write(root.join("program/WaveLog.exe"), format!("exe {v}")).unwrap();
         fs::write(root.join("db/master.sqlite3"), "data").unwrap();
@@ -451,6 +451,8 @@ pub(crate) mod tests {
         let t = tmp("read");
         app(&t, "2.441.0");
         assert_eq!(local_version(&t).as_deref(), Some("2.441.0"));
+        fs::write(t.join("backend/changelog_data.py"), "APP_VERSION='2.440.0'\n").unwrap();
+        assert_eq!(local_version(&t).as_deref(), Some("2.441.0"), "上書きコピーで残った前の版の1行は読まない（§9.833）");
         assert_eq!(update_dir(&t), PathBuf::from(DEFAULT_DIR), "どちらも無ければ既定（利用者の指定した共有）");
         fs::create_dir_all(t.join("config")).unwrap();
         fs::write(t.join("config").join(MIRROR), r#"{"update_dir":"/x/shared"}"#).unwrap();
@@ -485,27 +487,6 @@ pub(crate) mod tests {
         fs::write(share.join("release.json"), r#"{"version":"2.441.0"}"#).unwrap();
         assert!(matches!(check_and_apply(&root, &|_| {}, &|_| {}), Outcome::Applied { .. }));
         assert_eq!(fs::read_to_string(root.join("backend/a.py")).unwrap(), "old");
-        let _ = fs::remove_dir_all(&t);
-    }
-
-    /// 版の1行（`changelog_data.py`）の無い版へ上げても、版を読めて、くり返し入れ替えない。前の版へも戻せる（§9.832）。
-    #[test]
-    fn moves_to_a_version_without_the_python_line_and_back() {
-        let t = tmp("nopy");
-        let (root, share) = (t.join("app"), t.join("share"));
-        app(&root, "2.721.0");
-        config(&root, &share);
-        let log = r#"[{"version":"2.723.0","notes":[]},{"version":"2.721.0","notes":[]}]"#;
-        version_as(&share, "2.723.0", "new", ("backend/changelog.json", log.into()));
-        version(&share, "2.721.0", "old");
-        let release = |v: &str| fs::write(share.join("release.json"), serde_json::json!({"version": v}).to_string()).unwrap();
-        release("2.723.0");
-        assert!(matches!(check_and_apply(&root, &|_| {}, &|_| {}), Outcome::Applied { .. }));
-        assert!(!root.join("backend/changelog_data.py").exists(), "前の版の1行は残らない");
-        assert_eq!(check_and_apply(&root, &|_| {}, &|_| {}), Outcome::UpToDate("2.723.0".into()));
-        release("2.721.0");
-        assert!(matches!(check_and_apply(&root, &|_| {}, &|_| {}), Outcome::Applied { .. }));
-        assert_eq!(check_and_apply(&root, &|_| {}, &|_| {}), Outcome::UpToDate("2.721.0".into()));
         let _ = fs::remove_dir_all(&t);
     }
 
@@ -557,14 +538,14 @@ pub(crate) mod tests {
         let (root, st, old) = (t.join("app"), t.join("stage"), t.join("old"));
         app(&root, "2.441.0");
         fs::create_dir_all(st.join("backend")).unwrap();
-        fs::write(st.join("backend/changelog_data.py"), "APP_VERSION='9'\n").unwrap();
+        fs::write(st.join("backend/changelog.json"), history("9")).unwrap();
         // 2つ目の項目は控えへ移せない形（控えの中に親が無い道）にして、途中で失敗させる
         fs::create_dir_all(root.join("a/b")).unwrap();
         let payload = vec!["backend".to_string(), "a/b".to_string()];
         assert!(swap(&root, &st, &old, &payload).is_err());
         assert_eq!(local_version(&root).as_deref(), Some("2.441.0"), "1つ目に入れ替えた物も元へ戻す");
         assert!(root.join("backend/old_only.py").exists() && root.join("a/b").exists());
-        assert!(st.join("backend/changelog_data.py").exists(), "新しい物は写した先へ戻る（半端に混ざらない）");
+        assert!(st.join("backend/changelog.json").exists(), "新しい物は写した先へ戻る（半端に混ざらない）");
         let _ = fs::remove_dir_all(&t);
     }
 }

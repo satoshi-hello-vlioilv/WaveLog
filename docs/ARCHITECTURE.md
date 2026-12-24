@@ -29,8 +29,8 @@
 ## ディレクトリ構成
 
 製品は `desktop/`（窓と業務・Rust）・`static/`・`templates/` と、できあがった exe を置く `program/`。
-ルート直下に置くのは動かせない2つ(`.gitignore`/`eslint.config.mjs`)だけ。`backend/` に残るのは版の1行
-(`changelog_data.py`)と更新履歴の本文(`changelog.json`)だけ。網も Rust と node だけで回る(§9.827)。
+ルート直下に置くのは動かせない2つ(`.gitignore`/`eslint.config.mjs`)だけ。`backend/` に残るのは更新履歴の本文
+(`changelog.json`・先頭の版がアプリの版)だけ。網も Rust と node だけで回る(§9.827)。
 ローカルDBファイルは `db/` フォルダへまとめている(全体の一覧は `README.md` を参照)。
 
 ## 起動基盤
@@ -45,7 +45,6 @@
 | 共有の置き場の`WaveLog.exe`（配る入口） | **新しい PC へ渡すアドレス**(§9.559)。「この版を配る」で置かれる。起こされたらこの PC の写しへ渡し、アプリが無ければ`%USERPROFILE%\WaveLog`へ配る版を写して起動する（`desktop/src/install.rs`）。共有のマスタの置き場は`install.json`から`config/local.json`へ写す |
 | `program/WaveLog.exe` | デスクトップ版の本体（`desktop/`から作る）。**main へは CI（`desktop.yml`の`publish`）が置く**。作った元の指紋は`program/WaveLog.build.json` |
 | `desktop/`（Rust・Tauri） | **デスクトップ版の窓**(§9.546)。窓・1つだけ起動・`/static/`の直配り・版の入れ替え・外のリンクは Edge。自前の仕組み`wavelog`で画面の問い合わせを受け、`desktop/core`へ渡す。起動画面`desktop/splash`は`#appBoot`と同じ色。CI は`.github/workflows/desktop.yml`（Windows・本物の WebView2 の自己診断） |
-| `program/sidecar.py` | **目印だけ**。前の版の窓が、アプリのフォルダをこのファイルで見つける（§9.812・§9.813）。中身を足さない |
 | `desktop/core/src/life.rs` | 始まりと終わり。起動の記録・前の版が残した物の片付け／書込役・編集セッション・在席の片付け（3秒で見切る） |
 | `templates/boot.json` | 起動の段の顔ぶれ（画面の4段）。アプリ内の起動の覆いと base.js の分母が読む |
 | `templates/index.html` の `#appBoot` / `static/css/95-boot.css` | アプリ内の起動オーバーレイ。**画面が組み上がるまで本体を見せない**(下記) |
@@ -115,13 +114,12 @@
 | `desktop/core/src/logs.rs`・`log_file.rs`・`boot_report.rs` | ログ・診断（`/api/logs*`・`/api/boot-report`・`/api/feedback/context`・§9.802）。末尾読み・**日時で始まらない行を直前の件へ畳む解析**・2系統(`launcher.log`/`app.log`)の時間軸統合・件単位の削除・区切り(rotate)・保存。ファイルへ足す・短くする・世代を送るのは`log_file.rs`の1か所（1件ごとに開いて閉じる）。消す・区切るは`access_calc.rs`の`WRITE_ALLOWED`でeditへ限定。接続の診断（`/api/db-diagnose`）は`source_read.rs`が持ち、画面は同じ「ログ・診断」に同居する（§9.101） |
 | `desktop/core/src/measure_context.rs` | 測定画面を開くときの材料（品質情報・準備の選択肢・設備の最大条数／区分／使わない入力内容・使用回数・§9.809） |
 | `desktop/core/src/flags.rs` | 画面から来る「入/切」の読み方の1箇所（§9.324 R4） |
-| `backend/changelog_data.py`・`changelog.json` | `APP_VERSION`（前の版の窓が読む1行）と更新履歴の本文。版の答えは`changelog::version_in()`の1か所（§9.832）。本文は1版1行・リリースごとに更新（§9.645） |
+| `backend/changelog.json` | 更新履歴の本文（1版1行・リリースごとに先頭へ足す・§9.645）。**先頭の版がアプリの版**で、答えは`changelog::version_in()`の1か所（§9.833） |
 | `desktop/core/src/records_export.rs` | 測定データバックアップ(`records.sqlite3`)の閲覧用複製(定期・差分あり時のみ・§9.777) |
 | `desktop/core/src/access_service.rs`・`master_guard.rs`・`presence_service.rs`・`os_names.rs` | アクセスモードの判定・切替の口／書込の門／ハートビートと在席／OS に聞く PC 名とユーザー名（§9.808） |
 | `desktop/core/src/rne.rs`・`rne_extract.rs`・`navigator.rs` | RNE 抽出（§9.810）。周回・手動実行・状態／1件の抽出と働き手（同じ exe の別のプロセス）／`SymNaviA.dll`を呼ぶ側 |
 
-配る物に残る `.py` は2つだけ: `backend/changelog_data.py`（版の1行）と `program/sidecar.py`（目印）。どちらも前の版の窓のための
-物で、いまの版は無くても動く。次の版で外す（§9.832）。
+配る物に `.py` は1本も無い（§9.833）。
 
 ### 仕掛/品質データのローカル運用(RNE定期抽出)
 
@@ -1808,6 +1806,5 @@ A4縦は `fit` 倍率が**高さで決まる**（210×297mm を横長の画面�
   (`/api/operation-choice-master` 等)も**モック無しで実際にサーバー経由で検証できる**
   （まっさらな置き場のサーバーが `db/test_fixture/` の `.sqlite3` を読む・§9.825）。以前は仕掛/品質が
   Access接続で、ドライバの無い環境では `page.route` でモックする必要があった。
-- **リリース**: 意味のある変更ごとに `backend/changelog_data.py` の
-  `APP_VERSION` を上げ、`backend/changelog.json` の先頭へ1行追記する（アプリ内の
-  更新履歴表示がこれを直接参照する・§9.645）。
+- **リリース**: 意味のある変更ごとに `backend/changelog.json` の先頭へ1行足す
+  （先頭の版がアプリの版になり、アプリ内の更新履歴もこれを読む・§9.645・§9.833）。

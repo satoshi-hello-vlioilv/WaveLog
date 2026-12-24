@@ -183,9 +183,9 @@ tests/with_fixture.sh <コマンド>         # 検証用のデータの中で1�
 ```
 
 - **テストを書くときの約束・後片付け・待ち方・踏んだ罠**は[`testing.md`](.claude/rules/testing.md)と`tests/README.md`。
-- **バージョンは意味のある変更ごとに** `backend/changelog_data.py` の
-  `APP_VERSION` を上げ、`backend/changelog.json` の先頭へ1行足す
-  （[決まり](docs/decisions/rules-misc.md)）。
+- **バージョンは意味のある変更ごとに**上げる——`backend/changelog.json` の先頭へ
+  1行足す（先頭の版がアプリの版・§9.833・
+  [決まり](docs/decisions/rules-misc.md)）。
 
 ## 参照
 

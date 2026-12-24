@@ -216,7 +216,7 @@ mod tests {
             std::fs::create_dir_all(d.join(n)).unwrap();
         }
         for n in
-            ["Start.vbs", "program/update.bat", "program/sidecar.py", "program/WaveLog.exe", "runtime/ready.json", "runtime/shortcut.json"]
+            ["Start.vbs", "program/update.bat", "program/other.txt", "program/WaveLog.exe", "runtime/ready.json", "runtime/shortcut.json"]
         {
             std::fs::write(d.join(n), "x").unwrap();
         }
@@ -224,7 +224,7 @@ mod tests {
         assert!(d.join("Start.vbs").exists(), "開発の作業ツリーのアプリの側は触らない");
         assert!(!d.join("runtime/ready.json").exists(), "手元の古い刻印は片付ける");
         sweep(Some(&d), &[]);
-        let left: Vec<bool> = ["Start.vbs", "program/update.bat", "program/sidecar.py", "program/WaveLog.exe", "runtime/shortcut.json"]
+        let left: Vec<bool> = ["Start.vbs", "program/update.bat", "program/other.txt", "program/WaveLog.exe", "runtime/shortcut.json"]
             .iter()
             .map(|n| d.join(n).exists())
             .collect();

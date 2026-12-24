@@ -427,10 +427,7 @@ tests/fixtures/parity/presence.json: test_parity
 desktop/core/src/terminal.rs: test_rustplan test_terminalstore test_terminal test_parity
 backend/changelog.json: test_docindex test_boot @更新履歴
 desktop/core/src/changelog.rs: test_rustplan test_changelog
-backend/changelog_data.py: test_docindex test_boot @更新履歴
-# --- 起動まわりの直接実行スクリプト --------------------------------
-# 前の版の窓のための目印（§9.812・§9.813）
-program/sidecar.py: @起動
+# --- 起動まわり ----------------------------------------------------
 # デスクトップ版の窓（§9.544・Rust）。起動画面の色と段・製品の決まりを見る網を回す
 # （Rust そのものは cargo test と CI の自己診断・.github/workflows/desktop.yml）。
 desktop/: test_boot test_bootui test_rustplan

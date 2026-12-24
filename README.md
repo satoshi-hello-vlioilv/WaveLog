@@ -96,4 +96,4 @@ tests/run_all.sh --pure               # サーバー不要の層だけ
 - 設計の考え方（Arke から）: `docs/ARKE_DESIGN_PRINCIPLES.md`
 - テストの書き方: `tests/README.md`
 
-バージョンは `backend/changelog_data.py` の `APP_VERSION` が持ち、画面右上のバージョンバッジを押すと更新内容を一覧できます。
+バージョンは `backend/changelog.json` の先頭の版で、画面右上のバージョンバッジを押すと更新内容を一覧できます。
