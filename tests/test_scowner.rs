@@ -6,7 +6,7 @@
 //!  1. 既定は入。`off` にすれば誰も名乗らず、各端末が自分で書く
 //!  2. 最初の1台が書込役になり、2台目は名乗り出ない
 //!  3. 受け口は**合言葉**と**予定を書く7本**しか受けない（停止・設定系マスタ・編集セッションは断る）
-//!  4. 頼まれた書込は**頼んだ端末の**利用者・端末名・モードで扱う（書込役のモードで二重に弾かない）
+//!  4. 頼まれた書込は**頼んだ端末の**利用者・端末名・モードで扱う（書込役のモードで二重に弾かない）・何台もが同時に頼んでも全部書く
 //!  5. 頼んだ側の画面は、書いた直後の自分の行を読める・合言葉が古ければ読み直す・頼まれた物を頼み返さない
 //!  6. 届かなければ自分で書く。そのあいだは次の書込を待たせない
 //!  7. 応答しない書込役だけ、理由を言い分けて引き取れる。誰から引き取ったかが残る（延ばしても消えない）
@@ -221,6 +221,20 @@ fn relayed(t: &mut Net, d: &Desk, a: &mut App) {
     let (code, j) = d.ask(&format!("{PLAN}/update"), fix("だめ"), "edit", None);
     let ok = code == 403 && j["error"].as_str().unwrap_or("").contains("実際の時刻だけ");
     t.rec("編集モードの端末から頼まれたら、実際の時刻だけ", ok, format!("{code} {j}"));
+
+    // 何台もが同時に頼んでも、断らずに全部書く（同じ便に相乗りする・§9.834）
+    let gate = std::sync::Barrier::new(12);
+    let ask = |i: usize| {
+        gate.wait();
+        d.relay("add", note(&format!("同時{i}")))
+    };
+    let said: Vec<Said> = std::thread::scope(|s| {
+        let ask = &ask;
+        let all: Vec<_> = (0..12).map(|i| s.spawn(move || ask(i))).collect();
+        all.into_iter().map(|h| h.join().expect("同時の1台")).collect()
+    });
+    let (took, there) = (said.iter().filter(|r| r.0 == 200).count(), titles(a, EQ).iter().filter(|x| x.starts_with("同時")).count());
+    t.rec("12台が同時に頼んでも、全部書ける", took == 12 && there == 12, format!("書けた {took}・在る {there}"));
 
     d.hold(EQ);
     let (code, j) = d.relay("add", note("編集中でも"));
