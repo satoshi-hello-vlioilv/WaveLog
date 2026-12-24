@@ -16,8 +16,8 @@ pub const MAX_BODY: usize = 8 * 1024 * 1024;
 const MAX_HEAD: u64 = 64 * 1024;
 /// 1つの依頼を読み終えるまでの上限。頼む側の待ち（12秒）より短い——長くしても、もう誰も待っていない。
 pub const READ_LIMIT: Duration = Duration::from_secs(10);
-/// 同時に相手をする接続の数。繋いで黙る相手が並んでも、ここで止まる。
-const MAX_OPEN: usize = 32;
+/// 同時に相手をする接続の数。繋いで黙る相手が並んでも、ここで止まる（知らせを待つ PC が1台につき1本を握る・§9.841）。
+const MAX_OPEN: usize = 128;
 
 /// 残りの時間だけ待つ読み手（1回ごとの待ちでなく、**合計**で切る。1バイトずつ送って居座れないように）。
 struct Until {

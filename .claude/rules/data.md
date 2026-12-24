@@ -1,4 +1,4 @@
-# データの置き場と共有（134件）
+# データの置き場と共有（135件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -108,6 +108,7 @@
 | 編集セッションは「名乗る役」。止める役はやめた | `test_scowner.rs`・`test_scwho.js` | [§9.291](../../docs/decisions/9.291.md) |
 | 同期のタイミングはチップを押すと開く。秒読みはしない | — | [§9.292](../../docs/decisions/9.292.md) |
 | 終わる前に片付ける。片付けは`watchdog.teardown()`の1箇所 | `test_appquit.js`・`test_scowner.rs` | [§9.108](../../docs/decisions/9.108.md) |
+| 書込役でない PC は書込役につないで待ち（`follow()`）、書かれたらすぐ取り込む。起こすのは`schedule_watch::with()`の1か所 | `test_scowner.rs` | [§9.841](../../docs/decisions/9.841.md) |
 | 落ちた書込役は頼めなかった端末が引き継ぐ（`succeed()`の1か所）。届かないだけの相手からは引き継がない | `test_scowner.rs` | [§9.840](../../docs/decisions/9.840.md) |
 | 書込役が応答しないときは、理由を見分けて引き取れる（`schedule_owner.rs`の1箇所。頼まれた書込は頼んだ端末のモードと権限で見る） | `test_appquit.js`・`test_scowner.rs` | [§9.163](../../docs/decisions/9.163.md)・[§9.792](../../docs/decisions/9.792.md) |
 | 「いつのデータか」に答えるチップは1つ。畳んだ先に打つ手を2つ置く | `test_scbar.js` | [§9.292](../../docs/decisions/9.292.md) |

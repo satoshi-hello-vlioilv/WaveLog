@@ -11,14 +11,16 @@
 //!   * 応答しない書込役だけ引き取れる。誰から引き取ったかは目印に残す
 //!   * **アプリが落ちた書込役は、頼めなかった端末がその場で引き継ぐ**（§9.840）。PC は応えるのに受け口が閉じているか、届かないうえに
 //!     目印の延ばしも途切れたときだけ。届かないだけの相手からは引き継がない（自分の側が塞がれているだけのことがある）
+//!   * **書込役でない PC は、受け口に1本つないで変わるのを待つ**（§9.841）。書かれたらすぐ取り込み、つないだ線が切れたら落ちたと分かる
 //!   * 目印を書く前に受け口を開ける（目印だけ見えて受け口が無い時間を作ると、頼みに来た端末に「落ちた」と見える）
 
 use crate::owner_wire::{self, Listener, Miss, Request};
 use crate::plan_change::{self, Caller};
 use crate::plan_prep::{self, int_of};
-use crate::{atomic_io, master, master_service, mirror_state::Level, plan_live, schedule_watcher, Ask, Reply};
+use crate::{atomic_io, master, master_service, mirror_state::Level, plan_live, schedule_watch, schedule_watcher, Ask, Reply};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Once, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -42,6 +44,19 @@ const FOLLOW: usize = 4;
 const FIRST_WAIT: Duration = Duration::from_secs(2);
 /// 自分の行き先を覚えておく長さ（名前引きは網の調子で待たされ、状態は10秒ごとに聞かれる）。
 const URLS_KEEP: Duration = Duration::from_secs(60);
+/// 「変わるまで待つ」の長さ（受け口の側）と、頼む側がそれに足す余り。
+const NEWS_HOLD: Duration = Duration::from_secs(20);
+const NEWS_SPARE: Duration = Duration::from_secs(8);
+/// 同時に待たせる数（受け口の接続の上限より少なくし、書込と生存確認の席を残す）。
+const NEWS_SEATS: usize = 96;
+/// 知らせを受けてから次に待ち始めるまで（書込が続くとき、共有を読み続けない）。
+const NEWS_GAP: Duration = Duration::from_secs(1);
+/// 取り込みに時間のかかる共有では、かかった長さの何倍か休む（どんなに書込が続いても、読んでいるのは時間の2割まで）。
+const NEWS_EASE: u32 = 4;
+/// 知らせをもらえない相手（前の版・席が無い）へ、もう一度聞くまで。
+const NEWS_RETRY: Duration = Duration::from_secs(30);
+/// 書いたと聞いたのに共有の写しがまだ届かないとき、見に行き直す間（クラウド同期の遅れ）。
+const NEWS_LATE: [u64; 5] = [1, 2, 3, 5, 8];
 const EXIT_BUDGET: Duration = Duration::from_secs(2);
 const BAD_TOKEN: &str = "合言葉が違います";
 
@@ -198,6 +213,8 @@ fn my_urls(port: u16) -> Vec<String> {
 enum Seen {
     Alive,
     OtherApp,
+    /// 繋がったのに答えない（混んでいる・別の物）。**落ちたとは言えない**。
+    Mute,
     Refused,
     NoRoute,
     UnknownHost,
@@ -224,7 +241,7 @@ impl Seen {
             Seen::OtherApp => {
                 ("other-app", "書込役の受け口に別のものが応答しています", "WaveLogの受け口ではありません。引き取れます", true)
             }
-            Seen::Timeout => (
+            Seen::Timeout | Seen::Mute => (
                 "timeout",
                 "書込役から返事がありません",
                 "PCが落ちているか、スリープ中か、ネットワークが届いていません（こちらからは見分けられません）。引き取れます",
@@ -251,7 +268,8 @@ fn knock(base: &str) -> (Seen, String) {
                 Miss::Name(_) => Seen::UnknownHost,
                 Miss::Refused(_) => Seen::Refused,
                 Miss::NoRoute(_) => Seen::NoRoute,
-                Miss::Timeout(_) | Miss::NoAnswer(_) => Seen::Timeout,
+                Miss::Timeout(_) => Seen::Timeout,
+                Miss::NoAnswer(_) => Seen::Mute,
                 Miss::Other(_) => Seen::Error,
             };
             (seen, format!("{base}: {}", e.text()))
@@ -277,6 +295,8 @@ struct State {
     down_why: String,
     running: bool,
     door: Option<Listener>,
+    /// 書込役からの知らせを、いま待てているか。
+    news: bool,
 }
 
 impl State {
@@ -421,10 +441,16 @@ impl Owner {
         }
     }
 
-    fn ask_owner(&self, marker: &Value, door: &str, body: &Value, w: &Caller) -> Result<(String, u16, Value), Ask1> {
+    /// 目印の行き先（前に話せた所から）。
+    fn urls_from(&self, marker: &Value) -> Vec<String> {
         let mut urls = urls_of(marker);
         let last = self.st().url.clone();
-        urls.sort_by_key(|u| *u != last); // 前に話せた行き先から
+        urls.sort_by_key(|u| *u != last);
+        urls
+    }
+
+    fn ask_owner(&self, marker: &Value, door: &str, body: &Value, w: &Caller) -> Result<(String, u16, Value), Ask1> {
+        let urls = self.urls_from(marker);
         let raw = json!({"path": door, "body": body, "login": w.login, "pc": w.pc, "mode": w.mode}).to_string();
         let (mut why, mut shut) = ("書込役の受け口が分かりません".to_string(), !urls.is_empty());
         for u in urls {
@@ -553,13 +579,66 @@ impl Owner {
             if replaced() {
                 return true;
             }
-            if !seen.words().3 || !self.open_door(c) {
+            let sure = seen != Seen::Mute || self.silent_for() >= c.silence();
+            if !sure || !seen.words().3 || !self.open_door(c) {
                 return false;
             }
             self.take_from(c, &probe, me, true, wait);
         }
         self.fit_door(c);
         replaced()
+    }
+
+    /// 書込役の受け口につないで、誰かが書くのを待つ（1回ぶん・§9.841）。書かれたらすぐ取り込む。戻りは次に待ち始めるまでの長さ。
+    fn follow(self: &Arc<Self>, c: &Conf) -> Duration {
+        let sit = |on: bool| self.st().news = on;
+        if !self.should_relay(c) {
+            sit(false);
+            return NEWS_GAP; // 自分が書込役・まだ居ない・休んでいる
+        }
+        let marker = self.st().marker.clone();
+        // 待ち始める番号は、知っているいちばん新しい物（写しがまだ届いていない番号で、すぐ起こされ続けない）
+        let after = schedule_watch::with(|w| w.revision.max(Some(w.expect).filter(|e| *e > 0)));
+        let (body, token) = (json!({"after": after}).to_string(), s(&marker, "token"));
+        for u in self.urls_from(&marker) {
+            sit(true);
+            let at = Instant::now();
+            let total = NEWS_HOLD + NEWS_SPARE;
+            match owner_wire::call(&u, "POST", "/owner/news", Some((TOKEN_HEADER, &token)), body.as_bytes(), CONNECT, total) {
+                Ok((200, b)) => {
+                    let rev = serde_json::from_slice::<Value>(&b).ok().and_then(|v| v["revision"].as_i64());
+                    if rev <= after {
+                        return Duration::ZERO; // 変わらないまま待ちの上限が来た
+                    }
+                    let at = Instant::now();
+                    self.catch_up(rev);
+                    return NEWS_GAP.max(at.elapsed() * NEWS_EASE);
+                }
+                Ok(_) => break, // 前の版（この口が無い）・合言葉が替わった・席が無い
+                // 待っているあいだに線が切れた。書込役のアプリが終わった（PC が落ちたのなら、切れずに黙る）
+                Err(Miss::NoAnswer(_)) if at.elapsed() < total => {
+                    sit(false);
+                    let gone = Gone { id: s(&marker, "id"), shut: true };
+                    let next = self.succeed(&gone, c, &plan_live::me(), &sleep_claim);
+                    return if next { Duration::ZERO } else { NEWS_GAP };
+                }
+                Err(_) => {}
+            }
+        }
+        sit(false);
+        NEWS_RETRY
+    }
+
+    /// 番号 `rev` まで書かれたと聞いた。共有の写しがそこへ届くまで、少しずつ間を広げて見に行く。
+    fn catch_up(&self, rev: Option<i64>) {
+        schedule_watcher::caught(rev);
+        for sec in NEWS_LATE {
+            if schedule_watch::with(|w| w.revision) >= rev {
+                return;
+            }
+            std::thread::sleep(Duration::from_secs(sec));
+            schedule_watcher::caught(rev);
+        }
     }
 
     /// 画面へ出す状態。
@@ -574,7 +653,7 @@ impl Owner {
             "ttlSec": c.ttl, "port": c.port, "relays": st.relays, "relayFail": st.relay_fail, "lastError": st.last_error,
             // 中継を休んでいるあいだは自分で書く。その理由を画面が言えるように
             "relayDownSec": tenth((st.down_until - t).max(0.0)), "relayDownWhy": st.down_why,
-            "takenFrom": m.get("taken_from").filter(|v| !v.is_null()), "myUrls": mine,
+            "news": st.owner || st.news, "takenFrom": m.get("taken_from").filter(|v| !v.is_null()), "myUrls": mine,
         });
         v.as_object().cloned().unwrap_or_default()
     }
@@ -599,6 +678,17 @@ impl Owner {
                     None => no(403, format!("この操作は受け付けません: {door}")),
                     Some(a) => (a.status, serde_json::from_slice(&a.body).unwrap_or(Value::Null)),
                 }
+            }
+            ("POST", "/owner/news") if r.header(TOKEN_HEADER) != self.token => no(403, BAD_TOKEN.into()),
+            ("POST", "/owner/news") => {
+                static SEATS: AtomicUsize = AtomicUsize::new(0);
+                let _seat = Seat::take(&SEATS);
+                if SEATS.load(Ordering::SeqCst) > NEWS_SEATS {
+                    return no(503, "待っている PC が多すぎます".into());
+                }
+                let after = serde_json::from_slice::<Value>(&r.body).ok().and_then(|v| v.get("after").and_then(Value::as_i64));
+                // 頼んだ側の番号より進むまで（こちらが遅れているときに、すぐ答えて回し続けない）
+                (200, json!({"ok": true, "revision": schedule_watch::wait_news(NEWS_HOLD, |rev| rev > after)}))
             }
             _ => no(404, "not found".into()),
         }
@@ -663,6 +753,22 @@ struct Lost {
     why: String,
 }
 
+/// 知らせを待つ席（離れたら空ける）。
+struct Seat<'a>(&'a AtomicUsize);
+
+impl<'a> Seat<'a> {
+    fn take(n: &'a AtomicUsize) -> Seat<'a> {
+        n.fetch_add(1, Ordering::SeqCst);
+        Seat(n)
+    }
+}
+
+impl Drop for Seat<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
 fn owner() -> &'static Arc<Owner> {
     static O: OnceLock<Arc<Owner>> = OnceLock::new();
     O.get_or_init(|| Arc::new(Owner::new()))
@@ -691,6 +797,14 @@ fn wait(d: Duration) {
 pub fn start() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
+        std::thread::spawn(|| loop {
+            let (o, from) = (owner(), Instant::now());
+            let (rest, to) = (o.follow(&Conf::live()), s(&o.st().marker, "id"));
+            // 休んでいるあいだに書込役が替わったら、すぐそちらへつなぐ
+            while from.elapsed() < rest && s(&o.st().marker, "id") == to {
+                std::thread::sleep(NEWS_GAP.min(rest));
+            }
+        });
         std::thread::spawn(|| {
             let o = owner();
             o.st().running = true;

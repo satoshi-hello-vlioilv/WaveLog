@@ -4,8 +4,8 @@
 //! 決める（取り直すか・見張り1回ぶんの判断）のは `schedule_snapshot`、ファイルを読むのは呼び手（前ごしらえ`plan_prep`・
 //! 書込サイクル`schedule_cycle`・周回`schedule_watcher`）。ここは**覚えるだけ**で、時計は引数（`now`・エポック秒）で受ける。
 
-use std::sync::{Mutex, MutexGuard, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Condvar, Mutex, MutexGuard, OnceLock};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// 共有ファイルの見かけ（更新時刻ns・バイト数）。
 pub type Sig = (i64, i64);
@@ -102,9 +102,24 @@ fn lock() -> MutexGuard<'static, Watch> {
     state().lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// 見張りの状態を1回だけ借りて使う（前ごしらえが読んで書くあいだ他へ渡さない）。
+/// 手元の写しの改訂番号が変わった合図（§9.841）。
+static NEWS: Condvar = Condvar::new();
+
+/// 見張りの状態を1回だけ借りて使う（前ごしらえが読んで書くあいだ他へ渡さない）。改訂番号が変わったら、待っている人を起こす。
 pub fn with<R>(f: impl FnOnce(&mut Watch) -> R) -> R {
-    f(&mut lock())
+    let mut w = lock();
+    let was = w.revision;
+    let got = f(&mut w);
+    if w.revision != was {
+        NEWS.notify_all();
+    }
+    got
+}
+
+/// 手元の写しの改訂番号が `news` を満たすまで待つ（長くて `limit`）。戻りはいまの番号。
+pub fn wait_news(limit: Duration, news: impl Fn(Option<i64>) -> bool) -> Option<i64> {
+    let (w, _) = NEWS.wait_timeout_while(lock(), limit, |w| !news(w.revision)).unwrap_or_else(|e| e.into_inner());
+    w.revision
 }
 
 /// 見張りの時計（秒）。

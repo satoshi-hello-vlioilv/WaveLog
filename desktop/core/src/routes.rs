@@ -337,6 +337,7 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/roll-master/delete", lan: Allowed, handler: crate::roll::delete_post },
     // 共有の見張り・編集セッション（§9.791）
     Route { method: "GET", path: "/api/schedule/sync-status", lan: Anyone, handler: crate::schedule_watcher::status_get },
+    Route { method: "GET", path: "/api/schedule/news", lan: Anyone, handler: crate::schedule_watcher::news_get },
     Route { method: "POST", path: "/api/schedule/sync-now", lan: Anyone, handler: crate::schedule_watcher::now_post },
     Route { method: "GET", path: "/api/schedule/lock-status", lan: Anyone, handler: crate::schedule_watcher::lock_get },
     Route { method: "POST", path: "/api/schedule/keep/wake", lan: Anyone, handler: crate::schedule_keep::wake_post },
