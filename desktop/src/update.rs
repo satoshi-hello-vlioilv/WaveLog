@@ -6,7 +6,7 @@
 //!
 //! 窓が起動画面の中で、**業務を始める前に**行う（動いている物が掴んでいるファイルを入れ替えない）:
 //!   1. `release.json` を読む（届かなければ `REACH` で打ち切ってそのまま起動・共有が無い日も開ける）
-//!   2. 手元の版（`backend\changelog_data.py` の `APP_VERSION`）と同じなら何もしない
+//!   2. 手元の版（[`local_version`]）と同じなら何もしない
 //!   3. 違えば `<アプリ>\.update\<版>.stage\` へ写して **大きさと sha256 を全部確かめる**
 //!   4. `payload` の項目ごとに入れ替える（今の物は `<アプリ>\.update\<前の版>.old\` へ）。途中で失敗したら**戻す**
 //!
@@ -105,10 +105,9 @@ fn expand_vars(s: &str) -> String {
     out
 }
 
-/// 手元の版（`backend\changelog_data.py` の `APP_VERSION='…'`）。読めなければ None。
+/// 手元の版（読み方は業務の側と同じ1箇所・§9.832）。読めなければ None。
 pub fn local_version(app_root: &Path) -> Option<String> {
-    let text = std::fs::read_to_string(app_root.join("backend").join("changelog_data.py")).ok()?;
-    wavelog_core::changelog::app_version(&text)
+    wavelog_core::changelog::version_in(app_root)
 }
 
 /// `f` を別の糸で動かし、`wait` で打ち切る（届かない共有で起動を止めない）。
@@ -414,12 +413,13 @@ pub(crate) mod tests {
 
     /// 版のフォルダと目録を作る（`wavelog_core::app_update` が作る物と同じ形）。
     pub(crate) fn version(share: &Path, v: &str, body: &str) {
+        version_as(share, v, body, ("backend/changelog_data.py", format!("APP_VERSION='{v}'\n")));
+    }
+
+    /// 版の字の持ち方（`stamp`）を選んで作る。
+    fn version_as(share: &Path, v: &str, body: &str, stamp: (&str, String)) {
         let root = share.join("versions").join(v);
-        let files = [
-            ("backend/changelog_data.py", format!("APP_VERSION='{v}'\n")),
-            ("backend/a.py", body.to_string()),
-            ("program/WaveLog.exe", format!("exe {v}")),
-        ];
+        let files = [stamp, ("backend/a.py", body.to_string()), ("program/WaveLog.exe", format!("exe {v}"))];
         let mut list = vec![];
         for (p, text) in &files {
             let f = root.join(p);
@@ -485,6 +485,27 @@ pub(crate) mod tests {
         fs::write(share.join("release.json"), r#"{"version":"2.441.0"}"#).unwrap();
         assert!(matches!(check_and_apply(&root, &|_| {}, &|_| {}), Outcome::Applied { .. }));
         assert_eq!(fs::read_to_string(root.join("backend/a.py")).unwrap(), "old");
+        let _ = fs::remove_dir_all(&t);
+    }
+
+    /// 版の1行（`changelog_data.py`）の無い版へ上げても、版を読めて、くり返し入れ替えない。前の版へも戻せる（§9.832）。
+    #[test]
+    fn moves_to_a_version_without_the_python_line_and_back() {
+        let t = tmp("nopy");
+        let (root, share) = (t.join("app"), t.join("share"));
+        app(&root, "2.721.0");
+        config(&root, &share);
+        let log = r#"[{"version":"2.723.0","notes":[]},{"version":"2.721.0","notes":[]}]"#;
+        version_as(&share, "2.723.0", "new", ("backend/changelog.json", log.into()));
+        version(&share, "2.721.0", "old");
+        let release = |v: &str| fs::write(share.join("release.json"), serde_json::json!({"version": v}).to_string()).unwrap();
+        release("2.723.0");
+        assert!(matches!(check_and_apply(&root, &|_| {}, &|_| {}), Outcome::Applied { .. }));
+        assert!(!root.join("backend/changelog_data.py").exists(), "前の版の1行は残らない");
+        assert_eq!(check_and_apply(&root, &|_| {}, &|_| {}), Outcome::UpToDate("2.723.0".into()));
+        release("2.721.0");
+        assert!(matches!(check_and_apply(&root, &|_| {}, &|_| {}), Outcome::Applied { .. }));
+        assert_eq!(check_and_apply(&root, &|_| {}, &|_| {}), Outcome::UpToDate("2.721.0".into()));
         let _ = fs::remove_dir_all(&t);
     }
 

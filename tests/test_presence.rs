@@ -8,11 +8,11 @@
 //! 接続の記録が書かれ、終わるときに在席だけが消える。
 
 use crate::app::App;
-use crate::kit::{read, until, Net, Temp};
+use crate::kit::{root, until, Net, Temp};
 use rusqlite::types::Value as Sql;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use wavelog_core::changelog::app_version;
+use wavelog_core::changelog::{version_in, HISTORY};
 use wavelog_core::roles::{role_can, DEVELOPER, MAINTAINER, OPERATOR, USER};
 
 /// ほかの端末。
@@ -188,9 +188,9 @@ pub fn run(t: &mut Net) {
     t.rec("知らない行為はできない扱い", !can(DEVELOPER, "presence:shutdown"), "");
 
     let dir = Temp::new("presence");
-    let version = app_version(&read("backend/changelog_data.py")).expect("版");
+    let version = version_in(root()).expect("版");
     std::fs::create_dir_all(dir.at("a/backend")).expect("版の置き場"); // 版は起動のときに読んで覚える
-    std::fs::write(dir.at("a/backend/changelog_data.py"), format!("APP_VERSION='{version}'\n")).expect("版");
+    std::fs::write(dir.at("a").join(HISTORY), json!([{"version": version, "notes": []}]).to_string()).expect("版");
     let mut app = App::new(dir.at("a"), &[("pc_name", "PC-ME")]);
     app.row(&[("権限区分", Sql::Text(MAINTAINER.into()))]);
     let d = app.get("/api/presence");

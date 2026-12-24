@@ -108,11 +108,9 @@ pub fn home(_ask: &Ask) -> Reply {
         return error_reply(503, "root_unset", "アプリの置き場が決まっていません。");
     };
     let fail = |what: &str, e: String| error_reply(500, "index_unreadable", &format!("{what}を読めません: {e}"));
-    let version =
-        match std::fs::read_to_string(root.join("backend").join("changelog_data.py")).ok().and_then(|t| changelog::app_version(&t)) {
-            Some(v) => v,
-            None => return fail("版（backend/changelog_data.py の APP_VERSION）", "読めません".into()),
-        };
+    let Some(version) = changelog::version_in(root) else {
+        return fail("版（backend/changelog.json の先頭）", "版の字がありません".into());
+    };
     let list = match std::fs::read_to_string(root.join("templates").join("bundle.list")) {
         Ok(t) => bundle::parse(&t),
         Err(e) => return fail("資材の並び（templates/bundle.list）", e.to_string()),

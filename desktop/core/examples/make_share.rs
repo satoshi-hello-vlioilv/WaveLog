@@ -1,15 +1,17 @@
-//! 作業ツリーから「共有の置き場」を作る（CI の自己診断の3・4回目・§9.559）。**配らない**。
+//! 作業ツリーから「共有の置き場」を作る（CI の自己診断の3〜5回目・§9.559）。**配らない**。
 //!
 //! 引数: 置き場のフォルダ。作業ツリーの版を ZIP（GitHub の「Download ZIP」と同じ頭 `WaveLog-main/`）にして、製品の道（`app_update`）で
 //! 置いて配る版にする——**本物の道で**置くので、配る入口（`<置き場>\WaveLog.exe`）と目録（sha256）も本物と同じにできる。exe は作業ツリーの
-//! `program/WaveLog.exe`（CI が作った物を先に置いておく）。`--bump` を付けると、同じ中身で版の字だけ `-ci` を足した版を置いて配る
-//! （4回目＝起動のときに配る版へそろえる道）。
+//! `program/WaveLog.exe`（CI が作った物を先に置いておく）。`--bump` を付けると、版の字へ `-ci` を足し、**前の版の窓のための Python
+//! 2つを外した**版を置いて配る（4回目＝起動のときに配る版へそろえる道・5回目＝前の版の窓から上がる道・§9.832）。
 
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
+use wavelog_core::changelog::{HISTORY, VERSION_LINE};
 use wavelog_core::{app_update, xlsx};
 
-const VERSION_FILE: &str = "backend/changelog_data.py";
+/// 前の版の窓のための物（`--bump` の版には入れない）。
+const FOR_OLD_WINDOWS: [&str; 2] = [VERSION_LINE, "program/sidecar.py"];
 
 /// その下のファイル全部（ファイルならそれ自身）。
 fn files(at: PathBuf) -> Vec<PathBuf> {
@@ -20,19 +22,22 @@ fn files(at: PathBuf) -> Vec<PathBuf> {
     all.flat_map(files).collect()
 }
 
-/// 配る項目だけの ZIP。`bump` なら版の字の終わりへ `-ci` を足す。
+/// 配る項目だけの ZIP。`bump` なら更新履歴の先頭の版へ `-ci` を足し、[`FOR_OLD_WINDOWS`] を外す。
 fn package(root: &Path, bump: bool) -> Vec<u8> {
-    let one = |p: PathBuf| {
+    let one = |p: PathBuf| -> Option<(String, Vec<u8>)> {
         let rel = p.strip_prefix(root).expect("作業ツリーの中").to_string_lossy().replace('\\', "/");
-        let mut body = std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
-        if bump && rel == VERSION_FILE {
-            let text = String::from_utf8(body).expect("版の1行");
-            let (head, rest) = text.split_once("APP_VERSION='").expect("版の1行");
-            body = format!("{head}APP_VERSION='{}", rest.replacen('\'', "-ci'", 1)).into_bytes();
+        if bump && FOR_OLD_WINDOWS.contains(&rel.as_str()) {
+            return None;
         }
-        (format!("WaveLog-main/{rel}"), body)
+        let mut body = std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
+        if bump && rel == HISTORY {
+            let text = String::from_utf8(body).expect("更新履歴");
+            let (head, rest) = text.split_once("\"version\":\"").expect("先頭の版");
+            body = format!("{head}\"version\":\"{}", rest.replacen('"', "-ci\"", 1)).into_bytes();
+        }
+        Some((format!("WaveLog-main/{rel}"), body))
     };
-    let all: Vec<(String, Vec<u8>)> = app_update::PAYLOAD.iter().flat_map(|top| files(root.join(top))).map(one).collect();
+    let all: Vec<(String, Vec<u8>)> = app_update::PAYLOAD.iter().flat_map(|top| files(root.join(top))).filter_map(one).collect();
     let parts: Vec<(&str, Vec<u8>)> = all.iter().map(|(n, b)| (n.as_str(), b.clone())).collect();
     xlsx::zip(&parts).unwrap_or_else(|_| panic!("ZIP にできません"))
 }

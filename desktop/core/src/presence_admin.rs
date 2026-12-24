@@ -211,10 +211,7 @@ pub fn forget(c: &Ctx, x: &Map<String, Value>) -> Reply {
 /// 動いている版。置き換わったファイルを読み直さないよう、最初の1回を覚える（動いている物の版を答える）。
 pub(crate) fn running_version() -> &'static str {
     static V: OnceLock<String> = OnceLock::new();
-    V.get_or_init(|| {
-        let text = crate::env::root().and_then(|r| std::fs::read_to_string(r.join("backend").join("changelog_data.py")).ok());
-        text.and_then(|t| crate::changelog::app_version(&t)).unwrap_or_default()
-    })
+    V.get_or_init(|| crate::env::root().and_then(crate::changelog::version_in).unwrap_or_default())
 }
 
 fn role_rows() -> RoleRows {

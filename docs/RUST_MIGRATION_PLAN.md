@@ -154,6 +154,8 @@ P7 で版の中身（`PAYLOAD`）から `backend`・`program/*.py` が外れ、`
 
 P8 で決めること: 版の字（`APP_VERSION`）を `.py` でないファイルへ移すには、**前の版の窓**が
 `backend/changelog_data.py` を読んで版を比べていることを踏まえ、全部の PC が新しい窓になってから移す。
+【[§9.832](decisions/9.832.md) で改めた】前の窓が読むのは手元の古いファイルだけ。先に要るのは版を置く PC の更新だけで、版は
+`changelog.json` の先頭から読む（新しいファイルは作らない）。
 
 ## 10. 途中の記録（P2 の1つ目の後・2026-12-04）
 
@@ -179,4 +181,4 @@ P8 で決めること: 版の字（`APP_VERSION`）を `.py` でないファイ�
 - `/api/build` は「Python が起動より後に更新されたか」を答える（`_restart_needed`）。Python が無くなる P7 で意味が変わるので、
   そのとき Rust の版の答えに作り直す（いまは P2 の対象にしない）。
 - 版の字（`APP_VERSION`）の置き場: いまは `changelog_data.py` の1行（窓・CI・Python が読む）。P7 で `.py` を消すとき、
-  非 Python のファイル（例 `backend/version.txt`）へ移し、窓の `update.rs`・CI・版を置く側（`app_update.rs`）の読み方を同時に替える。
+  非 Python のファイル（例 `backend/version.txt`）へ移し、窓の `update.rs`・CI・版を置く側（`app_update.rs`）の読み方を同時に替える（§9.832 で `changelog.json` の先頭にした）。

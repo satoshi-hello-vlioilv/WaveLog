@@ -17,6 +17,7 @@
 //!  11. 版を消す（§9.584）: **配っている版は消せない**
 //!  12. 推奨の更新の札（§9.609）: 置いてある版だけに付く・一言は短く切る・一覧に載る・外せる・版を消すと札も消える。知らせ（`notice_of()`）は
 //!      配る版に札があり、この PC が違う版のときだけ・開発の作業ツリーでは出さない
+//!  13. 前の版の窓のための Python 2つが無い ZIP も置ける（§9.832）
 //!
 //! 同時に2本は置かない・消している間に配る版に選ばれた・中身を消し切れなかった、は Rust の単体試験が見る。
 
@@ -132,6 +133,7 @@ fn refused(r: &Value, word: &str) -> bool {
 pub fn run(t: &mut Net) {
     let b = placing(t);
     refusing(t, &b);
+    without_python(t);
     manifest(t, &b);
     releasing(t, &b);
     shared_words(t);
@@ -181,12 +183,28 @@ fn refusing(t: &mut Net, b: &Base) {
     let r = b.put(b"not a zip");
     t.rec("ZIP でない物は理由を言って断る", refused(&r, "ZIP"), r["error"].to_string());
     let r = b.put(&zip_of(&[("other/readme.txt", "x")], ""));
-    t.rec("アプリの物でない ZIP は断る", refused(&r, "changelog_data"), r["error"].to_string());
+    t.rec("アプリの物でない ZIP は断る", refused(&r, "changelog.json"), r["error"].to_string());
     let r = b.put(&make_zip("9.2.0", &[], &["program/WaveLog.exe"]));
     t.rec("欠かせない物（exe）が無い ZIP は断る", refused(&r, "WaveLog.exe"), r["error"].to_string());
+    let r = b.put(&make_zip("9.2.0", &[], &["templates/index.html"]));
+    t.rec("窓がアプリの印に見るファイルの無い ZIP は断る（置いても各 PC で開けない）", refused(&r, "templates/index.html"), r["error"].to_string());
     let r = b.put(&make_zip("../9", &[], &[]));
     t.rec("版の字が道に使えない物は断る", refused(&r, ""), r["error"].to_string());
     t.rec("断ったあとに書きかけのフォルダを残さない", b.folders() == ["9.1.0"], format!("{:?}", b.folders()));
+}
+
+/// 13. 前の版の窓のための Python 2つが無い ZIP も置ける（§9.832）。版は更新履歴の先頭から読む
+fn without_python(t: &mut Net) {
+    let gone = ["backend/changelog_data.py", "program/sidecar.py"];
+    let log = |v: &str| format!(r#"[{{"version":"{v}","notes":[]}},{{"version":"9.0.0","notes":[]}}]"#);
+    let b = Base::new();
+    let r = b.put(&make_zip("", &[("backend/changelog.json", &log("9.3.0"))], &gone));
+    t.rec("2つの Python が無くても置ける", r["ok"] == true && r["version"] == "9.3.0", r.to_string());
+    let r = b.put(&make_zip("9.4.0", &[("backend/changelog.json", &log("9.9.9"))], &[]));
+    t.rec("1行のファイルが在る版（前の版へ戻すとき）は、その字を版と読む", r["version"] == "9.4.0", r.to_string());
+    let r = b.put(&make_zip("", &[("backend/changelog.json", &log("../9"))], &gone));
+    t.rec("版の字が道に使えない物は、更新履歴から読んでも断る", refused(&r, "changelog.json"), r["error"].to_string());
+    t.rec("置いたのは2つだけ", b.folders() == ["9.3.0", "9.4.0"], format!("{:?}", b.folders()));
 }
 
 /// 3. 目録は中身と合う

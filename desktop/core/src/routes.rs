@@ -23,7 +23,7 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/css/app.css", handler: crate::bundle::app_css },
     // 画面の本体（templates/index.html を minijinja で描く・§9.644）
     Route { method: "GET", path: "/", handler: crate::index::home },
-    // 更新履歴（本文は backend/changelog.json・版は changelog_data.py の APP_VERSION・§9.644）
+    // 更新履歴（本文は backend/changelog.json・版は`changelog::version_in()`・§9.644）
     Route { method: "GET", path: "/api/changelog", handler: crate::changelog::changelog },
     // デスクトップの起動アイコン（§9.801）。判断は app_shortcut.rs・絵は app_icon.rs・.lnk を作るのは lnk.rs
     Route { method: "GET", path: "/api/app/shortcut", handler: crate::app_shortcut::status_get },

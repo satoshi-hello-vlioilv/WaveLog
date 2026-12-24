@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 
 /// 入口から版ごとの写しへ渡すときの引数（`--program <フォルダ>`・ショートカットも同じ形で渡す・§9.554）。
 pub use wavelog_core::app_shortcut::PROGRAM_ARG;
-/// アプリのフォルダの印（アプリの根からの道）。画面の本体が在れば、その隣の program がアプリの中身。
+/// アプリのフォルダの印。画面の本体が在れば、その隣の program がアプリの中身（版を置く側も、これの無い ZIP を断る）。
 /// 前の版の入口は `program/sidecar.py` を見ている。どちらの版の窓からも見つけられるように、そのファイルも残してある（§9.812）。
-const MARK: &str = "templates/index.html";
+use wavelog_core::app_update::APP_MARK as MARK;
 /// 最後に使った program フォルダの控え（`local_root()/desktop/program.txt`）。
 const REMEMBERED: &str = "program.txt";
 
