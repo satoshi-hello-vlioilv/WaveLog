@@ -1505,6 +1505,8 @@ function paintQualityInfo(){
  badge.classList.remove('qi-warn');
  const n=(String(ta.value||'').match(/^\(\d+\)/gm)||[]).length;
  badge.textContent=n?`異常 ${n}件`:'異常なし';
+ const other=S.measure?.snapshot?.context?.diagnostics?.quality_other_casting||0;
+ badge.title='ロット番号と鋳造番号の両方が一致する品質情報です。'+(other?`同じロット番号でも鋳造番号の違う${other}件は、別のコイルの物なので出していません。`:'');
  badge.classList.toggle('qi-some',!!n);
  badge.classList.toggle('qi-none',!n);
  box.classList.toggle('qi-has',!!n);
@@ -1704,8 +1706,7 @@ WL.masterDiff=(function(){
   const m=S.measure;if(!m||document.querySelector('#measureModal')?.hidden)return;
   let x=null;
   try{
-   const u=new URLSearchParams({lot:m.basic.lotNo,equipment:currentConfiguredEquipment()||m.basic.equipment});
-   x=await api('/api/measurement/context?'+u);
+   x=await api(WL.records.contextUrl(m));
   }catch(e){return}   /* 取りに行けなかった＝差異は分からない。黙る。 */
   if(!x)return;
   FIELDS.forEach(([id,key])=>{

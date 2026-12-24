@@ -73,6 +73,18 @@ pub fn run(t: &mut Net) {
     let (code, j) = context(&mut a, "NONE");
     t.rec("当たらないロットは空（失敗にしない）", code == 200 && comments(&j).is_empty() && j["diagnostics"].get("quality_error").is_none(), "");
 
+    // 1-2. 同じロット番号でも、鋳造番号の違うコイルの異常は出さない（§9.830）
+    for p in &got {
+        let more = "ALTER TABLE [品質情報] ADD COLUMN [鋳造番号] TEXT; UPDATE [品質情報] SET [鋳造番号]='C1';\
+            INSERT INTO [品質情報] ([ロット番号],[鋳造番号],[コメント]) SELECT [ロット番号],'C2','別のコイル' FROM [品質情報];";
+        Connection::open(p).and_then(|c| c.execute_batch(more)).expect("鋳造番号を足す");
+    }
+    let (_, j) = context(&mut a, &format!("{LOT}&casting=C1"));
+    let other = &j["diagnostics"]["quality_other_casting"];
+    t.rec("ロット番号と鋳造番号の両方が一致する行だけ出す", comments(&j) == ["写しから読んだ"] && *other == json!(1), format!("{:?} 除いた {other}", comments(&j)));
+    let (_, j) = context(&mut a, LOT);
+    t.rec("鋳造番号の分からないロットは、ロット番号だけで引く", comments(&j).len() == 2, format!("{:?}", comments(&j)));
+
     // 2. 品質が読めなくても測定は続く（理由は返す）
     for p in &got {
         std::fs::write(p, "broken".repeat(2000)).expect("写しを壊す");

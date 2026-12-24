@@ -1,10 +1,11 @@
-//! 測定画面を開くときの材料 `GET /api/measurement/context?lot=…&equipment=…`（§9.809）。
+//! 測定画面を開くときの材料 `GET /api/measurement/context?lot=…&casting=…&equipment=…`（§9.809）。
 //!
 //! 1回で答えるもの: そのロットの品質情報・準備で選ぶ選択肢（[`operation_choice::measure`]）・その設備の事実
 //! （最大条数・区分・使わない入力内容）・選択肢の使用回数。別々の口にすると「選択肢は出たが並びは前のまま」の瞬間ができる。
 //!
 //! 約束:
 //!   * **品質情報も選択肢も、読めなくても測定は止めない**。黙って空にせず `diagnostics` に理由を書き、ログにも残す
+//!   * 品質情報は**ロット番号と鋳造番号の両方**で引く（ロット番号は使い回されるので、別のコイルの異常を出さない・§9.830）
 //!   * 品質データは役割で引き（キーの綴りで探さない・§9.87）、[`tables::cfg`] の写しを読む（共有は直接読まない・§9.582）
 //!   * 開く前に存在を確かめない（§9.108・§9.317。確認の1行だけが「アクセスが拒否されました」で断られることがある）
 //!   * 区分が未設定なら空で返す（画面は「板」と決め付けない・§9.157）。使わない入力内容は読めなければ空＝すべて使える（§9.392）
@@ -14,10 +15,11 @@
 
 use crate::equipment_master::{clamp_max_strips, normalize_kind, normalize_measure_items, MEASURE_KEYS, STRIP_LIMIT};
 use crate::pyish::{py_int_str, py_str_or_empty, py_strip, truthy};
+use crate::schedule_actuals::normalize_match_key;
 use crate::schedule_repo::equipment_value;
 use crate::tables::{self, column_names, open_ro, table_names, Fail};
 use crate::textnorm::normalize_equipment_name;
-use crate::{datasource, master, mirror_service, operation_choice, query, Ask, Reply};
+use crate::{datasource, master, mirror_service, operation_choice, query, query_join, Ask, Reply};
 use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 use std::path::Path;
@@ -52,6 +54,13 @@ const CHOICE_COUNTS: [(&str, &str); 7] = [
     ("コイル止め", "coilStop"),
 ];
 
+/// 品質情報の答え。`other_casting` は、同じロット番号でも鋳造番号が違うので出さなかった行の数。
+#[derive(Default)]
+pub struct Quality {
+    pub rows: Vec<Value>,
+    pub other_casting: usize,
+}
+
 /// 別名で名前を選ぶ: 別名の順に完全一致、無ければどれかの別名を含む最初の物。
 fn pick<'a>(names: &'a [String], aliases: &[&str]) -> Option<&'a String> {
     let holds = |n: &String| aliases.iter().any(|a| n.to_lowercase().contains(&a.to_lowercase()));
@@ -59,25 +68,40 @@ fn pick<'a>(names: &'a [String], aliases: &[&str]) -> Option<&'a String> {
 }
 
 /// そのロットの品質情報。表・ロット番号の列が見つからなければ空。
-pub fn quality_rows(path: &Path, lot: &str) -> Result<Vec<Value>, Fail> {
+///
+/// 鋳造番号の比べ方は突合の鍵と同じ（NFKC・大文字）。行の鋳造番号が空なら**どのコイルの物か分からないので出す**（異常を隠さない）。
+/// ロットの鋳造番号が空・表に鋳造番号の列が無いときは、ロット番号だけで引く。
+pub fn quality_rows(path: &Path, lot: &str, casting: &str) -> Result<Quality, Fail> {
     let c = open_ro(path)?;
     crate::sqlfn::register(&c)?;
     let names = table_names(&c)?;
-    let Some(table) = pick(&names, &QUALITY_TABLES) else { return Ok(Vec::new()) };
+    let Some(table) = pick(&names, &QUALITY_TABLES) else { return Ok(Quality::default()) };
     let cols = column_names(&c, table)?;
-    let Some(lot_col) = pick(&cols, &LOT_COLUMNS) else { return Ok(Vec::new()) };
+    let Some(lot_col) = pick(&cols, &LOT_COLUMNS) else { return Ok(Quality::default()) };
+    let mine = normalize_match_key(&json!(casting));
+    let cast_col = pick(&cols, query_join::aliases_of("castingNo")).filter(|_| !mine.is_empty());
     let wanted: Vec<Option<usize>> =
         QUALITY_KEYS.iter().map(|k| pick(&cols, &[k]).and_then(|n| cols.iter().position(|x| x == n))).collect();
-    let mut st = c.prepare(&format!("SELECT * FROM {} WHERE CStr({})=? LIMIT {QUALITY_MAX}", tables::qi(table), tables::qi(lot_col)))?;
+    let cast_sql = cast_col.map_or("NULL".to_string(), |n| format!("CStr({})", tables::qi(n)));
+    let mut st = c.prepare(&format!("SELECT *, {cast_sql} FROM {} WHERE CStr({})=?", tables::qi(table), tables::qi(lot_col)))?;
     let rows = st.query_map([lot], |r| {
         let mut one = Map::new();
         for (key, at) in QUALITY_KEYS.iter().zip(&wanted) {
             let v = at.map_or(Ok(Value::Null), |i| r.get_ref(i).map(master::cell_value))?;
             one.insert(key.to_string(), json!(py_strip(&py_str_or_empty(&v))));
         }
-        Ok(Value::Object(one))
+        let cast = normalize_match_key(&master::cell_value(r.get_ref(cols.len())?));
+        Ok((cast.is_empty() || cast == mine).then_some(Value::Object(one)))
     })?;
-    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    let mut out = Quality::default();
+    for row in rows {
+        match row? {
+            Some(row) if out.rows.len() < QUALITY_MAX => out.rows.push(row),
+            Some(_) => {}
+            None => out.other_casting += 1,
+        }
+    }
+    Ok(out)
 }
 
 /// 設備の選択肢の使用回数 `{項目: {値: 回数}}`（表が無い・登録が無いは空＝マスタの並びのまま）。
@@ -133,16 +157,19 @@ fn warn(text: &str) {
 }
 
 /// 品質情報を `out` へ。写しがまだ無い・登録が無いときは空のまま（写し待ちは写す係が言う）。
-fn put_quality(lot: &str, out: &mut Map<String, Value>) {
+fn put_quality(lot: &str, casting: &str, out: &mut Map<String, Value>) {
     let key = datasource::dbs().and_then(|d| d.purpose_key(datasource::PURPOSE_QUALITY));
     let Some(key) = key.filter(|_| !lot.is_empty()) else { return };
     let (path, r) = match tables::cfg(key) {
-        Ok(cf) => (cf.path.display().to_string(), quality_rows(&cf.path, lot)),
+        Ok(cf) => (cf.path.display().to_string(), quality_rows(&cf.path, lot, casting)),
         Err(f) if f.copying => return,
         Err(f) => (String::new(), Err(f)),
     };
     match r {
-        Ok(rows) => out["quality"] = json!(rows),
+        Ok(q) => {
+            out["quality"] = json!(q.rows);
+            out["diagnostics"]["quality_other_casting"] = json!(q.other_casting);
+        }
         Err(f) => {
             warn(&format!("品質情報を読めませんでした（測定は続けます）: {path} ({})", f.msg));
             out["diagnostics"]["quality_error"] = json!(f.msg);
@@ -171,7 +198,7 @@ fn put_choices(master: &Path, equipment: &str, out: &mut Map<String, Value>) {
 }
 
 /// 答えを組む。マスタそのものが読めないときだけ失敗。
-fn context(master: &Path, lot: &str, equipment: &str) -> Result<Value, Fail> {
+fn context(master: &Path, lot: &str, casting: &str, equipment: &str) -> Result<Value, Fail> {
     let exists = master.try_exists().ok();
     let mut out = Map::new();
     for key in ["quality", "measure_items_off"].into_iter().chain(CHOICE_KEYS.iter().map(|(k, _)| *k)) {
@@ -185,7 +212,7 @@ fn context(master: &Path, lot: &str, equipment: &str) -> Result<Value, Fail> {
         "diagnostics".into(),
         json!({"master_path": master.to_string_lossy(), "master_exists": exists, "tables": [], "matches": {}}),
     );
-    put_quality(lot, &mut out);
+    put_quality(lot, casting, &mut out);
     if exists != Some(false) {
         put_choices(master, equipment, &mut out);
         let c = open_ro(master)?;
@@ -201,8 +228,48 @@ pub fn context_get(ask: &Ask) -> Reply {
         return crate::error_reply(503, "unavailable", "マスタの置き場がまだ決まっていません。");
     };
     let arg = |k: &str| py_strip(&query::get(ask.query, k).unwrap_or_default()).to_string();
-    match context(&d.master_path, &arg("lot"), &arg("equipment")) {
+    match context(&d.master_path, &arg("lot"), &arg("casting"), &arg("equipment")) {
         Ok(v) => Reply::json(200, &v),
         Err(f) => Reply::json(500, &json!({"error": f.msg})),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hits(columns: &str, rows: &str, lot: &str, casting: &str) -> (Vec<String>, usize) {
+        let dir = std::env::temp_dir().join(format!("wl-quality-{}-{:?}", std::process::id(), std::thread::current().id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("q.sqlite3");
+        let _ = std::fs::remove_file(&path);
+        let c = Connection::open(&path).unwrap();
+        c.execute_batch(&format!("CREATE TABLE [品質情報] ({columns}); INSERT INTO [品質情報] VALUES {rows};")).unwrap();
+        drop(c);
+        let q = quality_rows(&path, lot, casting).map_err(|f| f.msg).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        (q.rows.iter().map(|r| r["コメント"].as_str().unwrap().to_string()).collect(), q.other_casting)
+    }
+
+    #[test]
+    fn quality_needs_the_same_lot_and_the_same_casting() {
+        let cols = "[ロット番号], [鋳造番号], [コメント]";
+        let rows = "('L1','C1','自分'), ('L1','C2','別のコイル'), ('L1','ｃ１ ','書き方違い'), ('L1',NULL,'鋳造番号なし'), ('L2','C1','別のロット')";
+        let mine = ["自分", "書き方違い", "鋳造番号なし"].map(String::from).to_vec();
+        assert_eq!(hits(cols, rows, "L1", "C1"), (mine, 1));
+        // ロットの鋳造番号が分からなければ、今までどおりロット番号だけで引く
+        assert_eq!(hits(cols, rows, "L1", " ").0.len(), 4);
+        // 列の名前が違っても、結合と同じ別名で見つける
+        assert_eq!(hits("[LTNO], [CYNO], [コメント]", "('L1',12,'数'), ('L1',13,'違う')", "L1", "12"), (vec!["数".into()], 1));
+        // 表に鋳造番号の列が無ければ、ロット番号だけで引く
+        assert_eq!(hits("[ロット番号], [コメント]", "('L1','a'), ('L1','b')", "L1", "C1"), (vec!["a".into(), "b".into()], 0));
+    }
+
+    /// 上限は絞ったあとの数に掛ける（ほかのコイルの行が先に並んでいても、自分の行を落とさない）。
+    #[test]
+    fn the_limit_counts_only_matching_rows() {
+        let mut rows: Vec<String> = (0..60).map(|i| format!("('L1','C2','他{i}')")).collect();
+        rows.push("('L1','C1','自分')".into());
+        assert_eq!(hits("[ロット番号], [鋳造番号], [コメント]", &rows.join(","), "L1", "C1"), (vec!["自分".into()], 60));
     }
 }

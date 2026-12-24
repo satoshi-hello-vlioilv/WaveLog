@@ -262,6 +262,7 @@ function applyContextSnapshot(x){
  const m=S.measure;if(!m||!x)return;
  applyContextChoices(x);
  if(x.quality?.length){m.qualityInfo=WL.base.qualityText(x.quality)}
+ else if(x.diagnostics?.quality_other_casting)m.qualityInfo='';   // 前に出ていたのは、鋳造番号の違う別のコイルの物
  $('#qualityInfo').value=m.qualityInfo||'異常情報なし';
  /* **品質だけ読めなかった場合をここで受ける**（§9.317）。サーバーは
     測定を止めないために0件で返し、理由を`diagnostics.quality_error`へ
@@ -270,16 +271,20 @@ function applyContextSnapshot(x){
  noteContextProblem(qe?`品質情報を読み込めませんでした（測定は続けられます）: ${qe}`:'');
  $('#masterDiagnostic').textContent=JSON.stringify(x.diagnostics||{},null,2);
 }
+/* 測定画面の材料を頼む問い合わせの1箇所。**品質情報はロット番号と鋳造番号の両方で引く**（§9.830）——
+   ロット番号は使い回されるので、番号だけだと別のコイルの異常まで出る。 */
+function contextUrl(m){
+ return '/api/measurement/context?'+new URLSearchParams({lot:m.basic.lotNo||'',casting:m.basic.castingNo||'',
+  equipment:currentConfiguredEquipment()||m.basic.equipment||''});
+}
 /* 控えで開いたあと、**候補だけ**を今のマスタで取り直す（§9.229 ④）。
    **失敗は黙って捨てる**（控えのままで開けている）。**開いている記録が
    入れ替わっていたら当てない**——往復のあいだに別の記録へ移れる。 */
 async function refreshContextChoices(){
  const m=S.measure;if(!m||!m.basic)return;
  const id=m.id;
- const u=new URLSearchParams({lot:m.basic.lotNo,
-   equipment:currentConfiguredEquipment()||m.basic.equipment});
  try{
-  const x=await api('/api/measurement/context?'+u);
+  const x=await api(contextUrl(m));
   if(!S.measure||S.measure.id!==id)return;
   S.measure.snapshot=S.measure.snapshot||{};
   const snap=S.measure.snapshot.context;
@@ -298,9 +303,8 @@ async function loadMeasurementContext(force=false){
   refreshContextChoices();
   return m.snapshot.context;
  }
- const u=new URLSearchParams({lot:m.basic.lotNo,equipment:currentConfiguredEquipment()||m.basic.equipment});
  try{
-  setState('仕掛・品質・マスタ読込中');const x=await api('/api/measurement/context?'+u);
+  setState('仕掛・品質・マスタ読込中');const x=await api(contextUrl(m));
   m.snapshot=m.snapshot||{};m.snapshot.context=structuredClone(x);m.snapshot.source=structuredClone(m.source||{});m.snapshot.basic=structuredClone(m.basic||{});
   m.snapshot.loadedAt=new Date().toISOString();m.snapshot.schema='v32-full';
   applyContextSnapshot(x);setState(`初期参照データを格納済み / 品質情報 ${x.quality?.length||0}件`);return x;
@@ -2355,7 +2359,7 @@ WL.records={
  saveLocal,backupRecord,backupAndTrackSync,deleteBackupRows,
  flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,shareRecord,latestRecordById,
  mergedRecords,persistAndTransition,
- openMeasurement,openMeasurementCore,closeMeasureModal,loadMeasurementContext,
+ openMeasurement,openMeasurementCore,closeMeasureModal,contextUrl,loadMeasurementContext,
  /* この端末に同じロットの編集中のデータがあるか（§9.588・厳密モードの関門が「続き」を止めないために聞く）。 */
  findDraftForRow,
  applyContextChoices,updateCourseGuard,resumeRecordFromList,
