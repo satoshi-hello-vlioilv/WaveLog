@@ -13,7 +13,7 @@ use crate::match_io::{work_key, DbsResolve};
 use crate::plan_estimate::Kit;
 use crate::plan_service::{open, Env, Opened};
 use crate::pyish::{py_str, py_str_or_empty, py_strip, truthy};
-use crate::schedule_actuals::{build_actual_index, match_actual, Index};
+use crate::schedule_actuals::{match_actual, Index};
 use crate::schedule_calendar::{resolve_shift_info, Row};
 use crate::schedule_state::{derive_state, manual_times, parse_dt, saved_actual_source, MANUAL_END_FROM_INPUT, PLAN_TERMINAL_STATES};
 use crate::schedule_unplanned::UNPLANNED_ID_PREFIX;
@@ -329,7 +329,7 @@ fn period(w: &Want, today: NaiveDate) -> (NaiveDate, NaiveDate, bool) {
 pub fn history(
     shared: &Connection,
     master: &Connection,
-    rows: &[Value],
+    index: &Index,
     now: NaiveDateTime,
     stale: bool,
     equipment: &str,
@@ -348,7 +348,7 @@ pub fn history(
     let searching = !w.query.is_empty();
     let mut days: Map<String, Value> = Map::new();
     let (mut out, mut undated) = (Vec::new(), 0);
-    for mut e in entries(shared, master, equipment, &build_actual_index(rows), &w.keys)? {
+    for mut e in entries(shared, master, equipment, index, &w.keys)? {
         let Some(at) = dt(&e["at"]) else {
             undated += 1;
             continue;
@@ -402,7 +402,7 @@ pub fn answer(env: &dyn Env, args: &dyn Fn(&str) -> String) -> Result<(u16, Valu
                            "cats": cats(), "notes": []});
         return Ok((200, empty));
     };
-    history(&shared, &master, &env.backup_rows(), env.now(), stale, &equipment, args)
+    history(&shared, &master, &env.records().index, env.now(), stale, &equipment, args)
         .map(|v| (200, v))
         .map_err(|e| Reply::json(500, &json!({"error": format!("過去履歴を読めません: {e}")})))
 }
@@ -458,7 +458,10 @@ mod tests {
     }
 
     fn ask(c: &Connection, m: &Connection, recs: &[Value], now: &str, q: Value) -> Value {
-        history(c, m, recs, now.parse().unwrap(), false, EQ, &|k| q[k].as_str().unwrap_or("").to_string()).unwrap()
+        history(c, m, &crate::schedule_actuals::build_actual_index(recs), now.parse().unwrap(), false, EQ, &|k| {
+            q[k].as_str().unwrap_or("").to_string()
+        })
+        .unwrap()
     }
 
     fn of(v: &Value, id: i64) -> Value {

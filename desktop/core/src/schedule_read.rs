@@ -10,10 +10,11 @@ use crate::plan_estimate::Kit;
 use crate::plan_read::{read_expand, Source};
 use crate::plan_service::{open, Env, Opened};
 use crate::pyish::{py_str_or_empty, py_strip, truthy};
+use crate::record_facts::Facts;
 use crate::schedule_calendar::iso;
 use crate::schedule_state::{parse_dt, PLAN_REORDERABLE_STATE};
 use crate::textnorm::normalize_equipment_name;
-use crate::{equipment_master, lf_model, query, schedule_actuals, schedule_repo as sr, Ask, Reply};
+use crate::{equipment_master, query, schedule_repo as sr, Ask, Reply};
 use chrono::{Duration, NaiveDateTime};
 use rusqlite::Connection;
 use serde_json::{json, Map, Value};
@@ -55,18 +56,18 @@ fn model_view(m: &Value, overrides: Vec<Value>) -> Value {
            "boundaries": get(m, "boundaries"), "factors": factors, "overrides": overrides})
 }
 
-/// 1台の換算係数・1件ごとの点・要約（`GET /api/schedule/load-factors`）。`rows` は測定バックアップの行。
-pub fn load_factors(master: &Connection, rows: &[Value], equipment: &str, stamp: &str) -> Result<(u16, Value), String> {
+/// 1台の換算係数・1件ごとの点・要約（`GET /api/schedule/load-factors`）。`records` は測定の記録の材料。
+pub fn load_factors(master: &Connection, records: &Facts, equipment: &str, stamp: &str) -> Result<(u16, Value), String> {
     let equipment = py_strip(equipment);
     if equipment.is_empty() {
         return Ok((400, json!({"error": "どの設備の換算係数か指定してください(equipment)。"})));
     }
     let eq = json!(equipment);
-    let model = lf_model::compute_model(rows, &eq, stamp)?;
+    let model = records.model(&eq, stamp)?;
     let (pts, accuracy) = match &model {
         Some(m) => {
             let kit = Kit::new(master, &eq, Some(m));
-            points(m, &lf_model::completed_training_rows(rows, &eq)?, &|detail, crew| kit.work(detail, crew))?
+            points(m, &records.training(&eq)?, &|detail, crew| kit.work(detail, crew))?
         }
         None => (Vec::new(), Value::Null),
     };
@@ -121,22 +122,19 @@ pub fn overview(env: &dyn Env) -> Result<(u16, Value), Reply> {
     };
     let fail = |e: String| Reply::json(500, &json!({"error": format!("全設備の予定を読めません: {e}")}));
     let names = equipment_master::names_using(&master, "schedule").map_err(|e| fail(e.to_string()))?;
-    let rows = env.backup_rows();
-    let index = schedule_actuals::build_actual_index(&rows);
-    let stamp = env.stamp();
-    let models = lf_model::Models::new(&rows, &stamp).ok();
+    let (records, stamp) = (env.records(), env.stamp());
     let (conf, defs) = (env.conf(), env.finish_defs());
     let lookup = |d: &Value, p: &Value| env.lookup(d, p, &defs);
     let one = |name: &String| -> Result<Value, String> {
         let equipment = json!(name);
-        let model = models.as_ref().and_then(|m| m.of(&equipment));
+        let model = records.model(&equipment, &stamp).unwrap_or(None);
         // 見るのは「今どこが動いているか・残りどれだけか」なので、計画外の実績の完了分は混ぜない（さかのぼりの時間なし）
         let plan = read_expand(&Source {
             shared: &shared,
             master: &master,
             equipment: &equipment,
             now,
-            index: &index,
+            index: &records.index,
             conf: &conf,
             lookup: &lookup,
             model: model.as_ref(),
@@ -166,8 +164,8 @@ pub fn references(env: &dyn Env, equipment: &str) -> Result<Option<Value>, Strin
         Err(_) => return Ok(None),
     };
     let eq = json!(equipment);
-    let rows = env.backup_rows();
-    let model = lf_model::compute_model(&rows, &eq, &env.stamp())?;
+    let records = env.records();
+    let model = records.model(&eq, &env.stamp())?;
     let (conf, defs) = (env.conf(), env.finish_defs());
     let lookup = |d: &Value, p: &Value| env.lookup(d, p, &defs);
     let plan = read_expand(&Source {
@@ -175,7 +173,7 @@ pub fn references(env: &dyn Env, equipment: &str) -> Result<Option<Value>, Strin
         master: &master,
         equipment: &eq,
         now: env.now(),
-        index: &schedule_actuals::build_actual_index(&rows),
+        index: &records.index,
         conf: &conf,
         lookup: &lookup,
         model: model.as_ref(),
@@ -206,7 +204,7 @@ pub fn load_factors_get(ask: &Ask) -> Reply {
     let equipment = query::get(ask.query, "equipment").unwrap_or_default();
     let run = || -> Result<(u16, Value), String> {
         let master = crate::master_http::open_master().map_err(|e| e.to_string())?;
-        load_factors(&master, &env.backup_rows(), &equipment, &env.stamp())
+        load_factors(&master, &env.records(), &equipment, &env.stamp())
     };
     match run() {
         Ok((status, body)) => Reply::json(status, &body),
@@ -214,11 +212,16 @@ pub fn load_factors_get(ask: &Ask) -> Reply {
     }
 }
 
-pub fn overview_get(_ask: &Ask) -> Reply {
+pub fn overview_get(ask: &Ask) -> Reply {
     let resolve = DbsResolve;
     let wk = work_key();
-    match overview(&crate::plan_live::Live::new(&resolve, &wk)) {
-        Ok((status, body)) => Reply::json(status, &body),
+    let live = crate::plan_live::Live::new(&resolve, &wk).for_screen(ask);
+    let pending = live.records_pending(); // 読む前に見る
+    match overview(&live) {
+        Ok((status, mut body)) => {
+            body["recordsPending"] = json!(pending);
+            Reply::json(status, &body)
+        }
         Err(r) => r,
     }
 }

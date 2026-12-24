@@ -1,4 +1,4 @@
-# 作業スケジュール（195件）
+# 作業スケジュール（197件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,7 +10,9 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| 換算係数・全設備の俯瞰・過去履歴を画面へ答えるのは Rust の`schedule_read.rs`／`schedule_history.rs`。モデルは控えない（読むたびに作る） | `test_parity.rs`・`test_lfui.js` | [§9.784](../../docs/decisions/9.784.md) |
+| 測定の記録から作る材料（実績の索引・換算係数）は Rust の`record_facts.rs`の1か所。1件1回・要る項目だけ・変わらなければ使い回す | `test_parity.rs`・`test_scperf.js` | [§9.829](../../docs/decisions/9.829.md) |
+| 起動直後の予定は前回の内容で出し（`provisional=1`）、写し終えたら1回読み直す。頼むのは読み直す画面だけ・書く側と紙は待つ | `test_scpending.js` | [§9.829](../../docs/decisions/9.829.md) |
+| 換算係数・俯瞰・過去履歴の答えは Rust の`schedule_read.rs`／`schedule_history.rs`。材料は`record_facts.rs` | `test_parity.rs`・`test_lfui.js` | [§9.784](../../docs/decisions/9.784.md) |
 | スケジュールメタ（共有の改訂番号）の表を作り版を進めるのは Rust の`schedule_cycle`の1か所 | `test_scwatch.rs` | [§9.772](../../docs/decisions/9.772.md) |
 | ロットの見分け方は読むのも変えるのも Rust の`lot_identity.rs`の1か所（管理のマスタを直せる端末だけ） | `test_lotident.rs`・`test_parity.rs` | [§9.656](../../docs/decisions/9.656.md)・[§9.807](../../docs/decisions/9.807.md) |
 | 読んで先頭への判定は`WL.lotScan.decide()`の1箇所。動かすのはドラッグ・仕掛一覧と同じ道（`commitPlanOrder()`） | `test_lotscan.js` | [§9.642](../../docs/decisions/9.642.md) |

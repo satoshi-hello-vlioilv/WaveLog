@@ -16,11 +16,11 @@ use crate::plan_live::{self, Live};
 use crate::plan_service::{self, Env};
 use crate::plan_spec::{self, text};
 use crate::pyish::{py_str_or_empty, truthy};
-use crate::schedule_actuals::{build_actual_index, match_actual, normalize_match_key, Index};
+use crate::schedule_actuals::{match_actual, normalize_match_key, Index};
 use crate::schedule_owner::{self, Relayed};
 use crate::schedule_plan_write::{self as spw, id_of, ids_of, Who};
 use crate::schedule_settle::{settle_passed_stops, settle_started_stops, MinutesOf};
-use crate::{lf_model, line_ops, master_guard, master_http, plan_prep, plan_response, schedule_cycle, schedule_plan, schedule_repo as sr};
+use crate::{line_ops, master_guard, master_http, plan_prep, plan_response, schedule_cycle, schedule_plan, schedule_repo as sr};
 use crate::{schedule_sessions, schedule_state, schedule_strict as strict, schedule_unplanned, Ask, Reply};
 use chrono::{Local, NaiveDateTime};
 use rusqlite::Connection;
@@ -249,9 +249,9 @@ fn with_states<T>(
     f: impl FnOnce(&[Value], MinutesOf, &Index) -> Result<T, Stop>,
 ) -> Result<T, Stop> {
     let eq = json!(equipment);
-    let records = live.backup_rows();
-    let (index, defs) = (build_actual_index(&records), live.finish_defs());
-    let model = lf_model::compute_model(&records, &eq, &live.stamp()).unwrap_or(None);
+    let records = live.records();
+    let (index, defs) = (&records.index, live.finish_defs());
+    let model = records.model(&eq, &live.stamp()).unwrap_or(None);
     let kit = Kit::new(mc, &eq, model.as_ref());
     let failed: RefCell<Option<String>> = RefCell::new(None);
     let minutes = |e: &Value| match kit.resolve(e) {
@@ -263,12 +263,12 @@ fn with_states<T>(
     };
     let mut rows = sr::plan_rows(c, &eq, false);
     rows.iter_mut().for_each(|r| [15, 16].into_iter().for_each(|i| r[i] = sr::datetime_text(&r[i])));
-    let (mut entries, matched) = schedule_plan::plan_entries(&rows, &index, &live.conf(), &|d, p| live.lookup(d, p, &defs));
+    let (mut entries, matched) = schedule_plan::plan_entries(&rows, index, &live.conf(), &|d, p| live.lookup(d, p, &defs));
     settle_started_stops(&mut entries, now, &minutes, false, None); // 書いた事実だけで決める（後ろの始まりから起こさない）
     settle_passed_stops(&mut entries, now, &minutes);
-    let (mut all, _) = schedule_unplanned::unplanned_entries(&index, &eq, &matched, now, &Value::Null)?;
+    let (mut all, _) = schedule_unplanned::unplanned_entries(index, &eq, &matched, now, &Value::Null)?;
     all.append(&mut entries);
-    let out = f(&all, &minutes, &index)?;
+    let out = f(&all, &minutes, index)?;
     match failed.into_inner() {
         Some(why) => Err(Stop::Error(why)), // 見積が読めないまま決めた時刻を書かない
         None => Ok(out),
@@ -344,7 +344,7 @@ fn add_op(w: &Desk, c: &Connection, x: &Body, who: &Who) -> Result<Value, Stop> 
 fn estimate(live: &Live, row: &[Value]) -> Value {
     let detail = row[8].as_str().and_then(|t| serde_json::from_str::<Value>(t).ok()).unwrap_or_else(|| json!({}));
     let Ok(mc) = master() else { return Value::Null };
-    let model = lf_model::compute_model(&live.backup_rows(), &row[1], &live.stamp()).unwrap_or(None);
+    let model = live.records().model(&row[1], &live.stamp()).unwrap_or(None);
     let e = json!({"kind": row[3], "title": row[7], "estimateMinutes": row[10], "detail": detail});
     Kit::new(&mc, &row[1], model.as_ref()).resolve(&e).map(|v| v["minutes"].clone()).unwrap_or(Value::Null)
 }

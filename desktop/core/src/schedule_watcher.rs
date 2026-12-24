@@ -77,7 +77,8 @@ pub fn status_of(w: &Watch, set: Settings, configured: bool, now: f64) -> Value 
 
 fn live_status() -> Map<String, Value> {
     let configured = plan_prep::place().is_some_and(|p| p.shared.is_some());
-    let v = watch::with(|w| status_of(w, live_settings(), configured, watch::clock()));
+    let mut v = watch::with(|w| status_of(w, live_settings(), configured, watch::clock()));
+    v["recordsPending"] = json!(crate::mirror_service::settling());
     v.as_object().cloned().unwrap_or_default()
 }
 

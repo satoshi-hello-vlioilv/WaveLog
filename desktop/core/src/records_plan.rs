@@ -3,7 +3,6 @@
 //! 消した `backend/records_plan.py` と同じ答え。設備フォルダの一覧・写しの場所・ファイルの読みは呼び手が渡す（ここは何も読まない）。
 //! 行の合わせ方は `schedule_repo::merge_backup_rows`。呼ぶのは `records_read.rs`。
 
-use crate::schedule_repo::merge_backup_rows;
 use serde_json::Value;
 use std::collections::HashSet;
 
@@ -38,12 +37,12 @@ pub fn read_plan(
         .collect()
 }
 
-/// 読み先ごとの行を記録IDごとに新しい版へ。`share`＝共有の置き場（無ければ `None`）。
-pub fn merged<R: std::borrow::Borrow<Vec<Value>>>(
+/// 読み先ごとの行（共有の置き場にあるか・行）。同じファイルは1回だけ・まだ写しの無い物は飛ばす。`share`＝共有の置き場（無ければ `None`）。
+pub fn sources<R: std::borrow::Borrow<Vec<Value>>>(
     plan: &[(String, Option<String>)],
     share: Option<&str>,
     rows_of: &dyn Fn(&str) -> R,
-) -> Vec<Value> {
+) -> Vec<(bool, R)> {
     let mut seen: HashSet<&str> = HashSet::new();
     let mut sources: Vec<(bool, R)> = Vec::new();
     for (real, used) in plan {
@@ -54,12 +53,13 @@ pub fn merged<R: std::borrow::Borrow<Vec<Value>>>(
         let in_share = share.is_none_or(|s| real.starts_with(s));
         sources.push((in_share, rows_of(used)));
     }
-    merge_backup_rows(&sources)
+    sources
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::schedule_repo::merge_backup_rows;
     use serde_json::json;
 
     #[test]
@@ -69,7 +69,7 @@ mod tests {
         let mine: HashSet<String> = ["b".to_string()].into();
         let plan = read_plan(&p, &[("k".into(), "a".into()), ("j".into(), "b".into())], &mine, &|_, _| None);
         assert_eq!(plan, [("a".to_string(), None), ("b".to_string(), Some("b".to_string()))]);
-        let m = merged(&[("b".into(), Some("b".into()))], None, &|_| vec![json!({"id": "x", "updated_at": "1"})]);
+        let m = merge_backup_rows(&sources(&[("b".into(), Some("b".into()))], None, &|_| vec![json!({"id": "x", "updated_at": "1"})]));
         assert_eq!(m[0]["inShare"], json!(true));
     }
 }

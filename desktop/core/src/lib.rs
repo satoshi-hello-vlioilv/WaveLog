@@ -103,6 +103,7 @@ pub mod presence_write;
 pub mod quality_analysis;
 pub mod query;
 pub mod query_join;
+pub mod record_facts;
 pub mod records_export;
 pub mod records_place;
 pub mod records_plan;
@@ -228,6 +229,7 @@ pub fn start() {
     access_service::start(); // この端末の名乗りとアクセスモード（マスタの権限から・§9.808）
     storage_layout::start(); // いま効いている置き場を決めておく
     mirror_service::start(); // 共有の写し
+    record_facts::start(); // 測定の記録の材料を先に作っておく（§9.829）
     log_file::start(); // 大きくなったログの世代を送る
     cleanup::start(); // 作り直せるファイルの掃除
     schedule_watcher::start(); // 共有の予定の見張り
