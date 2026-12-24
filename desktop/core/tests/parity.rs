@@ -3131,6 +3131,11 @@ fn match_io_call(a: &[Value]) -> Value {
             let (key, equip) = (w[0].as_str().unwrap_or(""), w[1].as_str().unwrap_or(""));
             let pattern = resolve.sources[key]["pattern"].as_bool().unwrap_or(false);
             let p = resolve.path_of(key, if pattern { equip } else { "" });
+            // 索引は、当たった行を読むためにファイルを開いたまま持つ（1回の応答のあいだ・§9.829）。Windows は開いているファイルを
+            // 作り直せないので、先に手放す（製品の写しは世代ごとに別の名前で、消せなかった古い世代は次の周回が片付ける）
+            if cfg!(windows) {
+                m.forget();
+            }
             let _ = std::fs::remove_file(&p);
             match &w[2] {
                 Value::Null => continue,
