@@ -26,9 +26,9 @@ run('test_browserui: ほかの PC のブラウザから使う',async({page,rec,B
   rec('申し込みが無いあいだ、帯に札は出ない',await page.evaluate(()=>{const c=document.getElementById('browserChip');return !c||c.hidden}));
   await openPage();await shot(page,'5off');
   const off=await page.evaluate(()=>({t:document.querySelector('.brw-wire').textContent,b:[...document.querySelectorAll('#masterMaintForm button.mm-btn-primary')].map(b=>b.textContent),steps:document.querySelectorAll('.brw-steps li').length}));
-  rec('閉じているあいだは「閉じています」と言い、次にする1つ（受け口を開ける）だけを塗る',/閉じています/.test(off.t)&&off.b.length===1&&off.b[0]==='受け口を開ける'&&off.steps===3,JSON.stringify(off));
+  rec('閉じているあいだは「閉じています」と言い、次にする1つ（受け口を開ける）だけを塗る',/閉じています/.test(off.t)&&off.b.length===1&&off.b[0]===`${EQ} で受け口を開ける`&&off.steps===3,JSON.stringify(off));
   await post('/api/access-mode',{mode:'schedule'});await openPage();
-  await W.until(page,()=>!document.querySelector('[data-brw-door]')&&/モード/.test(document.querySelector('.brw-node')?.textContent||''),null,{what:'入切できない訳'});
+  await W.until(page,()=>!document.querySelector('[data-brw-door]')&&/モード/.test(document.querySelector('#brwPage')?.textContent||''),null,{what:'入切できない訳'});
   rec('入切できないモードでは、押す形にせず訳を言う',await fetch(B+'/api/browsers/door',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"on":true}'}).then(r=>r.status)===403);
   await post('/api/access-mode',{mode:'edit'});await openPage();await page.waitForSelector('[data-brw-door="1"]');
   await page.click('[data-brw-door="1"]');
@@ -100,7 +100,7 @@ run('test_browserui: ほかの PC のブラウザから使う',async({page,rec,B
   await page.click('.mm-row:has-text("田中") [data-brw-allow]');
   await W.until(page,()=>!!document.querySelector('[data-brw-remove]'),null,{what:'許可した一覧に載る'});
   await shot(page,'4on');
-  const cols=await page.evaluate(()=>[...document.querySelectorAll('#masterMaintForm .mm-row.head')].map(r=>[...r.children].map(x=>Math.round(x.getBoundingClientRect().left)).join()));
+  const cols=await page.evaluate(()=>[...document.querySelectorAll('#masterMaintForm section:not(#brwPage) .mm-row.head')].map(r=>[...r.children].map(x=>Math.round(x.getBoundingClientRect().left)).join()));
   rec('待っている申し込みと許可した相手の表は、列の左端がそろう',cols.length===2&&cols[0]===cols[1],cols.join(' / '));
   await page.click('.mm-row:has-text("知らない人") [data-brw-refuse]');
   await W.until(page,()=>!/知らない人/.test(document.getElementById('masterMaintForm').textContent),null,{what:'断った申し込みが消える'});

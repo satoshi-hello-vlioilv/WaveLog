@@ -337,14 +337,29 @@ pub fn leave() {
 
 /// 画面へ見せる形（合言葉は出さない）。
 fn shown(m: &Value) -> Value {
-    json!({"equipment": m["equipment"], "pc": m["pc"], "running": running(m), "here": is_mine(m),
-           "url": schedule_owner::urls_of(m).first()})
+    shown_to(m, false)
+}
+
+fn shown_to(m: &Value, by_ip: bool) -> Value {
+    json!({"equipment": m["equipment"], "pc": m["pc"], "running": running(m), "here": is_mine(m), "url": ways(m, by_ip).first()})
+}
+
+/// 番地で開いている人か。
+fn by_ip(ask: &Ask) -> bool {
+    ask.header("Host").starts_with(|c: char| c.is_ascii_digit())
+}
+
+/// そのサーバーの行き先。番地で開いている人には番地の物から（PC の名前が引けない網のことがある）。
+fn ways(m: &Value, by_ip: bool) -> Vec<String> {
+    let mut urls = schedule_owner::urls_of(m);
+    urls.sort_by_key(|u| u.trim_start_matches("http://").starts_with(|c: char| c.is_ascii_digit()) != by_ip);
+    urls
 }
 
 /// `GET /api/servers`: この PC の受け持ちと、サーバーの決まっている設備。
-pub fn list_get(_ask: &Ask) -> Reply {
+pub fn list_get(ask: &Ask) -> Reply {
     let mine = mine();
-    let all: Vec<Value> = st().all.iter().map(shown).collect();
+    let all: Vec<Value> = st().all.iter().map(|m| shown_to(m, by_ip(ask))).collect();
     Reply::json(200, &json!({"ok": true, "pc": peer::server_name(), "mine": mine, "servers": all}))
 }
 
@@ -448,12 +463,8 @@ pub fn go_post(ask: &Ask) -> Reply {
     };
     let cookie = if p.allowed { browsers::token_in(ask.header("Cookie")) } else { String::new() };
     let body = json!({"no": no, "cookie": cookie, "from": p.from.to_string(), "settings": settings_of(x.get("settings"))}).to_string();
-    // 番地で開いている人には番地の行き先から（PC の名前が引けない網のことがある）
-    let by_ip = ask.header("Host").starts_with(|c: char| c.is_ascii_digit());
-    let mut urls = schedule_owner::urls_of(&m);
-    urls.sort_by_key(|u| u.trim_start_matches("http://").starts_with(|c: char| c.is_ascii_digit()) != by_ip);
     let mut why = "行き先が分かりません".to_string();
-    for u in urls {
+    for u in ways(&m, by_ip(ask)) {
         match owner_wire::call(&u, "POST", "/api/servers/hand", Some((HEADER, &s(&m, "token"))), body.as_bytes(), CONNECT, ANSWER) {
             Ok((200, b)) => {
                 let v: Value = serde_json::from_slice(&b).unwrap_or_default();

@@ -150,6 +150,8 @@
   enabled:()=>state.enabled,
   /* 開いた瞬間に何をしたか（網・調べ物用）。first＝この画面が初めて控えと揃えた */
   status:()=>({enabled:state.enabled,first:state.first,applied:state.applied,pushedAtStart:state.pushedAtStart,rev:state.rev}),
+  /* この端末の見え方の設定（ほかの設備のサーバーへ移るときに運ぶ・§9.839）。測定の記録の写しは入らない。 */
+  settings:()=>st?snapshot(st):{},
   flushSettings,putRecords,deleteRecords,index,records,
   EXCLUDE,
  };

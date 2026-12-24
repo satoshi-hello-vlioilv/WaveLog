@@ -61,6 +61,7 @@ reset_home(){   # $1=始めのモード
   server_up || restart_server
   for f in $LIVE; do rm -f "$WAVELOG_HOME/$f-journal"; cp "$WAVELOG_HOME/keep/$(basename "$f")" "$WAVELOG_HOME/$f.new" && mv "$WAVELOG_HOME/$f.new" "$WAVELOG_HOME/$f"; done
   # 測定の記録・端末の控え・前の本が残した編集セッションと錠
-  rm -rf "$WAVELOG_HOME"/db/records.sqlite3* "$WAVELOG_HOME/local/WaveLog/terminal" "$WAVELOG_HOME"/share/*.json
+  rm -rf "$WAVELOG_HOME"/db/records.sqlite3* "$WAVELOG_HOME/local/WaveLog/terminal" "$WAVELOG_HOME"/share/*.json "$WAVELOG_HOME/share/schedule.servers"
+  rm -f "$WAVELOG_HOME"/config/local.json*   # 受け口と受け持つ設備（出来たばかりの置き場には無い）
   mode "$1"
 }

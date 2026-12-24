@@ -2021,6 +2021,7 @@ function currentConfiguredEquipment(){return String(localStorage.getItem(APP_EQU
  const subs=[];
  window.WL=window.WL||{};
  WL.equipment={
+  KEY:APP_EQUIPMENT_KEY,
   get:currentConfiguredEquipment,
   set(name){
    const prev=currentConfiguredEquipment(),next=String(name||'').trim();
@@ -2545,8 +2546,11 @@ const HEARTBEAT_INTERVAL_MS=15000, HEARTBEAT_FAIL_LIMIT=2;
 let heartbeatFailures=0;
 function setConnectionLost(lost){
  const bar=document.getElementById('connectionLost');
- if(bar)bar.hidden=!lost;
- document.body.classList.toggle('connection-lost',lost);
+ /* ブラウザでは設備の札が「届きません」と次の一手を言う（§9.839）。札の無い画面だけ、上の帯で言う。 */
+ const show=lost&&!WL.equipServer.setLost(lost);
+ if(!lost)WL.equipServer.setLost(false);
+ if(bar)bar.hidden=!show;
+ document.body.classList.toggle('connection-lost',show);
 }
 async function sendHeartbeat(){
  try{
@@ -2560,6 +2564,7 @@ async function sendHeartbeat(){
   const body=await res.json().catch(WL.quiet('応答を読めなくても生きている（版の知らせは前のまま）'));
   WL.updateNotice.apply(body&&body.update);
   WL.browserUse.apply(body&&body.browser);
+  WL.equipServer.tick();
  }catch(e){
   heartbeatFailures++;
   if(heartbeatFailures>=HEARTBEAT_FAIL_LIMIT)setConnectionLost(true);
@@ -2845,6 +2850,8 @@ window.WL.startView={
   catch(e){WL.quiet.note('端末の覚えが読めない（既定のダッシュボードで始める）',e)}
   return 'dashboard';
  },
+ /* いま開くべき最初の画面。設備のサーバーを移ってきたときは、続きの画面（作業スケジュール）が自分で開く（§9.839）。 */
+ first(){return WL.equipServer.arriving()?'':this.get()},
  set(k){
   const v=START_VIEWS.some(x=>x.key===k)?k:'dashboard';
   try{localStorage.setItem(START_VIEW_KEY,v)}catch(e){WL.quiet.note('保存できなくても今回の起動には効かないだけ',e)}
@@ -3303,7 +3310,10 @@ const bootGate=(()=>{
   }
   finish();
  },BOOT_TIMEOUT_MS);
+ /* 後から読まれる部品も使う支度は、これを待ってから始める（`onReady`は自分より後の JS を待たない）。 */
+ let allLoaded;const loaded=new Promise(r=>{allLoaded=r});
  function step(key){
+  if(key==='assets')allLoaded();
   if(finished||done.has(key))return;
   done.add(key);paint();
   /* **assetsも揃ってから**外す(§9.92)。以前は permission と list だけを
@@ -3322,7 +3332,7 @@ const bootGate=(()=>{
     ローダーを通さずに読み込まれた場合の保険。**二重に呼ばれても
     step() は1回しか効かない。** */
  document.addEventListener('DOMContentLoaded',()=>step('assets'));
- return {step,isBooting:()=>!finished,finish};
+ return {step,loaded,isBooting:()=>!finished,finish};
 })();
 
 /* ---------- WL名前空間への公開(定義は上記) ---------- */

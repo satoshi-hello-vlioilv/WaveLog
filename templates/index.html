@@ -469,6 +469,9 @@ setTimeout(function(){var r=document.documentElement;r.classList.remove('app-boo
       <button type="button" class="sc-mode-toggle-btn" id="scModeHistory" data-mode="history" title="この設備の過去の記録（完了・取消・外した予定・設備停止・申し送り）を日・週・月で見ます。見るだけの画面です"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> 履歴</button>
      </div>
      <select class="sc-equipment-select" id="scEquipmentSelect" hidden></select>
+     <!-- ブラウザでは、設備を選ぶ＝その設備のサーバーへ移る（§9.839）。中身と面は core/equip-server.js。 -->
+     <button type="button" class="hd-chip sc-server-chip" id="scServerChip" hidden aria-haspopup="dialog" aria-expanded="false"><span class="hd-chip-key"></span><b class="hd-chip-val"></b><span class="eqs-word" hidden></span><i class="hd-caret" aria-hidden="true">▾</i></button>
+     <button type="button" class="sc-server-keep" id="scServerKeep" hidden>見るだけ続ける</button>
      <span class="sc-equipment-fixed" id="scEquipmentFixed" hidden></span>
      <span class="sc-lock-badge" id="scLockBadge" hidden></span>
      <!-- 編集権の在席表示(#scWho)は**ここには置かない**(§9.211 ③)。

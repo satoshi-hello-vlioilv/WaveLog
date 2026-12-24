@@ -1,4 +1,4 @@
-# 作業スケジュール（198件）
+# 作業スケジュール（199件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 見るだけになったら（`wl:equip-server`）直す道具を引っ込め、届かないときも本文は動かさない。知らせは設備の札が言う | `test_equipserverui.js` | [§9.839](../../docs/decisions/9.839.md) |
 | 同時に来た予定の書込は1便に相乗りする（`schedule_cycle.rs`の`Trip`）。全員が書き終わってから閉じ、「書けた」は共有へ押し出した後 | `test_scowner.rs` | [§9.834](../../docs/decisions/9.834.md) |
 | 測定の記録から作る材料（実績の索引・換算係数）は Rust の`record_facts.rs`の1か所。1件1回・要る項目だけ・変わらなければ使い回す | `test_parity.rs`・`test_scperf.js` | [§9.829](../../docs/decisions/9.829.md) |
 | 起動直後の予定は前回の内容で出し（`provisional=1`）、写し終えたら1回読み直す。頼むのは読み直す画面だけ・書く側と紙は待つ | `test_scpending.js` | [§9.829](../../docs/decisions/9.829.md) |
