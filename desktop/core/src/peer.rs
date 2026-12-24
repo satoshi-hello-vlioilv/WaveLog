@@ -13,6 +13,7 @@ use crate::access_state::ModeHolder;
 use crate::{answer, Ask, Reply};
 use serde_json::{json, Value};
 use std::cell::RefCell;
+use std::net::IpAddr;
 use std::sync::Arc;
 
 /// 1つのブラウザ。モードは相手ごとに持つ（アプリのモードとは別）。
@@ -21,6 +22,10 @@ pub struct Peer {
     pub pc: String,
     /// 許可してあるか。
     pub allowed: bool,
+    /// 札の指紋（札を持っていなければ空）。
+    pub finger: String,
+    /// どこから来たか。
+    pub from: IpAddr,
     pub mode: ModeHolder,
 }
 
@@ -53,6 +58,11 @@ pub fn answer_for(peer: &Arc<Peer>, ask: &Ask) -> Reply {
     with(Some(peer.clone()), || answer(ask))
 }
 
+/// 答えているアプリの側の PC 名（相手の PC 名ではない）。
+pub fn server_name() -> String {
+    with(None, || crate::pyish::py_str_or_empty(&crate::plan_live::pc_info()["name"]))
+}
+
 /// 裏の糸で行う仕事へ、いまの相手を持たせる。
 pub fn carry<R>(f: impl FnOnce() -> R) -> impl FnOnce() -> R {
     let peer = now();
@@ -79,7 +89,14 @@ mod tests {
     use crate::{access_service, plan_live};
 
     fn peer(login: &str, allowed: bool) -> Arc<Peer> {
-        Arc::new(Peer { login: login.into(), pc: format!("{login}-PC"), allowed, mode: ModeHolder::new() })
+        Arc::new(Peer {
+            login: login.into(),
+            pc: format!("{login}-PC"),
+            allowed,
+            finger: String::new(),
+            from: IpAddr::from([127, 0, 0, 1]),
+            mode: ModeHolder::new(),
+        })
     }
 
     /// 8人が同時に・それぞれのモードで聞いても、名乗りもモードも混ざらない。窓の人（この PC）の名乗りも変わらない。

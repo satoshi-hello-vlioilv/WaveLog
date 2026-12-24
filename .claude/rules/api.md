@@ -1,4 +1,4 @@
-# APIとルート（27件）
+# APIとルート（30件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,9 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 口の表の1行ごとに、ブラウザへ見せるか（`Lan::No`／`Anyone`／`Allowed`）を書く。この PC の物と測定の記録を書く口は`No` | `test_browsers.rs` | [§9.836](../../docs/decisions/9.836.md) |
+| ブラウザの依頼を断る順は`lan.rs`、申し込みと許可は`browsers.rs`の1か所。札はマスタに残さない（指紋だけ）・自分より上の区分は許可できない | `test_browsers.rs` | [§9.836](../../docs/decisions/9.836.md) |
+| HTTP の読み書きと上限は`http_door.rs`の1か所。LAN へ開くのは、その PC の`local.json`に`browser_port`があるときだけ | `test_browsers.rs` | [§9.836](../../docs/decisions/9.836.md) |
 | いま答えている相手（ブラウザ）は`peer.rs`の1か所。見分けるのは名乗り・権限・モードを答える所だけで、使う側は相手を知らない | `test_peers.rs` | [§9.835](../../docs/decisions/9.835.md) |
 | 名乗りの要る仕事を裏の糸へ回すときは`peer::carry()`を通す。相手の名乗りはサーバーが決めた物だけを使い、本文の物は読まない | `test_peers.rs` | [§9.835](../../docs/decisions/9.835.md) |
 | アクセスモードを持ち画面へ答えるのは Rust の`access_service.rs`の1か所。決めていなければ権限から決めて答える | `test_modeguard.rs`・`test_roleperm.rs` | [§9.717](../../docs/decisions/9.717.md)・[§9.808](../../docs/decisions/9.808.md) |

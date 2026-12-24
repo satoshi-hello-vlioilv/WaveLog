@@ -126,15 +126,9 @@ pub fn home(_ask: &Ask) -> Reply {
         Err(e) => return fail("画面の骨組み（templates/index.html）", e.to_string()),
     };
     let token = asset_token(root, &css, &version);
-    match render(
-        &template,
-        &version,
-        &token,
-        &get(bundle::JS),
-        &terminal_settings(&crate::paths::terminal_root()),
-        crate::paths::demo_active(),
-        &boot,
-    ) {
+    // 端末の控えは**この PC の人の**設定。ほかの PC のブラウザへ渡すと、使用設備や列の見せ方がサーバー役の PC の物に変わってしまう（§9.836）
+    let mine = if crate::peer::now().is_some() { Value::Null } else { terminal_settings(&crate::paths::terminal_root()) };
+    match render(&template, &version, &token, &get(bundle::JS), &mine, crate::paths::demo_active(), &boot) {
         Ok(html) => {
             Reply { status: 200, headers: vec![("Content-Type".into(), "text/html; charset=utf-8".into())], body: html.into_bytes() }
         }

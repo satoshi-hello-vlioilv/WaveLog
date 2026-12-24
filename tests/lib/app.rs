@@ -50,6 +50,8 @@ fn crowd(ask: &Ask) -> Reply {
             login: s(&who["login"]),
             pc: s(&who["pc"]),
             allowed: who["allowed"] == true,
+            finger: String::new(),
+            from: std::net::IpAddr::from([127, 0, 0, 1]),
             mode: ModeHolder::new(),
         });
         let say = |method: &str, path: &str, body: &Value| {
