@@ -254,8 +254,8 @@ pub fn run<T, E: From<Fail> + From<rusqlite::Error>>(
     uid: &str,
     f: impl FnOnce(&Connection) -> Result<T, E>,
 ) -> Result<(T, i64), E> {
-    let mut f = Some(f);
-    for _ in 0..BOARDINGS {
+    let (mut f, came) = (Some(f), Instant::now());
+    while came.elapsed() < PATIENCE {
         let (trip, first) = Trip::board(place);
         if first {
             return trip.drive(place, (login, pc, uid), &mut f);
@@ -272,6 +272,9 @@ fn write<T, E: From<rusqlite::Error>>(cache: &Path, f: &mut Option<impl FnOnce(&
     let f = f.take().expect("1件の書込を当てるのは1回だけ");
     let mut c = Connection::open(cache)?;
     c.busy_timeout(Duration::from_secs(10))?;
+    // 写しは作り直せる物なので、1件ごとにディスクへ書き切るのを待たない（待つと、遅いディスクでは1件に0.2秒かかり、同時に来た人が乗り切れない）。
+    // 正は共有へ押し出した側で、押し出す前に壊れていないことを確かめている
+    c.pragma_update(None, "synchronous", "OFF")?;
     crate::sqlfn::register(&c)?;
     let tx = c.transaction()?;
     let v = f(&tx)?;
@@ -281,8 +284,9 @@ fn write<T, E: From<rusqlite::Error>>(cache: &Path, f: &mut Option<impl FnOnce(&
 
 // ---- 相乗り ------------------------------------------------------------------------------------------
 
-/// 乗れなかったら次の便へ並び直す回数（頼んだ側は12秒で諦めるので、それより長く並ばせない）。
-const BOARDINGS: usize = 2;
+/// 乗れなかったら次の便へ並び直してよい長さ（頼んだ側は12秒で諦めるので、最後の1便が終わるぶんを残す）。
+/// 回数で切ると、1件に時間のかかる PC では、まだ待てるのに断ることになる。
+const PATIENCE: Duration = Duration::from_secs(6);
 /// 1つの便が書込を受け続ける長さ。過ぎたら残りは次の便へ回す（錠を持つ長さに上限を置く）。
 const RIDE: Duration = Duration::from_secs(2);
 
@@ -579,10 +583,35 @@ mod tests {
             all.into_iter().map(|h| h.join()).collect()
         });
         let bad: Vec<usize> = (0..24).filter(|i| !matches!(got[*i], Ok(Ok(_)))).collect();
-        assert_eq!((bad, rows(&p.shared), rows(&p.cache)), (vec![7, 8], 22, 22));
+        let why = bad.iter().filter_map(|i| got[*i].as_ref().ok()).collect::<Vec<_>>();
+        assert_eq!((&*bad, rows(&p.shared), rows(&p.cache)), (&[7, 8][..], 22, 22), "{why:?}");
         let trips = schedule_fetch::shared_revision(&p.shared).unwrap() - 1;
         assert!(trips <= 3, "24件が{trips}便");
         assert!(!p.lock_path().exists(), "錠は返してある");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// 1件に時間のかかる PC でも、待てるあいだは断らない（1便が受け続けるのは2秒なので、残りは次の便、その次の便へ回る）。
+    #[test]
+    fn 書くのが遅いパソコンでも同時に来た全員が書ける() {
+        let _alone = alone();
+        let d = scratch("slow");
+        let p = place(&d);
+        run(&p, "a", "PC-A", "u", |c| -> Result<(), Said> { Ok(c.execute_batch("CREATE TABLE t(a)")?) }).unwrap();
+        let gate = std::sync::Barrier::new(9);
+        let odd: Vec<String> = std::thread::scope(|s| {
+            let (p, gate) = (&p, &gate);
+            let one = move |i: i64| {
+                gate.wait();
+                run(p, "a", "PC-A", "u", |c| -> Result<(), Said> {
+                    std::thread::sleep(Duration::from_millis(550));
+                    Ok(c.execute("INSERT INTO t VALUES (?)", [i]).map(|_| ())?)
+                })
+            };
+            let all: Vec<_> = (0..9).map(|i| s.spawn(move || one(i))).collect();
+            all.into_iter().filter_map(|h| h.join().unwrap().err()).map(|e| format!("{e:?}")).collect()
+        });
+        assert_eq!((odd, rows(&p.shared)), (vec![], 9));
         std::fs::remove_dir_all(&d).ok();
     }
 

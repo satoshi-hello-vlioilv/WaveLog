@@ -46,7 +46,12 @@ fn crowd(ask: &Ask) -> Reply {
     let list: Vec<Value> = serde_json::from_slice(ask.body).expect("問いの並び");
     let one = |q: &Value| {
         let (s, who) = (|v: &Value| v.as_str().unwrap_or("").to_string(), &q["who"]);
-        let peer = std::sync::Arc::new(Peer { login: s(&who["login"]), pc: s(&who["pc"]), allowed: who["allowed"] == true, mode: ModeHolder::new() });
+        let peer = std::sync::Arc::new(Peer {
+            login: s(&who["login"]),
+            pc: s(&who["pc"]),
+            allowed: who["allowed"] == true,
+            mode: ModeHolder::new(),
+        });
         let say = |method: &str, path: &str, body: &Value| {
             let (body, (path, query)) = (body.to_string().into_bytes(), path.split_once('?').unwrap_or((path, "")));
             let r = peer::answer_for(&peer, &Ask { method, path, query, headers: json_head(), body: &body });
