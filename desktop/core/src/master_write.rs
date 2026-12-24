@@ -57,6 +57,22 @@ pub fn run<T>(login: &str, pc: &str, uid: &str, body: impl FnOnce() -> T) -> Res
     run_with(share.as_ref(), login, pc, uid, crate::master_service::live_env, body)
 }
 
+/// ほかの端末が共有のマスタを直していれば取り込む（取り込んだら true）。ブラウザへ答えるサーバーは、自分でマスタを書かなくても
+/// 新しい許可や取り消しを知る必要がある（§9.838）。まだ書き出せていない変更を持つあいだは取り込まない（次に書くときに送り直す）。
+pub fn catch_up() -> Result<bool, Fail> {
+    use crate::master_cycle::read_revision;
+    let Some(s) = crate::master_service::current_share() else { return Ok(false) };
+    // 見比べるだけのあいだは書く番を取らない（共有が遅いと、この PC の保存まで待たせる）
+    if read_revision(&s.src, false)? <= read_revision(&s.mirror, false)? {
+        return Ok(false);
+    }
+    let _one = WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if s.pending().is_some() {
+        return Ok(false);
+    }
+    s.pull(false, &crate::master_service::new_token())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

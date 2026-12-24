@@ -14,37 +14,37 @@ use wavelog_core::routes::{Lan, ROUTES};
 
 const EQ: &str = "ブラウザ設備";
 
-fn free_port() -> u16 {
+pub(crate) fn free_port() -> u16 {
     TcpListener::bind("127.0.0.1:0").and_then(|s| s.local_addr()).expect("空いた番号").port()
 }
 
 /// 1つのブラウザ（クッキーを持つ）。
-struct Tab {
-    port: u16,
-    cookie: String,
+pub(crate) struct Tab {
+    pub port: u16,
+    pub cookie: String,
     host: String,
     origin: String,
 }
 
-struct Got {
-    code: i64,
-    head: String,
-    v: Value,
+pub(crate) struct Got {
+    pub code: i64,
+    pub head: String,
+    pub v: Value,
 }
 
 impl Got {
-    fn kind(&self) -> &str {
+    pub fn kind(&self) -> &str {
         self.v["kind"].as_str().unwrap_or("")
     }
 }
 
 impl Tab {
-    fn new(port: u16) -> Tab {
+    pub fn new(port: u16) -> Tab {
         let host = format!("127.0.0.1:{port}");
         Tab { port, cookie: String::new(), origin: format!("http://{host}"), host }
     }
 
-    fn call(&mut self, method: &str, path: &str, body: Value) -> Got {
+    pub fn call(&mut self, method: &str, path: &str, body: Value) -> Got {
         let mut s = TcpStream::connect(("127.0.0.1", self.port)).expect("受け口");
         s.set_read_timeout(Some(Duration::from_secs(30))).expect("待ちの長さ");
         let body = if body.is_null() { String::new() } else { body.to_string() };
@@ -67,19 +67,19 @@ impl Tab {
         Got { code, head, v: serde_json::from_slice(&raw[cut + 4..]).unwrap_or(Value::Null) }
     }
 
-    fn get(&mut self, path: &str) -> Got {
+    pub fn get(&mut self, path: &str) -> Got {
         self.call("GET", path, Value::Null)
     }
 
-    fn post(&mut self, path: &str, body: Value) -> Got {
+    pub fn post(&mut self, path: &str, body: Value) -> Got {
         self.call("POST", path, body)
     }
 
-    fn ask(&mut self, name: &str, pc: &str) -> Got {
+    pub fn ask(&mut self, name: &str, pc: &str) -> Got {
         self.post("/api/browsers/ask", json!({"name": name, "pc": pc}))
     }
 
-    fn add(&mut self, title: &str) -> Got {
+    pub fn add(&mut self, title: &str) -> Got {
         self.post(&format!("{PLAN}/add"), json!({"equipment": EQ, "kind": "コメント", "title": title, "user_id": "なりすまし", "pc_name": "ほかのPC"}))
     }
 }

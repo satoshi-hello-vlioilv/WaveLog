@@ -52,7 +52,7 @@
 [起動] test_boot test_bootui test_splashorder test_planstrip test_bootflash test_faststart test_shortcut
 [接続] test_mastershare test_storage test_storageui test_recshare test_dbopen test_datasource test_tablequery test_localwork test_qjoin test_qjoinui
     test_recsplit test_srcread
-[権限] test_modeguard test_peers test_browsers test_fieldreorder test_strictreorder test_scperm test_recperm test_pcname test_presence test_presenceui test_roleperm test_roleui
+[権限] test_modeguard test_peers test_browsers test_equipservers test_fieldreorder test_strictreorder test_scperm test_recperm test_pcname test_presence test_presenceui test_roleperm test_roleui
 # §9.614: 一覧の絞り込み（保存したフィルタ・列の値の一覧・条件の札）。ゼロから作り直した
 [フィルタ] test_filtersaved test_filtersavedui test_filter test_filterio test_filteruser test_filteractive test_filterkeep test_filterlock test_listbar
 # §9.316: 起動の状況をアプリから取れる（`/api/boot-report`＋ログ・診断の帯）。
@@ -425,8 +425,9 @@ desktop/core/src/access_calc.rs: test_parity test_rustplan test_modeguard test_r
 desktop/core/src/presence_service.rs: test_parity test_rustplan test_presence test_presenceui test_releaseui test_peers
 desktop/core/src/presence_write.rs: test_parity test_rustplan test_presence
 desktop/core/src/peer.rs: test_peers test_browsers test_modeguard test_presence
-desktop/core/src/browsers.rs: test_browsers test_peers test_modeguard test_rawmaster
-desktop/core/src/lan.rs: test_browsers
+desktop/core/src/equip_servers.rs: test_equipservers test_browsers test_modeguard
+desktop/core/src/browsers.rs: test_browsers test_equipservers test_peers test_modeguard test_rawmaster
+desktop/core/src/lan.rs: test_browsers test_equipservers
 desktop/core/src/http_door.rs: test_browsers test_faststart
 desktop/core/src/roles.rs: test_parity test_rustplan
 desktop/core/src/storage_calc.rs: test_parity test_rustplan test_storage
