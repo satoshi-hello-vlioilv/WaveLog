@@ -177,6 +177,10 @@ pub fn run(t: &mut Net) {
     let got = (b.add("申し込んだだけ").kind().to_string(), b.post("/api/browsers/allow", json!({"no": no_of(&mut a, "佐藤"), "level": "master"})).kind().to_string());
     t.rec("申し込んだだけでは書けず、自分で自分を許可することもできない", got == ("not_allowed".into(), "not_allowed".into()), format!("{got:?}"));
 
+    let (mine, theirs) = (a.post("/api/heartbeat", json!({})).1["browser"].clone(), b.post("/api/heartbeat", json!({})).v["browser"].clone());
+    let ok = mine["asks"][0]["name"] == "佐藤" && theirs["state"] == "waiting" && theirs["asks"] == json!([]);
+    t.rec("在席の合図が、サーバー役の PC には申し込みを、ブラウザには自分の状態だけを知らせる", ok, format!("{mine} {theirs}"));
+
     let no = no_of(&mut a, "佐藤");
     let (code, v) = a.post("/api/browsers/allow", json!({"no": no}));
     t.rec("初めての名乗りは、できることを選ばせる", code == 400 && v["error"].as_str().is_some_and(|e| e.contains("選んで")), v.to_string());
@@ -208,7 +212,12 @@ pub fn run(t: &mut Net) {
     let (code, v) = a.post("/api/browsers/allow", json!({"no": no, "level": "plan"}));
     t.rec("自分より上の区分の名乗りは許可できない（名乗るだけで管理者になれない）", code == 403 && c.get("/api/browsers/me").v["state"] == "waiting", v.to_string());
     a.post("/api/browsers/refuse", json!({"no": no}));
-    t.rec("断ると、申し込みは消える", c.get("/api/browsers/me").v["state"] == "none", "");
+    t.rec("断ると、申し込んだ人に「断られた」と伝わる", c.get("/api/browsers/me").v["state"] == "refused", "");
+    c.ask("管理", "知らないPC");
+    let no = no_of(&mut a, "管理");
+    let again = c.get("/api/browsers/me").v["state"].clone();
+    a.post("/api/browsers/refuse", json!({"no": no}));
+    t.rec("断られたあとも、もう一度申し込める", again == "waiting", again.to_string());
 
     // 札を失くして申し込み直す（権限の行はもう在るので、できることは選ばなくてよい）
     let mut again = Tab::new(port);
@@ -228,6 +237,21 @@ pub fn run(t: &mut Net) {
     // ---- 申し込みの数 ----
     let codes: Vec<i64> = (0..8).map(|i| Tab::new(port).ask(&format!("大勢{i}"), "どこか").code).collect();
     t.rec("1つの相手からの申し込みは5件まで", codes == [200, 200, 200, 200, 200, 429, 429, 429], format!("{codes:?}"));
+
+    // ---- 画面からの入切 ----
+    let up = || TcpStream::connect(("127.0.0.1", port)).is_ok();
+    let (code, v) = a.post("/api/browsers/door", json!({"on": false}));
+    let conf_now = || std::fs::read_to_string(share.at("SERVER-PC").join("config/local.json")).expect("設定");
+    let shut = crate::kit::until(|| !up());
+    t.rec("画面から受け口を閉じられる（設定からも消える）", code == 200 && shut && v["open"] == false && !conf_now().contains("browser_port"), v.to_string());
+    let taken = std::net::TcpListener::bind(("0.0.0.0", 0)).expect("ふさぐ番号");
+    let busy = taken.local_addr().expect("番号").port();
+    let (code, v) = a.post("/api/browsers/door", json!({"on": true, "port": busy}));
+    t.rec("ふさがった番号は断り、設定に残さない", code == 409 && !conf_now().contains("browser_port"), v.to_string());
+    let (code, v) = a.post("/api/browsers/door", json!({"on": true, "port": port}));
+    let url = v["urls"][0]["url"].as_str().unwrap_or("").to_string();
+    t.rec("画面から受け口を開け直せて、開くアドレスを言う", code == 200 && up() && url == format!("http://SERVER-PC:{port}/"), v.to_string());
+    t.rec("ほかの PC から届いたことが無ければ、そう言う", a.get("/api/browsers/door")["seen"].is_null(), "");
 
     a.post("/__core/schedule/leave", json!({}));
     t.rec("終わるときに受け口を閉じる", crate::kit::until(|| TcpStream::connect(("127.0.0.1", port)).is_err()), "");

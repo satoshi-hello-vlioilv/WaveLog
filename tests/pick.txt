@@ -296,8 +296,11 @@ desktop/core/src/routes.rs: test_rustplan test_tscheck test_terminalstore test_s
 desktop/core/src/demo_seed.rs: test_demomode test_demoswitch test_demoui test_modeguard test_rustplan
 desktop/core/src/build_info.rs: test_scsave test_demoswitch test_bootreport test_bootui test_presence test_rustplan
 static/js/core/demo-mode.js: test_demoui
+static/js/core/browser-use.js: test_browserui
+static/js/master/master-browser.js: test_browserui
 static/css/86-demo.css: test_demoui test_csslint
 tests/test_demoui.js: test_demoui
+tests/test_browserui.js: test_browserui
 desktop/src/selftest.js: test_rustplan
 desktop/core/src/mirror_state.rs: test_parity test_rustplan
 desktop/core/src/mirror_targets.rs: test_parity test_rustplan

@@ -686,6 +686,13 @@
       出る**（マスタへ入れた文字列のHTMLがそのまま効かないようにするための
       順番なので、この順番は変えない・§9.222 ⑧）。 */
    hint:'この共有のマスタへ繋いでいる端末の一覧です。**区分が開発者・メンテナンス者の端末だけが切断できます**（メンテナンス者は開発者を切断できません）。区分はアクセス権限マスタで決めます。切断された端末は**書き込みだけが止まり**、開いている画面はそのまま残ります（別のPCの操作を横から消さないため）。一定時間で自動的に戻ります。切断・記録を消すは、**行を押した先のメニュー**からです（確かめてから）。'},
+  /* ほかの PC のブラウザの受け口と許可（§9.837）。この PC の受け口を開け閉めするので、ブラウザには出さない。 */
+  {group:'system',key:'browserUse',label:'ブラウザの利用',serverOnly:true,masterEditExempt:true,
+   special:'browser-use',endpoint:'/api/browsers',
+   titleText:'ブラウザの利用 — ほかの PC から使えるようにする',
+   lead:'ほかの PC のブラウザから、この設備の予定とマスタを使えるようにする',
+   cols:[{k:'name',label:'名前'}],
+   hint:'この PC を**サーバー役**にして、社内のほかの PC のブラウザから使えるようにします。**許可の前は見るだけ**です。測定の入力は、許可してもこの PC だけで行います。通信は暗号化していないので、**社内の網の中だけ**で使ってください。'},
   {group:'system',key:'accessPermission',label:'アクセス権限',endpoint:'/api/access-permission-master',hasDelete:true,
    /* 主役は端末の登録の一覧。補う面はタブ（見張り）と行の下に開く節（できること）——§9.538、
       利用者の選択 D-6＋D-10。中身は`master-access.js`が登録表で名乗り、判定はサーバー（`access_master.rs`）。 */
@@ -904,7 +911,7 @@
     +'終了が開始以下の区分は翌日にまたがる勤務として扱い、**跨いだ後の時間帯は「日付の数え方」で決めた日付で数えます**（3直 23:00〜翌7:00 を1つの日としてまとめるための設定です）。'
     +'適用設備を空欄にすると全設備の既定になり、設備を指定した体系があればそちらが優先されます。'},
   /* 書き先は測定データ（measurement）なので、マスタ編集の段では止まらない（§9.322）。 */
-  {group:'data',key:'importBackup',label:'データ引継ぎ',special:'import-backup',masterEditExempt:true,
+  {group:'data',key:'importBackup',serverOnly:true,label:'データ引継ぎ',special:'import-backup',masterEditExempt:true,
    /* 頭の行（§9.601）。前は本文の頭に赤い注意の帯・状態の箱・7つのボタンの帯があった。 */
    lead:'ほかの PC から写したバックアップ（records.sqlite3）を、この端末へ取り込む',
    scope:{word:'この端末だけ',why:'取り込み先はこの端末のデータです（ほかの PC には効きません）'},
@@ -914,7 +921,7 @@
      個別上書きは以前パス設定タブにあったが、同じ「どこを読むか」の設定が
      2画面に分かれていたため、**データソース側へ寄せた**（保存先は今までどおり
      パス設定マスタなので、検証用の差し替えはそのまま効く）。 */
-  {group:'data',key:'dataSource',label:'データ接続',special:'data-source',
+  {group:'data',key:'dataSource',serverOnly:true,label:'データ接続',special:'data-source',
    titleText:'データ接続 — このアプリが読むデータ',
    endpoint:'/api/data-source-master',hasDelete:true,
    lead:'このアプリが読むデータ（仕掛・品質・実績…）と、どこから読むか',
@@ -926,7 +933,7 @@
    special:'query-join',titleText:'クエリ結合 — 読んだデータ同士をつなぐ',
    lead:'読んだデータ同士を突合キーでつなぎ、一覧へ列を足す（列を追加）／予定を完了へ（完了突合）',
    hint:'一覧を開いたときに、**相手のデータから列を足して**表示します。足した列は並べ替え・絞り込みの対象にはなりませんが、列の設定（幅・表示名・書式・読み替え）はふつうの列と同じように効き、**スケジュール表の内容欄でも選べます**。「既定」の行は、役割「仕掛」と「品質」が揃っているので自動で効いています（押すと、複製して編集・解除を選べます）。行を押すと直す窓が開き、削除は窓の ⋯ からです。組み合わせられるのはデータ接続に登録したデータだけです。'},
-  {group:'data',key:'pathConfig',label:'共通設定',special:'path-config',
+  {group:'data',key:'pathConfig',serverOnly:true,label:'共通設定',special:'path-config',
    titleText:'共通設定 — 置き場・読み込み先・間隔',endpoint:'/api/path-config-master',
    /* 頭の ⓘ（ほかのマスタと同じ・§9.598 1i）。段ごとの細かい話は各行の ⓘ が持つ。 */
    hint:'この端末とみんなで使う置き場・読み込み先・間隔を決めます。左の段を選ぶと右に欄が並び、**変えた欄は足元の「保存」で書きます**（再起動が要る欄はその行が言います）。'},
@@ -935,7 +942,7 @@
      実装してください。いらないものや世代の古いものは定期的に削除するような
      機能も欲しいです」）。**判定はサーバーの1箇所**（Rust の`cleanup.rs`）
      が持ち、画面は返ってきた種別をそのまま出す（§9.163）。 */
-  {group:'system',key:'cleanup',label:'不要ファイル掃除',special:'cleanup',
+  {group:'system',key:'cleanup',serverOnly:true,label:'不要ファイル掃除',special:'cleanup',
    titleText:'不要ファイルの掃除 — 作り直せるものだけを片付ける',
    lead:'作り直せるファイルだけを片付ける（測定データ・マスタ・共有スケジュールには触れない）',
    scope:{word:'この端末だけ',why:'この端末のファイルだけを片付けます（ほかの PC には効きません）'},
@@ -980,7 +987,7 @@
   {key:'data',label:'データと接続',hint:'どこから読み、どこへ置くか',
    items:['dataSource','queryJoin','importBackup','pathConfig']},
   {key:'system',label:'管理',hint:'権限・後片付け・生データ',
-   items:['presence','accessPermission','cleanup','rawTable']},
+   items:['presence','browserUse','accessPermission','cleanup','rawTable']},
   /* 専用タブを持たないマスタ（§9.249 ②、利用者の指示「テーブル生データ内で
      閲覧可能なマスタかつ、テーブル生データマスタの配置された階層にないものは、
      この階層に配置し、編集可能な形に実装してください」）。

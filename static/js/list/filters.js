@@ -401,7 +401,7 @@
       }catch(e){
         if(e&&e.status===409){seed=name;err=`「${name}」はもうあります。別の名前にするか、その保存を選んでから「上書き保存」します。`;continue}
         /* マスタへ書けないときは、この端末だけの控えとして残す（前の作りと同じ）。 */
-        const p={id:crypto.randomUUID(),name,db:S.db,table:S.table,mode:presetMode(),filters,master:false,owner:filterUserId(),mine:true};
+        const p={id:WL.base.newId(),name,db:S.db,table:S.table,mode:presetMode(),filters,master:false,owner:filterUserId(),mine:true};
         S.filterPresets=[p,...(S.filterPresets||[])].slice(0,120);writeLocalPresets();setSelected(p);renderBar();
         showToast?.('マスタへ保存できませんでした',`${e.message}（この端末にだけ控えました）`,7000);
         return;

@@ -73,6 +73,8 @@
      内訳は「設備停止マスタ」の1枚へ畳んだが、**定義そのものは残す**
      ——APIの綴りと`tests/test_crudroutes.py`の見張りがここを読む。 */
   if(def.navHidden)return false;
+  /* この PC の置き場・ファイルを決める画面は、ほかの PC のブラウザには出さない（口も答えない・§9.836）。 */
+  if(def.serverOnly&&WL.base.inBrowser())return false;
   const mode=(window.accessMode&&window.accessMode.mode)||'edit';
   if(mode!=='schedule')return true;
   // 読み取り専用のタブ(テーブル生データ)は書込権限と無関係なのでどのモードでも

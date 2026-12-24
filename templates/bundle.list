@@ -44,6 +44,8 @@ core/base.js
 core/feedback.js
 # デモモードの見え方と入切（§9.738）。`WL.lookSettings`・`WL.restartApp`・`WL.popMenu`が要るので base のあと。
 core/demo-mode.js
+# ほかの PC のブラウザから使うときの申し込みと許可（§9.837）。在席の合図（base.js）が運ぶ状態を見せる。
+core/browser-use.js
 core/wl-window.js
 # 浮きメニューの器のふるまい（§9.448）。置き場所・外クリック・Esc・
 # 矢印キー・role を1箇所で持つ。**画面より先**——どの面も開くときに呼ぶ。
@@ -83,6 +85,7 @@ master/master-loadfactor.js  # マスタ管理: 換算係数の散布図・積�
 master/master-equse.js  # マスタ管理: 設備の使い分けの表と効き先の図（§9.542）
 master/master-access.js  # マスタ管理: アクセス権限の見張りのタブと行の「できること」（§9.538）
 master/master-update.js  # マスタ管理: 共通設定の段「アプリの更新」（版を置く・配る版を選ぶ・§9.555）
+master/master-browser.js  # マスタ管理: ブラウザからの利用（受け口の入切・申し込み・許可したブラウザ・§9.837）
 list/quality-analysis.js
 # 紙まわりの共通核（§9.332）。用紙の表・@page・mm換算・下限つき比例配分・
 # 刷り出しの段取りを持つ。**紙を出す3本より先に読むこと。**

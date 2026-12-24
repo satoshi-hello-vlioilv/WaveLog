@@ -313,6 +313,45 @@ button.hd-chip:hover{border-color:var(--teal);background:var(--pale)}
  color:var(--teal-dark);font-size:var(--fs-sm);font-weight:var(--fw-ui);cursor:pointer}
 .update-pop .up-row .is-go{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:var(--fw-strong)}
 .update-pop .up-row .is-go:hover{background:var(--teal-dark)}
+/* ほかの PC のブラウザの申し込みと許可（§9.837）。「次にすることがある」ので橙の面（使用設備 未設定と同じ意味）。 */
+.hd-chip-browser{border-color:var(--warn-border);background:var(--warn-bg)}
+.hd-chip-browser .hd-chip-val{color:var(--warn-fg)}
+.hd-status>.hd-chip-browser:not(:disabled):hover,.hd-status>.hd-chip-browser[aria-expanded="true"]{border-color:var(--warn);background:var(--warn-bg)}
+.wl-menu.brw-pop{--menu-w-max:none;width:calc(360px * var(--ui-scale));padding:var(--space-3) var(--space-4);font-size:var(--fs-base-sm);color:var(--ink)}
+.brw-pop h4{display:flex;align-items:baseline;gap:var(--space-2);margin:0 0 var(--space-1);font-size:var(--fs-title)}
+.brw-pop h4>small{margin-left:auto;font-size:var(--fs-sm);font-weight:var(--fw-ui);color:var(--ink-2)}
+.brw-pop p{margin:0 0 var(--space-2);color:var(--ink-2);line-height:1.6}
+.wl-menu.brw-pop button{width:auto;height:var(--bar-h);padding:0 var(--space-3);border-radius:var(--radius-sm);font-size:var(--fs-base-sm);text-align:center}
+.wl-menu.brw-pop .mm-seg>button{height:var(--ctl-h-xs);border-radius:0;font-size:var(--fs-sm)}
+.wl-menu.brw-pop .mm-btn-ghost{border:1px solid var(--line);background:var(--surface);color:var(--ink-2)}
+.wl-menu.brw-pop .mm-btn-ghost:hover{border-color:var(--line-strong);background:var(--menu-item-hover)}
+.wl-menu.brw-pop .mm-btn-primary{--menu-item-hover:var(--teal-dark);background:var(--teal);color:var(--surface);font-weight:var(--fw-strong)}
+.wl-menu.brw-pop .mm-seg>.is-on{--menu-item-hover:var(--teal)}
+.brw-row{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-3)}
+.brw-fill{flex:1}
+.brw-who{display:flex;align-items:baseline;gap:var(--space-2);margin-top:var(--space-2)}
+.brw-who>b{font-size:var(--fs-lg)}
+.brw-can{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2)}
+.brw-can>span:first-child>small{font-weight:var(--fw-body)}
+.brw-can>span:first-child{flex:0 0 100%;font-size:var(--fs-sm);font-weight:var(--fw-ui);color:var(--ink-2)}
+.brw-form{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:var(--space-2) var(--space-3)}
+.brw-form>label,.brw-form>span:not(.mm-seg){text-align:right;font-size:var(--fs-sm);font-weight:var(--fw-ui);color:var(--ink-2)}
+.brw-form>input{width:100%;height:var(--ctl-h-sm);margin:0;padding:0 var(--ctl-pad-x-sm);border:1px solid var(--line);border-radius:var(--radius-sm);font:inherit;background:var(--surface)}
+.brw-form>.mm-seg{justify-self:start}
+.brw-form>.mm-btn-primary,.brw-form>.brw-err{grid-column:1/-1}
+.wl-menu.brw-pop .brw-form>.mm-btn-primary{width:100%;margin-top:var(--space-1)}
+.brw-pop .brw-err,.brw-err{margin:0;color:var(--danger);font-weight:var(--fw-ui)}
+.brw-err[hidden]{display:none}
+/* 段（申し込む→許可を待つ→使える）。済んだ段は ✓、いまの段は塗り。幅は中身なり（引き伸ばすと1つの流れに見えない）。 */
+.brw-steps{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) 0;margin:var(--space-2) 0 var(--space-3);padding:0;list-style:none;font-size:var(--fs-sm)}
+.brw-steps>li{display:flex;align-items:center;gap:var(--space-1);font-weight:var(--fw-ui);color:var(--muted);white-space:nowrap}
+.brw-steps>li+li::before{content:'';width:16px;height:1px;margin:0 var(--space-2);background:var(--line-strong)}
+.brw-pop .brw-steps>li+li::before{width:10px;margin:0 var(--space-1)}
+.brw-steps>li>i{display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--line-strong);border-radius:var(--radius-round);font-style:normal}
+.brw-steps>.is-now{color:var(--teal-ink);font-weight:var(--fw-strong)}
+.brw-steps>.is-now>i{border-color:var(--teal);background:var(--teal);color:var(--surface)}
+.brw-steps>.is-done{color:var(--ink)}
+.brw-steps>.is-done>i{border-color:var(--teal);background:var(--teal-tint);color:var(--teal-ink)}
 /* 押せない状態チップ（`.hd-chip-static`＝現場段取り）。**正常のときは中立**——素の`.hd-chip`
    （白地・`--line`の枠）のまま色を足さない（§9.338）。以前はここで橙
    （`--warn-*`）を当てており、**正常な「並べ替え可」が全画面でずっと橙**で、

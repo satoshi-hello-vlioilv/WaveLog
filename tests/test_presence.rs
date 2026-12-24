@@ -163,7 +163,7 @@ fn heartbeat(t: &mut Net, r: &mut Room, version: &str) {
     let (code, j) = r.app.post(&format!("/api/heartbeat?view={}", "v".repeat(60)), json!({}));
     let mut keys: Vec<&String> = j.as_object().into_iter().flatten().map(|(k, _)| k).collect();
     keys.sort();
-    t.rec("切断されていてもハートビートは通る。応答は推奨の更新の席だけ（§9.610）", code == 200 && keys == ["ok", "update"], j.to_string());
+    t.rec("切断されていてもハートビートは通る。応答は推奨の更新の席と、ブラウザの申し込み（§9.837）だけ", code == 200 && keys == ["browser", "ok", "update"], j.to_string());
     t.rec("ハートビートで在席と記録ができる（裏で書く）", until(|| !read_json(&here).is_null() && !read_json(&history).is_null()), "");
     let e = read_json(&here);
     let who = e["login"] == *login && e["pc"] == *pc && e["mode"] == "edit" && e["role"] == DEVELOPER;

@@ -419,6 +419,25 @@ pub fn save_local_config(path: &Path, current: Map<String, Value>, updates: &[(S
             next.shift_remove(&k);
         }
     }
+    write_local(path, next)
+}
+
+/// この PC だけの設定を1つ書く（空文字は鍵ごと消す）。値の確かめは、その設定の持ち主がしてから呼ぶ。
+pub fn put_local(root: &Path, key: &str, value: Value) -> Result<(), Stop> {
+    let read = paths::load_local_config(root);
+    if let Some(e) = read.error {
+        return Err(Stop::Failed(format!("config/local.json を読めないので、書き換えません: {e}")));
+    }
+    let mut next = read.values;
+    if value == "" {
+        next.shift_remove(key);
+    } else {
+        next.insert(key.into(), value);
+    }
+    write_local(&local_config_path(root), next).map(|_| ())
+}
+
+fn write_local(path: &Path, next: Map<String, Value>) -> Result<(Value, String), Stop> {
     let next = Value::Object(next);
     // 書く前に控える。壊れた local.json は起動を止めうるので、1つ前へ戻す道を残す（控えられなくても保存は続ける）
     let mut backup = path.as_os_str().to_owned();

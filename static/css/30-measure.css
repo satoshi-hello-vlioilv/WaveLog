@@ -387,6 +387,11 @@ th.col-sorted:hover{background:#c7e7ea}
 .action-rail .rail-primary{background:var(--teal);color:#fff;border-color:var(--teal)}
 .action-rail .rail-success{background:var(--success);color:#fff;border-color:var(--success)}
 .action-rail .rail-danger{background:var(--danger-bg);color:var(--danger);border-color:var(--danger-border)}
+/* ブラウザの申し込みの札（§9.837）。帯はこの画面に覆われるので、左の下の空きに同じ札を出す（在るときだけ・ほかは動かない）。 */
+.action-rail .hd-chip-browser{flex-direction:column;justify-content:center;gap:0;height:auto;min-height:0;margin-top:auto;padding:var(--space-1);font-size:var(--fs-sm);line-height:1.5;border-color:var(--warn-border);background:var(--warn-bg);color:var(--ink-2)}
+.action-rail .hd-chip-browser:hover{border-color:var(--warn);background:var(--warn-bg);color:var(--ink-2)}
+.action-rail .hd-chip-browser .hd-chip-val{font-size:var(--fs)}
+.action-rail .hd-chip-browser .hd-caret{display:none}
 
 /* ---------- 文脈バー / 段ナビ（§9.123 測定画面の3段構成） ----------
    文脈バーは「このロットが何か」を段をまたいで固定して見せる。**段を移動

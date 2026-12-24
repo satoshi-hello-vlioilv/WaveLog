@@ -231,19 +231,22 @@ async function saveFrom(url,fallback='download'){
  }
  return saveBlob(await r.blob(),dispositionName(r.headers.get('Content-Disposition'))||fallback);
 }
+/* 字をクリップボードへ写す（1か所）。**暗号化していない道（http://PC名）では`navigator.clipboard`が無い**ので、昔ながらの写し方へ替える
+   （§9.837）。どちらもできなければ失敗を返す（写せたと言わない）。 */
 function copyText(text){
  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text).catch(()=>copyTextFallback(text));
- copyTextFallback(text);return Promise.resolve();
+ return copyTextFallback(text);
 }
 function copyTextFallback(text){
  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();
- try{document.execCommand('copy')}catch(_){WL.quiet.note('この環境ではコピーできない（手で選んで写せる）',_)}
+ let ok=false;try{ok=document.execCommand('copy')}catch(_){WL.quiet.note('この環境ではコピーできない（手で選んで写せる）',_)}
  document.body.removeChild(ta);
+ return ok?Promise.resolve():Promise.reject(new Error('この環境ではコピーできません。'));
 }
 function openLotDsp(lotNo,castingNo,tab){
  if(!lotNo){showToast('ロット番号が未設定です','LotDspへは移動できません');return}
  window.open(buildLotDspUrl(lotNo,castingNo,tab),'_blank','noopener');
- copyText(lotNo);
+ copyText(lotNo).catch(WL.quiet('ロット番号を写せない（LotDspは開いている）'));
 }
 /* ロット問い合わせの入口（ロットを指定しない）。使用設備の設定③が「ブラウザで開いて確かめる」に使う（§9.550）。
    窓の中で開いた外のページは、窓（desktop/src/main.rs の open_outside）が PC の既定のブラウザへ渡す。 */
@@ -252,6 +255,18 @@ function openLotDspHome(){window.open(LOT_DSP_BASE,'_blank','noopener')}
    http://wavelog.localhost/（Windows 以外は wavelog://localhost/）に置く——desktop/src/main.rs の app_base と同じ。
    開発と網の HTTP の入口（127.0.0.1）は窓ではない。窓の中では Edge の拡張（LotData-Link）が動かない。 */
 function inDesktopShell(){return location.hostname==='wavelog.localhost'||location.protocol==='wavelog:'}
+/* ほかの PC のブラウザで開いているか（§9.837）。答えるのはサーバー（画面の骨組みに埋めた印）——道の名前から当てない
+   （サーバー役の PC の人が開発の入口で開いた画面は、ブラウザでも「この PC」）。
+   ブラウザでは、この PC の物（端末の控え・起動アイコン・更新・置き場・測定の入力）を出さない。 */
+function inBrowser(){return window.__wlBrowser===true}
+/* 重ならない身元。**`crypto.randomUUID`は暗号化していない道（http://PC名）では無い**ので、直に呼ばずここを通す（§9.837）。 */
+function newId(){
+ if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+ const b=crypto.getRandomValues(new Uint8Array(16));
+ b[6]=b[6]&15|64;b[8]=b[8]&63|128;
+ const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+ return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+}
 /* 行の中に置くLotDspの的（§9.460）が名乗る属性。**的が自分のロットを名乗る**
    （`data-lot-dsp`／`data-cast`）ので、押したときの道は下の1本で済む——行ごとに配線しない。
    的の形（字そのもの／横の小さな的）は置く画面が決める。 */
@@ -389,7 +404,7 @@ WL.choiceUsage={
  },
  /* 選ばれた瞬間に数える。**画面は結果を待たない**(数が1つ増えないだけ)。 */
  bump(equipment,field,value){
-  if(!equipment||!field||!value||value==='-')return;
+  if(inBrowser()||!equipment||!field||!value||value==='-')return;
   const c=this.counts[field]||(this.counts[field]={});
   c[value]=(Number(c[value])||0)+1;
   try{
@@ -2544,12 +2559,14 @@ async function sendHeartbeat(){
   heartbeatFailures=0;setConnectionLost(false);
   const body=await res.json().catch(WL.quiet('応答を読めなくても生きている（版の知らせは前のまま）'));
   WL.updateNotice.apply(body&&body.update);
+  WL.browserUse.apply(body&&body.browser);
  }catch(e){
   heartbeatFailures++;
   if(heartbeatFailures>=HEARTBEAT_FAIL_LIMIT)setConnectionLost(true);
  }
 }
 sendHeartbeat();setInterval(sendHeartbeat,HEARTBEAT_INTERVAL_MS);
+WL.heartbeat=sendHeartbeat;
 WL.onReady(()=>{
  const btn=document.getElementById('connectionLostReload');
  if(btn)btn.onclick=()=>location.reload();
@@ -3321,7 +3338,7 @@ Object.assign(window.WL,{registerView,enterView,withInternalDbSwitch,isInternalD
    ここに載せていない名前（131のうち約80）は、このファイルの中だけのもの。
    ============================================================ */
 window.$=$;window.esc=esc;window.S=S;window.api=api;window.showToast=showToast;window.markDirty=markDirty;window.confirmModal=confirmModal;window.alertModal=alertModal;window.promptModal=promptModal;window.pick=pick;window.setState=setState;window.withUserId=withUserId;window.currentConfiguredEquipment=currentConfiguredEquipment;window.fmtDim=fmtDim;window.lengthIndex=lengthIndex;window.fixedToleranceValue=fixedToleranceValue;window.currentUserId=currentUserId;window.normalizedFieldName=normalizedFieldName;
-WL.base={normalizedLot,whereName,durationMs,onTyped,holdRepeat,enterMoves,copyText,statusLabel,statusClass,statusShortLabel,aliases,databaseLabel,designCourseValue,actualCourseValue,residualCourseValue,equipmentIsInDesignCourse,escClosesModal,fetchWhoami,fieldFromRows,fixedMeasurementValue,formatDuration,lotKey,measurementDigits,nextPaint,normalizeCourseText,noteMeasureDevice,openLotDsp,openLotDspHome,inDesktopShell,saveBlob,saveFrom,lotDspAttrs,optionFill,qualityText,setActiveNav,setHeaderContext,setUserId,sourceField,sourceValue,toHalfWidth,ttlCache,widthSequence,bindTabs,
+WL.base={inBrowser,newId,normalizedLot,whereName,durationMs,onTyped,holdRepeat,enterMoves,copyText,statusLabel,statusClass,statusShortLabel,aliases,databaseLabel,designCourseValue,actualCourseValue,residualCourseValue,equipmentIsInDesignCourse,escClosesModal,fetchWhoami,fieldFromRows,fixedMeasurementValue,formatDuration,lotKey,measurementDigits,nextPaint,normalizeCourseText,noteMeasureDevice,openLotDsp,openLotDspHome,inDesktopShell,saveBlob,saveFrom,lotDspAttrs,optionFill,qualityText,setActiveNav,setHeaderContext,setUserId,sourceField,sourceValue,toHalfWidth,ttlCache,widthSequence,bindTabs,
  LENGTH_SLOTS,
  /* `let` の入れ物は **getter** で載せる（値で載せると古い物が固定される）。
     `measureDirty` は外からも倒す（`records-store` が保存し終えて false に

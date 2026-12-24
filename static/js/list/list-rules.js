@@ -519,7 +519,7 @@
    </div>`;
   const ta=box.querySelector('.lr-fx-out');grow(ta);
   box.querySelector('#lrFxCopy').onclick=async()=>{
-   try{await navigator.clipboard.writeText(r.expr);showToast&&showToast('式をコピーしました','',2200)}
+   try{await WL.base.copyText(r.expr);showToast&&showToast('式をコピーしました','',2200)}
    catch(e){ta.select();showToast&&showToast('コピーできませんでした','選んだ状態にしたので Ctrl+C でコピーしてください',4000)}
   };
   const put=box.querySelector('#lrFxPut');
