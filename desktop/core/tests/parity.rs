@@ -3403,8 +3403,8 @@ fn measure_context_answer(fun: &str, path: &std::path::Path, word: &str, short: 
         if word.is_empty() {
             return json!({"quality": [], "error": null}); // ロット番号が無ければ読みに行かない（口と同じ）
         }
-        return match mc::quality_rows(path, word) {
-            Ok(rows) => json!({"quality": rows, "error": null}),
+        return match mc::quality_rows(path, word, "") {
+            Ok(q) => json!({"quality": q.rows, "error": null}),
             Err(f) => json!({"quality": [], "error": short(f.msg)}),
         };
     }

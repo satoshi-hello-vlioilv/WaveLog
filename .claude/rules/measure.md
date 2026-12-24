@@ -1,4 +1,4 @@
-# 測定画面（128件）
+# 測定画面（129件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 品質情報はロット番号と鋳造番号の両方で引く（`quality_rows()`・問い合わせは`contextUrl()`）。鋳造番号が分からない行は隠さない | `test_srcread.rs`・`test_ctxfail.js` | [§9.830](../../docs/decisions/9.830.md) |
 | 操業データ（項目・選択肢・フォーム）を画面へ答えるのは Rust の`operation_read.rs`の1か所。「この設備で使う項目」もここ | `test_opdata.rs`・`test_parity.rs` | [§9.783](../../docs/decisions/9.783.md) |
 | 測定画面を開くときの材料は Rust の`measure_context.rs`が1回で答える（選択肢の用意と移行も中で）。読めなくても測定は止めない | `test_srcread.rs`・`test_opchoicewrite.rs`・`test_rawmaster.rs` | [§9.783](../../docs/decisions/9.783.md)・[§9.809](../../docs/decisions/9.809.md) |
 | 測定記録（`Web測定バックアップ`）の保存と削除の口も行を書くのも Rust の`records_store.rs`の1か所 | `test_recstore.rs` | [§9.811](../../docs/decisions/9.811.md)・[§9.776](../../docs/decisions/9.776.md) |

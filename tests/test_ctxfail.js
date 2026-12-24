@@ -118,6 +118,23 @@ run('test_ctxfail: 参照データが読めなくても測定は始められる�
   const d=await qi();
   rec('読み直して成功したら注記は消える',!d.読めません&&!d.注記,JSON.stringify(d).slice(0,110));
 
+  // ---- 6. 品質情報はロット番号と鋳造番号の両方で引く（§9.830） ----
+  let asked='',rows=[{'発生設備':'E1','異常内容':'別のコイルのキズ'}],other=0;
+  await page.route(CTX,async r=>{
+   asked=r.request().url();const res=await r.fetch(),j=await res.json();
+   j.quality=rows;j.diagnostics.quality_other_casting=other;
+   await r.fulfill({response:res,json:j});
+  });
+  await page.evaluate(()=>{S.measure.basic.castingNo='CAST-7'});
+  await page.evaluate(()=>WL.records.loadMeasurementContext(true));
+  rec('測定画面はロットの鋳造番号も渡す',new URL(asked).searchParams.get('casting')==='CAST-7',asked);
+  rows=[];other=2;
+  await page.evaluate(()=>WL.records.loadMeasurementContext(true));
+  const e6=await qi(),tip=await page.getAttribute('#qualityInfoBadge','title');
+  rec('鋳造番号が違うと分かったら、前に出ていた別のコイルの異常は消える',e6.札==='異常なし'&&!/別のコイル/.test(e6.本文),JSON.stringify(e6));
+  rec('除いた件数と理由を札の説明が言う',/鋳造番号の違う2件/.test(tip),tip);
+  await page.unroute(CTX);
+
   // 後片付け: この検証で作った記録を消す（§9.121）。
   await page.evaluate(async()=>{
    const id=S.measure&&S.measure.id;if(!id)return;
