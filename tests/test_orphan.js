@@ -97,12 +97,29 @@ run('test_orphan: 孤児になった記録の始末',async({page,rec,W,idle,pain
  await idle();
  const stillThere=(await backupIds()).includes('pending-del');
  const queued=await page.evaluate(()=>JSON.parse(localStorage.getItem('WaveLogPendingBackupDeleteV1')||'[]'));
- rec('サーバーへ届かないと削除は保留になる',stillThere&&queued.includes('pending-del'),JSON.stringify(queued));
+ rec('サーバーへ届かないと削除は保留になる',stillThere&&queued.some(x=>x.id==='pending-del'&&x.at),JSON.stringify(queued));
  await page.unroute('**/api/measurement/backup/delete');
  await page.evaluate(async()=>{await WL.records.flushPendingBackupDeletes()});
  await idle();
  rec('通信が戻ると保留分をまとめて消す',!(await backupIds()).includes('pending-del'),
    JSON.stringify(await page.evaluate(()=>JSON.parse(localStorage.getItem('WaveLogPendingBackupDeleteV1')||'[]'))));
+
+ // ---- (5b) サーバーが「消し切れていない」と答えたときも控え、測り直した記録は消さない（§9.846） ----
+ await put('unsettled-del','P9007','C9007',20,null,'編集中');
+ await page.route('**/api/measurement/backup/delete',r=>r.fulfill({status:503,contentType:'application/json',
+  body:JSON.stringify({error:'測定データの置き場を確かめられません',kind:'unsettled',deleted:0,requested:1})}));
+ await page.evaluate(async()=>{await WL.records.reliableDelete('unsettled-del')});
+ const said=await page.evaluate(()=>document.body.innerText);
+ rec('消し切れていないときは、この端末から消えただけだと言う',/この端末からは消しました/.test(said)&&/自動で/.test(said),(said.match(/この端末からは.{0,80}/s)||[''])[0]);
+ await page.unroute('**/api/measurement/backup/delete');
+ // 同じロットを測り直す（記録IDは同じ）→ 控えの消し直しが走っても、新しい記録は残る
+ await page.evaluate(async()=>{
+  const m={id:'unsettled-del',status:'編集中',updatedAt:new Date(Date.now()+1000).toISOString(),
+   basic:{lotNo:'P9007',castingNo:'C9007'},settings:{registeredEquipment:'テスト設備A'},workTime:{}};
+  await WL.records.reliablePut(m);await WL.records.backupRecord(m);await WL.records.flushPendingBackupDeletes();
+ });
+ rec('控えの消し直しは、測り直した新しい記録を共有から消さない',(await backupIds()).includes('unsettled-del'),'');
+ rec('消し直しが済んだら控えは残らない',await page.evaluate(()=>JSON.parse(localStorage.getItem('WaveLogPendingBackupDeleteV1')||'[]').length===0),'');
 
  // ---- (6) データ引継ぎ画面で「端末内に無い」行が分かる ----
  await put('orphan-view','P9006','C9006',15,null,'編集中');
@@ -149,6 +166,6 @@ run('test_orphan: 孤児になった記録の始末',async({page,rec,W,idle,pain
  // 後片付け
  await page.evaluate(async()=>{
   await fetch('/api/measurement/backup/delete',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({ids:['done-noend','ng-noend','orphan-run','pending-del','orphan-view','local-del-1']})});
+   body:JSON.stringify({ids:['done-noend','ng-noend','orphan-run','pending-del','unsettled-del','orphan-view','local-del-1']})});
  });
 });

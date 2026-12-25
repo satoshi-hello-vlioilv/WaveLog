@@ -83,6 +83,47 @@ pub fn run(t: &mut Net) {
     let got = delete(&mut a, json!({"ids": [" ", null]}));
     t.rec("記録IDが無ければ断る", got == (400, json!({"error": "削除対象IDがありません。"})), format!("{got:?}"));
 
+    // 消し切れたと言えないときは「成功」と言わない（§9.846）。消せる所からは消す
+    let unsettled = |got: &(i64, Value)| got.0 == 503 && got.1["kind"] == "unsettled" && got.1["error"].as_str().is_some_and(|w| !w.is_empty());
+    save(&mut a, "TWO", "LS4", "x");
+    save(&mut a, "ELSE", "LS5", "x");
+    let broken = share.join("LS9/records.sqlite3");
+    std::fs::create_dir_all(broken.parent().expect("親")).expect("フォルダ");
+    std::fs::write(&broken, "broken".repeat(2000)).expect("壊れたファイル");
+    a.restart(); // 設備フォルダの一覧の覚えを捨てる
+    a.mode("edit");
+    let got = delete(&mut a, json!({"ids": ["TWO"]}));
+    t.rec("在る所から消せた記録は、確かめられないファイルが他に在っても成功", got.0 == 200 && got.1["deleted"] == 1, format!("{got:?}"));
+    let got = delete(&mut a, json!({"ids": ["どこにも見えない"]}));
+    t.rec("確かめられないファイルが在り、どこにも見つからない記録は「消した」と言わない", unsettled(&got), head(&format!("{got:?}"), 300));
+    std::fs::remove_dir_all(broken.parent().expect("親")).expect("片付け");
+    seed(&p4, "ELSE", "LS4", "完了");
+    let c = rusqlite::Connection::open(&p4).expect("開く");
+    c.execute_batch("CREATE TRIGGER stop BEFORE DELETE ON [Web測定バックアップ] BEGIN SELECT RAISE(ABORT,'消せない'); END").expect("引き金");
+    let got = delete(&mut a, json!({"ids": ["ELSE"]}));
+    let rest = (held(&p4).contains(&"ELSE".into()), held(&p5).contains(&"ELSE".into()));
+    t.rec("1つのファイルで消せなくても、残りのファイルからは消し、消し切れていないと言う", unsettled(&got) && rest == (true, false), format!("{rest:?} {}", head(&got.1.to_string(), 200)));
+    c.execute_batch("DROP TRIGGER stop").expect("引き金を外す");
+    drop(c);
+    let away = dir.at("share-away");
+    std::fs::rename(&share, &away).expect("置き場が見えなくなる");
+    a.restart();
+    a.mode("edit");
+    let got = delete(&mut a, json!({"ids": ["ELSE"]}));
+    std::fs::rename(&away, &share).expect("置き場が戻る");
+    t.rec("置き場そのものが見えないときも「消した」と言わない", unsettled(&got) && held(&p4).contains(&"ELSE".into()), head(&format!("{got:?}"), 300));
+
+    // 後で消し直すときは、消した時より新しい記録（同じロットを測り直した物）を消さない（§9.846）
+    let at = |a: &mut App, id: &str, when: &str| a.post("/api/measurement/backup", json!({"id": id, "lotNo": id, "equipment": "LS4", "payload": "x", "updated_at_iso": when}));
+    a.restart();
+    a.mode("edit");
+    at(&mut a, "OLDER", "2026-01-01T00:00:00.000Z");
+    at(&mut a, "NEWER", "2026-01-03T00:00:00.000Z");
+    let got = delete(&mut a, json!({"ids": ["OLDER", "NEWER"], "notAfter": "2026-01-02T00:00:00.000Z"}));
+    let left = held(&p4);
+    let ok = got.0 == 200 && got.1["deleted"] == 1 && !left.contains(&"OLDER".into()) && left.contains(&"NEWER".into());
+    t.rec("消した時より新しい記録は残し、古い記録だけ消す", ok, format!("{got:?} {left:?}"));
+
     // 共有が読めなくても止まらない（フォルダを作れない置き場）
     let blocked = dir.at("blocked");
     std::fs::write(&blocked, "x").expect("邪魔な物");

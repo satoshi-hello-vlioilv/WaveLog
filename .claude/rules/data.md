@@ -1,4 +1,4 @@
-# データの置き場と共有（135件）
+# データの置き場と共有（136件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 測定記録を消し切れたと言えなければ503（`unsettled`）。消し直しは`notAfter`より新しい記録を消さない（`delete_post()`） | `test_recsplit.rs`・`test_orphan.js`・`test_histdel.js` | [§9.846](../../docs/decisions/9.846.md) |
 | 写し直しの錠（`Service::inner`）は写している間ずっと持つので、読むだけの側は取らない。設備フォルダの覚えは別の錠 | `test_scpending.js`・`test_listcache.js` | [§9.829](../../docs/decisions/9.829.md) |
 | 測定データの閲覧用の複製は Rust の`records_export.rs`の1か所。汚れは書き手の口が立てる・共有の置き場があれば写さない | — | [§9.777](../../docs/decisions/9.777.md) |
 | デモ中の測定記録は別の入れ物（IndexedDB `-demo`・端末の控えの根`terminal_root()`）。実運用の共有を上書きしない | `test_demoisolate.js` | [§9.765](../../docs/decisions/9.765.md) |

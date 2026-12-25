@@ -6,6 +6,8 @@
 //!   * **入力を始めた人・端末・日時は上書きしない**: 画面が送った値 → 前の行の値 → この端末の値、の順
 //!   * 更新者・更新端末は**この端末**（画面が送る`pc_name`は「作った端末」なので混ぜない）
 //!   * 消すのは**持っているファイルの、渡された記録IDだけ**（無関係な設備のファイルを書かない・§9.258）
+//!   * **消し切れたと言えないときは「成功」と答えない**（503・`unsettled`・§9.846）。頼んだ端末が控えて、後で消し直す
+//!   * 後から消し直すときは `notAfter`（消した時刻）より新しい行を残す（記録IDはロットから決まるので、測り直した物が同じIDを持つ）
 
 use crate::master_http::{body_of, denied, user_id};
 use crate::mirror_service::app_log;
@@ -104,15 +106,23 @@ pub fn save(c: &Connection, s: &Save) -> Result<usize, Fail> {
     })
 }
 
-/// 渡された記録IDの行を消す。戻り値は消した行の数。表が無ければ 0（作らない）。
-pub fn delete(c: &Connection, ids: &[String]) -> Result<usize, Fail> {
+/// 渡された記録IDの行を消す（`not_after` があれば、それより新しい行は残す）。戻り値は消した行の数。表が無ければ 0（作らない）。
+pub fn delete(c: &Connection, ids: &[String], not_after: Option<&str>) -> Result<usize, Fail> {
     if !crate::master::has_table(c, TABLE)? {
         return Ok(0);
     }
+    // 更新時刻の列を持たない古いファイルの行は、消した時より前の物
+    let dated = crate::tables::column_names(c, TABLE).map_err(|f| Fail::Db(f.msg))?.iter().any(|n| n == "更新時刻ISO");
+    let limit = not_after.filter(|_| dated);
     crate::master_http::tx(c, || {
         let mut n = 0;
         for id in ids {
-            n += c.execute("DELETE FROM [Web測定バックアップ] WHERE [記録ID]=?", [id])?;
+            n += match limit {
+                Some(at) => {
+                    c.execute("DELETE FROM [Web測定バックアップ] WHERE [記録ID]=? AND COALESCE([更新時刻ISO],'')<=?", [id.as_str(), at])?
+                }
+                None => c.execute("DELETE FROM [Web測定バックアップ] WHERE [記録ID]=?", [id])?,
+            };
         }
         Ok(n)
     })
@@ -146,8 +156,8 @@ fn wrote(path: &Path) {
 }
 
 /// 持っているファイルから消す。戻り値は消した行の数。
-fn delete_in(path: &Path, ids: &[String]) -> Result<usize, Fail> {
-    let n = delete(&open_existing(path)?, ids)?;
+fn delete_in(path: &Path, ids: &[String], not_after: Option<&str>) -> Result<usize, Fail> {
+    let n = delete(&open_existing(path)?, ids, not_after)?;
     wrote(path);
     Ok(n)
 }
@@ -218,11 +228,11 @@ pub fn backup_post(ask: &Ask) -> Reply {
     // 設備を後から入れ直した記録は、前の設備のファイルに置き去りになる。移した先のほかに同じ記録IDがあれば片付ける
     // （読む側は新しいほうを採るので画面は正しい。消せなくても保存は成功）。
     let ids = [s.id];
-    for (path, hit) in place.holding(&ids) {
+    for (path, hit) in place.holding(&ids).files {
         if path == target {
             continue;
         }
-        if let Err(e) = delete_in(&path, &hit) {
+        if let Err(e) = delete_in(&path, &hit, None) {
             app_log(Level::Warning, &format!("設備を移した測定データ({})の置き去りを消せませんでした: {e}", path.display()));
         }
     }
@@ -230,7 +240,8 @@ pub fn backup_post(ask: &Ask) -> Reply {
 }
 
 /// `POST /api/measurement/backup/delete`: 端末内から消した記録を保存先からも消す（残すと、予定の実績の突き合わせが拾って
-/// 「作業中」を出し続ける・§9.52）。無い記録IDは成功として扱う（端末の側はもう消えていて、送り直しても変わらない）。
+/// 「作業中」を出し続ける・§9.52）。**全部の置き場を確かめて**無い記録IDは成功（端末の側はもう消えていて、送り直しても変わらない）。
+/// 消せる所からは全部消し、消し切れたと言えない記録（見つからず、確かめられない所が在る／在るのに消せない）が残れば 503。
 pub fn delete_post(ask: &Ask) -> Reply {
     if let Some(r) = denied("measurement", "measurement.backup_delete") {
         return r;
@@ -252,12 +263,27 @@ pub fn delete_post(ask: &Ask) -> Reply {
         Ok(p) => p,
         Err(r) => return r,
     };
-    let mut deleted = 0;
-    for (path, hit) in place.holding(&ids) {
-        match delete_in(&path, &hit) {
-            Ok(n) => deleted += n,
-            Err(e) => return failed(e),
+    let not_after = text_of(&x, "notAfter").filter(|v| !v.is_empty());
+    let held = place.holding(&ids);
+    let (mut deleted, mut done, mut stuck, mut why) = (0, vec![], vec![], vec![]);
+    for (path, hit) in held.files {
+        match delete_in(&path, &hit, not_after.as_deref()) {
+            Ok(n) => {
+                deleted += n;
+                done.extend(hit);
+            }
+            Err(e) => {
+                why.push(format!("測定データ({})から消せませんでした: {e}", path.display()));
+                stuck.extend(hit);
+            }
         }
+    }
+    why.extend(held.unsure);
+    let left = ids.iter().filter(|id| stuck.contains(id) || (!why.is_empty() && !done.contains(id))).count();
+    if left > 0 {
+        let text = format!("{left}件を、保存先から消し切れていないおそれがあります。{}", why.join(" / "));
+        app_log(Level::Warning, &text);
+        return Reply::json(503, &json!({"error": text, "kind": "unsettled", "deleted": deleted, "requested": ids.len()}));
     }
     Reply::json(200, &json!({"ok": true, "deleted": deleted, "requested": ids.len()}))
 }
@@ -320,10 +346,10 @@ mod tests {
     #[test]
     fn delete_removes_only_the_given_ids_and_no_table_is_zero() {
         let c = mem();
-        assert_eq!(delete(&c, &["x".into()]).unwrap(), 0);
+        assert_eq!(delete(&c, &["x".into()], None).unwrap(), 0);
         save(&c, &one("a", "s", "P")).unwrap();
         save(&c, &one("b", "s", "P")).unwrap();
-        assert_eq!(delete(&c, &["a".into(), "zz".into()]).unwrap(), 1);
+        assert_eq!(delete(&c, &["a".into(), "zz".into()], None).unwrap(), 1);
         let n: i64 = c.query_row("SELECT COUNT(*) FROM [Web測定バックアップ]", [], |r| r.get(0)).unwrap();
         assert_eq!(n, 1);
     }
