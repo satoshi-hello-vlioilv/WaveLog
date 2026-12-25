@@ -17,6 +17,7 @@
     4. 登録すると時刻の列に時刻と「手入力」の印が出て、色が消える（残っていない）
     5. 「終了の時刻を入れる」を選べば開始と終了で登録できる（行のダブルクリックでも開く）
     6. 段「履歴」の行に「時刻を直す」があり、直した時刻が出る
+    7. 測定の記録で完了しても、記録に作業時間がそろっていなければ同じように入れられる（§9.848）
    材料（予定）は自分で足して、自分で消す（§9.351）。
    ============================================================ */
 'use strict';
@@ -138,6 +139,36 @@ run('test_sctimes: 実際の時刻を入れる（§9.514）', async ({page,rec,B
   const ent=await page.evaluate(id=>(WL.scheduleView.entries?WL.scheduleView.entries():[]).find(e=>String(e.id)===String(id)),s1);
   rec('5: 開始と終了で登録できる（終わりの出どころ＝手入力）',!!ent&&ent.actual&&ent.actual.endFrom==='手入力',
       JSON.stringify(ent&&ent.actual));
+
+  // ---- 7. 測定の記録で完了したのに、記録に作業時間がそろっていない行（§9.848） ----
+  const short=TAG+'SHORT',began=new Date();began.setSeconds(0,0);
+  const w=await post('/api/schedule/plan/add',{equipment:EQ,kind:'作業',lotNo:short,castingNo:'C0002',title:short,
+   detail:{lotNo:short,castingNo:'C0002',mfgMaterial:'A5052'}});
+  if(w.body.id)made.push(w.body.id);
+  const basic={lotNo:short,castingNo:'C0002',mfgMaterial:'A5052'};
+  await post('/api/access-mode',{mode:'edit'});   // 記録を書けるのは編集可能モードだけ
+  const kept=await post('/api/measurement/backup',{id:short,status:'完了',equipment:EQ,lotNo:short,castingNo:'C0002',codec:'json-full-v32',
+   payload:JSON.stringify({id:short,status:'完了',basic,settings:{registeredEquipment:EQ},measurements:{},
+    workTime:{startAt:began.toISOString(),endAt:''}})});
+  await post('/api/access-mode',{mode:'schedule'});
+  rec('7: 作業時間に終わりの無い完了の記録を置けた',kept.status===200,JSON.stringify(kept).slice(0,160));
+  await refresh();
+  await W.until(page,sel=>!!document.querySelector(sel+' .sc-row-times'),rowOf(w.body.id),{ms:20000,what:'記録で完了した行に「時刻入力」'});
+  const l7=await look(w.body.id);
+  rec('7: 作業時間のそろわない記録で完了した行も「時刻未登録」と「時刻を入れる」',!!l7&&l7.need&&l7.badge==='時刻未登録'&&l7.btn,JSON.stringify(l7));
+  if(process.env.WAVELOG_SHOT)await page.screenshot({path:process.env.WAVELOG_SHOT+'-row.png'});
+  await page.click(rowOf(w.body.id)+' .sc-row-times');
+  await page.waitForSelector('#sctForm',{timeout:10000});
+  const f7=await page.evaluate(()=>({why:document.querySelector('.sct-lead span')?.textContent||'',
+   start:document.getElementById('sctStart').value,from:document.getElementById('sctStartFrom').textContent}));
+  const want7=new Date(began-began.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  rec('7: 窓が理由を言い、開始は記録に在る時刻から入る',/作業時間/.test(f7.why)&&f7.start===want7&&/測定の記録の開始/.test(f7.from),JSON.stringify([f7,want7]));
+  if(process.env.WAVELOG_SHOT)await page.screenshot({path:process.env.WAVELOG_SHOT+'-form.png'});
+  await page.click('#appConfirmOk');
+  await W.until(page,sel=>!!document.querySelector(sel+' [data-times="manual"]'),rowOf(w.body.id),{ms:20000,what:'入れた時刻が出る'});
+  const e7=await page.evaluate(id=>WL.scheduleView.entries().find(e=>String(e.id)===String(id)),w.body.id);
+  rec('7: 登録すると入れた時刻が出て、記録との結び付きは残る',!!e7.actual&&e7.actual.manual===true&&e7.actualRecordId===short&&!e7.timesNeeded,
+      JSON.stringify([e7.actual,e7.actualRecordId]));
 
   // ---- 6. 段「履歴」から直す ----
   await page.click('#scModeHistory');

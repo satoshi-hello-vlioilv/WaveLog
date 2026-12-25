@@ -9,7 +9,7 @@
 //! 時刻の字はタイムゾーンの無い形だけ読む（`schedule_state::parse_dt`）。
 
 use crate::pyish::{py_str_or_empty, truthy};
-use crate::schedule_state::{iso_minutes, minutes_delta, parse_dt, seconds_delta};
+use crate::schedule_state::{has_times, iso_minutes, minutes_delta, parse_dt, seconds_delta};
 use chrono::{NaiveDateTime, Timelike};
 use serde_json::{json, Map, Value};
 
@@ -23,6 +23,7 @@ pub const STOP_START_BY_PREV: &str = "前の終わり";
 pub const MANUAL_FROM_PREV_END: &str = "前のロットの終わり〜開始";
 pub const MANUAL_END_FROM_ESTIMATE: &str = "見積";
 pub const MANUAL_SOURCE_START: &str = "開始で自動";
+pub const DONE_BY_RECORD_SHORT: &str = "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。";
 
 /// 行の見積の分（呼び手が答える・空は 0）。
 pub type MinutesOf<'a> = &'a dyn Fn(&Value) -> f64;
@@ -360,6 +361,12 @@ pub fn settle_started_stops(entries: &mut [Value], now: NaiveDateTime, minutes_o
     }
 }
 
+/// 測定の記録で完了したのに、その記録に作業時間がそろっていない行か（測定画面は確かめたうえで未記録のまま完了できる・§9.848）。
+fn record_lacks_times(e: &Value) -> bool {
+    let a = get(e, "actual");
+    text(e, "kind") == "作業" && text(e, "state") == "完了" && truthy(get(a, "id")) && !has_times(a)
+}
+
 /// 時刻の登録を促す行と、入力の手がかり（`timesNeeded`・`timesHint`）。読めない時刻は Python では例外（ここでは `Err`）。
 pub fn times_prompts(entries: &mut [Value], minutes_of: MinutesOf) -> Result<(), String> {
     let mut prev_end: Option<NaiveDateTime> = None;
@@ -370,7 +377,8 @@ pub fn times_prompts(entries: &mut [Value], minutes_of: MinutesOf) -> Result<(),
         }
         let e = &entries[i];
         let (a, man) = (or_empty_obj(get(e, "actual")), or_empty_obj(get(e, "manual")));
-        let needed = truthy(get(e, "autoDone")) && !truthy(&man) && !truthy(&a);
+        let short = record_lacks_times(e);
+        let needed = !truthy(&man) && (short || (truthy(get(e, "autoDone")) && !truthy(&a)));
         let mut hint = None;
         if needed {
             let mins = minutes_of(e);
@@ -383,7 +391,14 @@ pub fn times_prompts(entries: &mut [Value], minutes_of: MinutesOf) -> Result<(),
             let mut h =
                 json!({"minutes": (format!("{mins:.1}").parse::<f64>().unwrap_or(mins)), "start": null, "startFrom": "", "end": null});
             let back = |t: NaiveDateTime| iso_minutes(t - minutes_delta(mins));
-            if truthy(get(e, "finishedAt")) {
+            if let Some(st) = dt_of(get(&a, "startAt")) {
+                h["start"] = json!(iso_minutes(st));
+                h["startFrom"] = json!("測定の記録の開始");
+            } else if let Some(en) = dt_of(get(&a, "endAt")) {
+                h["end"] = json!(iso_minutes(en));
+                h["start"] = json!(back(en));
+                h["startFrom"] = json!("測定の記録の終了から見積を引いた時刻");
+            } else if truthy(get(e, "finishedAt")) {
                 let fin = strict(get(e, "finishedAt"))?;
                 if let Some(fin) = fin {
                     h["end"] = json!(iso_minutes(fin));
@@ -408,6 +423,9 @@ pub fn times_prompts(entries: &mut [Value], minutes_of: MinutesOf) -> Result<(),
         }
         let end = entry_end_at(e);
         set(&mut entries[i], "timesNeeded", json!(needed));
+        if needed && short {
+            set(&mut entries[i], "doneReason", json!(DONE_BY_RECORD_SHORT));
+        }
         if let Some(h) = hint {
             set(&mut entries[i], "timesHint", h);
         }

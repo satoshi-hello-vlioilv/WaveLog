@@ -13,7 +13,7 @@
     ① 時刻未登録の行は、操作の列に**押せる「時刻入力」**がある（編集モード）
     ② 完了の行は、区分の列を外していれば**操作の列に「完了」の字**（自動で完了なら理由を`title`）
     ③ 区分の列を出していれば操作の列には出さない（**「完了」は行に1つだけ**・§CLAUDE 8）
-    ④ 操作の列の中身は列の幅からはみ出さない（全行）
+    ④ 操作の列の中身は列の幅からはみ出さない（全行・記録で完了した行はボタンを「時刻入力」と詳細に絞る＝§9.848）
     ⑤ 押すと窓が開き、登録できる（編集モードのまま）。登録した行は時刻未登録でなくなる
     ⑥ 入れられない端末（`canEnterTimes`が偽）では**押せない形で残し、理由を`title`で言う**。
        ダブルクリックでも開かない
@@ -65,8 +65,16 @@ H.run('test_sctimesedit: 編集モードの時刻入力と完了の字（§9.518
   await add({kind:'設備停止',title:TAG+'S2',stopReasonId:rid,estimateMinutes:30});
   rec('材料を足せた（停止2件・仕掛落ちのロット1件）',made.every(Boolean),JSON.stringify(made));
 
+  /* 測定の記録で完了し、作業時間がそろっていない行（§9.848）。帳票・実績の削除も持てるので、操作の列がいちばん混む。 */
+  const short=TAG+'SHORT',basic={lotNo:short,castingNo:'C0002',mfgMaterial:'A5052'};
+  const rec1=await add({kind:'作業',lotNo:short,castingNo:'C0002',title:short,detail:basic});
+
   // ---- 編集モード・区分の列なし（利用者のスクリーンショットと同じ形） ----
   await setMode('edit');
+  const put=await post('/api/measurement/backup',{id:short,status:'完了',equipment:EQ,lotNo:short,castingNo:'C0002',codec:'json-full-v32',
+    payload:JSON.stringify({id:short,status:'完了',basic,settings:{registeredEquipment:EQ},measurements:{},
+     workTime:{startAt:new Date().toISOString(),endAt:''}})});
+  rec('材料を足せた（作業時間に終わりの無い完了の記録）',put.status===200,JSON.stringify(put).slice(0,160));
   await setLayout(['__cat__','lotNo','mfgMaterial','__est__','__actions__'],['__cat__']);
   await open();
   let rows=await scan();
@@ -81,6 +89,11 @@ H.run('test_sctimesedit: 編集モードの時刻入力と完了の字（§9.518
   rec('④ 操作の列の中身は列の幅からはみ出さない（全行）',rows.length>0&&rows.every(x=>x.over<=0),
       `最大 ${Math.max(...rows.map(x=>x.over))}px / ${rows.length}行`);
 
+  const words=()=>page.evaluate(id=>[...document.querySelectorAll(`.sc-row-line[data-id="${id}"] .sc-row-actions>*`)].map(x=>x.textContent.trim()),rec1);
+  const w1=await words();
+  rec('④ 時刻未登録の行のボタンは「時刻入力」と詳細だけ（帳票・削除は右クリック）',
+      w1.includes('時刻入力')&&!w1.includes('削除')&&!w1.includes('帳票'),w1.join('・'));
+
   // ---- ⑤ 押して登録（編集モードのまま） ----
   await page.evaluate(id=>document.querySelector(`.sc-row-line[data-id="${id}"]`).scrollIntoView({block:'center'}),gone);
   await page.click(`.sc-row-line[data-id="${gone}"] .sc-row-times`);
@@ -91,6 +104,14 @@ H.run('test_sctimesedit: 編集モードの時刻入力と完了の字（§9.518
   rec('⑤ 編集モードのまま押して登録できる（手入力の時刻が入り、時刻未登録でなくなる）',
       !!(saved&&saved.actual&&saved.actual.source==='手入力'&&!saved.timesNeeded),JSON.stringify(saved&&saved.actual));
 
+  /* 記録で完了した行: 帳票と削除は右クリックに在り、時刻を入れると行へ戻る（§9.848） */
+  await page.evaluate(id=>document.querySelector(`.sc-row-line[data-id="${id}"]`).scrollIntoView({block:'center'}),rec1);
+  await page.click(`.sc-row-line[data-id="${rec1}"] [data-col="lotNo"]`,{button:'right'});
+  await W.until(page,()=>/帳票を開く/.test(document.querySelector('.wl-menu:not([hidden])')?.textContent||''),null,{ms:8000,what:'行のメニュー'});
+  const menu=await page.evaluate(()=>[...document.querySelectorAll('.wl-menu')].map(x=>x.textContent).join(' '));
+  rec('④ 右クリックに「帳票を開く」と「実績（測定データ）を削除」が在る',/帳票を開く/.test(menu)&&/実績（測定データ）を削除/.test(menu),menu.slice(0,200));
+  await page.keyboard.press('Escape');
+
   // ---- ③ 区分の列を出していれば操作の列には出さない ----
   await setLayout(['__cat__','lotNo','mfgMaterial','__est__','__actions__']);
   await open();
@@ -98,6 +119,9 @@ H.run('test_sctimesedit: 編集モードの時刻入力と完了の字（§9.518
   const d2=rows.filter(x=>x.done);
   rec('③ 区分の列を出していれば「完了」は行に1つだけ（区分のセル）',
       d2.length>=2&&d2.every(x=>!x.chip&&x.doneWords===1),JSON.stringify(d2.map(x=>({chip:!!x.chip,n:x.doneWords}))));
+
+  rec('④ 区分の列が在るときも、操作の列の中身ははみ出さない（全行）',rows.every(x=>x.over<=0),
+      `最大 ${Math.max(...rows.map(x=>x.over))}px・${(await words()).join('・')}`);
 
   // ---- ⑥ 入れられない端末: 押せない形・理由・ダブルクリックも開かない ----
   await page.route('**/api/schedule/plan?*',async route=>{

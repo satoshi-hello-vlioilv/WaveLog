@@ -1,4 +1,4 @@
-# 作業スケジュール（203件）
+# 作業スケジュール（204件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 作業時間のそろわない記録で完了した行も時刻未登録（`times_prompts()`）。その行のボタンは「時刻入力」と詳細だけ | `test_doneflow.rs`・`test_sctimes.js`・`test_sctimesedit.js` | [§9.848](../../docs/decisions/9.848.md) |
 | 時刻のそろった測定の記録が先、そろわなければ人が入れた時刻（`has_times()`の1か所・片方だけを混ぜない） | `test_doneflow.rs` | [§9.847](../../docs/decisions/9.847.md) |
 | 予定を書く問い合わせは`ownWrite()`を通す（自分の書込を「他のPCの変更」と言わない）。知らせで読み直すのは予定だけ（`reloadForNews()`） | `test_scwatchui.js` | [§9.841](../../docs/decisions/9.841.md) |
 | 変わるまで待つ問い合わせ（`/api/schedule/news`）は、画面が見えているあいだだけ・1本だけ（`followNews()`） | `test_scwatchui.js` | [§9.841](../../docs/decisions/9.841.md) |

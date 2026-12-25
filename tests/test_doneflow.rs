@@ -17,6 +17,7 @@
 //!  D9. 並びと違う順に流したとき、まだ予定のロットの前に組んだ設備停止が予定のまま残る数（§9.643・あるべき 全部。
 //!      直す前は 4本目を先に流すと 0/2・3本目を先に始めると 0/1）。終わった停止には時刻の候補（すぐ後ろのロットの開始）
 //!  D10. 完了した測定の記録に作業時間がそろっていないとき、人が入れた時刻が出る（§9.847・直す前は空）
+//!  D11. 時刻のそろわない完了した記録で人の入力も無い行は、時刻の登録を促す（§9.848・直す前は 0/3）
 
 use crate::kit::Net;
 use crate::plan_lab::{iso, lot, minute, mins, now, record, stamp, stop, Lab, Out};
@@ -31,6 +32,14 @@ fn is(v: &Value, t: NaiveDateTime) -> bool {
 /// 同じ分か（記録の時刻は秒まで付いて返る）。
 fn is_near(v: &Value, t: NaiveDateTime) -> bool {
     v.as_str().is_some_and(|s| s.starts_with(&minute(t)))
+}
+
+/// 記録の作業時間だけを差し替える（完了のまま）。
+fn with_work_time(mut rec: Value, work: &Value) -> Value {
+    let mut body: Value = serde_json::from_str(rec["payload"].as_str().expect("本文")).expect("JSON");
+    body["workTime"] = work.clone();
+    rec["payload"] = json!(body.to_string());
+    rec
 }
 
 pub fn run(t: &mut Net) {
@@ -179,10 +188,7 @@ pub fn run(t: &mut Net) {
         let c = lab.plan("d10", &[lot("A", "LA"), stop("S", 20), lot("B", "LB")]);
         c.times("A", t0, 60);
         c.times("B", t0 + mins(80), 30);
-        let mut rec = record("R", "LA", t0, Some(t0 + mins(60)), eq);
-        let mut body: Value = serde_json::from_str(rec["payload"].as_str().expect("本文")).expect("JSON");
-        body["workTime"] = work;
-        rec["payload"] = json!(body.to_string());
+        let rec = with_work_time(record("R", "LA", t0, Some(t0 + mins(60)), eq), &work);
         let by = c.expand_with(now, &[rec]);
         let a = &by["A"]["actual"];
         let want = if own { (t0, t0 + mins(60), 60.0) } else { (t0 + mins(5), t0 + mins(25), 20.0) };
@@ -193,5 +199,26 @@ pub fn run(t: &mut Net) {
             show(&by, "A"),
         );
         t.rec(&format!("D10: {what} → 次の設備停止は、出している終わりの時刻から始まる"), is(&by["S"]["actual"]["startAt"], want.1), show(&by, "S"));
+    }
+
+    // D11: 時刻のそろわない完了した記録で、人の入力も無い行は、時刻の登録を促す（§9.848）。手がかりは記録に在る片方から
+    let none = Value::Null;
+    for (what, work, start, end) in [
+        ("作業時間が無い", json!({}), none.clone(), none.clone()),
+        ("開始だけ在る", json!({"startAt": iso(t0 + mins(5))}), json!(minute(t0 + mins(5))), none.clone()),
+        ("終了だけ在る", json!({"endAt": iso(t0 + mins(70))}), json!(minute(t0 + mins(10))), json!(minute(t0 + mins(70)))),
+        ("両方在る", json!({"startAt": iso(t0 + mins(5)), "endAt": iso(t0 + mins(25))}), none.clone(), none),
+    ] {
+        let c = lab.plan("d11", &[lot("A", "LA"), lot("B", "LB")]);
+        let by = c.expand_with(now, &[with_work_time(record("R", "LA", t0, Some(t0 + mins(60)), eq), &work)]);
+        let (a, asked) = (&by["A"], what != "両方在る");
+        let said = !asked || a["doneReason"].as_str().is_some_and(|x| x.contains("作業時間"));
+        t.rec(
+            &format!("D11: 完了した記録に{what} → 時刻の登録を{}", if asked { "促し、理由を言う" } else { "促さない" }),
+            by.state("A") == "完了" && a["timesNeeded"] == json!(asked) && said,
+            format!("{} {}", a["timesNeeded"], a["doneReason"]),
+        );
+        let hint = &a["timesHint"];
+        t.rec(&format!("D11: {what} → 入力の候補は記録に在る時刻から"), hint["start"] == start && hint["end"] == end, hint.to_string());
     }
 }

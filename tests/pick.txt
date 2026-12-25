@@ -387,7 +387,7 @@ desktop/core/src/schedule_read.rs: test_parity test_rustplan test_lfui test_scpe
 desktop/core/src/schedule_history.rs: test_parity test_rustplan test_schistui test_actualmatch test_doneflow
 desktop/core/src/load_factor.rs: test_parity test_rustplan
 desktop/core/src/schedule_unplanned.rs: test_parity test_rustplan test_actualmatch
-desktop/core/src/schedule_settle.rs: test_parity test_rustplan test_actualmatch test_doneflow test_donestops
+desktop/core/src/schedule_settle.rs: test_parity test_rustplan test_actualmatch test_doneflow test_donestops test_sctimes test_sctimesedit
 desktop/core/src/schedule_strict.rs: test_parity test_rustplan test_strictstart test_doneflow
 desktop/core/src/schedule_view.rs: test_parity test_rustplan test_doneflow test_actualmatch
 desktop/core/src/schedule_state.rs: test_parity test_rustplan test_actualmatch test_sctimes test_doneflow
