@@ -144,6 +144,17 @@ run('test_mround: 入力値の丸め（§9.305 ①／§9.307、利用者の指�
   const tel=await typeInto('テレスコープ','2.1');
   rec('テレスコープ: 2.1が2.5になる',
       tel.欄==='2.5'&&String(tel.記録)==='2.5',JSON.stringify(tel));
+  /* 画面が重くても、押してすぐ打った字が消えない（§9.842）。押した後に0.3秒手が離せない画面で、そのあいだに打つ。
+     前は「全部選ぶ」が打った字の後に掛かり、次の字が前の字を上書きしていた（2.1 → 1）。 */
+  const cell='[data-mkey][data-i="0"][data-j="0"]';
+  await page.evaluate(s=>{const el=document.querySelector(s);el.value='9.9';el.oninput&&el.oninput();el.blur();
+   document.addEventListener('click',()=>{const end=performance.now()+300;while(performance.now()<end);},{once:true})},cell);
+  const spot=await (await page.$(cell)).boundingBox();
+  const down=page.mouse.click(spot.x+spot.width/2,spot.y+spot.height/2);
+  await new Promise(r=>{setTimeout(r,60)});   // 固定待ち: 押した合図が画面へ届き、手が離せなくなるまで（0.3秒のあいだに打つ）
+  await Promise.all([down,page.keyboard.type('2.1')]);
+  const fast=await page.evaluate(s=>document.querySelector(s).value,cell);
+  rec('画面が重くても、押してすぐ打った字は消えず、前の値は置き換わる',fast==='2.1',fast);
   const off=await typeInto('巻ずれ','0.1');
   rec('巻ずれ: 0.1が0.5になる',
       off.欄==='0.5'&&String(off.記録)==='0.5',JSON.stringify(off));

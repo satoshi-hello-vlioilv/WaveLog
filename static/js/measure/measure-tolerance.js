@@ -287,7 +287,9 @@
                入力位置（tStep/wStep）も持ち主の`syncStepFor`が持つので
                ここでは触らない——同じ代入を2箇所に置かない。
                ここが受け持つのは「読み取り専用を解いて選択状態にする」だけ。 */
-            el.readOnly=false;el.tabIndex=0;el.focus();setTimeout(()=>el.select?.(),0);
+            /* **その場で選ぶ**（§9.842）。後回しにすると、画面が重いときは打った字の後に掛かり、
+               次の字が前の字を上書きした（2.1 と打って 1 が残る）。 */
+            el.readOnly=false;el.tabIndex=0;el.focus();el.select?.();
           }
         },true);
         el.addEventListener('input',()=>{

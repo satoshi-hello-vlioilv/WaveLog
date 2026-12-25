@@ -1,4 +1,4 @@
-# 検証（テスト）（73件）
+# 検証（テスト）（74件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -59,6 +59,7 @@
 | 規則の表の「固定する網」には**実在するテストだけ**を書く（無い名は見張られていると読ませる） | `test_docindex.rs` | [§9.522](../../docs/decisions/9.522.md) |
 | 押した結果を待つ条件は**押した物そのもの**で書く（「どれか1つ」「骨組みが出た」は押す前から成り立つ） | `test_stopsubui.js`・`test_filteractive.js` | [§9.522](../../docs/decisions/9.522.md) |
 | 理由の無い固定待ちは**0**、ブラウザの起動は土台の1箇所（本は`run()`）。待ちは`wait.js`の道具で | `test_waitlint.rs` | [§9.347](../../docs/decisions/9.347.md)・[§9.451](../../docs/decisions/9.451.md) |
+| `idle()`は、画面が替わったら前の画面の要求を数えない（打ち切られた要求は終わりの合図が来ない） | `test_srcsync.js` | [§9.842](../../docs/decisions/9.842.md) |
 | `idle()`はフォントと本体を読まれない応答を数えない（終わりの合図が来ない）。フォントは`fonts.ready`で待つ | `test_collayout.js`・`test_cols.js` | [§9.451](../../docs/decisions/9.451.md) |
 | `page.waitForFunction`の述語にPromiseを返させない（返すと待たずに抜ける・実測82ms）。サーバーへ聞き直す待ちは`wait.js`の`poll()` | `test_waitlint.rs` | [§9.376](../../docs/decisions/9.376.md) |
 | `offsetParent`で「見えているか」を測らない。`position:fixed`と未組み立ての両方で`null`になる | — | [§9.346](../../docs/decisions/9.346.md) |
