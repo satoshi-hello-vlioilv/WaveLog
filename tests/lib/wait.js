@@ -183,6 +183,12 @@ function track(page,{ignore=/\/api\/(heartbeat|schedule\/news)/}={}){
  page.on('response',x=>{const e=live.get(x.request());if(e)e.res=Date.now()});
  page.on('requestfinished',r=>{live.delete(r)});
  page.on('requestfailed',r=>{live.delete(r)});
+ /* **画面が替わったら、前の画面の要求は数えない**（§9.842）。読み込み直しの直前に出た要求は打ち切られ、終わりの合図が
+    二度と来ない（実測: 直前61msの予定の問い合わせ。以降の`idle()`が毎回上限の20秒まで待ち、6秒で消える知らせを見逃した）。
+    目印は新しい文書の要求の時刻——それより後に出た物は新しい画面の物なので残す。 */
+ let docAt=0;
+ page.on('request',r=>{if(r.isNavigationRequest()&&r.frame()===page.mainFrame())docAt=Date.now()});
+ page.on('framenavigated',f=>{if(f===page.mainFrame())for(const [r,e] of live)if(e.t<docAt)live.delete(r)});
  const unread=()=>{const now=Date.now();
   for(const [r,e] of live)if(e.res&&now-e.res>=UNREAD_MS){
    live.delete(r);
