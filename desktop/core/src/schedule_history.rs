@@ -15,7 +15,9 @@ use crate::plan_service::{open, Env, Opened};
 use crate::pyish::{py_str, py_str_or_empty, py_strip, truthy};
 use crate::schedule_actuals::{match_actual, Index};
 use crate::schedule_calendar::{resolve_shift_info, Row};
-use crate::schedule_state::{derive_state, manual_times, parse_dt, saved_actual_source, MANUAL_END_FROM_INPUT, PLAN_TERMINAL_STATES};
+use crate::schedule_state::{
+    derive_state, has_times, manual_times, parse_dt, saved_actual_source, MANUAL_END_FROM_INPUT, PLAN_TERMINAL_STATES,
+};
 use crate::schedule_unplanned::UNPLANNED_ID_PREFIX;
 use crate::textnorm::{normalize_equipment_name, search_fold};
 use crate::{schedule_repo as sr, Ask, Reply};
@@ -147,7 +149,11 @@ fn work(mut e: Entry, l: &Line) -> Option<Entry> {
         let (st, en) = (dt(get(a, "startAt")), dt(get(a, "endAt")));
         put(&mut e, json!({"start": iso(st), "end": iso(en), "minutes": minutes(st, en), "at": iso(st.or(en))}));
         put(&mut e, json!({"atSource": "測定データの実績", "who": py_str_or_empty(get(a, "createdBy")), "recordId": get(a, "id")}));
-        py_str_or_empty(&derive_state(&json!(stored), Some(a)))
+        let state = py_str_or_empty(&derive_state(&json!(stored), Some(a)));
+        if state == "完了" && !has_times(a) {
+            manual(&mut e, &l.r[23]); // 終えた記録に作業時間がそろっていなければ、人が入れた時刻（いまの予定の表と同じ・§9.847）
+        }
+        state
     } else if manual(&mut e, &l.r[23]) {
         if stored.is_empty() {
             "完了".into()
@@ -540,6 +546,25 @@ mod tests {
 
     fn text_of(v: &Value) -> String {
         py_str_or_empty(v)
+    }
+
+    /// 完了した測定の記録に作業時間がそろっていなければ、人が入れた時刻で出す（いまの予定の表と同じ・§9.847）。
+    #[test]
+    fn a_record_without_times_keeps_the_times_a_person_entered() {
+        let (c, m) = dbs();
+        let own = json!({"startAt": "2026-12-09T10:00", "endAt": "2026-12-09T11:00", "endFrom": "手入力", "by": "suzuki"}).to_string();
+        for (id, lot) in [(1, "H001"), (2, "H002"), (3, "H003")] {
+            row(&c, id, "作業", lot, json!({"状態": "完了", "手入力実績JSON": own}));
+        }
+        let recs = [
+            record("R1", "H001", EQ, "", ""),
+            record("R2", "H002", EQ, "2026-12-09T10:05:00", ""),
+            record("R3", "H003", EQ, "2026-12-09T10:05:00", "2026-12-09T10:25:00"),
+        ];
+        let v = ask(&c, &m, &recs, NOW, json!({"from": WIDE[0], "to": WIDE[1]}));
+        let got: Vec<Value> =
+            [1, 2, 3].map(|i| of(&v, i)).iter().map(|e| json!([e["minutes"], e["recordId"], e["who"], e["timesEditable"]])).collect();
+        assert_eq!(json!(got), json!([[60.0, "R1", "suzuki", true], [60.0, "R2", "suzuki", true], [20.0, "R3", "tanaka", false]]));
     }
 
     /// 期間を渡さなければ「現場歴の今日」（夜中の2時＝3直の途中は前の日）。長すぎる期間は切り詰めて言う。

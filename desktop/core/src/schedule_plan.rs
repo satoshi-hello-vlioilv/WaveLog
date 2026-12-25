@@ -8,7 +8,7 @@
 use crate::lot_identity::{key_of, Conf};
 use crate::pyish::{py_str, py_str_or_empty, truthy};
 use crate::schedule_actuals::{assign_actuals, Index, Key};
-use crate::schedule_state::{derive_state, join_times, manual_times, saved_actual_source, PLAN_TERMINAL_STATES};
+use crate::schedule_state::{derive_state, has_times, join_times, manual_times, saved_actual_source, PLAN_TERMINAL_STATES};
 use crate::schedule_strict::{apply_start_flag, stop_skips};
 use crate::schedule_unplanned::{advance_note, lot_index};
 use crate::schedule_view::{entry_of_row, record_key};
@@ -156,8 +156,16 @@ pub fn plan_entries(rows: &[Vec<Value>], index: &Index, conf: &Conf, lookup: Loo
         set(&mut entry, "actual", actual.cloned().unwrap_or(Value::Null));
         set(&mut entry, "unplanned", json!(false));
         apply_actual_source(&mut entry, &detail, cell(r, 22), lookup);
-        let manual = if actual.is_none() { manual_times(cell(r, 23)) } else { None };
+        // 測定の記録の時刻が先。記録が無い・終えた記録に作業時間がそろっていないなら、人が入れた時刻（§9.847）
+        let short = get(&entry, "state").as_str() == Some("完了") && actual.is_some_and(|a| !has_times(a));
+        let manual = if actual.is_none() || short { manual_times(cell(r, 23)) } else { None };
         set(&mut entry, "manual", manual.clone().unwrap_or(Value::Null));
+        if short && manual.is_some() {
+            // 時刻は人が入れたものだけにし、記録との結び付きは残す（片方だけの時刻を混ぜない）
+            let id = get(get(&entry, "actual"), "id").clone();
+            set(&mut entry, "actualRecordId", id);
+            set(&mut entry, "actual", Value::Null);
+        }
         if actual.is_none() && manual.is_none() {
             let joined = join_times(&entry).unwrap_or(Value::Null);
             set(&mut entry, "manual", joined);

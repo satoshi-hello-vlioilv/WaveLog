@@ -173,6 +173,11 @@ pub fn join_times(entry: &Value) -> Option<Value> {
     }))
 }
 
+/// その測定の記録は作業時間（開始と終了）がそろっているか。そろっていなければ、人が入れた時刻のほうを使う（§9.847）。
+pub fn has_times(actual: &Value) -> bool {
+    truthy(get(actual, "startAt")) && truthy(get(actual, "endAt"))
+}
+
 /// `[手入力実績JSON]` を読む。無い・読めない・開始か終了が無いなら `None`。
 pub fn manual_times(raw: &Value) -> Option<Value> {
     if !truthy(raw) {

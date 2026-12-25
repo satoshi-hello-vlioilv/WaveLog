@@ -384,17 +384,17 @@ desktop/core/src/master_sync.rs: test_parity test_rustplan
 desktop/core/src/master_lock.rs: test_parity test_rustplan
 desktop/core/src/presence_files.rs: test_parity test_rustplan test_presence
 desktop/core/src/schedule_read.rs: test_parity test_rustplan test_lfui test_scperf test_scwarm test_scpending
-desktop/core/src/schedule_history.rs: test_parity test_rustplan test_schistui test_actualmatch
+desktop/core/src/schedule_history.rs: test_parity test_rustplan test_schistui test_actualmatch test_doneflow
 desktop/core/src/load_factor.rs: test_parity test_rustplan
 desktop/core/src/schedule_unplanned.rs: test_parity test_rustplan test_actualmatch
 desktop/core/src/schedule_settle.rs: test_parity test_rustplan test_actualmatch test_doneflow test_donestops
 desktop/core/src/schedule_strict.rs: test_parity test_rustplan test_strictstart test_doneflow
 desktop/core/src/schedule_view.rs: test_parity test_rustplan test_doneflow test_actualmatch
-desktop/core/src/schedule_state.rs: test_parity test_rustplan test_actualmatch test_sctimes
+desktop/core/src/schedule_state.rs: test_parity test_rustplan test_actualmatch test_sctimes test_doneflow
 desktop/core/src/schedule_actuals.rs: test_parity test_rustplan test_lotident
 desktop/core/src/schedule_calendar.rs: test_parity test_rustplan test_scload
 desktop/core/src/schedule_lookback.rs: test_parity test_rustplan test_schistory
-desktop/core/src/schedule_plan.rs: test_parity test_rustplan test_actualmatch test_lotident
+desktop/core/src/schedule_plan.rs: test_parity test_rustplan test_actualmatch test_lotident test_doneflow
 desktop/core/src/finish_columns.rs: test_parity test_rustplan test_finishjoin test_boxactual
 desktop/core/src/match_io.rs: test_parity test_rustplan test_actualmatch test_boxactual
 desktop/core/src/access_service.rs: test_parity test_rustplan test_modeguard test_roleperm test_pcname test_nav test_roleui
