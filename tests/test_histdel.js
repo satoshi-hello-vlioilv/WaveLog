@@ -66,6 +66,19 @@ run('test_histdel: §9.61 履歴(作業中・完了)の削除。', async ({page,
      /元に戻せません/.test(warn.body)&&warn.danger,JSON.stringify(warn).slice(0,120));
    await page.click('#appConfirmCancel');await page.waitForSelector("#appConfirmModal",{state:"hidden",timeout:6000});await idle(800);  // 起きないこと（消えない）を見る: 消すなら消すはずの往復が静まるまで
    rec(`[${mode}] キャンセルすると消えない`,(await rows())>0);
+   // 消し切れない・断られたときに「削除しました」と言わない（§9.846）
+   if(mode==='edit')for(const [status,want] of [[503,'まだ消し切れていません'],[403,'実績を削除できませんでした']]){
+    await page.route('**/api/measurement/backup/delete',r=>r.fulfill({status,contentType:'application/json',body:'{"error":"置き場を確かめられない"}'}));
+    await clickDel();
+    await page.waitForSelector('#appConfirmModal:not([hidden])',{timeout:6000});
+    await page.click('#appConfirmOk');
+    await W.until(page,w=>document.body.innerText.includes(w),want,{ms:15000,what:want});
+    const text=await page.evaluate(()=>document.body.innerText);
+    rec(`${status} が返ったら「${want}」と言い、「削除しました」と言わない`,text.includes(want)&&!text.includes('実績を削除しました'),'');
+    await page.unroute('**/api/measurement/backup/delete');
+    await page.evaluate(()=>localStorage.removeItem('WaveLogPendingBackupDeleteV1'));
+    await idle();
+   }
    await clickDel();
    await page.waitForSelector('#appConfirmModal:not([hidden])',{timeout:6000});
    await page.click('#appConfirmOk');

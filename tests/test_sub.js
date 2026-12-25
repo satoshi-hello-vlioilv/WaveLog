@@ -78,7 +78,7 @@ run('test_sub: サブ導線の棚卸し(§9.54)の検証', async ({page,rec,B,W,
  await page.route('**/api/measurement/backup/delete',r=>r.abort());
  await page.evaluate(async()=>{await WL.records.deleteBackupRows(['transient-1'])});
  const qNet=await page.evaluate(()=>JSON.parse(localStorage.getItem('WaveLogPendingBackupDeleteV1')||'[]'));
- rec('通信できないときは従来どおり控える',qNet.includes('transient-1'),JSON.stringify(qNet));
+ rec('通信できないときは従来どおり控える',qNet.some(x=>x.id==='transient-1'),JSON.stringify(qNet));
  await page.unroute('**/api/measurement/backup/delete');
  await page.evaluate(()=>localStorage.removeItem('WaveLogPendingBackupDeleteV1'));
 

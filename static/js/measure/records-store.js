@@ -129,41 +129,51 @@ terminalPromise=reconcileTerminal().catch(e=>{
    既に済んでおり、ここで失敗を握りつぶすと残骸が永久に残るため)。 */
 const PENDING_BACKUP_DELETE_KEY='WaveLogPendingBackupDeleteV1'+DEMO_SFX;
 function pendingBackupDeletes(){
- try{const v=JSON.parse(localStorage.getItem(PENDING_BACKUP_DELETE_KEY)||'[]');return Array.isArray(v)?v:[]}
+ try{const v=JSON.parse(localStorage.getItem(PENDING_BACKUP_DELETE_KEY)||'[]');return (Array.isArray(v)?v:[]).map(x=>typeof x==='string'?{id:x,at:''}:x)}
  catch(e){return []}
 }
-function setPendingBackupDeletes(ids){
- try{localStorage.setItem(PENDING_BACKUP_DELETE_KEY,JSON.stringify([...new Set(ids)].slice(0,500)))}
+function setPendingBackupDeletes(list){
+ const byId=new Map(list.map(x=>[x.id,x]));
+ try{localStorage.setItem(PENDING_BACKUP_DELETE_KEY,JSON.stringify([...byId.values()].slice(0,500)))}
  catch(e){WL.quiet.note('保存できなくても削除自体は続ける',e)}
 }
-async function deleteBackupRows(ids){
+/* バックアップの行を消す。→ `done`（消えた）／`later`（届かない・消し切れたと言えない＝控えて後で消し直す）／
+   `denied`（権限不足・不正な要求。何度試しても変わらないので控えない）。`at`は消した時刻: **消し直しのときだけ**渡し、
+   それより新しい行は消さない——記録IDはロットから決まるので、同じロットを測り直した記録が同じIDを持つ（§9.846）。 */
+async function deleteBackupRows(ids,at=''){
  const list=[...new Set((ids||[]).filter(Boolean))];
- if(!list.length)return true;
+ if(!list.length)return{state:'done',why:''};
  try{
   await api('/api/measurement/backup/delete',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({ids:list})});
-  return true;
+   body:JSON.stringify(at?{ids:list,notAfter:at}:{ids:list})});
+  return{state:'done',why:''};
  }catch(e){
-  /* 再試行して意味があるのは通信・サーバー側の一時的な失敗だけ。
-     権限不足(403。バックアップの削除はeditモード限定)や不正な要求(4xx)は
-     何度試しても結果が変わらないため、積み直すと控えが永久に消えず、
-     起動のたびに失敗する呼び出しを繰り返すことになる。 */
-  const permanent=e&&e.status>=400&&e.status<500;
-  if(permanent){
-   console.warn('バックアップを削除できません(再試行しても変わらないため控えません)',e.status,e.message);
-   return false;
+  const why=String(e?.message||e);
+  if(e&&e.status>=400&&e.status<500){
+   console.warn('バックアップを削除できません(再試行しても変わらないため控えません)',e.status,why);
+   return{state:'denied',why};
   }
   console.warn('バックアップの削除に失敗(次回まとめて再試行します)',e);
-  setPendingBackupDeletes([...pendingBackupDeletes(),...list]);
-  return false;
+  const when=at||new Date().toISOString();
+  setPendingBackupDeletes([...pendingBackupDeletes(),...list.map(id=>({id,at:when}))]);
+  return{state:'later',why};
  }
 }
-/* 前回消せなかったバックアップ行を消す。起動時と、データ一覧を開いたときに走る。 */
+/* 前回消せなかったバックアップ行を消す。起動時・データ一覧を開いたとき・未送信の送り直しと同じ回に走る。 */
 async function flushPendingBackupDeletes(){
- const ids=pendingBackupDeletes();
- if(!ids.length)return;
- setPendingBackupDeletes([]);          // 失敗したらdeleteBackupRowsが積み直す
- await deleteBackupRows(ids);
+ const all=pendingBackupDeletes();
+ if(!all.length)return;
+ for(const at of new Set(all.map(x=>x.at))){
+  let ids=all.filter(x=>x.at===at).map(x=>x.id);
+  /* 前の版の控えは時刻を持たない。この端末に在る記録は測り直した物なので消さない。 */
+  if(!at){const here=await Promise.all(ids.map(id=>reliableGet(id).catch(()=>null)));ids=ids.filter((_,i)=>!here[i])}
+  /* 片付いてから控えを外す（往復の途中で窓が閉じても、控えごと失わない）。 */
+  if((await deleteBackupRows(ids,at)).state!=='later')setPendingBackupDeletes(pendingBackupDeletes().filter(x=>x.at!==at));
+ }
+}
+/* 「あとで消す」と言う字の1箇所。 */
+function sayDeleteLater(){
+ showToast('この端末からは消しました','保存先（共有の置き場）を確かめられないので、つながったら自動で消します。それまで、作業スケジュールやほかのPCの一覧に残ることがあります。',9000);
 }
 window.flushPendingBackupDeletes=flushPendingBackupDeletes;
 async function reliableDelete(id){
@@ -171,10 +181,12 @@ async function reliableDelete(id){
  try{mirrorDelete(id)}catch(e){console.warn(e)}
  /* 端末の控えにも「消した」印を残す（§9.545）。もう一方の窓から記録が戻らないように。 */
  WL.terminalStore?.deleteRecords([id])?.catch(WL.quiet('端末の控えへ消した印を残せない（次に開いたとき、控えの記録が戻ることがある）'));
- await deleteBackupRows([id]);
+ const gone=await deleteBackupRows([id]);
+ if(gone.state==='later')sayDeleteLater();
  // 実績が消えたのでスケジュールの予定キャッシュも捨てる(次に開いたときに
  // 作業中の表示が残らないようにする)。
  if(typeof window.invalidateSchedulePlanCache==='function')window.invalidateSchedulePlanCache();
+ return gone;
 }
 /* ---------- 「選べる候補」だけを当てる（§9.229 ④、利用者の指示
       「操業データの選択肢の部分のマスタを変えても、連動してくれていません」）
@@ -2341,9 +2353,6 @@ WL.equipment.onChange(()=>{
  if(modal&&!modal.hidden&&typeof renderRecordListRows==='function')renderRecordListRows();
 });
 queueMicrotask(()=>{ensureEquipmentSettingsModal();updateEquipmentEntryPoints()});
-// 前回サーバーへ届かなかったバックアップ削除を片付ける(§9.52)。残したままだと
-// 作業スケジュールに実体の無い「作業中」が出続ける。
-queueMicrotask(()=>{flushPendingBackupDeletes().catch(e=>console.warn('バックアップ削除の再試行に失敗',e))});
 queueMicrotask(async()=>{try{await loadEquipmentMaster();updateEquipmentEntryPoints()}catch(error){console.warn('equipment master init failed',error)}});
 queueMicrotask(()=>{const start=$('#stampWorkStart'),end=$('#stampWorkEnd');if(start)start.onclick=()=>WL.measureView.stampWorkTimeLocked('start');if(end)end.onclick=()=>WL.measureView.stampWorkTimeLocked('end')});
 queueMicrotask(()=>{updateEquipmentEntryPoints()});
@@ -2374,9 +2383,15 @@ queueMicrotask(()=>{updateEquipmentEntryPoints()});
    起動直後・オンライン復帰時・15分間隔の3経路で試みる。いずれも
    silent:trueで動くため、対象が無い/失敗してもトーストは出さず
    (バッジ・データ一覧側の表示のみ更新)、作業の邪魔をしない。 */
-queueMicrotask(()=>{refreshSyncStatusUI();syncPendingRecords({silent:true})});
-window.addEventListener('online',()=>syncPendingRecords({silent:true}));
-setInterval(()=>syncPendingRecords({silent:true}),15*60*1000);
+/* 共有へ届いていない物（送る・消す）を片付ける回。起動時・つながり直したとき・15分ごと。前に消せなかった行を残すと、作業スケジュールに
+   実体の無い「作業中」が出続ける（§9.52）。 */
+function settleUnshared(){
+ flushPendingBackupDeletes().catch(e=>console.warn('バックアップ削除の再試行に失敗',e));
+ syncPendingRecords({silent:true});
+}
+queueMicrotask(()=>{refreshSyncStatusUI();settleUnshared()});
+window.addEventListener('online',settleUnshared);
+setInterval(settleUnshared,15*60*1000);
 /* ---- アプリ起動 ---- */
 bindAppSettingsControls();
 WL.list.init().catch(error=>{

@@ -41,6 +41,15 @@ pub fn dir_name(equipment: &Value) -> String {
     format!("{}-{}", if safe.is_empty() { "eq" } else { safe }, &mark[..6])
 }
 
+/// どのファイルが、尋ねた記録のどれを持っているか（[`Place::holding`]）。
+#[derive(Default)]
+pub struct Holding {
+    /// 持っているファイルと、そこに在る記録ID。
+    pub files: Vec<(PathBuf, Vec<String>)>,
+    /// 確かめられなかった所と理由。**ここが空でなければ「どこにも無い」とは言えない**（§9.846）。
+    pub unsure: Vec<String>,
+}
+
 /// いま効いている置き場。
 pub struct Place {
     pub share: Option<PathBuf>,
@@ -88,29 +97,33 @@ impl Place {
         out
     }
 
-    /// その記録IDを実際に持っているファイルと、そこに在る記録ID。確かめられないファイルは理由を残して飛ばす。
-    pub fn holding(&self, ids: &[String]) -> Vec<(PathBuf, Vec<String>)> {
+    /// その記録IDを実際に持っているファイルと、そこに在る記録ID。確かめられない所は理由を記録へ残し、`unsure` で言う。
+    pub fn holding(&self, ids: &[String]) -> Holding {
+        let mut out = Holding::default();
         if ids.is_empty() {
-            return vec![];
+            return out;
         }
+        let mut unsure = |why: String| {
+            app_log(Level::Warning, &why);
+            out.unsure.push(why);
+        };
         let files = {
             let mut g = SCAN.lock().unwrap_or_else(|e| e.into_inner());
             let scan = g.get_or_insert_with(ShareScan::default);
             let files = self.all(scan);
             if let (Some(why), Some(share)) = (scan.trouble(), &self.share) {
-                app_log(Level::Warning, &format!("測定データの置き場({})を一覧できませんでした: {why}", share.display()));
+                unsure(format!("測定データの置き場({})を一覧できませんでした: {why}", share.display()));
             }
             files
         };
-        let mut out = vec![];
         for path in files {
             if matches!(path.try_exists(), Ok(false)) {
                 continue;
             }
             match ids_in(&path, ids) {
-                Ok(hit) if !hit.is_empty() => out.push((path, hit)),
+                Ok(hit) if !hit.is_empty() => out.files.push((path, hit)),
                 Ok(_) => {}
-                Err(e) => app_log(Level::Warning, &format!("測定データ({})を確かめられませんでした: {e}", path.display())),
+                Err(e) => unsure(format!("測定データ({})を確かめられませんでした: {e}", path.display())),
             }
         }
         out
@@ -200,11 +213,12 @@ mod tests {
         put(&meas, "r1");
         forget_scan();
         let ids: Vec<String> = ["r1", "none"].map(String::from).to_vec();
-        assert_eq!(p.holding(&ids), vec![(a, vec!["r1".to_string()]), (meas, vec!["r1".to_string()])]);
-        assert!(p.holding(&[]).is_empty() && p.holding(&["none".into()]).is_empty());
+        assert_eq!(p.holding(&ids).files, vec![(a, vec!["r1".to_string()]), (meas, vec!["r1".to_string()])]);
+        assert!(p.holding(&[]).files.is_empty() && p.holding(&["none".into()]).files.is_empty());
+        assert!(p.holding(&ids).unsure.is_empty(), "全部確かめられた");
         // 記録IDがいくつあっても一度に尋ねられる
         let many: Vec<String> = (0..1200).map(|i| format!("x{i}")).chain(["r2".to_string()]).collect();
-        assert_eq!(p.holding(&many), vec![(b, vec!["r2".to_string()])]);
+        assert_eq!(p.holding(&many).files, vec![(b, vec!["r2".to_string()])]);
         forget_scan();
     }
 }

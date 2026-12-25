@@ -8698,25 +8698,28 @@ const SC_LOCK_WAIT_MAX_MS=4000;
      <li><b>元に戻せません。</b></li>
     </ul>`});
   if(!ok)return;
+  let gone={state:'done',why:''};
   await WL.records.withWaiting({title:'実績を削除しています',detail:`ロット ${lot}`,
     progress:'端末内データとバックアップから削除しています'},async()=>{
-   let removed=false;
+   let removed=null;
    // 端末内にあるか(あれば端末＋バックアップの両方を消すreliableDeleteを使う)
    try{
     if(typeof WL.records.reliableGet==='function'&&await WL.records.reliableGet(recordId)){
-     await WL.records.reliableDelete(recordId);removed=true;
+     removed=await WL.records.reliableDelete(recordId);
      if(typeof WL.records.refreshDraftCount==='function')await WL.records.refreshDraftCount();
     }
    }catch(err){console.warn('端末内データの削除に失敗',err)}
    if(!removed){
     // 端末には無い(別PCで測定した等)。バックアップ行だけを消す。
-    await api('/api/measurement/backup/delete',{method:'POST',
-     headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:[recordId]})});
+    removed=await WL.records.deleteBackupRows([recordId]);
+    if(removed.state==='later')showToast('まだ消し切れていません','測定データの置き場を確かめられないので、つながったら自動で消します。それまで表に残ることがあります。',9000);
    }
+   gone=removed;
    invalidatePlanCache();
    await loadPlan(true);
   });
-  showToast('実績を削除しました',`ロット ${lot}`,4000);
+  if(gone.state==='denied')showToast('実績を削除できませんでした',gone.why,8000);
+  if(gone.state==='done')showToast('実績を削除しました',`ロット ${lot}`,4000);
  }
 
  /* ---------- ドラッグ並べ替え(§7.5・§9.4) + Alt+↑/↓ ---------- */

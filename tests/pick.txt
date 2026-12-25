@@ -375,7 +375,7 @@ desktop/core/src/dashboard_master.rs: test_dashapi test_equipgroupui test_dashbo
 desktop/core/src/config_master.rs: test_cfgmaster test_stopmaster test_scload test_workdate test_rustplan test_modeguard
 tests/lib/cfg_tables.rs: test_scload test_workdate
 desktop/core/src/records_place.rs: test_recsplit test_recstore test_recshare
-desktop/core/src/records_store.rs: test_recstore test_recsplit test_rustplan test_share test_recshare test_modeguard
+desktop/core/src/records_store.rs: test_recstore test_recsplit test_rustplan test_share test_recshare test_modeguard test_orphan test_histdel
 tests/test_recstore.rs: test_recstore
 desktop/core/src/choice_usage.rs: test_choiceusage test_rustplan test_modeguard
 desktop/core/src/choice_link.rs: test_choicelink test_choicelinkui test_opparent test_rustplan test_modeguard
