@@ -30,7 +30,7 @@ use wavelog_core::app_update_http::{dir_choice, reachable, remember, seed_values
 use wavelog_core::{paths, roles, xlsx};
 
 /// GitHub の「Download ZIP」と同じ形（頭に`WaveLog-main/`）の小さな ZIP。`extra` は足す・差し替える物、`drop` は入れない物。
-fn make_zip(version: &str, extra: &[(&str, &str)], drop: &[&str]) -> Vec<u8> {
+pub(crate) fn make_zip(version: &str, extra: &[(&str, &str)], drop: &[&str]) -> Vec<u8> {
     let log = json!([{"version": version, "notes": []}, {"version": "9.0.0", "notes": []}]).to_string();
     let mut all: Vec<(&str, &str)> = vec![
         ("backend/changelog.json", &log),

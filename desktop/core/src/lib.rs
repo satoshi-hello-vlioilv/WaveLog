@@ -148,6 +148,7 @@ pub mod schedule_unplanned;
 pub mod schedule_view;
 pub mod schedule_watch;
 pub mod schedule_watcher;
+pub mod server_update;
 pub mod source_capability;
 pub mod source_read;
 pub mod sqlfn;

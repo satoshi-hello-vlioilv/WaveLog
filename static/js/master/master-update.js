@@ -48,9 +48,12 @@
      言う（`paintDir()`）。道の字を欄の下にもう一度書かない（§CLAUDE 8）。 */
   return `<div class="pc-rows au-col">${K.row('update_dir','版の置き場',K.path('update_dir','dir','空欄なら既定の置き場'),{state:'<span class="pc-when">確かめています…</span>',
     tip:'空欄なら既定の置き場を使います。**変えると全PCに効きます**（開いている PC は10分以内に控え、次の起動から新しい置き場を見ます）。'})}</div>
-   <p class="au-dir-note au-col" id="auDirNote" hidden></p>
-   <div class="au au-col" id="appUpdate" aria-live="polite"><p class="au-empty">更新の状態を読んでいます…</p></div>`;
+   <p class="au-dir-note au-col" id="auDirNote" hidden></p>${bodyHtml()}`;
  }
+ /* 置き場の欄を除いた中身。ブラウザの「アプリの更新」（master-servers.js・§9.843）はこれだけを出す。 */
+ const bodyHtml=()=>'<div class="au au-col" id="appUpdate" aria-live="polite"><p class="au-empty">更新の状態を読んでいます…</p></div>';
+ /* 版を置く仕事をしているのは答えているアプリの PC。ブラウザの人には、自分の PC と取り違えない呼び方で言う。 */
+ const here=()=>WL.base.inBrowser()?'このサーバー':'この PC';
  /* 置き場の欄の添え書き: 既定の字・いま効いている置き場の出どころ（共有の設定／既定／この PC だけの上書き）。 */
  const DIR_FROM={shared:'共有の設定',install:'この PC を入れた元の置き場',default:'既定',local:'この PC の config\\local.json（この PC だけの上書き）'};
  function paintDir(st){
@@ -90,17 +93,20 @@
     1回ずつ（この PC の版は表の札だけが言う）。説明の文は ⓘ へ畳み、本文には値と次の一手だけを置く。 */
  const tip=t=>WL.mm.tipHtml(t);   /* ⓘ は共通の1つ（`WL.popMenu.tips()`・§9.583） */
  const lineHtml=(k,body)=>`<div class="au-row"><b>${k}</b><span>${body}</span></div>`;
+ /* 並びは作業の順（§9.843）: ① 置く → ② 配り方と版の表 → ③ サーバー（在れば・master-servers.js）→ 各 PC・新しい PC。
+    `head`＝①②、`tail`＝③から後。③の番号はサーバーが在ればサーバーの行が持つので、サーバーの表の側が書く。 */
  function stepsHtml(st){
   const rel=st.release&&st.release.version;
   const put=busy?'<small>置いています（下の表の先頭の行）</small>'
    :st.canRelease?`<label class="au-btn au-pick"><input type="file" accept=".zip,application/zip" id="auZip" hidden><i class="fa-solid fa-file-zipper" aria-hidden="true"></i>ZIP から版を置く</label>`
      +`<small>GitHub の「Download ZIP」で落とした ZIP</small>${tip(`入るのは ${st.payload.join('・')} です（db・config は入れません）。同じ版はもう一度置けません。`)}`
-   :`<small>版を置く・配るのは開発者・メンテナンス者だけです（この端末は「${esc(st.role)}」）</small>`;
-  const give=rel?howHtml(st):'<small>配る版をまだ決めていません。下の表の「この版を配る」で決めます</small>';
-  const sp=rel&&st.spread&&st.spread.total>0?`<small class="au-nw">古い版の PC ${Number(st.spread.behind)}台 / ${Number(st.spread.total)}台</small>`:'';
+   :`<small>版を置く・配る・サーバーを更新するのは、開発者・メンテナンス者だけです（${WL.base.inBrowser()?'あなた':'この端末'}は「${esc(st.role)}」）</small>`;
+  const give=rel?`<small>配り方</small>${howHtml(st)}`:'<small>配る版をまだ決めていません。下の表の「この版を配る」で決めます</small>';
+  const sp=rel&&st.spread&&st.spread.total>0?`<small class="au-nw">古い版の PC ${Number(st.spread.behind)}台 / ${Number(st.spread.total)}台<span data-au-incl hidden>（サーバー役も数えています）</span></small>`:'';
   const each=rel?`次の起動で配る版にそろう${sp}${tip('起動のとき、アプリを起こす前に配る版へそろえます。データ（db）と設定（config）はそのままです。台数は接続の記録から数えます（開発者の端末は数えません）。')}`
    :'<small>配る版が決まるまで、各 PC はいまの版のまま</small>';
-  return `<div class="au-rows">${lineHtml('① 版を置く',put)}${lineHtml(rel?'② 配り方':'② 配る版',give)}${lineHtml('③ 各 PC',each)}${entryHtml(st)}</div>`;
+  return {head:`<div class="au-rows">${lineHtml('① 版を置く',put)}${lineHtml('② 配る版を選ぶ',give+listHeadHtml(st))}</div>`,
+   tail:`<div class="au-rows">${lineHtml('③ 各 PC',each).replace('<b>','<b data-au-each>')}${entryHtml(st)}</div>`};
  }
  /* 配り方（通常｜★ 推奨の更新）。**区別の意味を札の字そのものが言う**（利用者の指示「通常の更新として配る場合は控えめな通知も
     出ない、推奨の更新の場合は通知が出る」）。部品は2〜4択の`.mm-seg`。押すと付け外し（付けるときは知らせに添える一言を聞く）。
@@ -124,7 +130,7 @@
   const rel=st.release&&st.release.version,prev=st.release&&st.release.previous,r=v.recommend;
   return [v.version===rel?chip('配っている','is-live'):'',v.version===prev?chip('前に配った','is-prev'):'',
    r&&v.version!==rel?chip('★ 推奨の更新','is-rec',`推奨の更新（${r.setAt||''} ${r.setBy||''}）${r.note?'：'+r.note:''}`):'',
-   v.version===st.local?chip('この PC','is-me'):''].join('');
+   v.version===st.local?chip(here(),'is-me'):''].join('');
  }
  /* 行の操作。新しい版は塗りの「この版を配る」、古い版は縁取りの「この版に戻す」（LotScope と同じ言い分け）。
     どちらも ▾ で「推奨の更新として配る」を選べる。配っている版の行は操作を持たない（配り方は②の切り替え）。 */
@@ -140,16 +146,19 @@
  /* 置いている版の行（表の先頭・進み具合は共通の帯`WL.progress`を行の中で横1列に）。 */
  const busyRowHtml=()=>`<tr class="au-busy"><td class="au-ver" id="auBusyVer">—</td><td colspan="4">${WL.progress.html({cls:'au-progress',title:STAGE.send})}</td>`
   +'<td class="au-act"><small class="au-muted">置き終わると配れます</small></td></tr>';
- function rowsHtml(st){
-  const rel=st.release&&st.release.version;
+ /* ②の行の右端: 数・合計の量と整理の入口（整理中は数の席で案内を言う）。 */
+ function listHeadHtml(st){
   const free=deletable(st),canTidy=st.canRelease&&free.length>0;
   if(!canTidy||busy)tidy=false;
   /* 整理の入口は置いている最中も場所を残す（押せない形・表を動かさない）。 */
   const tidyBtn=canTidy?`<button type="button" class="au-btn au-ghost" data-au-tidy${busy?' disabled title="置き終わってから整理できます"':''}>${tidy?'整理を終える':'版を整理する…'}</button>`:'';
-  const head=`<div class="au-list-head"><b>置いてある版</b><small>${st.versions.length} 版・${MB(sumBytes(st.versions))}</small>${
-   tidy?`<small class="au-tidy-note">整理中: 消す版の「消す…」を押します（消せるのは ${free.length} 版・${MB(sumBytes(free))}）</small>`:''}<span class="au-sp"></span>${tidyBtn}</div>`;
-  if(!st.versions.length&&!busy)return `${head}<p class="au-empty">まだ版を置いていません。上の「ZIP から版を置く」で置きます。</p>`;
-  return `${head}<div class="au-wrap"><table class="au-table"><colgroup><col class="au-c-ver"><col><col class="au-c-at"><col class="au-c-zip"><col class="au-c-mb"><col class="au-c-act"></colgroup>`
+  return `<span class="au-list-head">${tidy?`<small class="au-tidy-note">整理中: 消す版の「消す…」を押します（消せるのは ${free.length} 版・${MB(sumBytes(free))}）</small>`
+   :`<small>置いてある版 ${st.versions.length} 版・${MB(sumBytes(st.versions))}</small>`}${tidyBtn}</span>`;
+ }
+ function rowsHtml(st){
+  const rel=st.release&&st.release.version;
+  if(!st.versions.length&&!busy)return '<p class="au-empty">まだ版を置いていません。上の「ZIP から版を置く」で置きます。</p>';
+  return `<div class="au-wrap"><table class="au-table"><colgroup><col class="au-c-ver"><col><col class="au-c-at"><col class="au-c-zip"><col class="au-c-mb"><col class="au-c-act"></colgroup>`
    +`<thead><tr><th>版</th><th>状態</th><th>置いた日時・人</th><th>元の ZIP</th><th class="au-num">大きさ</th><th></th></tr></thead><tbody>${busy?busyRowHtml():''}${
    st.versions.map(v=>`<tr${v.version===rel?' class="is-live"':''}><td class="au-ver" title="${esc(`コミット ${v.commit||'—'}・${v.files} ファイル`)}">${esc(v.version)}</td>
      <td><span class="au-tags">${tagsHtml(v,st)}</span></td>
@@ -164,7 +173,9 @@
      ネットワーク（共有フォルダ）に届くか確かめてください。置き場は上の「版の置き場」の欄で変えられます。各PCは届かない間、いまの版のまま起動します。</div>`;
    return;
   }
-  host.innerHTML=stepsHtml(st)+rowsHtml(st);
+  const steps=stepsHtml(st);
+  host.innerHTML=steps.head+rowsHtml(st)+WL.serverList.boxHtml()+steps.tail;
+  WL.serverList.release(st.release&&st.release.version);
  }
  /* 新しい PC へ渡すもの（§9.559、利用者の指示「初回に配布する際に、ショートカット(アドレス)だけ渡す」）。
     配る入口のアドレスと、初回に写る共有のマスタの置き場。どちらも配る版を決めたときにサーバーが置く。
@@ -338,7 +349,7 @@
  }
  /* 配線は器に1回（委譲）。中身は描き直しても器は同じ。 */
  function wire(form){
-  form.addEventListener('change',onChange);
+  form.addEventListener('change',onChange);WL.serverList.wire(form);
   form.addEventListener('click',onClick);
  }
  function onChange(ev){
@@ -360,5 +371,5 @@
    else release(b.dataset.auRelease,st)}
   catch(e){await alertModal({title:'更新の状態を読めません',message:e.message})}
  }
- WL.appUpdate={sectionHtml,refresh,wire};
+ WL.appUpdate={sectionHtml,bodyHtml,refresh,wire};
 })();

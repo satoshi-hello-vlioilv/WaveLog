@@ -65,6 +65,8 @@ const EXTRA_MODES: &[(&str, &[&str])] = &[
     ("measurement.backup_delete", &["schedule"]),
     ("core.app_shortcut_create", &["edit", "schedule", "view"]),
     ("core.app_shortcut_decline", &["edit", "schedule", "view"]),
+    // 誰が頼めるかは区分が決める。いつ開き直すかは頼まれた PC の側が決めるので、頼む人のモードは問わない（§9.843）
+    ("core.server_update_ask", &["edit", "schedule", "view"]),
     ("core.demo_set", &["edit", "schedule", "view"]),
     ("masters.filter_preset_register", &["schedule"]),
     ("masters.filter_preset_delete", &["schedule"]),

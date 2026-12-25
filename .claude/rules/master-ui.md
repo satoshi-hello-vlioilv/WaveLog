@@ -1,4 +1,4 @@
-# マスタ管理の画面（87件）
+# マスタ管理の画面（88件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 「アプリの更新」の中身は窓の共通設定とブラウザで同じ1つ（`WL.appUpdate`）。サーバーの表は`master-servers.js`の1か所 | `test_serverupdateui.js`・`test_releaseui.js` | [§9.843](../../docs/decisions/9.843.md) |
 | どの設備をどの PC が受け持つかは「ブラウザの利用」の表の1か所。この PC の行で入切し、別の PC が受け持つ設備は塗りで勧めない | `test_equipserverui.js` | [§9.839](../../docs/decisions/9.839.md) |
 | 受け口・申し込み・許可したブラウザは「ブラウザの利用」（`master-browser.js`）の1か所。閉じる・取り消すは聞いてから | `test_browserui.js` | [§9.837](../../docs/decisions/9.837.md) |
 | Excel の取り込みの下見は番号（`xioTurn`）の新しい物だけを出す。取り込みで送るのは下見で見せた物そのもの | `test_rollwipe.js` | [§9.828](../../docs/decisions/9.828.md) |

@@ -693,6 +693,13 @@
    lead:'ほかの PC のブラウザから、この設備の予定とマスタを使えるようにする',
    cols:[{k:'name',label:'名前'}],
    hint:'この PC を**サーバー役**にして、社内のほかの PC のブラウザから使えるようにします。**許可の前は見るだけ**です。測定の入力は、許可してもこの PC だけで行います。通信は暗号化していないので、**社内の網の中だけ**で使ってください。'},
+  /* ブラウザの人の「アプリの更新」（§9.843）。窓では共通設定の段に同じ物があるので、入口を2つ作らない。 */
+  {group:'system',key:'appUpdate',label:'アプリの更新',browserOnly:true,masterEditExempt:true,
+   special:'app-update',endpoint:'/api/app/update',
+   titleText:'アプリの更新 — 版を置いて、配る版を選び、サーバーを新しくする',
+   lead:'新しい版を置き、配る版を選び、動いているサーバーを更新する',
+   cols:[{k:'version',label:'版'}],
+   hint:'新しい版の ZIP を置き、配る版を選び、動いているサーバーを更新します。置く・配る・更新するのは**開発者・メンテナンス者だけ**です。各サーバーは、人が測定しているあいだは待ち、手が空いてから開き直します。'},
   {group:'system',key:'accessPermission',label:'アクセス権限',endpoint:'/api/access-permission-master',hasDelete:true,
    /* 主役は端末の登録の一覧。補う面はタブ（見張り）と行の下に開く節（できること）——§9.538、
       利用者の選択 D-6＋D-10。中身は`master-access.js`が登録表で名乗り、判定はサーバー（`access_master.rs`）。 */

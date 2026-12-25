@@ -1061,6 +1061,25 @@
 .connection-lost-bar button{flex:0 0 auto;   font-family:inherit;
  color:var(--invalid); background:#fff; border:0;  cursor:pointer}
 .connection-lost-bar button:hover{background:var(--danger-bg)}
+/* サーバーの更新の帯（§9.843）。頼まれた窓と、版が替わったあとのブラウザ。画面の下に**席を取る**——本文は下の端だけが縮み、
+   行もボタンも隠れない・上の物は動かない（`:has()`で、帯が見えているあいだだけ）。 */
+:root{--upd-h:52px}
+body:has(.upd-bar:not([hidden])) .layout{height:calc(100vh - var(--upd-h))}
+body.is-demo:has(.upd-bar:not([hidden])) .layout{height:calc(100vh - var(--demo-bar-h) - var(--upd-h))}
+body:has(.upd-bar:not([hidden])) .modal{bottom:var(--upd-h)}
+.upd-bar{position:fixed;left:0;right:0;bottom:0;height:var(--upd-h);z-index:var(--z-toast);box-sizing:border-box;
+ display:flex;align-items:center;justify-content:center;gap:var(--space-3);padding:0 var(--space-4);
+ background:var(--teal-tint);color:var(--ink);border-top:1px solid var(--teal)}
+.upd-bar[hidden],.upd-bar button[hidden]{display:none}
+.upd-bar>i{color:var(--teal-ink)}
+/* 残り時間の線（30秒で0になる） */
+.upd-bar-left{position:absolute;left:0;bottom:0;height:3px;width:calc(var(--left,1)*100%);background:var(--teal);transition:width 2s linear}
+.upd-bar-text{display:flex;flex-direction:column;line-height:1.4;min-width:0}
+.upd-bar-text b{font-size:var(--fs);font-weight:var(--fw-strong);font-variant-numeric:tabular-nums}
+.upd-bar-text small{font-size:var(--fs-sm);color:var(--ink-2);white-space:nowrap}
+.upd-bar button{flex:0 0 auto;height:34px;padding:0 var(--space-3);border:1px solid var(--line-mid);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-sm);cursor:pointer}
+.upd-bar button.is-go{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:var(--fw-strong)}
+
 /* ---------------------------------------------------------------
    子ロットデータの更新提案・差異一覧・履歴（幅分割情報パネル内）
    保存済みの子ロットデータと実データに差異が出たときだけ現れる。

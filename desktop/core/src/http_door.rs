@@ -24,12 +24,22 @@ pub struct Limits {
     /// 次の依頼が来るまで黙っていてよい長さ。
     pub idle: Duration,
     pub connections: usize,
+    /// 本文を読む**前に**、大きい物（[`WIDE`]）を受けてよいと認める関数。無ければいつも `body` まで。
+    pub wide: Option<Judge>,
 }
 
+/// 認めた相手の大きい本文の上限と、読み終えるまでの長さ。
+const WIDE: (u64, Duration) = (128 << 20, Duration::from_secs(300));
+
 /// この PC の中からだけ（開発と網）。
-pub const HERE: Limits = Limits { body: 256 << 20, read: Duration::from_secs(120), idle: Duration::from_secs(3600), connections: 4096 };
+pub const HERE: Limits =
+    Limits { body: 256 << 20, read: Duration::from_secs(120), idle: Duration::from_secs(3600), connections: 4096, wide: None };
 /// LAN から（ブラウザ）。取り込む Excel が数 MB あるので、本文は 32MB まで。
-pub const LAN: Limits = Limits { body: 32 << 20, read: Duration::from_secs(30), idle: Duration::from_secs(75), connections: 256 };
+pub const LAN: Limits =
+    Limits { body: 32 << 20, read: Duration::from_secs(30), idle: Duration::from_secs(75), connections: 256, wide: None };
+
+/// 見出しだけを見て決める関数（道・見出し）。
+pub type Judge = fn(&str, &[(String, String)]) -> bool;
 
 /// 届いた依頼。
 pub struct Request {
@@ -153,10 +163,15 @@ fn talk(s: TcpStream, lim: Limits, stop: &AtomicBool, handler: &Handler) -> io::
         let mut w = first.split(' ');
         let (method, url) = (w.next().unwrap_or("").to_string(), w.next().unwrap_or("").to_string());
         let n: u64 = header(&headers, "Content-Length").parse().unwrap_or(0);
+        let wide = n > lim.body && lim.wide.is_some_and(|ok| ok(&url, &headers));
+        let most = if wide { WIDE.0 } else { lim.body };
+        if wide {
+            r.get_mut().end = Instant::now() + WIDE.1;
+        }
         let refuse = if !header(&headers, "Transfer-Encoding").is_empty() {
             Some(error_reply(411, "bad_body", "長さの分からない本文は受け取りません（Content-Length を付ける）"))
-        } else if n > lim.body {
-            Some(error_reply(413, "bad_body", &format!("送る物が大きすぎます（{}MB まで）", lim.body >> 20)))
+        } else if n > most {
+            Some(error_reply(413, "bad_body", &format!("送る物が大きすぎます（{}MB まで）", most >> 20)))
         } else {
             None
         };
@@ -241,7 +256,8 @@ mod tests {
         String::from_utf8_lossy(&out).into_owned()
     }
 
-    const SMALL: Limits = Limits { body: 10, read: Duration::from_millis(400), idle: Duration::from_millis(400), connections: 4 };
+    const SMALL: Limits =
+        Limits { body: 10, read: Duration::from_millis(400), idle: Duration::from_millis(400), connections: 4, wide: None };
 
     /// 接続を使い回したまま黙る相手が何本並んでも、後から来た接続に答える（ブラウザが起動直後に6本を一斉に開く形・§9.831）。
     #[test]
