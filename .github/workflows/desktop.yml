@@ -80,7 +80,7 @@ jobs:
             & $start
             $deadline = (Get-Date).AddSeconds(240)
             while (-not (Test-Path $out) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
-            # 数え上げた直後に窓が閉じると、`SilentlyContinue` でも止まらない例外（has exited）になる。閉じたのなら待ち終わり（§9.843）
+            # 数え上げた直後に窓が閉じると、`SilentlyContinue` でも止まらない例外（has exited）になる。閉じたのなら待ち終わり（§9.844）
             try { Wait-Process -Name WaveLog -Timeout 30 -ErrorAction SilentlyContinue } catch { Write-Host "窓は閉じています: $_" }
             if (-not (Test-Path $out)) { Write-Host "[$label] 結果のファイルがありません"; return $null }
             $r = Get-Content $out -Raw -Encoding utf8 | ConvertFrom-Json
