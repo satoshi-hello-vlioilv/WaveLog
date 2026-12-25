@@ -286,7 +286,7 @@ fn write<T, E: From<rusqlite::Error>>(cache: &Path, f: &mut Option<impl FnOnce(&
 
 /// 乗れなかったら次の便へ並び直してよい長さ（頼んだ側は12秒で諦めるので、最後の1便が終わるぶんを残す）。
 /// 回数で切ると、1件に時間のかかる PC では、まだ待てるのに断ることになる。
-const PATIENCE: Duration = Duration::from_secs(6);
+const PATIENCE: Duration = Duration::from_secs(8);
 /// ほかの端末の錠が空いたかを見に行く間隔。
 const LOCK_STEP: Duration = Duration::from_millis(150);
 /// 1つの便が書込を受け続ける長さ。過ぎたら残りは次の便へ回す（錠を持つ長さに上限を置く）。
