@@ -16,15 +16,21 @@
 //!  D8. 測定画面でロットを終えたら、次の設備停止は終えた時刻から始まる（開始判定は見回りが残す・開始の口は数えない）
 //!  D9. 並びと違う順に流したとき、まだ予定のロットの前に組んだ設備停止が予定のまま残る数（§9.643・あるべき 全部。
 //!      直す前は 4本目を先に流すと 0/2・3本目を先に始めると 0/1）。終わった停止には時刻の候補（すぐ後ろのロットの開始）
+//!  D10. 完了した測定の記録に作業時間がそろっていないとき、人が入れた時刻が出る（§9.847・直す前は空）
 
 use crate::kit::Net;
-use crate::plan_lab::{lot, minute, mins, now, record, stamp, stop, Lab, Out};
+use crate::plan_lab::{iso, lot, minute, mins, now, record, stamp, stop, Lab, Out};
 use chrono::NaiveDateTime;
 use serde_json::{json, Value};
 
 /// 行の時刻がその分か。
 fn is(v: &Value, t: NaiveDateTime) -> bool {
     *v == json!(minute(t))
+}
+
+/// 同じ分か（記録の時刻は秒まで付いて返る）。
+fn is_near(v: &Value, t: NaiveDateTime) -> bool {
+    v.as_str().is_some_and(|s| s.starts_with(&minute(t)))
 }
 
 pub fn run(t: &mut Net) {
@@ -163,4 +169,29 @@ pub fn run(t: &mut Net) {
         by.state("S1") == "完了" && is(&by["S1"]["actual"]["endAt"], t0 + mins(90)) && by.state("S2") == "予定",
         format!("{} {}", show(&by, "S1"), by.state("S2")),
     );
+
+    // D10: 完了した測定の記録に作業時間がそろっていなければ、人が入れた時刻を使う（§9.847）。そろっていれば記録が先
+    for (what, work, own) in [
+        ("作業時間が無い", json!({}), true),
+        ("開始だけ在る", json!({"startAt": iso(t0 + mins(5))}), true),
+        ("両方在る", json!({"startAt": iso(t0 + mins(5)), "endAt": iso(t0 + mins(25))}), false),
+    ] {
+        let c = lab.plan("d10", &[lot("A", "LA"), stop("S", 20), lot("B", "LB")]);
+        c.times("A", t0, 60);
+        c.times("B", t0 + mins(80), 30);
+        let mut rec = record("R", "LA", t0, Some(t0 + mins(60)), eq);
+        let mut body: Value = serde_json::from_str(rec["payload"].as_str().expect("本文")).expect("JSON");
+        body["workTime"] = work;
+        rec["payload"] = json!(body.to_string());
+        let by = c.expand_with(now, &[rec]);
+        let a = &by["A"]["actual"];
+        let want = if own { (t0, t0 + mins(60), 60.0) } else { (t0 + mins(5), t0 + mins(25), 20.0) };
+        let whose = if own { "人が入れた時刻" } else { "記録の時刻" };
+        t.rec(
+            &format!("D10: 完了した記録に{what} → {whose}で出る（記録との結び付きは残る）"),
+            is_near(&a["startAt"], want.0) && is_near(&a["endAt"], want.1) && by.minutes("A") == Some(want.2) && by["A"]["actualRecordId"] == "R",
+            show(&by, "A"),
+        );
+        t.rec(&format!("D10: {what} → 次の設備停止は、出している終わりの時刻から始まる"), is(&by["S"]["actual"]["startAt"], want.1), show(&by, "S"));
+    }
 }
