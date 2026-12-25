@@ -22,7 +22,7 @@ export NODE_PATH="${NODE_PATH:-/opt/node22/lib/node_modules}"
 . "$ROOT/tests/lib/server.sh"
 
 # サーバーの要らない網。**まっさらな取得（DB も設定もサーバーも無い）で通る物だけ**——CI の1段目がそのまま確かめる
-PURE_TESTS="test_accessmaster test_actimes test_actualmatch test_appupdate test_bladelog test_bladeparts test_bladerules test_bladeset test_boot test_boxactual test_browsers test_equipservers \
+PURE_TESTS="test_accessmaster test_actimes test_actualmatch test_appupdate test_bladelog test_bladeparts test_bladerules test_bladeset test_boot test_boxactual test_browsers test_equipservers test_serverupdate \
 test_cfgmaster test_changelog test_choicelink test_choiceusage test_cleanup test_colsave test_colscope test_columnlayout test_columnprefs \
 test_crudroutes test_csslint test_dashapi test_dashperf test_datasource test_dbopen test_demomode test_demoswitch test_displayrule test_docindex \
 test_doneflow test_donestops test_dskeylint test_eqmaster test_eqstd test_eslint test_faststart test_fieldreorder test_filterpreset test_filtersaved \
@@ -34,7 +34,7 @@ test_roleperm test_rollio test_rowstyle test_rustplan test_saferegex test_savech
 test_scsession test_scsnapread test_scwatch test_scwriteback test_scwritespeed test_shortcut test_sortpipe test_srcread test_startup test_stopmaster \
 test_stopmin test_stoprule test_storage test_strictstart test_tablequery test_terminalstore test_tscheck test_waitlint test_workdate test_xlsxexport"
 # 画面の網（編集モードで始める。要る網は自分で切り替える）と、スケジュールモードのまま回す網
-EDIT_TESTS="test_dashboard test_dashsrc test_homenav test_demoui test_browserui test_equipserverui test_acinput test_aclayout test_stopcat test_stopsubui test_workable test_wkbg test_mcore \
+EDIT_TESTS="test_dashboard test_dashsrc test_homenav test_demoui test_browserui test_equipserverui test_serverupdateui test_acinput test_aclayout test_stopcat test_stopsubui test_workable test_wkbg test_mcore \
 test_burr test_ngcard test_ngdone test_designfix test_devdigits test_recvalues test_reclayout test_ctxfail test_msteps test_orphan test_audit test_sub \
 test_maint test_setpage test_nav test_navwords test_popmenu test_uiux test_histdel test_uisize test_master test_mmtable test_shift test_waiting \
 test_listcache test_ttlcache test_flows test_dbequip test_course test_tolscale test_lateraljudge test_entermove test_qualitynote test_dimboth \
@@ -105,8 +105,8 @@ report(){
   [ "$bad" -eq 0 ] && return 0
   why "$2"; return 1
 }
-# 落ちた所と、成り立たなかった待ち（値が合わないように見えて、待ちが時間切れだったことが多い）
-why(){ grep -aE '^ *FAIL: |FATAL|panicked|Error' "$1" | head -4 | sed 's/^/      /'; grep -E '^WAIT-TIMEOUT' "$1" | head -3 | sed 's/^/      ↳ /'; }
+# 落ちた所と、成り立たなかった待ち。通った行は先に除く（中の "lastError" を拾って、落ちた行を押し出した・§9.843）（値が合わないように見えて、待ちが時間切れだったことが多い）
+why(){ grep -avE '^ *PASS: ' "$1" | grep -aE '^ *FAIL: |FATAL|panicked|Error' | head -4 | sed 's/^/      /'; grep -E '^WAIT-TIMEOUT' "$1" | head -3 | sed 's/^/      ↳ /'; }
 
 # ---- サーバーの要らない網（並列） ----
 if [ -n "$PURE" ]; then

@@ -48,6 +48,8 @@ core/demo-mode.js
 core/browser-use.js
 # ブラウザが設備ごとのサーバーを行き来する（§9.839）。設備の札と面・見るだけの訳・届かないときの行き先。
 core/equip-server.js
+# サーバー役の PC の更新をブラウザから頼む（§9.843）。頼まれた窓の帯と、版が替わったあとの読み直し。
+core/server-update.js
 core/wl-window.js
 # 浮きメニューの器のふるまい（§9.448）。置き場所・外クリック・Esc・
 # 矢印キー・role を1箇所で持つ。**画面より先**——どの面も開くときに呼ぶ。
@@ -87,6 +89,7 @@ master/master-loadfactor.js  # マスタ管理: 換算係数の散布図・積�
 master/master-equse.js  # マスタ管理: 設備の使い分けの表と効き先の図（§9.542）
 master/master-access.js  # マスタ管理: アクセス権限の見張りのタブと行の「できること」（§9.538）
 master/master-update.js  # マスタ管理: 共通設定の段「アプリの更新」（版を置く・配る版を選ぶ・§9.555）
+master/master-servers.js  # マスタ管理: 「アプリの更新」の中のサーバーの表と、ブラウザ用の入口（§9.843）
 master/master-browser.js  # マスタ管理: ブラウザからの利用（受け口の入切・申し込み・許可したブラウザ・§9.837）
 list/quality-analysis.js
 # 紙まわりの共通核（§9.332）。用紙の表・@page・mm換算・下限つき比例配分・

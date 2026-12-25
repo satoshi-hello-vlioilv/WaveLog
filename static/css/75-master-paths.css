@@ -359,6 +359,33 @@
 .au-path{font-family:ui-monospace,Consolas,monospace;font-size:var(--fs-sm);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .au-warn{font-style:normal;color:var(--warn-fg);font-weight:var(--fw-strong);font-size:var(--fs-sm)}
 .au-empty{margin:0;color:var(--ink-2);font-size:var(--fs-sm)}
+/* 動いているサーバーの表（§9.843）。1台＝1本の道: 段の名前は表の頭の4列、丸はその列の左端、字はいまの丸の下。 */
+.svu{display:flex;flex-direction:column;gap:var(--space-3)}
+.svu[hidden]{display:none}
+.svu-c-pc{width:18em}.svu-c-act{width:9em}
+.svu-all{margin-left:auto}
+.au-table.svu-table td{height:70px}
+.svu-table td:first-child b{margin-right:var(--space-2)}
+.svu-table td .svu-ver small{display:inline;margin-left:var(--space-2);font-weight:var(--fw-body)}
+.svu-table td small{display:block;font-size:var(--fs-sm);color:var(--ink-2)}
+.svu-road{position:relative;display:grid;grid-template-columns:repeat(4,1fr);height:56px;margin-right:calc(-2*var(--space-3));align-items:start}
+.svu-road::before,.svu-road::after{content:"";position:absolute;left:7px;top:9px;height:3px;width:75%;background:var(--line)}
+.svu-road::after{width:calc(var(--at)*25%);background:var(--teal)}
+.svu-road.is-done::after{background:var(--success)}
+.svu-road>i{z-index:1;width:15px;height:15px;margin-top:3px;border:3px solid var(--line-mid);border-radius:var(--radius-round);background:var(--surface)}
+.svu-road>.is-now{border-color:var(--teal)}
+.svu-road>.is-past{border-color:var(--teal);background:var(--teal)}
+.svu-road.is-done>i{border-color:var(--success);background:var(--success)}
+.svu-road.is-off{display:flex;align-items:center}
+.svu-road.is-off::before,.svu-road.is-off::after{display:none}
+.svu-say{display:flex;flex-direction:column;line-height:1.3;white-space:nowrap}
+.svu-road>.svu-ver,.svu-road:not(.is-off)>.svu-say{position:absolute;top:20px;left:0;line-height:1.3}
+.svu-road:not(.is-off)>.svu-say{left:calc(var(--at)*25%)}
+.svu-road.is-behind>.svu-say{top:37px}   /* 古い版のまま: 版の番号の下（右へ置くと次の段に居るように見える） */
+.svu-road.is-done>.svu-ver{left:75%}
+.svu-road.is-off>.svu-say{flex-direction:row;align-items:baseline;gap:var(--space-3)}
+.svu-say b{font-weight:var(--fw-ui)}
+.svu-say.is-warn b{color:var(--warn-fg)}
 /* 版の表。列の幅は固定（`<colgroup>`・置いている最中に操作が消えても列が動かない）。余りは「状態」の列が受ける。 */
 .au-wrap{border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);overflow:hidden}
 .au-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:var(--fs)}
@@ -416,11 +443,9 @@
 .wl-menu.au-menu small{white-space:nowrap}
 .wl-menu.au-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;height:auto;padding:var(--space-2) var(--space-3)}
 .wl-menu.au-menu small{color:var(--ink-2);font-size:var(--fs-sm);font-weight:var(--fw-body)}
-/* 版の一覧の頭（節の見出し・数・合計の量・整理の入口）と、整理中だけ出る「消す…」（§9.584）。 */
-.au-list-head{display:flex;align-items:center;gap:var(--space-2);min-height:30px;margin-top:var(--space-2)}
-.au-list-head>b{font-size:var(--fs-title);font-weight:var(--fw-strong);color:var(--ink)}
-.au-list-head>small,.au-tidy-note,.au-muted{color:var(--ink-2);font-size:var(--fs-sm)}
-.au-sp{flex:1}
+/* ②の行の右端（数・合計の量・整理の入口）と、整理中だけ出る「消す…」（§9.584・置き場は§9.843）。 */
+.au-list-head{display:flex;align-items:center;gap:var(--space-3);margin-left:auto;white-space:nowrap}
+.au-tidy-note,.au-muted{color:var(--ink-2);font-size:var(--fs-sm)}
 .au-act{white-space:nowrap;text-align:right}
 .au-table .au-del{color:var(--danger);border-color:var(--danger-border)}
 .au-table .au-del:hover{color:var(--danger);background:var(--danger-bg);border-color:var(--danger)}

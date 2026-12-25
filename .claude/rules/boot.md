@@ -1,4 +1,4 @@
-# 起動・停止・監視（91件）
+# 起動・停止・監視（92件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 頼まれた PC が開き直すのは、失う物（`WL.closeGuard`）が無く、30秒数えたあとだけ。入れ替えの道は増やさない | `test_serverupdate.rs`・`test_serverupdateui.js` | [§9.843](../../docs/decisions/9.843.md) |
 | 業務は窓のプロセスの中の Rust だけで動く（起こすのは RNE の働き手だけ） | `test_rustplan.rs`・`test_faststart.rs` | [§9.758](../../docs/decisions/9.758.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 起動は 版をそろえる → 置き場を決める → `wavelog_core::start()` → 画面、の順に1本で進む | `test_faststart.rs` | [§9.740](../../docs/decisions/9.740.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 【§9.812で外した】Python が Rust を呼ぶ道（`core_call`） | — | [§9.661](../../docs/decisions/9.661.md)・[§9.812](../../docs/decisions/9.812.md) |

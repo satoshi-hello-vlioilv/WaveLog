@@ -258,13 +258,13 @@ run('test_presenceui: 接続状況の画面（§9.272）', async ({page,rec,B,W,
 
  // ---- ⑧ 古い版の端末への知らせ（§9.515） ------------------------------
  /* ⑧【§9.610】通常の配布では知らせない——「運用中の最新版」の知らせ（§9.515・版のバッジの隣の「新しい版あり」）は外した。
-    ハートビートが返すのは推奨の更新の知らせの席（`update`・§9.609）だけ。中身の判定は test_appupdate.rs 12・test_releaseui.js。 */
+    ハートビートが返すのは推奨の更新の知らせの席（`update`・§9.609）・頼まれている更新と**いま動いている**版（§9.843）だけ。中身の判定は test_appupdate.rs 12・test_releaseui.js。 */
  const hbReal=await page.evaluate(async()=>{
   const r=await fetch('/api/heartbeat',{method:'POST'});return r.json();
  });
  const mine=(await page.evaluate(()=>fetch('/api/build').then(r=>r.json()))).version||'';
- rec('⑧ ハートビートの応答は推奨の更新の席だけ（運用中の最新版の知らせは返さない）',
-   hbReal.ok===true&&!!mine&&'update' in hbReal&&!('version' in hbReal),JSON.stringify(hbReal));
+ rec('⑧ ハートビートの応答の版は、いま動いている版（§9.843。運用中の最新版の知らせは返さない）',
+   hbReal.ok===true&&!!mine&&'update' in hbReal&&hbReal.version===mine,JSON.stringify(hbReal));
  await W.leaveFocus(page);
  await page.evaluate(()=>document.querySelector('.layout>aside .build-badge').click());
  await page.waitForSelector('#changelogModal:not([hidden])');

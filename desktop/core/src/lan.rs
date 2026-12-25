@@ -11,7 +11,7 @@
 //! 受け口は**既定で閉じている**。開くのは、その PC の設定（`config/local.json` の `browser_port`）に番号があるときだけ。デモ中は開かない。
 
 use crate::access_state::ModeHolder;
-use crate::http_door::{self, Door, Request};
+use crate::http_door::{self, Door, Limits, Request};
 use crate::mirror_state::Level;
 use crate::peer::{self, Peer};
 use crate::pyish::py_str_or_empty;
@@ -121,6 +121,12 @@ pub fn answer(r: Request) -> Reply {
     reply
 }
 
+/// 本文の上限を超えてよいか: 版の ZIP（20MB を超える）を、許可した相手が置くときだけ（§9.843）。誰か分からない相手には大きい物を読ませない。
+fn wide(url: &str, headers: &[(String, String)]) -> bool {
+    let cookie = headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("Cookie")).map_or("", |(_, v)| v);
+    url.split('?').next() == Some("/api/app/update/publish") && browsers::known(&browsers::finger_in(cookie)).is_ok_and(|p| p.is_some())
+}
+
 static OPEN: Mutex<Option<Door>> = Mutex::new(None);
 
 /// いま開いている番号（閉じていれば `None`）。
@@ -153,7 +159,7 @@ pub fn fit() -> Result<Option<u16>, String> {
     *open = None;
     let Some(n) = want else { return Ok(None) };
     let sock = TcpListener::bind(("0.0.0.0", n)).map_err(|e| format!("ブラウザの受け口（{n}番）を開けません: {e}"))?;
-    *open = Some(http_door::open(sock, http_door::LAN, Arc::new(answer)).map_err(|e| e.to_string())?);
+    *open = Some(http_door::open(sock, Limits { wide: Some(wide), ..http_door::LAN }, Arc::new(answer)).map_err(|e| e.to_string())?);
     Ok(want)
 }
 

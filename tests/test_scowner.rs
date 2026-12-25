@@ -121,11 +121,22 @@ impl Desk {
         std::fs::write(&self.mark, Value::Object(m).to_string()).expect("目印");
     }
 
-    /// 居なくなった書込役の目印（受け口は `urls`）。
-    fn ghost(&self, urls: Value) {
-        let now = clock();
-        let m = json!({"id": "ghost", "app_id": "wavelog", "token": "t", "pc": "GHOST-PC", "login": "ghost", "beat": now, "since": now, "port": 1, "urls": urls});
-        self.put(&m, json!({}));
+    /// 居なくなった書込役の目印（受け口は `urls`・延ばしは `ahead` 秒先）を置き、`seen` が真になるまで待つ。引き継ぎや延ばしの
+    /// 最中（読む→書く）に置くと消されるので、消えていたら置き直す（ディスクの遅い PC で落ちた・§9.843）。
+    fn ghost(&self, urls: Value, ahead: f64, mut seen: impl FnMut() -> bool) -> bool {
+        let set = || {
+            let now = clock();
+            let m = json!({"id": "ghost", "app_id": "wavelog", "token": "t", "pc": "GHOST-PC", "login": "ghost", "beat": now + ahead, "since": now, "port": 1, "urls": urls});
+            self.put(&m, json!({}));
+        };
+        set();
+        until(|| {
+            let there = self.marker()["pc"] == "GHOST-PC";
+            if !there {
+                set();
+            }
+            there && seen()
+        })
     }
 
     /// 人が編集中の設備を足す。
@@ -318,7 +329,16 @@ fn leaving(t: &mut Net, d: &Desk, mut a: App, b: &mut App) {
     let code = d.ping().0;
     t.rec("受け口も閉じる", code == 0, code.to_string());
     drop(a); // 期限まで待たずに、次の PC が引き継げる
-    let p = probe(b);
+    let mut p = Value::Null;
+    until(|| {
+        // 見たいのは、誰も名乗っていないあいだの答え。B が引き継ぎの途中なら目印を消して取りやめさせ、済んでいたら一度譲らせる
+        if p["state"] == "self" {
+            d.ghost(json!([]), 0.0, || owner(b)["ownerPc"] == "GHOST-PC");
+        }
+        std::fs::remove_file(&d.mark).ok();
+        p = probe(b);
+        p["state"] == "none"
+    });
     let ok = p["state"] == "none" && p["canTake"] == false && p["note"].as_str().unwrap_or("").contains("巡回");
     t.rec("書込役が居なければ引き取らせない（巡回で決まる）", ok, p.to_string());
 }
@@ -329,8 +349,16 @@ const LOST: &str = "http://wl-no-such-host.invalid:5030";
 /// 6・7: 応答しない書込役。
 fn silent(t: &mut Net, d: &Desk, b: &mut App) {
     let note_has = |p: &Value, w: &str| p["note"].as_str().unwrap_or("").contains(w);
-    d.ghost(json!([LOST]));
-    let p = probe(b);
+    // 相手の目印を B が読んだ所まで進めて、そのとき確かめた答えを返す
+    let stand = |b: &mut App, urls: Value| {
+        let mut p = Value::Null;
+        d.ghost(urls, 0.0, || {
+            p = probe(b);
+            p["ownerPc"] == "GHOST-PC"
+        });
+        p
+    };
+    let p = stand(b, json!([LOST]));
     t.rec("名前が引けないことを言い分ける", p["state"] == "unknown-host" && p["canTake"] == true, p.to_string());
     let (code, j) = write(b, "add", note("届かない"));
     let ok = code == 200 && marks(&j)[1] && j["relayNote"].as_str().unwrap_or("").contains(LOST) && !one(b, "届かない").is_null();
@@ -343,17 +371,14 @@ fn silent(t: &mut Net, d: &Desk, b: &mut App) {
     let (code, j) = write(b, "add", note("休み中"));
     let ok = code == 200 && j.get("relayFallback").is_none() && owner(b)["relayFail"] == st["relayFail"];
     t.rec("休んでいるあいだは頼みに行かず、すぐ自分で書く", ok, format!("{code} {j}"));
-    d.ghost(json!([]));
-    let p = probe(b);
+    let p = stand(b, json!([]));
     t.rec("受け口の書いていない目印も言い分ける", p["state"] == "no-url" && p["canTake"] == true, p.to_string());
     let mute = TcpListener::bind("127.0.0.1:0").expect("黙る相手"); // 繋がるのに黙っている
-    d.ghost(json!([format!("http://{}", mute.local_addr().expect("口"))]));
-    let p = probe(b);
+    let p = stand(b, json!([format!("http://{}", mute.local_addr().expect("口"))]));
     drop(mute);
     t.rec("返事が無いときは、見分けられないと書く", p["state"] == "timeout" && note_has(&p, "見分けられません"), p.to_string());
     let dead = format!("http://127.0.0.1:{}", free_port());
-    d.ghost(json!([dead]));
-    let p = probe(b);
+    let p = stand(b, json!([dead]));
     let ok = p["state"] == "refused" && p["canTake"] == true && note_has(&p, "アプリ");
     t.rec("「PCは動いているがアプリが落ちた」を言い分け、引き取れると言う", ok, p.to_string());
 
@@ -378,11 +403,8 @@ fn silent(t: &mut Net, d: &Desk, b: &mut App) {
 /// 9: 落ちた書込役は、頼めなかった端末がその場で引き継ぐ（§9.840）。
 fn heir(t: &mut Net, d: &Desk, b: &mut App) {
     let dead = format!("http://127.0.0.1:{}", free_port());
-    let gone = |b: &mut App, urls: Value| {
-        d.ghost(urls);
-        until(|| owner(b)["ownerPc"] == "GHOST-PC") // 次の巡回で譲る
-    };
-    let ready = gone(b, json!([dead]));
+    let gone = |b: &mut App, urls: Value, ahead: f64| d.ghost(urls, ahead, || owner(b)["ownerPc"] == "GHOST-PC"); // 次の巡回で譲る
+    let ready = gone(b, json!([dead]), 0.0);
     let (code, j) = write(b, "add", note("引き継いで書く"));
     let m = d.marker();
     let ok = ready && code == 200 && marks(&j) == [false; 2] && m["pc"] == "PC-B" && !one(b, "引き継いで書く").is_null();
@@ -397,16 +419,13 @@ fn heir(t: &mut Net, d: &Desk, b: &mut App) {
     std::thread::spawn(move || busy.incoming().flatten().for_each(|_| {
         n.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }));
-    let ready = gone(b, json!([format!("http://{at}")]));
+    let ready = gone(b, json!([format!("http://{at}")]), 0.0);
     let asked = until(|| cut.load(std::sync::atomic::Ordering::SeqCst) >= 2); // 待ちに来て切られ、確かめに来た
     std::thread::sleep(Duration::from_secs(2)); // 待ち: 引き継ぐなら済んでいる長さ
     let still = d.marker()["pc"] == "GHOST-PC";
     t.rec("繋がるのに答えを切る相手からは、落ちたと決めて引き継がない", ready && asked && still, format!("{ready} {asked} {}", d.marker()));
     // 延ばしが途切れたかは自分の時計で測る（相手の時計が進んでいて、目印だけは期限内に見える）
-    d.ghost(json!([LOST]));
-    let keep = d.marker();
-    d.put(&keep, json!({"beat": clock() + 1000.0}));
-    let ready = until(|| owner(b)["ownerPc"] == "GHOST-PC");
+    let ready = gone(b, json!([LOST]), 1000.0);
     let took = until_for(60, || d.marker()["pc"] == "PC-B");
     t.rec("届かない書込役の延ばしも途切れたら、誰も書かなくても引き継ぐ", ready && took, d.marker()["taken_from"].to_string());
 }

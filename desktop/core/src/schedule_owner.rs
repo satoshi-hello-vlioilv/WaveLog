@@ -349,23 +349,21 @@ impl Owner {
     fn claim(self: &Arc<Self>, c: &Conf, over: Option<&str>, taken: Option<Value>, me: &(String, String), wait: &dyn Fn()) -> bool {
         let Some(path) = c.on() else { return false };
         let theirs = |m: &Value| s(m, "id") != self.id && alive(m, c.ttl) && over != Some(&s(m, "id"));
-        let Some(mut cur) = self.read(path) else { return false };
+        let Some(cur) = self.read(path) else { return false };
+        if theirs(&cur) {
+            return self.yield_to(cur);
+        }
+        if s(&cur, "id") != self.id {
+            self.open_door(c);
+        }
+        let urls = my_urls(c.port);
+        // 受け口と行き先の支度は数秒かかることがある（名前引き）。そのあいだに名乗った・引き取った端末を消さないよう、
+        // 延ばすときも書く直前にもう一度見る
+        let Some(cur) = self.read(path) else { return false };
         if theirs(&cur) {
             return self.yield_to(cur);
         }
         let mine = s(&cur, "id") == self.id;
-        if !mine {
-            self.open_door(c);
-        }
-        let urls = my_urls(c.port);
-        if !mine {
-            // 受け口と行き先の支度は数秒かかることがある。そのあいだに名乗った端末を消さないよう、書く直前にもう一度見る
-            let Some(again) = self.read(path) else { return false };
-            if theirs(&again) {
-                return self.yield_to(again);
-            }
-            cur = again;
-        }
         let t = now();
         let mut v = json!({"id": self.id, "app_id": APP_ID, "token": self.token, "urls": urls, "port": c.port, "login": me.0, "pc": me.1,
                            "beat": t, "since": if mine { cur["since"].clone() } else { json!(t) }});

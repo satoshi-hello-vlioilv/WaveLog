@@ -257,7 +257,7 @@ function openLotDspHome(){window.open(LOT_DSP_BASE,'_blank','noopener')}
 function inDesktopShell(){return location.hostname==='wavelog.localhost'||location.protocol==='wavelog:'}
 /* ほかの PC のブラウザで開いているか（§9.837）。答えるのはサーバー（画面の骨組みに埋めた印）——道の名前から当てない
    （サーバー役の PC の人が開発の入口で開いた画面は、ブラウザでも「この PC」）。
-   ブラウザでは、この PC の物（端末の控え・起動アイコン・更新・置き場・測定の入力）を出さない。 */
+   ブラウザでは、この PC の物（端末の控え・起動アイコン・置き場・測定の入力）を出さない。 */
 function inBrowser(){return window.__wlBrowser===true}
 /* 重ならない身元。**`crypto.randomUUID`は暗号化していない道（http://PC名）では無い**ので、直に呼ばずここを通す（§9.837）。 */
 function newId(){
@@ -2495,6 +2495,10 @@ WL.restartApp=async function restartApp(title){
    bodyHtml:'<ul class="confirm-modal-list">'+rs.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>'});
   if(!ok)return;
  }
+ return WL.restartNow();
+};
+/* 確かめずに開き直す（失う物が無いと分かっているとき・§9.843）。 */
+WL.restartNow=async function restartNow(){
  try{
   const r=await fetch('/__desktop/restart',{method:'POST'});
   const j=await r.json().catch(WL.quiet('窓の答えを読めない（開き直しは窓が進める）'));
@@ -2564,6 +2568,7 @@ async function sendHeartbeat(){
   const body=await res.json().catch(WL.quiet('応答を読めなくても生きている（版の知らせは前のまま）'));
   WL.updateNotice.apply(body&&body.update);
   WL.browserUse.apply(body&&body.browser);
+  WL.serverUpdate.beat(body);
   WL.equipServer.tick();
  }catch(e){
   heartbeatFailures++;

@@ -124,9 +124,12 @@ fn touch(dir: PathBuf, me: &Me, force: bool, clk: &Clock) -> bool {
 pub fn heartbeat_post(ask: &Ask) -> Reply {
     let view: String = crate::query::get(ask.query, "view").unwrap_or_default().chars().take(40).collect();
     touch_soon(view);
-    // 更新はサーバー役の PC の物なので、ブラウザには知らせない
-    let update = if crate::peer::now().is_some() { Value::Null } else { crate::app_update_http::beat() };
-    Reply::json(200, &json!({"ok": true, "update": update, "browser": crate::browsers::beat()}))
+    // この PC を更新する知らせと頼みは、この PC の窓にだけ。ブラウザは `version` が変わったら画面を読み直す（§9.843）
+    let here = crate::peer::now().is_none();
+    let of = |f: fn() -> Value| if here { f() } else { Value::Null };
+    let (update, asked) = (of(crate::app_update_http::beat), of(crate::server_update::beat));
+    let version = crate::presence_admin::running_version();
+    Reply::json(200, &json!({"ok": true, "version": version, "update": update, "updateAsk": asked, "browser": crate::browsers::beat()}))
 }
 
 #[cfg(test)]
@@ -134,8 +137,12 @@ mod tests {
     use super::*;
 
     /// 在席の一巡: 書く（間隔内は書かない・`force`は書く）→ 終わるときに閉じる。書く中身と切断の指示は試験表`presence_write`・`presence_files`が見る。
+    /// 「誰の在席を閉じるか」の覚えはプロセスに1つ。同時に走ると、片方の片付けがもう片方の人まで閉じる。
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn touching_remembers_who_to_close() {
+        let _turn = ONE.lock().unwrap_or_else(|e| e.into_inner());
         let d = std::env::temp_dir().join(format!("wl-presence-svc-{}", std::process::id()));
         std::fs::remove_dir_all(&d).ok();
         let me = Me { login: "svc-u", pc: "svc-pc", mode: "edit", role: "", view: "", version: "1.0.0", shell: "" };
@@ -153,6 +160,7 @@ mod tests {
     /// 2人が交互に知らせても、それぞれ1つの接続のまま。終わるときは2人とも閉じる（ブラウザの相手・§9.835）。
     #[test]
     fn 交互に知らせる2人はそれぞれ1つの接続() {
+        let _turn = ONE.lock().unwrap_or_else(|e| e.into_inner());
         let d = std::env::temp_dir().join(format!("wl-presence-two-{}", std::process::id()));
         std::fs::remove_dir_all(&d).ok();
         let me = |pc: &'static str| Me { login: "two-u", pc, mode: "edit", role: "", view: "", version: "1.0.0", shell: "" };

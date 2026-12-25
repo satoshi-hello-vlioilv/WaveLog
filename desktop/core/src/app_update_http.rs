@@ -253,14 +253,39 @@ fn role() -> (String, bool) {
     (role, can)
 }
 
+/// いま答えている相手が、版を配れる区分か。
+pub(crate) fn can_release() -> bool {
+    role().1
+}
+
+/// 開き直せば配る版にそろうか（§9.843）。→ 配る版、そろわないならその訳。窓の `update::peek()` と同じ見分け方。
+pub(crate) fn ready_to_update() -> Result<String, String> {
+    if let Some(why) = crate::server_update::demo_refusal() {
+        return Err(why.into());
+    }
+    let root = crate::env::root().ok_or("アプリの置き場がまだ決まっていません。")?;
+    if dev_tree(root) {
+        return Err("この PC は開発の作業ツリーで動いているので、開き直しても配る版にはそろいません。".into());
+    }
+    remember_live(root); // 窓は控えの置き場を読む。いまの共有の設定を渡しておく
+    let (base, _) = dir_choice(root, &shared_value(root));
+    reachable(&base, REACH)?;
+    let want = au::release(&base).and_then(|r| r["version"].as_str().map(String::from)).ok_or("配る版がまだ決まっていません。")?;
+    if want == crate::presence_admin::running_version() {
+        return Err(format!("もう配る版（{want}）で動いています。"));
+    }
+    Ok(want)
+}
+
 /// 書く口の入口: 切断・モード → 区分 → デモの順に確かめ、置き場と名乗りを渡す。断りは `Err`。
-fn gate(endpoint: &str, what: &str) -> Result<(&'static Path, PathBuf, String), Reply> {
+pub(crate) fn gate(endpoint: &str, what: &str) -> Result<(&'static Path, PathBuf, String), Reply> {
     if let Some(r) = denied("core", endpoint) {
         return Err(r);
     }
     let (role, can) = role();
     if !can {
-        return Err(no(403, &format!("{what}のは開発者・メンテナンス者だけです（この端末は「{role}」）。")));
+        let you = if crate::peer::now().is_some() { "あなた" } else { "この端末" };
+        return Err(no(403, &format!("{what}のは開発者・メンテナンス者だけです（{you}は「{role}」）。")));
     }
     if paths::demo_active() {
         return Err(no(

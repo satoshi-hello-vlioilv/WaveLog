@@ -15,7 +15,7 @@ use wavelog_core::routes::ROUTES;
 const REFUSED: &str = "現在のモードでは、この操作は実行できません。";
 
 /// 閲覧モードでも通す口。マスタも記録も変えない物（読むだけ・この端末の控え・在席・編集権を返す・写し直す）だけを、理由つきで載せる。
-const VIEW_OK: [(&str, &str); 34] = [
+const VIEW_OK: [(&str, &str); 37] = [
     ("/api/browsers/ask", "ブラウザの申し込み（窓からは断る）"),
     ("/api/servers/go", "設備のサーバーへ移る行き先を聞くだけ（窓からは断る）"),
     ("/api/servers/hand", "設備のサーバーどうしの受け渡し（合言葉が要る）"),
@@ -50,6 +50,9 @@ const VIEW_OK: [(&str, &str); 34] = [
     ("/api/query-join/resolve", "読むだけ"),
     ("/api/db-mirror/refresh", "写し直すだけ"),
     ("/api/rne-extract/run", "元データを抽出し直すだけ（§9.50）"),
+    ("/api/app/update/say", "窓の画面の返事だけ（§9.843）"),
+    ("/api/servers/update", "データを書かない。頼めるかは区分で断る（§9.843）"),
+    ("/api/servers/update/peer", "サーバーどうしの口。合言葉で断る（§9.843）"),
     ("/__core/status", "読むだけ"),
 ];
 

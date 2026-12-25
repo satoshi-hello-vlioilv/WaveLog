@@ -12,11 +12,11 @@ pub type Handler = fn(&Ask) -> Reply;
 /// 窓（この PC の人）には関係しない。答えた後の「この人がしてよいか」は、今までどおり権限とモードが決める。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Lan {
-    /// 答えない: この PC の物（端末の控え・起動アイコン・更新・置き場・ログ・掃除・抽出）と、測定の記録を書く口。
+    /// 答えない: この PC の物（端末の控え・起動アイコン・置き場・ログ・掃除・抽出）と、測定の記録を書く口。
     No,
     /// 誰にでも: 見るだけの口。許可していない相手にもここまで。
     Anyone,
-    /// 許可した相手だけ: 書く口と、管理のための読む口（権限・接続先・生の表・接続状況）。
+    /// 許可した相手だけ: 書く口と、管理のための読む口（権限・接続先・生の表・接続状況・アプリの更新）。
     Allowed,
 }
 use Lan::{Allowed, Anyone, No};
@@ -59,12 +59,18 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/app/shortcut/decline", lan: No, handler: crate::app_shortcut::decline_post },
     Route { method: "GET", path: "/api/app/icon.png", lan: No, handler: crate::app_shortcut::icon_get },
     // アプリの更新（§9.800）。版を置く・配る・消すのは app_update.rs の1か所
-    Route { method: "GET", path: "/api/app/update", lan: No, handler: crate::app_update_http::status_get },
-    Route { method: "GET", path: "/api/app/update/progress", lan: No, handler: crate::app_update_http::progress_get },
-    Route { method: "POST", path: "/api/app/update/publish", lan: No, handler: crate::app_update_http::publish_post },
-    Route { method: "POST", path: "/api/app/update/release", lan: No, handler: crate::app_update_http::release_post },
-    Route { method: "POST", path: "/api/app/update/recommend", lan: No, handler: crate::app_update_http::recommend_post },
-    Route { method: "POST", path: "/api/app/update/delete", lan: No, handler: crate::app_update_http::delete_post },
+    Route { method: "GET", path: "/api/app/update", lan: Allowed, handler: crate::app_update_http::status_get },
+    Route { method: "GET", path: "/api/app/update/progress", lan: Allowed, handler: crate::app_update_http::progress_get },
+    Route { method: "POST", path: "/api/app/update/publish", lan: Allowed, handler: crate::app_update_http::publish_post },
+    Route { method: "POST", path: "/api/app/update/release", lan: Allowed, handler: crate::app_update_http::release_post },
+    Route { method: "POST", path: "/api/app/update/recommend", lan: Allowed, handler: crate::app_update_http::recommend_post },
+    Route { method: "POST", path: "/api/app/update/delete", lan: Allowed, handler: crate::app_update_http::delete_post },
+    // 動いているサーバーの更新を頼む（§9.843）。窓の画面の返事はこの PC の物、`peer` は合言葉を持つサーバーどうし
+    Route { method: "POST", path: "/api/app/update/say", lan: No, handler: crate::server_update::say_post },
+    Route { method: "GET", path: "/api/servers/update", lan: Allowed, handler: crate::server_update::list_get },
+    Route { method: "POST", path: "/api/servers/update", lan: Allowed, handler: crate::server_update::ask_post },
+    Route { method: "GET", path: "/api/servers/update/peer", lan: Anyone, handler: crate::server_update::peer_any },
+    Route { method: "POST", path: "/api/servers/update/peer", lan: Anyone, handler: crate::server_update::peer_any },
     // ログの閲覧と書き換え（§9.648・§9.802）
     Route { method: "GET", path: "/api/logs", lan: No, handler: crate::logs::read_get },
     Route { method: "GET", path: "/api/logs/files", lan: No, handler: crate::logs::files_get },

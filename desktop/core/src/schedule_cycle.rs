@@ -258,7 +258,7 @@ pub fn run<T, E: From<Fail> + From<rusqlite::Error>>(
     while came.elapsed() < PATIENCE {
         let (trip, first) = Trip::board(place);
         if first {
-            return trip.drive(place, (login, pc, uid), &mut f);
+            return trip.drive(place, (login, pc, uid), came + PATIENCE, &mut f);
         }
         if let Some(r) = trip.ride(place, uid, &mut f) {
             return r;
@@ -287,6 +287,8 @@ fn write<T, E: From<rusqlite::Error>>(cache: &Path, f: &mut Option<impl FnOnce(&
 /// 乗れなかったら次の便へ並び直してよい長さ（頼んだ側は12秒で諦めるので、最後の1便が終わるぶんを残す）。
 /// 回数で切ると、1件に時間のかかる PC では、まだ待てるのに断ることになる。
 const PATIENCE: Duration = Duration::from_secs(6);
+/// ほかの端末の錠が空いたかを見に行く間隔。
+const LOCK_STEP: Duration = Duration::from_millis(150);
 /// 1つの便が書込を受け続ける長さ。過ぎたら残りは次の便へ回す（錠を持つ長さに上限を置く）。
 const RIDE: Duration = Duration::from_secs(2);
 
@@ -400,6 +402,7 @@ impl Trip {
         self: &Arc<Self>,
         place: &Place,
         (login, pc, uid): (&str, &str, &str),
+        by: Instant,
         f: &mut Option<impl FnOnce(&Connection) -> Result<T, E>>,
     ) -> Result<(T, i64), E> {
         // どこで抜けても乗り場を片付け、待っている人へ終わりを知らせる
@@ -409,11 +412,22 @@ impl Trip {
                 b.end.get_or_insert_with(|| End::Closed(Err(Fail::Unavailable(BROKEN.into()))));
             });
         });
-        let Some(_turn) = schedule_fetch::turn() else {
-            self.set(|b| b.end = Some(End::NoTurn));
-            return Err(place.busy().into());
+        let (_turn, cyc) = loop {
+            let Some(turn) = schedule_fetch::turn() else {
+                self.set(|b| b.end = Some(End::NoTurn));
+                return Err(place.busy().into());
+            };
+            match open(place, login, pc) {
+                Ok(c) => break (turn, c),
+                // ほかの端末が書いている最中。1〜3秒で空くので、断らずに待つ（待つあいだは番を返す＝読む側を止めない）
+                Err(Fail::Held { .. }) if Instant::now() < by => drop(turn),
+                Err(e) => {
+                    self.set(|b| b.end = Some(End::Closed(Err(e.clone()))));
+                    return Err(e.into());
+                }
+            }
+            std::thread::sleep(LOCK_STEP);
         };
-        let cyc = open(place, login, pc).inspect_err(|e| self.set(|b| b.end = Some(End::Closed(Err(e.clone())))))?;
         self.set(|b| b.opened = Some(Instant::now()));
         // 途中で落ちても（パニック）錠は返す。返さないと、ほかの端末が期限まで待たされる
         let mine = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -645,6 +659,27 @@ mod tests {
     }
 
     /// 先頭が開けなければ（別の PC が錠を持つ）、相乗りした人も待たされ続けずに、同じ持ち主の名前で断られる。
+    /// ほかの端末が書いている最中に来ても、断らずに空くのを待って書く（§9.843）。
+    #[test]
+    fn ほかの端末の錠が空くまで待ってから書く() {
+        let _alone = alone();
+        let d = scratch("queue");
+        let p = place(&d);
+        run(&p, "a", "PC-A", "u", |c| -> Result<(), Said> { Ok(c.execute_batch("CREATE TABLE t(a)")?) }).unwrap();
+        p.write_lock("b", "PC-B", "よその錠", Local::now().naive_local()).unwrap();
+        let from = Instant::now();
+        let r = std::thread::scope(|s| {
+            s.spawn(|| {
+                std::thread::sleep(Duration::from_millis(500));
+                p.release_lock("よその錠");
+            });
+            run(&p, "a", "PC-A", "u", |c| -> Result<(), Said> { Ok(c.execute("INSERT INTO t VALUES (1)", []).map(|_| ())?) })
+        });
+        assert!(r.is_ok() && from.elapsed() >= Duration::from_millis(400), "{r:?} {:?}", from.elapsed());
+        assert_eq!(rows(&p.shared), 1);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
     #[test]
     fn 先頭が開けなければ相乗りした人も同じ理由で断られる() {
         let _alone = alone();
@@ -656,7 +691,7 @@ mod tests {
         let asked = std::thread::scope(|s| {
             let rider = s.spawn(|| run(&p, "a", "PC-A", "u", |_| -> Result<(), Said> { Ok(()) }));
             drop(trip.wait(|b| b.riders == 1));
-            let mine = trip.drive(&p, ("a", "PC-A", "u"), &mut Some(|_: &Connection| -> Result<(), Said> { Ok(()) }));
+            let mine = trip.drive(&p, ("a", "PC-A", "u"), Instant::now(), &mut Some(|_: &Connection| -> Result<(), Said> { Ok(()) }));
             [mine.unwrap_err().0, rider.join().unwrap().unwrap_err().0]
         });
         assert!(asked.iter().all(|t| t.contains("PC-B")), "{asked:?}");

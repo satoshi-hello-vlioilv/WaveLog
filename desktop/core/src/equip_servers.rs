@@ -53,11 +53,11 @@ fn digest(text: &str) -> String {
 }
 
 /// 目印に書く、この PC の印。**PC 名では見分けない**——マスタを共有に置くと、共通設定で決めた PC 名はどの PC でも同じになる。
-fn my_id() -> String {
+pub(crate) fn my_id() -> String {
     digest(&format!("{}|{}", crate::os_names::host(), env::root().unwrap_or(Path::new("")).display()))
 }
 
-fn is_mine(m: &Value) -> bool {
+pub(crate) fn is_mine(m: &Value) -> bool {
     s(m, "id") == my_id()
 }
 
@@ -296,6 +296,31 @@ pub fn mine() -> Value {
     json!({"equipment": chosen(), "serving": !st.serving.is_empty(), "why": st.why})
 }
 
+// ---- ほかのサーバーへ話しかける --------------------------------------------------------------------------
+
+/// いまの全部の目印（共有を読む）。共有が無ければ空。
+pub(crate) fn everyone() -> Result<Vec<Value>, String> {
+    folder().map_or(Ok(Vec::new()), |d| read_all(&d))
+}
+
+/// 合言葉を付けて1往復する。行き先が2つあれば、つながったほうの答え。
+pub(crate) fn tell(m: &Value, method: &str, path: &str, body: &[u8]) -> Result<(u16, Value), String> {
+    let mut why = "行き先が分かりません".to_string();
+    for u in schedule_owner::urls_of(m) {
+        match owner_wire::call(&u, method, path, Some((HEADER, &s(m, "token"))), body, CONNECT, ANSWER) {
+            Ok((n, b)) => return Ok((n, serde_json::from_slice(&b).unwrap_or_default())),
+            Err(e) => why = e.text().to_string(),
+        }
+    }
+    Err(why)
+}
+
+/// 設備のサーバーどうしの口に、サーバーでない相手が来たときの断り。
+pub(crate) fn not_server(ask: &Ask) -> Option<Reply> {
+    let good = token().is_ok_and(|t| browsers::same_secret(&t, ask.header(HEADER)));
+    (!good || lan::port().is_none()).then(|| error_reply(403, "not_server", "これは、設備のサーバーどうしが使う口です。"))
+}
+
 static WAKE: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
 
 /// 見張りをすぐ1周させる（受け口を開けた）。
@@ -481,9 +506,8 @@ pub fn go_post(ask: &Ask) -> Reply {
 
 /// `POST /api/servers/hand`: ほかの設備のサーバーから、ブラウザを受け取る。合言葉（目印にある）を知っている PC からだけ。
 pub fn hand_post(ask: &Ask) -> Reply {
-    let good = token().is_ok_and(|t| browsers::same_secret(&t, ask.header(HEADER)));
-    if !good || lan::port().is_none() {
-        return error_reply(403, "not_server", "これは、設備のサーバーどうしが使う口です。");
+    if let Some(r) = not_server(ask) {
+        return r;
     }
     let x = match master_http::body_of(ask) {
         Ok(x) => x,

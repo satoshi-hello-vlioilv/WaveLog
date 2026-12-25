@@ -10,7 +10,8 @@
 use crate::kit::{line_at, read, rx, screen_js, Net, Src};
 
 /// 書かない POST。口の表は `desktop/core/src/routes.rs`。
-const READ_ONLY: [&str; 11] = [
+const READ_ONLY: [&str; 13] = [
+    "/api/app/update/say",
     "/api/data-source-master/probe",
     "/api/db-mirror/refresh",
     "/api/measurement/record-dates",
@@ -22,6 +23,7 @@ const READ_ONLY: [&str; 11] = [
     "/api/schedule/owner-probe",
     "/api/schedule/sync-now",
     "/api/servers/go",
+    "/api/servers/update",
 ];
 
 /// `api('<url>', { method:'POST' … })` の1か所: (場所, 道, 印があるか)

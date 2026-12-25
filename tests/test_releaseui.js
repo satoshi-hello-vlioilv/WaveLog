@@ -132,8 +132,8 @@ run('test_releaseui: 推奨の更新の札と控えめな知らせ（§9.609）'
    return{字,ずれ,寄り,宙,琥珀,折};
   });
   const flow=await page.evaluate(()=>[...document.querySelectorAll('#appUpdate .au-row')].map(x=>x.textContent.replace(/\s+/g,'')));
-  rec('R1. ①置く→②配り方→③各 PC→新しい PC の行（1行＝名前｜値）。③が古い版の PC の台数を言う（配る版の番号は表の「配っている」だけ）',
-   flow.length===4&&/^①版を置くZIPから版を置く/.test(flow[0])&&/^②配り方通常知らせない★推奨の更新/.test(flow[1])&&/^③各PC.*古い版のPC3台\/5台/.test(flow[2])&&/^新しいPCへ/.test(flow[3]),JSON.stringify(flow));
+  rec('R1. ①置く→②配る版を選ぶ（配り方）→③各 PC→新しい PC の行（1行＝名前｜値）。③が古い版の PC の台数を言う（配る版の番号は表の「配っている」だけ）',
+   flow.length===4&&/^①版を置くZIPから版を置く/.test(flow[0])&&/^②配る版を選ぶ配り方通常知らせない★推奨の更新/.test(flow[1])&&/^③各PC.*古い版のPC3台\/5台/.test(flow[2])&&/^新しいPCへ/.test(flow[3]),JSON.stringify(flow));
   for(const [w,h] of [[1728,1152],[1536,864]]){
    await page.setViewportSize({width:w,height:h});await idle();
    const cut=await page.evaluate(()=>[...document.querySelectorAll('#appUpdate td,#appUpdate .au-step>*,.mm-tab *')].filter(e=>e.children.length===0&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).overflow!=='visible').map(e=>e.textContent.trim().slice(0,20)));
