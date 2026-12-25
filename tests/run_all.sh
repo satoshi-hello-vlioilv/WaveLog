@@ -105,8 +105,8 @@ report(){
   [ "$bad" -eq 0 ] && return 0
   why "$2"; return 1
 }
-# 落ちた所と、成り立たなかった待ち（値が合わないように見えて、待ちが時間切れだったことが多い）
-why(){ grep -aE '^ *FAIL: |FATAL|panicked|Error' "$1" | head -4 | sed 's/^/      /'; grep -E '^WAIT-TIMEOUT' "$1" | head -3 | sed 's/^/      ↳ /'; }
+# 落ちた所と、成り立たなかった待ち。通った行は先に除く（中の "lastError" を拾って、落ちた行を押し出した・§9.843）（値が合わないように見えて、待ちが時間切れだったことが多い）
+why(){ grep -avE '^ *PASS: ' "$1" | grep -aE '^ *FAIL: |FATAL|panicked|Error' | head -4 | sed 's/^/      /'; grep -E '^WAIT-TIMEOUT' "$1" | head -3 | sed 's/^/      ↳ /'; }
 
 # ---- サーバーの要らない網（並列） ----
 if [ -n "$PURE" ]; then
