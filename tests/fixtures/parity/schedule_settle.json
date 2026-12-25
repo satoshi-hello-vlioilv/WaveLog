@@ -42572,7 +42572,14 @@ null
 "id": "r1",
 "startFrom": ""
 },
-"timesNeeded": false
+"timesNeeded": true,
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
+"timesHint": {
+"minutes": 120.0,
+"start": "2026-12-10T06:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ]
 },
@@ -42690,7 +42697,14 @@ null
 "id": "r1",
 "startFrom": ""
 },
-"timesNeeded": false
+"timesNeeded": true,
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
+"timesHint": {
+"minutes": 120.0,
+"start": "2026-12-10T06:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ]
 },
@@ -65778,7 +65792,14 @@ null
 "id": "r5",
 "startFrom": ""
 },
-"timesNeeded": false
+"timesNeeded": true,
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
+"timesHint": {
+"minutes": 45.5,
+"start": "2026-12-10T12:30",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 },
 {
 "id": 6,
@@ -85741,7 +85762,14 @@ false
 "id": "r2",
 "startFrom": ""
 },
-"timesNeeded": false
+"timesNeeded": true,
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
+"timesHint": {
+"minutes": 0.2,
+"start": "2026-12-10T11:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ]
 },
@@ -85917,7 +85945,14 @@ false
 "id": "r2",
 "startFrom": ""
 },
-"timesNeeded": false
+"timesNeeded": true,
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
+"timesHint": {
+"minutes": 0.2,
+"start": "2026-12-10T11:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ]
 },

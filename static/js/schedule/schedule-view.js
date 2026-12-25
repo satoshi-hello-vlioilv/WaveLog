@@ -7977,6 +7977,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    '__actual__':`<span class="sc-row-actual" data-col="__actual__">${esc(actualText)}</span>`,
    '__flags__':`<span class="sc-row-flags" data-col="__flags__">${flags}</span>`,
    '__scrap__':`<span class="sc-row-scrap${info.scrapText?'':' is-blank'}" data-col="__scrap__" title="${esc(info.scrapTitle)}">${esc(info.scrapText||'—')}</span>`,
+   /* 時刻未登録の行は「時刻入力」だけを指す（§9.848）。帳票・実績の削除は右クリックに在り、時刻を入れると行にも戻る
+      ——全部並べると列から最大57pxはみ出し、右端の「削除」が切れた。 */
    '__actions__':`<span class="sc-row-actions" data-col="__actions__">
     ${rowStateChipHtml(e,catShown)}
     ${canTimes?`<button type="button" class="sc-row-btn sc-row-times"${timesOk?'':' disabled'} title="${esc(timesOk
@@ -7986,10 +7988,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
       ?progressTitle(e,progress):(scState.timesDenied||'この端末では開始・終了を入れられません。'))}">${progressLabelHtml(progress)}</button>`:''}
     ${canLock?`<button type="button" class="sc-row-btn sc-row-lock${locked?' active':''}" title="${locked?'固定を解除して通常の並びへ戻します':'今の予定日時でこの行を固定します(以降ずれません)'}">${locked?'解除':'固定'}</button>`:''}
     ${canResume?`<button type="button" class="sc-row-btn sc-row-resume" title="測定画面を開いて続きから再開します(行のダブルクリックでも開けます)">再開</button>`:''}
-    ${canReport?`<button type="button" class="sc-row-btn sc-row-report" title="このロットの帳票を表示します">帳票</button>`:''}
+    ${canReport&&!canTimes?`<button type="button" class="sc-row-btn sc-row-report" title="このロットの帳票を表示します">帳票</button>`:''}
     ${detailHtml?`<button type="button" class="sc-row-btn sc-row-detail-toggle" title="詳細を表示">▾</button>`:''}
     ${canDelete?`<button type="button" class="sc-row-btn sc-row-delete" title="この予定を削除します">外す</button>`:''}
-    ${canDeleteHistory?`<button type="button" class="sc-row-btn sc-row-btn-danger sc-row-delete-history" title="このロットの測定データ（実績）を削除します。取り消せません">削除</button>`:''}
+    ${canDeleteHistory&&!canTimes?`<button type="button" class="sc-row-btn sc-row-btn-danger sc-row-delete-history" title="このロットの測定データ（実績）を削除します。取り消せません">削除</button>`:''}
    </span>`,
   };
  }
@@ -10863,7 +10865,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     <span class="sc-undecided-who" title="${esc(names.join('・'))}">${esc(shown)}</span>
     ${timesEditable()?'<button type="button" class="sc-undecided-fix" id="scTimesInOrder">順に入れる</button>':''}
    </div>
-   <small>仕掛から消えたロットと、すぐ後ろのロットが始まった設備停止は完了にしています。時刻を入れると記録（段「履歴」）に残ります。${
+   <small>仕掛から消えたロット、作業時間のそろわない測定記録で終えたロット、すぐ後ろのロットが始まった設備停止です。時刻を入れると記録（段「履歴」）に残ります。${
     timesEditable()?'各行の操作の列の「時刻入力」からも入れられます。開始だけ入れれば、終わりは見積で決まります。':timesBlockReason()}</small>`;
   const b=$('#scTimesInOrder');
   if(b)b.onclick=()=>openTimesInOrder();

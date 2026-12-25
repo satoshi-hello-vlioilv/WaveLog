@@ -77,7 +77,7 @@
 | `schedule_actuals` | §9.685（凍結は§9.798）: 測定の記録の索引と予定の行への配り方。消す前の backend/schedule_calc.py の答え |
 | `schedule_calendar` | §9.684（凍結は§9.798）: 作業カレンダーの時刻計算（稼働帯・勤務・繰り上げ・消費）。消す前の backend/schedule_calc.py の答え |
 | `schedule_estimate` | §9.695（凍結は§9.798）: 予定1本の見積の解決。消す前の backend/schedule_calc.py の答え |
-| `schedule_expand` | §9.694（凍結は§9.798）: 予定の展開の全体。消す前の backend/schedule_calc.py の答え |
+| `schedule_expand` | §9.694（凍結は§9.798）: 予定の展開の全体。消す前の backend/schedule_calc.py の答え。§9.848 で作業時間のそろわない記録の行の時刻の登録を17問直した |
 | `schedule_lookback` | §9.691（凍結は§9.798）: さかのぼりの起点。消す前の backend/schedule_calc.py の答え |
 | `schedule_lookup` | §9.703（凍結は§9.798）: 完了突合の1件ぶんの判定の流れ。消す前の backend/actual_match.py の答え |
 | `schedule_placer` | §9.693（凍結は§9.798）: 予定を1本ずつ時刻へ置く段。消す前の backend/schedule_calc.py の答え |
@@ -85,7 +85,7 @@
 | `schedule_read` | §9.784: 換算係数（1件ごとの点・要約）・全設備の俯瞰・過去履歴を読む GET 3本（本文ごと）。消す前の routes/schedule.py・routes/schedule_history.py・schedule_history.py・load_factor.points() の答え |
 | `schedule_repo` | §9.697〜§9.702（凍結は§9.798）: 予定・稼働カレンダー・設備停止の標準時間・勤務区分・標準時間・運用モード・係数の上書き・測定バックアップの読み方。消す前の schedule_repo.py・master_repo.py・db_access.py の答え |
 | `schedule_revision` | §9.720（凍結は§9.791）: 写しの改訂番号の読み方（表・列が無い、空、小数、字）。消す前の schedule_sync.py の答え |
-| `schedule_settle` | §9.688（凍結は§9.798）: 済んだ行の段（設備停止の始まり・終わり・時刻の手がかり）。消す前の backend/schedule_calc.py の答え |
+| `schedule_settle` | §9.688（凍結は§9.798）: 済んだ行の段（設備停止の始まり・終わり・時刻の手がかり）。消す前の backend/schedule_calc.py の答え。§9.848 で作業時間のそろわない記録の行の時刻の登録を5問直した |
 | `schedule_snapshot` | §9.725（凍結は§9.791）: 共有の予定の写しを取り直すかの決め（使ってよいか・見張り1回ぶん）。消す前の backend/schedule_snapshot.py の答え |
 | `schedule_source` | §9.704・§9.705（凍結は§9.798）: 仕掛・実績を鍵で引く側と、持ち帰る値。消す前の backend/actual_match.py の答え |
 | `schedule_state` | §9.686（凍結は§9.798）: 予定の行の状態と時刻の読み書き。消す前の backend/schedule_calc.py の答え |

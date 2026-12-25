@@ -69277,11 +69277,11 @@ null
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -69293,7 +69293,13 @@ null
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T08:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [],
@@ -69839,11 +69845,11 @@ null
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -69855,7 +69861,13 @@ null
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T08:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [],
@@ -70413,11 +70425,11 @@ true,
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -70429,7 +70441,13 @@ true,
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T08:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [],
@@ -71028,11 +71046,11 @@ true,
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -71044,7 +71062,13 @@ true,
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T08:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [],
@@ -71612,11 +71636,11 @@ true,
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -71628,7 +71652,13 @@ true,
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T08:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [
@@ -72162,11 +72192,11 @@ false,
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -72178,7 +72208,13 @@ false,
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T08:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [
@@ -72705,11 +72741,11 @@ null
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -72721,7 +72757,13 @@ null
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T08:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [
@@ -73303,11 +73345,11 @@ null
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -73319,7 +73361,13 @@ null
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T08:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [
@@ -73869,11 +73917,11 @@ null
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -73885,7 +73933,13 @@ null
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T08:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [
@@ -82182,11 +82236,11 @@ true,
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -82198,7 +82252,13 @@ true,
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T12:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [],
@@ -82701,11 +82761,11 @@ true,
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -82717,7 +82777,13 @@ true,
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T12:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [],
@@ -83285,11 +83351,11 @@ null
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -83301,7 +83367,13 @@ null
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T12:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [],
@@ -83900,11 +83972,11 @@ null
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -83916,7 +83988,13 @@ null
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T12:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [],
@@ -84484,11 +84562,11 @@ true,
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -84500,7 +84578,13 @@ true,
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T12:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [],
@@ -85109,11 +85193,11 @@ true,
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -85125,7 +85209,13 @@ true,
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T12:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [],
@@ -85694,11 +85784,11 @@ true,
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -85710,7 +85800,13 @@ true,
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T12:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [
@@ -86245,11 +86341,11 @@ false,
 "finishedBy": "",
 "finishWhen": "",
 "autoDone": false,
-"doneReason": "",
+"doneReason": "測定の記録は完了していますが、作業時間（開始・終了）がそろっていません。",
 "startFlag": null,
 "stopSkips": [],
 "advanceNote": null,
-"timesNeeded": false,
+"timesNeeded": true,
 "plannedStart": null,
 "plannedEnd": null,
 "startsInMinutes": null,
@@ -86261,7 +86357,13 @@ false,
 "shiftDayOffset": 0,
 "workDate": "2026-12-10",
 "progress": "",
-"actual": null
+"actual": null,
+"timesHint": {
+"minutes": 600.0,
+"start": "2026-12-10T12:00",
+"startFrom": "測定の記録の開始",
+"end": null
+}
 }
 ],
 "warnings": [
