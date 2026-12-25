@@ -85,6 +85,17 @@ pub fn run(t: &mut Net) {
     let (_, j) = context(&mut a, LOT);
     t.rec("鋳造番号の分からないロットは、ロット番号だけで引く", comments(&j).len() == 2, format!("{:?}", comments(&j)));
 
+    // 1-3. 品質情報の表・ロット番号の列が無いファイルは「0件」と言わない（§9.845）
+    for (what, sql) in [("ロット番号の列", "ALTER TABLE [品質情報] RENAME COLUMN [ロット番号] TO [番号]"), ("表", "ALTER TABLE [品質情報] RENAME TO [別の表]")] {
+        for p in &got {
+            Connection::open(p).and_then(|c| c.execute_batch(sql)).expect("形を変える");
+        }
+        let (_, j) = context(&mut a, LOT);
+        let d = &j["diagnostics"];
+        let why = d["quality_error"].as_str().unwrap_or("");
+        t.rec(&format!("品質情報の{what}が無ければ、理由を返す"), why.contains(what) && d.get("quality_other_casting").is_none(), head(why, 120));
+    }
+
     // 2. 品質が読めなくても測定は続く（理由は返す）
     for p in &got {
         std::fs::write(p, "broken".repeat(2000)).expect("写しを壊す");
@@ -103,6 +114,9 @@ pub fn run(t: &mut Net) {
     let mut b = App::new(dir.at("b"), &[("sikalotdef_path", &dir.at("nothing/x.sqlite3").to_string_lossy())]);
     let (code, j) = b.call("GET", &format!("/api/measurement/context?lot={LOT}&equipment=%EF%BC%AC%EF%BC%B3%EF%BC%94"), Value::Null);
     let open = code == 200 && comments(&j).is_empty() && j["burr_types"].is_array();
-    t.rec("写しがまだ無くても 200 で、品質の欄が空になるだけ", open, code.to_string());
+    t.rec("写しがまだ無くても 200 で開く", open, code.to_string());
+    let d = &j["diagnostics"];
+    let waiting = d["quality_waiting"].as_str().unwrap_or("");
+    t.rec("写し待ちは「異常が無い」と見分けられる（理由を返す）", !waiting.is_empty() && d.get("quality_other_casting").is_none(), head(waiting, 120));
     t.rec("日本語の設備名が化けずに届く", j["diagnostics"]["matches"]["設備マスタ_区分"]["equipment"] == json!("ＬＳ４"), "");
 }

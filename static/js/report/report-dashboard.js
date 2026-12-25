@@ -836,7 +836,7 @@
     （CSSが`.rp-block.is-sized`で絞る）——中身なりの塊で効かせると、
     `rpFitRows()`が測る`scrollHeight`が器の高さになって行数が決まらない。 */
  function qualityInfoSection(x){
-  const text=String(x.qualityInfo||'異常情報なし');
+  const text=String(x.qualityInfo||WL.base.QUALITY_UNKNOWN);
   return `<section class="rp-section rp-section-fill"><h3>品質情報（仕掛）</h3><div class="rp-info-box">${esc(text).replace(/\n/g,'<br>')}</div></section>`;
  }
  function motherSection(x){

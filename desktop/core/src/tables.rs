@@ -37,7 +37,7 @@ pub struct Fail {
 pub const HINT_NOT_FOUND: &str = "マスタ管理 > パス設定 で指定したファイルが見つかりません。パスを確認し、サーバーを再起動してください。";
 
 impl Fail {
-    fn other(msg: impl Into<String>) -> Fail {
+    pub(crate) fn other(msg: impl Into<String>) -> Fail {
         Fail { status: 500, copying: false, msg: msg.into(), hint: String::new() }
     }
     fn not_found(msg: impl Into<String>) -> Fail {

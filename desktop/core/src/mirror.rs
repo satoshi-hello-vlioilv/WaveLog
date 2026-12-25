@@ -113,10 +113,13 @@ pub fn source_facts(cache: &Path, key: &str, path: Option<&str>) -> SourceFacts 
     out
 }
 
+/// 写し待ちの文の、一覧の画面に向けた結び。一覧でない画面（測定）は外して使う。
+pub const LIST_TAIL: &str = "写し終えると一覧が出ます。";
+
 /// 写しがまだ無いときに画面へ出す文（なぜ無いか＋写し終えたら出ること）。
 pub fn not_ready_text(why: &str) -> String {
     let tail = if why.is_empty() { String::new() } else { format!("（{why}）") };
-    format!("共有の元ファイルを、まだ手元へ写せていません{tail}。写し終えると一覧が出ます。")
+    format!("共有の元ファイルを、まだ手元へ写せていません{tail}。{LIST_TAIL}")
 }
 
 // ---------------------------------------------------------------- 状態の控え（§9.651）

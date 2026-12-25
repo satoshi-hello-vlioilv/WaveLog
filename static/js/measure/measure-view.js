@@ -259,7 +259,7 @@ function applyInnerDiameterPreset(row){
  return preset;
 }
 window.WL.innerDiameter={preset:innerDiameterPreset,apply:applyInnerDiameterPreset,refresh:updateInnerDiameterHint};
-function blankMeasure(row){return{id:WL.base.newId(),status:'編集中',updatedAt:new Date().toISOString(),...measureStarter(),source:row,basic:Object.fromEntries(Object.keys(WL.base.aliases).map(k=>[k,pick(row,k)])),settings:{operator:'',inspector:'',lengthPos:'1(頭)',measureType:WL.measureItem.MATERIAL,verticalCount:defaultVerticalCount(row),horizontalCount:defaultHorizontalCount(row),unwind:'上出し',innerDiameter:defaultInnerDiameter(row),spool:'',thicknessGauge:'',widthGauge:'',widthOrder:'通常',widthDirection:'昇順',inputMode:'auto',tStep:0,wStep:0,burrFirst:null,ngCount:0,burr:'指定なし',coilStop:'指定なし',crewSize:''},mother:{},qualityInfo:'異常情報なし',measurements:{thickness:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(3).fill('')),width:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),lateral:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),burr:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),telescope:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),offset:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),flatness:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),comments:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill(''))}}}
+function blankMeasure(row){return{id:WL.base.newId(),status:'編集中',updatedAt:new Date().toISOString(),...measureStarter(),source:row,basic:Object.fromEntries(Object.keys(WL.base.aliases).map(k=>[k,pick(row,k)])),settings:{operator:'',inspector:'',lengthPos:'1(頭)',measureType:WL.measureItem.MATERIAL,verticalCount:defaultVerticalCount(row),horizontalCount:defaultHorizontalCount(row),unwind:'上出し',innerDiameter:defaultInnerDiameter(row),spool:'',thicknessGauge:'',widthGauge:'',widthOrder:'通常',widthDirection:'昇順',inputMode:'auto',tStep:0,wStep:0,burrFirst:null,ngCount:0,burr:'指定なし',coilStop:'指定なし',crewSize:''},mother:{},qualityInfo:WL.base.QUALITY_UNKNOWN,measurements:{thickness:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(3).fill('')),width:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),lateral:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),burr:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),telescope:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),offset:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),flatness:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill('')),comments:Array.from({length:WL.base.LENGTH_SLOTS},()=>Array(40).fill(''))}}}
 /* 保存データ/新規データを最新スキーマへ整形する。旧実装は多層ラップ
    (基本形状→製品丈→登録設備→作業時間)だったものを一本化した。 */
 function ensureMeasureShape(m){
@@ -279,7 +279,7 @@ if(m.settings.innerTape!==undefined){
   m.settings.coilStop=m.settings.innerTape?'内巻両面テープ':'指定なし';
  delete m.settings.innerTape;
 }
-m.mother=m.mother||{};m.qualityInfo=m.qualityInfo||'異常情報なし';m.measurements=m.measurements||{};const shape=(name,width)=>{const src=Array.isArray(m.measurements[name])?m.measurements[name]:[];m.measurements[name]=Array.from({length:WL.base.LENGTH_SLOTS},(_,i)=>Array.from({length:width},(_,j)=>src[i]?.[j]??''))};shape('thickness',3);['width','lateral','burr','telescope','offset','flatness','comments'].forEach(k=>shape(k,40));
+m.mother=m.mother||{};m.qualityInfo=m.qualityInfo||WL.base.QUALITY_UNKNOWN;m.measurements=m.measurements||{};const shape=(name,width)=>{const src=Array.isArray(m.measurements[name])?m.measurements[name]:[];m.measurements[name]=Array.from({length:WL.base.LENGTH_SLOTS},(_,i)=>Array.from({length:width},(_,j)=>src[i]?.[j]??''))};shape('thickness',3);['width','lateral','burr','telescope','offset','flatness','comments'].forEach(k=>shape(k,40));
  }
  {
  if(!m.product||!Array.isArray(m.product.rows)){
@@ -1496,8 +1496,10 @@ function paintQualityInfo(){
     記録へ入れるので、エラー文が品質情報として保存され帳票にも刷られる。 */
  const note=$('#qualityInfoNote'),why=String(S.measureContextError||'');
  if(note){note.hidden=!why;note.textContent=why}
- if(why){
-  badge.textContent='読めません';
+ const d=S.measure?.snapshot?.context?.diagnostics||{},unknown=ta.value===WL.base.QUALITY_UNKNOWN;
+ if(why||unknown){
+  badge.textContent=!why?'未確認':d.quality_waiting?'確かめています':'読めません';
+  badge.title='品質情報をまだ確かめられていません。異常が無いという意味ではありません。';
   badge.classList.remove('qi-some','qi-none');badge.classList.add('qi-warn');
   box.classList.remove('qi-has');
   return;
@@ -1505,7 +1507,7 @@ function paintQualityInfo(){
  badge.classList.remove('qi-warn');
  const n=(String(ta.value||'').match(/^\(\d+\)/gm)||[]).length;
  badge.textContent=n?`異常 ${n}件`:'異常なし';
- const other=S.measure?.snapshot?.context?.diagnostics?.quality_other_casting||0;
+ const other=d.quality_other_casting||0;
  badge.title='ロット番号と鋳造番号の両方が一致する品質情報です。'+(other?`同じロット番号でも鋳造番号の違う${other}件は、別のコイルの物なので出していません。`:'');
  badge.classList.toggle('qi-some',!!n);
  badge.classList.toggle('qi-none',!n);
@@ -1708,7 +1710,8 @@ WL.masterDiff=(function(){
   try{
    x=await api(WL.records.contextUrl(m));
   }catch(e){return}   /* 取りに行けなかった＝差異は分からない。黙る。 */
-  if(!x)return;
+  if(!x||S.measure!==m)return;
+  WL.records.takeLateQuality(x);
   FIELDS.forEach(([id,key])=>{
    const fresh=[...new Set((key==='inspectors'?(x.inspectors||x.operators):x[key])||[])].map(String);
    if(!fresh.length)return;   /* 空の応答で「全部消えた」と誤解しない。 */
