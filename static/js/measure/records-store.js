@@ -258,17 +258,58 @@ function noteContextProblem(msg){
  S.measureContextError=String(msg||'');
  if(typeof WL.measureView.paintQualityInfo==='function')WL.measureView.paintQualityInfo();
 }
+/* 品質情報を**確かめられた答えか**（§9.845）。読めたときだけサーバーが`quality_other_casting`（0でも）を入れる。 */
+const qualityRead=x=>!!(x?.quality?.length||(x?.diagnostics&&'quality_other_casting' in x.diagnostics));
+/* 答えの品質情報を、記録・欄・札・注記へ当てる1箇所。**確かめられなかったら「異常情報なし」と書かない**（測定は止めないので、
+   サーバーは0件＋理由で返してくる）。前に出ていた異常は、読めなかったことを理由に消さない。 */
+function applyQuality(x){
+ const m=S.measure,d=x.diagnostics||{},{QUALITY_NONE,QUALITY_UNKNOWN}=WL.base;
+ const none=!m.qualityInfo||[QUALITY_NONE,QUALITY_UNKNOWN].includes(m.qualityInfo);
+ if(x.quality?.length)m.qualityInfo=WL.base.qualityText(x.quality);
+ else if(!qualityRead(x)){if(none)m.qualityInfo=QUALITY_UNKNOWN}
+ else if(none||d.quality_other_casting)m.qualityInfo=QUALITY_NONE;   // 前に出ていたのは、鋳造番号の違う別のコイルの物
+ $('#qualityInfo').value=m.qualityInfo;
+ noteContextProblem(d.quality_error?`品質情報を読み込めませんでした（測定は続けられます）: ${d.quality_error}`
+  :d.quality_waiting?`品質情報をまだ確かめられていません。確かめられたら自動で出します（測定は続けられます）。${d.quality_waiting}`:'');
+ if(d.quality_waiting)askQualityLater();
+}
+/* 写し待ちのあいだ、写し終えるまで聞き直す（開いている記録・測定画面が替わったらやめる）。読めない理由が別にあるときは、
+   2分ごとの新旧の確かめ（`WL.masterDiff`）が拾う。 */
+const QUALITY_RETRY_MS=5000;
+let qualityTimer=null;
+function askQualityLater(){
+ clearTimeout(qualityTimer);
+ const m=S.measure;
+ qualityTimer=setTimeout(async()=>{
+  if(!m||S.measure!==m||$('#measureModal')?.hidden)return;
+  const x=await api(contextUrl(m)).catch(WL.quiet('品質情報を聞き直せない（次の回で聞く）'));
+  if(S.measure!==m)return;
+  if(x)takeLateQuality(x);else askQualityLater();
+ },QUALITY_RETRY_MS);
+}
+/* 開いたときに確かめられなかった品質情報を、後から聞いた答えで当て直す（読めていれば何もしない）。
+   もう次の作業に移っているので、異常が見つかったら知らせる。受信欄には触らない（§9.122）。 */
+function takeLateQuality(x){
+ const m=S.measure,known=qualityRead(x);
+ if(!m||(m.qualityInfo!==WL.base.QUALITY_UNKNOWN&&!S.measureContextError))return;
+ const kept=m.snapshot?.context;
+ if(kept){
+  const only=(d,want)=>Object.fromEntries(Object.entries(d||{}).filter(([k])=>k.startsWith('quality_')===want));
+  kept.quality=x.quality||[];kept.diagnostics={...only(kept.diagnostics,false),...only(x.diagnostics,true)};
+  applyQuality(kept);
+ }else if(known){keepContext(m,x);applyContextSnapshot(x)}   // 材料ごと読めていなかった
+ if(!known)return;
+ markDirty();
+ if(x.quality?.length)showToast('品質情報が届きました',`異常 ${x.quality.length}件。基本情報の「品質情報」で確かめてください。`,9000);
+}
+function keepContext(m,x){
+ m.snapshot=m.snapshot||{};m.snapshot.context=structuredClone(x);m.snapshot.source=structuredClone(m.source||{});m.snapshot.basic=structuredClone(m.basic||{});
+ m.snapshot.loadedAt=new Date().toISOString();m.snapshot.schema='v32-full';
+}
 function applyContextSnapshot(x){
  const m=S.measure;if(!m||!x)return;
  applyContextChoices(x);
- if(x.quality?.length){m.qualityInfo=WL.base.qualityText(x.quality)}
- else if(x.diagnostics?.quality_other_casting)m.qualityInfo='';   // 前に出ていたのは、鋳造番号の違う別のコイルの物
- $('#qualityInfo').value=m.qualityInfo||'異常情報なし';
- /* **品質だけ読めなかった場合をここで受ける**（§9.317）。サーバーは
-    測定を止めないために0件で返し、理由を`diagnostics.quality_error`へ
-    残す。黙って「異常情報なし」にすると画面が嘘をつく。 */
- const qe=x.diagnostics&&x.diagnostics.quality_error;
- noteContextProblem(qe?`品質情報を読み込めませんでした（測定は続けられます）: ${qe}`:'');
+ applyQuality(x);
  $('#masterDiagnostic').textContent=JSON.stringify(x.diagnostics||{},null,2);
 }
 /* 測定画面の材料を頼む問い合わせの1箇所。**品質情報はロット番号と鋳造番号の両方で引く**（§9.830）——
@@ -290,6 +331,7 @@ async function refreshContextChoices(){
   const snap=S.measure.snapshot.context;
   if(snap)CONTEXT_CHOICE_KEYS.forEach(k=>{if(k in x)snap[k]=x[k]});
   applyContextChoices(x);
+  takeLateQuality(x);
  }catch(e){WL.quiet.note('候補を取り直せない（控えの候補で続ける）',e)}
 }
 /* 仕掛・品質・マスタの参照データを取得し、スナップショットとして保存データへ
@@ -305,9 +347,8 @@ async function loadMeasurementContext(force=false){
  }
  try{
   setState('仕掛・品質・マスタ読込中');const x=await api(contextUrl(m));
-  m.snapshot=m.snapshot||{};m.snapshot.context=structuredClone(x);m.snapshot.source=structuredClone(m.source||{});m.snapshot.basic=structuredClone(m.basic||{});
-  m.snapshot.loadedAt=new Date().toISOString();m.snapshot.schema='v32-full';
-  applyContextSnapshot(x);setState(`初期参照データを格納済み / 品質情報 ${x.quality?.length||0}件`);return x;
+  keepContext(m,x);
+  applyContextSnapshot(x);setState(`初期参照データを格納済み / 品質情報 ${qualityRead(x)?`${x.quality?.length||0}件`:'未確認'}`);return x;
  }catch(e){
   /* **参照データが読めなくても測定は始められる**（§9.317、利用者の指示
      「いずれにしても編集モードでの測定作業に影響がないようにしてほしい」）。
@@ -2360,7 +2401,7 @@ WL.records={
  saveLocal,backupRecord,backupAndTrackSync,deleteBackupRows,
  flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,shareRecord,latestRecordById,
  mergedRecords,persistAndTransition,
- openMeasurement,openMeasurementCore,closeMeasureModal,contextUrl,loadMeasurementContext,
+ openMeasurement,openMeasurementCore,closeMeasureModal,contextUrl,loadMeasurementContext,takeLateQuality,
  /* この端末に同じロットの編集中のデータがあるか（§9.588・厳密モードの関門が「続き」を止めないために聞く）。 */
  findDraftForRow,
  applyContextChoices,updateCourseGuard,resumeRecordFromList,

@@ -5,6 +5,8 @@
 //!
 //! 約束:
 //!   * **品質情報も選択肢も、読めなくても測定は止めない**。黙って空にせず `diagnostics` に理由を書き、ログにも残す
+//!   * 品質情報を**確かめられたか**は `diagnostics.quality_other_casting` の有無で言う（在る＝読めた）。写し待ちは `quality_waiting`、
+//!     読めない・表や列が無い・登録が無いは `quality_error`。「確かめていない」を0件と混ぜない（§9.845）
 //!   * 品質情報は**ロット番号と鋳造番号の両方**で引く（ロット番号は使い回されるので、別のコイルの異常を出さない・§9.830）
 //!   * 品質データは役割で引き（キーの綴りで探さない・§9.87）、[`tables::cfg`] の写しを読む（共有は直接読まない・§9.582）
 //!   * 開く前に存在を確かめない（§9.108・§9.317。確認の1行だけが「アクセスが拒否されました」で断られることがある）
@@ -19,7 +21,7 @@ use crate::schedule_actuals::normalize_match_key;
 use crate::schedule_repo::equipment_value;
 use crate::tables::{self, column_names, open_ro, table_names, Fail};
 use crate::textnorm::normalize_equipment_name;
-use crate::{datasource, master, mirror_service, operation_choice, query, query_join, Ask, Reply};
+use crate::{datasource, master, mirror, mirror_service, operation_choice, query, query_join, Ask, Reply};
 use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 use std::path::Path;
@@ -55,10 +57,16 @@ const CHOICE_COUNTS: [(&str, &str); 7] = [
 ];
 
 /// 品質情報の答え。`other_casting` は、同じロット番号でも鋳造番号が違うので出さなかった行の数。
+/// `missing` は、探せなかった理由（表・ロット番号の列が無い）。在るなら「0件」ではない。
 #[derive(Default)]
 pub struct Quality {
     pub rows: Vec<Value>,
     pub other_casting: usize,
+    pub missing: Option<&'static str>,
+}
+
+fn missing(why: &'static str) -> Result<Quality, Fail> {
+    Ok(Quality { missing: Some(why), ..Quality::default() })
 }
 
 /// 別名で名前を選ぶ: 別名の順に完全一致、無ければどれかの別名を含む最初の物。
@@ -67,7 +75,7 @@ fn pick<'a>(names: &'a [String], aliases: &[&str]) -> Option<&'a String> {
     aliases.iter().find_map(|a| names.iter().find(|n| n == a)).or_else(|| names.iter().find(|n| holds(n)))
 }
 
-/// そのロットの品質情報。表・ロット番号の列が見つからなければ空。
+/// そのロットの品質情報。表・ロット番号の列が見つからなければ空で、`missing` に理由。
 ///
 /// 鋳造番号の比べ方は突合の鍵と同じ（NFKC・大文字）。行の鋳造番号が空なら**どのコイルの物か分からないので出す**（異常を隠さない）。
 /// ロットの鋳造番号が空・表に鋳造番号の列が無いときは、ロット番号だけで引く。
@@ -75,9 +83,11 @@ pub fn quality_rows(path: &Path, lot: &str, casting: &str) -> Result<Quality, Fa
     let c = open_ro(path)?;
     crate::sqlfn::register(&c)?;
     let names = table_names(&c)?;
-    let Some(table) = pick(&names, &QUALITY_TABLES) else { return Ok(Quality::default()) };
+    let Some(table) = pick(&names, &QUALITY_TABLES) else { return missing("品質情報の表が見つかりません。") };
     let cols = column_names(&c, table)?;
-    let Some(lot_col) = pick(&cols, &LOT_COLUMNS) else { return Ok(Quality::default()) };
+    let Some(lot_col) = pick(&cols, &LOT_COLUMNS) else {
+        return missing("品質情報の表に、ロット番号の列が見つかりません。");
+    };
     let mine = normalize_match_key(&json!(casting));
     let cast_col = pick(&cols, query_join::aliases_of("castingNo")).filter(|_| !mine.is_empty());
     let wanted: Vec<Option<usize>> =
@@ -156,16 +166,24 @@ fn warn(text: &str) {
     mirror_service::app_log(crate::mirror_state::Level::Warning, text);
 }
 
-/// 品質情報を `out` へ。写しがまだ無い・登録が無いときは空のまま（写し待ちは写す係が言う）。
+/// 品質情報を `out` へ。確かめられなかったときは、空のまま理由を書く（ロット番号が無ければ引きようが無いので何も書かない）。
 fn put_quality(lot: &str, casting: &str, out: &mut Map<String, Value>) {
-    let key = datasource::dbs().and_then(|d| d.purpose_key(datasource::PURPOSE_QUALITY));
-    let Some(key) = key.filter(|_| !lot.is_empty()) else { return };
+    if lot.is_empty() {
+        return;
+    }
+    let Some(key) = datasource::dbs().and_then(|d| d.purpose_key(datasource::PURPOSE_QUALITY)) else {
+        out["diagnostics"]["quality_error"] = json!("品質データの登録がありません（マスタ管理 > データソース）。");
+        return;
+    };
     let (path, r) = match tables::cfg(key) {
         Ok(cf) => (cf.path.display().to_string(), quality_rows(&cf.path, lot, casting)),
-        Err(f) if f.copying => return,
+        Err(f) if f.copying => {
+            out["diagnostics"]["quality_waiting"] = json!(f.msg.trim_end_matches(mirror::LIST_TAIL));
+            return;
+        }
         Err(f) => (String::new(), Err(f)),
     };
-    match r {
+    match r.and_then(|q| q.missing.map_or(Ok(q), |why| Err(Fail::other(why)))) {
         Ok(q) => {
             out["quality"] = json!(q.rows);
             out["diagnostics"]["quality_other_casting"] = json!(q.other_casting);
