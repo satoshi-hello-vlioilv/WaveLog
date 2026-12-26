@@ -57,8 +57,7 @@ pub fn run(t: &mut Net) {
     t.rec("閲覧モードでは消せない（見ることはできる）", no == 403 && old.exists() && a.get("/api/cleanup")["ok"] != false, no.to_string());
     a.mode("edit");
 
-    let rows = |a: &App| crate::app::dump(&a.master());
-    let before = rows(&a);
+    let before = a.master_text();
     let (code, got) = a.post(RUN, one);
     let left = !old.exists() && young.exists() && stay.exists();
     t.rec("押すと、古い書きかけだけが消える", code == 200 && got["removed"] == 1 && left, got.to_string());
@@ -67,7 +66,7 @@ pub fn run(t: &mut Net) {
     let fresh = state["lastRunAt"].as_f64().is_some_and(|x| (now - x).abs() < 60.0);
     t.rec("掃除の結果が、続けて読んだ答えに出る", state["lastRemoved"] == 1 && fresh, state.to_string());
     a.post(RUN, json!({}));
-    t.rec("全部の種別を押しても、マスタは1字も変わらない", rows(&a) == before, "");
+    t.rec("全部の種別を押しても、マスタは1字も変わらない", a.master_text() == before, "");
 
     a.post("/api/path-config-master", json!({"cleanup_keep_days": "9", "cleanup_keep_generations": "2"}));
     let p: Value = a.get("/api/cleanup")["policy"].clone();

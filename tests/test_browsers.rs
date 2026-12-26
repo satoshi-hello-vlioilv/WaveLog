@@ -3,7 +3,7 @@
 //! 開いた口は、社内の誰からでも叩ける。だから見張るのは「できること」より**「できないこと」**: 許可していない相手には、製品の口の表
 //! （`routes::ROUTES`）を**全部**叩いて1つも書けないこと、許可した相手でもサーバー役の PC の物に触れないことを見る。
 
-use crate::app::{dump, App};
+use crate::app::App;
 use crate::kit::{Net, Temp};
 use crate::share::{rows, Share, PLAN};
 use serde_json::{json, Value};
@@ -158,14 +158,14 @@ pub fn run(t: &mut Net) {
     let mode = b.get("/api/access-mode").v;
     t.rec("モードは閲覧だけ", mode["mode"] == "view" && mode["canEdit"] == false && mode["canSchedule"] == false, mode.to_string());
 
-    let before = dump(&a.master());
+    let before = a.master_text();
     let (n, odd) = sweep(&mut b, |_, lan| lan == Lan::Allowed, |g| (g.code, g.kind()) == (403, "not_allowed"));
     t.none(&format!("許可していない相手は、許可の要る口を1つも通れない（{n}本）"), &odd, 20);
     let (n, odd) = sweep(&mut b, |_, lan| lan == Lan::No, |g| (g.code, g.kind()) == (403, "server_only"));
     t.none(&format!("この PC の物には触れない（{n}本）"), &odd, 20);
     let (n, odd) = sweep(&mut b, |m, lan| lan == Lan::Anyone && m != "GET", |g| g.code != 500 && g.kind() != "server_only");
     t.none(&format!("残りの書く形の口も落ちない（{n}本）"), &odd, 20);
-    t.rec("ここまで全部叩いても、マスタは1字も変わらず、予定も増えない", dump(&a.master()) == before && rows(&mut a, EQ).is_empty(), "");
+    t.rec("ここまで全部叩いても、マスタは1字も変わらず、予定も増えない", a.master_text() == before && rows(&mut a, EQ).is_empty(), "");
 
     // ---- よその画面から ----
     let odd: Vec<String> = [("evil.example", "http://evil.example".to_string()), (&*b.host.clone(), "http://evil.example".to_string()), (&*b.host.clone(), "null".to_string())]
@@ -214,7 +214,7 @@ pub fn run(t: &mut Net) {
     t.none(&format!("許可した相手も、サーバー役の PC の物には触れない（{n}本）"), &odd, 20);
 
     let token = first.split('=').nth(1).unwrap_or("?").to_string();
-    t.rec("札そのものは、マスタのどこにも残らない", !token.is_empty() && !dump(&a.master()).contains(&token), "");
+    t.rec("札そのものは、マスタのどこにも残らない", !token.is_empty() && !a.master_text().contains(&token), "");
     let mut fake = Tab::new(port);
     fake.cookie = format!("wl_browser={}", "0".repeat(64));
     t.rec("でたらめな札は、許可していない相手と同じ", fake.add("x").kind() == "not_allowed", "");

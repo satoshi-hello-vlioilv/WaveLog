@@ -189,6 +189,13 @@ impl App {
         assert!(crate::kit::until(|| mark(self.master())), "起動の裏の仕事が終わらない");
     }
 
+    /// マスタの中身を丸ごと（前後で比べて「1字も変わらない」を見る）。起動の裏で用意される表が、控えた後にできると
+    /// 「変わった」と読んでしまうので、裏の仕事が終わるのをここで待つ。
+    pub fn master_text(&self) -> String {
+        self.settled();
+        dump(&self.master())
+    }
+
     pub fn at(&self, rel: &str) -> PathBuf {
         self.home.join(rel)
     }
@@ -259,7 +266,7 @@ pub fn url(path: &str, query: &[(&str, &str)]) -> String {
 }
 
 /// DB の中身ぜんぶ（表の作りと行）を1つの字に。変わっていないことを見る。
-pub fn dump(c: &Connection) -> String {
+fn dump(c: &Connection) -> String {
     let mut st =
         c.prepare("SELECT name, COALESCE(sql,'') FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").expect("表の一覧");
     let list: Vec<(String, String)> =
