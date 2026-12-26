@@ -413,12 +413,14 @@
  /* この設備の操業データ項目（列の並びと呼び名の出どころ）。
     **失敗しても一覧は出す**——項目マスタが読めないだけで実績が見えなく
     なるのは行き過ぎ（fail-open）。 */
+ const takeDefs=WL.base.turns();
  async function loadOpDefs(){
+  const mine=takeDefs();
   acState.opDefs=[];
   try{
    const q=acState.equipment?('?equipment='+encodeURIComponent(acState.equipment)):'';
    const r=await api('/api/operation-form'+q);
-   acState.opDefs=(r&&r.items)||[];
+   if(mine())acState.opDefs=(r&&r.items)||[];
   }catch(e){WL.quiet.note('操業データ項目を取れない（項目の呼び名が出ないだけ）',e)}
  }
  function rebuildOpKeys(){

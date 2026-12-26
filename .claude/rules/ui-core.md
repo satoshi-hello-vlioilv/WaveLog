@@ -1,4 +1,4 @@
-# 画面の土台（79件）
+# 画面の土台（80件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 条件・設備・期間を替えて取り直す所は`WL.base.turns()`で番を取り、待ち終わったら確かめてから描く（読み中の頼みを断らない） | `test_lateanswer.js`・`test_listswitch.js` | [§9.852](../../docs/decisions/9.852.md) |
 | 画面を勝手に替えてよいか（移る・読み直す）は`WL.closeGuard.idle()`の1か所（失う物・見えている面・入力中） | `test_equipserverui.js`・`test_serverupdateui.js` | [§9.849](../../docs/decisions/9.849.md) |
 | 更新を頼まれた窓は、待つあいだはヘッダーの札1つ、秒読みだけ下の帯。帯は焦点を取らない | `test_serverupdateui.js` | [§9.843](../../docs/decisions/9.843.md) |
 | 浮く面が開いているかは、在るかでなく見えているか（大きさ）で見る（隠れた面がいつも在る） | `test_serverupdateui.js` | [§9.843](../../docs/decisions/9.843.md) |

@@ -1831,8 +1831,9 @@
     設備をまたいだ瞬間に**設備Bの紙へ設備Aの塊集合が当たる**（`rpAllBlocks`
     と`rpBuiltinOff`が最後に読んだ設備で固定される）。 */
  const rpBlocksByEq=new Map();
+ const rpTakeBlocks=WL.base.turns();
  async function rpLoadUserBlocks(equipment){
-  const eq=String(equipment||'').trim();
+  const eq=String(equipment||'').trim(),mine=rpTakeBlocks();
   if(rpUserBlocksFor===eq)return rpUserBlocks;
   const hit=rpBlocksByEq.get(eq);
   if(hit){rpApplyUserBlocks(eq,hit);return rpUserBlocks}
@@ -1842,7 +1843,7 @@
    got={rows:r.items||[],off:new Set(r.builtinOff||[])};
   }catch(e){got={rows:[],off:new Set()}}
   rpBlocksByEq.set(eq,got);
-  rpApplyUserBlocks(eq,got);
+  if(mine())rpApplyUserBlocks(eq,got);     // 効かせるのは最後に頼んだ設備の塊だけ（§9.852）
   return rpUserBlocks;
  }
  /* いま効かせる設備を切り替えるだけ（取得はしない）。 */

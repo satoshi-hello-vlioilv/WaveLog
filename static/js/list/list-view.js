@@ -151,14 +151,15 @@ WL.listSort=listSort;
 /* いつも使う並びの保存・再利用。対象はフィルタと同じ「DB×テーブル×モード」。 */
 const sortPresets=(()=>{
  let items=[],picked=null;
+ const take=WL.base.turns();
  const mode=()=>window.accessMode?.mode==='schedule'?'schedule':'';
  async function load(){
-  items=[];
+  const mine=take();items=[];
   if(!S.db||!S.table)return items;
   try{
    const q=new URLSearchParams({db:S.db,table:S.table,mode:mode()});
    const r=await api('/api/sort-presets?'+q);
-   items=(r.items||[]).sort((a,b)=>(b.uses||0)-(a.uses||0)||a.name.localeCompare(b.name,'ja'));
+   if(mine())items=(r.items||[]).sort((a,b)=>(b.uses||0)-(a.uses||0)||a.name.localeCompare(b.name,'ja'));
   }catch(e){WL.quiet.note('読めなくても並び替えそのものは使える(fail-open)',e)}
   return items;
  }
@@ -1350,10 +1351,9 @@ function applyTableData(d){
  const info=(S.catalog||[]).find(x=>x.key===S.db)||{};
  // 主は画面名(仕掛一覧/品質データ)、副にファイル名。以前はファイル名だけを
  // 出しており、他画面へ移ってもそのまま残っていた(§9.60)。
- // ただしスケジュールの分割表示中(body.sc-mode)は、仕掛一覧は作業スケジュール
- // 画面の中の一区画にすぎない。ここで書き換えると、作業スケジュールを見て
- // いるのにヘッダーだけ「仕掛一覧」になる(実際にそうなっていた)。
- if(!document.body.classList.contains('sc-mode'))WL.base.setHeaderContext(WL.base.databaseLabel(S.db),info.file_name||'');
+ // 書き換えるのは**いまの画面が一覧のときだけ**（§9.852）。作業スケジュールの中の一区画の
+ // ときも、読んでいる最中に別の画面へ移ったときも、見出しはその画面の物。
+ if(WL.currentView==='list')WL.base.setHeaderContext(WL.base.databaseLabel(S.db),info.file_name||'');
  const tn=$('#tableName');if(tn)tn.textContent=S.table||'';
  S.selectedRows.clear();
  /* **当てられなかった並べ替えは黙って捨てない**(§9.187)。設定したのに
@@ -1372,7 +1372,12 @@ window.applyTableData=applyTableData;
    モードで分けない——同じ表を見ているのに並びが変わると混乱するため。 */
 function listLayoutTarget(){return (S.db&&S.table)?`list:${S.db}:${S.table}`:''}
 
-async function fetchTableData(key,force){
+/* 番（`WL.base.turns()`・§9.852）は2つ: 何を見るか（元データ・表）と、その中の読み込み。
+   1つで兼ねると、切り替えの途中に来た読み直しが切り替えそのものを追い越して止めてしまう。 */
+const takeSelectTurn=WL.base.turns(),takeLoadTurn=WL.base.turns();
+
+/* `mine()`が偽になったら当てずに`false`を返す（控えには入れる——答えそのものは正しい）。 */
+async function fetchTableData(key,force,mine=()=>true){
  /* **見せ方の設定と一覧データは同時に取りに行く**(§9.93)。
     以前は4つの設定を1つずつ`await`してから一覧を取りに行っており、
     実測すると一覧の取得が始まるのは表示開始から631ms地点で、その前に
@@ -1387,16 +1392,17 @@ async function fetchTableData(key,force){
   loadRowGap().catch(WL.quiet('行間の設定を取れない（既定で出す）')),
  ]);
  const hit=force?null:tableCacheGet(key);
- if(hit){await settings;applyTableData(hit.data);updateListFreshness(hit.at);return}
+ if(hit){await settings;if(!mine())return false;applyTableData(hit.data);updateListFreshness(hit.at);return true}
  const label=WL.base.databaseLabel(S.db),table=S.table||'テーブル';
- await WL.records.withWaiting({title:`${label}を読み込んでいます`,detail:`テーブル: ${table}`,
+ return WL.records.withWaiting({title:`${label}を読み込んでいます`,detail:`テーブル: ${table}`,
    progress:'サーバーが読み出しています'},async(report)=>{
   /* 一覧データの取得も**設定と同時に**始める。描く直前に両方が揃っていれば
      よく、順番に待つ理由が無い。 */
   const data=fetchWithBreakdown('/api/table?'+key,report);
   await settings;
   const d=await data;
-  tableCacheSet(key,d);applyTableData(d);updateListFreshness(null);
+  tableCacheSet(key,d);if(!mine())return false;
+  applyTableData(d);updateListFreshness(null);return true;
  });
 }
 /* ---------- 全件の続きを裏で読む(§9.95) ----------
@@ -1631,8 +1637,9 @@ WL.listQuery=listQuery;
 
 async function load(force){
  stopAllRowsLoad();                       // 前回の「全件の続き」は打ち切る
- const key=String(listQuery());
- await fetchTableData(key,force);
+ const mine=takeLoadTurn(),key=String(listQuery());
+ try{if(!await fetchTableData(key,force,mine))return}
+ catch(e){if(mine())throw e;WL.quiet.note('追い越された読み込みの失敗（いまの一覧とは関係がない）',e);return}
  renderGrid();
  runListHooks('after');
  // 全件は1ページ目を出してから続きを読む。**待たない**(画面は使える)。
@@ -1718,19 +1725,30 @@ WL.registerView({key:'list',exit:()=>{
  document.body.classList.remove('qa-mode','qa-view-raw');
  document.getElementById('qualityAnalysisPanel')?.setAttribute('hidden','');
 }});
-async function selectDb(k,b){const r=await selectDbCore(k,b);runListHooks('select',{db:k});return r}
-async function selectDbCore(k,b){
+/* `inside`は、ある画面が自分の中身として一覧を読むだけのとき（スケジュールの分割表示）。画面を切り替えない。
+   **呼び出しごとに渡す**（§9.852）——「いま内部の処理中か」を時間で持つと、その最中に利用者が左のメニューを
+   押したのまで内部と読み、押しても画面が替わらない。「いまスケジュールの画面か」で代用しても同じことになる。 */
+let dbTarget='';                         // 開いている・開こうとしている元データ
+/* その元データを開いているか（ほかへ切り替えている途中なら「いいえ」＝選び直す）。 */
+function isOn(k){return S.db===k&&dbTarget===k}
+async function selectDb(k,b,{inside=false}={}){
+ dbTarget=k;
+ const mine=takeSelectTurn(),r=await selectDbCore(k,inside,mine);
+ if(mine())runListHooks('select',{db:k});
+ return r;
+}
+async function selectDbCore(k,inside,mine){
  /* 利用者の操作で一覧へ移るなら、これが画面の切替そのもの。以前は
     「他の画面を閉じる」処理を各ファイルがselectDbを順に包むモンキーパッチ
-    (6箇所)で足しており、読み込み順に依存する連鎖になっていた。
-    内部からの呼び出し(スケジュールの分割表示)では切り替えない。 */
- if(!WL.isInternalDbSwitch())WL.enterView('list');
+    (6箇所)で足しており、読み込み順に依存する連鎖になっていた。 */
+ if(!inside){WL.enterView('list');WL.base.setActiveNav(k)}
+ takeLoadTurn();                          // 前の元データの読み込みは、ここで追い越す
  const label=WL.base.databaseLabel(k);
  return WL.records.withWaiting({title:`${label}へ切り替えています`,detail:`接続先を確認しています: ${label}`,
    progress:'テーブル構成を確認しています',step:1},async report=>{
-  try{S.db=k;if(!WL.isInternalDbSwitch())WL.base.setActiveNav(k);
+  try{
    let result=tablesCache.get(k);
-   if(!result){result=await api(`/api/tables?db=${encodeURIComponent(k)}`);rememberTables(k,result)}
+   if(!result){result=await api(`/api/tables?db=${encodeURIComponent(k)}`);rememberTables(k,result);if(!mine())return}
    else if(!tablesVerified.has(k)){
     /* 覚えている一覧で先に進みつつ、**裏で取り直して食い違えば入れ替える**
        (§9.93)。テーブル構成が変わるのは運用の切り替え時だけなので、
@@ -1740,14 +1758,18 @@ async function selectDbCore(k,b){
     api(`/api/tables?db=${encodeURIComponent(k)}`).then(r=>{
      const changed=JSON.stringify(r.tables)!==JSON.stringify(result.tables);
      rememberTables(k,r);
-     if(changed&&S.db===k){S.tables=r.tables;renderTabs();
+     if(changed&&S.db===k&&mine()){S.tables=r.tables;renderTabs();
       if(r.tables.length&&!r.tables.includes(S.table))selectTable(r.tables[0]);}
     }).catch(()=>{tablesVerified.delete(k)/* 取り直せなくても覚えている一覧で動く */});
    }
-   S.tables=result.tables;renderTabs();
-   if(S.tables.length)await selectTable(S.tables[0],report);
+   /* 元データと表は**一緒に**替える（§9.852）。元データだけ先に替えると、その間に来た読み直しが
+      前の表の名前で新しい元データを読みに行き、「無い表」の失敗になる。 */
+   S.db=k;S.tables=result.tables;S.table=S.tables[0]||'';renderTabs();
+   if(S.tables.length)await openTable(S.table,report,mine);
    else $('#grid').textContent='表示可能なテーブルがありません。';
   }catch(e){
+   if(!mine()){WL.quiet.note('追い越された切り替えの失敗（いまの一覧とは関係がない）',e);return}
+   S.db=k;
    /* まだ写せていない（共有は直接読まない・§9.582）は「開けない」でなく「写している」と言い、写し終えたら開き直す。 */
    const copying=e&&e.kind==='copying';
    $('#grid').innerHTML=`<div class="load-error"${copying?' data-copying':''}><b>${esc(label)}${copying?'を手元へ写しています':'を開けませんでした'}</b><span>${esc(e.message)}</span></div>`;throw e}
@@ -1756,7 +1778,13 @@ async function selectDbCore(k,b){
 /* reportは呼び出し元(selectDb)が待機表示を握っているときだけ渡ってくる。
    単独で呼ばれたとき(タブのクリック)は自分で遅延表示を用意する。 */
 /* 表を選ぶ前に足す（フィルタの文脈の入れ替え）は `onBeforeSelectTable`、選んだあとは `onSelect`（§9.352）。 */
-async function selectTable(t,report){await runListHooksAsync('beforeSelectTable',t);const r=await selectTableCore(t,report);runListHooks('select',{table:t});return r}
+async function selectTable(t){return openTable(t,null,takeSelectTurn())}
+async function openTable(t,report,mine){
+ await runListHooksAsync('beforeSelectTable',t);
+ if(!mine())return;
+ await selectTableCore(t,report);
+ if(mine())runListHooks('select',{table:t});
+}
 async function selectTableCore(t,report){
  S.table=t;S.page=1;WL.listSort.clear();renderTabs();const label=WL.base.databaseLabel(S.db);
  if(report){report({detail:`テーブル: ${t}`,progress:'列情報と一覧データを取得しています',step:2});return load()}
@@ -3454,7 +3482,7 @@ async function pollMirrorSource(){
   let c=null;
   try{c=await api('/api/db-mirror/source?db='+encodeURIComponent(S.db),{quiet:true})}
   catch(e){WL.quiet.note('元データの素性を聞けない（次の周回で聞き直す）',e);return}
-  if(c&&c.source&&c.source.mirrored)await selectDb(S.db).catch(WL.quiet('まだ開けない（次の周回で開き直す）'));
+  if(c&&c.source&&c.source.mirrored)await selectDb(S.db,null,{inside:WL.currentView!=='list'}).catch(WL.quiet('まだ開けない（次の周回で開き直す）'));
   return;
  }
  const el=document.querySelector('#listFreshness');
@@ -3545,7 +3573,7 @@ async function openReloadMenu(anchor){
    足すときは、まず「本当に外から要るのか」を見る（中で済むなら載せない）。
    閉じたので、載せ忘れは `no-undef` が教える（§9.354）。
    ============================================================ */
-WL.list={init,load,renderGrid,renderGridInner,renderTabs,renderDbNav,selectDb,exportTable,
+WL.list={init,load,renderGrid,renderGridInner,renderTabs,renderDbNav,selectDb,isOn,exportTable,
  listLayoutTarget,listColumnKeys,fmtStamp,applyTableData,estimateColumnWidth,
  tableCacheGet,tableCacheSet,checkParentLookupRows,checkSplitRowsForMissingChildren,
  setSplitCellText,narrowingItems,clearNarrowing};

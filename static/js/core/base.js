@@ -777,6 +777,11 @@ function onTyped(el,fn){
  el.addEventListener('input',e=>{if(!e.isComposing)fn(e)});
  el.addEventListener('compositionend',e=>fn(e));
 }
+/* 「まだ自分の番か」を答える道具（§9.852）。サーバーの答えを待つあいだに、利用者は次の操作をする。
+   頼む前に番を取り（`const mine=take()`）、**待ち終わったら**`mine()`を見る。偽なら追い越されている——当てると、
+   いまの見出しや条件の下に前の答えが並ぶ（エラーが出ないので気づけない）。同じ場所へ描く頼みごとに1つ持つ。
+   読んでいる最中の頼みを断る（`if(loading)return`）のは代わりにならない——後から選んだ条件のほうを捨てる。 */
+function turns(){let now=0;return ()=>{const no=++now;return ()=>no===now}}
 /* 押している間くり返す（§9.585、利用者の指示「スピナーのボタンで、長押しにより連続的に変化する機能」）。
    押した瞬間に1回、`HOLD.delay`待ってからくり返し、押し続けるほど間が詰まる（`HOLD.fastest`まで）。
    離す・外れる・取り消す・窓を離れると止まる。離した合図は**窓で**受ける（§9.828）——`fn()`が画面を描き直して
@@ -2124,7 +2129,7 @@ function registerView(def){VIEW_REGISTRY.set(def.key,def);return def}
    **画面を開く関数は、自分の描画を始める前にこれを1回呼ぶこと。**
    opts.header で見出しを差し替えられる(同じ画面で見出しが変わる場合)。 */
 /* いま開いている画面。ハートビートが在席と一緒に伝える（§9.272）。 */
-WL.currentView='';
+WL.currentView=/** @type {string} */('');
 const PRINT_HINT_DEFAULT='いま表示している画面をそのまま印刷します。帳票を印刷する場合は測定画面の「帳票」から開いてください';
 /* ヘッダーの「画面を印刷」が呼ぶ1本（§9.525）。画面が`print`を名乗っていればそれ、無ければブラウザの印刷。 */
 WL.printCurrentView=opt=>{
@@ -2270,20 +2275,6 @@ function fitViewToolbar(){
    その場合、enterView の時点では操作列のDOMがまだ無く移せない。パネルを
    組み立て終えた画面はこれを呼んで載せ直す(何度呼んでも安全)。 */
 function syncViewToolbar(key){mountViewToolbar(VIEW_REGISTRY.get(key))}
-/* 画面の切替としての`selectDb()`と、ある画面が自分の中身を組み立てるために
-   一覧を読み直すだけの`selectDb()`を区別する。後者(スケジュールの分割表示)で
-   画面の切替を起こすと、組み立て中のスケジュール画面自身が畳まれてしまう。
-   「scheduleモードかつ設備選択済みなら閉じない」という**状態**による代用は
-   避けること——それだと利用者がサイドバーの「仕掛(現在)」を押して一覧へ
-   移ったつもりでも、スケジュールパネルと幅調整の分割バーが残る
-   (実際に報告された不具合。schedule-view.jsのコメント参照)。判定は
-   あくまで「呼び出し元が内部かどうか」で行う。 */
-let internalDbSwitchDepth=0;
-async function withInternalDbSwitch(fn){
- internalDbSwitchDepth++;
- try{return await fn()}finally{internalDbSwitchDepth--}
-}
-function isInternalDbSwitch(){return internalDbSwitchDepth>0}
 /* ---------- TTL付きキャッシュ(新しく作るキャッシュはこれを使う) ----------
    同種のキャッシュが微妙に違う実装で6箇所以上あり(tableCache/tablesCache/
    scPlanCache/scWorkable/dbCache/sikaTablePromise)、書くたびに
@@ -3348,7 +3339,7 @@ const bootGate=(()=>{
 })();
 
 /* ---------- WL名前空間への公開(定義は上記) ---------- */
-Object.assign(window.WL,{registerView,enterView,withInternalDbSwitch,isInternalDbSwitch,ttlCache,optionList,mountViewToolbar,syncViewToolbar,boot:bootGate});
+Object.assign(window.WL,{registerView,enterView,ttlCache,optionList,mountViewToolbar,syncViewToolbar,boot:bootGate});
 
 /* ============================================================
    外へ出す面（§9.359・REVIEW 3-17）
@@ -3360,7 +3351,7 @@ Object.assign(window.WL,{registerView,enterView,withInternalDbSwitch,isInternalD
    ここに載せていない名前（131のうち約80）は、このファイルの中だけのもの。
    ============================================================ */
 window.$=$;window.esc=esc;window.S=S;window.api=api;window.showToast=showToast;window.markDirty=markDirty;window.confirmModal=confirmModal;window.alertModal=alertModal;window.promptModal=promptModal;window.pick=pick;window.setState=setState;window.withUserId=withUserId;window.currentConfiguredEquipment=currentConfiguredEquipment;window.fmtDim=fmtDim;window.lengthIndex=lengthIndex;window.fixedToleranceValue=fixedToleranceValue;window.currentUserId=currentUserId;window.normalizedFieldName=normalizedFieldName;
-WL.base={inBrowser,newId,normalizedLot,whereName,durationMs,onTyped,holdRepeat,enterMoves,copyText,statusLabel,statusClass,statusShortLabel,aliases,databaseLabel,designCourseValue,actualCourseValue,residualCourseValue,equipmentIsInDesignCourse,escClosesModal,fetchWhoami,fieldFromRows,fixedMeasurementValue,formatDuration,lotKey,measurementDigits,nextPaint,normalizeCourseText,noteMeasureDevice,openLotDsp,openLotDspHome,inDesktopShell,saveBlob,saveFrom,lotDspAttrs,optionFill,qualityText,QUALITY_NONE,QUALITY_UNKNOWN,setActiveNav,setHeaderContext,setUserId,sourceField,sourceValue,toHalfWidth,ttlCache,widthSequence,bindTabs,
+WL.base={inBrowser,newId,normalizedLot,whereName,durationMs,onTyped,turns,holdRepeat,enterMoves,copyText,statusLabel,statusClass,statusShortLabel,aliases,databaseLabel,designCourseValue,actualCourseValue,residualCourseValue,equipmentIsInDesignCourse,escClosesModal,fetchWhoami,fieldFromRows,fixedMeasurementValue,formatDuration,lotKey,measurementDigits,nextPaint,normalizeCourseText,noteMeasureDevice,openLotDsp,openLotDspHome,inDesktopShell,saveBlob,saveFrom,lotDspAttrs,optionFill,qualityText,QUALITY_NONE,QUALITY_UNKNOWN,setActiveNav,setHeaderContext,setUserId,sourceField,sourceValue,toHalfWidth,ttlCache,widthSequence,bindTabs,
  LENGTH_SLOTS,
  /* `let` の入れ物は **getter** で載せる（値で載せると古い物が固定される）。
     `measureDirty` は外からも倒す（`records-store` が保存し終えて false に
