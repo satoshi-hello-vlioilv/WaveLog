@@ -80,4 +80,11 @@ run('test_readword: 読めなかったのを「無い」と言わない（§9.86
  fail=['/api/schedule/stop-category-master'];const c1=await add();fail=[];const c2=await add();
  rec('選ぶ欄: 候補を読めなければ、欄の中でそう言う',c1.some(x=>/候補を読めませんでした/.test(x)),JSON.stringify(c1));
  rec('選ぶ欄: 開き直すと候補が出る（空と覚えない）',c2.length>2&&!c2.some(x=>/読めませんでした/.test(x)),JSON.stringify(c2));
+
+ /* ---------- 刃組スケジュール一覧（§9.862） ---------- */
+ await setMode('schedule');fail=['/api/bladeset/history'];await boot();await W.openSchedule(page,EQ);
+ await page.click('#scModeBlade');await idle();t=await text('#scBladeBody');
+ rec('刃組の一覧: 記録を読めないのを「記録が無い」と見せない',/刃組の記録を読めませんでした/.test(t),t.trim().replace(/\s+/g,' ').slice(0,80));
+ fail=[];if(await page.$('#scBladeReread'))await page.click('#scBladeReread');await idle();t=await text('#scBladeBody');
+ rec('刃組の一覧: 「もう一度読む」で一覧が出る',!/読めませんでした/.test(t)&&/刃組スケジュール|段取りがありません/.test(t),t.trim().replace(/\s+/g,' ').slice(0,80));
 },{mode:'edit'});

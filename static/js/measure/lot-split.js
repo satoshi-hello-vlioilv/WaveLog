@@ -622,17 +622,19 @@
   /* ---- 子ロットを読めなかった（§9.860）。**「仕掛に無い」とは別の物** ----
      読めなかった答えは記録に残さず、間をあけて読み直す（同じロットを開いているあいだだけ）。 */
   const SPLIT_RETRY_SEC=[5,15,30,60];
-  let splitUnread={key:null,why:'',tries:0,sec:0,timer:0};
+  const SPLIT_UNREAD_WHAT='子ロットの幅・公差';
+  let splitUnread={key:null,what:'',why:'',tries:0,sec:0,timer:0};
   const splitIsUnread=()=>splitUnread.key!==null&&splitUnread.key===currentSplitCacheKey();
-  function clearSplitUnread(){clearTimeout(splitUnread.timer);splitUnread={key:null,why:'',tries:0,sec:0,timer:0}}
+  function clearSplitUnread(){clearTimeout(splitUnread.timer);splitUnread={key:null,what:'',why:'',tries:0,sec:0,timer:0}}
   function noteSplitUnread(key,e){
     const tries=splitUnread.key===key?splitUnread.tries+1:0,sec=SPLIT_RETRY_SEC[Math.min(tries,SPLIT_RETRY_SEC.length-1)];
     clearTimeout(splitUnread.timer);
-    splitUnread={key,why:e&&e.message||String(e),tries,sec,timer:setTimeout(()=>{
+    const what=e&&e.what||SPLIT_UNREAD_WHAT;
+    splitUnread={key,what,why:e&&e.message||String(e),tries,sec,timer:setTimeout(()=>{
       if(splitIsUnread()&&$('#measureModal')?.hidden===false)ensureSplitCandidatesLoaded(true);else clearSplitUnread();
     },sec*1000)};
     WL.quiet.note('子ロットを読めない（間をあけて読み直す）',e);
-    if(!tries)showToast?.('子ロットの幅・公差を読めませんでした','読めるまで、条ごとの幅は判定しません。自動で読み直します。',9000);
+    if(!tries)showToast?.(what+'を読めませんでした','読めるまで、条ごとの幅は判定しません。自動で読み直します。',9000);
   }
   function currentSplitCacheKey(){return S.measure?.basic?.lotNo||''}
   /* 子ロット候補が取れないときは**確定済みの割当から作り直す**（§9.156、
@@ -729,8 +731,9 @@
       const g=r&&r.item&&Array.isArray(r.item.groups)?r.item.groups:null;
       if(designCache.lot===lot)designCache.groups=(g&&g.length)?g:null;
     }catch(e){
-      /* 読めなくても測定は続けられる（既定の敷き詰めへ倒れる）。 */
-      WL.quiet.note('刃組で決めた条の設計を読めない（既定の並びで出す）',e);
+      /* 読めなければ投げる（§9.862）。既定の並びを当てると記録に残り、幅の違う子ロットを取り違えたまま測ることになる。 */
+      designCache={lot:'',groups:null};
+      throw Object.assign(Error(e.message||String(e)),{what:'刃組で決めた条の並び'});
     }
     return designCache.groups;
   }
@@ -770,7 +773,7 @@
       try{
         /* 条の設計は候補と**同じ口**で取る——別々に取りに行くと、片方だけ
            届いた状態で並びを決めてしまう。 */
-        await ensureDesignLoaded();
+        if(!S.measure?.settings?.splitGroups?.length)await ensureDesignLoaded();   // 並びが記録にあれば要らない
         const sources=await buildSplitSources();
         if(currentSplitCacheKey()!==key)return null;   // 待つあいだに別のロットへ移った（別の記録へ書かない）
         clearSplitUnread();
@@ -2651,7 +2654,7 @@
         showSplitEditor(true);
         if(!rendering)renderSplit();
       }else if(splitIsUnread()){
-        el.innerHTML=`<div class="split-panel-status split-panel-status-pending" title="${esc(splitUnread.why)}">⚠ 子ロットの幅・公差を読めませんでした。読めるまで条ごとの幅は判定しません（${splitUnread.sec}秒後に読み直します）
+        el.innerHTML=`<div class="split-panel-status split-panel-status-pending" title="${esc(splitUnread.why)}">⚠ ${esc(splitUnread.what)}を読めませんでした。読めるまで条ごとの幅は判定しません（${splitUnread.sec}秒後に読み直します）
           <button type="button" class="split-history-btn" data-split-reread>いま読み直す</button></div>`;
         el.querySelector('[data-split-reread]').onclick=()=>ensureSplitCandidatesLoaded(true);
         showSplitEditor(false);
