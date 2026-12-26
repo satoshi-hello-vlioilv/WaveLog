@@ -31,7 +31,7 @@
   if(!st.equipment&&opts.length)st.equipment=opts[0].name;
   if(!mine())return;
   renderForm();
-  if(!st.equipment){list.innerHTML='<div class="mm-empty">設備マスタが未登録です。先に「設備」タブで登録してください。</div>';return}
+  if(!st.equipment){list.innerHTML=`<div class="mm-empty">${esc(WL.records.noEquipmentWord())}</div>`;return}
   list.innerHTML=scopeHtml()+'<div class="mm-empty">読み込んでいます…</div>';
   wireScope(list);
   try{

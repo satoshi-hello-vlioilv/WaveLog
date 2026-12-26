@@ -3115,7 +3115,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
 
  function renderOverviewBoard(){
   const board=$('#scBoard');if(!board)return;
-  if(!scState.overview.length){board.innerHTML='<div class="sc-empty-note">設備マスタが未登録です。</div>';return}
+  if(!scState.overview.length){board.innerHTML=`<div class="sc-empty-note">${esc(WL.records.noEquipmentWord())}</div>`;return}
   const windowHours=scState.boardWindowHours;
   const windowMs=windowHours*3600000;
   const now=Date.now();

@@ -1869,7 +1869,7 @@
   if(rlyState.err)rlySay('配置を読めませんでした: '+rlyState.err,true);
  }
  function rlyBlockPaneHtml(info){
-  if(!info||!info.blocks)return `<div class="rly-blocks"><p class="mm-empty">上で<b>紙</b>を選ぶと、その紙に載る塊が出ます。</p></div>`;
+  if(!info||!info.blocks)return rlyState.err?`<div class="rly-blocks"><p class="mm-empty error">${esc(rlyState.err)}</p></div>`:`<div class="rly-blocks"><p class="mm-empty">上で<b>紙</b>を選ぶと、その紙に載る塊が出ます。</p></div>`;
   const shown=info.blocks.filter(b=>b.shown).length;
   const ro=rlyEditable()?'':' disabled';
   /* 全行で同じ列（高さ・置き場所）は表から外し、表の上に「全行で同じ」の1行（§9.599 の型）。違う行があるときだけ列にする。 */

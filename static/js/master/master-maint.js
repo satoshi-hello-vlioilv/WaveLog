@@ -20,7 +20,7 @@
  WL.mm.special=WL.mm.special||{};
  WL.mm.registerSpecial=(key,handlers)=>{WL.mm.special[key]=handlers};
  const MASTER_DEFS=WL.mm.MASTER_DEFS,MASTER_GROUPS=WL.mm.MASTER_GROUPS;
- let maintState={defKey:MASTER_DEFS[0].key,items:[],itemsKey:'',editing:null,meta:{},loadGen:0};   // `itemsKey`＝`items`がどのマスタの行か
+ let maintState={defKey:MASTER_DEFS[0].key,items:[],itemsKey:'',itemsErr:'',editing:null,meta:{},loadGen:0};   // `itemsKey`＝`items`がどのマスタの行か
  /* ---------- 専用タブを持たないマスタ（§9.249 ②） ----------
     タブの一覧は**固定のMASTER_DEFSと、サーバーが答える表から作った分**の
     2本立て。**どちらも同じ`def`の形**にしてあるので、一覧・編集モーダル・
@@ -1203,7 +1203,7 @@
        できなくなる）。足したうえで**無いことを文字で言う**（§4）。 */
     const missing=!!val&&!opts.some(eq=>eq.name===val);
     if(!opts.length&&!missing){
-     return `<div class="mm-field">${fieldLabelHtml(f)}<span class="mm-empty-inline">設備マスタが未登録です。先に「設備」タブで登録してください。</span></div>`;
+     return `<div class="mm-field">${fieldLabelHtml(f)}<span class="mm-empty-inline">${esc(WL.records.noEquipmentWord())}</span></div>`;
     }
     const optHtml=(missing?`<option value="${esc(val)}" selected>${esc(val)}（設備マスタにありません）</option>`:'')
       +opts.map(eq=>`<option value="${esc(eq.name)}"${eq.name===val?' selected':''}>${esc(eq.name)}</option>`).join('');
@@ -1246,7 +1246,7 @@
     const selected=new Set((editing&&Array.isArray(editing[f.k])?editing[f.k]:[]).map(String));
     const opts=WL.records.equipmentMasterState.items||[];
     if(!opts.length){
-     return `<div class="mm-field">${fieldLabelHtml(f)}<span class="mm-empty-inline">設備マスタが未登録です。先に「設備」タブで登録してください。</span></div>`;
+     return `<div class="mm-field">${fieldLabelHtml(f)}<span class="mm-empty-inline">${esc(WL.records.noEquipmentWord())}</span></div>`;
     }
     const hiddenBoxes=opts.map(eq=>`<input type="checkbox" data-equipment-field="${f.k}" value="${esc(eq.name)}"${selected.has(eq.name)?' checked':''} hidden>`).join('');
     const tags=opts.filter(eq=>selected.has(eq.name)).map(eq=>`<span class="mm-tag">${esc(eq.name)}<button type="button" class="mm-tag-remove" aria-label="${esc(eq.name)}を削除">×</button></span>`).join('');
@@ -3560,7 +3560,11 @@
   resetMaintShell();setMaintCountVisible(true);renderMaintForm();
   if(paneDocked())quietHeadAct(paneDirty());   // 変更があるあいだだけ頭の「追加」は縁取り（塗りは足元の保存）
   if(maintState.itemsKey===def.key)renderMaintList();
+  else if(maintState.itemsErr)paintMaintErr();   // 失敗し終えている（「読み込んでいます…」に戻すと、そのまま終わらない・§9.855）
   else{const l=$('#masterMaintList');if(l)l.innerHTML='<div class="mm-empty">読み込んでいます…</div>'}
+ }
+ function paintMaintErr(){
+  const l=$('#masterMaintList');if(l)l.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(maintState.itemsErr)}</div>`;
  }
  async function loadMaintInner(force){
   const def=currentDef();const title=$('#masterMaintTitle');
@@ -3568,6 +3572,7 @@
      捨てる**（§9.200と同じ約束）——タブを切り替えると前の読み込みは止められ
      ないので、届いた時点で世代を突き合わせる。 */
   const gen=++maintState.loadGen;
+  maintState.itemsErr='';
   maintState.itemsKey='';   // 控えの行は、この読み込みが届くまで「いまのタブの物」と言わない（前の訪問の行で描き直さない）
   /* 見出しは**その画面の呼び名**。「〜マスタ」を機械的に足すと
      「データ接続マスタ」のような読みにくい名前ができる。 */
@@ -3626,7 +3631,7 @@
    /* **語彙が届いてから当て直す**（§9.234 ⑧と同じ罠）——上のフォームは
       取得より前に描かれるので、届いた上限を当てる人がここに要る。 */
    const ff=$('#masterMaintForm');if(ff)bindRoleCapFields(ff);
-  }catch(e){if(gen===maintState.loadGen&&list)list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){if(gen===maintState.loadGen){maintState.itemsErr=e.message||String(e);paintMaintErr()}}
  }
 
  /* ---------- 換算係数モデル(docs/SCHEDULE_MODE_DESIGN.md §6・docs/decisions/9.8.md) ----------

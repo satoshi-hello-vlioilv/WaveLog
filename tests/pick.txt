@@ -109,7 +109,7 @@ static/js/report/report-tree.js: test_rptree test_rpfresh test_screport
 static/js/schedule/lot-scan.js: test_lotscan
 static/js/measure/lot-split.js: @異常位置 test_orphan test_sub
 static/js/measure/design-fix.js: test_designfix test_splitlive test_msteps
-static/js/master/master-maint.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
+static/js/master/master-maint.js: test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
     @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
 static/js/master/master-defs.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
@@ -131,7 +131,7 @@ static/js/master/master-loadfactor.js: test_lfui test_mmboard
 static/js/master/master-equse.js: test_equse test_eqfeature test_measitems
 static/js/schedule/calendar-view.js: test_uisize test_histdel test_headbar
 # 帳票の塊の組み換え(§9.169)は列レイアウトマスタに載るので列の網も回す。
-static/js/report/report-dashboard.js: @モーダル test_screport test_headbar test_uisize test_rpblocks test_rplayout test_rpmaster test_rpsave test_rppack
+static/js/report/report-dashboard.js: test_readfail @モーダル test_screport test_headbar test_uisize test_rpblocks test_rplayout test_rpmaster test_rpsave test_rppack
     test_rpdefect test_rptext test_eqfeature test_rlmaster test_rpprint test_rppaper test_rpfresh test_rptree test_rprefit test_rpmetric test_rpbulk
     test_rbsample test_collayout test_actuals
 static/js/list/quality-analysis.js: test_lateanswer test_uiux test_headbar test_fit test_theme test_flows test_screenprint
@@ -149,7 +149,7 @@ static/js/bladeset/blade-core.js: @刃組
 static/js/bladeset/blade-pick.js: @刃組 @マスタ
 static/js/bladeset/hold-pick.js: @刃組 @マスタ
 static/js/bladeset/blade-board.js: @刃組 @マスタ
-static/js/bladeset/board-kit.js: @刃組 @マスタ
+static/js/bladeset/board-kit.js: test_readfail @刃組 @マスタ
 static/js/bladeset/rule-table.js: @刃組 @マスタ test_stoprulemaster
 static/js/bladeset/ring-board.js: @刃組 @マスタ
 static/js/bladeset/stock-board.js: @刃組 @マスタ
@@ -172,7 +172,7 @@ static/js/measure/measure-steps.js: @測定 @見た目
 # 端末の控え（§9.545）。画面の側（設定を当てる・記録を運ぶ）とサーバーの側。
 static/js/core/terminal-sync.js: test_terminal test_terminalstore test_share test_flows
 tests/fixtures/parity/terminal_write.json: test_parity test_terminalstore
-static/js/measure/records-store.js: test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
+static/js/measure/records-store.js: test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
     test_measitems test_audittrail test_recdel test_ctxfail test_eqscope test_eqsetup test_lotdsplink
 # 測定画面は test_scale(寸法の網)の巡回にも入っている(§9.127)ので見た目も回す。
 # §9.334で `measurement-*` は `measure-*` へそろえ、`measure/` へ移した。
