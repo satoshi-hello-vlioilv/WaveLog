@@ -2621,7 +2621,11 @@ WL.closeGuard=(()=>{
  }
  /* 窓の中でだけ「閉じる前に聞いてよい」と窓へ名乗る（名乗らない画面は窓がそのまま閉じる）。 */
  if(inDesktopShell())WL.onReady(()=>say('armed'));
- return {hold(key,fn){holds.set(key,fn)},release(key){holds.delete(key)},reasons,ask};
+ /* 画面を勝手に替えてよいか（別のサーバーへ移る・新しい版に読み直す・§9.849）。失う物が無く、開いている面も無く、打っている最中でもないとき。
+    面は**見えているか**で数える（隠れた面がいつも在る・§9.843）。 */
+ const idle=()=>!reasons().length&&![...document.querySelectorAll('.modal,.record-modal,.wl-menu')].some(e=>e.offsetWidth)
+  &&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
+ return {hold(key,fn){holds.set(key,fn)},release(key){holds.delete(key)},reasons,idle,ask};
 })();
 /* 未保存の測定は**画面しか知らない**（端末のブラウザの中にある・§9.202）。 */
 WL.closeGuard.hold('measure',()=>measureDirty

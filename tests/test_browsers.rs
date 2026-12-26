@@ -129,6 +129,22 @@ pub fn run(t: &mut Net) {
     off.get("/api/whoami");
     t.rec("設定していない PC の受け口は閉じている（共有のマスタに書いてあっても開かない）", TcpStream::connect(("127.0.0.1", closed)).is_err(), "");
 
+    // 起動のとき、番号を別の物が掴んでいた（同じ PC に前にサインインしていた人の WaveLog など）
+    let held = std::net::TcpListener::bind(("0.0.0.0", 0)).expect("ふさぐ番号");
+    let late = held.local_addr().expect("番号").port();
+    let home = dir.at("late");
+    std::fs::create_dir_all(home.join("config")).expect("設定の置き場");
+    std::fs::write(home.join("config/local.json"), json!({"browser_port": late}).to_string()).expect("設定");
+    let mut second = App::new(home, &[]);
+    let v = second.get("/api/browsers/door");
+    let said = v["open"] == false && v["error"].as_str().is_some_and(|e| e.contains("開いていません"));
+    drop(held);
+    let opened = crate::kit::until(|| TcpStream::connect(("127.0.0.1", late)).is_ok());
+    t.rec("開けなかった受け口は、番号が空けば自分で開き直す（空くまでは、開いていないと言う）", said && opened, v.to_string());
+    second.post("/__core/schedule/leave", json!({}));
+    std::thread::sleep(std::time::Duration::from_secs(6)); // 開け直しに行く間隔（5秒）より長く見る
+    t.rec("終わり始めたら、もう開き直さない", TcpStream::connect(("127.0.0.1", late)).is_err(), "");
+
     // ---- 許可していない相手 ----
     let mut b = Tab::new(port);
     let (page, js, plan, me) =

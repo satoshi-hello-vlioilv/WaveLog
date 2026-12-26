@@ -31,6 +31,8 @@ const HEADER: &str = "X-Wavelog-Server-Token";
 /// 延ばさなければ止まったと見なす長さと、延ばす間隔。
 const TTL: f64 = 90.0;
 const BEAT: Duration = Duration::from_secs(30);
+/// 受け口を開けなかったとき、開け直しに行く間隔。
+const AGAIN: Duration = Duration::from_secs(5);
 const EXIT_BUDGET: Duration = Duration::from_secs(2);
 const CONNECT: Duration = Duration::from_secs(2);
 const ANSWER: Duration = Duration::from_secs(8);
@@ -329,17 +331,24 @@ pub fn wake() {
     WAKE.1.notify_all();
 }
 
-/// 見張りを始める（起動のときに1回）。受け口を開けていないあいだは眠ったまま。
+/// 見張りを始める（起動のときに1回）。受け口を開けていないあいだは眠ったまま（開けるはずなのに開けなかったときだけ、開け直しに行く）。
 pub fn start() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         std::thread::spawn(|| loop {
+            let again = lan::retry();
             let port = lan::port();
             if let Some(n) = port {
                 tick(n);
             }
             let g = WAKE.0.lock().unwrap_or_else(|e| e.into_inner());
-            let long = if port.is_some() { BEAT } else { Duration::from_secs(3600) };
+            let long = if again {
+                AGAIN
+            } else if port.is_some() {
+                BEAT
+            } else {
+                Duration::from_secs(3600)
+            };
             let mut g = WAKE.1.wait_timeout_while(g, long, |on| !*on).map_or_else(|e| e.into_inner().0, |x| x.0);
             *g = false;
         });

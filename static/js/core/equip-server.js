@@ -35,10 +35,14 @@
   if(stateOf()!=='away')tried=0; // 動き出した最初の1回は、前にいつ試したかに関わらず移る
   if(now!==last){const first=!last;last=now;if(!first)document.dispatchEvent(new CustomEvent('wl:equip-server'))}
   if(pop&&!pop.contains(document.activeElement))fill(pop);
-  if(stateOf()==='away'&&free()&&Date.now()-tried>RETRY_MS)move(current()).catch(WL.quiet('自動で移れない（1分後にもう一度）'));
+  follow();
  }
- /* 人が何かしている最中（面・窓・マスタ管理）は、画面を勝手に移さない。 */
- const free=()=>!pop&&!document.body.classList.contains('mm-mode')&&!document.querySelector('.modal:not([hidden])')&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'');
+ /* 動いているサーバーへ自動で移る。人が何かしている最中（面・書きかけ・入力中）と、作業スケジュールを見ていないあいだは移さない
+    （着く先は作業スケジュールなので、ほかの画面を見ている人を連れて行かない。開いたときに、その場で移る・§9.849）。 */
+ function follow(){
+  if(stateOf()!=='away'||!document.body.classList.contains('sc-mode')||!WL.closeGuard.idle()||Date.now()-tried<=RETRY_MS)return;
+  move(current()).catch(WL.quiet('自動で移れない（1分後にもう一度）'));
+ }
  /* 起動のときの1回目の答えを待つ口（読めなければ、分からないまま始める）。 */
  const ready=()=>{if(!inUse())return Promise.resolve();return wait=wait||read().catch(WL.quiet('設備ごとのサーバーを読めない（次の合図でまた読む）'))};
  const tick=()=>{if(inUse())read().catch(WL.quiet('設備ごとのサーバーを読めない（次の合図でまた読む）'))};
@@ -169,5 +173,5 @@
  }
  /* 設備マスタを読む部品（records-store.js）は後から読まれるので、全部そろってから始める。 */
  if(inUse())WL.boot.loaded.then(begin).catch(e=>console.warn('設備のサーバーの用意に失敗しました',e));
- WL.equipServer={ready,tick,stateOf,watching,choose,setLost,paint,open,keep,lineHtml,tagHtml,arriving:()=>!!arrived,list:()=>data};
+ WL.equipServer={ready,tick,stateOf,watching,choose,setLost,paint:()=>{paint();follow()},open,keep,lineHtml,tagHtml,arriving:()=>!!arrived,list:()=>data};
 })();

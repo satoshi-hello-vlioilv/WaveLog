@@ -111,6 +111,23 @@ run('test_equipserverui: 設備ごとのサーバーを行き来する',async({p
   await start2();
   await W.poll(()=>json(B2+'/api/browsers/door'),r=>r.v.mine.serving,30000);
   await post(B,'/api/browsers/door',{on:true,port:PA,equipment:EA});       // 目印を読み直させる（ふだんは30秒ごと）
+  /* 手が空いていないあいだと、作業スケジュールを見ていないあいだは移らない（§9.849）。移ろうとした回数を、口の手前で数える。 */
+  let went=0;await b.route('**/api/servers/go',r=>{went++;return r.fulfill({json:{ok:true,here:true}})});
+  const tries=async(on,off)=>{went=0;await b.evaluate(on);
+   await b.evaluate(async()=>{const now=Date.now;Date.now=()=>now()+61000;document.activeElement?.blur();await WL.heartbeat();await new Promise(r=>setTimeout(r,300))}); // 前に試してから1分たったことにする
+   const n=went;await b.evaluate(off);return n};
+  const stay={
+   '共通設定の窓':await tries(()=>{document.getElementById('appSettingsModal').hidden=false},()=>{document.getElementById('appSettingsModal').hidden=true}),
+   '確かめの窓':await tries(()=>{confirmModal({title:'確かめ',body:'網'})},()=>document.getElementById('closeAppConfirm').click()),
+   '開いているメニュー':await tries(()=>document.getElementById('uiSizeBadge').click(),()=>document.getElementById('uiSizeBadge').click()),
+   '保存していない物':await tries(()=>WL.closeGuard.hold('test',()=>'書きかけ'),()=>WL.closeGuard.release('test')),
+   'ダッシュボード':await tries(()=>document.getElementById('openDashboard').click(),()=>openScheduleView({mode:'single'}))};
+  rec('手が空いていないあいだと、作業スケジュールを見ていないあいだは、勝手に移らない',!Object.values(stay).some(Boolean),JSON.stringify(stay));
+  await plan(EB,true);
+  went=0;await b.evaluate(async()=>{const now=Date.now;Date.now=()=>now()+61000;await openScheduleView({mode:'single'})});
+  await W.poll(async()=>went,n=>n>0,5000);
+  rec('作業スケジュールを開けば、次の合図を待たずに移ろうとする',went>0,String(went));
+  await b.evaluate(()=>{const now=Date.now;Date.now=()=>now()+61000});await b.unroute('**/api/servers/go');
   await Promise.all([b.waitForURL(u=>u.port===String(PB)&&u.pathname==='/',{timeout:20000}),b.evaluate(()=>{document.activeElement?.blur();WL.heartbeat()})]);await up();await plan(EB,false);
   rec('受け持つ PC が動き出すと、何もしなくてもそちらへ移って直せる',await tools()%10===3);
 
