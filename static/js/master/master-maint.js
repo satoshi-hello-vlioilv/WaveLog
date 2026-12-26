@@ -615,10 +615,11 @@
    +`</div><div class="mm-lbar-r">${o.tools||''}<span class="mm-lbar-note">${esc(o.note||'')}</span></div></div>`;
  }
  /* 札を押したら`onPick(値)`。いまの対象をもう一度押しても何もしない（読み直さない）。 */
+ /* `onPick(v,mark)`: 替えると決めたら`mark()`で印をすぐ移す（中身は読み終えてから替わる・§9.853。離れてよいかを聞く画面は、聞いた後に呼ぶ）。 */
  function wireScopeBar(root,onPick){
-  (root||document).querySelectorAll('.mm-scopebar [data-mm-scope]').forEach(b=>{
-   b.onclick=()=>{if(b.classList.contains('is-on'))return;onPick(b.dataset.mmScope)};
-  });
+  const all=[...(root||document).querySelectorAll('.mm-scopebar [data-mm-scope]')];
+  const mark=on=>all.forEach(b=>{b.classList.toggle('is-on',b===on);b.setAttribute('aria-selected',String(b===on))});
+  all.forEach(b=>{b.onclick=()=>{if(!b.classList.contains('is-on'))onPick(b.dataset.mmScope,()=>mark(b))}});
  }
  function hintSectionsHtml(def){
   const secs=(def&&def.hintMore)||[];

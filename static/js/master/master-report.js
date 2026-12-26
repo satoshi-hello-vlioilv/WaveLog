@@ -8,7 +8,7 @@
    盤（master-maint.js）から `WL.mm` で受け取り、`registerSpecial` で名乗る。
    ============================================================ */
 (function(){
- const {fbCatalog,hintHtml,maintState,mmFracText,mmSetHidden,openMaintEditor,openMasterMaint,requireMaintUser}=WL.mm;
+ const {fbCatalog,hintHtml,maintState,mmFracText,mmSetHidden,openMaintEditor,openMasterMaint,requireMaintUser,setMaintLoading}=WL.mm;
  /* ================================================================
     帳票ブロックの「刷り上がりの見本」（§9.249 ③、利用者の指示）
     ----------------------------------------------------------------
@@ -1948,7 +1948,7 @@
  function bindReportLayout(){
   const list=$('#masterMaintList');if(!list)return;
   /* 紙を替える・塊を選び直す前に、詳細で直している途中の値を聞く（黙って捨てない・§9.598）。 */
-  WL.mm.wireScopeBar(list,v=>WL.mm.afterLeave(()=>rlyPick(v)));
+  WL.mm.wireScopeBar(list,(v,mark)=>WL.mm.afterLeave(()=>{mark();rlyPick(v)}));
   list.querySelectorAll('.rly-row[data-rly-key]').forEach(r=>{
    const pick=()=>{if(r.dataset.rlyKey===rlyState.sel)return;WL.mm.afterLeave(()=>{rlyState.sel=r.dataset.rlyKey;rlyState.draft=null;renderReportLayout()})};
    r.onclick=pick;
@@ -2001,13 +2001,18 @@
   try{await WL.reportLayout.arrange(rlyState.picked,{returnTo:'layout'})}
   catch(e){rlySay('紙を開けませんでした: '+(e.message||String(e)),true)}
  }
+ /* 紙（設備）と中身は**一緒に**替える（§9.853）——先に紙だけ替えると、前の設備の塊を新しい設備の紙として保存できてしまう。 */
+ const rlyTake=WL.base.turns();
  async function rlyPick(eq){
-  const v=String(eq||'');
-  if(rlyState.picked===v&&rlyState.info)return;
-  rlyState.picked=v;rlyState.sel='';rlyState.draft=null;
-  rlySay('読み込んでいます…');
-  try{rlyState.info=await WL.reportLayout.info(v);rlyState.err=''}
-  catch(e){rlyState.err=e.message||String(e)}
+  const v=String(eq||''),mine=rlyTake();
+  if(rlyState.picked===v&&rlyState.info){setMaintLoading(false);return}
+  setMaintLoading(true,'読み込んでいます…');
+  let info=null,err='';
+  try{info=await WL.reportLayout.info(v)}
+  catch(e){err=e.message||String(e)}
+  if(!mine())return;
+  setMaintLoading(false);
+  Object.assign(rlyState,{picked:v,info,err,sel:'',draft:null});
   renderReportLayout();
  }
  /* 書き込みは1本にまとめる。**保存の状態を必ず文字で出す**（§9.212 ④）
@@ -2020,8 +2025,9 @@
    await run();
    forgetReportCaches();
    rlyState.papers=await rlyLoadPapers();
-   rlyState.info=await WL.reportLayout.info(rlyState.picked);
-   rlyState.err='';
+   const eq=rlyState.picked,info=await WL.reportLayout.info(eq);
+   if(rlyState.picked!==eq)return;           // 保存のあいだに別の紙へ移った
+   rlyState.info=info;rlyState.err='';
    renderReportLayout();
    rlySay(okText||'保存しました。');
   }catch(e){

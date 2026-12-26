@@ -29,8 +29,11 @@
     「先に設備を」と言って空文字を返す（盤ごとに書き写していた8行）。 */
  async function prologue(st,force){
   if(typeof WL.records.loadEquipmentMaster==='function'){
+   /* ここから覆う（§9.853）——設備を替えた直後は、盤はまだ前の設備の中身で、保存の送り先はもう新しい設備。 */
+   setMaintLoading&&setMaintLoading(true);
    try{await WL.records.loadEquipmentMaster(force)}
    catch(e){WL.quiet.note('設備マスタが読めなくても盤は開く',e)}
+   finally{setMaintLoading&&setMaintLoading(false)}
   }
   const eqs=equipments();
   if(!st.equipment||!eqs.includes(st.equipment))st.equipment=eqs[0]||'';
@@ -119,8 +122,9 @@
   box.__bk=Object.assign({st},o);
   box.querySelector('.bk-bar').innerHTML=WL.mm.scopeBarHtml({label:'設備',cur:st.equipment,
    items:equipments().map(n=>({v:n,label:n})),note:o.note||'',tools:o.tools||''});
-  WL.mm.wireScopeBar(box,async v=>{
+  WL.mm.wireScopeBar(box,async(v,mark)=>{
    if(!await mayLeave(st,o))return;
+   mark();
    st.edits={};st.equipment=v;o.onEquipment&&o.onEquipment(v);
   });
   const top=box.querySelector('.bk-top');top.innerHTML=o.top||'';top.hidden=!o.top;

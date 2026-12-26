@@ -4025,16 +4025,19 @@
   if(!label)return {html:'',key:''};
   return {key,html:`<span class="mm-raw-go">ふだんは<b>${esc(label)}</b>で直します<button type="button" id="rawTableGo" class="mm-btn-ghost sm">${esc(label)}を開く →</button></span>`};
  }
+ const takeRawRows=WL.base.turns();
  async function loadRawTableRows(){
+  const mine=takeRawRows();
   const list=$('#masterMaintList');if(!list)return;
   if(!rawTableState.table){list.innerHTML='<div class="mm-empty">テーブルを選択してください。</div>';return}
   list.innerHTML='<div class="mm-empty">読み込んでいます…</div>';
   try{
    const q=new URLSearchParams({db:'MASTER',table:rawTableState.table,page:1,page_size:200});
    const d=await api('/api/table?'+q);
+   if(!mine())return;                        // 待つあいだに別の表を選んだ（§9.853）
    rawTableState.columns=d.columns||[];rawTableState.rows=d.rows||[];rawTableState.count=d.count;
    renderRawTableList();
-  }catch(e){list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){if(mine())list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
  }
  /* 生の値の見せ方（§9.599）: 日時は「2026-10-12 21:03」（HTTP の日付の字のまま並べない）、有効は字、色コードは色見本。
     **値そのものは変えない**——title に生の字を残す（読むだけの画面なので、何が入っているかを確かめられることが先）。 */
