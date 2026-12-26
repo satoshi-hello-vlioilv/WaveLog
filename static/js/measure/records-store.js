@@ -2082,17 +2082,24 @@ function residualEquipmentSuggestion(){const raw=WL.base.residualCourseValue();r
    空/未反映、何か別の操作で再読込されて初めて表示される」ように見える
    不具合の原因になり得る)。同一の取得処理が進行中なら新たなリクエストを
    発行せず、進行中のPromiseへ相乗りさせる。 */
-let equipmentMasterLoading=null;
+let equipmentMasterLoading=null,equipmentMasterErr='';
+/* 選べる設備が1つも無い画面に出す字。**読めなかったのを「未登録」と言わない**（§9.855）——登録し直しに行かせてしまう。 */
+function noEquipmentWord(){
+ return equipmentMasterState.loaded||!equipmentMasterErr?'設備マスタが未登録です。先に「設備」タブで登録してください。'
+  :`設備マスタを読めませんでした（${equipmentMasterErr}）。少し待ってから開き直してください。`;
+}
 async function loadEquipmentMaster(force=false){
  if(equipmentMasterState.loaded&&!force)return equipmentMasterState;
  if(equipmentMasterLoading)return equipmentMasterLoading;
  equipmentMasterLoading=(async()=>{
   try{
    const result=await api('/api/equipment-master');
+   equipmentMasterErr='';
    equipmentMasterState={items:result.items||[],loaded:true,created:!!result.created};
    const list=$('#equipmentMasterOptions');if(list)list.innerHTML=equipmentMasterState.items.map(x=>`<option value="${esc(x.name)}"></option>`).join('');
    return equipmentMasterState;
-  }finally{equipmentMasterLoading=null}
+   }catch(e){equipmentMasterErr=e&&e.message||String(e);throw e}
+  finally{equipmentMasterLoading=null}
  })();
  return equipmentMasterLoading;
 }
@@ -2408,7 +2415,7 @@ WL.list.init().catch(error=>{
    呼べる。載せ忘れは `no-undef` が教える——**ただし `typeof x` は教えない**
    （§9.355）。外から使う側は `typeof WL.records.x==='function'`。
    ============================================================ */
-WL.records={
+WL.records={noEquipmentWord,
  reliableAll,reliableGet,reliablePut,reliableDelete,idbAll,RECORD_COL_BY_KEY,
  /* 持ち替えた側が「元の道」を呼べるように、核も載せる（§9.352 の `own` は
     丸ごと持つので、元へ委譲する口が無いと数える・遅らせるができない）。 */

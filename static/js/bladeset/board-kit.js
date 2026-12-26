@@ -39,7 +39,7 @@
   if(!st.equipment||!eqs.includes(st.equipment))st.equipment=eqs[0]||'';
   if(!st.equipment){
    const box=listBox();
-   if(box)box.innerHTML='<div class="mm-empty">設備マスタが未登録です。先に「設備」タブで登録してください。</div>';
+   if(box)box.innerHTML=`<div class="mm-empty">${esc(WL.records.noEquipmentWord())}</div>`;
   }
   return st.equipment;
  }

@@ -98,4 +98,37 @@ run('test_readfail: 1回読めなかった設定を空と覚えない（§9.854�
  await page.evaluate(()=>WL.opData.forget());
  const f1=await form(),f2=await form();
  rec('操業データ: 1回読めなくても、次に開くと入力欄がそろう',!fail.length&&f1===0&&f2>0,`1回目 ${f1}・次 ${f2}`);
+
+ /* ---------- 読めなかったことを「無い」「読み込み中」と言わない（§9.855） ---------- */
+ const many=x=>Array(99).fill(x),list=()=>page.evaluate(()=>document.getElementById('masterMaintList').textContent.replace(/\s+/g,' ').trim());
+ const master=async(k,bad)=>{
+  fail=[];await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await idle();
+  fail=many(bad);
+  /* 最初に開く画面（操業データ項目）を読んでいる最中に、目当ての画面へ移る——前の画面が後から届く形。 */
+  await page.click('#openMasterMaint');await page.waitForSelector(`[data-master="${k}"]`,{state:'attached'});
+  await page.evaluate(k=>document.querySelector(`[data-master="${k}"]`).click(),k);await idle(500,9000);
+  const t=await list();fail=[];return t;
+ };
+ for(const [k,bad,name] of [['equipment','/api/equipment-master','設備'],['accessPermission','/api/access-permission-master','アクセス権限']]){
+  const t=await master(k,bad);
+  rec(`${name}マスタ: 一覧を読めなければ、失敗と理由を言う（「読み込んでいます…」で止まらない）`,/失敗しました.*試験/.test(t),t.slice(0,60));
+ }
+ fail=many('/api/equipment-master');await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await idle();
+ await page.click('#openMasterMaint');await idle();
+ for(const [k,name] of [['bladesetBlade','刃マスタ'],['shiftMaster','勤務体系'],['loadFactor','換算係数']]){
+  await page.evaluate(k=>document.querySelector(`[data-master="${k}"]`).click(),k);await idle();
+  const t=await page.evaluate(()=>document.getElementById('masterMaintPanel').textContent);
+  rec(`${name}: 設備マスタを読めないのを「未登録」と言わない`,!/設備マスタが未登録/.test(t)&&/設備マスタを読めませんでした/.test(t),(t.match(/設備マスタ[がを][^。]*。/)||['字なし'])[0]);
+ }
+ fail=[];
+
+ /* ---------- 自作の帳票ブロック ---------- */
+ await post('/api/report-block-master',{name:'試験の塊',kind:'項目',content:'[{"label":"ロット","path":"basic.lotNo"}]',equipment:EQ,span:6,user_id:'tests'});
+ const made=(await get('/api/report-block-master?equipment='+EQ2)).items.some(b=>b.name==='試験の塊');
+ await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await idle();
+ fail=many('/api/report-block-master?equipment='+EQ);
+ const info=()=>page.evaluate(async e=>{try{return {塊:(await WL.reportLayout.info(e)).blocks.some(b=>b.key==='試験の塊')}}catch(x){return {断り:x.message}}},EQ);
+ const r1=await info();fail=[];const r2=await info();
+ rec('帳票レイアウト: 自作の塊を読めないあいだは、理由を言って出さない',made&&/読めない/.test(r1.断り||''),JSON.stringify({made,...r1}));
+ rec('帳票レイアウト: 次に読めば自作の塊が戻る',r2.塊===true,JSON.stringify(r2));
 });

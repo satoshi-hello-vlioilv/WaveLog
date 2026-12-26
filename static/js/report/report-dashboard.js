@@ -1834,18 +1834,26 @@
  const rpTakeBlocks=WL.base.turns();
  async function rpLoadUserBlocks(equipment){
   const eq=String(equipment||'').trim(),mine=rpTakeBlocks();
-  if(rpUserBlocksFor===eq)return rpUserBlocks;
   const hit=rpBlocksByEq.get(eq);
-  if(hit){rpApplyUserBlocks(eq,hit);return rpUserBlocks}
-  let got={rows:[],off:new Set()};
+  if(!hit||!hit.unread){                     // 読めなかった設備は覚えたことにしない（次に描くとき読み直す・§9.855）
+   if(rpUserBlocksFor===eq)return rpUserBlocks;
+   if(hit){rpApplyUserBlocks(eq,hit);return rpUserBlocks}
+  }
+  let got={rows:[],off:new Set(),unread:false};
   try{
    const r=await api('/api/report-block-master?equipment='+encodeURIComponent(eq));
-   got={rows:r.items||[],off:new Set(r.builtinOff||[])};
-  }catch(e){got={rows:[],off:new Set()}}
+   got={rows:r.items||[],off:new Set(r.builtinOff||[]),unread:false};
+  }catch(e){
+   got.unread=true;WL.quiet.note('帳票ブロックを読めない（既定の塊だけで出す）',e);
+   if(!hit)showToast('自作の帳票ブロックを読めませんでした','紙には既定のブロックだけが出ています。印刷する前に、帳票を開き直して確かめてください。',9000);
+  }
   rpBlocksByEq.set(eq,got);
   if(mine())rpApplyUserBlocks(eq,got);     // 効かせるのは最後に頼んだ設備の塊だけ（§9.852）
   return rpUserBlocks;
  }
+ /* 配置と塊が読めているか。読めていない紙は既定の形で出ているので、そこから組み換えて保存すると、置いてある塊が消える（§9.855）。 */
+ const rpUnread=(target,eq)=>WL.columnLayout.unread(target)||!!(rpBlocksByEq.get(String(eq||'').trim())||{}).unread;
+ const RP_UNREAD='いまの紙の配置を読めないため、組み換えられません。少し待ってから開き直してください。';
  /* いま効かせる設備を切り替えるだけ（取得はしない）。 */
  function rpApplyUserBlocks(eq,got){
   /* **既定の塊と同じ名前の自作の塊は、入口で1回だけ落とす**（§9.282、
@@ -4080,6 +4088,7 @@ ${rpEdVisRow(k)}`;
   try{if(typeof WL.records.loadEquipmentMaster==='function')await WL.records.loadEquipmentMaster()}catch(e){WL.quiet.note('設備マスタを取れない（設備を選ぶ欄が減るだけ）',e)}
   try{await Promise.all([WL.columnLayout.load(rpTarget()),
                          rpLoadUserBlocks(rpEditEquipment)])}catch(e){WL.quiet.note('列の設定を取れない（既定の並びで出す）',e)}
+  if(rpUnread(rpTarget(),rpEditEquipment)){rpEditEquipment=null;showToast('組み換えを始められません',RP_UNREAD,6000);return}
   rpArranging=true;rpSeeded=false;
   /* **置き場は左サイドバーの中**（§9.276 ①）なので、畳んだままだと
      組み換えの主要動線が消える（§CLAUDE 4）。入るときだけ開く——
@@ -4259,6 +4268,7 @@ ${rpEdVisRow(k)}`;
       空だと思って上書きする（§9.173の罠）。 */
    const t=RP_LAYOUT_PREFIX+(eq||'共通');
    try{await Promise.all([WL.columnLayout.load(t),rpLoadUserBlocks(eq)])}catch(e){WL.quiet.note('列の設定を取れない（既定の並びで出す）',e)}
+   if(rpUnread(t,eq)){sel.value=rpEditEqNow();showToast('設備を切り替えられません',RP_UNREAD,6000);return}
    rpEditEquipment=eq;
    rpUseEquipmentBlocks(eq);
    /* その設備のロットがあれば見本もそちらへ移す（紙は必ずそのロットの
@@ -5358,7 +5368,8 @@ ${rpEdVisRow(k)}`;
   const eq=String(equipment==null?'':equipment).trim();
   const target=rpLayoutTarget(eq);
   await rpLoadUserBlocks(eq);
-  try{await WL.columnLayout.load(target)}catch(e){WL.quiet.note('列の設定を取れない（既定の並びで出す）',e)}
+  await WL.columnLayout.load(target);
+  if(rpUnread(target,eq))throw new Error(RP_UNREAD);
   return rpWithEquipment(eq,()=>{
    const savedOrder=(WL.columnLayout.saved(target).order||[]);
    const hidden=rpHiddenSet();
@@ -5393,7 +5404,8 @@ ${rpEdVisRow(k)}`;
  async function rpLayoutCommit(eq,fn){
   const target=rpLayoutTarget(eq);
   await rpLoadUserBlocks(String(eq==null?'':eq).trim());
-  try{await WL.columnLayout.load(target)}catch(e){WL.quiet.note('列の設定を取れない（既定の並びで出す）',e)}
+  await WL.columnLayout.load(target);
+  if(rpUnread(target,eq))throw new Error(RP_UNREAD);
   rpWithEquipment(eq,fn);                     /* 下書きへ当てる（同期） */
   const now=WL.columnLayout.get(target);
   const body={};

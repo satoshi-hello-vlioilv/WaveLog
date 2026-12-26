@@ -3146,7 +3146,7 @@
        +` aria-pressed="${on?'true':'false'}" title="${esc(x.name)}を${on?'外す':'この勤務体系の対象にする'}">`
        +`<i aria-hidden="true">${on?'✓':'＋'}</i>${esc(x.name)}</button>`;
      }).join('')
-   : '<span class="mm-empty-inline">設備マスタが未登録です。先に「設備」タブで登録してください。</span>';
+   : `<span class="mm-empty-inline">${esc(WL.records.noEquipmentWord())}</span>`;
  }
  /* 頭の行（§9.598）: 主の操作は「＋ 勤務体系を追加 ▾」の1つ。空から・テンプレートから（新しい体系として作る）を選ぶ。
     詳細がいつも見えている画面なので縁取り（塗りの主ボタンは足元の保存の1つ）。 */
