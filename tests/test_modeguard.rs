@@ -6,7 +6,7 @@
 //!
 //! 本文は、入力の検めを通って門まで届くだけの項目を1つの組で送る（門より先に「IDがありません」で断られると、門を見たことにならない）。
 
-use crate::app::{dump, App};
+use crate::app::App;
 use crate::kit::{Net, Temp};
 use serde_json::{json, Value};
 use wavelog_core::routes::ROUTES;
@@ -126,7 +126,7 @@ pub fn run(t: &mut Net) {
         a.mode(mode);
         a.settled();
         a.get("/api/operation-choice-master"); // 選択肢の種は、最初に読んだときに入る
-        let before = dump(&a.master());
+        let before = a.master_text();
         let (mut leak, mut shut, mut n) = (vec![], vec![], 0);
         for (method, path) in &doors {
             let (code, j) = a.call(method, &path.replace("{id}", "1").replace("{table}", "x"), body(path));
@@ -141,7 +141,7 @@ pub fn run(t: &mut Net) {
         t.none(&format!("{mode}: 断るべき口を、門が全部断る（{n}本）"), &leak, 5);
         t.none(&format!("{mode}: 通すべき口を、門が断らない"), &shut, 5);
         if mode == "view" {
-            let after = dump(&a.master());
+            let after = a.master_text();
             let lines = |x: &str| x.lines().map(String::from).collect::<Vec<_>>();
             let (old, new) = (lines(&before), lines(&after));
             let differ: Vec<String> = new.iter().filter(|l| !old.contains(l)).chain(old.iter().filter(|l| !new.contains(l))).cloned().collect();
