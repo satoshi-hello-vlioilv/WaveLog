@@ -142,10 +142,25 @@
       activeFilterContextKey=key;activeFilterUid=uid;defaultsAppliedFor=null;
     }
     if(defaultsAppliedFor===key)return false;
-    if(!presetsReady(S.db,S.table)){ensurePresetsFor(S.db,S.table).then(()=>{reapplyDefaultFilters()});return false}
+    if(!presetsReady(S.db,S.table)){
+      ensurePresetsFor(S.db,S.table).then(()=>{if(presetsReady(S.db,S.table)){if(!reapplyDefaultFilters())renderBar()}else retryPresets()});
+      return false;
+    }
     const added=applyDefaultFiltersFor(S.db,S.table);
     defaultsAppliedFor=key;
     return added>0;
+  }
+  /* 保存したフィルタを読めなかったら、間をあけて読み直す（§9.857）。前は失敗した直後に頼み直し、
+     読めないあいだ1秒に約250回サーバーへ聞き続けた。間は 5→15→30→60秒（読めるまで）。 */
+  const RETRY_SEC=[5,15,30,60];
+  let presetsErr='',retryAt=0,retryTimer=0;
+  function retryPresets(){
+    if(retryTimer)return;
+    if(!retryAt)showToast?.('保存したフィルタを読めませんでした',S.genericFilters.some(isLockedFilter)
+      ?'「いつも適用」の条件は、この端末の控えで当てています。読めたら当て直します。'
+      :'「いつも適用」の条件が当たっていないことがあります。読めたら自動で当てます。',9000);
+    renderBar();
+    retryTimer=setTimeout(()=>{retryTimer=0;if(!syncFilterContext())return;renderBar();WL.list.load()},RETRY_SEC[Math.min(retryAt++,RETRY_SEC.length-1)]*1000);
   }
   function reapplyDefaultFilters(){
     if(!syncFilterContext())return false;
@@ -188,9 +203,9 @@
       const localOnly=(S.filterPresets||[]).filter(pz=>!pz.master);
       S.filterPresets=[...localOnly,...fromMaster];
       presetsLoadedFor=presetsKeyFor(db,table);
-      S.filterPresetSource='master';writeLocalPresets();return true;
+      S.filterPresetSource='master';presetsErr='';retryAt=0;writeLocalPresets();return true;
     }catch(e){
-      S.filterPresets=readLocalPresets();S.filterPresetSource='local';console.warn('フィルタマスタ読込失敗、ローカルを使用',e);return false;
+      presetsErr=e.message||String(e);S.filterPresets=readLocalPresets();S.filterPresetSource='local';console.warn('フィルタマスタ読込失敗、ローカルを使用',e);return false;
     }
   }
   /* いまの一覧の保存したフィルタ（db・table・場面が完全に一致するもの）。 */
@@ -460,7 +475,7 @@
   function renderBar(){
     const btn=$('#filterSavedBtn');if(!btn)return;
     const d=diffState(),n=currentPresets().length;
-    $('#filterSavedName').textContent=d.sel?d.sel.name:'なし';
+    $('#filterSavedName').textContent=d.sel?d.sel.name:presetsErr?'読めません':'なし';
     /* スケジュールの仕掛一覧で「仕掛一覧と同じ」につないでいるときは、帯で言う（面を開かないと分からない、にしない）。 */
     $('#filterSavedTags').innerHTML=(d.sel?presetTags(d.sel):'')+(inScheduleList()&&filterLinked()?tag('仕掛一覧と同じ','is-link'):'');
     btn.classList.toggle('is-on',!!d.sel);
@@ -468,6 +483,7 @@
     const cnd=$('#filterSavedCnd'),nc=S.genericFilters.length;
     if(cnd){cnd.innerHTML=(nc?`<i class="lt-dot" aria-hidden="true">·</i>条件<b class="lt-n">${nc}</b>`:'')+(d.dirty?tag('変更あり','is-dirty'):'');cnd.hidden=!cnd.innerHTML}
     btn.title=d.sel?`保存したフィルタ「${d.sel.name}」を当てています。押すとほかの保存へ切り替え・直す・書き出しができます`
+      :presetsErr?`保存したフィルタを読めませんでした（${presetsErr}）。間をあけて読み直しています`
       :n?`保存したフィルタ（${n}件）から選びます。押すと一覧が開きます`:'保存したフィルタはまだありません。条件を入れて「名前を付けて保存」で作ります';
     if(btn.closest('.sc-split-wrap,.sc-float-body'))btn.title+='。効いている条件の札（× で外す・すべて外す）と「＋ 条件」もこの面にあります';
     /* 変えたことの扱い（次にすることは塗りの1つ）。選んでいない＋条件あり＝名前を付けて保存の1つだけ。 */
@@ -556,7 +572,7 @@
     m.innerHTML=`<p class="flt-menu-head" title="押すと、その条件に入れ替わります。件数は保存した条件だけで絞ったときの行の数です。">保存したフィルタ${list.length?`<small>${filterUserId()?`${esc(filterUserId())} さんの保存とみんなの保存`:'利用者IDが分からないので、みんなの保存だけ'}・件数＝その条件だけで絞った行の数</small>`:''}</p>`
       +`<div class="flt-saved-row${d.sel?'':' is-on'}" role="none"><button type="button" role="menuitemradio" aria-checked="${!d.sel}" class="flt-saved-pick" data-pick="">`
       +`<i class="flt-dot" aria-hidden="true"></i><span class="flt-saved-name"><b>なし</b></span><small class="flt-saved-sum">保存した条件を外す（いつも適用の条件は残ります）</small><span class="flt-saved-n"></span></button></div>`
-      +(list.length?list.map(row).join(''):'<p class="flt-menu-empty">保存したフィルタはまだありません。</p>')
+      +(list.length?list.map(row).join(''):`<p class="flt-menu-empty">${presetsErr?'保存したフィルタを読めませんでした。間をあけて読み直しています。':'保存したフィルタはまだありません。'}</p>`)
       +(narrow?`<div class="flt-menu-conds"><p class="flt-menu-head">効いている条件 ${S.genericFilters.length}<small>押すと値を選び直す・× で外す</small></p><div data-chips-at></div>`
         +'<div class="flt-menu-cond-acts"><button type="button" class="flt-btn flt-add" data-addcond="1" title="列を選んで、その列の値の一覧から絞り込みます">＋ 条件</button></div></div>':'')
       +(inScheduleList()?`<div class="flt-menu-scene"><span>置き場</span><span class="mm-seg" role="radiogroup" aria-label="条件の置き場">`

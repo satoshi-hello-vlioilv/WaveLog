@@ -111,17 +111,20 @@ run('test_sccolpanel: 作業スケジュールの表示列——欠けない・�
   await W.openSchedule(page,EQ);
   await idle();
   const tOpen=await openPanel();
-  const act=js=>page.evaluate(async js=>{
+  const once=js=>page.evaluate(async js=>{
    const t0=performance.now();(new Function(js))();
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    return Math.round(performance.now()-t0);
   },js);
+  /* 同じ操作を3回（行・字を替えて）して、いちばん速い回で見る（§9.857）。環境の揺れは時間を足すだけなので、
+     1回だけ測ると製品を変えなくても5回に1回は300msを超えた。本当に重くなれば3回とも遅い。 */
+  const act=async f=>Math.min(await once(f(0)),await once(f(1)),await once(f(2)));
   const items=await page.evaluate(()=>document.querySelectorAll('#lcList .lc-item').length);
   const t={open:tOpen,items,
-   pick:await act("const it=[...document.querySelectorAll('#lcList .lc-item')][5];(it.querySelector('.lc-name')||it).click()"),
-   vis:await act("document.querySelectorAll('#lcList .lc-item')[6].querySelector('.lc-vis input').click()"),
-   vis2:await act("document.querySelectorAll('#lcList .lc-item')[6].querySelector('.lc-vis input').click()"),
-   type:await act("const inp=document.getElementById('lcFilter');inp.value='残';inp.dispatchEvent(new Event('input',{bubbles:true}))")};
+   pick:await act(n=>`const it=[...document.querySelectorAll('#lcList .lc-item')][${5+n*2}];(it.querySelector('.lc-name')||it).click()`),
+   vis:await act(n=>`document.querySelectorAll('#lcList .lc-item')[${6+n*2}].querySelector('.lc-vis input').click()`),
+   vis2:await act(n=>`document.querySelectorAll('#lcList .lc-item')[${6+n*2}].querySelector('.lc-vis input').click()`),
+   type:await act(n=>`const inp=document.getElementById('lcFilter');inp.value='${'残試験'}'[${n}];inp.dispatchEvent(new Event('input',{bubbles:true}))`)};
   console.log('#TIME '+JSON.stringify(t));
   /* 境目は直す前（秒の桁）と桁で離す: 開く1.5秒・操作300ms（直した後の実測は 356／109／116／35ms）。 */
   rec('B: 約300列でも表示列の設定は重くない（開く1.5秒以内・選ぶ／入切／1文字 各300ms以内）（§9.501）',
