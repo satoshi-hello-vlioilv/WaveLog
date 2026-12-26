@@ -437,9 +437,9 @@ fn split_offset(s: &str) -> (&str, String) {
 
 pub fn backup_file_rows(c: &Connection) -> Result<Vec<Value>, String> {
     use crate::pyish::py_str_or_empty;
-    let Ok(mut st) = c.prepare("SELECT name FROM pragma_table_info('Web測定バックアップ')") else { return Ok(Vec::new()) };
-    let Ok(names) = st.query_map([], |r| r.get::<_, String>(0)) else { return Ok(Vec::new()) };
-    let have: Vec<String> = names.filter_map(Result::ok).collect();
+    let bad = |e: rusqlite::Error| e.to_string(); // 読めないのを「1件も無い」にしない（§9.864）
+    let mut st = c.prepare("SELECT name FROM pragma_table_info('Web測定バックアップ')").map_err(bad)?;
+    let have: Vec<String> = st.query_map([], |r| r.get::<_, String>(0)).and_then(Iterator::collect).map_err(bad)?;
     if have.is_empty() {
         return Ok(Vec::new());
     }
@@ -461,8 +461,12 @@ pub fn backup_file_rows(c: &Connection) -> Result<Vec<Value>, String> {
             other => Err(format!("日時として読めません: {other}")),
         }
     };
-    select(c, &sql, 15)
-        .into_iter()
+    let mut st = c.prepare(&sql).map_err(bad)?;
+    let rows: Vec<Vec<Value>> = st
+        .query_map([], |r| (0..15).map(|i| Ok(cell(r.get_ref(i)?))).collect::<rusqlite::Result<_>>())
+        .and_then(Iterator::collect)
+        .map_err(bad)?;
+    rows.into_iter()
         .map(|r| {
             let t = |i: usize| json!(py_str_or_empty(&r[i]));
             Ok(json!({"id": t(0), "equipment": t(1), "lotNo": t(2), "inspectionNo": t(3), "castingNo": t(4), "status": t(5),

@@ -98,6 +98,9 @@ impl Env for Live<'_> {
     fn records_pending(&self) -> bool {
         self.at_once && mirror_service::settling()
     }
+    fn records_note(&self, equipment: &str) -> String {
+        crate::records_read::plan_note(equipment)
+    }
     fn conf(&self) -> Conf {
         crate::lot_identity::identity()
     }

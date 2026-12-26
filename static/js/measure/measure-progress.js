@@ -301,7 +301,7 @@ async function pastUsage(itemName){
  const m=S.measure,code=String(m?.basic?.purposeCode||'').trim();
  if(!code||typeof WL.records.reliableAll!=='function')return null;
  let all;
- try{all=await WL.records.reliableAll()}catch(e){return null}
+ try{all=await WL.records.reliableAll()}catch(e){return{unread:e?.message||String(e)}}
  const def=ITEM_DEFS.find(d=>d.name===itemName);if(!def)return null;
  const peers=all.filter(x=>x&&x.status==='完了'&&x.id!==m.id&&String(x.basic?.purposeCode||'').trim()===code);
  if(!peers.length)return null;
@@ -324,7 +324,8 @@ async function toggleExcluded(name){
   }
   const usage=await pastUsage(name);
   const lines=[`「${name}」を対象外にします。`,''];
-  if(usage)lines.push(`用途コード ${usage.code} の完了データ ${usage.total}件のうち、`
+  if(usage?.unread)lines.push(`この端末の記録を読めないため、過去の実績を確かめられません（${usage.unread}）。`,'');
+  else if(usage)lines.push(`用途コード ${usage.code} の完了データ ${usage.total}件のうち、`
    +`${usage.measured}件(${usage.pct}%)でこの項目が測定されています。`,'');
   else lines.push('同じ用途コードの完了データがまだ無いため、過去の実績は表示できません。','');
   lines.push('対象外にすると、完了時の未測定の確認から外れます。','','よろしいですか？');

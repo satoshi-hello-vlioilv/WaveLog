@@ -270,6 +270,7 @@ openReportView()がwindow.loadViewModeRecordsを呼ぶ(コア/拡張ファイル
  async function loadViewModeRecords(){
   /* 読み先は編集モードの一覧と同じ（全設備の共有の測定データ・§9.616）。以前は閲覧用の複製1本だけを読んでおり、
      共有の置き場を決めると（複製は止まる）他の PC の完了が届かなかった。 */
+  const st=WL.records.recordListState;st.unread=[];st.broken=[];
   const r=await api('/api/measurement/backup/list-view');
   if(!r.configured&&!(r.items||[]).length){
    // 呼び出し側が「未設定」と「読めなかった」を言い分けられるように印を付ける
@@ -278,10 +279,14 @@ openReportView()がwindow.loadViewModeRecordsを呼ぶ(コア/拡張ファイル
    err.code='unconfigured';
    throw err;
   }
-  return (r.items||[]).map(it=>{
-   try{const rec=WL.measureView.ensureMeasureShape(JSON.parse(it.payload));rec.id=it.id;return rec}
-   catch(e){return null}
-  }).filter(Boolean);
+  /* 出せない物は黙って落とさない（§9.864）: 読めていない設備と、中身の壊れた記録を一覧の頭が言う。 */
+  const out=[];
+  for(const it of r.items||[]){
+   try{const rec=WL.measureView.ensureMeasureShape(JSON.parse(it.payload));rec.id=it.id;out.push(rec)}
+   catch(e){st.broken.push(it.lotNo||it.id);WL.quiet.note(`記録の中身を読めない（${it.lotNo||it.id}）`,e)}
+  }
+  st.unread=r.unread||[];
+  return out;
  }
  window.loadViewModeRecords=loadViewModeRecords;
 
