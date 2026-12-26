@@ -442,6 +442,38 @@ label.lt-search>input{flex:1 1 auto;min-width:0;height:100%;padding:0;border:0;o
 .lt-state-menu .lt-state-row b{color:var(--ink);font-weight:var(--fw-strong);font-variant-numeric:tabular-nums}
 .lt-state-menu .lt-state-lend>:not(.lt-state-k){display:inline-flex;flex-wrap:wrap;gap:var(--gap-tight);white-space:nowrap}
 .lt-state-menu #lotHideChip>i:first-child{margin-right:var(--space-1)}
+/* 予定と同じロットを伏せる面（lot-hide.js・§9.612。形を作っていなかったので、欄と札が素のまま積まれていた・§9.858）。
+   並びは 何の面か → いま何件か（ふだん確かめるのはここまで）→ 見分け方（まれに変える）→ 決める。 */
+.wl-menu.lh-panel{--menu-w-max:none;--menu-max-h:80vh;width:calc(520px * var(--ui-scale));padding:var(--space-3) var(--space-4);box-sizing:border-box;font-size:var(--fs-base-sm);color:var(--ink)}
+.lh-panel h4{margin:0 0 var(--space-2);font-size:var(--fs-base-sm);font-weight:var(--fw-strong)}
+.lh-panel p{margin:0;font-size:var(--fs-sm);line-height:1.6;color:var(--ink-2)}
+.lh-head>b{display:block;font-size:var(--fs-title)}
+.lh-head>small{display:block;margin-top:2px;font-size:var(--fs-sm);line-height:1.6;color:var(--ink-2)}
+.lh-head>small>span{display:inline-block}
+.lh-now{margin-top:var(--space-3);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);background:var(--surface-2)}
+.lh-now>h4{margin:0 0 2px}
+.lh-now>h4>b{margin-left:var(--space-1);font-size:var(--fs-lg)}
+.lh-now>p{font-variant-numeric:tabular-nums}
+.lh-sec{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line-soft)}
+.lh-row+.lh-row{margin-top:var(--space-4)}
+.lh-k{display:block;margin-bottom:var(--space-1);font-weight:var(--fw-ui)}
+.lh-k>small{margin-left:var(--space-2);font-size:var(--fs-sm);font-weight:var(--fw-body);color:var(--ink-2)}
+.lh-v{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) 1.5em}
+.lh-tag{position:relative;display:inline-flex;align-items:center;height:var(--ctl-h-xs);padding:0 2px 0 var(--space-2);border:1px solid var(--line-mid);border-radius:var(--radius-sm);background:var(--surface-2);font-weight:var(--fw-ui);white-space:nowrap}
+.lh-tag:not(:has(.lh-x)){padding-right:var(--space-2)}
+.lh-tag+.lh-tag::before{content:"＋";position:absolute;right:100%;width:1.5em;text-align:center;font-weight:var(--fw-body);color:var(--muted)}
+.wl-menu.lh-panel .lh-x{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:2px;padding:0;font-size:var(--fs);color:var(--muted)}
+.wl-menu.lh-panel .lh-x:hover{color:var(--ink)}
+.lh-none{font-style:normal;color:var(--muted)}
+.lh-panel .lh-add{width:9em;height:var(--ctl-h-xs);margin:0;padding:0 var(--space-2);border:1px dashed var(--line-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--teal-dark);font-size:var(--fs-sm);font-weight:var(--fw-ui)}
+.lh-panel .lh-note{margin-top:var(--space-3)}
+.lh-foot{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line-soft)}
+.lh-deny{flex:1;font-size:var(--fs-sm);color:var(--ink-2)}
+.lh-deny>*{display:inline-block}
+.wl-menu.lh-panel .lh-foot button{display:inline-flex;align-items:center;width:auto;height:var(--ctl-h-sm);padding:0 var(--space-3);font-size:var(--fs-base-sm)}
+.wl-menu.lh-panel .mm-btn-ghost{border:1px solid var(--line);background:var(--surface);color:var(--ink-2)}
+.wl-menu.lh-panel .mm-btn-primary{--menu-item-hover:var(--teal-dark);background:var(--teal);color:var(--surface);font-weight:var(--fw-strong)}
+.wl-menu.lh-panel .lh-foot button:disabled{opacity:var(--op-disabled)}
 /* 遅いの札は内訳の入口（押すと再読込のメニュー）。▾ は詰める順の2つ目で外す。 */
 .list-load-chip{gap:var(--gap-tight)}
 .list-load-chip::after{content:'▾';font-size:.8em;opacity:.8}

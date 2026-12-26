@@ -195,4 +195,21 @@ run('test_readfail: 1回読めなかった設定を空と覚えない（§9.854�
  fail=['/api/schedule-content-master'];
  await page.evaluate(e=>WL.scheduleView.withEquipment(e,[],()=>1),EB);const w2=await toast();
  rec('一括印刷: ほかの設備の出す項目を読めなければ、既定で載せたことを言う',/テスト設備B.*既定の項目/.test(w2),w2.slice(0,90));
+
+ /* ---------- 読めないのを「無い」と言わない（§9.858） ---------- */
+ await setMode('edit');bad='/api/measurement/actuals/equipments';await open();await W.nav(page,'#openActuals');await idle();
+ const eqs=()=>page.evaluate(()=>[...document.querySelectorAll('#acEquipment option')].map(o=>o.textContent).join('｜'));
+ const e1=await eqs(),w3=await toast();
+ rec('測定実績: 設備の一覧を読めないのを「実績なし」と言わない',!/実績なし/.test(e1)&&/件数不明/.test(e1)&&/設備の一覧を読めませんでした/.test(w3),`${e1} ${w3.slice(0,50)}`);
+ bad='';await open();await W.nav(page,'#openActuals');await idle();const e2=await eqs();
+ rec('測定実績: 読めれば、件数か「実績なし」を言う',/（(\d+件|実績なし)）/.test(e2),e2);
+ const board=async()=>{await open();await W.nav(page,'#openDashboard');await idle();return page.evaluate(()=>document.querySelector('#dashBar .dash-msg').textContent)};
+ bad='/api/dashboard-sets';const b1=await board();
+ rec('ダッシュボード: 保存したセットを読めないことを言う',/セットを読めませんでした/.test(b1),b1);
+ bad='/api/dashboard/sources';const b2=await board();
+ rec('ダッシュボード: データの一覧を読めないことを言う',/データの一覧を読めませんでした/.test(b2),b2);
+ bad='/api/column-preset-master';await open();await page.click('#listColumnBtn');await idle();
+ const first=()=>page.evaluate(()=>document.querySelector('#lcPresetSel option').textContent),p1=await first();
+ bad='';await open();await page.click('#listColumnBtn');await idle();const p2=await first();
+ rec('列の設定: 保存した設定を読めないことを、選ぶ欄が言う',/読めませんでした/.test(p1)&&/選ぶと/.test(p2),`${p1} → ${p2}`);
 });

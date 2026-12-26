@@ -60,16 +60,16 @@
   const lots=rows.slice(0,8).map(r=>esc(pick(r,'lotNo')||'?')).join('・');
   const changed=JSON.stringify([draft.keys,draft.pass])!==JSON.stringify([info.identity.keys,info.identity.pass]);
   return `<div class="lh-head"><b>予定に入れたロットは、この一覧に出しません</b>
-    <small>二重に入れないためです。終わったロットは、予定の表に見えているあいだだけ伏せます（もう一度来たら出ます）。</small></div>
+    <small><span>二重に入れないためです。</span><span>終わったロットは、予定の表に見えているあいだだけ伏せます。</span></small></div>
+   <section class="lh-now"><h4>いま伏せているロット <b>${rows.length}件</b></h4>
+    <p>${rows.length?lots+(rows.length>8?` ほか${rows.length-8}件`:''):'ありません'}</p></section>
    <section class="lh-sec"><h4>同じロットの見分け方</h4>
     ${pickHtml('keys',draft.keys,'同じロットとみなす列','すべてが同じなら同じロット')}
     ${pickHtml('pass',draft.pass,'何回目かを見分ける列','値が違えば別の回（例: 前工程の終了日）')}
-    <p class="lh-note">${info.identity.note?esc(info.identity.note)+' ':''}字の全角・半角・大小・前後の空白の違いは同じと読みます。決まりは全端末に効きます。</p></section>
-   <section class="lh-sec"><h4>いま伏せているロット <b>${rows.length}件</b></h4>
-    <p class="lh-lots">${rows.length?lots+(rows.length>8?` ほか${rows.length-8}件`:''):'ありません'}</p></section>
+    <p class="lh-note">${info.identity.note?esc(info.identity.note)+' ':''}全角・半角・大小・前後の空白の違いは同じと読みます。</p></section>
    <div class="lh-foot">${info.canSet
-    ?`<button type="button" class="mm-btn-ghost sm" data-lh-reset${changed?'':' disabled'}>元に戻す</button><button type="button" class="mm-btn-primary sm" data-lh-save${changed&&draft.keys.length?'':' disabled'}>この見分け方にする</button>`
-    :`<p class="lh-deny">${esc(info.deniedReason||'この端末では変えられません。')}</p>`}</div>`;
+    ?`<span class="lh-deny">${changed?'<b>まだ変えていません。</b> <span>決めると全端末に効きます</span>':'変えると全端末に効きます'}</span><button type="button" class="mm-btn-ghost sm" data-lh-reset${changed?'':' disabled'}>元に戻す</button><button type="button" class="mm-btn-primary sm" data-lh-save${changed&&draft.keys.length?'':' disabled'}>この見分け方にする</button>`
+    :`<span class="lh-deny">${esc(info.deniedReason||'この端末では変えられません。')}</span>`}</div>`;
  }
  async function openPanel(btn){
   let m=document.getElementById('lotHidePanel');

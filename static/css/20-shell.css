@@ -830,7 +830,10 @@ button.hd-chip.is-watch:hover,.hd-chip.is-watch[aria-expanded="true"]{border-col
   border:1px solid #ffffff40;border-radius:var(--radius-sm);
   padding:0 var(--space-2);line-height:var(--ctl-h-xs)}
  .lc-scope-now.is-mine{color:#fff;background:#ffffff26;border-color:#ffffff66}
- .lc-scope .lc-side-btn{flex:0 0 auto}
+ /* **`.sc-float-header button`（閉じるの×の形）より詳細度を上げること**——負けると枠の無い大きな字になり、押す物に見えない（§9.858）。 */
+ .lc-scope .lc-side-btn{height:var(--ctl-h-xs);border:1px solid color-mix(in srgb,var(--surface) 40%,transparent);background:color-mix(in srgb,var(--surface) 10%,transparent);color:var(--surface);font-size:var(--fs-sm);font-weight:var(--fw-ui)}
+ .lc-scope .lc-side-btn:hover:not(:disabled){border-color:var(--surface);background:color-mix(in srgb,var(--surface) 20%,transparent)}
+ .lc-scope .lc-side-btn:disabled{opacity:var(--op-disabled);cursor:default}
  .lc-scope-note{flex:1 1 var(--w-md);min-width:0;font-size:var(--fs-tiny);
   color:#b9d6d9;line-height:1.5}
  /* 閉じるは**必ず右上**。行を明示しないと、説明文(1/-1)に押し出されて

@@ -27,11 +27,13 @@
 .dash-mi small{color:var(--muted);font-size:var(--fs-sm)}
 .dash-psub .dash-mi,.dp-kmeta .dash-mi{color:var(--ink-2)}
 .dp-kmeta .dash-mi{white-space:normal}
-.dash-common{display:inline-flex;align-items:baseline;gap:2px;padding:0 12px;border-left:1px solid var(--line-mid);font-size:var(--fs-sm);color:var(--ink);white-space:nowrap;min-width:0}
+.dash-common{display:inline-flex;align-items:baseline;gap:2px;padding:0 12px;border-left:1px solid var(--line-mid);font-size:var(--fs-sm);color:var(--ink);white-space:nowrap;min-width:0;overflow:hidden}
 .dash-common>b{font-weight:var(--fw-ui);color:var(--ink-2);margin-right:8px}
 .dash-table thead .dash-sortk{font-size:var(--fs-sm);color:var(--ink-2);font-weight:var(--fw-body)}
 .dash-table thead .dash-gcond{display:block;font-weight:var(--fw-body);color:var(--ink-2);font-size:var(--fs-sm)}
+/* 知らせが出ているあいだは、隣の「前提」が先に譲る（重ねない・§9.858） */
 .dash-msg{color:var(--ink-2);font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.dash-common:has(~ .dash-msg:not(:empty)){flex-shrink:99;mask-image:linear-gradient(90deg,var(--ink) calc(100% - 12px),transparent)}
 .dash-editing{display:inline-flex;align-items:center;height:var(--ctl-h-xs);padding:0 10px;border-radius:var(--radius-pill);background:var(--look-amber-pale);border:1px solid var(--look-amber);color:var(--look-amber-dark);font-size:var(--fs-sm);font-weight:var(--fw-strong)}
 .dash-armed{color:var(--look-red-dark);font-weight:var(--fw-strong);font-size:var(--fs-sm)}
 .pv-btn.is-danger{color:var(--danger)}
@@ -149,6 +151,12 @@ body.dash-dragging{cursor:grabbing;user-select:none}
 .dash-pophead b{display:block;font-size:var(--fs)}.dash-pophead small{color:var(--muted);font-size:var(--fs-sm);line-height:1.45}
 .dash-lg{display:flex;flex-direction:column;gap:3px}
 .dash-lg > span{font-size:var(--fs-sm);color:var(--muted);font-weight:var(--fw-strong);padding:2px 2px 0}
+/* 置き場（自分だけ・全員・全員の既定）の印と見出し（dash-kit.js の scope。移したときに写し漏れて、印が器いっぱいの黒い絵になっていた・§9.858） */
+.dk-sci{width:14px;height:14px;margin-right:5px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.dk-sch{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.dk-sch b{color:var(--ink-2)}
+.dk-sch small{font-size:var(--fs-sm);font-weight:var(--fw-body)}
+.dk-sch small i{margin-right:4px;font-style:normal;font-weight:var(--fw-ui)}
 .dash-li{display:flex;align-items:center;gap:8px;height:32px;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;font:inherit;padding:0 8px;cursor:pointer;text-align:left;color:var(--ink)}
 .dash-li b{font-size:var(--fs-base-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dash-li small{margin-left:auto;color:var(--muted);font-size:var(--fs-sm);white-space:nowrap}
