@@ -99,7 +99,8 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
                  形をやめ、左右に並べた）。`null`なら右は案内だけ。
                  `stopSubDefaults`＝最初から選ばれている内訳（§9.397。
                  答えるのはサーバーの1箇所）。 */
-              stopSubs:[],stopSubDefaults:{},stopMinutes:[],stopSlider:null,stopPick:null,
+              stopFor:null,stopErr:'',stopSubErr:'',stopBusy:false,   // どの設備の一覧か・読めなかった理由（§9.856）
+              stopSubs:null,stopSubDefaults:{},stopMinutes:[],stopSlider:null,stopPick:null,
               /* この窓で入れたもの（§9.402）。`stopAdded`は追加した順の
                  予定の行そのもの（窓を閉じるまで「取り消す」で戻せる）、
                  `stopKeepOpen`は「続けて入れる」の入／切。 */
@@ -9411,32 +9412,52 @@ const SC_LOCK_WAIT_MAX_MS=4000;
         気づく場面が本番なので、マスタ管理へ行き直させない。
     置き場は`#scStopButtons`の1つで、モーダルと側パネルはこれを**移し替えて**
     使う（描画とイベント配線を2つ持たない。§9.13の作法をそのまま踏む）。 */
+ /* 一覧は**設備と一緒に**替える（§9.856）。前は、替えた先を読めないとき・前の設備の答えが遅れて届いたときに、
+    前の設備の停止内容が新しい設備の窓に並び、押すとサーバーに断られた。 */
+ const stopTurn=WL.base.turns();
  async function loadStopReasons(){
+  const eq=scState.equipment,mine=stopTurn(),url='/api/schedule/stop-';
+  if(scState.stopFor!==eq)
+   Object.assign(scState,{stopFor:eq,stopReasons:[],stopSubs:null,stopSubDefaults:{},stopPick:null,stopErr:'',stopSubErr:'',stopBusy:true});
   try{
    /* 内訳と時間の選択肢も**一緒に取る**（§9.389）——別々に待つと、
       停止内容だけ出ている間に押せてしまい、内訳の段が無い手順が始まる。 */
+   let subErr='';
    const [r,ss,mm]=await Promise.all([
-    api('/api/schedule/stop-reason-master?equipment='+encodeURIComponent(scState.equipment)),
-    api('/api/schedule/stop-sub-master').catch(e=>{
-      WL.quiet.note('内訳を取れない（内訳なしで入れる）',e);return {items:[]}}),
-    api('/api/schedule/stop-minutes-master').catch(e=>{
+    api(url+'reason-master?equipment='+encodeURIComponent(eq)),
+    api(url+'sub-master').catch(e=>{subErr=e.message||String(e);return null}),
+    api(url+'minutes-master').catch(e=>{
       WL.quiet.note('時間の選択肢を取れない（標準所要分で入れる）',e);return {items:[]}}),
    ]);
+   if(!mine())return;
    scState.stopReasons=(r.items||[]);
    scState.stopRuleVocab=r.insertRuleVocab||null;
-   scState.stopSubs=(ss.items||[]);
    /* 最初から選ばれている内訳（§9.397）。**数え直さない**——「1つしかない
       からそれ」も「既定の印が付いているからそれ」も、答えるのはサーバーの
       `stop_default_sub_map()`の1箇所（§9.163）。画面が別に数えると、
       マスタ管理で「既定」と出ている内訳と、ここで選ばれる内訳が食い違う。 */
-   scState.stopSubDefaults=(ss.defaults||{});
+   if(ss){scState.stopSubs=ss.items||[];scState.stopSubDefaults=ss.defaults||{}}
+   /* 読めなかった内訳を「なし」と扱わない（§9.856）——内訳の無い停止が、違う所要分で入る。前に読めていればそれを使う。 */
+   scState.stopSubErr=scState.stopSubs?'':subErr;
    scState.stopMinutes=(mm.items||[]).map(x=>Number(x.minutes))
      .filter(n=>Number.isFinite(n)&&n>0);
    scState.stopSlider=mm.slider||null;
-   renderStopButtons();
-   /* 挿入の条件（§9.588）は停止内容が持つので、届いたら黄色の帯を塗り直す（予定が先に届いていても）。 */
-   paintStopGaps();
-  }catch(e){WL.quiet.note('追加パネルは補助機能のためベストエフォート',e)}
+   scState.stopErr='';
+  }catch(e){
+   if(!mine())return;
+   scState.stopErr=e.message||String(e);
+   WL.quiet.note('設備停止の一覧を読めない（窓を開き直すと読み直す）',e);
+  }
+  scState.stopBusy=false;
+  renderStopButtons();
+  /* 挿入の条件（§9.588）は停止内容が持つので、届いたら黄色の帯を塗り直す（予定が先に届いていても）。 */
+  paintStopGaps();
+ }
+ /* 内訳を読み直してから、選んでいた停止内容を選び直す。 */
+ async function rereadStopSubs(){
+  const p=scState.stopPick;
+  await loadStopReasons();
+  if(p&&scState.stopPick===p)openStopPicker(p.id,p.label,p.at);
  }
  /* 分類の名前は**分類マスタが持つ**。読めなくても止めない（固定の並びで出す）。 */
  let stopCategories=null;
@@ -9660,6 +9681,11 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   const q=stopFilter.normalize('NFKC').toLowerCase();
   return `${s.name||''} ${s.category||''}`.normalize('NFKC').toLowerCase().includes(q);
  }
+ /* 1件も無い一覧に出す字。読めなかった・読んでいる最中を「空」と言わない（§9.856）。 */
+ function stopEmptyWord(){
+  if(scState.stopErr)return `設備停止の一覧を読めませんでした（${scState.stopErr}）。この窓を開き直すと、読み直します。`;
+  return scState.stopBusy?'読み込んでいます…':'この設備の設備停止マスタはまだ空です。下の「＋ 停止理由を登録」から作れます。';
+ }
  function renderStopList(){
   const list=document.getElementById('scStopList');if(!list)return;
   /* §9.397で**一覧と手順を入れ替えるのをやめた**（§9.389の作法を撤回）。
@@ -9673,8 +9699,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   const head=document.getElementById('scStopLeftCount');
   if(head)head.textContent=all.length?`${all.length}件`:'';
   if(!all.length){
-   list.innerHTML='<div class="sc-empty-note">この設備の設備停止マスタはまだ空です。'
-    +'下の「＋ 停止理由を登録」から作れます。</div>';
+   list.innerHTML=`<div class="sc-empty-note">${esc(stopEmptyWord())}</div>`;
    if(hadFocus)keepStopTyping();
    return;
   }
@@ -10010,10 +10035,17 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     }).join('')
    +'</span>';
  }
+ /* 押すボタンはいつも1つ。内訳を読めていないあいだは入れさせず、読み直す（§9.856）。 */
+ function stopGoHtml(ready,what,where,parent){
+  if(scState.stopSubErr)return `<button type="button" class="sc-sc-go" id="scSpReread"
+    title="内訳が分からないまま入れると、内訳の無い停止が違う時間で入るため、先に読み直します">内訳を読み直す</button>`;
+  return `<button type="button" class="sc-sc-go" id="scSpGo"${ready?'':' disabled'}
+    title="${esc(what)} を ${esc(scState.equipment||'(設備未選択)')} の ${esc(where)} へ入れます">${
+    ready?`＋ ${esc(where)}へ追加`:parent?`${esc(parent)}のどれかを選んでください`:'内訳を選んでください'}</button>`;
+ }
  /* カードの3行。**空のときは「ここに何が出るか」だけを言う**（§9.343）。 */
  function stopCardHtml(){
   const p=scState.stopPick;
-  const eq=scState.equipment||'(設備未選択)';
   const where=stopWhereText();
   if(!p){
    const n=(scState.stopReasons||[]).filter(x=>!stopLockedReason(x.name)).length;
@@ -10054,13 +10086,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     <div class="sc-sc-row">
      <span class="sc-sc-k">入るもの</span>
      <b class="sc-sc-what" title="${esc(what)}">${esc(p.label)}${
-       !subs.length?'<small>（内訳なし）</small>'
+       scState.stopSubErr?`<small title="${esc(scState.stopSubErr)}">（内訳を読めませんでした）</small>`:!subs.length?'<small>（内訳なし）</small>'
         :sub?`<small>（${esc(sub.name+(sub2?' / '+sub2.name:''))}）</small>`
         :'<small>（内訳はこれから）</small>'}</b>
-     <button type="button" class="sc-sc-go" id="scSpGo"${ready?'':' disabled'}
-       title="${esc(what)} を ${esc(eq)} の ${esc(where)} へ入れます">${
-       ready?`＋ ${esc(where)}へ追加`
-        :(sub&&kids.length?`${esc(sub.name)}のどれかを選んでください`:'内訳を選んでください')}</button>
+     ${stopGoHtml(ready,what,where,sub&&kids.length?sub.name:'')}
     </div>
     <div class="sc-sc-row">
      <span class="sc-sc-k">時間</span>
@@ -10095,6 +10124,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   });
   const other=box.querySelector('#scSpOther');
   if(other)other.onclick=()=>askStopOtherMinutes();
+  const again=box.querySelector('#scSpReread');if(again)again.onclick=rereadStopSubs;
   const go=box.querySelector('#scSpGo');
   if(go)go.onclick=()=>commitStopPick();
  }
@@ -10386,7 +10416,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   if(!scState.fullControl)return false;
   if(sessionBlocked()){showToast&&showToast('追加できません',sessionHolderMessage(),4000);return false}
   const plan=suggestionPlan(s);
-  if(plan.needsPick)return false;
+  if(plan.needsPick||scState.stopSubErr)return false;
   const leaf=plan.sub2||plan.sub,target=scState.equipment,before=String(s.next.id);
   const made=plan.minutes.map(m=>makeOptimisticEntry('設備停止',{title:s.stop.name,detail:stopSubDetail(plan.sub,plan.sub2),
    estimate:m==null?null:{minutes:m,source:'override'}}));
@@ -11055,6 +11085,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   const t=modal.querySelector('#scStopModalTitle');
   if(t)t.textContent='設備停止を追加'+(scState.equipment?` ― ${scState.equipment}`:'');
   modal.hidden=false;stopModalOpen=true;
+  if(scState.stopFor!==scState.equipment||scState.stopErr||scState.stopSubErr)loadStopReasons();   // 前に読めなかったぶんを読み直す（§9.856）
   $('#scStopModalBtn')?.classList.add('active');
  }
  function closeStopModal(){

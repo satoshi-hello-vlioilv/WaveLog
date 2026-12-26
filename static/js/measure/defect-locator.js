@@ -1299,7 +1299,9 @@
   const un=$id('defectUnsave');
   if(un&&defectTab==='roll')un.disabled=true;
   else if(un)un.disabled=false;
-  if(defectTab==='roll'){restoreRollInput();refreshRoll();$id('defectPitch')?.focus()}
+  if(defectTab==='roll'){
+   if(rollState.error)forgetRolls();   // 前に読めなかったのなら、タブを開くたびに読み直す（§9.856）
+   restoreRollInput();refreshRoll();$id('defectPitch')?.focus()}
   else refresh();
  }
 

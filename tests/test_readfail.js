@@ -6,7 +6,7 @@
 const {run}=require('./lib/harness.js');
 const EQ='テスト設備A';
 
-run('test_readfail: 1回読めなかった設定を空と覚えない（§9.854）',async({page,rec,B,W,idle})=>{
+run('test_readfail: 1回読めなかった設定を空と覚えない（§9.854）',async({page,rec,B,W,idle,setMode})=>{
  const post=(p,b)=>fetch(B+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
  const get=p=>fetch(B+p).then(r=>r.json());
  let fail=[],failed=[];
@@ -131,4 +131,43 @@ run('test_readfail: 1回読めなかった設定を空と覚えない（§9.854�
  const r1=await info();fail=[];const r2=await info();
  rec('帳票レイアウト: 自作の塊を読めないあいだは、理由を言って出さない',made&&/読めない/.test(r1.断り||''),JSON.stringify({made,...r1}));
  rec('帳票レイアウト: 次に読めば自作の塊が戻る',r2.塊===true,JSON.stringify(r2));
+
+ /* ---------- 設備停止の追加（§9.856） ---------- */
+ const EB='テスト設備B',REASON='/api/schedule/stop-reason-master?equipment=',say=()=>page.evaluate(()=>document.getElementById('scStopButtons').innerText.replace(/\s+/g,' '));
+ await setMode('schedule');
+ const stop=await post('/api/schedule/stop-reason-master',{equipment:EQ,category:'保全',name:'Aだけの停止',standardMinutes:20,user_id:'tests'});
+ await post('/api/schedule/stop-reason-master',{equipment:EB,category:'保全',name:'Bだけの停止',standardMinutes:20,user_id:'tests'});
+ await post('/api/schedule/stop-sub-master',{stopReasonId:stop.id,name:'試験の内訳',standardMinutes:15,user_id:'tests'});
+ const sched=async()=>{await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await idle();await W.openSchedule(page,EQ);await idle()};
+ const to=e=>page.evaluate(e=>{const s=document.getElementById('scEquipmentSelect');s.value=e;s.dispatchEvent(new Event('change',{bubbles:true}))},e);
+ await sched();fail=[REASON+EB];await to(EB);await idle();
+ let t=await say();
+ rec('設備停止: 替えた先の一覧を読めないとき、前の設備の停止内容を並べない',!/Aだけ/.test(t)&&/読めませんでした/.test(t),t.slice(0,80));
+ await page.click('#scStopModalBtn');await idle();t=await say();
+ rec('設備停止: 窓を開くと読み直して、その設備の停止内容が並ぶ',/Bだけの停止/.test(t),t.slice(0,60));
+ await sched();
+ let held=0;
+ await page.route(u=>decodeURIComponent(u.href).includes(REASON+EQ),async r=>{held++;await new Promise(f=>setTimeout(f,1500));await r.continue().catch(()=>{})});
+ await to(EB);await idle();
+ const asked=page.waitForRequest(r=>decodeURIComponent(r.url()).includes(REASON+EQ),{timeout:9000});
+ await to(EQ);await asked;                                   // 前の設備の答えを待っている最中に、もう一度替える
+ await to(EB);await idle(800,12000);t=await say();
+ rec('設備停止: 前の設備の答えが後から届いても、いまの設備の停止内容のまま',held>0&&/Bだけの停止/.test(t)&&!/Aだけ/.test(t),`遅らせた ${held}回・${t.slice(0,50)}`);
+ await page.unroute(u=>decodeURIComponent(u.href).includes(REASON+EQ)).catch(()=>{});
+ fail=['/api/schedule/stop-sub-master'];await sched();
+ const pickA=()=>page.evaluate(id=>document.querySelector(`.sc-stop-button[data-id="${id}"]`).click(),stop.id);
+ /* 窓を開くと読み直すので、その読み直しも1回失敗させる。 */
+ fail=['/api/schedule/stop-sub-master'];await page.click('#scStopModalBtn');await idle();await pickA();await idle();t=await say();
+ const btn=await page.evaluate(()=>[!!document.getElementById('scSpGo'),(document.getElementById('scSpReread')||{}).textContent||'']);
+ rec('設備停止: 内訳を読めないのを「内訳なし」と言わず、そのまま入れさせない',/内訳を読めませんでした/.test(t)&&!/内訳なし/.test(t)&&!btn[0]&&!!btn[1],JSON.stringify(btn));
+ if(btn[1]){await page.click('#scSpReread');await idle()}t=await say();
+ rec('設備停止: 読み直すと内訳と時間が入り、追加できる',/試験の内訳/.test(t)&&/時間 15分/.test(t)&&await page.evaluate(()=>!!document.getElementById('scSpGo')&&!document.getElementById('scSpGo').disabled),(t.match(/入るもの.{0,40}/)||[''])[0]);
+
+ /* ---------- 異常位置判定のロール ---------- */
+ await setMode('edit');await post('/api/roll-master',{equipment:EQ,name:'試験ロール',diaMax:200,diaMin:190,user_id:'tests'});
+ await open();await page.evaluate(()=>WL.records.openMeasurement(S.rows[0]));await idle();
+ const roll=async()=>{await page.evaluate(()=>{WL.defect.open();document.querySelector('[data-defect-tab="roll"]').click()});await idle();
+  const r=await page.evaluate(()=>document.getElementById('defectRollBasis').textContent);await page.click('#closeDefect');return r};
+ fail=['/api/roll-master'];const l1=await roll(),l2=await roll();
+ rec('異常位置判定: ロールを1回読めなくても、開き直すと読み直す',/読めませんでした/.test(l1)&&/本を読みました/.test(l2),`${l1.slice(0,50)} → ${l2.slice(0,40)}`);
 });
