@@ -102,7 +102,7 @@ static/js/schedule/schedule-print.js: @モーダル test_scprint
 # §9.514: 実際の時刻を手で入れる小窓（予定の画面と段「履歴」が呼ぶ）
 static/js/schedule/schedule-times.js: test_sctimes test_sctimesedit test_schistui
 # 実績データリストは列の設定パネル・帳票・アクセスモードへつながる。
-static/js/report/actuals-view.js: @実績 @モーダル @列 test_recperm test_nav
+static/js/report/actuals-view.js: test_readfail @実績 @モーダル @列 test_recperm test_nav
 static/js/report/opsheet-print.js: @実績 @モーダル @列
 static/js/report/record-layout.js: @実績 @列
 static/js/report/report-tree.js: test_rptree test_rpfresh test_screport
@@ -201,7 +201,7 @@ static/css/88-logs.css: @見た目 test_logview test_logclean
 # --- サーバー(ルート) --------------------------------------------
 tests/test_saferegex.rs: test_saferegex
 # §9.628: ダッシュボードの画面（LotScope の移植）。前の画面を読んでいた網（自設備・稼働状況・見出し・待ち）も一緒に回す
-static/js/dash/: @見た目 test_dashboard test_dashsrc test_homenav test_dbequip test_uiux test_uisize test_headbar test_flows test_waiting test_nav
+static/js/dash/: test_readfail @見た目 test_dashboard test_dashsrc test_homenav test_dbequip test_uiux test_uisize test_headbar test_flows test_waiting test_nav
     test_loadorder test_eslint test_tscheck test_funclen
 static/css/63-dashboard.css: @見た目 test_dashboard test_csslint
 # §9.612: ロットの見分け方（開始の口は Rust・§9.792）

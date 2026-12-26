@@ -119,6 +119,18 @@ run('test_dashboard: ダッシュボード',async({page,rec,B,W,idle})=>{
     rec(`設備でない系列は設備の色を使わない（${tag}）`,crew.every(([x,hit])=>x&&!hit),JSON.stringify(crew));
    }
   }
+  /* 置き場（自分だけ・全員・全員の既定）の印は字の大きさで、名前が札の中に入る（前は印が器いっぱいの黒い絵で、
+     保存先の名前が切れて読めなかった・§9.858）。予定の枠の上に「作業はありません」を重ねない */
+  await page.evaluate(()=>WL.dashboard._open('b:home'));await idle();
+  const gantt=await page.evaluate(()=>{const hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom,box=s=>[...document.querySelectorAll('#dashGrid '+s)].map(e=>e.getBoundingClientRect());
+   const plans=box('.og-plan'),msgs=box('.og-msgbg');return {plans:plans.length,over:msgs.filter(m=>plans.some(p=>hit(m,p))).length}});
+  rec(`予定の枠の上に、作業が無いという字を重ねない（${tag}）`,gantt.plans>0&&gantt.over===0,JSON.stringify(gantt));
+  await page.click('#dashBar [data-db-pick]');await idle();
+  const mark=()=>page.evaluate(()=>{const b=[...document.querySelectorAll('.dash-pop .dk-sci')].map(e=>e.getBoundingClientRect().width|0);
+   return {n:b.length,max:Math.max(0,...b),cut:[...document.querySelectorAll('.dash-pop .dash-radio b')].filter(e=>e.getBoundingClientRect().right>e.closest('label').getBoundingClientRect().right).map(e=>e.textContent)}});
+  const m1=await mark();await page.click('[data-db-setsave]');await idle();const m2=await mark();
+  rec(`置き場の印は字の大きさ・名前は札の中（${tag}）`,m1.n>0&&m1.max<=20&&m2.n>1&&m2.max<=20&&!m2.cut.length,JSON.stringify([m1,m2]));
+  await page.keyboard.press('Escape');await idle();
   /* 物差し: 開いてから全部のパネルが数を出すまで（1回目は写しを作る・2回目からは答えの控え）。遅さを数で残す */
   rec(`開いてから全部のパネルが数を出すまでの時間（${tag}）`,true,times.join(' / '));
   rec(`読み手に推測させる物の数（${tag}）`,true,scores.join(' / '));

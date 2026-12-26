@@ -38,7 +38,7 @@
 
  const acState={equipment:'',from:'',to:'',basis:'work',days:AC_DEFAULT_DAYS,
                 items:[],total:0,truncated:false,limit:0,loading:false,error:'',showEmpty:false,emptyKeys:[],keys:[],autoW:new Map(),
-                lotFields:[],opKeys:[],opDefs:[],equipments:[],selected:new Set(),
+                lotFields:[],opKeys:[],opDefs:[],equipments:[],eqErr:'',selected:new Set(),
                 /* 記録した値の候補（§9.288 ⑧）。**サーバーが答える**——
                    帳票の候補と同じ1箇所（`report_block_read.rs の field_catalog()`）。 */
                 fieldCatalog:[],fieldNote:'',
@@ -383,7 +383,7 @@
    eq.innerHTML=`<option value="">すべての設備</option>`
     +names.map(n=>{
       const hit=acState.equipments.find(x=>x.name===n);
-      return `<option value="${esc(n)}"${acState.equipment===n?' selected':''}>${esc(n)}${hit?`（${hit.count}件）`:'（実績なし）'}</option>`;
+      return `<option value="${esc(n)}"${acState.equipment===n?' selected':''}>${esc(n)}${hit?`（${hit.count}件）`:acState.eqErr?'（件数不明）':'（実績なし）'}</option>`;
      }).join('');
   }
   const f=$id('acFrom'),t=$id('acTo');
@@ -407,8 +407,11 @@
  async function loadEquipments(){
   try{
    const r=await api('/api/measurement/actuals/equipments');
-   acState.equipments=(r&&r.items)||[];
-  }catch(e){acState.equipments=[]}
+   acState.equipments=(r&&r.items)||[];acState.eqErr='';
+  }catch(e){
+   acState.eqErr=(e&&e.message)||String(e);      // 前に読めた一覧は残す。読めないのを「実績なし」と言わない（§9.858）
+   if(window.showToast)showToast('設備の一覧を読めませんでした',`${acState.eqErr}\nほかの設備を選ぶには、この画面を開き直してください`,6000);
+  }
  }
  /* この設備の操業データ項目（列の並びと呼び名の出どころ）。
     **失敗しても一覧は出す**——項目マスタが読めないだけで実績が見えなく

@@ -173,6 +173,18 @@ H.run('test_filterbarui: 一覧の絞り込みの帯（§9.612）', async ({ pag
   const panel = await page.evaluate(() => document.getElementById('lotHidePanel').textContent.replace(/\s+/g, ' ').trim());
   rec('H2 面に見分け方の列（ロット番号・鋳造番号・製造材質）と伏せている件数', /ロット番号/.test(panel) && /鋳造番号/.test(panel) && /伏せているロット\s*\d+件/.test(panel), panel);
   await shot('lothide_panel');
+  /* 面の形（§9.858。前は CSS が無く、× とボタンが1行ずつ素のまま積まれていた） */
+  const form = await page.evaluate(() => { const m = document.getElementById('lotHidePanel'), r = e => e.getBoundingClientRect(), now = m.querySelector('.lh-now');
+   const tag = m.querySelector('.lh-tag'), x = m.querySelector('.lh-x'), bt = [...m.querySelectorAll('.lh-foot button')];
+   return { 件数が先: !!now && r(now).top < r(tag).top, 札の中の外す: !x || (r(x).right <= r(tag).right && r(x).top >= r(tag).top), ボタンは横並び: bt.length === 2 && r(bt[0]).top === r(bt[1]).top,
+    主は塗り: getComputedStyle(bt[1]).backgroundColor !== getComputedStyle(m).backgroundColor, 切れない: m.scrollWidth <= m.clientWidth }; });
+  rec('H2 面は 件数→見分け方→決める の順で、札とボタンが形を持つ', Object.values(form).every(Boolean), JSON.stringify(form));
+  const foot = () => page.evaluate(() => { const f = document.querySelector('#lotHidePanel .lh-foot'); return { 字: f.querySelector('.lh-deny').textContent, 決める: !(f.querySelector('[data-lh-save]') || {}).disabled }; });
+  const f0 = await foot();
+  await page.selectOption('#lotHidePanel [data-lh-add="pass"]', { index: 2 });
+  if (process.env.WAVELOG_SHOT) await (await page.$('#lotHidePanel')).screenshot({ path: `${process.env.WAVELOG_SHOT}/final-1536-2.png` });
+  const f1 = await foot();
+  rec('H2 列を足しただけでは変わっていないことを、足元の字が言う', !f0.決める && !/まだ変えていません/.test(f0.字) && f1.決める && /まだ変えていません/.test(f1.字), JSON.stringify([f0, f1]));
   await page.keyboard.press('Escape');
  }
  /* ---------- H3: 仕掛一覧と同じ条件（「フィルタ ▾」の面で切り替え、つないでいる間は帯の札が名乗る・§9.614） ---------- */

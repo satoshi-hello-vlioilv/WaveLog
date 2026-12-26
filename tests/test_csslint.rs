@@ -192,6 +192,29 @@ fn undefined(sheets: &[Sheet], others: &[Src]) -> Vec<String> {
     sheets.iter().flat_map(|s| set(&used, &s.bare)).filter(|t| !known.contains(t)).collect::<BTreeSet<_>>().into_iter().collect()
 }
 
+/// 形を名乗っているのに CSS が1つも無い部品（§9.858）。①同じ頭（`lh-…`）の名前を3つ以上使い、その頭の規則が1つも無い
+/// ②絵（`<svg class="…">`）の名前に規則が無い（絵は大きさの規則が無いと器いっぱいに広がる）。
+fn unstyled(sheets: &[Sheet], pages: &[Src]) -> Vec<String> {
+    let set = |r: &Rx, text: &str| r.all(text).iter().map(|m| m.g(1).to_string()).collect::<Vec<_>>();
+    let head = |name: &str| name.split_once('-').map(|(h, _)| h.to_string());
+    let (in_css, in_page, icon) = (rx(r"\.([A-Za-z][\w-]*)"), rx(r#"class="([\w -]+)["$]"#), rx(r#"<svg class="([\w -]+)""#));
+    let known: BTreeSet<String> = sheets.iter().flat_map(|s| set(&in_css, &s.bare)).collect();
+    let heads: BTreeSet<String> = known.iter().filter_map(|n| head(n)).collect();
+    let mut out = vec![];
+    for f in pages {
+        let mut parts: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for name in set(&in_page, &f.text).iter().flat_map(|x| x.split_whitespace()) {
+            if let Some(h) = head(name).filter(|h| !heads.contains(h)) {
+                parts.entry(h).or_default().insert(name.to_string());
+            }
+        }
+        out.extend(parts.iter().filter(|(_, n)| n.len() >= 3).map(|(h, n)| format!("{} {h}-（{}個）", f.rel, n.len())));
+        let bare = |x: &String| !x.split_whitespace().any(|n| known.contains(n));
+        out.extend(set(&icon, &f.text).iter().filter(|x| bare(x)).map(|x| format!("{} svg.{x}", f.rel)));
+    }
+    out
+}
+
 // ---------------------------------------------------------------- 確かめる
 /// レイヤ——並び・綴り・外に書いた規則・コメントの閉じ方。
 fn layers(t: &mut Net, sheets: &[Sheet]) {
@@ -388,6 +411,11 @@ fn roles(t: &mut Net, sheets: &[Sheet]) {
     t.none("CSS が使うトークンはどれも定義されている（定義の無い var() は黙って効かない）", &undefined(sheets, &others), 10);
     let probe = Sheet::probe(":root{--a:1px}.x{width:var(--a);height:var(--b);top:var(--c,0)}");
     t.rec("トークンの見張りは同じ形を注ぎ込むと数える", undefined(&[probe], &[]) == ["--b"], "");
+
+    t.none("画面が名乗る部品には CSS がある（絵の大きさ・部品の頭・§9.858）", &unstyled(sheets, &others), 10);
+    let page = Src::probe(r#"<p class="zz-a"><p class="zz-b on"><p class="zz-c"><p class="yy-a"><svg class="yy-i"><svg class="xx-i">"#);
+    let found = unstyled(&[Sheet::probe(".xx-i{width:1em}.on{top:0}")], &[page]);
+    t.rec("形の無い部品の見張りは同じ形を数える", found == ["probe.js zz-（3個）", "probe.js svg.yy-i"], found.join(" / "));
 }
 
 pub fn run(t: &mut Net) {

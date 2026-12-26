@@ -1380,7 +1380,7 @@ ${detailValueHtml(virt,f)}`;
  /* ---------- 名前を付けて覚えさせる(§9.111) ----------
     保存するのは**今パネルに出ている下書き**(draft)。「保存」を押していない
     状態でも登録できるほうが自然で、そのまま一覧にも当たっている。 */
- let presets=[];
+ let presets=[],presetsErr='';
  const draftBody=()=>({order:[...draft.order],widths:{...draft.widths},
                        hidden:[...draft.hidden],names:{...draft.names},
                        formats:JSON.parse(JSON.stringify(draft.formats)),rules:{...draft.rules},
@@ -1392,17 +1392,18 @@ ${detailValueHtml(virt,f)}`;
  function renderPresets(){
   const sel=document.getElementById('lcPresetSel');if(!sel)return;
   const cur=sel.value;
-  sel.innerHTML='<option value="">（選ぶと読み込みます）</option>'
+  sel.innerHTML=`<option value="">${presetsErr?'（読めませんでした）':'（選ぶと読み込みます）'}</option>`
    +presets.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
   if(presets.some(p=>String(p.id)===String(cur)))sel.value=cur;
+  sel.title=presetsErr?`保存した設定を読めませんでした。この窓を開き直すと読み直します（${presetsErr}）`:'';
   const del=document.getElementById('lcPresetDel');
   if(del)del.disabled=!sel.value;
  }
  async function loadPresets(){
   try{
    const r=await api('/api/column-preset-master?target='+encodeURIComponent(target));
-   presets=r.items||[];
-  }catch(e){presets=[];console.warn('列プリセットを読めませんでした',e)}
+   presets=r.items||[];presetsErr='';
+  }catch(e){presets=[];presetsErr=e.message;console.warn('列プリセットを読めませんでした',e)}
   renderPresets();
  }
  /* 読み込んだ設定は**保存せずに当てる**(§9.90と同じ)。押した結果がその場で
@@ -1472,7 +1473,7 @@ ${detailValueHtml(virt,f)}`;
    const r=await api('/api/column-preset-master',{method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify(withUserId({target,name:String(name).trim(),body:draftBody()}))});
-   presets=r.items||[];renderPresets();
+   presets=r.items||[];presetsErr='';renderPresets();
    const hit=presets.find(p=>p.name===String(name).trim());
    if(hit&&sel)sel.value=hit.id;
    renderPresets();
@@ -1488,7 +1489,7 @@ ${detailValueHtml(virt,f)}`;
    const r=await api('/api/column-preset-master/delete',{method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify(withUserId({id:p.id,target}))});
-   presets=r.items||[];if(sel)sel.value='';renderPresets();
+   presets=r.items||[];presetsErr='';if(sel)sel.value='';renderPresets();
    showToast&&showToast('削除しました',p.name,2600);
   }catch(e){showToast&&showToast('削除できませんでした',e.message,5000)}
  }

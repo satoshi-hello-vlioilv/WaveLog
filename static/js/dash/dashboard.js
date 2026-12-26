@@ -28,7 +28,7 @@
     list: [], login: "", canEditCommon: false, canEditDefault: false, standardId: null, rowsRange: [4, 16],
     id: null, layout: null, saved: "", edit: false, history: [], sel: "", sources: [],
     tree: null, answers: new Map(), cmSig: "", at: 0, timer: null, active: false, loading: false, msg: "", confirm: "", pop: null, editing: "",
-    sets: [], setStd: null, setId: null, setMax: 12, hidden: [], want: null,
+    sets: [], setStd: null, setId: null, setMax: 12, hidden: [], want: null, unread: {},
   };
 
   /* ---------------- 覚え・置き場 ---------------- */
@@ -163,11 +163,21 @@
   /* ---------------- セット（版 3.46.0。利用者の要望 2026-10-21 の 7）: いくつかのダッシュボードの束を、道具の行のタブで切り替える。
      置き場は /api/dashboard-sets（共通デフォルト＝開発者の標準のセット・共通・自分のパターンと ★標準。ダッシュボードと同じ決まり）。
      いま使っているセットはこの PC に覚える（tpa.dash.v1 の set。"" はセットを使わない）。覚えが無ければ ★標準のセット ---------------- */
-  async function loadSets() {
+  /** 補いの物（セット・データの一覧）を読む。読めなければ理由を言い、前に読めた物を残す（「無い」とは言わない。開き直すと読み直す・§9.858） */
+  async function readPart(what, url, o) {
+    let why = "";
     try {
-      const r = await WL.dashKit.fetch("/api/dashboard-sets", { cache: "no-store" }), d = await r.json();
-      if (r.ok) Object.assign(DS, { sets: d.items || [], setStd: d.standardId ?? null, setMax: d.max || 12 });
-    } catch (_) { DS.sets = []; }
+      const r = await WL.dashKit.fetch(url, o), d = await r.json().catch(() => ({}));
+      if (r.ok) { delete DS.unread[what]; return d; }
+      why = d.error || r.status;
+    } catch (e) { why = e.message || e; }
+    DS.unread[what] = String(why);
+    say(`${Object.keys(DS.unread).join("・")}を読めませんでした。画面を開き直すと読み直します（${why}）`);
+    return null;
+  }
+  async function loadSets() {
+    const d = await readPart("セット", "/api/dashboard-sets", { cache: "no-store" });
+    if (d) Object.assign(DS, { sets: d.items || [], setStd: d.standardId ?? null, setMax: d.max || 12 });
     const m = mem();
     const want = m.set === "" ? null : m.set != null ? m.set : DS.setStd;
     DS.setId = DS.sets.some((x) => String(x.id) === String(want)) ? want : m.set === "" ? null : DS.setStd;
@@ -200,7 +210,8 @@
     await writeSet("PUT", st.id, { body: { items }, base_rev: st.rev }, done);
   }
   async function loadSources() {
-    try { const d = await (await WL.dashKit.fetch("/api/dashboard/sources")).json(); WL.dashKit.src.set(d); DS.sources = d.items || []; DS.egroupSets = d.egroupSets || []; } catch (_) { DS.sources = []; DS.egroupSets = []; }
+    const d = await readPart("データの一覧", "/api/dashboard/sources");
+    if (d) { WL.dashKit.src.set(d); DS.sources = d.items || []; DS.egroupSets = d.egroupSets || []; }
   }
   /** 開く: 覚えた物 → 標準 → 組み込み */
   function open(id, { keepEdit = false } = {}) {
@@ -500,7 +511,7 @@
         + (it && !ds.some((x) => String(x.id) === String(it.id)) ? `<button type="button" role="tab" class="dash-tab is-out on" aria-selected="true" title="セットに入っていないダッシュボード（▾ の面でセットに入れられます）">${esc(it.name)}</button>` : "") + "</div></div>"
       : `<button type="button" class="dash-pick" data-db-pick aria-haspopup="true" aria-expanded="${DS.pop === "pick"}" title="ほかのダッシュボードを開く・標準にする・名前を変える・消す・セットを使う">`
       + `${icon}<b>${esc(it ? it.name : "ダッシュボード")}</b>${it ? `<small>${esc(SCOPE_NAME[it.scope] || "")}${it.builtin ? "・組み込み" : it.replaces ? "・組み込みと入れ替え" : ""}</small>` : ""}${std ? '<i class="dash-std" title="標準（最初に開く物）">★</i>' : ""}<i aria-hidden="true">▾</i></button>`;
-    const msg = `<span class="dash-msg" aria-live="polite">${esc(DS.msg)}</span>`;
+    const msg = `<span class="dash-msg" aria-live="polite" title="${esc(DS.msg)}">${esc(DS.msg)}</span>`;
     if (!DS.edit) {
       // 並び（§9.628 の採点）: 選ぶ札｜パネル共通（何のダッシュボードの前提か）｜…｜時点・引き直す・編集（右端。ダッシュボードを替えても動かない）
       bar.innerHTML = pick + (DS.layout ? commonHtml() : "") + msg + `<span class="dash-sp"></span>${barCfg().off && DS.layout ? D.cfgBtn(sliceInfo(), true) : ""}<small class="dash-when" title="出ているあいだは 1 分ごとに引き直します">${when ? `${when} 時点` : ""}</small>`
@@ -536,7 +547,7 @@
     w.innerHTML = D.barHtml(sliceState(), sliceInfo());
     if (w.scrollWidth > w.clientWidth + 1) w.innerHTML = D.compactHtml(sliceState(), sliceInfo());
   }
-  const say = (t) => { DS.msg = t || ""; const m = document.querySelector("#dashBar .dash-msg"); if (m) m.textContent = DS.msg; clearTimeout(sayT); if (t) sayT = setTimeout(() => { DS.msg = ""; const n = document.querySelector("#dashBar .dash-msg"); if (n) n.textContent = ""; }, 6000); };
+  const say = (t) => { DS.msg = t || ""; const m = document.querySelector("#dashBar .dash-msg"); if (m) m.textContent = m.title = DS.msg; clearTimeout(sayT); if (t) sayT = setTimeout(() => { DS.msg = ""; const n = document.querySelector("#dashBar .dash-msg"); if (n) n.textContent = ""; }, 6000); };
 
   /* ---------------- 浮かぶ面（ダッシュボードを選ぶ・名前を付けて保存・1 枚の表の条件） ---------------- */
   let popEl = null, popOff = null;
@@ -623,7 +634,7 @@
       + (st.canEdit ? `<button type="button" class="pv-btn is-danger${DS.confirm === "setdel" ? " is-armed" : ""}" data-db-setdel>${DS.confirm === "setdel" ? "もう一度押すと消えます" : "このセットを消す"}</button>` : "")
       + "</div>" : "";
     return `<div class="dash-pophead"><b>セット</b><small>いくつかのダッシュボードの束。道具の行のタブで切り替えます（★の決まりはダッシュボードと同じ）</small></div>`
-      + `<div class="dash-lg">${none}</div>${list}${acts}`
+      + `<div class="dash-lg">${none}</div>${DS.unread["セット"] ? `<p class="dash-poperr">保存したセットを読めませんでした（${esc(DS.unread["セット"])}）。この画面を開き直すと読み直します</p>` : ""}${list}${acts}`
       + `<div class="dash-popacts"><button type="button" class="pv-btn" data-db-setsave title="${st ? "いまのセットのタブの並びを、名前を付けて別のセットとして置きます" : "いまのダッシュボードから、新しいセットを作ります"}">＋ セットとして保存…</button></div>`;
   }
   function setSaveHtml() {
