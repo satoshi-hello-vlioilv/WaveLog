@@ -43,16 +43,58 @@ async function reliablePut(record){
  const own=WL.measureHooks.owner('reliablePut');
  return own?own(record):reliablePutCore(record);
 }
+/* ---------- この端末の記録を読む1か所（§9.859） ----------
+   置き場は3つ: 本体（IndexedDB）・写し（localStorage。およそ5MBで、いっぱいになると新しい記録が入らない）・端末の控え（この PC のファイル）。
+   ふだんは本体と写しの**新しいほう**（本体への書込だけ失敗すると、本体に古い版が残る）。**本体を読めないときは写しだけを全部と思わず**、
+   端末の控えで補う——前は「無い」と答えていて、測定を開くと同じIDの空の記録で上書きしていた。控えも読めなければ、無いとせず断る。 */
+const LOCAL_RETRY_MS=200;
+const recordStamp=x=>String(x?.updatedAt||'');
+const newerRecord=(a,b)=>a&&(!b||recordStamp(a)>=recordStamp(b))?a:b;
+let localReadErr='';
+const spareRecords=new Map();   // 本体を読めないあいだに、控えから取った中身（読むたびに運び直さない）
+/* 本体を読む。1回だけ間をあけて聞き直し、だめなら`null`（最初の1回だけ知らせる）。 */
+async function fromIdb(read){
+ try{
+  const got=await read().catch(async e=>{if(localReadErr)throw e;await new Promise(ok=>setTimeout(ok,LOCAL_RETRY_MS));return read()});
+  localReadErr='';spareRecords.clear();return{got};
+ }catch(e){
+  if(!localReadErr)showToast('ブラウザの保存領域を読めません','測定データは、この PC の控えから出しています。アプリを開き直しても続くときは、「ログ・診断」から報告してください。',9000);
+  localReadErr=e&&e.message||String(e);WL.quiet.note('IndexedDBを読めない（写しと端末の控えで続ける）',e);return null;
+ }
+}
+/* 端末の控えと見比べる（決まりは1つ）: 控えのほうが新しい記録と、控えで消した記録。 */
+function compareSpare(remote,local){
+ const want=[],gone=[];
+ for(const r of remote){
+  const mine=local.get(r.id),at=recordStamp(mine);
+  if(r.deletedAt){if(mine&&at<=r.deletedAt)gone.push(r.id)}
+  else if(!mine||r.updatedAt>at)want.push(r.id);
+ }
+ return{want,gone};
+}
+/* 写し（`local`）を端末の控えで補う。`only`＝1件だけ。 */
+async function fillFromSpare(local,only){
+ let remote=null,why=localReadErr;
+ try{remote=await WL.terminalStore?.index?.()}catch(e){why+='・'+(e&&e.message||e)}
+ if(!remote)throw Error(`この端末の測定データを読めません。アプリを開き直してください（${why}）`);
+ for(const [id,x] of spareRecords)local.set(id,newerRecord(local.get(id),x));
+ const {want,gone}=compareSpare(only?remote.filter(r=>r.id===only):remote,local);
+ gone.forEach(id=>local.delete(id));
+ for(const item of await WL.terminalStore.records(want))if(item.record){spareRecords.set(item.id,item.record);local.set(item.id,item.record)}
+ return local;
+}
 async function reliableAllCore(){
  await terminalSettled();
- const merged=new Map(Object.entries(mirrorRead()));
- try{(await idbAll()).forEach(x=>merged.set(x.id,x))}catch(e){console.warn('IndexedDB list failed, mirror used',e)}
+ const merged=new Map(Object.entries(mirrorRead())),main=await fromIdb(idbAll);
+ if(main)main.got.forEach(x=>merged.set(x.id,newerRecord(x,merged.get(x.id))));
+ else await fillFromSpare(merged);
  return [...merged.values()].map(WL.measureView.ensureMeasureShape);
 }
 async function reliableGet(id){
  await terminalSettled();
- try{const x=await idbGet(id);if(x)return WL.measureView.ensureMeasureShape(x)}catch(e){console.warn('IndexedDB get failed, mirror used',e)}
- const x=mirrorRead()[id];return x?WL.measureView.ensureMeasureShape(x):null;
+ const copy=mirrorRead()[id],main=await fromIdb(()=>idbGet(id));
+ const x=main?newerRecord(main.got,copy):(await fillFromSpare(new Map(copy?[[id,copy]]:[]),id)).get(id);
+ return x?WL.measureView.ensureMeasureShape(x):null;
 }
 async function reliablePutCore(record){
  let idbOK=false,mirrorOK=false;
@@ -81,18 +123,13 @@ async function reconcileTerminal(){
  const remote=await WL.terminalStore.index();
  if(!remote)return{skipped:true};
  const local=new Map(Object.entries(mirrorRead()));
- try{(await idbAll()).forEach(x=>local.set(x.id,x))}catch(e){WL.quiet.note('IndexedDBを読めない（写しで突き合わせる）',e)}
+ try{(await idbAll()).forEach(x=>local.set(x.id,newerRecord(x,local.get(x.id))))}catch(e){WL.quiet.note('IndexedDBを読めない（写しで突き合わせる）',e)}
  const out={pulled:0,pushed:0,removed:0};
- const want=[];
- for(const r of remote){
-  const mine=local.get(r.id),at=String(mine?.updatedAt||'');
-  if(r.deletedAt){
-   if(mine&&at<=r.deletedAt){
-    try{await idbDelete(r.id)}catch(e){WL.quiet.note('IndexedDBから消せない（写しからは消す）',e)}
-    try{mirrorDelete(r.id)}catch(e){WL.quiet.note('写しから消せない（次に開いたとき再び消す）',e)}
-    local.delete(r.id);out.removed++;
-   }
-  }else if(!mine||r.updatedAt>at)want.push(r.id);
+ const {want,gone}=compareSpare(remote,local);
+ for(const id of gone){
+  try{await idbDelete(id)}catch(e){WL.quiet.note('IndexedDBから消せない（写しからは消す）',e)}
+  try{mirrorDelete(id)}catch(e){WL.quiet.note('写しから消せない（次に開いたとき再び消す）',e)}
+  local.delete(id);out.removed++;
  }
  for(const item of await WL.terminalStore.records(want)){
   if(!item.record)continue;
@@ -700,7 +737,8 @@ async function latestRecordFor(row){
    共有が新しければこの端末へ取り込んで返す。測定画面を開くときも帳票を開くときもここを通る——帳票だけが手元の古い版を
    描くと、一覧は「完了」なのに紙は「編集中」（中身も古い版）になる。 */
 async function latestRecordById(id,mine){
- if(mine===undefined)mine=await reliableGet(id).catch(e=>{WL.quiet.note('この端末の記録を読めない（無いものとして続ける）',e);return null});
+ /* 読めないのを「無い」とみなして共有の版を取り込むと、まだ送っていない手元の版を上書きする（§9.859）。読めなければ断る。 */
+ if(mine===undefined)mine=await reliableGet(id);
  let head=null;
  try{head=(await api('/api/measurement/backup/get?id='+encodeURIComponent(id)))?.item||null}
  catch(e){WL.quiet.note('共有の記録を確かめられない（この端末の分で開く）',e)}
@@ -2416,7 +2454,7 @@ WL.list.init().catch(error=>{
    （§9.355）。外から使う側は `typeof WL.records.x==='function'`。
    ============================================================ */
 WL.records={noEquipmentWord,
- reliableAll,reliableGet,reliablePut,reliableDelete,idbAll,RECORD_COL_BY_KEY,
+ reliableAll,reliableGet,reliablePut,reliableDelete,RECORD_COL_BY_KEY,
  /* 持ち替えた側が「元の道」を呼べるように、核も載せる（§9.352 の `own` は
     丸ごと持つので、元へ委譲する口が無いと数える・遅らせるができない）。 */
  reliableAllCore,reliablePutCore,

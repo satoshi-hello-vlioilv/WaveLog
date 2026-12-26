@@ -118,7 +118,7 @@ static/js/master/master-defs.js: @マスタ @モーダル @操業意匠 test_raw
 static/js/master/master-report.js: test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
     test_rlmaster @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
-static/js/master/master-data.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
+static/js/master/master-data.js: test_localread @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
     @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
 static/js/master/master-opdata.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
@@ -170,9 +170,9 @@ static/js/measure/measure-progress.js: test_waiting test_mcore test_msteps
 static/js/measure/measure-steps.js: @測定 @見た目
 # データ一覧の表示列(§9.162)も持つので、列の網も回す。
 # 端末の控え（§9.545）。画面の側（設定を当てる・記録を運ぶ）とサーバーの側。
-static/js/core/terminal-sync.js: test_terminal test_terminalstore test_share test_flows
+static/js/core/terminal-sync.js: test_localread test_terminal test_terminalstore test_share test_flows
 tests/fixtures/parity/terminal_write.json: test_parity test_terminalstore
-static/js/measure/records-store.js: test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
+static/js/measure/records-store.js: test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
     test_measitems test_audittrail test_recdel test_ctxfail test_eqscope test_eqsetup test_lotdsplink
 # 測定画面は test_scale(寸法の網)の巡回にも入っている(§9.127)ので見た目も回す。
 # §9.334で `measurement-*` は `measure-*` へそろえ、`measure/` へ移した。
@@ -439,7 +439,7 @@ desktop/core/src/http_door.rs: test_browsers test_faststart
 desktop/core/src/roles.rs: test_parity test_rustplan
 desktop/core/src/storage_calc.rs: test_parity test_rustplan test_storage
 tests/fixtures/parity/presence.json: test_parity
-desktop/core/src/terminal.rs: test_rustplan test_terminalstore test_terminal test_parity
+desktop/core/src/terminal.rs: test_localread test_rustplan test_terminalstore test_terminal test_parity
 backend/changelog.json: test_docindex test_boot @更新履歴
 desktop/core/src/changelog.rs: test_rustplan test_changelog
 # --- 起動まわり ----------------------------------------------------

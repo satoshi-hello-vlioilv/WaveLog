@@ -151,7 +151,7 @@
   if(!force&&importBackupState.loaded){renderImportBackup();return}
   form.innerHTML='';list.innerHTML='<div class="mm-empty">records.sqlite3を読み込んでいます…</div>';
   try{
-   const [backupResult,localItems]=await Promise.all([api('/api/measurement/backup/list'),WL.records.reliableAll().catch(()=>[])]);
+   const [backupResult,localItems]=await Promise.all([api('/api/measurement/backup/list'),WL.records.reliableAll()]);
    importBackupState.items=(backupResult&&backupResult.items)||[];
    importBackupState.localIds=new Set(localItems.map(x=>x.id));
    importBackupState.sel=new Set();   // 読み直したら選び直す（消えた・取り込んだ行を選んだままにしない）
@@ -258,12 +258,18 @@
   }catch(e){showToast('削除できませんでした',e.message,6500)}
   finally{setMaintLoading(false)}
  }
+ const impMineIsNewer=(mine,it)=>{try{return String(mine.updatedAt||'')>String(JSON.parse(it.payload).updatedAt||'')}catch(e){WL.quiet.note('バックアップの更新時刻を読めない（新旧は言わない）',e);return false}};
  async function runImportBackup(){
   const uid=requireMaintUser();if(uid===null)return;
   const checked=impSelected();
   if(!checked.length){showToast&&showToast('取込対象が選択されていません','取込可能な項目にチェックを付けてください。',4000);return}
   const targets=importBackupState.items.filter(it=>checked.includes(it.id));
-  const overwriteCount=targets.filter(it=>importBackupState.localIds.has(it.id)).length;
+  /* 上書きになるかは**押したときの端末の中身**で数える（一覧を読んだ後に測った記録がある・§9.859）。読めなければ取り込まない。 */
+  let mine;
+  try{mine=new Map((await WL.records.reliableAll()).map(x=>[x.id,x]))}
+  catch(e){showToast('取り込みを始めませんでした','この端末の記録を読めず、何が上書きになるか分かりません。\n'+e.message,8000);return}
+  const over=targets.filter(it=>mine.has(it.id)),overwriteCount=over.length;
+  const newer=over.filter(it=>impMineIsNewer(mine.get(it.id),it)).length;
   // 取り消せない操作なので、何がどう変わるかを箇条書きで示してから確認する
   // (確認の窓は`confirmModal`の1つ。§9.342)。
   const okRun=await confirmModal({
@@ -273,6 +279,7 @@
     <ul class="confirm-modal-points">
      <li>新しく追加: <b>${esc(String(targets.length-overwriteCount))}</b>件</li>
      <li>既存データを上書き: <b>${esc(String(overwriteCount))}</b>件${overwriteCount?'（<b>元に戻せません</b>）':''}</li>
+     ${newer?`<li>うち <b>${newer}</b>件は、この端末のほうが新しい記録です。取り込むと<b>古い内容に戻ります</b></li>`:''}
      <li>PC更新・端末交換の引継ぎ以外では実行しないでください。</li>
     </ul>`});
   if(!okRun)return;
