@@ -749,7 +749,11 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
     const rev=scSyncState&&scSyncState.revision;
     const r=await api('/api/schedule/news?after='+(rev==null?'':rev),{quiet:true,signal:mine.signal});
     if(mine.signal.aborted)return;
-    if(r.revision!==rev)await refreshSyncBadge();
+    if(r.revision!==rev){
+     await refreshSyncBadge();
+     /* 読めずに番号が進んでいないなら、聞き続けない（すぐ「変わった」と返り、1秒に約3回になる・§9.857）。 */
+     if((scSyncState&&scSyncState.revision)===rev)throw new Error('同期の状態を読めない');
+    }
     await sleep(SC_NEWS_GAP_MS);
    }
   }catch(e){if(!mine.signal.aborted)WL.quiet.note('変わったかを待てない（10秒ごとの巡回で追いつく）',e)}
@@ -12114,7 +12118,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    try{
     const r=await api('/api/schedule-content-master?equipment='+encodeURIComponent(equipment));
     items=(r.items&&r.items.length)?r.items:null;
-   }catch(e){items=null}
+   }catch(e){
+    WL.quiet.note('出す項目を読めない（既定の項目で刷る）',e);
+    showToast&&showToast('一部の設備の表示列を読めませんでした',`${equipment}: 既定の項目で載せています。刷る前に、印刷の窓を開き直して確かめてください。`,8000);
+   }
    const prevEq=scState.equipment,prevEntries=scState.entries,prevPrefs=scContentPrefs;
    scState.equipment=equipment;scState.entries=entries||[];
    scContentPrefs={equipment,items};

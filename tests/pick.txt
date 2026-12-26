@@ -83,7 +83,7 @@ static/js/list/list-formula.js: test_saferegex test_formula test_colpreset test_
 static/js/list/list-slicer.js: @一覧 test_filtersavedui
 static/js/list/list-marks.js: @一覧 test_filtersavedui
 static/js/list/list-tools.js: @一覧 test_filtersavedui
-static/js/list/filters.js: test_lateanswer @モーダル @フィルタ test_filterbarui test_listcache test_allrows test_nav
+static/js/list/filters.js: test_readfail test_lateanswer @モーダル @フィルタ test_filterbarui test_listcache test_allrows test_nav
 # §9.302: 設備の使える機能で予定の設備の候補を絞る
 # §9.502: 段「履歴」の画面
 static/js/schedule/schedule-history.js: test_schistui test_scale test_theme

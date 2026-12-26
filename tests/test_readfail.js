@@ -170,4 +170,29 @@ run('test_readfail: 1回読めなかった設定を空と覚えない（§9.854�
   const r=await page.evaluate(()=>document.getElementById('defectRollBasis').textContent);await page.click('#closeDefect');return r};
  fail=['/api/roll-master'];const l1=await roll(),l2=await roll();
  rec('異常位置判定: ロールを1回読めなくても、開き直すと読み直す',/読めませんでした/.test(l1)&&/本を読みました/.test(l2),`${l1.slice(0,50)} → ${l2.slice(0,40)}`);
+
+ /* ---------- 読めないあいだ、聞き続けない（§9.857） ---------- */
+ let bad='',asked2=0;
+ await page.route(u=>!!bad&&u.pathname===bad,r=>{asked2++;return r.fulfill({status:500,contentType:'application/json',body:JSON.stringify({error:'試験: 設定を読めません'})})});
+ const count=async ms=>{asked2=0;await new Promise(f=>setTimeout(f,ms));return asked2};   // 待ち: 決めた時間に何回聞くかを数える
+ await page.addInitScript(()=>localStorage.setItem('AccessMeasurementUserId','tester'));
+ await open();
+ await page.evaluate(async()=>{const send=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:'tester',...b})}).then(r=>r.json());
+  const j=await send('/api/filter-presets',{name:'いつもの条件',db:S.db,table:S.table,mode:'',filters:[{column:S.columns[1],op:'not_empty',value:''}]});
+  await send('/api/filter-presets/marks',{user:'tester',id:j.id,isDefault:true,isLocked:true});
+  Object.keys(localStorage).filter(k=>/Filter/i.test(k)).forEach(k=>localStorage.removeItem(k))});
+ bad='/api/filter-presets';await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await page.waitForSelector('#grid th[data-col]',{timeout:30000});
+ const c1n=await count(3000),saved=()=>page.evaluate(()=>({名:document.getElementById('filterSavedName').textContent,条件:S.genericFilters.length}));
+ const g1=await saved(),w1=await toast();
+ rec('保存したフィルタ: 読めないあいだ、間をあけて聞く',c1n<=3,`3秒に${c1n}回`);
+ rec('保存したフィルタ: 読めないことと、いつも適用が当たっていないおそれを言う',g1.名==='読めません'&&/いつも適用/.test(w1),`${JSON.stringify(g1)} ${w1.slice(0,60)}`);
+ bad='';await W.until(page,()=>S.genericFilters.length>0,null,{ms:20000,what:'いつも適用の条件が当たる'});const g2=await saved();
+ rec('保存したフィルタ: 読めるようになれば、いつも適用が自動で当たる',g2.条件===1&&g2.名!=='読めません',JSON.stringify(g2));
+ await setMode('schedule');await sched();bad='/api/schedule/sync-status';
+ await post('/api/schedule/plan/add',{equipment:EQ,kind:'作業',lotNo:'L0001',position:'end',detail:{lotNo:'L0001'},user_id:'tests'});
+ await count(1500);const c2n=await count(3000);bad='';
+ rec('作業スケジュール: 同期の状態を読めないあいだ、聞き続けない',c2n<=2,`3秒に${c2n}回`);
+ fail=['/api/schedule-content-master'];
+ await page.evaluate(e=>WL.scheduleView.withEquipment(e,[],()=>1),EB);const w2=await toast();
+ rec('一括印刷: ほかの設備の出す項目を読めなければ、既定で載せたことを言う',/テスト設備B.*既定の項目/.test(w2),w2.slice(0,90));
 });
