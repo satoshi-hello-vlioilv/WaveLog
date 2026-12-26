@@ -177,7 +177,7 @@ static/js/measure/records-store.js: test_readword test_localread test_readfail t
 # 測定画面は test_scale(寸法の網)の巡回にも入っている(§9.127)ので見た目も回す。
 # §9.334で `measurement-*` は `measure-*` へそろえ、`measure/` へ移した。
 # 上で名指ししていない残り（view / input / tolerance / worklog）をここが受ける。
-static/js/measure/measure-: @測定 @見た目 @モーダル
+static/js/measure/measure-: test_keepvalues @測定 @見た目 @モーダル
 # --- 見た目(CSS) -------------------------------------------------
 # CSSは1枚に閉じない(トークンは:rootで共有し、@layerで順序が決まる)。
 # だから個別に割らず、寸法・溢れを見る網をまとめて回す。
@@ -245,7 +245,7 @@ desktop/core/src/measure_context.rs: test_srcread test_parity test_choiceusage t
 desktop/core/src/operation_read.rs: @操業データ test_parity test_rustplan @操業意匠 test_msteps test_mcore test_opchoicewrite test_opitemwrite
     test_opitemlayout test_opitemensure
 # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
-static/js/measure/measure-opdata.js: test_readfail @操業データ @測定 @見た目 @モーダル @操業意匠
+static/js/measure/measure-opdata.js: test_keepvalues test_readfail @操業データ @測定 @見た目 @モーダル @操業意匠
 # 予定を時刻へ置く本体（Python の`schedule_calc.py`は §9.798 で消した）。
 desktop/core/src/schedule_expand.rs: @スケジュール test_parity test_eqstd test_workdate test_actualmatch test_finishjoin test_strictstart test_boxactual
     test_donestops test_doneflow test_lotident test_scload test_rustplan test_scframe
