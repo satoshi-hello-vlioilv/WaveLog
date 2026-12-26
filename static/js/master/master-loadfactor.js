@@ -22,23 +22,27 @@
  const ovOf=(k,lv)=>((st.model&&st.model.overrides)||[]).find(o=>o.factor===k&&String(o.level||'')===String(lv||''));
 
  /* ---------- 読む ---------- */
+ const take=WL.base.turns();
  async function loadLoadFactorMaint(force){
+  const mine=take();
   const list=$('#masterMaintList');if(!list)return;
   if(typeof WL.records.loadEquipmentMaster==='function'){try{await WL.records.loadEquipmentMaster(force)}catch(e){WL.quiet.note('設備マスタが読めなくても画面表示は継続する',e)}}
   const opts=WL.records.equipmentMasterState.items||[];
   if(!st.equipment&&opts.length)st.equipment=opts[0].name;
+  if(!mine())return;
   renderForm();
   if(!st.equipment){list.innerHTML='<div class="mm-empty">設備マスタが未登録です。先に「設備」タブで登録してください。</div>';return}
   list.innerHTML=scopeHtml()+'<div class="mm-empty">読み込んでいます…</div>';
   wireScope(list);
   try{
    const r=await api('/api/schedule/load-factors?equipment='+encodeURIComponent(st.equipment));
+   if(!mine())return;                        // 待つあいだに別の設備を選んだ（§9.853）
    st.configured=!!(r&&r.configured);st.model=st.configured?r.model:null;
    st.points=(r&&r.points)||[];st.summary=(r&&r.accuracy)||null;st.labels=(r&&r.factorLabels)||{};
    if(!st.points.some(p=>p.lot===st.lot))st.lot='';
    renderList();
    return true;
-  }catch(e){list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){if(mine())list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
  }
  /* 盤の型（§9.602）: 帯（設備の欄・説明の1行・再計算）は持たない——説明は頭の ⓘ、再計算は ⋯、設備は主役の上の対象の札の行。 */
  function renderForm(){

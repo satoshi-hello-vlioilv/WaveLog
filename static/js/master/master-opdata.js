@@ -8,7 +8,7 @@
    盤（master-maint.js）から `WL.mm` で受け取り、`registerSpecial` で名乗る。
    ============================================================ */
 (function(){
- const {closeMaintEditor,maintState,openMaintEditor,openMasterMaint,requireMaintUser}=WL.mm;
+ const {closeMaintEditor,maintState,openMaintEditor,openMasterMaint,requireMaintUser,setMaintLoading}=WL.mm;
  /* ================================================================
     操業データの配置（§9.216 ④、利用者の指示）
     ----------------------------------------------------------------
@@ -31,6 +31,9 @@
     行かせない（利用者の言う「登録の負荷」の正体）。
     ================================================================ */
  const opState={equipment:'',items:[],
+                /* 替えようとしている設備（`null`＝替えていない）。`equipment`は**中身が届いたときに一緒に**替える（§9.853）
+                   ——先に替えると、前の設備の並びを新しい設備の名前で保存できてしまう。 */
+                going:null,
                 /* 設定窓の「試しに打つ」の値（§9.541 F-2）。窓を組み直しても残す。 */
                 tryRaw:'',tryHot:'',
                 /* 設定窓の「細かい設定」の開け閉め（§9.587）。窓を組み直しても残す。 */
@@ -717,7 +720,7 @@
  /* 盤の上: 対象の札（共通／設備）・盤の切り替え・役割の一覧を閉じる。「追加」は頭の主の操作（`opPaintHead()`）。 */
  function wireOpBoardHead(){
   const list=$('#masterMaintList');if(!list)return;
-  WL.mm.wireScopeBar(list,v=>{opState.equipment=v;loadOpItemMaint(true)});
+  WL.mm.wireScopeBar(list,(v,mark)=>{mark();opState.going=v;setMaintLoading(true,'読み込んでいます…');loadOpItemMaint(true)});
   const close=$('#opRoleClose');
   if(close)close.onclick=()=>{opState.roleOpen=false;renderOpItem()};
   list.querySelectorAll('[data-op-board]').forEach(b=>{
@@ -4146,16 +4149,79 @@
  /* 1行入力の窓は`base.js`の`promptModal`（§9.342）。ここに自前の写しを
     置かない——持っていながら、同じファイルの5箇所で素の`prompt()`を
     呼んでいた。 */
+ /* サーバーの答えのうち、語彙と選択肢を盤の控えへ写す（項目の行と設備は`loadOpItemMaint()`が一緒に替える）。 */
+ function opTakeAnswer(it,ch){
+  opState.types=it.types||opState.types;
+  opState.places=it.places||opState.places;
+  opState.spans=it.spans||opState.spans;
+  opState.gridCols=it.gridCols||opState.gridCols;
+  opState.spanUnit=it.spanUnit||opState.spanUnit;
+  opState.widgets=it.widgets||opState.widgets;
+  opState.choiceTypes=it.choiceTypes||opState.choiceTypes;
+  opState.numberTypes=it.numberTypes||opState.numberTypes;
+  opState.widgetFamilies=it.widgetFamilies||opState.widgetFamilies;
+  opState.unitPlaces=it.unitPlaces||opState.unitPlaces;
+  opState.aligns=it.aligns||opState.aligns;
+  opState.valueFormats=it.valueFormats||opState.valueFormats;
+  opState.unitInBlocked=it.unitInBlocked||opState.unitInBlocked;
+  opState.unitInFreeTextBlocked=it.unitInFreeTextBlocked||opState.unitInFreeTextBlocked;
+  /* 手打ちの席が無い入力方法（§9.247 ①）。**規則はサーバーが持つ**ので、
+     画面は一覧を引くだけ（判定を2つ持たない・§9.163）。 */
+  opState.freeTextBlocked=it.freeTextBlocked||opState.freeTextBlocked;
+  /* §9.248 ⑤ 選択肢の並びの語彙と、それが効く入力方法。 */
+  opState.choiceOrders=it.choiceOrders||opState.choiceOrders;
+  opState.choiceOrderWidgets=it.choiceOrderWidgets||opState.choiceOrderWidgets;
+  /* §9.286 ⑥ 未入力・未選択の配色の語彙。**サーバーが答える**——色の鍵は
+     `WL.columnTint.PALETTE`と揃える約束なので、画面へ写すと片方だけ
+     増えた状態が作れる（§9.163）。 */
+  opState.blankTints=it.blankTints||opState.blankTints;
+  opState.blankTintNone=it.blankTintNone||opState.blankTintNone;
+  /* §9.248 ① 選ばせ方のまとまり（盤の見出しと並び）。 */
+  opState.widgetGroups=it.widgetGroups||opState.widgetGroups;
+  /* §9.231 ②。**いまの値も一緒に来る**（選んだ設備で引き直した結果）。 */
+  opState.limitSources=it.limitSources||opState.limitSources;
+  /* §9.307 入力値の丸めの向き。**サーバーの語彙をそのまま持つ**（§9.163）。 */
+  opState.roundModes=it.roundModes||opState.roundModes;
+  /* §9.233 ⑤ */
+  opState.sourceNotePlaces=it.sourceNotePlaces||opState.sourceNotePlaces;
+  opState.sourceNoteKeys=it.sourceNoteKeys||opState.sourceNoteKeys;
+  opState.autoFills=it.autoFills||opState.autoFills;
+  opState.autoValues=it.autoValues||opState.autoValues;
+  /* §9.256。式で作る自動値の鍵（画面へ綴りを書き写さない・§9.163）。 */
+  opState.autoFormulaKey=it.autoFormulaKey||opState.autoFormulaKey||'';
+  opState.layouts=it.layouts||opState.layouts;
+  opState.layoutWidgets=it.layoutWidgets||opState.layoutWidgets;
+  opState.typeFamilies=it.typeFamilies||opState.typeFamilies;
+  opState.builtinFamilies=it.builtinFamilies||opState.builtinFamilies;
+  opState.notes=it.choiceNotes||{};
+  opState.choiceNames=ch.names||[];
+  opState.choices=ch.items||[];
+  opState.usage=ch.usage||it.choiceUsage||{};
+  /* 選択肢のまとまり名を勧めるための事実（§9.220 ④）。 */
+  opState.choiceHints=it.choiceHints||{};
+  /* 役割と構成の状態（§9.223 ①）。**判定はサーバー**——「足りない役割」は
+     全体を見て決まるので、画面で数え直すと2つの答えが出る。 */
+  opState.roles=it.roles||opState.roles;
+  opState.roleReport=it.roleReport||null;
+  /* 意匠の軸（§9.223 ③）。 */
+  opState.lookColors=it.lookColors||opState.lookColors;
+  opState.lookShapes=it.lookShapes||opState.lookShapes;
+  opState.lookSizes=it.lookSizes||opState.lookSizes;
+ }
+ const takeItems=WL.base.turns();
  async function loadOpItemMaint(force){
+  const mine=takeItems();
   const form=$('#masterMaintForm'),list=$('#masterMaintList');if(!form||!list)return;
   form.classList.remove('mm-form-compact');
   if(typeof WL.records.loadEquipmentMaster==='function'){try{await WL.records.loadEquipmentMaster(force)}catch(e){WL.quiet.note('設備マスタを取れない（設備を選ぶ欄が減るだけ）',e)}}
   if(!list.querySelector('.op-edit'))list.innerHTML='<div class="mm-empty">読み込んでいます…</div>';
   try{
-   const q=opState.equipment?('?equipment='+encodeURIComponent(opState.equipment)):'';
+   const eq=opState.going??opState.equipment,q=eq?('?equipment='+encodeURIComponent(eq)):'';
    const [it,ch]=await Promise.all([
      api('/api/operation-item-master'+q),
      api('/api/operation-choice-master')]);
+   if(!mine())return;                        // 待つあいだに別の設備を選んだ（新しいほうが描く・§9.853）
+   opState.equipment=eq;
    /* **編集中の1件は、遅れて届いた再読み込みで上書きしない**（§9.361）。
       ここで丸ごと入れ替えると、開いている設定窓が積んだ未保存の変更が
       消える——利用者から見ると「設定を変えた約1秒後に黙って元へ戻る」。
@@ -4169,69 +4235,15 @@
     if(i>=0)opState.items[i]=keep;   // 無ければ消された項目——残さない
     else opState.dirty='';
    }
-   opState.types=it.types||opState.types;
-   opState.places=it.places||opState.places;
-   opState.spans=it.spans||opState.spans;
-   opState.gridCols=it.gridCols||opState.gridCols;
-   opState.spanUnit=it.spanUnit||opState.spanUnit;
-   opState.widgets=it.widgets||opState.widgets;
-   opState.choiceTypes=it.choiceTypes||opState.choiceTypes;
-   opState.numberTypes=it.numberTypes||opState.numberTypes;
-   opState.widgetFamilies=it.widgetFamilies||opState.widgetFamilies;
-   opState.unitPlaces=it.unitPlaces||opState.unitPlaces;
-   opState.aligns=it.aligns||opState.aligns;
-   opState.valueFormats=it.valueFormats||opState.valueFormats;
-   opState.unitInBlocked=it.unitInBlocked||opState.unitInBlocked;
-   opState.unitInFreeTextBlocked=it.unitInFreeTextBlocked||opState.unitInFreeTextBlocked;
-   /* 手打ちの席が無い入力方法（§9.247 ①）。**規則はサーバーが持つ**ので、
-      画面は一覧を引くだけ（判定を2つ持たない・§9.163）。 */
-   opState.freeTextBlocked=it.freeTextBlocked||opState.freeTextBlocked;
-   /* §9.248 ⑤ 選択肢の並びの語彙と、それが効く入力方法。 */
-   opState.choiceOrders=it.choiceOrders||opState.choiceOrders;
-   opState.choiceOrderWidgets=it.choiceOrderWidgets||opState.choiceOrderWidgets;
-   /* §9.286 ⑥ 未入力・未選択の配色の語彙。**サーバーが答える**——色の鍵は
-      `WL.columnTint.PALETTE`と揃える約束なので、画面へ写すと片方だけ
-      増えた状態が作れる（§9.163）。 */
-   opState.blankTints=it.blankTints||opState.blankTints;
-   opState.blankTintNone=it.blankTintNone||opState.blankTintNone;
-   /* §9.248 ① 選ばせ方のまとまり（盤の見出しと並び）。 */
-   opState.widgetGroups=it.widgetGroups||opState.widgetGroups;
-   /* §9.231 ②。**いまの値も一緒に来る**（選んだ設備で引き直した結果）。 */
-   opState.limitSources=it.limitSources||opState.limitSources;
-   /* §9.307 入力値の丸めの向き。**サーバーの語彙をそのまま持つ**（§9.163）。 */
-   opState.roundModes=it.roundModes||opState.roundModes;
-   /* §9.233 ⑤ */
-   opState.sourceNotePlaces=it.sourceNotePlaces||opState.sourceNotePlaces;
-   opState.sourceNoteKeys=it.sourceNoteKeys||opState.sourceNoteKeys;
-   opState.autoFills=it.autoFills||opState.autoFills;
-   opState.autoValues=it.autoValues||opState.autoValues;
-   /* §9.256。式で作る自動値の鍵（画面へ綴りを書き写さない・§9.163）。 */
-   opState.autoFormulaKey=it.autoFormulaKey||opState.autoFormulaKey||'';
-   opState.layouts=it.layouts||opState.layouts;
-   opState.layoutWidgets=it.layoutWidgets||opState.layoutWidgets;
-   opState.typeFamilies=it.typeFamilies||opState.typeFamilies;
-   opState.builtinFamilies=it.builtinFamilies||opState.builtinFamilies;
-   opState.notes=it.choiceNotes||{};
-   opState.choiceNames=ch.names||[];
-   opState.choices=ch.items||[];
-   opState.usage=ch.usage||it.choiceUsage||{};
-   /* 選択肢のまとまり名を勧めるための事実（§9.220 ④）。 */
-   opState.choiceHints=it.choiceHints||{};
-   /* 役割と構成の状態（§9.223 ①）。**判定はサーバー**——「足りない役割」は
-      全体を見て決まるので、画面で数え直すと2つの答えが出る。 */
-   opState.roles=it.roles||opState.roles;
-   opState.roleReport=it.roleReport||null;
-   /* 意匠の軸（§9.223 ③）。 */
-   opState.lookColors=it.lookColors||opState.lookColors;
-   opState.lookShapes=it.lookShapes||opState.lookShapes;
-   opState.lookSizes=it.lookSizes||opState.lookSizes;
+   opTakeAnswer(it,ch);
    if(opState.picked&&!opItemById(opState.picked)){
     opState.picked=null;
     const m=$('#opItemModal');if(m)m.hidden=true;
    }
    renderOpItem();
    renderOpModal();
-  }catch(e){list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){if(mine()){opState.equipment=opState.going??opState.equipment;list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}}
+  finally{if(mine()&&opState.going!=null){opState.going=null;setMaintLoading(false)}}
  }
  /* ==================================================================
     「記録した値」の配置（§9.243、利用者の指示）
@@ -4256,7 +4268,7 @@
     するか」（型・選択肢・上下限・意匠）で、ここは「どう並べるか」。
     1枚に混ぜると、盤の1枚のカードが2つの並びを同時に表すことになる。
     ================================================================== */
- const rlState={equipment:'',items:[],rows:null,busy:false,
+ const rlState={equipment:'',going:null,items:[],rows:null,busy:false,
                 /* 保存していない並びの変更があるか（§9.602。足元の「変更あり」と、離れる前に聞く答え）。 */
                 dirty:false,
                 /* 同じ群がばらけて保存されていたのを盤でまとめ直したか
@@ -4482,8 +4494,8 @@
   const pick=$('#rlEqPick');
   if(pick)pick.onchange=async()=>{
    /* 候補を絞り直すと盤を読み直す——保存していない並びは捨てる前に聞く（黙って捨てない・§9.598）。 */
-   if(rlState.dirty&&!await WL.mm.confirmDiscard('並び','候補の設備を変えて読み直します')){pick.value=rlState.equipment;return}
-   rlState.equipment=pick.value;rlState.rows=null;loadRecordLayoutMaint(true)};
+   if(rlState.dirty&&!await WL.mm.confirmDiscard('並び','候補の設備を変えて読み直します')){pick.value=rlState.going??rlState.equipment;return}
+   rlState.going=pick.value;setMaintLoading(true,'読み込んでいます…');loadRecordLayoutMaint(true)};
   const save=$('#rlSave');if(save)save.onclick=()=>rlSaveLayout();
   const cancel=$('#rlCancel');if(cancel)cancel.onclick=()=>{rlState.rows=null;rlState.dirty=false;renderRecordLayout();rlSay('')};
   document.querySelectorAll('#masterMaintList [data-rl-off]').forEach(b=>{
@@ -4602,17 +4614,22 @@
   }catch(e){rlSay('保存できませんでした: '+e.message,true)}
   finally{rlState.busy=false}
  }
+ const takeLayout=WL.base.turns();
  async function loadRecordLayoutMaint(force){
+  const mine=takeLayout();
   const form=$('#masterMaintForm'),list=$('#masterMaintList');if(!form||!list)return;
   if(typeof WL.records.loadEquipmentMaster==='function'){try{await WL.records.loadEquipmentMaster(force)}catch(e){WL.quiet.note('設備マスタを取れない（設備を選ぶ欄が減るだけ）',e)}}
   if(!list.querySelector('.rl-edit'))list.innerHTML='<div class="mm-empty">読み込んでいます…</div>';
   try{
-   const q=rlState.equipment?('?equipment='+encodeURIComponent(rlState.equipment)):'';
+   const eq=rlState.going??rlState.equipment,q=eq?('?equipment='+encodeURIComponent(eq)):'';
    const it=await api('/api/operation-item-master'+q);
+   if(!mine())return;                        // 待つあいだに別の設備を選んだ（§9.853）
+   rlState.equipment=eq;
    rlState.items=(it.items||[]).map(x=>({...x}));
    rlState.rows=null;rlState.dirty=false;
    renderRecordLayout();
-  }catch(e){list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){if(mine()){rlState.equipment=rlState.going??rlState.equipment;list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}}
+  finally{if(mine()&&rlState.going!=null){rlState.going=null;setMaintLoading(false)}}
  }
  /* ヘッドレスではHTML5のD&Dの座標を作れないので、口から呼べるようにする
     （§9.218 ④と同じ理由）。**素の`window.*`を増やさない**。 */

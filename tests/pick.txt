@@ -44,7 +44,7 @@
     test_partboards
 [マスタ] test_master test_mmshell test_mmpane test_mmlist test_mmset test_mmboard test_mmunify test_equipgroupui test_maint test_stopcat test_stopeq
     test_eqkind test_stopsubui test_shift test_dbequip test_crudroutes test_setpage test_eqstd test_workdate test_reccopyui test_roll test_rollio
-    test_mmfold test_rollload test_rollwipe test_mmswitch test_mmtable test_rbsample test_rbcells test_rbcatalog test_eqfeature test_measitems
+    test_mmfold test_rollload test_rollwipe test_mmswitch test_mmequip test_mmtable test_rbsample test_rbcells test_rbcatalog test_eqfeature test_measitems
     test_equse test_stoprulemaster
 [測定] test_course test_demoisolate test_tolscale test_lateraljudge test_entermove test_qualitynote test_dimboth test_defect test_share test_recshareui
     test_recvisible test_reccopyui test_recresend test_flows test_measitems test_opblanktint test_master test_waiting test_mcore test_msteps test_burr
