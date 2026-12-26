@@ -23,6 +23,7 @@ use chrono::{DateTime, Local};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::net::{IpAddr, TcpListener, UdpSocket};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 /// 受け口の番号を決める設定の名前（この PC だけの物）。
@@ -128,6 +129,8 @@ fn wide(url: &str, headers: &[(String, String)]) -> bool {
 }
 
 static OPEN: Mutex<Option<Door>> = Mutex::new(None);
+/// アプリが終わり始めた。ここから先は開かない（見張りの開け直しが、片付けたばかりの受け口を開いてしまう）。
+static ENDED: AtomicBool = AtomicBool::new(false);
 
 /// いま開いている番号（閉じていれば `None`）。
 pub fn port() -> Option<u16> {
@@ -153,6 +156,9 @@ fn wanted() -> Result<Option<u16>, String> {
 pub fn fit() -> Result<Option<u16>, String> {
     let want = wanted()?;
     let mut open = OPEN.lock().unwrap_or_else(|e| e.into_inner());
+    if ENDED.load(Ordering::SeqCst) {
+        return Ok(None);
+    }
     if open.as_ref().map(Door::port) == want {
         return Ok(want);
     }
@@ -172,8 +178,26 @@ pub fn start() {
     }
 }
 
+/// 開けるはずの受け口が閉じていれば、開け直す（[`equip_servers`] の見張りが5秒ごとに呼ぶ・§9.849）。
+/// 起動のときに番号を掴めない訳は、待てば無くなることがある（同じ PC に前にサインインしていた人の WaveLog がまだ動いている、など）。
+/// → まだ開けていなければ真。
+pub fn retry() -> bool {
+    if port().is_some() || !matches!(wanted(), Ok(Some(_))) {
+        return false;
+    }
+    match fit() {
+        Ok(Some(n)) => {
+            log(Level::Info, &format!("ブラウザの受け口を開き直しました（{n}番）"));
+            false
+        }
+        Ok(None) => false,
+        Err(_) => true, // 訳は起動のときに記録へ残してある
+    }
+}
+
 /// 終わるとき。
 pub fn stop() {
+    ENDED.store(true, Ordering::SeqCst); // 鍵より先に立てる（開いている最中の1本は、下で閉じる）
     *OPEN.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 

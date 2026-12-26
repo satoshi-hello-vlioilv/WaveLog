@@ -71,10 +71,9 @@
  }
 
  // ---- サーバーが新しくなった（ブラウザ）
- const free=()=>!WL.closeGuard.reasons().length&&![...document.querySelectorAll('.modal,.record-modal,.wl-menu')].some(e=>e.offsetWidth)&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
  function reload(version){
   if(document.getElementById('serverNewBar'))return;
-  if(free()){location.reload();return}
+  if(WL.closeGuard.idle()){location.reload();return}
   const el=document.createElement('div');
   el.id='serverNewBar';el.className='upd-bar';el.setAttribute('role','status');
   el.innerHTML=`<i class="fa-solid fa-rotate" aria-hidden="true"></i><div class="upd-bar-text"><b>サーバーが ${esc(version)} になりました</b><small>画面も新しくするため、手が空いたら読み直してください</small></div><button type="button" class="is-go">読み直す</button>`;
