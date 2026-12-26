@@ -133,7 +133,10 @@ fn kept(t: &mut Net, a: &mut App, share: &Share, hit: &Value) {
     t.rec("見回りが HITした実績を予定へ保存する", saved, "");
     let n = pending(a);
     t.rec("保存したあとは keepPending が0（残すものが無い）", n == 0, n.to_string());
-    let there = share.column("SELECT [実績JSON] FROM [作業予定] WHERE [ロット番号]='ACT0001'").concat();
+    // 応答は手元の写しから答えるので、共有へ押し出し終わるより先に「保存済み」と言うことがある（main の CI で1回踏んだ）。押し出しを待つ
+    let kept = || share.column("SELECT [実績JSON] FROM [作業予定] WHERE [ロット番号]='ACT0001'").concat();
+    until(|| !kept().is_empty());
+    let there = kept();
     t.rec("共有スケジュールの行に実績の写しが入っている", there.contains("前工程1号"), &there);
 
     // 見回りは GONE（実績に無い）を残さない。突合を止めると、保存してある行だけが完了のまま（§9.367）
