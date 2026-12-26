@@ -360,6 +360,7 @@ async function loadMeasurementContext(force=false){
  try{
   setState('仕掛・品質・マスタ読込中');const x=await api(contextUrl(m));
   keepContext(m,x);
+  if(S.measure!==m)return x;                // 待つあいだに別の記録を開いた。そちらへ当てると、別のロットの公差・品質情報になる（§9.852）
   applyContextSnapshot(x);setState(`初期参照データを格納済み / 品質情報 ${qualityRead(x)?`${x.quality?.length||0}件`:'未確認'}`);return x;
  }catch(e){
   /* **参照データが読めなくても測定は始められる**（§9.317、利用者の指示
@@ -368,6 +369,7 @@ async function loadMeasurementContext(force=false){
      保存（`reliablePut`）と共有への登録**——が丸ごと走らなかった。
      つまり共有が一瞬読めないだけで、測定そのものが始められなかった。
      **黙って続けない**（§4）——理由を画面に残し、1度だけ知らせる。 */
+  if(S.measure!==m)return null;
   setState('参照データ読込エラー');$('#masterDiagnostic').textContent=e.stack||e.message;
   noteContextProblem(`参照データを読み込めませんでした（測定は続けられます。公差・品質情報・選択肢が出ないことがあります）: ${e&&e.message||e}`);
   showToast('参照データを読み込めませんでした','測定は続けられます。公差・品質情報・選択肢が出ないことがあります。',9000);

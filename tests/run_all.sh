@@ -38,7 +38,7 @@ EDIT_TESTS="test_dashboard test_dashsrc test_homenav test_demoui test_browserui 
 test_burr test_ngcard test_ngdone test_designfix test_devdigits test_recvalues test_reclayout test_ctxfail test_msteps test_orphan test_audit test_sub \
 test_maint test_setpage test_nav test_navwords test_popmenu test_uiux test_histdel test_uisize test_master test_mmtable test_shift test_waiting \
 test_listcache test_ttlcache test_flows test_dbequip test_course test_tolscale test_lateraljudge test_entermove test_qualitynote test_dimboth \
-test_splashorder test_defect test_theme test_scale test_fit test_bootui test_density test_filter test_stopeq test_mmswitch test_eqkind test_eqfeature \
+test_splashorder test_defect test_theme test_scale test_fit test_bootui test_density test_filter test_stopeq test_mmswitch test_listswitch test_lateanswer test_eqkind test_eqfeature \
 test_equse test_lfui test_measitems test_bootflash test_dsnav test_opui test_collayout test_colformat test_colrule test_colsort test_typescale \
 test_lcpanel test_colmenu test_colpreset test_colsrcfx test_formula test_share test_recshareui test_recvisible test_reccopyui test_recresend \
 test_demoisolate test_rppaper test_rpfresh test_rptree test_rprefit test_rpmetric test_rpbulk test_listperf test_allrows test_logview test_logclean \

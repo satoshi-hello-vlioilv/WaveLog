@@ -63,7 +63,7 @@
  const FAIL_LIST=10;              // 報告に並べる「画面の失敗」の件数
 
  const state={step:STEP_DEFAULT,files:[],records:[],groups:[],picked:new Set(),
-              auto:false,timer:0,loading:false,info:null,level:'all',
+              auto:false,timer:0,info:null,level:'all',
               logsLoaded:false,problems:null};
  const bootState={last:null,busy:false};
  const diagState={last:null,ran:false};
@@ -446,14 +446,15 @@
   }catch(e){WL.quiet.note('一覧が取れなくても本読みは試す(理由はそちらで出る)',e)}
  };
 
+ const takeLoad=WL.base.turns();
  const load=async()=>{
-  if(state.loading)return;
-  state.loading=true;
+  const mine=takeLoad();
   const tree=$id('lgTree');
   try{
    const p=new URLSearchParams({files:currentFile(),q:$id('lgQuery')?.value||'',
     level:state.level,days:$id('lgDays')?.value||'0',limit:$id('lgLimit')?.value||'1500'});
    const d=await api('/api/logs?'+p.toString());
+   if(!mine())return;                       // 待つあいだに条件を変えた（§9.852・新しいほうが描く）
    state.info=d;
    state.records=(d.records||[]).map((r,i)=>({...r,key:`${r.file}#${i}#${r.ts||''}${r.text.slice(0,40)}`}));
    // 消えた件の選択が残ると「選んだ件」の数だけが合わなくなる
@@ -462,8 +463,8 @@
    state.groups=groupByBoot(state.records);
    render();
   }catch(e){
-   if(tree)tree.innerHTML=`<div class="lg-empty">ログを読めませんでした。${esc(e.message||String(e))}</div>`;
-  }finally{state.loading=false}
+   if(tree&&mine())tree.innerHTML=`<div class="lg-empty">ログを読めませんでした。${esc(e.message||String(e))}</div>`;
+  }
  };
 
  /* 問題のまとめ（§9.510）。同じ内容は1つ・エラーが先。押すとその件で絞る

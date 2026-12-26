@@ -1710,15 +1710,13 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   const workKey=workDbKey();
   if(typeof S!=='undefined'&&typeof WL.list.selectDb==='function'&&workKey){
    const navBtn=document.querySelector(`aside [data-db-key="${CSS.escape(workKey)}"]`);
-   // 分割表示を組み立てるための内部呼び出し。画面の切替ではないので、
-   // ここでスケジュール画面が畳まれないようwithInternalDbSwitchで囲う。
-   await WL.withInternalDbSwitch(async()=>{
-    try{
-     if(S.db!==workKey)await WL.list.selectDb(workKey,navBtn);
-     else if(!scSplitJoinApplied&&typeof WL.list.load==='function')await WL.list.load();
-    }catch(e){WL.quiet.note('一覧が読めなくてもスケジュール自体の表示は継続する',e)}
-   });
-   scSplitJoinApplied=true;
+   // 分割表示の中身として読む（`inside`）。画面の切替ではないので、スケジュール画面を畳まない。
+   try{
+    if(!WL.list.isOn(workKey))await WL.list.selectDb(workKey,navBtn,{inside:true});
+    else if(!scSplitJoinApplied&&typeof WL.list.load==='function')await WL.list.load();
+   }catch(e){WL.quiet.note('一覧が読めなくてもスケジュール自体の表示は継続する',e)}
+   // 読むあいだに別の画面へ移ったら「済み」にしない（次に開いたときに結合つきで読み直す・§9.852）。
+   scSplitJoinApplied=!!splitWrap&&S.db===workKey;
   }
  }
  function hideSplitList(){
@@ -1828,17 +1826,11 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   document.body.classList.add('sc-list-modal-open');
   updateSplitToggleUi();
   const workKey2=workDbKey();
-  if(typeof S!=='undefined'&&typeof WL.list.selectDb==='function'&&workKey2&&S.db!==workKey2){
+  if(typeof S!=='undefined'&&typeof WL.list.selectDb==='function'&&workKey2&&!WL.list.isOn(workKey2)){
    const navBtn=document.querySelector(`aside [data-db-key="${CSS.escape(workKey2)}"]`);
-   /* 分割表示と同じく、モーダルの中身を用意するための内部呼び出し。
-      旧実装ではここだけ内部フラグで囲われておらず、S.dbが作業対象以外の
-      ときにモーダルを開くと、selectDbのラッパーがexitScheduleView()を呼んで
-      背後のスケジュール画面ごと畳んでいた(exitScheduleViewはcloseListModal()
-      も呼ぶため、開いたモーダルもその場で閉じる)。通常はS.dbが既に
-      作業対象なので表に出ていなかった。 */
-   await WL.withInternalDbSwitch(async()=>{
-    try{await WL.list.selectDb(workKey2,navBtn)}catch(e){WL.quiet.note('ベストエフォート',e)}
-   });
+   /* 分割表示と同じく、モーダルの中身として読む（`inside`）。画面の切替にすると、背後の
+      スケジュール画面ごと畳まれ、開いたモーダルもその場で閉じる。 */
+   try{await WL.list.selectDb(workKey2,navBtn,{inside:true})}catch(e){WL.quiet.note('ベストエフォート',e)}
   }
  }
  function closeListModal(){
@@ -2898,8 +2890,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   scCarFor=eq;
   try{
    const r=await api('/api/bladeset/carriage-state?equipment='+encodeURIComponent(eq));
+   if(scCarFor!==eq)return;                 // 待つあいだに設備を替えた（前の設備の台車を出さない・§9.852）
    scCarState=Array.isArray(r&&r.items)?r.items:[];
   }catch(e){
+   if(scCarFor!==eq)return;
    scCarState=null;
    WL.quiet.note('台車の刃組状態を読めない（チップを出さない）',e);
   }

@@ -607,12 +607,22 @@
     if(fs.length)p.set('filters',JSON.stringify(fs));
     return api('/api/table/slicer?'+p);
   }
+  /* 値を読んで面の控え（`st`）へ入れる。待つあいだに字を打ち直していたら入れずに`false`（§9.852）。 */
+  async function readValues(st,mine){
+    try{
+      const r=await fetchValues(st.column,{q:st.big?st.q:''});if(!mine())return false;
+      st.values=r.values||[];st.truncated=!!r.truncated;st.err='';
+      /* 探さずに全部は出せない列か（最初の答えで決まる）。絞った答えの`truncated`で見ると、字を消しても絞った値のまま戻らない。 */
+      if(!st.q&&st.truncated)st.big=true;
+    }catch(e){if(!mine())return false;st.err=`値を読めませんでした: ${e.message}`;st.values=[]}
+    st.loading=false;return true;
+  }
   function openColumnPop(column,anchor,{onPick=null,init=null}={}){
     WL.popMenu.close();
     const mine=init||S.genericFilters.filter(f=>f.column===column&&!isLockedFilter(f));
     const lockedHere=S.genericFilters.filter(f=>f.column===column&&isLockedFilter(f));
     const setCond=mine.find(isSet),opCond=mine.find(f=>!isSet(f));
-    const st={column,values:[],truncated:false,loading:true,err:'',q:'',
+    const st={column,values:[],truncated:false,big:false,loading:true,err:'',q:'',
       /* 選び方: 値の集合を「選んだ値（in）」か「外した値（not_in）」で持つ。何も無ければ全部選んでいる。 */
       mode:setCond?setCond.op:'not_in',set:new Set(setCond?setVals(setCond):[]),
       op:opCond?opCond.op:'contains',val:opCond?String(opCond.value??''):'',condOpen:!!opCond};
@@ -647,15 +657,14 @@
       /* 一部だけ選んでいるときの「すべて選ぶ」は中間の印（Excel と同じ・選んだか外したかを色でなく形で言う）。 */
       const allBox=m.querySelector('[data-all]');if(allBox)allBox.indeterminate=!allOn&&someOn;
       const find=m.querySelector('.flt-cp-find input');
-      if(find)WL.base.onTyped(find,()=>{st.q=find.value;if(st.truncated)load();else paintKeep(find)});
+      if(find)WL.base.onTyped(find,()=>{st.q=find.value;if(st.big)load();else paintKeep(find)});
       WL.popMenu.place(m,{anchor,align:'start'});
     };
     const paintKeep=inp=>{const pos=inp.selectionStart;paint();const n=m.querySelector('.flt-cp-find input');if(n){n.focus();n.setSelectionRange(pos,pos)}};
+    const take=WL.base.turns();
     const load=async()=>{
       st.loading=true;paint();
-      try{const r=await fetchValues(column,{q:st.truncated?st.q:''});st.values=r.values||[];st.truncated=!!r.truncated;st.err=''}
-      catch(e){st.err=`値を読めませんでした: ${e.message}`;st.values=[]}
-      st.loading=false;
+      if(!await readValues(st,take()))return;
       const inp=m.querySelector('.flt-cp-find input');if(inp&&document.activeElement===inp)paintKeep(inp);else paint();
     };
     /* チェックの付け外しは**した操作のまま**持つ（§9.614）: 全部選んだ所から外した＝「除く（not_in）」、
@@ -1009,12 +1018,13 @@
   /* 表を選ぶ前に、その一覧の覚え・保存したフィルタ・いつも適用をそろえる（1回目の問い合わせから効く・§9.184）。 */
   WL.listHooks.onBeforeSelectTable(async t=>{
     if(activeFilterContextKey!=null)saveActiveFilterState(activeFilterUid);
-    const key=defaultMapKey(S.db,t);
+    const db=S.db,key=defaultMapKey(db,t);
     S.genericFilters=restoreActiveFilterState(key);
     activeFilterContextKey=key;activeFilterUid=filterUserId();defaultsAppliedFor=null;
-    await ensurePresetsFor(S.db,t);
-    applyDefaultFiltersFor(S.db,t);
-    if(presetsReady(S.db,t))defaultsAppliedFor=key;
+    await ensurePresetsFor(db,t);
+    if(activeFilterContextKey!==key)return;          // 待つあいだに別の一覧へ移った（§9.852）
+    applyDefaultFiltersFor(db,t);
+    if(presetsReady(db,t))defaultsAppliedFor=key;
   });
   /* ほかの部品から呼ぶ口（列の右クリック・表示の設定の読み込み・網）。 */
   WL.filters={

@@ -13,6 +13,7 @@
 [一覧] test_nav test_navwords test_popmenu test_listcache test_listperf test_allrows test_filterio test_filteruser test_filteractive test_filterkeep
     test_filterlock test_cols test_headbar test_dsnav test_dsrestart test_listmodal test_filter test_audit test_sub test_uisize test_ttlcache
     test_gridchild test_coltint test_listbar test_listtools test_listtoolsui test_filterbarui test_lotident test_listbarrows
+    test_listswitch test_lateanswer
 # 操業データ(§9.215)は測定画面のカード。マスタ管理からも触るので「マスタ」群。
 [操業データ] test_opdata test_opui test_msteps test_maint test_crudroutes test_opchoice test_oplimit test_oprange test_opmother test_opunit test_opauto
     test_recvalues test_reclayout test_opblank test_opinline test_opwidget test_mround test_choicelink test_opparent test_choicelinkui
@@ -82,11 +83,11 @@ static/js/list/list-formula.js: test_saferegex test_formula test_colpreset test_
 static/js/list/list-slicer.js: @一覧 test_filtersavedui
 static/js/list/list-marks.js: @一覧 test_filtersavedui
 static/js/list/list-tools.js: @一覧 test_filtersavedui
-static/js/list/filters.js: @モーダル @フィルタ test_filterbarui test_listcache test_allrows test_nav
+static/js/list/filters.js: test_lateanswer @モーダル @フィルタ test_filterbarui test_listcache test_allrows test_nav
 # §9.302: 設備の使える機能で予定の設備の候補を絞る
 # §9.502: 段「履歴」の画面
 static/js/schedule/schedule-history.js: test_schistui test_scale test_theme
-static/js/schedule/schedule-view.js: @スケジュール @モーダル test_listmodal test_eqfeature test_planstrip
+static/js/schedule/schedule-view.js: test_lateanswer test_listswitch @スケジュール @モーダル test_listmodal test_eqfeature test_planstrip
 # §9.580: 初期画面の「作業予定」の帯（予定の要約と始め方は schedule-view.js の口）
 static/js/schedule/plan-strip.js: test_planstrip test_bootui test_scale
 # §9.588: 足りない設備停止の判定（純粋な関数）と、厳密モードの開始の関門
@@ -133,7 +134,7 @@ static/js/schedule/calendar-view.js: test_uisize test_histdel test_headbar
 static/js/report/report-dashboard.js: @モーダル test_screport test_headbar test_uisize test_rpblocks test_rplayout test_rpmaster test_rpsave test_rppack
     test_rpdefect test_rptext test_eqfeature test_rlmaster test_rpprint test_rppaper test_rpfresh test_rptree test_rprefit test_rpmetric test_rpbulk
     test_rbsample test_collayout test_actuals
-static/js/list/quality-analysis.js: test_uiux test_headbar test_fit test_theme test_flows test_screenprint
+static/js/list/quality-analysis.js: test_lateanswer test_uiux test_headbar test_fit test_theme test_flows test_screenprint
 static/js/measure/defect-locator.js: @モーダル @異常位置
 # ロールマスタ（§9.239 ⑥）。マスタの4本セットと判定の両方に効く。
 # 刃組（§9.377）。部材マスタ・ガイダンス・設備停止の連携。
@@ -159,7 +160,7 @@ static/js/bladeset/blade-3d.js: @刃組
 static/js/bladeset/blade-view.js: @刃組 test_scale test_theme
 static/css/72-bladeset.css: @刃組 test_scale test_theme
 # Excelの読み書き（§9.240）。ロールマスタの入出力が唯一の使い手。
-static/js/core/log-view.js: @ログ test_feedback
+static/js/core/log-view.js: test_lateanswer @ログ test_feedback
 # §9.373: 失敗を開発へ報告できる形で残す（土台なので、知らせを出す画面も見る）
 static/js/core/feedback.js: test_feedback test_scfail test_uiux
 static/js/core/pop-menu.js: @一覧 @モーダル @スケジュール test_recdel test_popmenu
@@ -171,7 +172,7 @@ static/js/measure/measure-steps.js: @測定 @見た目
 # 端末の控え（§9.545）。画面の側（設定を当てる・記録を運ぶ）とサーバーの側。
 static/js/core/terminal-sync.js: test_terminal test_terminalstore test_share test_flows
 tests/fixtures/parity/terminal_write.json: test_parity test_terminalstore
-static/js/measure/records-store.js: @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
+static/js/measure/records-store.js: test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
     test_measitems test_audittrail test_recdel test_ctxfail test_eqscope test_eqsetup test_lotdsplink
 # 測定画面は test_scale(寸法の網)の巡回にも入っている(§9.127)ので見た目も回す。
 # §9.334で `measurement-*` は `measure-*` へそろえ、`measure/` へ移した。

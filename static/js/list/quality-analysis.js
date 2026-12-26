@@ -362,12 +362,14 @@
   return WL.records.withWaiting({title:'品質データを集計しています',detail:'テーブル: '+((typeof S!=='undefined'&&S.table)||'-'),
    progress:'条件に合う行を集計してグラフを作成しています'},()=>runInner());
  }
+ const takeRun=WL.base.turns();
  async function runInner(){
   const panel=ensurePanel();if(panel.hidden)return;
+  const mine=takeRun();
   $id('qaChart').innerHTML='<div class="qa-empty">グラフを作成しています…</div>';
   const q=new URLSearchParams({table:S.table||'',group_col:val('qaGroupCol'),metric:val('qaMetric')||'count',value_col:val('qaValueCol'),stack_col:val('qaSeriesCol'),date_col:val('qaDateCol'),search:val('qaSearch'),bucket:val('qaBucket')||'day',dimension:val('qaDimension')||'category',max_rows:'20000'});
   const st=val('qaStart'),en=val('qaEnd');if(st)q.set('start',st);if(en)q.set('end',en);
-  try{const data=await api('/api/quality/analysis?'+q.toString());requestAnimationFrame(()=>render(data))}catch(err){$id('qaChart').innerHTML=`<div class="qa-empty">グラフ作成に失敗しました: ${html(err.message)}</div>`}
+  try{const data=await api('/api/quality/analysis?'+q.toString());if(mine())requestAnimationFrame(()=>render(data))}catch(err){if(mine())$id('qaChart').innerHTML=`<div class="qa-empty">グラフ作成に失敗しました: ${html(err.message)}</div>`}
  }
 
  function sync(){

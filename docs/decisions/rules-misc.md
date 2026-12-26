@@ -57,7 +57,7 @@ CLAUDE.md には見出しの1行だけを残してある。ここが本文。
   **呼び出し側も`WL.enterView(...)`のように名前空間付きで書く**（どのファイルの
   機能に依存しているかが呼び出し箇所で分かるのが目的なので、定義がグローバル
   関数宣言でも素の名前では呼ばない）。現在`WL`にあるのは
-  `registerView`/`enterView`/`withInternalDbSwitch`/`isInternalDbSwitch`/`ttlCache`/
+  `registerView`/`enterView`/`ttlCache`/
   `refreshScheduleIfOpen`/`expandFilterVars`/`toleranceScaleView`/`optionList`/`defect`/
   `fieldReorderAllows`/`fieldReorderAllowsAll`/`fieldReorderLabel`/`boot`/`onReady`/
   `dataSource`/`columnLayout`/`cellFormat`/`displayRules`/`listColumns`/`listRules`/
