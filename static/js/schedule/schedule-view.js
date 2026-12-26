@@ -7517,6 +7517,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   if(d.__childStrips)bits.push(`${d.__childStrips}条`);
   if(d.__childTol&&d.__childTol.plus!=null)bits.push(`+${d.__childTol.plus}/-${d.__childTol.minus}`);
   if(d.__childMissing)bits.push('仕掛に無し');
+  if(d.__childUnread)bits.push('幅・公差を読めず');
   return bits.join(' / ');
  }
  /* ---------- 子ロットの折りたたみバッジはどの列へ付けるか(§9.235 ②) ----------
@@ -11807,7 +11808,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    // スナップショットする。__で始まるキーは仕掛の実カラム名と衝突しない。
    detail:Object.assign(k.row?buildScheduleDetail(k.row):{lotNo:k.lot},
                         {__childLot:true,__childWidth:k.width,__childStrips:k.strips,
-                         __childTol:k.tol,__childMissing:!!k.missing}),
+                         __childTol:k.tol,__childMissing:!!k.missing,...(k.unread?{__childUnread:true}:{})}),
   }));
  }
  // 子ロットの仮表示。親の直後に並べる(サーバーの並びと同じ)。
@@ -11862,7 +11863,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   if(!children||!children.length)return `${target}の予定に追加しました`;
   const missing=children.filter(c=>c.detail&&c.detail.__childMissing).length;
   return `${target}の予定に追加しました（子ロット${children.length}件を含む`
-   +(missing?`／うち${missing}件は仕掛に見つかりません`:'')+'）';
+   +(missing?`／うち${missing}件は仕掛に見つかりません`:'')+'）'
+   +(children.some(c=>c.detail&&c.detail.__childUnread)?'\n子ロットの幅・公差は読めなかったので、番号だけで入れました。外して入れ直すと入ります。':'');
  }
  window.scheduleAddFromRow=function(row){addRowToSchedule(row,pick(row,'equipment')||'')};
 

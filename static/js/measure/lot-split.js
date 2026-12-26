@@ -393,25 +393,24 @@
      prefixの結果が上限(50件)に達していて見つからなかったときだけ、
      取りこぼしの可能性があるので従来どおり個別に引く。 */
   const PREFIX_PAGE_SIZE=50;
+  /* **`null`は「仕掛に無い」だけ。読めなかったら投げる**（§9.860）——同じ`null`にすると、呼ぶ側は「作業済みで外れた」と読んで記録に残す。 */
   async function fetchChildLotRow(lotNo){
-    try{
-      const table=await resolveSikaTable();if(!table)return null;
-      const columns=await resolveSikaColumns(table);if(!columns.length)return null;
-      const lotCol=findColumn(columns,WL.base.aliases.lotNo);if(!lotCol)return null;
-      const key=String(lotNo||'');
-      if(key.length>=5){
-        const rows=await searchByLotPrefix(table,columns,key.slice(0,5));
-        const hit=rows.find(r=>String(pick(r,'lotNo')||'')===key);
-        if(hit)return hit;
-        if(rows.length<PREFIX_PAGE_SIZE)return null;   // 取りこぼしではなく本当に無い
-      }
-      const filters=[{column:lotCol,op:'eq',value:lotNo}];
-      const equipCol=findColumn(columns,WL.base.aliases.equipment),equipment=typeof currentConfiguredEquipment==='function'?currentConfiguredEquipment():'';
-      if(equipCol&&equipment)filters.push({column:equipCol,op:'contains',value:equipment});
-      const params=new URLSearchParams({db:workDb(),table,page:1,page_size:5,filters:JSON.stringify(filters)});
-      const d=await api('/api/table?'+params);
-      return d.rows?.[0]||null;
-    }catch(e){console.warn('子ロット再検索に失敗しました: '+lotNo,e);return null}
+    const table=await resolveSikaTable();if(!table)return null;
+    const columns=await resolveSikaColumns(table);if(!columns.length)return null;
+    const lotCol=findColumn(columns,WL.base.aliases.lotNo);if(!lotCol)return null;
+    const key=String(lotNo||'');
+    if(key.length>=5){
+      const rows=await searchByLotPrefix(table,columns,key.slice(0,5));
+      const hit=rows.find(r=>String(pick(r,'lotNo')||'')===key);
+      if(hit)return hit;
+      if(rows.length<PREFIX_PAGE_SIZE)return null;   // 取りこぼしではなく本当に無い
+    }
+    const filters=[{column:lotCol,op:'eq',value:lotNo}];
+    const equipCol=findColumn(columns,WL.base.aliases.equipment),equipment=typeof currentConfiguredEquipment==='function'?currentConfiguredEquipment():'';
+    if(equipCol&&equipment)filters.push({column:equipCol,op:'contains',value:equipment});
+    const params=new URLSearchParams({db:workDb(),table,page:1,page_size:5,filters:JSON.stringify(filters)});
+    const d=await api('/api/table?'+params);
+    return d.rows?.[0]||null;
   }
   // 現在開いているロット自身の完全な生データ(非表示列を含む)を取得し、
   // S.measure.sourceへマージする。一覧取得時点では列表示マスタにより
@@ -543,7 +542,7 @@
     const lotNo=String(pick(row,'lotNo')||'');
     const expected=expectedChildLotsForRow(row,lotNo);
     if(!expected.length)return [];
-    let found=new Map();
+    let found=new Map(),unread=false;
     try{
       const table=await resolveSikaTable();
       const columns=table?await resolveSikaColumns(table):[];
@@ -552,14 +551,15 @@
         rows.forEach(r=>found.set(String(pick(r,'lotNo')||''),r));
       }
     }catch(e){
-      // 引けなくても予定への投入自体は止めない(番号だけで載せる)。
+      // 引けなくても予定への投入自体は止めない(番号だけで載せる)。「仕掛に無い」とは言わない（§9.860）。
+      unread=true;
       console.warn('子ロットの取得に失敗しました: '+lotNo,e);
     }
     return expected.map((lot,i)=>{
       const child=found.get(lot)||null;
       const width=child?baseFromRow(child,'width'):NaN;
       const tol=child?toleranceFromRow(child,'width','manufacturing')||toleranceFromRow(child,'width','order'):null;
-      return {lot,row:child,missing:!child,
+      return {lot,row:child,missing:!child&&!unread,unread,
               width:Number.isFinite(width)?width:null,
               strips:child?childOwnCount(child,childCount(i+1,row)||1):(childCount(i+1,row)||1),
               tol:tol?{plus:tol.plus,minus:tol.minus}:null};
@@ -619,6 +619,21 @@
      表示できるようにする(ensureSplitCandidatesLoaded)。
      ロットが変わったらキャッシュを破棄するため、取得時のロット№をキーとして保持する。 */
   let splitSourcesCache=null,splitSourcesCacheKey=null,splitSourcesLoading=null;
+  /* ---- 子ロットを読めなかった（§9.860）。**「仕掛に無い」とは別の物** ----
+     読めなかった答えは記録に残さず、間をあけて読み直す（同じロットを開いているあいだだけ）。 */
+  const SPLIT_RETRY_SEC=[5,15,30,60];
+  let splitUnread={key:null,why:'',tries:0,sec:0,timer:0};
+  const splitIsUnread=()=>splitUnread.key!==null&&splitUnread.key===currentSplitCacheKey();
+  function clearSplitUnread(){clearTimeout(splitUnread.timer);splitUnread={key:null,why:'',tries:0,sec:0,timer:0}}
+  function noteSplitUnread(key,e){
+    const tries=splitUnread.key===key?splitUnread.tries+1:0,sec=SPLIT_RETRY_SEC[Math.min(tries,SPLIT_RETRY_SEC.length-1)];
+    clearTimeout(splitUnread.timer);
+    splitUnread={key,why:e&&e.message||String(e),tries,sec,timer:setTimeout(()=>{
+      if(splitIsUnread()&&$('#measureModal')?.hidden===false)ensureSplitCandidatesLoaded(true);else clearSplitUnread();
+    },sec*1000)};
+    WL.quiet.note('子ロットを読めない（間をあけて読み直す）',e);
+    if(!tries)showToast?.('子ロットの幅・公差を読めませんでした','読めるまで、条ごとの幅は判定しません。自動で読み直します。',9000);
+  }
   function currentSplitCacheKey(){return S.measure?.basic?.lotNo||''}
   /* 子ロット候補が取れないときは**確定済みの割当から作り直す**（§9.156、
      利用者の指摘）。実機で「子ロットの取得: 取得OK→取得失敗」となったロットは
@@ -742,7 +757,8 @@
     if(!force&&splitSourcesCache&&splitSourcesCacheKey===key)return splitSourcesCache;
     if(!force){
       const saved=S.measure?.settings?.splitSourcesCache;
-      if(Array.isArray(saved)&&saved.length){
+      /* 「仕掛に無い」と残っている物は、前の版が読めなかったのをそう残したことがある（§9.860）。確かめ直す。 */
+      if(Array.isArray(saved)&&saved.length&&!saved.some(x=>x.missing)){
         splitSourcesCache=saved;splitSourcesCacheKey=key;
         refreshSplitStatusPanel();
         applySplitLive();
@@ -756,6 +772,8 @@
            届いた状態で並びを決めてしまう。 */
         await ensureDesignLoaded();
         const sources=await buildSplitSources();
+        if(currentSplitCacheKey()!==key)return null;   // 待つあいだに別のロットへ移った（別の記録へ書かない）
+        clearSplitUnread();
         splitSourcesCache=sources;splitSourcesCacheKey=key;
         if(S.measure){
           S.measure.settings.splitSourcesCache=sources;
@@ -765,8 +783,7 @@
           if(typeof markDirty==='function')markDirty();
         }
       }catch(e){
-        console.warn('分割候補の取得に失敗しました',e);
-        splitSourcesCache=[];splitSourcesCacheKey=key;
+        if(currentSplitCacheKey()===key)noteSplitUnread(key,e);
       }finally{
         splitSourcesLoading=null;
         refreshSplitStatusPanel();
@@ -1498,7 +1515,7 @@
         <span class="split-candidate-swatch" style="background:${colorMap[s.lot]||LOT_COLOR_NEUTRAL}"></span>
         <span class="split-candidate-body">
           <span class="split-candidate-head"><b>${esc(s.lot)}</b><em>${n}条</em></span>
-          <span class="split-candidate-meta">${s.width!==''&&s.width!==undefined?`幅${esc(String(s.width))} ／ `:''}${esc(s.missing?'子ロット情報取得失敗':(sourceTolNote(s)||'—'))}</span>
+          <span class="split-candidate-meta">${s.width!==''&&s.width!==undefined?`幅${esc(String(s.width))} ／ `:''}${esc(s.missing?'仕掛に無し（幅・公差が分かりません）':(sourceTolNote(s)||'—'))}</span>
         </span>
       </div>`;
     }).join('');
@@ -2040,7 +2057,7 @@
   /* 差異を取る項目。cmpは比較用の正規化値、textは画面表示用の文字列。
      判定に効く値(基準値・公差)と、条割の構成に効く値(条数・取得可否)を含める。 */
   const SPLIT_DIFF_FIELDS=[
-    {key:'missing',label:'子ロットの取得',cmp:s=>s.missing?'NG':'OK',text:s=>s.missing?'取得失敗':'取得OK'},
+    {key:'missing',label:'仕掛',cmp:s=>s.missing?'NG':'OK',text:s=>s.missing?'無し':'あり'},
     {key:'count',label:'条数',cmp:s=>String(s.count??''),text:s=>s.count==null?'—':`${s.count}条`},
     {key:'width',label:'製造板幅',cmp:s=>numKey(s.base?.width),text:s=>Number.isFinite(s.base?.width)?fmtDim(s.base.width,1):'—'},
     {key:'thickness',label:'製造板厚',cmp:s=>numKey(s.base?.thickness),text:s=>Number.isFinite(s.base?.thickness)?fmtDim(s.base.thickness,3):'—'},
@@ -2154,6 +2171,24 @@
       +blockers.map(b=>`・${b.lot}（${b.reasons.join('・')}）`).join('\n')
       +'\n\n該当する測定データを削除してから実行してください。';
   }
+  function takeSplitSources(st,sources,at){
+    st.splitSourcesCache=sources;st.splitSourcesSavedAt=at||nowIso();
+    splitSourcesCache=sources;splitSourcesCacheKey=currentSplitCacheKey();
+    return syncSplitGroupsFromSources();
+  }
+  /* 分からなかった子ロットの幅・公差が分かっただけの差（条数も顔ぶれも同じ）。前の答えは判定の材料になっていないので、
+     聞かずに当てて判定し直す（§9.860）。測定済みでも当てる——当てないと、条の幅を判定しないまま残る。 */
+  function onlyFillsUnknown(prev,diffs){
+    const unknown=new Set(prev.filter(s=>s.missing).map(s=>String(s.lot)));
+    return diffs.every(d=>unknown.has(String(d.lot))&&d.kind==='changed'&&d.fieldKey!=='count');
+  }
+  function fillUnknownSources(st,fresh){
+    takeSplitSources(st,fresh,st.splitSourcesCheckedAt);st.splitSourcesPending=null;
+    if(typeof markDirty==='function')markDirty();
+    WL.measureHooks.run('afterSourceRefresh');
+    showToast?.('子ロットの幅・公差が分かりました','測定済みの条も、子ロットの幅で判定し直しています。',7000);
+    return{diffs:[]};
+  }
   /* 子ロットデータの差し替え本体(更新適用・復元・未適用分の後追い適用で共有)。
      差し替え前の内容は必ず履歴へ積むため、何度でも元へ戻せる。 */
   async function adoptSplitSources(sources,at,{confirmText,successText,verb='適用'}={}){
@@ -2167,10 +2202,7 @@
     const history=Array.isArray(st.splitSourcesHistory)?st.splitSourcesHistory:[];
     history.push({at:st.splitSourcesSavedAt||null,sources:st.splitSourcesCache||[],note:'差し替え前'});
     st.splitSourcesHistory=history.slice(-SPLIT_HISTORY_LIMIT);
-    st.splitSourcesCache=sources;
-    st.splitSourcesSavedAt=at||nowIso();
-    splitSourcesCache=sources;splitSourcesCacheKey=currentSplitCacheKey();
-    const note=syncSplitGroupsFromSources();
+    const note=takeSplitSources(st,sources,at);
     if(typeof markDirty==='function')markDirty();
     rerenderAfterSplitDataChange();
     if(typeof showToast==='function')showToast(successText||'子ロットデータを差し替えました',note||`差異${diffs.length}件を反映しました`,5200);
@@ -2186,7 +2218,7 @@
     const active=st.splitSourcesCache;
     if(!Array.isArray(active)||!active.length)return null;  // 初回取得前は比較対象が無い
     if(splitUpdateChecking||splitSourcesLoading)return null;
-    if(!manual&&st.splitSourcesSavedAt){
+    if(!manual&&st.splitSourcesSavedAt&&!active.some(s=>s.missing)){
       const age=Date.now()-new Date(st.splitSourcesSavedAt).getTime();
       if(Number.isFinite(age)&&age<SPLIT_UPDATE_FRESH_MS)return null;  // 取得直後は確認しない
     }
@@ -2204,6 +2236,7 @@
         if(manual&&typeof showToast==='function')showToast('子ロットデータの更新はありません','保存済みの内容と一致しています');
         return{diffs:[]};
       }
+      if(onlyFillsUnknown(active,diffs))return fillUnknownSources(st,fresh);
       st.splitSourcesPending={at:st.splitSourcesCheckedAt,sources:fresh,diffs};
       if(typeof markDirty==='function')markDirty();
       if(typeof showToast==='function')showToast('子ロットデータに更新があります',`差異${diffs.length}件 — 「幅分割情報」タブで確認してください`,7000);
@@ -2374,7 +2407,7 @@
     checkSplitSourcesUpdate();
   },SPLIT_UPDATE_CHECK_INTERVAL_MS);
   // 開いた直後は表示を優先し、少し遅らせて1回目の確認を走らせる。
-  function scheduleSplitUpdateCheck(delayMs=8000){
+  function scheduleSplitUpdateCheck(delayMs=(S.measure?.settings?.splitSourcesCache||[]).some?.(s=>s.missing)?0:8000){
     setTimeout(()=>{
       if(!S.measure)return;
       if($('#measureModal')?.hidden!==false)return;
@@ -2617,6 +2650,11 @@
         paintLiveReason(el);
         showSplitEditor(true);
         if(!rendering)renderSplit();
+      }else if(splitIsUnread()){
+        el.innerHTML=`<div class="split-panel-status split-panel-status-pending" title="${esc(splitUnread.why)}">⚠ 子ロットの幅・公差を読めませんでした。読めるまで条ごとの幅は判定しません（${splitUnread.sec}秒後に読み直します）
+          <button type="button" class="split-history-btn" data-split-reread>いま読み直す</button></div>`;
+        el.querySelector('[data-split-reread]').onclick=()=>ensureSplitCandidatesLoaded(true);
+        showSplitEditor(false);
       }else{
         el.innerHTML=`<div class="split-panel-status split-panel-status-pending">⚠ このロットには分割データがあります（推定 ${info.lotCount}ロット / ${info.stripCount}条・${esc(widthPatternLabel(info.widthPattern))}）。子ロット情報を取得しています…</div>`;
         showSplitEditor(false);
@@ -2711,6 +2749,13 @@
     return{range:[base-minus,base+plus],source:t.source,fallback:t.fallback,plus,minus,plusKey:t.data.plusKey,minusKey:t.data.minusKey,
       base,splitLot:g.lot,tolFrom:t.from};
   }
+  /* 条の幅の基準が分からないか（子ロットが仕掛に無い・まだ読めていない）。**親の幅（分割前）で代わりに判定しない**（§9.860）。
+     板厚は分割で変わらないので、親の基準のまま。 */
+  function widthUnknownAt(kind,index,typeName){
+    if(kind!=='width'||!WL.measureItem.isDimensional(typeName||$('#measureType')?.value||S.measure?.settings?.measureType||''))return false;
+    const g=groupForIndex(index);
+    return g?!!g.missing:splitIsUnread();
+  }
   /* 子ロットの材料（候補・割当から作り直した行）の公差の字。割当と同じ答え（`groupTolOf`）を読む。 */
   function sourceTolNote(src){
     if(!src||src.missing)return '';
@@ -2726,11 +2771,11 @@
     return `${base} (+${t.data.plus}/-${t.data.minus}${t.from==='parent'?'・親':''})`;
   }
   /* 提供者として登録する（§9.348）。分割の条に当たらなければ自分の答えでは
-     ない（undefined＝次の提供者へ）。以前はここが`WL.measureInput.toleranceDetail`を包み、
+     ない（undefined＝次の提供者へ。幅が分からない条は`null`＝基準なしと答えて、親の幅へ渡さない）。以前はここが`WL.measureInput.toleranceDetail`を包み、
      引数を1つ落として「完了前の確認が全項目に今の項目の公差を当てる」事故が
      起きた——登録表では引数を resolve が運ぶので、その形は作れない。 */
   WL.tolerance.register({name:'分割ロット（条ごと）',priority:30,
-    detail:(kind,index,typeName)=>groupRangeFor(kind,index,typeName)||undefined});
+    detail:(kind,index,typeName)=>groupRangeFor(kind,index,typeName)||(widthUnknownAt(kind,index,typeName)?null:undefined)});
 
   // WL.measureInput.compactToleranceData(表示用の公差テキスト生成)は従来 index を常に0扱いで
   // 呼ばれており、条ごとに公差が変わる分割ロットでは「今フォーカスしている
@@ -2791,7 +2836,7 @@
     const rows=groups.map((g,gi)=>{
       const end=start+g.count-1,range=`${start}〜${end}条`,startIdx=start-1;start=end+1;
       const isCurrent=wStep>=startIdx&&wStep<startIdx+g.count;
-      const wText=g.missing?'取得失敗':(groupTolText(g,'width')||'—');
+      const wText=g.missing?'仕掛に無し':(groupTolText(g,'width')||'—');
       const tText=g.missing?'—':(groupTolText(g,'thickness')||'—');
       const cls=[g.missing?'split-legend-missing':'',isCurrent?'split-legend-current':''].filter(Boolean).join(' ');
       return `<tr${cls?` class="${cls}"`:''}><td>${isCurrent?'▶ ':''}${esc(range)}</td><td>${esc(g.lot)}</td><td>${esc(wText)}</td><td>${esc(tText)}</td></tr>`;
