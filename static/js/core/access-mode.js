@@ -300,7 +300,7 @@ openReportView()がwindow.loadViewModeRecordsを呼ぶ(コア/拡張ファイル
    // ——「完了」だけが完了で、測定値NG等は編集中の側に入る。
    all.forEach(x=>{if(String(x.status||'')==='完了')done++;else editing++});
    return {editing,done,total:all.length};
-  }catch(e){console.warn('端末内データの件数を数えられませんでした',e);return {editing:0,done:0,total:0}}
+  }catch(e){WL.quiet.note('端末内データの件数を数えられない（字で言う）',e);return {editing:0,done:0,total:0,err:e.message||String(e)}}
  }
  const modeName=()=>MODE_LABELS[accessMode.mode]||accessMode.mode;
  function localCountText(c){
@@ -322,7 +322,7 @@ openReportView()がwindow.loadViewModeRecordsを呼ぶ(コア/拡張ファイル
   return `<div class="record-mode-notice"><div class="rmn-head"><span class="rmn-mode">${esc(modeName())}</span>`
    +`<b>この一覧に出るのは「共有の測定データ」（全設備・保存済みのもの）だけです</b></div>`
    +`<p class="rmn-body">${esc(modeName())}は測定データを読み取り専用で扱うため、<b>この端末に保存された編集中データはここに出ません。</b>`
-   +(has?`（この端末には ${esc(has)} が保存されています。<b>データが無いのではなく、このモードでは開けません。</b>）`:'')
+   +(has?`（この端末には ${esc(has)} が保存されています。<b>データが無いのではなく、このモードでは開けません。</b>）`:counts.err?`（この端末に保存されている件数は読めませんでした: ${esc(counts.err)}）`:'')
    +`</p><div class="rmn-actions">${switchHintHtml()}</div></div>`;
  }
  /* 0件のときの本文。理由は3つあり、どれなのかで打つ手が違う。
@@ -338,6 +338,7 @@ openReportView()がwindow.loadViewModeRecordsを呼ぶ(コア/拡張ファイル
    :`<p class="record-empty-why">共有の測定データには、この条件に合うものがありませんでした。</p>`;
   const head=has
    ?'<b>この端末のデータは、このモードでは表示できません。</b>'
+   :reason==='error'?'<b>一覧を読めませんでした。</b>'
    :'<b>表示できるデータがありません。</b>';
   const mine=has
    ?`<p class="record-empty-why">この端末に保存されている ${esc(has)} は、${esc(modeName())}の権限では開けません（上の案内を参照）。<b>データが無いのではなく、権限の範囲外です。</b></p>`

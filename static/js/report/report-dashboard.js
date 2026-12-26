@@ -557,22 +557,24 @@
   const want=[...new Set((ids||[]).map(String))];
   if(!want.length)return;
   await openReportView();
+  const unread=[];
   const missing=want.filter(id=>!rpState.items.some(x=>String(x.id)===id));
   if(missing.length){
-   const got=(await Promise.all(missing.map(id=>fetchRecordFromBackup(id).catch(()=>null))))
-    .filter(Boolean);
+   const got=(await Promise.all(missing.map(id=>fetchRecordFromBackup(id)
+    .catch(e=>{unread.push(e.message||String(e));return null})))).filter(Boolean);
    if(got.length){rpState.items=[...got,...rpState.items];renderLotList()}
   }
   const found=want.filter(id=>rpState.items.some(x=>String(x.id)===id));
   if(!found.length){
-   showToast&&showToast('帳票を刷れませんでした',
-     '選んだ記録がこの端末にも測定バックアップにも見つかりませんでした。',6000);
+   showToast&&showToast('帳票を刷れませんでした',unread.length
+     ?`選んだ記録を読めませんでした（${unread[0]}）。少し待ってから、もう一度刷ってください。`
+     :'選んだ記録がこの端末にも共有の測定データにも見つかりませんでした。',8000);
    return;
   }
   /* **見つからなかったぶんは黙って落とさない**（§CLAUDE 4）。 */
   if(found.length<want.length)
-   showToast&&showToast(`${want.length-found.length}件は見つかりませんでした`,
-     `${found.length}件だけ刷ります。`,5200);
+   showToast&&showToast(`${want.length-found.length}件は${unread.length?'読めませんでした':'見つかりませんでした'}`,
+     `${found.length}件だけ刷ります。${unread.length?`残りは少し待ってから刷り直してください（${unread[0]}）。`:''}`,8000);
   rpSelectedIds=new Set(found);
   renderLotList();
   printSelectedReports();
@@ -5193,16 +5195,11 @@ ${rpEdVisRow(k)}`;
     突合したものなので、IndexedDBに無い記録IDを開こうとすることがある。
     そのままだと帳票が「ロットを選択してください」のまま何も出ず、理由も
     分からない。ここでサーバー側から拾って一覧へ足す。 */
+ /* 1件だけ聞く（前は全件を2回読んでいた）。**`null`は「無い」だけ・読めなければ投げる**（§9.861）。 */
  async function fetchRecordFromBackup(id){
-  for(const url of ['/api/measurement/backup/list','/api/measurement/backup/list-view']){
-   try{
-    const r=await api(url);
-    const hit=(r.items||[]).find(it=>String(it.id)===String(id));
-    if(!hit)continue;
-    const rec=WL.measureView.ensureMeasureShape(JSON.parse(hit.payload));rec.id=hit.id;return rec;
-   }catch(e){WL.quiet.note('次の取得先を試す',e)}
-  }
-  return null;
+  const it=(await api('/api/measurement/backup/get?id='+encodeURIComponent(id))).item;
+  if(!it)return null;
+  const rec=WL.measureView.ensureMeasureShape(JSON.parse(it.payload));rec.id=it.id;return rec;
  }
  const RP_RETURNS=['measure','actuals','blocks','layout'];
  window.openReportForRecord=async function(id,options){
@@ -5217,11 +5214,15 @@ ${rpEdVisRow(k)}`;
   /* 一覧と同じ版で描く（§9.623）。描く前に確かめるので、最初の1枚から新しい版。 */
   if(id)await rpFreshen(id);
   if(id&&!rpState.items.some(x=>String(x.id)===String(id))){
-   const rec=await fetchRecordFromBackup(id);
+   let rec=null,why='';
+   try{rec=await fetchRecordFromBackup(id)}catch(e){why=e.message||String(e)}
    if(rec){rpState.items=[rec,...rpState.items];renderLotList()}
    else{
     $id('reportSelectedTitle').textContent='帳票を表示できません';
-    $id('reportContent').innerHTML='<div class="rp-empty">この測定データがこの端末にも測定バックアップにも見つかりませんでした。</div>';
+    $id('reportContent').innerHTML=why
+     ?`<div class="rp-empty">この測定データを読めませんでした。（${esc(why)}）<br><button type="button" class="ghost" id="rpReread">もう一度読む</button></div>`
+     :'<div class="rp-empty">この測定データがこの端末にも共有の測定データにも見つかりませんでした。</div>';
+    if(why)$id('rpReread').onclick=()=>window.openReportForRecord(id,options);
     return;
    }
   }
