@@ -18,7 +18,7 @@ use crate::{atomic_io, browsers, env, error_reply, lan, master_http, mirror_serv
 use crate::{schedule_owner, schedule_repo, Ask, Reply};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, MutexGuard, Once};
@@ -77,12 +77,54 @@ fn file_of(dir: &Path, equipment: &str) -> PathBuf {
     dir.join(format!("{}.json", digest(&normalize_equipment_name(&json!(equipment)))))
 }
 
-/// 期限の内か（名乗った PC が動いているか）。
-fn running(m: &Value) -> bool {
-    m["stopped"] != true && m["beat"].as_f64().is_some_and(|b| schedule_owner::now() - b < TTL)
+/// 目印の延ばしを、最後に変わったのを見た時刻（**この PC の時計で**測る。相手の PC の時計はずれていることがある・§9.850）。
+struct Pulse {
+    beat: f64,
+    at: Instant,
+    /// 延ばすのを、この目で見たか。見るまでは、相手の書いた時刻を信じるしかない。
+    moved: bool,
 }
 
-/// 相手の受け口が、いま応えるか。PC の時計が合っていないと、動いている相手の目印も期限切れに見えるため。
+type Pulses = BTreeMap<String, Pulse>;
+static PULSES: Mutex<Pulses> = Mutex::new(BTreeMap::new());
+
+fn pulses() -> MutexGuard<'static, Pulses> {
+    PULSES.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn pulse_key(m: &Value) -> String {
+    format!("{}|{}", s(m, "id"), s(m, "equipment"))
+}
+
+/// 目印を1つ読んだ。
+fn saw(all: &mut Pulses, m: &Value, at: Instant) {
+    let Some(beat) = m["beat"].as_f64() else { return };
+    match all.get_mut(&pulse_key(m)) {
+        Some(p) if p.beat == beat => {}
+        Some(p) => *p = Pulse { beat, at, moved: true },
+        None => drop(all.insert(pulse_key(m), Pulse { beat, at, moved: false })),
+    }
+}
+
+/// 延ばしが続いているか。`clock` は、相手の書いた時刻と比べる、この PC の時刻。
+fn beating(all: &Pulses, m: &Value, at: Instant, clock: f64) -> bool {
+    let fresh = m["beat"].as_f64().is_some_and(|b| clock - b < TTL);
+    all.get(&pulse_key(m)).map_or(fresh, |p| at.saturating_duration_since(p.at).as_secs_f64() < TTL && (p.moved || fresh))
+}
+
+/// 名乗った PC が動いているか。
+fn running(m: &Value) -> bool {
+    m["stopped"] != true && beating(&pulses(), m, Instant::now(), schedule_owner::now())
+}
+
+/// 目印を1つ読む（読むのは全部ここを通す。通さないと、延ばしたのを見落とす）。
+fn read_mark(path: &Path) -> Result<Value, String> {
+    let m = schedule_owner::read_marker(path)?;
+    saw(&mut pulses(), &m, Instant::now());
+    Ok(m)
+}
+
+/// 相手の受け口が、いま応えるか。初めて見る目印では、時計の遅れた PC の物も期限切れに見えるため。
 fn answers(m: &Value) -> bool {
     let knock = |u: &String| owner_wire::call(u, "GET", "/api/browsers/me", None, b"", CONNECT, CONNECT).is_ok();
     m["stopped"] != true && schedule_owner::urls_of(m).iter().any(knock)
@@ -106,7 +148,7 @@ enum No {
 /// 受け持つと名乗る・延ばす。待つのは**新しく名乗るとき**だけ（延ばすときは取り合いが起きない）。
 fn claim(dir: &Path, equipment: &str, me: &Me, wait: &dyn Fn()) -> Result<Value, No> {
     let path = file_of(dir, equipment);
-    let cur = schedule_owner::read_marker(&path).map_err(No::Failed)?;
+    let cur = read_mark(&path).map_err(No::Failed)?;
     let mine = s(&cur, "id") == me.id;
     let new = cur.get("id").is_none();
     if !mine && !new && (running(&cur) || answers(&cur)) {
@@ -123,7 +165,7 @@ fn claim(dir: &Path, equipment: &str, me: &Me, wait: &dyn Fn()) -> Result<Value,
     schedule_owner::write_marker(&path, &v).map_err(No::Failed)?;
     if !mine {
         wait();
-        let again = schedule_owner::read_marker(&path).map_err(No::Failed)?;
+        let again = read_mark(&path).map_err(No::Failed)?;
         if s(&again, "id") != me.id {
             return Err(No::Taken(again));
         }
@@ -134,7 +176,7 @@ fn claim(dir: &Path, equipment: &str, me: &Me, wait: &dyn Fn()) -> Result<Value,
 /// 自分の目印を片付ける。`gone` なら消す（受け持つのをやめた）、でなければ「止まっている」と書く（アプリを終わる）。
 fn put_down(dir: &Path, equipment: &str, id: &str, gone: bool) {
     let path = file_of(dir, equipment);
-    let Ok(mut m) = schedule_owner::read_marker(&path) else { return };
+    let Ok(mut m) = read_mark(&path) else { return };
     if s(&m, "id") != id {
         return;
     }
@@ -159,7 +201,7 @@ fn read_all(dir: &Path) -> Result<Vec<Value>, String> {
     for f in files {
         let p = f.map_err(|e| format!("設備のサーバーの目印を読めません: {e}"))?.path();
         if p.extension().is_some_and(|x| x == "json") {
-            out.push(schedule_owner::read_marker(&p)?);
+            out.push(read_mark(&p)?);
         }
     }
     out.retain(|m| !s(m, "equipment").is_empty());
@@ -473,7 +515,7 @@ pub fn go_post(ask: &Ask) -> Reply {
         return error_reply(400, "bad_request", "どの設備か指定してください。");
     }
     let here = |state: &str, m: &Value| Reply::json(200, &json!({"ok": true, "here": true, "state": state, "server": shown(m)}));
-    let m = match folder().map(|d| schedule_owner::read_marker(&file_of(&d, &equipment))) {
+    let m = match folder().map(|d| read_mark(&file_of(&d, &equipment))) {
         None => return here("none", &Value::Null),
         Some(Err(e)) => return error_reply(503, "unavailable", &e),
         Some(Ok(m)) => m,
@@ -627,6 +669,30 @@ mod tests {
         assert!(matches!(go(&d, "設備A", "PC-A"), Err(No::Failed(_))), "読めない目印を「誰も居ない」と読まない");
         assert!(read_all(&d).is_err());
         std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// 相手の時計のずれ×動いているか止まったか。30秒ごとに読み、延ばしている相手は毎回時刻が変わる。
+    #[test]
+    fn 相手の時計がずれていても_動いているかを見誤らない() {
+        let (t0, clock) = (Instant::now(), 1_000_000.0);
+        let mark = |skew: f64, beat_at: u64| json!({"id": "x", "equipment": "設備A", "beat": clock + beat_at as f64 + skew});
+        for skew in [-600.0, -120.0, 0.0, 120.0, 600.0] {
+            let mut all = Pulses::new();
+            let mut look = |sec: u64, last: u64| {
+                let (m, at) = (mark(skew, sec.min(last)), t0 + Duration::from_secs(sec));
+                saw(&mut all, &m, at);
+                beating(&all, &m, at, clock + sec as f64)
+            };
+            assert_eq!(look(0, 300), skew > -TTL, "初めて見たときは、相手の書いた時刻から言う（{skew}）");
+            assert!((30..=300).step_by(30).all(|sec| look(sec, 300)), "延ばしているあいだは動いている（{skew}）");
+            assert!(look(360, 300) && !look(390, 300) && !look(900, 300), "延ばさなくなって90秒で止まった（{skew}）");
+            assert!(look(930, 930), "また動き出した（{skew}）");
+        }
+        // 時計の進んだ PC が、見始める前から止まっている
+        let mut all = Pulses::new();
+        let dead = mark(600.0, 0);
+        saw(&mut all, &dead, t0);
+        assert!(!beating(&all, &dead, t0 + Duration::from_secs(90), clock + 90.0), "延ばすのを1度も見なければ、90秒で止まったと言う");
     }
 
     #[test]

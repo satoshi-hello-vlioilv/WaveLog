@@ -1,4 +1,4 @@
-# APIとルート（37件）
+# APIとルート（38件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 設備のサーバーが動いているかは、延ばしを最後に見てからの長さで言う（`beating()`）。目印は`read_mark()`で読む | `test_equipservers.rs` | [§9.850](../../docs/decisions/9.850.md) |
 | 開けなかった受け口は5秒ごとに開け直す（`lan::retry()`）。終わり始めたら開かない（`ENDED`） | `test_browsers.rs` | [§9.849](../../docs/decisions/9.849.md) |
 | 動いているサーバーの更新を頼む・受けるのは`server_update.rs`の1か所。頼めるのは`app:release`の区分だけ | `test_serverupdate.rs` | [§9.843](../../docs/decisions/9.843.md) |
 | 受け口の本文の上限を超えてよいのは、許可した相手が版の ZIP を置くときだけ（`lan.rs`の`wide()`） | `test_serverupdate.rs` | [§9.843](../../docs/decisions/9.843.md) |

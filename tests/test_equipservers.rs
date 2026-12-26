@@ -126,6 +126,25 @@ fn one_each(t: &mut Net) {
     let hand = w.post("/api/servers/hand", json!({"no": "0".repeat(64), "from": "127.0.0.1", "cookie": ""}));
     t.rec("合言葉を知らない相手からは、ブラウザを受け取らない", hand.code == 403, hand.code.to_string());
 
+    // ---- 相手の PC の時計がずれている（§9.850） ----
+    let slow = |back: f64| {
+        let beat = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("時計").as_secs_f64() - back;
+        let m = json!({"equipment": "設備D", "id": "d", "pc": "PC-D", "urls": ["http://127.0.0.1:1"], "token": "x", "beat": beat});
+        std::fs::write(dir.join("slow.json"), m.to_string()).expect("目印");
+    };
+    a.mode("edit");
+    let mut said = Vec::new();
+    for back in [600.0, 570.0, 540.0] {
+        slow(back); // 10分遅れた時計の PC が、30秒ごとに延ばしている
+        door(&mut a, pa, "設備A");
+        let v = w.get("/api/servers").v;
+        said.push(v["servers"].as_array().and_then(|l| l.iter().find(|m| m["pc"] == "PC-D")).map_or(Value::Null, |m| m["running"].clone()));
+    }
+    std::fs::remove_file(dir.join("slow.json")).expect("片付け");
+    door(&mut a, pa, "設備A");
+    a.mode("schedule");
+    t.rec("時計の遅れた PC でも、延ばし続けていれば「動いている」と言う", said[1..] == [json!(true), json!(true)], format!("{said:?}"));
+
     // ---- 止まる・やめる ----
     b.post("/__core/schedule/leave", json!({}));
     let m = marks(&dir);
