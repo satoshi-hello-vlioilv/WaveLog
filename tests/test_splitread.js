@@ -2,7 +2,8 @@
    物差し: 分割ありのロット（親 1000・子 500 と 480）を、子ロットの読み取りを失敗させて開き、
      ① 条の幅の基準に、親の幅（1000）が出ない ② 読めなかったことと次の読み直しを字で言う ③ 記録に「無い」と残さない
      ④ 読めるように戻れば、子ロットの基準になる ⑤ 前の版が「無い」と残した記録は、開くと当て直して測定済みの条も判定し直す
-     ⑥ 本当に仕掛に無い子ロットは「仕掛に無し」と言い、親の幅で判定しない ⑦ 予定へ入れるときも「無い」と「読めない」を分ける */
+     ⑥ 本当に仕掛に無い子ロットは「仕掛に無し」と言い、親の幅で判定しない ⑦ 予定へ入れるときも「無い」と「読めない」を分ける
+     ⑧ 刃組で決めた条の並びを読めないとき、既定の並びを当てない（§9.862） */
 'use strict';
 const {run}=require('./lib/harness.js');
 const API='http://127.0.0.1:5029',EQ='テスト設備A',LOT='L9000';
@@ -78,4 +79,15 @@ run('test_splitread: 子ロットを読めなかったとき（§9.860）', asyn
  await page.evaluate(async()=>{const a=await WL.records.reliableAll();for(const m of a)if(/L9000/.test(m.basic.lotNo))await WL.records.reliableDelete(m.id)});
  await boot();await open();x=await see();
  rec('仕掛に無い子ロットの条は、親の幅で判定しない（在る子ロットは判定する）',x.幅[0]===500&&x.幅[1]===null,JSON.stringify(x.幅));
+
+ /* ---------- ⑧ 刃組で決めた条の並び（480 → 500 の順）を読めない ---------- */
+ const post=(u,b)=>fetch(API+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+ await post('/api/bladeset/strip-design',{equipment:EQ,lot:LOT,strips:2,groups:[{lot:'L90002',count:1,width:480},{lot:'L90001',count:1,width:500}],user_id:'tests'});
+ let noDesign=true;gone='';
+ await page.route('**/api/bladeset/strip-design?*',r=>noDesign?r.fulfill({status:500,contentType:'application/json',body:'{"error":"試験: 条の設計を読めない"}'}):r.continue());
+ await page.evaluate(async()=>{const a=await WL.records.reliableAll();for(const m of a)if(/L9000/.test(m.basic.lotNo))await WL.records.reliableDelete(m.id)});
+ await boot();await open();x=await see();
+ rec('刃組で決めた並びを読めないあいだ、既定の並びで判定しない',x.幅.every(v=>v===null)&&/刃組で決めた条の並びを読めませんでした/.test(x.字),JSON.stringify(x.幅)+' '+x.字.slice(0,60));
+ noDesign=false;if(await page.$('[data-split-reread]'))await page.click('[data-split-reread]');await idle();x=await see();
+ rec('読めたら、刃組で決めた並びの幅で判定する',JSON.stringify(x.幅)==='[480,500]',JSON.stringify(x.幅));
 },{mode:'edit'});

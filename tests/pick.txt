@@ -87,7 +87,7 @@ static/js/list/filters.js: test_readfail test_lateanswer @モーダル @フィ�
 # §9.302: 設備の使える機能で予定の設備の候補を絞る
 # §9.502: 段「履歴」の画面
 static/js/schedule/schedule-history.js: test_schistui test_scale test_theme
-static/js/schedule/schedule-view.js: test_splitread test_readfail test_lateanswer test_listswitch @スケジュール @モーダル test_listmodal test_eqfeature test_planstrip
+static/js/schedule/schedule-view.js: test_readword test_splitread test_readfail test_lateanswer test_listswitch @スケジュール @モーダル test_listmodal test_eqfeature test_planstrip
 # §9.580: 初期画面の「作業予定」の帯（予定の要約と始め方は schedule-view.js の口）
 static/js/schedule/plan-strip.js: test_planstrip test_bootui test_scale
 # §9.588: 足りない設備停止の判定（純粋な関数）と、厳密モードの開始の関門

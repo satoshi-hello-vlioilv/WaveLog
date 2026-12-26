@@ -2096,19 +2096,20 @@ const SC_LOCK_WAIT_MAX_MS=4000;
       これから … 予定から数えられるぶん（本数・1本目の材料）だけ出し、
                  部材は「未記録」と書く——**空欄と0を区別する**（§9.231）。 */
  let scBladeRows=[];
- const scBladeHistory={equipment:'',items:null};
+ const scBladeHistory={equipment:'',items:null,failed:''};
 
  async function loadBladeHistory(force){
   const eq=scState.equipment||'';
-  if(!eq){scBladeHistory.equipment='';scBladeHistory.items=[];return}
+  if(!eq){scBladeHistory.equipment='';scBladeHistory.items=[];scBladeHistory.failed='';return}
   if(!force&&scBladeHistory.equipment===eq&&scBladeHistory.items)return;
-  scBladeHistory.equipment=eq;scBladeHistory.items=null;
+  scBladeHistory.equipment=eq;scBladeHistory.items=null;scBladeHistory.failed='';
   try{
    const r=await api('/api/bladeset/history?equipment='+encodeURIComponent(eq));
    if(scBladeHistory.equipment===eq)scBladeHistory.items=(r&&r.items)||[];
   }catch(err){
-   WL.quiet.note('刃組の記録を読めない（予定から出せるぶんだけ出す）',err);
-   if(scBladeHistory.equipment===eq)scBladeHistory.items=[];
+   /* 「記録が無い」と混ぜない（§9.862）——記録済みの段取りが「これから」に見える。 */
+   WL.quiet.note('刃組の記録を読めない（一覧の代わりに理由を出す）',err);
+   if(scBladeHistory.equipment===eq)scBladeHistory.failed=err&&err.message||String(err);
   }
  }
  /* ---------- 標準の計算値（§9.408、利用者の指示②） ----------
@@ -2267,11 +2268,19 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   ['スペーサー','spacer'],['クリアランス','clearance'],['ラップ','overlap'],
   ['条数','strips'],['1本目に切る材料','first'],['予定本数','planned']
  ];
+ /* 刃組の記録を読めなかったとき（一覧の代わり・§9.862）。 */
+ function renderBladeUnread(box){
+  box.innerHTML=`<div class="sc-blade-empty">刃組の記録を読めませんでした。（${esc(scBladeHistory.failed)}）<br>`
+   +'どの段取りが記録済みか分からないので、一覧を出していません。<br>'
+   +'<button type="button" class="ghost" id="scBladeReread">もう一度読む</button></div>';
+  box.querySelector('#scBladeReread').onclick=()=>loadBladeHistory(true).then(renderBladeList);
+ }
  function renderBladeList(){
   const box=$('#scBladeBody');if(!box)return;
   if(!scState.equipment){
    box.innerHTML='<div class="sc-blade-empty">設備を選んでください。</div>';return;
   }
+  if(scBladeHistory.failed){renderBladeUnread(box);return}
   if(scBladeHistory.items===null){
    box.innerHTML='<div class="sc-blade-empty">読み込んでいます…</div>';return;
   }
