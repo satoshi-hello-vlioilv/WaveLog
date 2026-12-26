@@ -1,4 +1,4 @@
-# 帳票と紙（111件）
+# 帳票と紙（112件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 記録1件は`/backup/get`で引く（全件の一覧を読まない）。`null`は「無い」だけ・読めなければ理由と「もう一度読む」 | `test_readword.js` | [§9.861](../../docs/decisions/9.861.md) |
 | 紙を刷る前に、設備の配置と塊が届くのを待つ（`rpWhenReady()`・届くまで`aria-busy`） | `test_rpmaster.js` | [§9.814](../../docs/decisions/9.814.md) |
 | 記録した項目の候補（帳票・測定実績・ダッシュボードの列）は Rust の`report_block_read.rs`の`field_catalog()`の1か所 | `test_rbcatalog.js`・`test_actimes.rs` | [§9.783](../../docs/decisions/9.783.md) |
 | 項目名を変えたとき帳票ブロックで付け替えるのは、道がちょうど一致するマスだけ（`repoint()`・前方一致で置き換えない） | `test_rbmaster.rs` | [§9.821](../../docs/decisions/9.821.md) |

@@ -2880,9 +2880,9 @@
    +`<span class="op-eq-tags">`
    +all.concat(extra).map(n=>`<button type="button" class="op-eq-tag${on.includes(n)?' is-on':''}"`
      +` data-op-eq="${esc(n)}" aria-pressed="${on.includes(n)?'true':'false'}"`
-     +(known.has(n)?'':' title="設備マスタに無い名前です（消さずに残しています）"')
+     +(WL.records.equipmentGone(n)?' title="設備マスタに無い名前です（消さずに残しています）"':'')
      +`>${esc(n)}</button>`).join('')
-   +(all.length?'':'<i class="op-form-note">設備マスタに設備が登録されていません。</i>')
+   +(all.length?'':'<i class="op-form-note">'+esc(WL.records.noEquipmentWord())+'</i>')
    +`</span>`
    +`<i class="op-form-note">${every?'すべての設備の測定画面に出ます（これから増える設備でも出ます）。'
      :`選んだ ${on.length} 設備だけに出ます: ${esc(on.join('、'))}`}</i>`;

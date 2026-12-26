@@ -211,6 +211,8 @@
 /* A4横の測定データ表は1〜20条/21〜40条を左右に分けて高さを半減させる。 */
 .rp-wide-split{display:grid;grid-template-columns:1fr 1fr;gap:0 4px;align-items:start}
 .rp-empty{padding:40px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--muted-border);border-radius:var(--radius-md)}
+/* 紙の上の案内は刷る字でなく画面で読む字（紙の本文の大きさだと、縮めた紙で9pxほどになる・§9.861）。 */
+#reportContent>.rp-empty,#reportContent>.rp-empty button{font-size:var(--fs-lg)}
 .rp-empty button{margin-top:var(--space-3)}
 .rp-report-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-3);padding-bottom:3px;margin-bottom:4px;border-bottom:2px solid var(--ink)}
 .rp-report-head small{color:var(--teal);font-weight:var(--fw-strong);letter-spacing:.1em}

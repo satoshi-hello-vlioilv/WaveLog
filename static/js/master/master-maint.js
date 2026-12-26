@@ -666,7 +666,7 @@
       同じ名前が値の数だけ返るので、そのまま並べると候補が重複する。 */
    const list=[...new Set((r.items||[]).map(x=>String(x[source.valueKey||'name']??'').trim()).filter(Boolean))];
    comboCache.set(source.endpoint,list);return list;
-  }catch(e){comboCache.set(source.endpoint,[]);return []}
+  }catch(e){WL.quiet.note('選択欄の候補を読めない（覚えずに、次に開いたとき読み直す）',e);return null}
  }
  /* 「すべての設備」を表す保存値。サーバー（`line_ops.rs`）の
     FIELD_REORDER_ALL と必ず同じにすること(判定はサーバー側と画面側の
@@ -1201,13 +1201,13 @@
        足さずに描くと`<select>`は「選択...」に落ち、**開いて保存し直した
        だけで設備が空になる**（保存側は空を断るので、その行は編集も
        できなくなる）。足したうえで**無いことを文字で言う**（§4）。 */
-    const missing=!!val&&!opts.some(eq=>eq.name===val);
+    const missing=!!val&&!opts.some(eq=>eq.name===val),gone=missing&&WL.records.equipmentGone(val);
     if(!opts.length&&!missing){
      return `<div class="mm-field">${fieldLabelHtml(f)}<span class="mm-empty-inline">${esc(WL.records.noEquipmentWord())}</span></div>`;
     }
-    const optHtml=(missing?`<option value="${esc(val)}" selected>${esc(val)}（設備マスタにありません）</option>`:'')
+    const optHtml=(missing?`<option value="${esc(val)}" selected>${esc(val)}${gone?'（設備マスタにありません）':''}</option>`:'')
       +opts.map(eq=>`<option value="${esc(eq.name)}"${eq.name===val?' selected':''}>${esc(eq.name)}</option>`).join('');
-    return `<label class="mm-field">${fieldLabelHtml(f)}<select data-field="${f.k}">${missing?'':'<option value="">選択...</option>'}${optHtml}</select>${missing?`<small class="mm-field-hint">この設備は設備マスタにありません（消されたか、名前が変わっています）。**そのままにすれば今の設備名を保ちます**。登録済みの設備へ付け替えることもできます。</small>`:fieldHintHtml(f)}</label>`;
+    return `<label class="mm-field">${fieldLabelHtml(f)}<select data-field="${f.k}">${missing?'':'<option value="">選択...</option>'}${optHtml}</select>${missing?fieldHintHtml({hint:gone?'この設備は設備マスタにありません（消されたか、名前が変わっています）。**そのままにすれば今の設備名を保ちます**。登録済みの設備へ付け替えることもできます。':WL.records.noEquipmentWord()+'いまの設備名はそのまま保ちます。'}):fieldHintHtml(f)}</label>`;
    },
    /* 対象設備を複数選べる欄。作業可能設備(equipment-multi)と同じタグUIだが、
       保存先が配列ではなくカンマ区切りの1列で、さらに「すべての設備」という
@@ -2528,10 +2528,11 @@
    const current=String(hidden.value||'').trim();
    const names=await comboOptions({endpoint:field.dataset.comboEndpoint,valueKey:field.dataset.comboValuekey});
    // 既存データの値がマスタから消えていても選択肢に残す(選び直しを強要しない)
-   const list=names.slice();
+   const list=(names||[]).slice();
    if(current&&!list.includes(current))list.push(current);
    sel.innerHTML=`<option value="">（指定なし）</option>`
     +list.map(n=>`<option value="${esc(n)}"${n===current?' selected':''}>${esc(n)}</option>`).join('')
+    +(names?'':'<option disabled>候補を読めませんでした（開き直すと読み直します）</option>')
     +`<option value="${COMBO_NEW}">＋ 新しく追加…</option>`;
    const sync=()=>{
     if(sel.value===COMBO_NEW){

@@ -532,7 +532,7 @@
         `forgetReportCaches()`が捨てるので、古い顔ぶれは残らない。 */
      if(!rbState.blocks.length){
       try{const r=await api('/api/report-block-master');rbState.blocks=r.items||[]}
-      catch(_){rbState.blocks=[]}
+      catch(e){showToast&&showToast('ほかの塊を読めませんでした',`${e.message}（もう一度押すと読み直します）`,6000)}
      }
     }
     paint();
@@ -1757,6 +1757,7 @@
   const prefix=(WL.reportLayout&&WL.reportLayout.targetOf(RLY_COMMON)||'report:共通')
     .replace(/共通$/,'');
   const saved=new Map();
+  rlyState.unread=[];rlyState.unreadSaved=false;
   try{
    const r=await api('/api/column-layout-master?all=1');
    (r.items||[]).forEach(it=>{
@@ -1766,13 +1767,16 @@
     saved.set(name==='共通'?RLY_COMMON:name,
       {order:(it.order||[]).length,hidden:(it.hidden||[]).length});
    });
-  }catch(e){WL.quiet.note('読めなくても設備の一覧は出せる（fail-open）',e)}
+  }catch(e){
+   /* 読めなくても設備の一覧は出せる（fail-open）。どの紙に設定があるかは分からないので「既定のまま」と言わない（§9.861）。 */
+   rlyState.unreadSaved=true;rlyState.unread.push(`保存済みの紙の一覧を読めませんでした（${e.message}）`);
+  }
   /* **設備マスタが正**（§9.239 ③）。保存済みの紙だけを並べると、これから
      作る設備の紙を開く手立てが無い。保存が残っている「もう無い設備」も
      消さずに出す——消すと、その設定を片付けられなくなる。 */
   let eqs=[];
   try{await WL.records.loadEquipmentMaster();eqs=(WL.records.equipmentMasterState.items||[]).map(e=>e.name).filter(Boolean)}
-  catch(e){eqs=[]}
+  catch(e){rlyState.unread.push(`設備マスタを読めませんでした（${e.message}）`)}
   const seen=new Set(),out=[];
   const push=(eq,gone)=>{
    const k=String(eq||'');
@@ -1784,7 +1788,7 @@
   };
   push(RLY_COMMON,false);
   eqs.forEach(e=>push(e,false));
-  [...saved.keys()].forEach(k=>push(k,true));
+  [...saved.keys()].forEach(k=>push(k,WL.records.equipmentGone(k)));
   return out;
  }
  async function loadReportLayoutMaint(force){
@@ -1863,10 +1867,11 @@
   list.innerHTML=WL.mm.scopeBarHtml({label:'対象',cur:rlyState.picked,
     items:papers.map(p=>({v:p.equipment,label:p.equipment?(p.equipment+(p.gone?'（設備マスタに無し）':'')):'共通',
      n:p.saved?'設定あり':null,
-     title:`${p.label}／${p.saved?`${p.blocks}塊を配置${p.hiddenCount?`／外し ${p.hiddenCount}`:''}`:'既定のまま'}${p.gone?'／設備マスタにはもうありません（設定だけが残っています）':''}`}))})
+     title:`${p.label}／${p.saved?`${p.blocks}塊を配置${p.hiddenCount?`／外し ${p.hiddenCount}`:''}`:rlyState.unreadSaved?'設定があるかは読めませんでした':'既定のまま'}${p.gone?'／設備マスタにはもうありません（設定だけが残っています）':''}`}))})
    +`<div class="rly-edit">${rlyBlockPaneHtml(info)}${rlyDetailHtml(info)}</div>`;
   bindReportLayout();
   if(rlyState.err)rlySay('配置を読めませんでした: '+rlyState.err,true);
+  else if((rlyState.unread||[]).length)rlySay(rlyState.unread.join('・')+'。出ていない紙があります。少し待ってから開き直してください。',true);
  }
  function rlyBlockPaneHtml(info){
   if(!info||!info.blocks)return rlyState.err?`<div class="rly-blocks"><p class="mm-empty error">${esc(rlyState.err)}</p></div>`:`<div class="rly-blocks"><p class="mm-empty">上で<b>紙</b>を選ぶと、その紙に載る塊が出ます。</p></div>`;

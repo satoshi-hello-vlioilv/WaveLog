@@ -1,4 +1,4 @@
-# マスタ管理の画面（91件）
+# マスタ管理の画面（92件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 設備が設備マスタに無いかは`WL.records.equipmentGone()`の1か所（読めていないあいだは言わない）。選ぶ欄の候補は読めなければ覚えない | `test_readword.js` | [§9.861](../../docs/decisions/9.861.md) |
 | 選べる設備が無いときの字は`WL.records.noEquipmentWord()`の1か所。読めなかったのを「未登録」「読み込んでいます…」と言わない | `test_readfail.js` | [§9.855](../../docs/decisions/9.855.md) |
 | 盤で設備を替えるときは、設備と中身を答えが届いてから一緒に替える。替えているあいだは盤を覆う（`setMaintLoading`） | `test_mmequip.js` | [§9.853](../../docs/decisions/9.853.md) |
 | マスタの読み込みは**待つたびに**「まだこの画面か」を確かめてから描く（`loadGen`・欄の材料を待ったあとも） | `test_mmswitch.js` | [§9.851](../../docs/decisions/9.851.md) |
