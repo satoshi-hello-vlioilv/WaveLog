@@ -13,7 +13,7 @@
 [一覧] test_nav test_navwords test_popmenu test_listcache test_listperf test_allrows test_filterio test_filteruser test_filteractive test_filterkeep
     test_filterlock test_cols test_headbar test_dsnav test_dsrestart test_listmodal test_filter test_audit test_sub test_uisize test_ttlcache
     test_gridchild test_coltint test_listbar test_listtools test_listtoolsui test_filterbarui test_lotident test_listbarrows
-    test_listswitch test_lateanswer
+    test_listswitch test_lateanswer test_readfail
 # 操業データ(§9.215)は測定画面のカード。マスタ管理からも触るので「マスタ」群。
 [操業データ] test_opdata test_opui test_msteps test_maint test_crudroutes test_opchoice test_oplimit test_oprange test_opmother test_opunit test_opauto
     test_recvalues test_reclayout test_opblank test_opinline test_opwidget test_mround test_choicelink test_opparent test_choicelinkui
@@ -75,8 +75,8 @@ static/js/core/base.js: *
 templates/index.html: *
 # --- 画面(JS) ----------------------------------------------------
 static/js/list/list-view.js: @一覧 @列 @フィルタ test_fit test_uiux @更新履歴
-static/js/list/list-columns.js: @列 test_sccontent test_sccols test_cols test_lcpanel
-static/js/list/list-rules.js: @列
+static/js/list/list-columns.js: test_readfail @列 test_sccontent test_sccols test_cols test_lcpanel
+static/js/list/list-rules.js: test_readfail @列
 # §9.256 式で作る自動値も同じ評価器を使う（片方だけ直した状態を作らない）
 static/js/list/list-formula.js: test_saferegex test_formula test_colpreset test_lcpanel test_opformula test_formulaparity
 # §9.591: 一覧の道具（スライサー・色付け・拡大・Excel に出力・表示の設定）
@@ -87,7 +87,7 @@ static/js/list/filters.js: test_lateanswer @モーダル @フィルタ test_filt
 # §9.302: 設備の使える機能で予定の設備の候補を絞る
 # §9.502: 段「履歴」の画面
 static/js/schedule/schedule-history.js: test_schistui test_scale test_theme
-static/js/schedule/schedule-view.js: test_lateanswer test_listswitch @スケジュール @モーダル test_listmodal test_eqfeature test_planstrip
+static/js/schedule/schedule-view.js: test_readfail test_lateanswer test_listswitch @スケジュール @モーダル test_listmodal test_eqfeature test_planstrip
 # §9.580: 初期画面の「作業予定」の帯（予定の要約と始め方は schedule-view.js の口）
 static/js/schedule/plan-strip.js: test_planstrip test_bootui test_scale
 # §9.588: 足りない設備停止の判定（純粋な関数）と、厳密モードの開始の関門
@@ -115,7 +115,7 @@ static/js/master/master-maint.js: @マスタ @モーダル @操業意匠 test_ra
 static/js/master/master-defs.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
     @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
-static/js/master/master-report.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
+static/js/master/master-report.js: test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
     test_rlmaster @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
 static/js/master/master-data.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
@@ -245,7 +245,7 @@ desktop/core/src/measure_context.rs: test_srcread test_parity test_choiceusage t
 desktop/core/src/operation_read.rs: @操業データ test_parity test_rustplan @操業意匠 test_msteps test_mcore test_opchoicewrite test_opitemwrite
     test_opitemlayout test_opitemensure
 # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
-static/js/measure/measure-opdata.js: @操業データ @測定 @見た目 @モーダル @操業意匠
+static/js/measure/measure-opdata.js: test_readfail @操業データ @測定 @見た目 @モーダル @操業意匠
 # 予定を時刻へ置く本体（Python の`schedule_calc.py`は §9.798 で消した）。
 desktop/core/src/schedule_expand.rs: @スケジュール test_parity test_eqstd test_workdate test_actualmatch test_finishjoin test_strictstart test_boxactual
     test_donestops test_doneflow test_lotident test_scload test_rustplan test_scframe

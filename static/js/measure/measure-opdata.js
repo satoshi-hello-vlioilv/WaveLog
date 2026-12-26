@@ -46,7 +46,7 @@
 
  /* 設備ごとの定義。**開いた設備が変わるまで使い回す**——測定を開くたびに
     引き直すと、ロットを開く速さがマスタの往復に引きずられる。 */
- let defs=[],builtinOff=[],gridCols=12,defsFor=null,loading=null;
+ let defs=[],builtinOff=[],gridCols=12,defsFor=null,loading=null,readErr='';   /* readErr＝読めなかった理由（§9.854） */
  /* §9.256。式が参照できる取得データの**呼び名→鍵**。サーバーが答える
     （§9.163。画面へ綴りを書き写さない）。読めなかったら空——式は
     「引けません」として空欄になるが、測定そのものは開ける（fail-open）。 */
@@ -88,6 +88,7 @@
     gridCols=Number(r.gridCols)>0?Number(r.gridCols):12;
     autoVocab=Array.isArray(r.autoValues)?r.autoValues:[];
     autoFormulaKey=String(r.autoFormulaKey||'');
+    defsFor=eq;readErr='';
    }catch(e){
     /* **読めなくても測定は開ける**（fail-open）。入力欄が出ないことは
        画面に書く——黙って空にすると「項目が無い設備」と区別が付かない。
@@ -95,8 +96,9 @@
        使えていた入力欄を消さない）。 */
     console.warn('操業データの項目を読めませんでした',e);
     defs=[];builtinOff=[];autoVocab=[];autoFormulaKey='';
+    defsFor=null;readErr=String(e&&e.message||e);   /* 「項目が無い」と覚えない——次に開くとき読み直す */
    }
-   defsFor=eq;loading=null;return defs;
+   loading=null;return defs;
   })();
   loading={eq,p};
   return p;
@@ -3132,7 +3134,8 @@
   if(note){
    const msgs=[];
    if(!defs.length){
-    msgs.push(defsFor===null?'操業データの項目を読み込んでいます…'
+    msgs.push(readErr?`操業データの項目を読めませんでした（${esc(readErr)}）。測定は続けられます。ロットを開き直すと、もう一度読みます。`
+     :defsFor===null?'操業データの項目を読み込んでいます…'
      :'この設備の操業データの項目は登録されていません（マスタ管理 &gt; 操業データ項目）。');
    }
    if(missing.length)msgs.push(`画面に無い項目を${missing.length}件飛ばしました: ${esc(missing.slice(0,4).join('、'))}`);
@@ -3763,5 +3766,5 @@
             autoVocab:()=>autoVocab.map(x=>({...x})),
             formulaRow:()=>formulaRow(),
             forget:()=>{defs=[];builtinOff=[];autoVocab=[];autoFormulaKey='';
-                        defsFor=null;loading=null}};
+                        defsFor=null;loading=null;readErr=''}};
 })();

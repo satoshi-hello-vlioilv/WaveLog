@@ -1748,11 +1748,15 @@ ${detailValueHtml(virt,f)}`;
 
     対象(target)が決まらないときだけは今までどおり開かない（開いても
     何も設定できない窓になる。理由はトーストが言う）。 */
- function open(source){
+ async function open(source){
   panelSrc=source||LIST_SOURCE;
   target=(()=>{try{return panelSrc.target()}catch(e){console.error('列の設定: 対象を決められません',e);return ''}})();
   if(!target){showToast&&showToast(panelSrc.noTargetToast||'一覧を先に開いてください',
                                    panelSrc.noTargetNote||'列の設定はその一覧ごとに保存します',3200);return}
+  /* 読めていないまま開くと空の設定から始まり、保存で列の設定が消える（§9.854）。 */
+  const at=target;
+  if(WL.columnLayout.unread(at)){await WL.columnLayout.load(at);if(target!==at)return}
+  if(WL.columnLayout.unread(at)){showToast&&showToast('列の設定を開けません','いまの設定を読めないためです。少し待ってから開き直してください。',6000);return}
   const el=ensurePanel();
   el.hidden=false;
   /* **画面の中へ引き戻す**——窓の位置と大きさは端末に覚えてあるので、

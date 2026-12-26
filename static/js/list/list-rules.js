@@ -604,6 +604,11 @@
    ruleName=String((await askName())||'').slice(0,60);
    if(!ruleName)return;
   }
+  /* 読めていないまま開くと空の行から始まり、保存で決まりが消える（§9.854）。 */
+  if(!WL.displayRules.read()){
+   await WL.displayRules.load();
+   if(!WL.displayRules.read()){showToast&&showToast('表示ルールを読めませんでした','いまの決まりが分からないため開きません。少し待ってから開き直してください。',6000);return}
+  }
   const saved=WL.displayRules.get(ruleName);
   draft=saved.length?JSON.parse(JSON.stringify(saved)):[blankRow()];
   selfMode=WL.displayRules.selfMode(ruleName);
