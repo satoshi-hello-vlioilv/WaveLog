@@ -3607,6 +3607,7 @@
   // 直後でもオペレータ/設備停止タブの選択肢が古いままになる。loadMaint()の
   // forceをそのまま伝播し、タブを開き直すたびに最新の設備マスタを反映する。
   if(needsEquipmentMaster&&typeof WL.records.loadEquipmentMaster==='function'){try{await WL.records.loadEquipmentMaster(force)}catch(e){WL.quiet.note('設備マスタが読めなくても一覧の表示は継続する',e)}}
+  if(gen!==maintState.loadGen)return;   // 待っているあいだに別の画面へ移った（移った先の入力欄は、移った先が描く・§9.851）
   renderMaintForm();
   try{
    const r=await api(def.endpoint);let items=(r&&r.items)||[];
