@@ -562,7 +562,9 @@
     （§9.163）——**別々に捨てると必ず捨て漏れる**（実際、候補の一覧と
     紙全体で見るは一度も捨てていなかったので、操業データの項目を足しても
     候補に出ず、塊を足しても紙の見本に出なかった）。 */
+ const fbTake=WL.base.turns();
  function forgetReportCaches(){
+  fbTake();
   if(window.WL&&WL.reportBlocks&&typeof WL.reportBlocks.forget==='function')WL.reportBlocks.forget();
   fbCatalog.groups=[];fbCatalog.loadedFor=null;fbCatalog.loading=null;fbCatalog.vocab=null;
   rbState.blocks=[];rbState.paper=null;rbState.paperFor=null;
@@ -571,9 +573,11 @@
   const eq=String(maintState.equipment||'');
   if(fbCatalog.loadedFor===eq)return fbCatalog.groups;
   if(fbCatalog.loading)return fbCatalog.loading;
+  const mine=fbTake();
   fbCatalog.loading=(async()=>{
    try{
     const r=await api('/api/report-block-master'+(eq?'?equipment='+encodeURIComponent(eq):''));
+    if(!mine())return fbLoadCatalog();        // 待つあいだに写しを捨てた（マスタを直した）ので、この答えは古い
     fbCatalog.groups=Array.isArray(r.catalog)?r.catalog:[];
     /* **語彙はサーバーが答える**（§9.163）——種別・寄せ・書式の呼び名を
        画面へ写すと、選べる書式を1つ足すたびに2箇所直すことになる。 */
@@ -589,8 +593,12 @@
     /* 見本の値は**候補と一緒に届く**（§9.250 ⑤）。別の口で取りに行くと、
        候補にあるのに見本の値だけ無い道が作れる。 */
     rbNoteSamples(fbCatalog.groups);
-   }catch(e){fbCatalog.groups=[]}
-   fbCatalog.loadedFor=eq;fbCatalog.loading=null;
+    fbCatalog.loadedFor=eq;
+   }catch(e){
+    if(!mine())return fbLoadCatalog();
+    WL.quiet.note('候補の一覧を読めない（読めたことにせず、次に開くとき読み直す・§9.854）',e);fbCatalog.groups=[];
+   }
+   fbCatalog.loading=null;
    return fbCatalog.groups;
   })();
   return fbCatalog.loading;
@@ -1329,7 +1337,8 @@
   const groups=fbCatalog.groups||[];
   if(!groups.length){
    cats.innerHTML='';
-   list.innerHTML='<p class="fb-empty">候補を読み込めませんでした。<b>出どころを直接書くこともできます</b>（例: <code>basic.lotNo</code>）。</p>';
+   list.innerHTML=`<p class="fb-empty">${fbCatalog.loading?'候補を読み込んでいます…'
+    :'候補を読み込めませんでした。この窓を開き直すと、もう一度読みます。'}</p>`;
    return;
   }
   if(!state.cat||!groups.some(g=>g.group===state.cat))state.cat=groups[0].group;

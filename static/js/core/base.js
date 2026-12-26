@@ -1010,16 +1010,33 @@ const columnLayout=(()=>{
   const uid=ensureUserId();
   /* IDが後から届いたときは読み直す。**同じIDで読み済みならそのまま。** */
   if(saved.has(target)&&loadedFor.get(target)===uid)return get(target);
-  let v=empty();
   try{
    const r=await api('/api/column-layout-master?target='+encodeURIComponent(target)
                      +'&user='+encodeURIComponent(uid));
-   v=norm(r);
+   saved.set(target,norm(r));loadedFor.set(target,uid);
+   /* 読めないあいだに触った下書きは、空の設定が元——当てると共通の設定を消す。 */
+   if(unread.delete(target)){draft.delete(target);live.delete(target)}
    scopes.set(target,r&&r.scope==='personal'?'personal':'common');
    canPersonalize=!!(r&&r.canPersonalize);
    keepRights(target,r);
-  }catch(e){WL.quiet.note('読めなくても既定の並びで一覧は出す(fail-open)',e)}
-  saved.set(target,v);loadedFor.set(target,uid);bump(target);return get(target);
+  }catch(e){
+   WL.quiet.note('読めなくても既定の並びで一覧は出す(fail-open)',e);
+   if(!unread.size)showToast('列の設定を読めませんでした',
+    '既定の並びで出しています。読み直せるまで、列幅や表示列を変えても保存しません。',7000);
+   unread.add(target);
+  }
+  bump(target);return get(target);
+ }
+ /* ---------- 読めていない設定の上には書かない（§9.854） ----------
+    読めなかったことを「空の設定」と覚えない（次の`load()`が読み直す）。画面は既定の並びで出ているので、そこから作った
+    保存は**触っていない列の設定まで空で上書きする**——今回は断り、設定だけ読み直しておく。 */
+ const unread=new Set();
+ async function refuseUnread(target){
+  if(!unread.has(target))return;
+  await load(target);
+  throw new Error(unread.has(target)
+   ?'いまの設定を読めないため、保存しませんでした（保存すると、ほかの列の設定が消えます）。少し待ってから再読込してください。'
+   :'設定を読めていない画面での変更だったため、保存しませんでした。設定は読み直せたので、再読込してからもう一度変えてください。');
  }
  /* ---------- 表示列の編集（§9.512、利用者の指示） ----------
     この対象で**何を保存してよいか**はサーバーが答える（`column_edit_for_target`・
@@ -1054,7 +1071,7 @@ const columnLayout=(()=>{
   return null;
  }
  async function route(target){
-  if(!scopes.has(target))await load(target);
+  if(!scopes.has(target)){await load(target);await refuseUnread(target)}
   const r=rightsOf(target);
   if(!r.own){
    tellLocal(target,`この端末の「表示列の編集」は「${r.level||'変更不可'}」です。この画面のあいだだけ効き、次に開くと元に戻ります。`
@@ -1079,6 +1096,7 @@ const columnLayout=(()=>{
     切り替え、切り替えた後の設定をそのまま返すので、**当て直しは1往復で済む**。 */
  async function setScope(target,personal){
   if(!target)return null;
+  await refuseUnread(target);
   const r=await api('/api/column-layout-master/scope',
    {method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(withUserId({target,scope:personal?'personal':'common'}))});
@@ -1109,6 +1127,7 @@ const columnLayout=(()=>{
  function savedOf(target){return saved.get(target)||empty()}
  async function save(target,layout){
   if(!target)return;
+  if(unread.has(target))await refuseUnread(target);
   /* 全部を送る＝全部が保存済みになる（設定パネルの「保存」）。**ただし持ち主が別の鍵**
      （`OWNED_ELSEWHERE`）は、渡されなければ保存済みのまま——サーバーへも送らない
      （送らなければサーバーも今の値を残す・§9.212 ②）。 */
@@ -1134,6 +1153,7 @@ const columnLayout=(()=>{
   const keys=Object.keys(body).filter(k=>KEYS.includes(k));
   if(!keys.length)return;
   const pick={};keys.forEach(k=>{pick[k]=body[k]});
+  if(unread.has(target))await refuseUnread(target);
   const way=routeNow(target)||await route(target);
   saved.set(target,{...savedOf(target),...pick});
   if(draft.has(target))draft.set(target,{...draft.get(target),...pick});
@@ -1145,8 +1165,8 @@ const columnLayout=(()=>{
  }
  function forget(target){
   if(target){saved.delete(target);draft.delete(target);live.delete(target);
-             loadedFor.delete(target);scopes.delete(target);rights.delete(target)}
-  else{saved.clear();draft.clear();live.clear();loadedFor.clear();scopes.clear();rights.clear()}
+             loadedFor.delete(target);scopes.delete(target);rights.delete(target);unread.delete(target)}
+  else{unread.clear();saved.clear();draft.clear();live.clear();loadedFor.clear();scopes.clear();rights.clear()}
   bump(target);
  }
  /* **保存せずに今の画面へ当てる**(§9.90)。列の設定パネルは、触った結果が
@@ -1182,7 +1202,7 @@ const columnLayout=(()=>{
  /* 幅を固定した列か(§9.119)。固定した列は取っ手を出さず、
     「幅を内容に合わせる」でも触らない。 */
  const locked=(target,col)=>(get(target).locks||[]).includes(col);
- return {load,get,save,patch,forget,apply,stage,discard,hold,release,
+ return {load,get,save,patch,forget,unread:t=>unread.has(t),apply,stage,discard,hold,release,
          saved:savedOf,shows,locked,
          /* 列の見せ方の持ち主(§9.259)。'common'=みんなと同じ／'personal'=自分だけ。 */
          scope:scopeOf,setScope,personalizable,
@@ -1728,8 +1748,8 @@ const displayRules=(()=>{
     const r=await api('/api/display-rule-master');
     cache=r.rules||{};usageMap=r.usage||{};optMap=r.options||{};
     usedMemo=null;rev++;   /* 中身が変わったので「どの列を見ているか」の控えを捨てる */
-   }catch(e){cache=cache||{}}   // 読めなくても読み替えなしで一覧は出す
-   inflight=null;return cache;
+   }catch(e){WL.quiet.note('表示ルールを読めない（読み替えなしで出し、次に読み直す・§9.854）',e)}
+   inflight=null;return cache||{};
   })();
   return inflight;
  }
@@ -1770,7 +1790,7 @@ const displayRules=(()=>{
   const v=runCalc(t.slice(1),row,selfCol);
   return v===null?'':String(v);
  }
- return {load,match,test,groupsOf,isGroup,leavesOf,columnsUsed,textOf,toFormula,rev:()=>rev,
+ return {load,read:()=>!!cache,match,test,groupsOf,isGroup,leavesOf,columnsUsed,textOf,toFormula,rev:()=>rev,
          all:()=>cache||{},
          names:()=>Object.keys(cache||{}).sort(),
          get:name=>(cache&&cache[name])||[],

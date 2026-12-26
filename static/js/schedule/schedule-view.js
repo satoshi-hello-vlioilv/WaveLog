@@ -1467,6 +1467,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  /* 1件だけ書く。**失敗したら画面に出す**——黙って握り潰すと「効かない」に
     しか見えない（§9.190で実際にそうなった）。 */
  async function saveRowStyle(key,patch){
+  /* 読めていないと、触っていない見せ方まで空で書いてしまう（§9.854）。 */
+  if(!scRowStyles){showToast&&showToast('行の見せ方を保存できませんでした','いまの設定を読めていないためです。「色と濃さの意味」を開き直してください。',6000);return}
   const cur=(scRowStyles&&scRowStyles.get(key))||{};
   const next={key,
    colorKey:patch.colorKey!==undefined?patch.colorKey:String(cur.colorKey||''),
@@ -5451,8 +5453,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    scRowStyles=m;scRowStylesAt=Date.now();
    scRowTitleVocab={looks:r.titleLooks||[],places:r.titlePlaces||[],
                     aligns:r.titleAligns||[],times:r.titleTimes||[]};
-  }catch(_){if(!scRowStyles)scRowStyles=new Map()}
-  return scRowStyles;
+  }catch(e){WL.quiet.note('行の見せ方を読めない（既定で出し、次に読み直す・§9.854）',e)}
+  return scRowStyles||new Map();
  }
  /* この行が属する設備停止の分類。**分からなければ空**（推測しない）。 */
  function stopCategoryOfEntry(e){
@@ -9443,8 +9445,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   try{
    const r=await api('/api/schedule/stop-category-master');
    stopCategories=(r.items||[]).map(x=>String(x.name||'').trim()).filter(Boolean);
-  }catch(e){stopCategories=[]}
-  return stopCategories;
+  }catch(e){WL.quiet.note('分類を読めない（固定の並びで出し、次に読み直す・§9.854）',e)}
+  return stopCategories||[];
  }
  // アイコンは分かっている分類だけ。知らない分類は既定の印で出す(名前は出す)。
  /* 分類の見出しに絵文字を出さない（§9.220 2③、利用者の指示「停止項目など
@@ -11086,7 +11088,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    scColumnPrefs={equipment:eq,columns:(r.columns&&r.columns.length)?r.columns:null};
   }catch(e){
    if(scState.equipment!==eq)return;
-   scColumnPrefs={equipment:eq,columns:null}; // 取得に失敗しても全列表示にフォールバックする(fail-open)
+   scColumnPrefs={equipment:eq,columns:null,unread:true}; // 全列で出す（読めていないので、保存の元にはしない・§9.854）
   }
   refreshScheduledLotFilter();
  }
@@ -11155,7 +11157,9 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    refreshScheduledLotFilter();
   }catch(e){showToast&&showToast('保存に失敗しました',e.message,5000)}
  }
- function openColumnModal(){
+ async function openColumnModal(){
+  if(scColumnPrefs.unread)await loadScheduleColumnPrefs();
+  if(scColumnPrefs.unread){showToast&&showToast('表示列の設定を開けません','いま選ばれている列を読めないためです。少し待ってから開き直してください。',6000);return}
   ensureColumnModal();
   renderColumnModalBody();
   document.getElementById('scColumnModal').hidden=false;columnModalOpen=true;
@@ -11184,7 +11188,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    scContentPrefs={equipment:eq,items:(r.items&&r.items.length)?r.items:null};
   }catch(e){
    if(scState.equipment!==eq)return;
-   scContentPrefs={equipment:eq,items:null}; // 取得に失敗しても既定の組み立てへフォールバック(fail-open)
+   scContentPrefs={equipment:eq,items:null,unread:true}; // 既定の組み立てで出す（読めていないので、保存の元にはしない・§9.854）
   }
  }
  /* 未設定のときに「内容」欄を組み立てている既定の項目(entryContentTextの
@@ -11587,7 +11591,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
      待つあいだに段・設備を移ったら開かない——移った先の段の上に、前の段の表示列の設定が出ていた（§9.501の追補）。 */
   const at=scState.boardMode+'\n'+scState.equipment;
   await scLoadWorkColumns();
+  if(scContentPrefs.unread)await loadScheduleContentPrefs();
   if(scState.boardMode+'\n'+scState.equipment!==at)return;
+  /* 読めていないまま開くと既定の項目から始まり、保存で選んだ項目が消える。 */
+  if(scContentPrefs.unread){showToast&&showToast('表示列の設定を開けません','いま選ばれている項目を読めないためです。少し待ってから開き直してください。',6000);return}
   WL.listColumns.open(contentPanelSource());
  }
 

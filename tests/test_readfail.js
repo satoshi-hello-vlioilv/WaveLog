@@ -1,0 +1,101 @@
+/* test_readfail.js: 設定を1回読めなかっただけで「空」と覚えない・空を元に共通の設定を書き換えない（§9.854）。
+   物差し: 設定の読み込みを**1回だけ**失敗させ（次からは本物が答える）、
+     ① その失敗のあとで列幅を引く・設定を保存しても、共通の設定（表示名・幅・式・出す項目）が1つも消えない
+     ② 次に読むとき（一覧の読み直し・窓の開き直し）には、本物の設定が効く */
+'use strict';
+const {run}=require('./lib/harness.js');
+const EQ='テスト設備A';
+
+run('test_readfail: 1回読めなかった設定を空と覚えない（§9.854）',async({page,rec,B,W,idle})=>{
+ const post=(p,b)=>fetch(B+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+ const get=p=>fetch(B+p).then(r=>r.json());
+ let fail=[],failed=[];
+ await page.route('**/api/**',r=>{
+  const u=decodeURIComponent(r.request().url()),i=r.request().method()==='GET'?fail.findIndex(f=>u.includes(f)):-1;
+  if(i<0)return r.continue().catch(()=>{});
+  failed.push(...fail.splice(i,1));
+  return r.fulfill({status:500,contentType:'application/json',body:JSON.stringify({error:'試験: 設定を読めません'})});
+ });
+ await page.addInitScript(e=>localStorage.setItem('AccessMeasurementConfiguredEquipment',e),EQ);
+ const open=async()=>{await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await page.waitForSelector('#grid th[data-col]',{timeout:30000});await idle()};
+ const layout=t=>get('/api/column-layout-master?target='+encodeURIComponent(t));
+ const drag=async(sel,dx)=>{
+  const g=await page.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}},sel);
+  await page.mouse.move(g.x,g.y);await page.mouse.down();await page.mouse.move(g.x+dx,g.y,{steps:8});await page.mouse.up();await idle(600);
+ };
+ const toast=()=>page.evaluate(()=>[...document.querySelectorAll('#toastArea .toast')].map(e=>e.textContent.trim()).filter(Boolean).join('／'));
+
+ /* ---------- 仕掛一覧 ---------- */
+ await open();
+ const T=await page.evaluate(()=>WL.list.listLayoutTarget());
+ const cols=await page.evaluate(()=>[...document.querySelectorAll('#grid th[data-col]')].map(e=>e.dataset.col).filter(c=>!/^__/.test(c)).slice(0,4));
+ const [c1,c2,c3]=cols;
+ const want={target:T,order:[],hidden:[],widths:{[c2]:173,[c3]:191},names:{[c2]:'共通の名前'},formats:{},rules:{[c2]:'試験の決まり'},formulas:{},user_id:'tests'};
+ await post('/api/display-rule-master',{name:'試験の決まり',self:'value',rows:[{conditions:[{left:{kind:'self'},op:'not_empty'}],text:'読み替え後',color:''}],user_id:'tests'});
+ await post('/api/column-layout-master',want);
+ fail=['/api/column-layout-master?target='+T,'/api/display-rule-master'];await open();
+ rec('前提: 一覧の設定と表示ルールを1回だけ失敗させた',failed.length===2&&!fail.length,failed.join());
+ await drag(`#grid th[data-col="${c1}"] .col-resize`,40);
+ let now=await layout(T);
+ rec('仕掛一覧: 読めなかった後に列幅を引いても、共通の列幅が消えない',now.widths[c2]===173&&now.widths[c3]===191,JSON.stringify(now.widths));
+ rec('仕掛一覧: 表示名も残る',now.names[c2]==='共通の名前',JSON.stringify(now.names));
+ await post('/api/column-layout-master',want);
+ fail=['/api/column-layout-master?target='+T,'/api/display-rule-master'];await open();
+ await page.evaluate(()=>WL.list.load(true));await idle();
+ const head=await page.evaluate(c=>({見出し:document.querySelector(`#grid th[data-col="${CSS.escape(c)}"]`)?.textContent.trim(),
+  値:document.querySelector(`#grid td[data-col="${CSS.escape(c)}"]`)?.textContent.trim()}),c2);
+ rec('仕掛一覧: 次の読み込みで共通の表示名が効く',/共通の名前/.test(head.見出し),JSON.stringify(head));
+ rec('仕掛一覧: 次の読み込みで表示ルールが効く',await page.evaluate(()=>WL.displayRules.names().includes('試験の決まり')));
+
+ /* ---------- 列の設定パネルの保存（丸ごと置き換え） ---------- */
+ await post('/api/column-layout-master',want);
+ fail=['/api/column-layout-master?target='+T];await open();
+ const err=await page.evaluate(async t=>{try{await WL.columnLayout.save(t,{...WL.columnLayout.get(t),widths:{x:100}});return ''}catch(e){return e.message}},T);
+ now=await layout(T);
+ rec('丸ごとの保存でも、読めていない設定を上書きしない',now.names[c2]==='共通の名前'&&now.widths[c2]===173,JSON.stringify(now.widths));
+ rec('保存しなかったことと理由を言う',/読/.test(err),err||'（何も言わない）');
+
+ /* ---------- 作業スケジュールの表示列（出す項目） ---------- */
+ const items=['lotNo',c2,c3],EQ2=encodeURIComponent(EQ);
+ await post('/api/schedule-content-master',{equipment:EQ,items,user_id:'tests'});
+ await open();
+ fail=['/api/schedule-content-master?equipment='+EQ];
+ await page.click('#openSchedule');await page.waitForSelector('#scEquipmentSelect',{state:'attached'});await idle();
+ if(fail.length)await page.evaluate(e=>{const s=document.getElementById('scEquipmentSelect');s.value=e;s.dispatchEvent(new Event('change',{bubbles:true}))},EQ);
+ await idle();
+ rec('前提: 出す項目の設定を1回だけ失敗させた',!fail.length,failed.join());
+ const panel=async()=>{await page.evaluate(()=>document.getElementById('scContentModalBtn').click());await idle();
+  return page.evaluate(()=>{const e=document.getElementById('lcSave');return !!e&&e.getBoundingClientRect().width>0})};
+ const shown=await panel();
+ if(shown)await page.evaluate(()=>document.getElementById('lcSave').click());
+ await idle(600);
+ const m=await get('/api/schedule-content-master?equipment='+EQ2);
+ rec('作業スケジュール: 読めなかった後に設定を開いて保存しても、出す項目が消えない',shown&&JSON.stringify(m.items)===JSON.stringify(items),JSON.stringify({開いた:shown,items:m.items}));
+ fail=Array(9).fill('/api/column-layout-master?target=timeline:'+EQ);
+ await open();await page.click('#openSchedule');await page.waitForSelector('#scEquipmentSelect',{state:'attached'});await idle();
+ const no=await panel();
+ rec('作業スケジュール: 読めないあいだは設定の窓を開かず、理由を言う',!no&&/読/.test(await toast()),JSON.stringify({開いた:no,知らせ:await toast()}));
+ fail=[];
+
+ /* ---------- 帳票ブロックの候補 ---------- */
+ await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await idle();
+ await page.click('#openMasterMaint');await page.waitForSelector('#masterMaintNav [data-master="reportBlock"]');
+ await page.click('#masterMaintNav [data-master="reportBlock"]');await idle();
+ const blocks=async()=>{
+  await page.click('#masterMaintAdd');await idle();
+  await page.evaluate(()=>[...document.querySelectorAll('.mm-tab')].find(x=>x.textContent.includes('何を載せるか'))?.click());await idle();
+  const n=await page.evaluate(()=>document.querySelectorAll('.fb-cat').length);
+  await page.evaluate(()=>document.getElementById('maintEditorClose')?.click());await idle();return n;
+ };
+ fail=['/api/report-block-master'];
+ const a=await blocks(),b=await blocks();
+ rec('帳票ブロック: 候補を読めなかった窓を開き直すと、候補が出る',!fail.length&&b>0,`1回目 ${a}・開き直し ${b}`);
+
+ /* ---------- 測定画面の操業データ ---------- */
+ await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await idle();
+ fail=['/api/operation-form?equipment='+EQ];
+ const form=async()=>{await page.evaluate(e=>WL.opData.load(e),EQ);return page.evaluate(()=>WL.opData.defs().length)};
+ await page.evaluate(()=>WL.opData.forget());
+ const f1=await form(),f2=await form();
+ rec('操業データ: 1回読めなくても、次に開くと入力欄がそろう',!fail.length&&f1===0&&f2>0,`1回目 ${f1}・次 ${f2}`);
+});

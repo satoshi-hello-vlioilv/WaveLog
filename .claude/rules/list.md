@@ -1,4 +1,4 @@
-# 一覧と列（205件）
+# 一覧と列（206件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 設定を読めなかったことを「空」と覚えない（次に読み直す）。読めていない設定の上には保存せず、編集の窓も開かない（`refuseUnread()`） | `test_readfail.js` | [§9.854](../../docs/decisions/9.854.md) |
 | 画面を切り替えずに一覧を読むときは`selectDb(…,{inside:true})`と呼ぶたびに言う。元データと表は一緒に替える | `test_listswitch.js` | [§9.852](../../docs/decisions/9.852.md) |
 | クエリ結合の一覧・札の語彙・保存前の下見は Rust の`join_master.rs`、書くのは`join_write.rs`の1か所ずつ | `test_parity.rs`・`test_finishjoin.rs`・`test_qjoinui.js` | [§9.786](../../docs/decisions/9.786.md)・[§9.804](../../docs/decisions/9.804.md) |
 | 品質データ分析・接続の診断・結合の下調べは Rust の`quality_analysis.rs`／`source_read.rs`。読む先は`tables::cfg()`の写し | `test_parity.rs`・`test_tablequery.rs` | [§9.785](../../docs/decisions/9.785.md) |
