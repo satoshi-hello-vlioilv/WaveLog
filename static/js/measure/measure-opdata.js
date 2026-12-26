@@ -3457,7 +3457,9 @@
  function collect(){
   const bag=store();if(!bag)return {};
   const v=values();
-  Object.keys(bag).forEach(k=>{if(!(k in v))delete bag[k]});
+  /* 空にできるのは**欄が画面に在る項目だけ**（§9.863）。項目を読めなかった・まだ届いていない・マスタから外した項目は
+     欄が無いだけで、記録の値を消した人は居ない。 */
+  document.querySelectorAll('[data-op]').forEach(el=>{if(!(el.dataset.op in v))delete bag[el.dataset.op]});
   Object.keys(v).forEach(k=>{bag[k]=v[k]});
   return bag;
  }

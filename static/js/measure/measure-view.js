@@ -304,6 +304,13 @@ m.mother=m.mother||{};m.qualityInfo=m.qualityInfo||WL.base.QUALITY_UNKNOWN;m.mea
  WL.measureHooks.run('shape',m);  // 拡張ファイルが持ち物を足す（§9.352）
  return m;
 }
+/* 記録の値を欄へ戻す。**候補がまだ無い（読めなかった・これから届く）選ぶ欄にも、記録の値は必ず出す**（§9.863）——
+   入れられずに空のまま残ると、次の保存で`collect()`が空を回収し、オペレータや測定器が記録から消える。 */
+function showSaved(el,v){
+ const word=v==null?'':String(v);
+ if(el.tagName==='SELECT'&&word&&![...el.options].some(o=>o.value===word))el.appendChild(new Option(word,word));
+ el.value=v;
+}
 /* 画面の入力値をS.measureへ回収する。設定→母材→製品丈→登録設備→作業時間の順。 */
 function collect(){
  // verticalCount/horizontalCountはdefaultVerticalCount/defaultHorizontalCountが
@@ -1076,7 +1083,7 @@ function renderMeasurementCore(){
  {const mb=$('#basicMore'),dt=$('#basicDetail');
   if(mb&&dt)mb.onclick=()=>{const open=dt.hidden;dt.hidden=!open;
    mb.setAttribute('aria-expanded',open?'true':'false');
-   mb.textContent=open?'詳細を閉じる':'詳細を見る';};}Object.entries(m.settings).forEach(([k,v])=>{const el=$('#'+k);if(el){if(el.type==='checkbox')el.checked=v;else el.value=v}});$('#qualityInfo').value=m.qualityInfo;paintQualityInfo();document.querySelectorAll('[data-mother]').forEach(x=>x.value=m.mother[x.dataset.mother]||'');$('#motherOriginalWidth').textContent=fmtDim(b.originalWidth,1)||'－';updateMotherCalcLength();WL.measureInput.renderMeasureGrid();WL.measureInput.renderStats();
+   mb.textContent=open?'詳細を閉じる':'詳細を見る';};}Object.entries(m.settings).forEach(([k,v])=>{const el=$('#'+k);if(el){if(el.type==='checkbox')el.checked=v;else showSaved(el,v)}});$('#qualityInfo').value=m.qualityInfo;paintQualityInfo();document.querySelectorAll('[data-mother]').forEach(x=>x.value=m.mother[x.dataset.mother]||'');$('#motherOriginalWidth').textContent=fmtDim(b.originalWidth,1)||'－';updateMotherCalcLength();WL.measureInput.renderMeasureGrid();WL.measureInput.renderStats();
  /* 操業データの入力欄は**設備ごと**なので、開いた時点で用意して値を戻す
     （§9.215）。読めなくても測定は開ける（fail-open）。 */
  if(window.WL&&WL.opData)WL.opData.refresh().catch(WL.quiet('操業データ項目を取れない（測定は開ける・fail-open）'));
