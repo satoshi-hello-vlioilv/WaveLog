@@ -65,6 +65,8 @@ list/list-rules.js
 measure/measure-view.js
 measure/measure-input.js
 measure/records-store.js
+# §9.868: 別の PC の記録と入れ替わった記録の控えを見て戻す窓。記録の読み書き（records-store）の後。
+measure/record-kept.js
 measure/measure-tolerance.js
 measure/lot-split.js
 # §9.637: 設計値（丈数・条数・元幅）の訂正。条の設計（lot-split）の上限・屑幅を読むのでその後。

@@ -371,6 +371,7 @@ openReportView()がwindow.loadViewModeRecordsを呼ぶ(コア/拡張ファイル
   await Promise.all([
    WL.columnLayout.load(WL.recordColumns.target).catch(WL.quiet('列の設定を取れない（既定の並びで出す）')),
    WL.displayRules.load().catch(WL.quiet('表示ルールを取れない（読み替え無しで出す）')),
+   WL.recordKept.load(),
   ]);
   WL.records.updateRecordListTitle();WL.records.syncStatusFilterButtons();$('#recordModal').hidden=false;
   const list=$('#recordList');if(list)list.innerHTML='<div class="record-empty">共有の測定データを読み込んでいます…</div>';

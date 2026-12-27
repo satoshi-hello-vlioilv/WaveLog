@@ -139,6 +139,83 @@
 .rec-actbar .report:hover{background:var(--teal);border-color:var(--teal);color:#fff}
 .rec-actbar .rec-more:hover{background:var(--surface-3);color:var(--ink)}
 .rec-actbar .rec-more[aria-expanded="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* ---------- 別の PC の控えと見比べる窓（§9.868） ----------
+   色は4つの答えに1つずつ。帯（入っている値）と升目と凡例が同じ色を使う。 */
+.rec-actbar .rec-kept{color:var(--teal-ink)}
+/* まだ見比べていない記録では「再開」より先に「比べる」を勧める（欠けたほうへ書き足させない）。塗りは1つ。 */
+.rec-actbar.has-kept .rec-kept{background:var(--teal);color:var(--surface);border-color:var(--teal)}
+.rec-actbar.has-kept .rec-kept:hover{background:var(--teal-dark);border-color:var(--teal-dark)}
+.rec-actbar.has-kept .resume{background:var(--surface);color:var(--ink-2);border-color:var(--line)}
+.rec-actbar.has-kept .resume:hover{background:var(--surface-2);border-color:var(--teal)}
+.record-scope-btn.rec-kept-entry{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn-fg)}
+.rec-kept-entry[hidden]{display:none}
+.settings-dialog.kp-dialog{width:min(1240px,95vw);--kp-same:var(--surface-3);
+  --kp-kept:color-mix(in srgb,var(--teal) 30%,var(--surface));--kp-now:color-mix(in srgb,var(--look-blue) 45%,var(--surface));
+  --kp-diff:color-mix(in srgb,var(--warn) 45%,var(--surface))}
+.kp-dialog>header>div{flex:1;min-width:0}
+.kp-nav{display:flex;align-items:center;gap:var(--space-2);font-size:var(--fs-sm);color:var(--ink-2);white-space:nowrap}
+.kp-nav button{height:var(--ctl-h-sm);padding:0 var(--space-3);font-weight:var(--fw-ui)}
+.kp-nav button:disabled{opacity:var(--op-disabled);cursor:default}
+.kp-body{flex:1;min-height:0;overflow:auto;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-4)}
+.kp-body p{margin:0}
+.kp-lead p+p{margin-top:var(--space-1);color:var(--ink-2)}
+.kp-verdict{font-size:var(--fs-title);font-weight:var(--fw-ui)}
+.kp-verdict b{font-size:var(--fs-lg);font-weight:var(--fw-strong)}
+.kp-vers{border:1px solid var(--line);border-radius:var(--radius-card);overflow:hidden;flex:none}
+.kp-ver{display:grid;grid-template-columns:8.5em 14em 13em 6em 9em minmax(0,1fr);gap:var(--space-3);align-items:center;
+  min-height:var(--ctl-h);padding:0 var(--space-4);font-size:var(--fs);font-variant-numeric:tabular-nums}
+.kp-ver+.kp-ver{border-top:1px solid var(--line-soft)}
+.kp-vhead{background:var(--surface-2);color:var(--ink-2);min-height:var(--ctl-h-xs)}
+.kp-vhead span{font-size:var(--fs-sm)}
+.kp-ver:has(input){cursor:pointer}
+.kp-ver:has(input:checked){box-shadow:inset var(--bar-w) 0 0 var(--teal)}
+.kp-ver small{margin-left:var(--space-2);color:var(--ink-2)}
+.kp-ver .rp-status-badge{font-size:var(--fs-sm);margin:0}
+.kp-name{display:flex;align-items:center;gap:var(--space-2)}
+.kp-name input{margin:0;accent-color:var(--teal)}
+.kp-gone{grid-column:2/-1;color:var(--ink-2)}
+.kp-fill{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;gap:var(--space-2)}
+.kp-bar{display:flex;height:12px;gap:2px}
+.kp-bar i{border-radius:var(--radius-xs);min-width:10px}
+.kp-same{background:var(--kp-same)}.kp-kept{background:var(--kp-kept)}.kp-now{background:var(--kp-now)}.kp-diff{background:var(--kp-diff)}
+.kp-empty{background:var(--surface);outline:1px dashed var(--line-strong);outline-offset:-1px}
+.kp-key{display:flex;flex-wrap:wrap;gap:var(--space-4);font-size:var(--fs-sm);color:var(--ink-2)}
+.kp-key span{display:inline-flex;align-items:center;gap:var(--space-2)}
+.kp-key i{width:14px;height:14px;border-radius:var(--radius-xs)}
+.kp-items{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-4) var(--space-5);align-items:start}
+.kp-item{min-width:0}
+.kp-item.is-wide,.kp-item.is-wide+.kp-others,.kp-others:first-child{grid-column:1/-1}
+.kp-cols{display:flex;gap:var(--space-5);align-items:flex-start}
+.kp-cols>table{flex:1}
+/* いまの記録が削除されている: 比べる相手が無いので、色で塗り分けない。 */
+.is-plain .kp-grid td.kp-kept{background:var(--surface-2)}
+.is-plain .kp-bar .kp-kept{background:var(--kp-same)}
+.kp-item h3{margin:0 0 var(--space-2);font-size:var(--fs);font-weight:var(--fw-strong)}
+.kp-item h3 small{margin-left:var(--space-2);color:var(--ink-2);font-weight:var(--fw-body)}
+.kp-grid{border-collapse:separate;border-spacing:2px;font-variant-numeric:tabular-nums;font-size:var(--fs-sm)}
+.is-wide .kp-grid{width:100%;table-layout:fixed}
+.is-wide .kp-grid th:nth-child(1):not([scope="row"]){width:4em}
+.is-wide .kp-grid:not(.is-plain *) thead th:nth-child(2){width:4.5em}
+.kp-grid th{color:var(--ink-2);font-weight:var(--fw-ui);white-space:nowrap;padding:0 var(--space-1);text-align:center}
+.kp-grid td{height:var(--ctl-h-xs);padding:0 2px;text-align:center;border-radius:var(--radius-xs);color:var(--ink)}
+.kp-item:not(.is-wide) .kp-grid td{min-width:4em}
+.kp-grid td.kp-diff{font-weight:var(--fw-strong)}
+.kp-grid tbody::before{content:'';display:block;height:var(--space-1)}
+.kp-rest{width:100%;table-layout:fixed;border-collapse:collapse;font-size:var(--fs)}
+.kp-rest th{text-align:left;color:var(--ink-2);font-size:var(--fs-sm);font-weight:var(--fw-ui)}
+.kp-rest th,.kp-rest td{height:var(--row-h);padding:0 var(--space-3);border-bottom:1px solid var(--line-soft)}
+.kp-chip{padding:1px var(--space-2);border-radius:var(--radius-xs)}
+.kp-none{color:var(--muted)}
+.kp-calm{color:var(--ink-2);font-size:var(--fs-sm)}
+.kp-foot{flex:none;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-top:1px solid var(--line)}
+.kp-foot p:has(b){display:grid;grid-template-columns:max-content max-content;justify-content:end;gap:0 var(--space-3)}
+.kp-foot p b{color:var(--ink);text-align:right}
+.kp-dialog:focus{outline:none}
+.kp-foot p{flex:1;margin:0;font-size:var(--fs-sm);color:var(--ink-2)}
+.kp-foot button{height:var(--ctl-h);padding:0 var(--ctl-pad-x);font-weight:var(--fw-strong);white-space:nowrap}
+.kp-foot button[hidden]{display:none}
+.kp-foot .is-main{background:var(--teal);border-color:var(--teal);color:var(--surface)}
+.kp-foot .is-main:hover{background:var(--teal-dark)}
 /* 選んだ行（1件）。色だけで言わない——帯が同じロット番号を名乗る（§CLAUDE 3）。 */
 .record-list-row.is-selected{background:#d8f1f2;box-shadow:inset var(--bar-w) 0 0 var(--teal)}
 .record-list-row.is-selected:hover{background:#cdeced}
