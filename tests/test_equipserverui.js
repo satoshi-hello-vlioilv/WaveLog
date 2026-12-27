@@ -108,6 +108,7 @@ run('test_equipserverui: 設備ごとのサーバーを行き来する',async({p
   await b.click('#scServerChip');await b.waitForSelector('.eqs-why');await shot(b,'b1stop');
   rec('札を押すと、どの PC を開けば直せるかと、ほかの設備を言う',await b.evaluate(()=>/SLIT2-PC が止まっています/.test(document.querySelector('.eqs-why').textContent)&&/WaveLog を開く/.test(document.querySelector('.eqs-why').textContent)&&document.querySelectorAll('.eqs-row').length>=4));
   await b.keyboard.press('Escape');
+  await W.until(b,()=>!document.querySelector('.eqs-pop'),null,{what:'Esc で面が閉じる'}); // 開いたままだと、手が空いていないと数えて移らない（§9.866）
   await start2();
   await W.poll(()=>json(B2+'/api/browsers/door'),r=>r.v.mine.serving,30000);
   await post(B,'/api/browsers/door',{on:true,port:PA,equipment:EA});       // 目印を読み直させる（ふだんは30秒ごと）

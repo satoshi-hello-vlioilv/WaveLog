@@ -1396,18 +1396,9 @@
     **消さずに畳む**（§9.234 ①）——1回読めば足りる説明を、画面のいちばん
     広い場所へ毎回置かない。**器の外（body直下）へ`position:fixed`**（§9.201。
     見本の帯は`overflow:auto`なので、中に置くと切られる）。
-    **開いた器は必ず控える**（§9.222 ①）。 */
+    開け閉め・Esc は`WL.popMenu`が持つ。自前で聞くと、窓が先に Esc を取って設定窓ごと閉じる（§9.866）。 */
  let opPrevInfoEl=null;
- function opClosePrevInfo(){
-  opPrevInfoEl?.remove();opPrevInfoEl=null;
-  $('#opPrevInfoBtn')?.setAttribute('aria-expanded','false');
-  document.removeEventListener('click',opPrevInfoOutside,true);
-  document.removeEventListener('keydown',opPrevInfoEsc,true);
- }
- function opPrevInfoOutside(e){
-  if(opPrevInfoEl&&!opPrevInfoEl.contains(e.target)&&!e.target.closest('#opPrevInfoBtn'))opClosePrevInfo();
- }
- function opPrevInfoEsc(e){if(WL.modal.escCloses(e)){e.stopPropagation();opClosePrevInfo()}}
+ function opClosePrevInfo(){if(opPrevInfoEl)WL.popMenu.close()}
  function opBindPrevInfo(html){
   opClosePrevInfo();
   const btn=$('#opPrevInfoBtn');if(!btn)return;
@@ -1416,17 +1407,12 @@
    if(opPrevInfoEl){opClosePrevInfo();return}
    const pop=document.createElement('div');
    pop.className='wl-menu access-mode-menu op-prev-info-pop';pop.id='opPrevInfoPop';
+   pop.setAttribute('role','dialog');pop.setAttribute('aria-label','この項目の素性');
    pop.innerHTML='<p class="op-prev-info-head">この項目の素性<small>1回読めば足りる話です</small></p>'+html;
    document.body.append(pop);
+   WL.popMenu.open(pop,{anchor:btn,owner:btn,align:'start',onClose(){pop.remove();opPrevInfoEl=null;btn.setAttribute('aria-expanded','false')}});
    opPrevInfoEl=pop;
-   const r=btn.getBoundingClientRect();
-   pop.style.top=`${Math.min(r.bottom+6,innerHeight-pop.offsetHeight-8)}px`;
-   pop.style.left=`${Math.max(8,Math.min(r.left,innerWidth-pop.offsetWidth-8))}px`;
    btn.setAttribute('aria-expanded','true');
-   requestAnimationFrame(()=>{
-    document.addEventListener('click',opPrevInfoOutside,true);
-    document.addEventListener('keydown',opPrevInfoEsc,true);
-   });
   };
  }
  /* ---------- 大きい選び物は浮き出しへ（§9.299、利用者の指示） ----------

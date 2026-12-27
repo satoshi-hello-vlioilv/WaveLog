@@ -183,6 +183,10 @@ run('test_rplayout: 帳票の塊を行のグリッドへ載せ、パレットか
      **「入口がある」だけを見ないこと**——押して中身まで見る。 */
   rec('使い方の入口が置き場にある（常時1行を占めない）',
       pal.案内の入口===true&&pal.浮き出しは閉じている===true,JSON.stringify(pal));
+  const quick=await page.evaluate(()=>{document.querySelector('[data-rp-pal-help]').click();const shown=!!document.getElementById('rpPaletteHelp');
+   document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+   const left=!!document.getElementById('rpPaletteHelp');if(left)document.querySelector('[data-rp-pal-help]').click();return {shown,left}});
+  rec('使い方の浮き出しは、開いた直後の Esc でも閉じる（§9.866）',quick.shown&&!quick.left,JSON.stringify(quick));
   await page.evaluate(()=>document.querySelector('[data-rp-pal-help]').click());
   await page.waitForSelector('#rpPaletteHelp',{timeout:5000});
   const helpTxt=await page.evaluate(()=>{

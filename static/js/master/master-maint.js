@@ -494,10 +494,8 @@
   m.style.top=`${r.bottom+6}px`;
   m.style.left=`${Math.max(8,Math.min(r.left,window.innerWidth-m.offsetWidth-8))}px`;
   anchor.setAttribute('aria-expanded','true');
-  requestAnimationFrame(()=>{
-   document.addEventListener('click',onHintOutside,true);
-   document.addEventListener('keydown',onHintKey,true);
-  });
+  document.addEventListener('keydown',onHintKey,true);   // 開いた直後の Esc でも閉じる（§9.866）
+  requestAnimationFrame(()=>{if(mmHintMenu===m)document.addEventListener('click',onHintOutside,true)});
  }
  /* ---------- いま出ている画面を描き直す（§9.276 ②、利用者の報告） ----------
     「マスタを確認しているときに説明文の長さを切り替えると、マスタ表示内容が

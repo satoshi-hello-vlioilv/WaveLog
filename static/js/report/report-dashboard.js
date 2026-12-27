@@ -4750,10 +4750,8 @@ ${rpEdVisRow(k)}`;
   d.style.left=Math.round(Math.min(r.left,window.innerWidth-d.offsetWidth-8))+'px';
   d.style.top=Math.round(Math.min(r.bottom+6,window.innerHeight-d.offsetHeight-8))+'px';
   anchor.setAttribute('aria-expanded','true');
-  requestAnimationFrame(()=>{
-   document.addEventListener('mousedown',rpPalHelpOutside,true);
-   document.addEventListener('keydown',rpPalHelpKey,true);
-  });
+  document.addEventListener('keydown',rpPalHelpKey,true);   // 開いた直後の Esc でも閉じる（§9.866）
+  requestAnimationFrame(()=>{if(rpPalHelpEl===d)document.addEventListener('mousedown',rpPalHelpOutside,true)});
  }
  function bindPalette(){
   const el=$id('rpPalette');if(!el)return;
