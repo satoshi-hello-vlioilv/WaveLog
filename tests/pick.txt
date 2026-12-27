@@ -172,7 +172,7 @@ static/js/measure/measure-steps.js: @測定 @見た目
 # 端末の控え（§9.545）。画面の側（設定を当てる・記録を運ぶ）とサーバーの側。
 static/js/core/terminal-sync.js: test_localread test_terminal test_terminalstore test_share test_flows
 tests/fixtures/parity/terminal_write.json: test_parity test_terminalstore
-static/js/measure/records-store.js: test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
+static/js/measure/records-store.js: test_reckeepui test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
     test_measitems test_audittrail test_recdel test_ctxfail test_eqscope test_eqsetup test_lotdsplink
 # 測定画面は test_scale(寸法の網)の巡回にも入っている(§9.127)ので見た目も回す。
 # §9.334で `measurement-*` は `measure-*` へそろえ、`measure/` へ移した。
@@ -375,8 +375,10 @@ desktop/core/src/dash_builtins.json: test_parity test_dashapi test_dashperf test
 desktop/core/src/dashboard_master.rs: test_dashapi test_equipgroupui test_dashboard test_rustplan test_modeguard
 desktop/core/src/config_master.rs: test_cfgmaster test_stopmaster test_scload test_workdate test_rustplan test_modeguard
 tests/lib/cfg_tables.rs: test_scload test_workdate
-desktop/core/src/records_place.rs: test_recsplit test_recstore test_recshare
-desktop/core/src/records_store.rs: test_recstore test_recsplit test_rustplan test_share test_recshare test_modeguard test_orphan test_histdel
+desktop/core/src/records_place.rs: test_reckeep test_recsplit test_recstore test_recshare
+desktop/core/src/records_store.rs: test_reckeep test_reckeepui test_recstore test_recsplit test_rustplan test_share test_recshare test_modeguard test_orphan test_histdel
+tests/test_reckeep.rs: test_reckeep
+tests/test_reckeepui.js: test_reckeepui
 tests/test_recstore.rs: test_recstore
 desktop/core/src/choice_usage.rs: test_choiceusage test_rustplan test_modeguard
 desktop/core/src/choice_link.rs: test_choicelink test_choicelinkui test_opparent test_rustplan test_modeguard

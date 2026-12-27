@@ -7,6 +7,8 @@
 //!   * 更新者・更新端末は**この端末**（画面が送る`pc_name`は「作った端末」なので混ぜない）
 //!   * 消すのは**持っているファイルの、渡された記録IDだけ**（無関係な設備のファイルを書かない・§9.258）
 //!   * **消し切れたと言えないときは「成功」と答えない**（503・`unsettled`・§9.846）。頼んだ端末が控えて、後で消し直す
+//!   * **別の PC の、送った側が知らない版**と入れ替えるときは、その行を先に控え（[`KEPT`]）へ移す（§9.867）。保存は断らない
+//!     ——PC どうしの時計がずれていれば、どちらが新しいかは言い切れず、断ると測った物が共有へ届かない
 //!   * 後から消し直すときは `notAfter`（消した時刻）より新しい行を残す（記録IDはロットから決まるので、測り直した物が同じIDを持つ）
 
 use crate::master_http::{body_of, denied, user_id};
@@ -21,6 +23,11 @@ use serde_json::{json, Map, Value};
 use std::path::Path;
 
 pub(crate) const TABLE: &str = "Web測定バックアップ";
+/// 入れ替えた、別の PC の版の控え（[`TABLE`]と同じファイル・同じ列＋いつ・誰と入れ替わったか）。記録・始めた時刻・書いた端末ごとに最新の1つ。
+pub(crate) const KEPT: &str = "Web測定の控え";
+/// 記録の列（控えへ移すときも、この並びで写す）。
+const COLUMNS: &str = "[記録ID],[設備],[ロット番号],[検査番号],[鋳造番号],[状態],[更新日時],[圧縮形式],[ペイロード],\
+     [登録者ID],[登録端末名],[更新者ID],[更新端末名],[登録日時],[更新時刻ISO]";
 /// 後から足した列（`db_access.BACKUP_AUDIT_COLUMNS`）。
 const AUDIT: [(&str, &str); 6] = [
     ("登録者ID", "TEXT"),
@@ -61,49 +68,133 @@ pub struct Save {
     pub created_at: String,
     /// レコード自身の`updatedAt`（40字まで）
     pub updated_at_iso: String,
+    /// 画面が最後に知った共有の版の`updatedAt`（この版から続きを書いた）。知らない・前の版の画面は空
+    pub base: String,
     /// この端末の更新者・端末名
     pub user: String,
     pub pc: String,
 }
 
-/// 保存する。戻り値は書いた行の数（1）。
-pub fn save(c: &Connection, s: &Save) -> Result<usize, Fail> {
+/// 控えた版（画面へ「誰の・いつの記録を控えたか」を言う材料）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Kept {
+    pub by: String,
+    pub pc: String,
+    pub at: String,
+    pub status: String,
+}
+
+/// 置き場に在る行の、見分けるための項目。
+struct Held {
+    born: String,
+    kept: Kept,
+    started_by: String,
+    started_pc: String,
+}
+
+fn held(c: &Connection, id: &str) -> Result<Option<Held>, Fail> {
+    let row = |r: &rusqlite::Row| {
+        let t = |i: usize| r.get::<_, Option<String>>(i).ok().flatten().unwrap_or_default().trim().to_string();
+        Ok(Held { started_by: t(0), started_pc: t(1), born: t(2), kept: Kept { by: t(3), pc: t(4), at: t(5), status: t(6) } })
+    };
+    let q = "SELECT [登録者ID],[登録端末名],[登録日時],[更新者ID],[更新端末名],[更新時刻ISO],[状態] FROM [Web測定バックアップ] WHERE [記録ID]=?";
+    Ok(c.query_row(q, [id], row).optional()?)
+}
+
+impl Save {
+    /// 入れ替える行 `h` は、送った側が知らない版か。**この端末が書いた行**と、**続きを書いた元の版**は知っている。
+    /// 元の版を言わない画面（前の版）では、入力を始めた時刻が違う＝別々に測った物だけを数える。
+    fn unaware_of(&self, h: &Held) -> bool {
+        let base = self.base.trim();
+        if h.kept.pc == self.pc || (!base.is_empty() && base == h.kept.at) {
+            return false;
+        }
+        let born = self.created_at.trim();
+        !base.is_empty() || (!born.is_empty() && !h.born.is_empty() && born != h.born)
+    }
+}
+
+/// 控えの表（無ければ作る）。行き違いが起きたファイルにだけ出来る。
+fn ensure_kept(c: &Connection) -> Result<(), Fail> {
+    c.execute_batch(&format!(
+        "CREATE TABLE IF NOT EXISTS [{KEPT}] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, \
+         [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, \
+         [登録日時] DATETIME, [更新時刻ISO] TEXT, [控えた日時] DATETIME, [取って代わった者ID] TEXT, [取って代わった端末] TEXT)"
+    ))?;
+    Ok(())
+}
+
+/// `from` の表（`main` か、つないだ別のファイル）の行を控えへ写す。同じ記録・始めた時刻・書いた端末の前の控えとは入れ替わる。
+fn keep(c: &Connection, from: &str, s: &Save) -> Result<(), Fail> {
+    ensure_kept(c)?;
+    c.execute(
+        &format!(
+            "DELETE FROM main.[{KEPT}] WHERE [記録ID]=?1 AND EXISTS (SELECT 1 FROM {from}.[{TABLE}] t WHERE t.[記録ID]=?1 \
+             AND t.[登録日時] IS main.[{KEPT}].[登録日時] AND t.[更新端末名] IS main.[{KEPT}].[更新端末名])"
+        ),
+        [&s.id],
+    )?;
+    c.execute(
+        &format!(
+            "INSERT INTO main.[{KEPT}] ({COLUMNS},[控えた日時],[取って代わった者ID],[取って代わった端末]) \
+             SELECT {COLUMNS},Now(),?2,?3 FROM {from}.[{TABLE}] WHERE [記録ID]=?1"
+        ),
+        params![s.id, s.user, s.pc],
+    )?;
+    Ok(())
+}
+
+/// 保存する。戻り値は、入れ替える前に控えた版（別の PC の、送った側が知らない版だったときだけ）。
+pub fn save(c: &Connection, s: &Save) -> Result<Option<Kept>, Fail> {
     ensure(c)?;
     crate::master_http::tx(c, || {
-        let prev: Option<(Option<String>, Option<String>, Option<String>)> = c
-            .query_row(
-                "SELECT [登録者ID],[登録端末名],[登録日時] FROM [Web測定バックアップ] WHERE [記録ID]=?",
-                [&s.id],
-                |r| {
-                    Ok((
-                        r.get::<_, Option<String>>(0).ok().flatten(),
-                        r.get::<_, Option<String>>(1).ok().flatten(),
-                        r.get::<_, Option<String>>(2).ok().flatten(),
-                    ))
-                },
-            )
-            .optional()?;
-        let (p_by, p_pc, p_at) = prev.unwrap_or((None, None, None));
-        let by = [s.created_by.trim().to_string(), p_by.unwrap_or_default().trim().to_string(), s.user.clone()]
-            .into_iter()
-            .find(|v| !v.is_empty())
-            .unwrap_or_default();
-        let pc = [s.created_pc.trim().to_string(), p_pc.unwrap_or_default().trim().to_string(), s.pc.clone()]
-            .into_iter()
-            .find(|v| !v.is_empty())
-            .unwrap_or_default();
-        // 登録日時: 画面の値 →（無ければ）前の行の値 → NULL
-        let at: Option<String> =
-            [s.created_at.trim().to_string()].into_iter().find(|v| !v.is_empty()).or_else(|| p_at.filter(|v| !v.is_empty()));
+        let prev = held(c, &s.id)?;
+        let kept = prev.as_ref().filter(|h| s.unaware_of(h)).map(|h| h.kept.clone());
+        if kept.is_some() {
+            keep(c, "main", s)?;
+        }
+        let (p_by, p_pc, p_at) = prev.map_or_else(Default::default, |h| (h.started_by, h.started_pc, h.born));
+        // 画面の値 → 前の行の値 → この端末の値
+        let first = |sent: &str, was: String, mine: &str| {
+            [sent.trim().to_string(), was, mine.to_string()].into_iter().find(|v| !v.is_empty()).unwrap_or_default()
+        };
+        let (by, pc) = (first(&s.created_by, p_by, &s.user), first(&s.created_pc, p_pc, &s.pc));
+        let at = Some(first(&s.created_at, p_at, "")).filter(|v| !v.is_empty());
         c.execute("DELETE FROM [Web測定バックアップ] WHERE [記録ID]=?", [&s.id])?;
         let iso: String = s.updated_at_iso.trim().chars().take(40).collect();
         c.execute(
-            "INSERT INTO [Web測定バックアップ] ([記録ID],[設備],[ロット番号],[検査番号],[鋳造番号],[状態],[更新日時],[圧縮形式],[ペイロード],\
-             [登録者ID],[登録端末名],[更新者ID],[更新端末名],[登録日時],[更新時刻ISO]) VALUES (?,?,?,?,?,?,Now(),?,?,?,?,?,?,?,?)",
-            params![s.id, s.equipment, s.lot_no, s.inspection_no, s.casting_no, s.status, s.codec, s.payload, by, pc, s.user, s.pc, at, iso],
+            &format!("INSERT INTO [{TABLE}] ({COLUMNS}) VALUES (?,?,?,?,?,?,Now(),?,?,?,?,?,?,?,?)"),
+            params![
+                s.id,
+                s.equipment,
+                s.lot_no,
+                s.inspection_no,
+                s.casting_no,
+                s.status,
+                s.codec,
+                s.payload,
+                by,
+                pc,
+                s.user,
+                s.pc,
+                at,
+                iso
+            ],
         )?;
-        Ok(1)
+        Ok(kept)
     })
+}
+
+/// 別の設備のファイル `path` に残っている同じ記録を、消す前に `target` の控えへ移す（送った側が知らない版だったときだけ）。
+fn keep_elsewhere(target: &Path, path: &Path, s: &Save) -> Result<Option<Kept>, Fail> {
+    let other = open_existing(path)?;
+    ensure(&other)?;
+    let Some(h) = held(&other, &s.id)?.filter(|h| s.unaware_of(h)) else { return Ok(None) };
+    drop(other);
+    let c = open_existing(target)?;
+    c.execute("ATTACH DATABASE ? AS other", [path.to_string_lossy()])?;
+    crate::master_http::tx(&c, || keep(&c, "other", s))?;
+    Ok(Some(h.kept))
 }
 
 /// 渡された記録IDの行を消す（`not_after` があれば、それより新しい行は残す）。戻り値は消した行の数。表が無ければ 0（作らない）。
@@ -216,27 +307,43 @@ pub fn backup_post(ask: &Ask) -> Reply {
         created_at: t("created_at"),
         // レコード自身の`updatedAt`（UTC の ISO）。[更新日時]はこの端末の現地時刻で物差しが違う（§9.208 ⑤）
         updated_at_iso: t("updated_at_iso"),
+        base: t("base_updated_at"),
         // 直した人は本文の名乗り → この端末の人、直した端末はいつもこの端末（本文の`pc_name`は「作った端末」の意味なので混ぜない・§9.180）
         user: user_id(&x),
         pc: crate::plan_live::me().1,
     };
     let target = place.target(&s.equipment);
-    if let Err(e) = open(&target).and_then(|c| save(&c, &s)) {
-        return failed(e);
-    }
-    wrote(&target);
+    let mut kept: Vec<Kept> = match open(&target).and_then(|c| save(&c, &s)) {
+        Ok(k) => k.into_iter().collect(),
+        Err(e) => return failed(e),
+    };
     // 設備を後から入れ直した記録は、前の設備のファイルに置き去りになる。移した先のほかに同じ記録IDがあれば片付ける
-    // （読む側は新しいほうを採るので画面は正しい。消せなくても保存は成功）。
-    let ids = [s.id];
-    for (path, hit) in place.holding(&ids).files {
+    // （読む側は新しいほうを採るので画面は正しい。消せなくても保存は成功）。閲覧用の複製は写しなので、控えずに消す。
+    for (path, hit) in place.holding(std::slice::from_ref(&s.id)).files {
         if path == target {
             continue;
         }
-        if let Err(e) = delete_in(&path, &hit, None) {
-            app_log(Level::Warning, &format!("設備を移した測定データ({})の置き去りを消せませんでした: {e}", path.display()));
+        let copy = place.export.as_deref() == Some(path.as_path());
+        let done = if copy { Ok(None) } else { keep_elsewhere(&target, &path, &s) };
+        // 控えられなかった記録は消さない（置き去りのほうが、失うより軽い）
+        match done.and_then(|k| delete_in(&path, &hit, None).map(|_| k)) {
+            Ok(k) => kept.extend(k),
+            Err(e) => app_log(Level::Warning, &format!("設備を移した測定データ({})の置き去りを消せませんでした: {e}", path.display())),
         }
     }
-    Reply::json(200, &json!({"ok": true, "direction": "IndexedDB -> records.sqlite3", "meas_path": target.to_string_lossy()}))
+    wrote(&target);
+    let mut out = json!({"ok": true, "direction": "IndexedDB -> records.sqlite3", "meas_path": target.to_string_lossy()});
+    if !kept.is_empty() {
+        let who = |k: &Kept| format!("{}（{}・{}）", k.pc, k.by, k.at);
+        let list = kept.iter().map(who).collect::<Vec<_>>().join("、");
+        app_log(
+            Level::Warning,
+            &format!("測定データ {} は、別の PC の記録と入れ替わりました。前の記録は控えに残しました: {list}", s.lot_no),
+        );
+        let one = |k: &Kept| json!({"by": k.by, "pc": k.pc, "at": k.at, "status": k.status});
+        out["kept"] = kept.iter().map(one).collect();
+    }
+    Reply::json(200, &out)
 }
 
 /// `POST /api/measurement/backup/delete`: 端末内から消した記録を保存先からも消す（残すと、予定の実績の突き合わせが拾って

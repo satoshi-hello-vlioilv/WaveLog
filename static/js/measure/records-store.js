@@ -448,9 +448,17 @@ async function backupRecord(m){
              (UTCのISO)とは物差しが違い、そのまま比べると「新しい版あり」が
              嘘になる。同じ物差しの列を1本持たせて、そちらで比べる。 */
           updated_at_iso:m.updatedAt||'',
+          /* どの版から続きを書いたか（§9.867）。共有の行がこれと違えば、別の PC が間に書いた版なので、サーバーが控えへ移してから入れ替える。
+             前の版で保存した記録は分からないので送らない（空を「何も知らない」と読ませない）。 */
+          ...(m.sharedAt?{base_updated_at:m.sharedAt}:{}),
           user_id:(typeof currentUserId==='function'&&currentUserId())||''};
- return api('/api/measurement/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x)});
+ const r=await api('/api/measurement/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x)});
+ m.sharedAt=x.updated_at_iso;   // 送っているあいだに直した分（`m.updatedAt`）は、まだ共有に無い
+ if(r?.kept?.length)showToast('別の PC の記録と入れ替わりました',`ロット ${m.basic.lotNo}: ${r.kept.map(keptText).join('、')}。前の記録は消さずに控えへ残しました。`,12000);
+ return r;
 }
+/* 控えた1件を「どの PC・誰・いつ・状態」で言う。 */
+const keptText=k=>`${k.pc||'端末不明'}${k.by?`（${k.by}）`:''}が ${recordLocalStamp(k.at)||'時刻不明'} に保存した「${WL.base.statusLabel(k.status)}」の記録`;
 /* ---------- Access同期の未完了キューと再送 ----------
    backupRecord()の失敗はこれまでトースト(数秒で消える)にしか出ておらず、
    syncStateがどこにも保存されていなかったため、次に開いたときには成否が
@@ -1191,6 +1199,7 @@ async function importRemoteRecord(id,got){
   throw Error(`この形式(${item.codec||'不明'})は取り込めません。`);
  const m=WL.measureView.ensureMeasureShape(decodePayload(item.payload));
  m.id=item.id;
+ m.sharedAt=item.record_updated_at||'';   // この版から続きを書く（§9.867）
  await reliablePut(m);
  return m;
 }
