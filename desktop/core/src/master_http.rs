@@ -197,3 +197,22 @@ pub fn reply_with(r: Result<Wrote<Out>, Reply>, fail: &str) -> Reply {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 入れ子の上限（128段）をすり抜ける本文でスタックを使い切ると、窓ごと落ちる（受け止められない・§9.865）。
+    /// 製品の exe は Tauri の都合で serde_json の `raw_value` が効いているので、試験も同じ機能で回す（`[dev-dependencies]`）。
+    #[test]
+    fn 入れ子を隠した本文でも落ちずに答える() {
+        let mut nested = "1".to_string();
+        for _ in 0..400 {
+            let text = format!("{}{nested}{}", "[".repeat(120), "]".repeat(120)).replace('\\', "\\u005c").replace('"', "\\u0022");
+            nested = format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#);
+        }
+        assert!((nested.len() as u64) < crate::http_door::LAN.body, "受け口が読む大きさ: {}", nested.len());
+        let ask = Ask { method: "POST", path: "", query: "", headers: Vec::new(), body: nested.as_bytes() };
+        let _ = body_of(&ask); // 断っても読めてもよい。落ちないことだけを見る
+    }
+}
