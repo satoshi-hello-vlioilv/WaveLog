@@ -174,6 +174,16 @@ fn drop_restored(c: &Connection, s: &Save) -> Result<usize, Fail> {
     Ok(c.execute(&format!("DELETE FROM [{KEPT}] WHERE {ONE_KEPT}"), params![s.id, pc, at])?)
 }
 
+/// 続きを書いた元の版が控えに在れば外す（§9.871）。いまの記録がその続きなので、残すと自分の前の版を「入れ替わり」と知らせる。
+/// 始めた時刻も同じ版だけ（測り直しは続きではない）。控えから戻すときは外さない（見比べていた物を動かさない）。
+fn drop_continued(c: &Connection, s: &Save) -> Result<(), Fail> {
+    let (base, born) = (s.base.trim(), s.created_at.trim());
+    if s.restored.is_none() && !base.is_empty() && !born.is_empty() {
+        c.execute(&format!("DELETE FROM [{KEPT}] WHERE [記録ID]=? AND [更新時刻ISO]=? AND [登録日時]=?"), [&s.id, base, born])?;
+    }
+    Ok(())
+}
+
 /// 保存する。戻り値は、入れ替える前に控えた版（別の PC の、送った側が知らない版だったときだけ）。
 pub fn save(c: &Connection, s: &Save) -> Result<Option<Kept>, Fail> {
     ensure(c)?;
@@ -184,6 +194,9 @@ pub fn save(c: &Connection, s: &Save) -> Result<Option<Kept>, Fail> {
             keep(c, "main", s)?;
         }
         drop_restored(c, s)?;
+        if kept.is_some() {
+            drop_continued(c, s)?;
+        }
         let (p_by, p_pc, p_at) = prev.map_or_else(Default::default, |h| (h.started_by, h.started_pc, h.born));
         // 画面の値 → 前の行の値 → この端末の値
         let first = |sent: &str, was: String, mine: &str| {

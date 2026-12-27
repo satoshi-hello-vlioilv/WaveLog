@@ -90,18 +90,32 @@ pub fn run(t: &mut Net) {
         save(&mut a, "open", "LS4", &format!("A{n}"), 32 + n * 2, A0, Some(30));
     }
     let who: Vec<String> = kept(&f4).into_iter().filter(|k| k.0 == "open").map(|k| format!("{}:{}", k.2, k.1)).collect();
-    t.rec("2台が交互に保存しても、控えは端末ごとに最新の1つ", who.len() == 2 && who.contains(&"PC-B:B3".into()), format!("{who:?}"));
+    t.rec("2台が交互に保存しても（元の版が古い画面）、控えは端末ごとに最新の1つ", who.len() == 2 && who.contains(&"PC-B:B3".into()), format!("{who:?}"));
     let list = a.get("/api/measurement/backup/summary");
     let n = list["items"].as_array().into_iter().flatten().filter(|x| x["id"] == "open").count();
     t.rec("一覧には、いまの1件だけが出る", n == 1, n.to_string());
     a.post("/api/measurement/backup/delete", json!({"ids": ["blank"]}));
     t.rec("記録を消しても、控えは残る（消したのは後の記録のほうで、控えは別の PC の物）", has(&f4, "blank", "Aの完了"), "");
 
+    // ---- いまの記録の前の版は、控えに残さない（§9.871）。画面は送れるたびに元の版を改める
+    save(&mut a, "turns", "LS4", "A1", 10, A0, None);
+    save(&mut b, "turns", "LS4", "B1", 11, B0, None);
+    for n in 1..4u32 {
+        save(&mut a, "turns", "LS4", &format!("A{}", n + 1), 10 + n * 2, A0, Some(8 + n * 2));
+        save(&mut b, "turns", "LS4", &format!("B{}", n + 1), 11 + n * 2, B0, Some(9 + n * 2));
+    }
+    let who: Vec<String> = kept(&f4).into_iter().filter(|k| k.0 == "turns").map(|k| k.1).collect();
+    t.rec("2台が交互に続きを保存: 控えは相手の最新だけ（いまの記録の前の版を「入れ替わり」と知らせない）", who == ["A4"], format!("{who:?}"));
+    save(&mut a, "same", "LS4", "A1", 10, A0, None);
+    save(&mut b, "same", "LS4", "B1", 20, B0, None);
+    save(&mut a, "same", "LS4", "測り直し", 30, "2026-03-01T00:25:00.000Z", Some(10));
+    t.rec("始めた時刻が違えば続きではないので、前の版も残す", has(&f4, "same", "A1") && has(&f4, "same", "B1"), format!("{:?}", kept(&f4)));
+
     // ---- 見て、戻す（§9.868）
     let of = |a: &mut App, q: &str| a.get(&format!("/api/measurement/backup/kept{q}"))["items"].as_array().cloned().unwrap_or_default();
     let all = of(&mut b, "");
     let ids: std::collections::BTreeSet<&str> = all.iter().filter_map(|k| k["id"].as_str()).collect();
-    t.rec("控えの一覧に、消した記録の控えも別の設備の控えも出る（中身は運ばない）", ids == ["blank", "late", "open", "other"].into() && all.iter().all(|k| k.get("payload").is_none()), format!("{all:?}"));
+    t.rec("控えの一覧に、消した記録の控えも別の設備の控えも出る（中身は運ばない）", ids == ["blank", "late", "open", "other", "same", "turns"].into() && all.iter().all(|k| k.get("payload").is_none()), format!("{all:?}"));
     let one = of(&mut b, "?id=late");
     t.rec("1つの記録の控えは、誰が・いつ・何と入れ替わったかと中身を言う", one.len() == 1 && one[0]["payload"] == "Bの続き" && one[0]["pc"] == "PC-B" && one[0]["replacedPc"] == "PC-A" && one[0]["keptAt"].as_str().is_some_and(|v| v.len() >= 19), format!("{one:?}"));
     let restore = |a: &mut App, id: &str, eq: &str, body: &str, pc: &str, from: u32, at: u32, born: &str| {
