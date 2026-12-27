@@ -15,7 +15,9 @@
 .record-searchbar label{display:grid;gap:var(--space-1)}
 .record-searchbar label>span{font-size:var(--bar-fs);font-weight:var(--fw-body);color:var(--ink-2)}
 /* 検索欄は一覧と同じ部品（§9.507）。上の`label{display:grid}`（名前を上に積む形）を当てない。 */
-.record-searchbar label.lt-search{display:inline-flex;flex:0 1 var(--w-2xl)}  /* 案内の字（22字）が切れない規格幅（§CLAUDE 画面基準 11） */
+/* 広いときは案内の字（22字）が切れない規格幅まで伸びる。狭いとき・知らせのボタンが出たときに譲るのはこの欄
+   （折り返しは flex の基準の幅で決まるので、基準は小さく取る。大きいと「表示列」が2段目へ落ち、一覧が下がった・§9.870） */
+.record-searchbar label.lt-search{display:inline-flex;flex:1 1 var(--w-sm);max-width:var(--w-2xl)}
 /* 右端の群＝**見せ方**（並び・表示列）。仕掛一覧の帯と同じ並び（§9.505・§9.507）。 */
 .record-searchbar .rec-sort{margin-left:auto}
 .record-searchbar input,.record-searchbar select,.record-searchbar button{height:var(--ctl-h)}
@@ -188,12 +190,12 @@
 .kp-cols{display:flex;gap:var(--space-5);align-items:flex-start}
 .kp-cols>table{flex:1}
 /* 検索に当たった、一覧に行の無いロットの控え。 */
-.kp-unlisted{padding:var(--space-1) var(--space-4);border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink)}
-.kp-unlisted div{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-1) 0}
-.kp-unlisted p{margin:0;font-size:var(--fs)}
-.kp-unlisted span{margin-left:var(--space-3);color:var(--ink-2)}
-.kp-unlisted button{flex:none;height:var(--bar-h);padding:0 var(--bar-px);font-size:var(--bar-fs);font-weight:var(--fw-ui)}
-.kp-unlisted small{display:block;font-size:var(--fs-sm);color:var(--ink-2)}
+/* 3つの列（文・誰のいつの物か・ボタン）は、何ロット並んでも左端をそろえる。 */
+.kp-unlisted{display:grid;grid-template-columns:auto auto max-content;justify-content:start;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-2) var(--space-4);border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:var(--fs)}
+.kp-unlisted :is(div,p){display:contents}
+.kp-unlisted span{color:var(--ink-2)}
+.kp-unlisted button{height:var(--bar-h);padding:0 var(--bar-px);font-size:var(--bar-fs);font-weight:var(--fw-ui)}
+.kp-unlisted small{grid-column:1/-1;width:0;min-width:100%;font-size:var(--fs-sm);color:var(--ink-2)}
 /* いまの記録が削除されている: 比べる相手が無いので、色で塗り分けない。 */
 .is-plain .kp-grid td.kp-kept{background:var(--surface-2)}
 .is-plain .kp-bar .kp-kept{background:var(--kp-same)}

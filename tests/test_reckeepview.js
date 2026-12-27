@@ -110,6 +110,16 @@ run('test_reckeepview: 控えと見比べて、どちらを残すかを決める
  await W.until(page,()=>document.getElementById('recordKeptModal').hidden,null,{ms:8000,what:'戻して窓が閉じる'});await idle();
  rec('そこから戻せる',!!live('k4')&&await page.evaluate(()=>WL.records.recordListState.items.some(x=>x.id==='k4')&&!document.querySelector('.kp-unlisted')),'');
 
+ /* 帯が1段のまま（§9.870）: 知らせのボタンが出ても、フル HD・125% の窓で一覧の上端を動かさない */
+ await page.setViewportSize({width:1536,height:864});
+ await put('k6','見本F',A);await put('k6','見本F',N);await put('k7','見本F2',A);await put('k7','見本F2'+'0'.repeat(12),N);
+ await page.evaluate(()=>WL.records.refreshRecordList());await find('');
+ const tops=await page.evaluate(()=>{const b=document.getElementById('recordKeptBtn'),top=()=>document.getElementById('recordList').getBoundingClientRect().top,on=[!b.hidden,top()];b.hidden=true;const off=top();b.hidden=false;return {on,off}});
+ rec('知らせのボタンが出ても、フル HD・125% で一覧の上端が動かない',tops.on[0]&&Math.abs(tops.on[1]-tops.off)<1,JSON.stringify(tops));
+ await post('/api/measurement/backup/delete',{ids:['k6','k7']});await page.evaluate(()=>WL.records.refreshRecordList());await find('見本F');
+ const lefts=await page.evaluate(()=>[...document.querySelectorAll('.kp-unlisted button')].map(b=>Math.round(b.getBoundingClientRect().left)));
+ rec('控えが何ロット並んでも、ボタンの左端がそろう',lefts.length===2&&lefts[0]===lefts[1],JSON.stringify(lefts));
+
  /* 見比べているあいだに、別の控えが増えた */
  await put('k5','見本E',A);await put('k5','見本E',N);
  await page.evaluate(()=>WL.recordKept.open('k5'));await shown();
