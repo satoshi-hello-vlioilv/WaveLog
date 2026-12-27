@@ -1,4 +1,4 @@
-# データの置き場と共有（142件）
+# データの置き場と共有（143件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| いまの記録が続きを書いた元の版は控えから外す（`drop_continued()`・始めた時刻も同じ版だけ・戻すときは外さない） | `test_reckeep.rs` | [§9.871](../../docs/decisions/9.871.md) |
 | 控えに決めた印を付けるのは、画面が見せた控えだけ（`seen`）。記録IDだけで付けない | `test_reckeep.rs`・`test_reckeepview.js` | [§9.869](../../docs/decisions/9.869.md) |
 | 控えとの違いは`record-kept.js`の`compare()`の1か所。入れ替えはどちらも消さず、いまの記録を必ず控える（`restored`） | `test_reckeepview.js`・`test_reckeep.rs` | [§9.868](../../docs/decisions/9.868.md) |
 | 入れ替わりを知らせるのは、まだ誰も決めていない記録だけ（`isPending()`）。閉じただけでは決めたことにしない | `test_reckeepview.js` | [§9.868](../../docs/decisions/9.868.md) |
