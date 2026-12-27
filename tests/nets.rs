@@ -127,6 +127,7 @@ nets!(
     test_rawmaster,
     test_rbcells,
     test_rbmaster,
+    test_reckeep,
     test_recshare,
     test_recsplit,
     test_recstore,
