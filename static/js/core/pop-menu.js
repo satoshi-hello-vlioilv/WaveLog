@@ -119,13 +119,11 @@
    nameIt(el);
    place(el,o);
    open={el,owner:o.owner||null,onClose:o.onClose||null,family:new Set([el])};
-   /* **次の巡回で配線する**——いま起きているクリックでそのまま閉じない
+   /* 鍵盤はすぐ受ける（遅らせると、開いた直後の Esc が捨てられて開いたまま残る・§9.866）。
+      **外を押した合図だけ次の巡回で配線する**——いま起きているクリックでそのまま閉じない
       （`mousedown`を捕まえる側で開いている面がある）。 */
-   setTimeout(()=>{
-    if(!open||open.el!==el)return;
-    document.addEventListener('mousedown',away,true);
-    document.addEventListener('keydown',onKey,true);
-   },0);
+   document.addEventListener('keydown',onKey,true);
+   setTimeout(()=>{if(open&&open.el===el)document.addEventListener('mousedown',away,true)},0);
    return el;
   },
   /* 入れ子の器を家族へ足す（子の中を押しても親を閉じない・§9.398）。 */

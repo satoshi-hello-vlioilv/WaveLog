@@ -155,6 +155,10 @@ run('test_oplimit: 設備マスタの最大ライン速度と、数の決まり�
      プレビューくらい」）。**消したのではなく畳んだ**（§9.234 ①）ので、
      網も畳んだ先を開いて見る——「見本の帯に文字がある」を見る網に戻すと、
      ④で決めた「1回読めば足りる説明は広い場所を占めない」が守れない。 */
+  const quick=await page.evaluate(()=>{const b=document.getElementById('opPrevInfoBtn');b.click();const shown=!!document.getElementById('opPrevInfoPop');
+   document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+   const left=!!document.getElementById('opPrevInfoPop');if(left)b.click();return {shown,left,still:!!document.getElementById('opPrevInfoBtn')?.offsetWidth}});
+  rec('見本の素性は、開いた直後の Esc でも閉じる（設定窓は開いたまま・§9.866）',quick.shown&&!quick.left&&quick.still,JSON.stringify(quick));
   const facts=await page.evaluate(async()=>{
    document.getElementById('opPrevInfoBtn')?.click();
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));

@@ -93,6 +93,20 @@ run('test_popmenu: 浮きメニュー（§9.448・§9.449）', async ({page,rec,
  rec('浮いて出る面は全部`.wl-menu`を名乗る（器を新しく作らない）',
      stray.length===0,stray.slice(0,4).join(' / '));
 
+ /* ---- B-1. 開いた直後の Esc でも閉じる（§9.866）。開くのと押すのを同じ巡回で行い、間を0にする ---- */
+ const quickEsc=(open,sel)=>page.evaluate(([open,sel])=>{
+  (0,eval)(open);const shown=!!document.querySelector(sel);
+  document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+  const left=!!document.querySelector(sel);document.querySelector(sel)?.remove();
+  return {shown,left}},[open,sel]);
+ const quick={'共通の道具':await quickEsc("{const el=document.createElement('div');el.className='wl-menu';el.id='zzQuick';document.body.append(el);WL.popMenu.open(el,{at:{x:9,y:9},onClose:()=>el.remove()})}",'#zzQuick')};
+ await page.click('#nav [data-db-key]');await idle();
+ quick['表の切り替え']=await quickEsc("document.getElementById('tableBadge').onclick(new Event('click'))",'#tableMenu');
+ await page.evaluate(()=>openMasterMaint('equipment'));await page.waitForSelector('#mmHintBadge',{timeout:8000});await idle();
+ quick['説明のヒント']=await quickEsc("document.getElementById('mmHintBadge').click()",'.mm-hint-menu');
+ rec('開いた直後の Esc でも閉じる（どの面も）',Object.values(quick).every(v=>v.shown&&!v.left),JSON.stringify(quick));
+ await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await idle();
+
  /* ---- B-2. 本物のメニューは role を名乗り、矢印キーで移れる ---- */
  await page.click('#nav [data-db-key]');
  await idle();

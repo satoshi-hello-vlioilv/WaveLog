@@ -1211,10 +1211,8 @@ function openTableMenu(anchor){
   if(t!==S.table)selectTable(t);
  });
  anchor.setAttribute('aria-expanded','true');
- requestAnimationFrame(()=>{
-  document.addEventListener('click',onTableOutside,true);
-  document.addEventListener('keydown',onTableEsc,true);
- });
+ document.addEventListener('keydown',onTableEsc,true);   // 開いた直後の Esc でも閉じる（§9.866）
+ requestAnimationFrame(()=>{if(tableMenuEl===menu)document.addEventListener('click',onTableOutside,true)});
 }
 /* 表の切り替え札を描いたあとに足す（汎用フィルタの帯）は `onTabs`（§9.352）。 */
 function renderTabs(){renderTabsCore();runListHooks('tabs')}
