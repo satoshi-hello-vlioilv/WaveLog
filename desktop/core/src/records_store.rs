@@ -156,14 +156,22 @@ fn keep(c: &Connection, from: &str, s: &Save) -> Result<(), Fail> {
     Ok(())
 }
 
+/// 控えの1件を引く条件（記録ID・書いた端末・更新時刻の順に渡す）。
+const ONE_KEPT: &str = "[記録ID]=? AND COALESCE([更新端末名],'')=? AND COALESCE([更新時刻ISO],'')=?";
+
+/// 画面が控えの1件を名指しする形（書いた端末・更新時刻）。
+fn version_of(k: &serde_json::Map<String, Value>) -> (String, String) {
+    let of = |n: &str| text_of(k, n).unwrap_or_default();
+    (of("pc"), of("at"))
+}
+
 /// 戻した版を控えから外す（同じ中身を、いまの記録と控えの2か所に置かない）。戻り値は外した行の数。
 fn drop_restored(c: &Connection, s: &Save) -> Result<usize, Fail> {
     let Some((pc, at)) = &s.restored else { return Ok(0) };
     if !crate::master::has_table(c, KEPT)? {
         return Ok(0);
     }
-    let sql = format!("DELETE FROM [{KEPT}] WHERE [記録ID]=? AND COALESCE([更新端末名],'')=? AND COALESCE([更新時刻ISO],'')=?");
-    Ok(c.execute(&sql, params![s.id, pc, at])?)
+    Ok(c.execute(&format!("DELETE FROM [{KEPT}] WHERE {ONE_KEPT}"), params![s.id, pc, at])?)
 }
 
 /// 保存する。戻り値は、入れ替える前に控えた版（別の PC の、送った側が知らない版だったときだけ）。
@@ -331,10 +339,7 @@ pub fn backup_post(ask: &Ask) -> Reply {
         // レコード自身の`updatedAt`（UTC の ISO）。[更新日時]はこの端末の現地時刻で物差しが違う（§9.208 ⑤）
         updated_at_iso: t("updated_at_iso"),
         base: t("base_updated_at"),
-        restored: x.get("restored").and_then(Value::as_object).map(|k| {
-            let of = |n: &str| text_of(k, n).unwrap_or_default();
-            (of("pc"), of("at"))
-        }),
+        restored: x.get("restored").and_then(Value::as_object).map(version_of),
         // 直した人は本文の名乗り → この端末の人、直した端末はいつもこの端末（本文の`pc_name`は「作った端末」の意味なので混ぜない・§9.180）
         user: user_id(&x),
         pc: crate::plan_live::me().1,
@@ -385,6 +390,7 @@ pub fn backup_post(ask: &Ask) -> Reply {
 
 /// `POST /api/measurement/backup/kept/settle`: 見比べて「いまの記録のまま」と決めた記録の控えに印を付ける（§9.868）。
 /// 控えは消さない（後から見て、入れ替えられる）。印の無い控えだけを画面が知らせる。
+/// 印を付けるのは**画面が見せた控え**（`seen`: 書いた端末・更新時刻）だけ——見比べているあいだに増えた控えは、まだ誰も見ていない（§9.869）。
 pub fn settle_post(ask: &Ask) -> Reply {
     if let Some(r) = denied("measurement", "measurement.backup") {
         return r;
@@ -397,6 +403,10 @@ pub fn settle_post(ask: &Ask) -> Reply {
     if id.is_empty() {
         return Reply::json(400, &json!({"error": "記録IDがありません。"}));
     }
+    let Some(seen) = x.get("seen").and_then(Value::as_array) else {
+        return Reply::json(400, &json!({"error": "どの控えを見比べたかがありません。"}));
+    };
+    let seen: Vec<(String, String)> = seen.iter().filter_map(Value::as_object).map(version_of).collect();
     let place = match place() {
         Ok(p) => p,
         Err(r) => return r,
@@ -408,10 +418,8 @@ pub fn settle_post(ask: &Ask) -> Reply {
             return Ok(0);
         }
         ensure_kept(&c)?;
-        Ok(c.execute(
-            &format!("UPDATE [{KEPT}] SET [確かめた日時]=Now(),[確かめた者ID]=? WHERE [記録ID]=? AND [確かめた日時] IS NULL"),
-            [&user, &id],
-        )?)
+        let sql = format!("UPDATE [{KEPT}] SET [確かめた日時]=Now(),[確かめた者ID]=? WHERE [確かめた日時] IS NULL AND {ONE_KEPT}");
+        seen.iter().try_fold(0, |n, (pc, at)| Ok(n + c.execute(&sql, [&user, &id, pc, at])?))
     };
     let mut n = 0;
     for path in place.files().0.into_iter().filter(|p| p.exists()) {

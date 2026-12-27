@@ -84,6 +84,41 @@ run('test_reckeepview: 控えと見比べて、どちらを残すかを決める
  await W.until(page,()=>document.getElementById('recordKeptModal').hidden,null,{ms:8000,what:'戻して窓が閉じる'});await idle();
  rec('控えから戻せて、入口の知らせも消える',widthOf(live('k3')||{ペイロード:'{"measurements":{"width":[[],[]]}}'})==='50.02'&&await entry()==='',await entry());
 
+ /* 一覧に行の無いロットへ戻る道（§9.869） */
+ await put('k4','見本D',A);await put('k4','見本D',N);
+ await post('/api/measurement/backup/delete',{ids:['k4']});
+ await page.evaluate(()=>WL.records.refreshRecordList());await idle();
+ await page.click('.record-list-row[data-rec-id="k2"]');
+ const find=async q=>{await page.fill('#recordSearch',q);await W.until(page,q=>WL.records.recordListState.query===q,q,{ms:5000,what:'検索が効く'});await idle()};
+ await find('どこにも無い');
+ const none=await page.evaluate(()=>({行:document.querySelectorAll('.record-list-row').length,帯:document.getElementById('recordActionBar').innerText,控え:document.querySelectorAll('.kp-unlisted').length}));
+ rec('検索が0件なら、前に選んだ記録の操作を下の帯に残さない',none.行===0&&!/見本B/.test(none.帯),JSON.stringify(none));
+ rec('検索が0件でも、上の入口は出たまま',/1ロット/.test(await entry()),await entry());
+ rec('控えの無い字で探したときは、控えのことを言わない',none.控え===0,'');
+ await page.evaluate(()=>WL.recordKept.open('k4'));await shown();await page.click('#recordKeptModal .kp-stay');
+ await W.until(page,()=>document.getElementById('recordKeptModal').hidden,null,{ms:8000,what:'削除したままにして窓が閉じる'});await idle();
+ rec('「削除したまま」と決めたら、上の入口は消える',await entry()==='',await entry());
+ await find('見本D');
+ rec('決めたあとも、ロット番号で探せば控えが在ると言う',await page.evaluate(()=>/見本D[\s\S]*控えを見る/.test(document.querySelector('.kp-unlisted')?.innerText||'')),await page.evaluate(()=>document.querySelector('#recordList').innerText.slice(0,200)));
+ await find('見本');
+ rec('ほかの行が当たるときも、行の下で言う',await page.evaluate(()=>document.querySelectorAll('.record-list-row').length>0&&document.querySelectorAll('.kp-unlisted').length===1),'');
+ rec('控えの知らせは行の下に埋もれない（見出しより上）',await page.evaluate(()=>document.querySelector('.kp-unlisted').getBoundingClientRect().bottom<=document.querySelector('.record-list-head').getBoundingClientRect().top),'');
+ rec('全部読めていれば「削除されています」と言う',await page.evaluate(()=>/削除されています/.test(document.querySelector('.kp-unlisted').innerText)),'');
+ rec('読めていない設備があるあいだは「削除」と言い切らない',await page.evaluate(()=>{const st=WL.records.recordListState,b=st.unread;st.unread=[{name:'x'}];const h=WL.recordKept.unlistedHtml('見本D');st.unread=b;return !/削除/.test(h)&&/この一覧にありません/.test(h)}),'');
+ await page.click('.kp-unlisted [data-kp-open="k4"]');await shown();
+ await page.click('#recordKeptModal .kp-swap');
+ await W.until(page,()=>document.getElementById('recordKeptModal').hidden,null,{ms:8000,what:'戻して窓が閉じる'});await idle();
+ rec('そこから戻せる',!!live('k4')&&await page.evaluate(()=>WL.records.recordListState.items.some(x=>x.id==='k4')&&!document.querySelector('.kp-unlisted')),'');
+
+ /* 見比べているあいだに、別の控えが増えた */
+ await put('k5','見本E',A);await put('k5','見本E',N);
+ await page.evaluate(()=>WL.recordKept.open('k5'));await shown();
+ db(c=>c.prepare("INSERT INTO [Web測定の控え] SELECT * FROM [Web測定の控え] WHERE [記録ID]='k5'").run());
+ db(c=>c.prepare("UPDATE [Web測定の控え] SET [更新端末名]='SLIT3-PC',[更新時刻ISO]='2026-03-01T06:00:00.000Z' WHERE [記録ID]='k5' AND rowid=(SELECT max(rowid) FROM [Web測定の控え])").run());
+ await page.click('#recordKeptModal .kp-stay');
+ await W.until(page,()=>document.getElementById('recordKeptModal').hidden,null,{ms:8000,what:'そのままにして窓が閉じる'});await idle();
+ rec('見比べているあいだに増えた控えは、まだ見ていないので知らせ続ける',await page.evaluate(()=>WL.recordKept.isPending('k5')),JSON.stringify(kept('k5').map(k=>[k['更新端末名'],!!k['確かめた日時']])));
+
  /* 閲覧モード: 見るだけ */
  await post('/api/access-mode',{mode:'view'});
  await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await idle();
