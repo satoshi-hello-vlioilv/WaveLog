@@ -1,4 +1,4 @@
-# データの置き場と共有（137件）
+# データの置き場と共有（138件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 共有の記録を読めない設備は`unread`で名指しする（0件と答えない）。1件を引くのは`sharedRecord()`・確かめられなければ聞いてから始める | `test_recgap.js`・`test_recshare.rs` | [§9.864](../../docs/decisions/9.864.md) |
 | この端末の記録を読むのは`reliableAll()`／`reliableGet()`の1か所。本体を読めなければ端末の控えで補い、だめなら断る（「無い」としない） | `test_localread.js` | [§9.859](../../docs/decisions/9.859.md) |
 | 測定記録を消し切れたと言えなければ503（`unsettled`）。消し直しは`notAfter`より新しい記録を消さない（`delete_post()`） | `test_recsplit.rs`・`test_orphan.js`・`test_histdel.js` | [§9.846](../../docs/decisions/9.846.md) |
 | 写し直しの錠（`Service::inner`）は写している間ずっと持つので、読むだけの側は取らない。設備フォルダの覚えは別の錠 | `test_scpending.js`・`test_listcache.js` | [§9.829](../../docs/decisions/9.829.md) |

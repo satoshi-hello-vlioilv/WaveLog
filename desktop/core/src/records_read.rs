@@ -5,6 +5,7 @@
 //!   * **どのファイルを読むか**は[`crate::records_plan`]、行の読み方と合わせ方は[`crate::schedule_repo`]。ここは「いま」の材料を渡して答えの形にするだけ
 //!   * 作業スケジュール（[`crate::plan_live`]）もここの[`merged_rows`]を読む。実績の答えを2つ持たない
 //!   * 一覧を開く口は、答える前にほかの端末の元を確かめる（変わったファイルだけ写し直す・§9.618）
+//!   * **読めなかったのを「記録が無い」と答えない**（§9.864）: 前に読めた分を使い、読めていない設備と理由を`unread`で添える
 //!   * 変わっていないファイルは読み直さない（1件に測定値の全部が入っていて重い）。覚えるのは**いま読んでいるファイルの分だけ**
 
 use crate::master_http::body_of;
@@ -82,6 +83,12 @@ pub(crate) type Rows = Arc<Vec<Value>>;
 type Mark = (std::time::SystemTime, u64);
 
 static SEEN: Mutex<Option<HashMap<String, (Mark, Rows)>>> = Mutex::new(None);
+/// いま中身を読めていないファイル（道 → 理由）。読めたら消す。
+static FAILED: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+
+fn failed() -> std::sync::MutexGuard<'static, BTreeMap<String, String>> {
+    FAILED.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// 覚えを捨てる。書いた直後は見かけ（更新時刻・大きさ）が同じことがあるので、書き手が呼ぶ。
 pub fn forget(path: &Path) {
@@ -94,6 +101,8 @@ pub fn forget(path: &Path) {
 
 /// この端末が書いた回数（見かけの同じ書込を見落とさない）。
 static WRITES: AtomicU64 = AtomicU64::new(0);
+/// 読めなかった回数（読めないあいだは、聞かれるたびに読み直す）。
+static MISSES: AtomicU64 = AtomicU64::new(0);
 static VERSION: Mutex<Option<(Instant, String)>> = Mutex::new(None);
 /// 記録の版を覚えておく長さ（置き場を数え上げるのは、画面のパネルの数だけでなくこの間に1回）。
 const VERSION_TTL: Duration = Duration::from_secs(20);
@@ -118,36 +127,58 @@ pub fn version_now() -> String {
         let t = m.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
         v.push_str(&format!("\n{p}|{}|{}", t.map_or(0, |t| t.as_nanos()), m.map_or(0, |m| m.len())));
     }
+    if !failed().is_empty() {
+        // 読めなかった答えを、ファイルの見かけが同じだからと使い回さない
+        v.push_str(&format!("\n?{}", MISSES.load(Ordering::Relaxed)));
+    }
     v
 }
 
-fn read_file(path: &str) -> Vec<Value> {
-    Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI)
-        .ok()
-        .and_then(|c| schedule_repo::backup_file_rows(&c).ok())
-        .unwrap_or_default()
+fn read_file(path: &str) -> Result<Vec<Value>, String> {
+    let c = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI).map_err(|e| e.to_string())?;
+    schedule_repo::backup_file_rows(&c)
 }
 
 /// 1ファイルの行。見かけが前と同じなら読み直さない（見かけが取れないときは覚えない）。
 /// 無いファイルはいつも同じ空（自分では測らない端末に手元の記録は無い。毎回新しい空を返すと「変わった」と読まれる・§9.829）。
+/// 読めなければ前に読めた分を返して[`FAILED`]へ控える（読めなかった空は覚えない）。
 fn file_rows(path: &str) -> Rows {
     static NOTHING: OnceLock<Rows> = OnceLock::new();
-    let seen = std::fs::metadata(path);
-    if seen.as_ref().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
-        return NOTHING.get_or_init(Rows::default).clone();
-    }
-    let mark = seen.ok().and_then(|m| m.modified().ok().map(|t| (t, m.len())));
+    let nothing = || NOTHING.get_or_init(Rows::default).clone();
     let lock = || SEEN.lock().unwrap_or_else(|e| e.into_inner());
-    if let (Some(k), Some(seen)) = (&mark, lock().as_ref()) {
-        if let Some((_, rows)) = seen.get(path).filter(|(old, _)| old == k) {
-            return rows.clone();
+    let before = lock().as_ref().and_then(|m| m.get(path)).cloned();
+    let miss = |why: String| {
+        MISSES.fetch_add(1, Ordering::Relaxed);
+        failed().insert(path.to_string(), why);
+        before.as_ref().map_or_else(nothing, |(_, rows)| rows.clone())
+    };
+    let mark = match std::fs::metadata(path) {
+        Ok(m) => m.modified().ok().map(|t| (t, m.len())),
+        // 共有が切れたときも OS は「無い」と答える。前に読めていて、フォルダごと見えないなら「無くなった」とは言えない
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if before.is_some() && !Path::new(path).parent().is_some_and(Path::exists) {
+                return miss(e.to_string());
+            }
+            failed().remove(path);
+            return nothing();
         }
+        Err(_) => None,
+    };
+    if let Some((_, rows)) = before.as_ref().filter(|(old, _)| mark.as_ref() == Some(old)) {
+        failed().remove(path);
+        return rows.clone();
     }
-    let rows = Arc::new(read_file(path));
-    if let Some(k) = mark {
-        lock().get_or_insert_with(HashMap::new).insert(path.to_string(), (k, rows.clone()));
+    match read_file(path) {
+        Ok(rows) => {
+            let rows = Arc::new(rows);
+            if let Some(k) = mark {
+                lock().get_or_insert_with(HashMap::new).insert(path.to_string(), (k, rows.clone()));
+            }
+            failed().remove(path);
+            rows
+        }
+        Err(why) => miss(why),
     }
-    rows
 }
 
 /// 記録IDごとに新しい版を1件ずつ。
@@ -173,6 +204,7 @@ fn sources_of(w: &Where, read: ReadCopy) -> Vec<(bool, Rows)> {
     if let Some(m) = SEEN.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
         m.retain(|k, _| using.contains(k.as_str()));
     }
+    failed().retain(|k, _| using.contains(k.as_str()));
     rows
 }
 
@@ -234,6 +266,7 @@ pub fn equipments(items: &[Value]) -> Value {
 /// `mine`＝この端末が書く（実物を読む）／`copied`＝写しを読む／`waiting`＝まだ写せていない（一覧に入らない）。
 pub fn copy_report(w: &Where, read: ReadCopy, last: &Map<String, Value>) -> Vec<Value> {
     let plan: HashMap<String, Option<String>> = w.plan(read).into_iter().collect();
+    let missed = failed().clone();
     let keys: HashMap<&str, &str> = w.targets.iter().map(|(k, p)| (p.as_str(), k.as_str())).collect();
     let row = |real: &String| {
         let s = keys.get(real.as_str()).and_then(|k| last.get(*k)).cloned().unwrap_or(Value::Null);
@@ -243,11 +276,51 @@ pub fn copy_report(w: &Where, read: ReadCopy, last: &Map<String, Value>) -> Vec<
             Some(_) => "copied",
         };
         let why = s.get("why").filter(|v| crate::pyish::truthy(v)).cloned().unwrap_or(Value::Null);
+        let miss = plan.get(real).and_then(Option::as_ref).and_then(|used| missed.get(used));
+        let (state, why) = miss.map_or((state, why), |m| ("waiting", why_unreadable(m)));
         let folder = Path::new(real).parent().and_then(Path::file_name).map(|n| n.to_string_lossy().into_owned());
         json!({"equipment": folder.unwrap_or_default(), "path": real, "state": state, "why": why,
                "reason": why.get("detail").cloned().unwrap_or(json!("")), "note": py_str_or_empty(&s["note"]), "at": s["at"]})
     };
     w.files.iter().map(row).collect()
+}
+
+/// 在るのに中身を読めないファイルの言い方（[`crate::mirror::explain`]と同じ形）。
+fn why_unreadable(detail: &str) -> Value {
+    json!({"kind": "unreadable", "say": "測定データのファイルの中身を読めません", "act": "自動で読み直します", "auto": true,
+           "hint": "続くときは、そのファイルを書いた PC で一覧が開けるかを確かめてください。", "detail": detail})
+}
+
+/// 答えに入っていない（読めていない）設備と理由。全部読めていれば空。「無い」と答える前に、これが空かを見る。
+pub fn unread(w: &Where, read: ReadCopy, last: &Map<String, Value>) -> Vec<Value> {
+    let mut out: Vec<Value> = copy_report(w, read, last)
+        .into_iter()
+        .filter(|f| f["state"] == "waiting")
+        .map(|f| json!({"equipment": f["equipment"], "say": f["why"]["say"].as_str().unwrap_or("共有から写しています")}))
+        .collect();
+    if !w.files.contains(&w.meas) && failed().contains_key(&w.meas) {
+        out.push(json!({"equipment": "この端末", "say": "測定データのファイルの中身を読めません"}));
+    }
+    out
+}
+
+/// いまの[`unread`]。読めているあいだは写しの控えを読みに行かない。
+pub(crate) fn live_unread() -> Vec<Value> {
+    if failed().is_empty() && !uncopied() {
+        return Vec::new();
+    }
+    live().map(|w| unread(&w, &live_copy(), &last_copies())).unwrap_or_default()
+}
+
+/// この設備の予定に添える注意（測定の記録を読めていなければ、完了・作業中が出ていないことがある）。読めていれば空。
+pub(crate) fn plan_note(equipment: &str) -> String {
+    let hit = |u: &&Value| u["equipment"] == equipment || u["equipment"] == "この端末";
+    live_unread().iter().find(hit).map_or(String::new(), |u| {
+        format!(
+            "測定の記録を読めていません（{}）。完了・作業中が、まだ「予定」のまま見えていることがあります。",
+            u["say"].as_str().unwrap_or_default()
+        )
+    })
 }
 
 // ---------------------------------------------------------------- 日付と直
@@ -293,7 +366,12 @@ fn answer(f: impl FnOnce(&Where, Vec<Value>) -> Value) -> Reply {
     mirror_service::service().refresh_records(false);
     let w = live().unwrap_or_default();
     let items = rows_of(&w, &live_copy());
-    Reply::json(200, &f(&w, items))
+    let mut v = f(&w, items);
+    let unread = live_unread();
+    if !unread.is_empty() {
+        v["unread"] = Value::Array(unread);
+    }
+    Reply::json(200, &v)
 }
 
 /// `GET /api/measurement/backup/summary`。
@@ -325,12 +403,16 @@ pub fn equipments_get(_ask: &Ask) -> Reply {
     answer(|_, items| equipments(&items))
 }
 
-pub(crate) fn live_report() -> Vec<Value> {
-    let last = env::root()
+/// 写す係の直近の結果（鍵 → 結果）。
+fn last_copies() -> Map<String, Value> {
+    env::root()
         .and_then(|r| mirror::load_state(&mirror::cache_dir(&paths::work_dir(r, &paths::std_env))))
         .and_then(|s| s.get("items").and_then(Value::as_object).cloned())
-        .unwrap_or_default();
-    live().map(|w| copy_report(&w, &live_copy(), &last)).unwrap_or_default()
+        .unwrap_or_default()
+}
+
+pub(crate) fn live_report() -> Vec<Value> {
+    live().map(|w| copy_report(&w, &live_copy(), &last_copies())).unwrap_or_default()
 }
 
 /// `POST /api/measurement/records/recopy`（「写し直す」）。**業務データは1行も書かない**のでどのモードからも通す。手動の設定でも写す。
@@ -358,8 +440,12 @@ pub fn dates_post(ask: &Ask) -> Reply {
 mod tests {
     use super::*;
 
+    /// 読みの覚えは1つなので、置き場を作る試験は1本ずつ通す。
+    static ONE: Mutex<()> = Mutex::new(());
+
     #[test]
     fn 変わっていないファイルは読み直さず_読まなくなった分は手放す() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
         let d = std::env::temp_dir().join(format!("wl-recread-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
@@ -385,6 +471,34 @@ mod tests {
         let held = file_rows(&text(&a));
         forget(&a);
         assert!(!Arc::ptr_eq(&held, &file_rows(&text(&a))), "書き手が知らせたら読み直す");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn 読めなかったのを無いと答えず_前に読めた分を使って名指しする() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        let d = std::env::temp_dir().join(format!("wl-recmiss-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let f = d.join("share/LS4/records.sqlite3");
+        std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+        let c = Connection::open(&f).unwrap();
+        crate::records_store::ensure(&c).unwrap();
+        c.execute("INSERT INTO [Web測定バックアップ] ([記録ID],[設備],[更新日時]) VALUES ('1','LS4','2026-10-01 08:00:00')", []).unwrap();
+        drop(c);
+        let w = Where { files: vec![text(&f)], meas: text(&d.join("db/records.sqlite3")), ..Where::default() };
+        let raw = |_: &str, p: &str| Some(p.to_string());
+        let said = || unread(&w, &raw, &Map::new());
+        assert_eq!((rows_of(&w, &raw).len(), said()), (1, vec![]));
+        let good = std::fs::read(&f).unwrap();
+        std::fs::write(&f, b"this is not a database at all, not even close").unwrap();
+        assert_eq!(rows_of(&w, &raw).len(), 1, "前に読めた分を出す");
+        assert_eq!(said()[0]["equipment"], "LS4");
+        std::fs::write(&f, good).unwrap();
+        assert_eq!((rows_of(&w, &raw).len(), said()), (1, vec![]), "読めたら言わない");
+        std::fs::rename(d.join("share"), d.join("away")).unwrap();
+        assert_eq!((rows_of(&w, &raw).len(), said().len()), (1, 1), "共有ごと見えないのは「無くなった」ではない");
+        std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+        assert_eq!((rows_of(&w, &raw).len(), said()), (0, vec![]), "フォルダは在ってファイルだけ無い＝消えた");
         let _ = std::fs::remove_dir_all(&d);
     }
 

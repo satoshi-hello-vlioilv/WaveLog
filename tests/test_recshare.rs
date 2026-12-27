@@ -51,6 +51,24 @@ pub fn run(t: &mut Net) {
     let row = layout["items"].as_array().into_iter().flatten().find(|x| x["key"] == "recordsShare").cloned().unwrap_or(Value::Null);
     t.rec("共通設定の置き場の行も同じ答え", row["files"] == files, row["files"].to_string());
 
+    // 中身を読めないファイルがある設備は「無い」と答えずに名指しする（§9.864）
+    let (share, whole) = (dir.at("share2"), a.get(LIST).get("unread").is_none());
+    let broken = share.join("LS6/records.sqlite3");
+    seed(&share.join("LS4/records.sqlite3"), RID, "LS4", "完了");
+    std::fs::create_dir_all(share.join("LS6")).expect("LS6 のフォルダ");
+    std::fs::write(&broken, b"this is not a database").expect("壊れたファイル");
+    let mut c = App::new(dir.at("pc2"), &[("records_share_dir", &share.to_string_lossy())]);
+    let gap = |j: &Value| j["unread"].as_array().into_iter().flatten().map(|u| format!("{}: {}", u["equipment"], u["say"])).collect::<Vec<_>>();
+    let (list, view, one) = (c.get(LIST), c.get(VIEW), c.get("/api/measurement/backup/get?id=NONE"));
+    let named = [&list, &view, &one].iter().all(|j| gap(j).len() == 1 && gap(j)[0].contains("LS6"));
+    t.rec("読めないファイルがあれば、一覧も1件も、どの設備かと理由を添える", whole && named && one["item"].is_null(), gap(&one).join(" / "));
+    t.rec("読めない設備があっても、ほかの設備の記録は出る", ids(&list) == [RID], ids(&list).join(" / "));
+    std::fs::remove_file(&broken).expect("壊れたファイルを片付ける");
+    seed(&broken, "LS6|L9|K1|C1", "LS6", "完了");
+    c.post("/api/measurement/records/recopy", json!({}));
+    let list = c.get(LIST);
+    t.rec("読めるようになれば、言わなくなり記録も出る", list.get("unread").is_none() && ids(&list).len() == 2, ids(&list).join(" / "));
+
     // 置き場が未設定 → この端末の分だけ。名乗りもそう言う（共有と名乗ると「全部見えている」と読まれる）
     seed(&dir.at("alone/db/records.sqlite3"), "MINE", "LS5", "編集中");
     let mut b = App::new(dir.at("alone"), &[]);

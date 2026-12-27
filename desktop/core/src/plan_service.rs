@@ -34,6 +34,10 @@ pub trait Env {
     fn records_pending(&self) -> bool {
         false
     }
+    /// この設備の測定の記録を読めていないときの注意（読めていれば空・§9.864）。
+    fn records_note(&self, _equipment: &str) -> String {
+        String::new()
+    }
     fn conf(&self) -> Conf;
     /// 完了突合の定義（役割が「完了突合」で左が仕掛のもの）。
     fn finish_defs(&self) -> Vec<Value>;
@@ -177,6 +181,10 @@ pub fn answer(env: &dyn Env, ask: &Ask) -> Reply {
         Ok(mut v) => {
             v["keepPending"] = json!(keep_pending);
             v["recordsPending"] = json!(pending);
+            let unread = env.records_note(&equipment);
+            if let Some(w) = v["warnings"].as_array_mut().filter(|_| !unread.is_empty()) {
+                w.push(json!(unread));
+            }
             Reply::json(200, &v)
         }
         Err(e) => crate::error_reply(500, "plan_payload", &e),

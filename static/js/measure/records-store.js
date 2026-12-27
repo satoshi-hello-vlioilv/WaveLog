@@ -731,22 +731,48 @@ async function resumeStoredMeasureCore(saved,row=null){S.current=row||saved.sour
    （共有が新しければこの端末へ取り込む＝一覧から開くときと同じ道）。共有が読めなければ手元の分で決める。 */
 async function latestRecordFor(row){
  const draft=await findDraftForRow(row);
- return latestRecordById(draft?.id||WL.base.lotKey(row),draft||undefined);
+ return latestRecordById(draft?.id||WL.base.lotKey(row),draft||undefined,startUnsure);
+}
+/* 共有の記録を確かめられないまま測定を開くとき（§9.864）。**手元に何も無ければ人に聞く**——記録IDはロットから決まるので、
+   別の PC で測定済みのロットを空の記録で始めると、その記録に取って代わる。手元の続きがあれば知らせて開く。 */
+async function startUnsure(e,mine){
+ const why=e?.message||String(e);
+ if(mine){showToast('共有の記録を確かめられません',`${why}。この端末に保存されている続きから開きます。`,8000);return true}
+ return confirmModal({title:'このロットが測定済みか確かめられません',confirmLabel:'新しく測り始める',danger:true,
+  message:`${why}。\n別の PC で測定済みのロットを新しく測り始めると、その記録に取って代わります。\n少し待ってから開き直すと、確かめられることがあります。`});
+}
+/* 共有の1件。**`null`は「無い」だけ**——読めていない設備があるあいだは「無い」と言い切れないので投げる（§9.864）。 */
+async function sharedRecord(id){
+ const r=await api('/api/measurement/backup/get?id='+encodeURIComponent(id));
+ if(r?.item)return r.item;
+ const why=unreadText(r?.unread);
+ if(why)throw Error(why);
+ return null;
+}
+/* 読めていない設備と理由の1文（サーバーの`unread`）。全部読めていれば空。 */
+function unreadText(unread){
+ const list=Array.isArray(unread)?unread:[];
+ if(!list.length)return '';
+ return `${list.map(u=>u.equipment).join('・')} の測定の記録を読めていません（${[...new Set(list.map(u=>u.say))].join('／')}）`;
 }
 /* 記録IDのいちばん新しい版（§9.616・§9.623）。手元（`mine`・渡さなければこの端末の保存から読む）と共有の1件を比べ、
    共有が新しければこの端末へ取り込んで返す。測定画面を開くときも帳票を開くときもここを通る——帳票だけが手元の古い版を
    描くと、一覧は「完了」なのに紙は「編集中」（中身も古い版）になる。 */
-async function latestRecordById(id,mine){
+async function latestRecordById(id,mine,unsure){
  /* 読めないのを「無い」とみなして共有の版を取り込むと、まだ送っていない手元の版を上書きする（§9.859）。読めなければ断る。 */
  if(mine===undefined)mine=await reliableGet(id);
  let head=null;
- try{head=(await api('/api/measurement/backup/get?id='+encodeURIComponent(id)))?.item||null}
- catch(e){WL.quiet.note('共有の記録を確かめられない（この端末の分で開く）',e)}
+ try{head=await sharedRecord(id)}
+ catch(e){
+  WL.quiet.note('共有の記録を確かめられない（この端末の分で開く）',e);
+  if(unsure&&!await unsure(e,mine))return undefined;   // 開くのをやめた（`null`＝どこにも無い、と分ける）
+ }
  if(head&&(!mine||remoteIsNewer(head,mine)))return importRemoteRecord(id,head);
  return mine||null;
 }
 async function openMeasurementCore(row){
  if(!row)throw Error('対象データがありません');S.current=row;const found=await latestRecordFor(row);
+ if(found===undefined)return;
  const lot=pick(row,'lotNo')||'選択ロット';
  updateWaiting(`ロット ${lot} の仕掛情報を取得中`,'仕掛・公差・品質等級・品質情報を読み込んでいます',2);
  await WL.base.nextPaint();
@@ -934,6 +960,8 @@ $('#closeModal').onclick=closeMeasureModal;$('.shade').onclick=closeMeasureModal
    から受け取る**——モードの判定・権限の有無はあちらが持っているため。 */
 let recordListState={statuses:{editing:true,done:false},items:[],query:'',sort:'updated-desc',
  notice:'',emptyHtml:'',sourceNote:'',
+ /* 一覧に入っていない物: 読めていない設備（サーバーの`unread`）と、中身が壊れていて出せない記録のロット番号（§9.864） */
+ unread:[],broken:[],
  /* 選んだ1件（§9.558）。操作は下の帯がこの1件に対して出す */
  selected:null};
 /* ---------- 実施した設備で見せる範囲を絞る（§9.248 ⑥、利用者の指示） ----------
@@ -981,7 +1009,17 @@ function recordMatchesScope(x){
 }
 /* 編集モードの経路(openRecords)へ戻ったときに、閲覧モードで入れた説明が
    残っていると嘘になる。開き直すたびに必ず消す。 */
-function clearRecordListNotice(){recordListState.notice='';recordListState.emptyHtml='';recordListState.sourceNote=''}
+function clearRecordListNotice(){recordListState.notice='';recordListState.emptyHtml='';recordListState.sourceNote='';recordListState.broken=[]}
+/* 一覧に入っていない物の1文。全部入っていれば空（一覧の頭・帳票の左の一覧が読む）。 */
+function recordGapText(){
+ const bad=recordListState.broken,names=bad.slice(0,3).join('・')+(bad.length>3?' ほか':'');
+ return [unreadText(recordListState.unread),bad.length?`中身が壊れていて読めない記録が ${bad.length}件あります（${names}）`:''].filter(Boolean).join('。');
+}
+/* 一覧の頭に出す、入っていない物の帯（無ければ空）。 */
+function recordGapHtml(){
+ const gap=recordGapText();
+ return gap?`<div class="record-mode-notice" role="status"><p class="rmn-body"><b>この一覧に入っていない記録があります。</b>${esc(gap)}。</p></div>`:'';
+}
 function recordMatchesStatusFilter(x){const done=x.status==='完了';return done?!!recordListState.statuses?.done:!!recordListState.statuses?.editing}
 function recordSearchText(x){return [x.basic?.lotNo,x.basic?.inspectionNo,x.basic?.castingNo,x.basic?.equipment,x.settings?.registeredEquipment,x.registeredEquipment,x.status].map(v=>String(v||'').normalize('NFKC').toLowerCase()).join(' ')}
 /* 状態と検索の絞り込み。**設備の絞り込みとは別に呼べること**——切替ボタンが
@@ -1064,9 +1102,9 @@ async function mergedRecords(){
  let remote=[],answered=false;
  try{
   const r=await api('/api/measurement/backup/summary');
-  remote=(r&&r.items)||[];answered=true;
+  remote=(r&&r.items)||[];answered=true;recordListState.unread=(r&&r.unread)||[];
   recordListState.shared=typeof r?.shared==='boolean'?r.shared:null;
- }catch(e){recordListState.shared=null;WL.quiet.note('共有が読めなくても端末内のぶんは出す',e)}
+ }catch(e){recordListState.shared=null;recordListState.unread=[];WL.quiet.note('共有が読めなくても端末内のぶんは出す',e)}
  /* 突き合わせはサーバーが答えたときだけ（読めなかったのを「無い」と取り違えて全部を送り直さない）。 */
  if(!remote.length){if(answered)markUnshared(local,remote);return local}
  const byId=new Map(local.map(x=>[x.id,x]));
@@ -1126,7 +1164,7 @@ async function markUnshared(local,remote){
  const behind=local.filter(m=>{
   if(!m||!m.id||m.remoteOnly||m.remoteNewer||(m.syncState&&m.syncState.status)!=='synced')return false;
   const r=byRemote.get(m.id);
-  return !r||r.inShare===false||!!(r.record_updated_at&&m.updatedAt&&m.updatedAt>r.record_updated_at);
+  return (!r&&!recordListState.unread.length)||r?.inShare===false||!!(r?.record_updated_at&&m.updatedAt&&m.updatedAt>r.record_updated_at);
  });
  if(!behind.length)return 0;
  for(const one of behind){
@@ -1147,7 +1185,7 @@ async function markUnshared(local,remote){
 /* 共有DBにしか無い1件を、この端末へ取り込む。取り込んでから開く
    (取り込まないと編集の保存先が無い)。 */
 async function importRemoteRecord(id,got){
- const item=got||(await api('/api/measurement/backup/get?id='+encodeURIComponent(id)))?.item;
+ const item=got||await sharedRecord(id);
  if(!item)throw Error('共有データに見つかりませんでした。');
  if(item.codec!=='json-full-v32')
   throw Error(`この形式(${item.codec||'不明'})は取り込めません。`);
@@ -1602,7 +1640,7 @@ function renderRecordListRows(){
       +'</span>';
    }).join('')
   +`</div>`;
- list.innerHTML=(recordListState.notice||'')+head;
+ list.innerHTML=(recordListState.notice||'')+recordGapHtml()+head;
  bindRecordHeadTools(list,keys);
  if(!items.length){
   const q=recordListState.query;
@@ -2463,7 +2501,7 @@ WL.records={noEquipmentWord,equipmentGone,
  /* 端末の控えとの突き合わせ（§9.545）。開いたときの1回の結果（pulled/pushed/removed）を返す。 */
  terminalReconciled:()=>terminalPromise,
  saveLocal,backupRecord,backupAndTrackSync,deleteBackupRows,
- flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,shareRecord,latestRecordById,
+ flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,shareRecord,latestRecordById,sharedRecord,recordGapText,
  mergedRecords,persistAndTransition,
  openMeasurement,openMeasurementCore,closeMeasureModal,contextUrl,loadMeasurementContext,takeLateQuality,
  /* この端末に同じロットの編集中のデータがあるか（§9.588・厳密モードの関門が「続き」を止めないために聞く）。 */

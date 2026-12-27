@@ -5178,6 +5178,8 @@ ${rpEdVisRow(k)}`;
    WL.reportTree.forgetFailed();   // 前に引けなかった日付と直は開き直したら引き直す（§9.642）
    const search=$id('reportSearch');if(search)search.value='';
    renderLotList();
+   const gap=viewMode?WL.records.recordGapText():'';
+   if(gap)showToast&&showToast('この一覧に入っていない記録があります',gap,8000);
   }catch(e){listEl.innerHTML=`<div class="rp-empty">一覧を読み込めませんでした: ${esc(e.message)}</div>`}
  }
 
@@ -5197,7 +5199,7 @@ ${rpEdVisRow(k)}`;
     分からない。ここでサーバー側から拾って一覧へ足す。 */
  /* 1件だけ聞く（前は全件を2回読んでいた）。**`null`は「無い」だけ・読めなければ投げる**（§9.861）。 */
  async function fetchRecordFromBackup(id){
-  const it=(await api('/api/measurement/backup/get?id='+encodeURIComponent(id))).item;
+  const it=await WL.records.sharedRecord(id);
   if(!it)return null;
   const rec=WL.measureView.ensureMeasureShape(JSON.parse(it.payload));rec.id=it.id;return rec;
  }
