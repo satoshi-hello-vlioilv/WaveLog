@@ -126,12 +126,19 @@ pub fn run(t: &mut Net) {
     let open_marks = |a: &mut App, id: &str| of(a, &format!("?id={id}")).iter().map(|k| k["settledAt"] == "").collect::<Vec<_>>();
     t.rec("入れ替えた人は決めた人なので、控えに移った側は「確かめた」になる", open_marks(&mut a, "late") == [false], "");
     t.rec("前提: まだ誰も見比べていない控えは「確かめていない」", open_marks(&mut a, "open") == [true, true], "");
-    let (code, j) = a.post("/api/measurement/backup/kept/settle", json!({"id": "open"}));
-    t.rec("「いまの記録のまま」と決めると、その記録の控えだけに印が付く（控えは消えない）", code == 200 && j["settled"] == 2 && open_marks(&mut b, "open") == [false, false], j.to_string());
+    let mine = |a: &mut App, n: usize| of(a, "?id=open").iter().take(n).map(|k| json!({"pc": k["pc"], "at": k["at"]})).collect::<Vec<_>>();
+    let first = mine(&mut a, 1);
+    let (code, j) = a.post("/api/measurement/backup/kept/settle", json!({"id": "open", "seen": first}));
+    t.rec("画面が見せていない控えには印を付けない（見比べているあいだに増えた物の知らせを消さない）", code == 200 && j["settled"] == 1 && open_marks(&mut b, "open").iter().filter(|o| **o).count() == 1, j.to_string());
+    let (code, _) = a.post("/api/measurement/backup/kept/settle", json!({"id": "open"}));
+    t.rec("何を見たかを言わない印は断る", code == 400, code.to_string());
+    let both = mine(&mut a, 9);
+    let (code, j) = a.post("/api/measurement/backup/kept/settle", json!({"id": "open", "seen": both}));
+    t.rec("「いまの記録のまま」と決めると、その記録の控えだけに印が付く（控えは消えない）", code == 200 && j["settled"] == 1 && open_marks(&mut b, "open") == [false, false], j.to_string());
     save(&mut b, "open", "LS4", "Bがまた入れ替えた", 58, A0, Some(20));
     t.rec("その後また別の PC と入れ替わったら、もう1度知らせる", open_marks(&mut a, "open").contains(&true), format!("{:?}", open_marks(&mut a, "open")));
     a.mode("view");
-    let (code, _) = a.post("/api/measurement/backup/kept/settle", json!({"id": "open"}));
+    let (code, _) = a.post("/api/measurement/backup/kept/settle", json!({"id": "open", "seen": []}));
     t.rec("閲覧モードでは印を付けられない", code == 403, code.to_string());
     // v2.756.0 が作った表（印の列が無い）
     Connection::open(&f4).and_then(|c| c.execute_batch("ALTER TABLE [Web測定の控え] DROP COLUMN [確かめた日時]")).expect("列を外す");

@@ -188,7 +188,7 @@ const GRID_ITEMS=r=>new Set(r.grids.map(g=>g.name));
  const stay=w.querySelector('.kp-stay'),swap=w.querySelector('.kp-swap');
  /* 2つのボタンが何をするかを、押す前に両方言う（×は、どちらにも決めない）。 */
  w.querySelector('.kp-foot p').innerHTML=esc(why)||(gone
-  ?`<b>戻す</b><span>${kname}がいまの記録になり、一覧に出ます。</span><b>削除したまま</b><span>「入れ替わり」の知らせが消えます。控えは消えませんが、この画面からは開けなくなります。</span>`
+  ?`<b>戻す</b><span>${kname}がいまの記録になり、一覧に出ます。</span><b>削除したまま</b><span>「入れ替わり」の知らせが消えます。控えは残り、一覧でロット番号を検索すると開けます。</span>`
   :`<b>入れ替える</b><span>${kname}がいまの記録になり、いまの記録は控えに残ります（また入れ替えられます）。</span><b>いまの記録のまま</b><span>「入れ替わり」の印が消えます。控えは残り、行を選んで「控えと比べる」からいつでも見られます。</span>`);
  stay.textContent=gone?'削除したままにする':'いまの記録のままにする';swap.textContent=gone?`${kname}を戻す`:`${kname}と入れ替える`;
  stay.hidden=swap.hidden=!!why;
@@ -219,9 +219,9 @@ const turn=WL.base.turns();
  buttons.forEach(b=>b.disabled=true);
  try{
   if(swap)await WL.records.restoreKept(k);
-  else await api('/api/measurement/backup/kept/settle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:at.id,user_id:currentUserId()})});
-  if(swap&&at.keeps.some(x=>x!==k&&!x.settledAt))
-   await api('/api/measurement/backup/kept/settle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:at.id,user_id:currentUserId()})});
+  /* 見比べた控えだけに印を付ける。窓を開いた後に増えた控えは、まだ誰も見ていないので知らせ続ける。 */
+  const seen=at.keeps.filter(x=>!(swap&&x===k)&&!x.settledAt).map(x=>({pc:x.pc,at:x.at}));
+  if(seen.length)await api('/api/measurement/backup/kept/settle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:at.id,seen,user_id:currentUserId()})});
   const said=swap?`${who(k.pc,k.by)} の記録が、いまの記録になりました。${at.now?'前の記録は控えに残っています。':''}`:'控えは残っています。後からでも比べて入れ替えられます。';
   showToast(swap?`ロット ${lot} を入れ替えました`:`ロット ${lot} は${at.now?'いまの記録のまま':'削除したまま'}にしました`,said,6000);
   close();await WL.records.refreshRecordList();
@@ -243,5 +243,18 @@ const chipHtml=id=>isPending(id)?'<span class="record-remote-badge is-newer" tit
  b.hidden=!n;b.innerHTML=`入れ替わりを比べる <b>${n}ロット</b>`;
  b.title=`別の PC の記録と入れ替わった記録を順に比べて、どちらを残すかを決めます${away>0?`（うち ${away}ロットは、いまの記録が削除されるなどして、この一覧に出ていません）`:''}`;
 }
-WL.recordKept={compare,load,open,of,isPending,pendingIds,chipHtml,paintEntry};
+/* 検索した字に当たる、一覧に行の無いロットの控え（いまの記録を削除したまま、と決めた物など・§9.869）。
+   決めたあとは上の入口に数えないので、ロット番号で探した人にここで言う。 */
+ function unlistedHtml(query){
+ const fold=v=>String(v||'').normalize('NFKC').toLowerCase(),q=fold(query),st=WL.records.recordListState,seen=new Set(st.items.map(x=>x.id));
+ const hits=q?items.filter(x=>[x.lotNo,x.inspectionNo,x.castingNo].some(v=>fold(v).includes(q)))
+  .sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))).filter(x=>!seen.has(x.id)&&seen.add(x.id)):[];
+ if(!hits.length)return '';
+ /* 共有を読み切れていないあいだは「削除」と言い切らない（読めていない設備に、いまの記録が在るかもしれない）。 */
+ const gone=st.shared!=null&&!st.unread.length;
+ return `<div class="kp-unlisted" role="status">${hits.slice(0,3).map(x=>`<div><p><b>${esc(x.lotNo||x.id)} の記録は${gone?'削除されています':'、この一覧にありません'}。控えが残っています。</b>
+   <span>${esc(who(x.pc,x.by))}・${esc(WL.records.recordLocalStamp(x.at).slice(0,16).replace(/-/g,'/'))} に保存</span></p><button type="button" data-kp-open="${esc(x.id)}" aria-label="${esc(x.lotNo||x.id)} の控えを見る">控えを見る</button></div>`).join('')}${hits.length>3?`<small>控えが残っているロットは、ほかに ${hits.length-3}ロットあります。番号を続けて入れると絞れます。</small>`:''}</div>`;
+}
+ function bindUnlisted(list){list?.querySelectorAll('[data-kp-open]').forEach(b=>b.onclick=()=>open(b.dataset.kpOpen))}
+WL.recordKept={compare,unlistedHtml,bindUnlisted,load,open,of,isPending,pendingIds,chipHtml,paintEntry};
 })();

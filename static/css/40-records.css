@@ -187,6 +187,13 @@
 .kp-item.is-wide,.kp-item.is-wide+.kp-others,.kp-others:first-child{grid-column:1/-1}
 .kp-cols{display:flex;gap:var(--space-5);align-items:flex-start}
 .kp-cols>table{flex:1}
+/* 検索に当たった、一覧に行の無いロットの控え。 */
+.kp-unlisted{padding:var(--space-1) var(--space-4);border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.kp-unlisted div{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-1) 0}
+.kp-unlisted p{margin:0;font-size:var(--fs)}
+.kp-unlisted span{margin-left:var(--space-3);color:var(--ink-2)}
+.kp-unlisted button{flex:none;height:var(--bar-h);padding:0 var(--bar-px);font-size:var(--bar-fs);font-weight:var(--fw-ui)}
+.kp-unlisted small{display:block;font-size:var(--fs-sm);color:var(--ink-2)}
 /* いまの記録が削除されている: 比べる相手が無いので、色で塗り分けない。 */
 .is-plain .kp-grid td.kp-kept{background:var(--surface-2)}
 .is-plain .kp-bar .kp-kept{background:var(--kp-same)}
@@ -240,6 +247,7 @@
 .record-toolbar{display:flex;justify-content:space-between;align-items:center;padding:var(--pad-card);background:#eef8f9;border-bottom:1px solid var(--line)}
 .record-toolbar button{background:var(--teal);color:#fff}
 .record-empty,.record-loading{margin:var(--space-5);padding:30px;text-align:center;background:#fff;border:1px dashed var(--muted-border);border-radius:var(--radius-md);color:var(--muted)}
+.record-empty>b{display:block}
 .record-empty button{margin-top:var(--space-3)}
 /* ---------- モードで見えるものが変わることを一覧の中で言い切る帯(§9.107) ----------
    編集モード以外では、この一覧に出るのは共有された閲覧用データだけで、

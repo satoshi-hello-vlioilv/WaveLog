@@ -970,6 +970,8 @@ let recordListState={statuses:{editing:true,done:false},items:[],query:'',sort:'
  notice:'',emptyHtml:'',sourceNote:'',
  /* 一覧に入っていない物: 読めていない設備（サーバーの`unread`）と、中身が壊れていて出せない記録のロット番号（§9.864） */
  unread:[],broken:[],
+ /** 他の PC の分も入っているか（分からなければ null・§9.616） @type {boolean|null} */
+ shared:null,
  /* 選んだ1件（§9.558）。操作は下の帯がこの1件に対して出す */
  selected:null};
 /* ---------- 実施した設備で見せる範囲を絞る（§9.248 ⑥、利用者の指示） ----------
@@ -1670,7 +1672,7 @@ function renderRecordListRows(){
       +'</span>';
    }).join('')
   +`</div>`;
- list.innerHTML=(recordListState.notice||'')+recordGapHtml()+head;
+ list.innerHTML=(recordListState.notice||'')+recordGapHtml()+WL.recordKept.unlistedHtml(recordListState.query)+head;
  bindRecordHeadTools(list,keys);
  if(!items.length){
   const q=recordListState.query;
@@ -1681,8 +1683,7 @@ function renderRecordListRows(){
    :(recordListState.emptyHtml||'<div class="record-empty">表示できるデータがありません。</div>'));
   const clearBtn=$('#recordEmptyClearSearch');
   if(clearBtn)clearBtn.onclick=()=>{recordListState.query='';const search=$('#recordSearch');if(search)search.value='';renderRecordListRows()};
-  const empty=$('#recordSearchResult');if(empty)empty.textContent=recordCountText(0,recordListState.items.length);
-  return;
+  return finishRecordList(items);
  }
  /* 計算式で作った列（§9.111 ⑦）。**式が通ったものだけ**当てる。 */
  const calc=new Map();
@@ -1747,11 +1748,16 @@ function renderRecordListRows(){
   row.onkeydown=e=>onRecordRowKey(e,row,resume);
   list.append(row);
  });
+ finishRecordList(items);
+}
+/* 一覧を描いたあとの仕上げ（下の帯・件数・上の入口）。**0件でも必ず通す**（§9.869）——飛ばすと、
+   前に選んだ記録の「再開する」が残り、控えだけが残ったロットへの入口も出ない。 */
+function finishRecordList(items){
  if(recordListState.selected&&!items.some(x=>x.id===recordListState.selected))recordListState.selected=null;
  renderRecordActionBar();
  const result=$('#recordSearchResult');
  if(result)result.textContent=recordCountText(items.length,recordListState.items.length);
- renderRecordScopeBtn();WL.recordKept.paintEntry();
+ renderRecordScopeBtn();WL.recordKept.paintEntry();WL.recordKept.bindUnlisted($('#recordList'));
 }
 /* ---------- 選んだ1件と、その操作の帯（§9.558、利用者の指示「変更内容はCが良いです。1つずつしか選ばない
    工程でもあり、選ぶ→操作したい内容が表示という流れで特に迷うことはないので」） ----------
