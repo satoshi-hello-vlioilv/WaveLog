@@ -9,6 +9,7 @@
 //!   * **消し切れたと言えないときは「成功」と答えない**（503・`unsettled`・§9.846）。頼んだ端末が控えて、後で消し直す
 //!   * **別の PC の、送った側が知らない版**と入れ替えるときは、その行を先に控え（[`KEPT`]）へ移す（§9.867）。保存は断らない
 //!     ——PC どうしの時計がずれていれば、どちらが新しいかは言い切れず、断ると測った物が共有へ届かない
+//!   * 控えから戻すときも、入れ替わる版を控えへ移す（書いた端末を問わない）。戻した控えは消す（§9.868）
 //!   * 後から消し直すときは `notAfter`（消した時刻）より新しい行を残す（記録IDはロットから決まるので、測り直した物が同じIDを持つ）
 
 use crate::master_http::{body_of, denied, user_id};
@@ -70,6 +71,8 @@ pub struct Save {
     pub updated_at_iso: String,
     /// 画面が最後に知った共有の版の`updatedAt`（この版から続きを書いた）。知らない・前の版の画面は空
     pub base: String,
+    /// 控えから戻した版（書いた端末・更新時刻）。ふつうの保存は `None`
+    pub restored: Option<(String, String)>,
     /// この端末の更新者・端末名
     pub user: String,
     pub pc: String,
@@ -104,7 +107,11 @@ fn held(c: &Connection, id: &str) -> Result<Option<Held>, Fail> {
 impl Save {
     /// 入れ替える行 `h` は、送った側が知らない版か。**この端末が書いた行**と、**続きを書いた元の版**は知っている。
     /// 元の版を言わない画面（前の版）では、入力を始めた時刻が違う＝別々に測った物だけを数える。
+    /// 控えから戻すときは、入れ替わる版をいつも控える（戻し直せるように）。
     fn unaware_of(&self, h: &Held) -> bool {
+        if self.restored.is_some() {
+            return true;
+        }
         let base = self.base.trim();
         if h.kept.pc == self.pc || (!base.is_empty() && base == h.kept.at) {
             return false;
@@ -114,6 +121,9 @@ impl Save {
     }
 }
 
+/// 控えに後から足した列（v2.756.0 の表には無い）。人が見比べて「どちらを残すか」を決めた印（§9.868）。
+pub(crate) const KEPT_LATER: [(&str, &str); 2] = [("確かめた日時", "DATETIME"), ("確かめた者ID", "TEXT")];
+
 /// 控えの表（無ければ作る）。行き違いが起きたファイルにだけ出来る。
 fn ensure_kept(c: &Connection) -> Result<(), Fail> {
     c.execute_batch(&format!(
@@ -121,6 +131,7 @@ fn ensure_kept(c: &Connection) -> Result<(), Fail> {
          [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, \
          [登録日時] DATETIME, [更新時刻ISO] TEXT, [控えた日時] DATETIME, [取って代わった者ID] TEXT, [取って代わった端末] TEXT)"
     ))?;
+    crate::table_def::add_columns(c, KEPT, KEPT_LATER)?;
     Ok(())
 }
 
@@ -136,12 +147,23 @@ fn keep(c: &Connection, from: &str, s: &Save) -> Result<(), Fail> {
     )?;
     c.execute(
         &format!(
-            "INSERT INTO main.[{KEPT}] ({COLUMNS},[控えた日時],[取って代わった者ID],[取って代わった端末]) \
-             SELECT {COLUMNS},Now(),?2,?3 FROM {from}.[{TABLE}] WHERE [記録ID]=?1"
+            "INSERT INTO main.[{KEPT}] ({COLUMNS},[控えた日時],[取って代わった者ID],[取って代わった端末],[確かめた日時],[確かめた者ID]) \
+             SELECT {COLUMNS},Now(),?2,?3,CASE WHEN ?4 THEN Now() END,CASE WHEN ?4 THEN ?2 END FROM {from}.[{TABLE}] WHERE [記録ID]=?1"
         ),
-        params![s.id, s.user, s.pc],
+        // 控えと入れ替えたのは、見比べて決めた人（決めた印を付けておく）
+        params![s.id, s.user, s.pc, s.restored.is_some()],
     )?;
     Ok(())
+}
+
+/// 戻した版を控えから外す（同じ中身を、いまの記録と控えの2か所に置かない）。戻り値は外した行の数。
+fn drop_restored(c: &Connection, s: &Save) -> Result<usize, Fail> {
+    let Some((pc, at)) = &s.restored else { return Ok(0) };
+    if !crate::master::has_table(c, KEPT)? {
+        return Ok(0);
+    }
+    let sql = format!("DELETE FROM [{KEPT}] WHERE [記録ID]=? AND COALESCE([更新端末名],'')=? AND COALESCE([更新時刻ISO],'')=?");
+    Ok(c.execute(&sql, params![s.id, pc, at])?)
 }
 
 /// 保存する。戻り値は、入れ替える前に控えた版（別の PC の、送った側が知らない版だったときだけ）。
@@ -153,6 +175,7 @@ pub fn save(c: &Connection, s: &Save) -> Result<Option<Kept>, Fail> {
         if kept.is_some() {
             keep(c, "main", s)?;
         }
+        drop_restored(c, s)?;
         let (p_by, p_pc, p_at) = prev.map_or_else(Default::default, |h| (h.started_by, h.started_pc, h.born));
         // 画面の値 → 前の行の値 → この端末の値
         let first = |sent: &str, was: String, mine: &str| {
@@ -308,6 +331,10 @@ pub fn backup_post(ask: &Ask) -> Reply {
         // レコード自身の`updatedAt`（UTC の ISO）。[更新日時]はこの端末の現地時刻で物差しが違う（§9.208 ⑤）
         updated_at_iso: t("updated_at_iso"),
         base: t("base_updated_at"),
+        restored: x.get("restored").and_then(Value::as_object).map(|k| {
+            let of = |n: &str| text_of(k, n).unwrap_or_default();
+            (of("pc"), of("at"))
+        }),
         // 直した人は本文の名乗り → この端末の人、直した端末はいつもこの端末（本文の`pc_name`は「作った端末」の意味なので混ぜない・§9.180）
         user: user_id(&x),
         pc: crate::plan_live::me().1,
@@ -331,6 +358,16 @@ pub fn backup_post(ask: &Ask) -> Reply {
             Err(e) => app_log(Level::Warning, &format!("設備を移した測定データ({})の置き去りを消せませんでした: {e}", path.display())),
         }
     }
+    if s.restored.is_some() {
+        // 控えが別の設備のファイルに在ることもある（設備を替えて測った記録の控えは、替えた先に在る）
+        for path in place.files().0.into_iter().filter(|p| *p != target && p.exists()) {
+            match open_existing(&path).and_then(|c| drop_restored(&c, &s)) {
+                Ok(0) => {}
+                Ok(_) => wrote(&path),
+                Err(e) => app_log(Level::Warning, &format!("戻した控え({})を片付けられませんでした: {e}", path.display())),
+            }
+        }
+    }
     wrote(&target);
     let mut out = json!({"ok": true, "direction": "IndexedDB -> records.sqlite3", "meas_path": target.to_string_lossy()});
     if !kept.is_empty() {
@@ -344,6 +381,50 @@ pub fn backup_post(ask: &Ask) -> Reply {
         out["kept"] = kept.iter().map(one).collect();
     }
     Reply::json(200, &out)
+}
+
+/// `POST /api/measurement/backup/kept/settle`: 見比べて「いまの記録のまま」と決めた記録の控えに印を付ける（§9.868）。
+/// 控えは消さない（後から見て、入れ替えられる）。印の無い控えだけを画面が知らせる。
+pub fn settle_post(ask: &Ask) -> Reply {
+    if let Some(r) = denied("measurement", "measurement.backup") {
+        return r;
+    }
+    let x = match body_of(ask) {
+        Ok(m) => m,
+        Err(r) => return r,
+    };
+    let id = text_of(&x, "id").unwrap_or_default();
+    if id.is_empty() {
+        return Reply::json(400, &json!({"error": "記録IDがありません。"}));
+    }
+    let place = match place() {
+        Ok(p) => p,
+        Err(r) => return r,
+    };
+    let user = user_id(&x);
+    let settle = |path: &Path| -> Result<usize, Fail> {
+        let c = open_existing(path)?;
+        if !crate::master::has_table(&c, KEPT)? {
+            return Ok(0);
+        }
+        ensure_kept(&c)?;
+        Ok(c.execute(
+            &format!("UPDATE [{KEPT}] SET [確かめた日時]=Now(),[確かめた者ID]=? WHERE [記録ID]=? AND [確かめた日時] IS NULL"),
+            [&user, &id],
+        )?)
+    };
+    let mut n = 0;
+    for path in place.files().0.into_iter().filter(|p| p.exists()) {
+        match settle(&path) {
+            Ok(0) => {}
+            Ok(k) => {
+                n += k;
+                wrote(&path);
+            }
+            Err(e) => return failed(e),
+        }
+    }
+    Reply::json(200, &json!({"ok": true, "settled": n}))
 }
 
 /// `POST /api/measurement/backup/delete`: 端末内から消した記録を保存先からも消す（残すと、予定の実績の突き合わせが拾って

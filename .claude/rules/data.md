@@ -1,4 +1,4 @@
-# データの置き場と共有（139件）
+# データの置き場と共有（141件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,8 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 控えとの違いは`record-kept.js`の`compare()`の1か所。入れ替えはどちらも消さず、いまの記録を必ず控える（`restored`） | `test_reckeepview.js`・`test_reckeep.rs` | [§9.868](../../docs/decisions/9.868.md) |
+| 入れ替わりを知らせるのは、まだ誰も決めていない記録だけ（`isPending()`）。閉じただけでは決めたことにしない | `test_reckeepview.js` | [§9.868](../../docs/decisions/9.868.md) |
 | 測定記録の保存は断らず、別の PC の知らない版は控え（`Web測定の控え`）へ移してから入れ替える。元の版は`sharedAt`で言う | `test_reckeep.rs`・`test_reckeepui.js` | [§9.867](../../docs/decisions/9.867.md) |
 | 共有の記録を読めない設備は`unread`で名指しする（0件と答えない）。1件を引くのは`sharedRecord()`・確かめられなければ聞いてから始める | `test_recgap.js`・`test_recshare.rs` | [§9.864](../../docs/decisions/9.864.md) |
 | この端末の記録を読むのは`reliableAll()`／`reliableGet()`の1か所。本体を読めなければ端末の控えで補い、だめなら断る（「無い」としない） | `test_localread.js` | [§9.859](../../docs/decisions/9.859.md) |

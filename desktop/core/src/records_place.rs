@@ -97,25 +97,27 @@ impl Place {
         out
     }
 
+    /// 記録を持ち得るファイルの全部と、一覧できなかった理由。
+    pub(crate) fn files(&self) -> (Vec<PathBuf>, Option<String>) {
+        let mut g = SCAN.lock().unwrap_or_else(|e| e.into_inner());
+        let scan = g.get_or_insert_with(ShareScan::default);
+        let files = self.all(scan);
+        let trouble = scan.trouble().zip(self.share.as_ref());
+        (files, trouble.map(|(why, share)| format!("測定データの置き場({})を一覧できませんでした: {why}", share.display())))
+    }
+
     /// その記録IDを実際に持っているファイルと、そこに在る記録ID。確かめられない所は理由を記録へ残し、`unsure` で言う。
     pub fn holding(&self, ids: &[String]) -> Holding {
         let mut out = Holding::default();
         if ids.is_empty() {
             return out;
         }
+        let (files, trouble) = self.files();
         let mut unsure = |why: String| {
             app_log(Level::Warning, &why);
             out.unsure.push(why);
         };
-        let files = {
-            let mut g = SCAN.lock().unwrap_or_else(|e| e.into_inner());
-            let scan = g.get_or_insert_with(ShareScan::default);
-            let files = self.all(scan);
-            if let (Some(why), Some(share)) = (scan.trouble(), &self.share) {
-                unsure(format!("測定データの置き場({})を一覧できませんでした: {why}", share.display()));
-            }
-            files
-        };
+        trouble.into_iter().for_each(&mut unsure);
         for path in files {
             if matches!(path.try_exists(), Ok(false)) {
                 continue;

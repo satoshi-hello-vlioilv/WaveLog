@@ -398,6 +398,64 @@ pub fn one_get(ask: &Ask) -> Reply {
     }
 }
 
+/// 1ファイルの控え（別の PC の版と入れ替わった記録・§9.867）。`id` を渡すとその記録の分を中身つきで。表の無いファイルは空。
+fn kept_rows(path: &str, id: Option<&str>) -> Result<Vec<Value>, String> {
+    use crate::records_store::KEPT;
+    let c = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| e.to_string())?;
+    if !master::has_table(&c, KEPT).map_err(|e| e.to_string())? {
+        return Ok(Vec::new());
+    }
+    // 答えの鍵と列。確かめた日時は後から足した列（前の版の控えには無い）
+    const COLS: [(&str, &str); 15] = [
+        ("id", "記録ID"),
+        ("equipment", "設備"),
+        ("lotNo", "ロット番号"),
+        ("inspectionNo", "検査番号"),
+        ("castingNo", "鋳造番号"),
+        ("status", "状態"),
+        ("by", "更新者ID"),
+        ("pc", "更新端末名"),
+        ("at", "更新時刻ISO"),
+        ("keptAt", "控えた日時"),
+        ("replacedBy", "取って代わった者ID"),
+        ("replacedPc", "取って代わった端末"),
+        ("settledAt", "確かめた日時"),
+        ("codec", "圧縮形式"),
+        ("payload", "ペイロード"),
+    ];
+    let have = crate::tables::column_names(&c, KEPT).map_err(|f| f.msg)?;
+    let cols = if id.is_some() { &COLS[..] } else { &COLS[..COLS.len() - 1] };
+    let row = |r: &rusqlite::Row| {
+        let of = |i: usize| r.get::<_, Option<String>>(i).map(|v| json!(v.unwrap_or_default()));
+        cols.iter().enumerate().map(|(i, (k, _))| Ok((k.to_string(), of(i)?))).collect::<rusqlite::Result<Map<_, _>>>().map(Value::Object)
+    };
+    let names: Vec<String> = cols.iter().map(|(_, n)| if have.iter().any(|h| h == n) { format!("[{n}]") } else { "NULL".into() }).collect();
+    let sql = format!("SELECT {} FROM [{KEPT}] WHERE ?1 IS NULL OR [記録ID]=?1 ORDER BY [更新時刻ISO] DESC", names.join(","));
+    let mut st = c.prepare(&sql).map_err(|e| e.to_string())?;
+    let got = st.query_map([id], row).and_then(Iterator::collect).map_err(|e| e.to_string());
+    got
+}
+
+/// `GET /api/measurement/backup/kept[?id=…]`: 控えの一覧（見出しだけ）と、1つの記録の控え（中身つき）。
+/// 読めない所が在れば`partial`（「控えは無い」と言い切らせない）。
+pub fn kept_get(ask: &Ask) -> Reply {
+    let id = crate::query::get(ask.query, "id").map(|v| py_strip(&v).to_string()).filter(|v| !v.is_empty());
+    answer(|w, _| {
+        let (mut items, mut partial, mut seen) = (Vec::new(), false, HashSet::new());
+        for path in w.plan(&live_copy()).into_iter().filter_map(|(_, used)| used).filter(|p| Path::new(p).exists()) {
+            match kept_rows(&path, id.as_deref()) {
+                // 閲覧用の複製にも同じ控えが在る
+                Ok(rows) => items.extend(rows.into_iter().filter(|r| seen.insert(["id", "pc", "at"].map(|k| r[k].to_string())))),
+                Err(e) => {
+                    partial = true;
+                    mirror_service::app_log(crate::mirror_state::Level::Warning, &format!("測定記録の控え({path})を読めませんでした: {e}"));
+                }
+            }
+        }
+        json!({"ok": true, "items": items, "partial": partial})
+    })
+}
+
 /// `GET /api/measurement/actuals/equipments`。
 pub fn equipments_get(_ask: &Ask) -> Reply {
     answer(|_, items| equipments(&items))

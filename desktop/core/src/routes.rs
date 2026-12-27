@@ -181,6 +181,7 @@ pub static ROUTES: &[Route] = &[
     // 測定記録を読む（§9.790）
     Route { method: "GET", path: "/api/measurement/backup/summary", lan: Anyone, handler: crate::records_read::summary_get },
     Route { method: "GET", path: "/api/measurement/backup/get", lan: Anyone, handler: crate::records_read::one_get },
+    Route { method: "GET", path: "/api/measurement/backup/kept", lan: Anyone, handler: crate::records_read::kept_get },
     Route { method: "GET", path: "/api/measurement/backup/list", lan: Anyone, handler: crate::records_read::list_get },
     Route { method: "GET", path: "/api/measurement/backup/list-view", lan: Anyone, handler: crate::records_read::list_view_get },
     Route { method: "GET", path: "/api/measurement/context", lan: Anyone, handler: crate::measure_context::context_get },
@@ -188,6 +189,7 @@ pub static ROUTES: &[Route] = &[
     Route { method: "GET", path: "/api/measurement/actuals/equipments", lan: Anyone, handler: crate::records_read::equipments_get },
     Route { method: "POST", path: "/api/measurement/records/recopy", lan: No, handler: crate::records_read::recopy_post },
     Route { method: "POST", path: "/api/measurement/backup", lan: No, handler: crate::records_store::backup_post },
+    Route { method: "POST", path: "/api/measurement/backup/kept/settle", lan: No, handler: crate::records_store::settle_post },
     Route { method: "POST", path: "/api/measurement/backup/delete", lan: No, handler: crate::records_store::delete_post },
     Route { method: "POST", path: "/api/measurement/record-dates", lan: Anyone, handler: crate::records_read::dates_post },
     // 不要ファイルの掃除（§9.789）

@@ -96,4 +96,45 @@ pub fn run(t: &mut Net) {
     t.rec("一覧には、いまの1件だけが出る", n == 1, n.to_string());
     a.post("/api/measurement/backup/delete", json!({"ids": ["blank"]}));
     t.rec("記録を消しても、控えは残る（消したのは後の記録のほうで、控えは別の PC の物）", has(&f4, "blank", "Aの完了"), "");
+
+    // ---- 見て、戻す（§9.868）
+    let of = |a: &mut App, q: &str| a.get(&format!("/api/measurement/backup/kept{q}"))["items"].as_array().cloned().unwrap_or_default();
+    let all = of(&mut b, "");
+    let ids: std::collections::BTreeSet<&str> = all.iter().filter_map(|k| k["id"].as_str()).collect();
+    t.rec("控えの一覧に、消した記録の控えも別の設備の控えも出る（中身は運ばない）", ids == ["blank", "late", "open", "other"].into() && all.iter().all(|k| k.get("payload").is_none()), format!("{all:?}"));
+    let one = of(&mut b, "?id=late");
+    t.rec("1つの記録の控えは、誰が・いつ・何と入れ替わったかと中身を言う", one.len() == 1 && one[0]["payload"] == "Bの続き" && one[0]["pc"] == "PC-B" && one[0]["replacedPc"] == "PC-A" && one[0]["keptAt"].as_str().is_some_and(|v| v.len() >= 19), format!("{one:?}"));
+    let restore = |a: &mut App, id: &str, eq: &str, body: &str, pc: &str, from: u32, at: u32, born: &str| {
+        let iso = |n: u32| format!("2026-03-01T00:{n:02}:00.000Z");
+        let (code, j) = a.post("/api/measurement/backup", json!({"id": id, "lotNo": "L1", "equipment": eq, "status": "編集中", "payload": body, "created_at": born,
+            "updated_at_iso": iso(at), "restored": {"pc": pc, "at": iso(from)}}));
+        assert!(code == 200, "戻せない: {code} {j}");
+    };
+    let bodies = |file: &Path, id: &str| kept(file).into_iter().filter(|k| k.0 == id).map(|k| k.1).collect::<Vec<_>>();
+    restore(&mut a, "late", "LS4", "Bの続き（戻した）", "PC-B", 30, 40, A0);
+    t.rec("戻すと、自分が書いた版と入れ替わるときも控えに残り、戻した控えは無くなる", bodies(&f4, "late") == ["送れずにいた分"], format!("{:?}", bodies(&f4, "late")));
+    let live = |a: &mut App, id: &str| a.get(&format!("/api/measurement/backup/get?id={id}"))["item"]["payload"].clone();
+    t.rec("戻した版が、いまの記録になる", live(&mut b, "late") == "Bの続き（戻した）", live(&mut b, "late").to_string());
+    restore(&mut a, "late", "LS4", "送れずにいた分", "PC-A", 20, 50, A0);
+    t.rec("もう1度戻すと、元に戻る（控えは積もらない）", bodies(&f4, "late") == ["Bの続き（戻した）"], format!("{:?}", bodies(&f4, "late")));
+    restore(&mut b, "other", "LS4", "LS4の記録", "PC-A", 10, 50, A0);
+    t.rec("別の設備のファイルに在る控えも戻せる（控えも記録も1つずつ）", bodies(&f4, "other") == ["LS5の記録"] && bodies(&f5, "other").is_empty() && live(&mut a, "other") == "LS4の記録", format!("{:?} {:?}", bodies(&f4, "other"), bodies(&f5, "other")));
+    restore(&mut b, "blank", "LS4", "Aの完了", "PC-A", 10, 50, A0);
+    t.rec("消した記録も、控えから戻せる", bodies(&f4, "blank").is_empty() && live(&mut a, "blank") == "Aの完了", "");
+
+    // ---- 見比べて決めた印
+    let open_marks = |a: &mut App, id: &str| of(a, &format!("?id={id}")).iter().map(|k| k["settledAt"] == "").collect::<Vec<_>>();
+    t.rec("入れ替えた人は決めた人なので、控えに移った側は「確かめた」になる", open_marks(&mut a, "late") == [false], "");
+    t.rec("前提: まだ誰も見比べていない控えは「確かめていない」", open_marks(&mut a, "open") == [true, true], "");
+    let (code, j) = a.post("/api/measurement/backup/kept/settle", json!({"id": "open"}));
+    t.rec("「いまの記録のまま」と決めると、その記録の控えだけに印が付く（控えは消えない）", code == 200 && j["settled"] == 2 && open_marks(&mut b, "open") == [false, false], j.to_string());
+    save(&mut b, "open", "LS4", "Bがまた入れ替えた", 58, A0, Some(20));
+    t.rec("その後また別の PC と入れ替わったら、もう1度知らせる", open_marks(&mut a, "open").contains(&true), format!("{:?}", open_marks(&mut a, "open")));
+    a.mode("view");
+    let (code, _) = a.post("/api/measurement/backup/kept/settle", json!({"id": "open"}));
+    t.rec("閲覧モードでは印を付けられない", code == 403, code.to_string());
+    // v2.756.0 が作った表（印の列が無い）
+    Connection::open(&f4).and_then(|c| c.execute_batch("ALTER TABLE [Web測定の控え] DROP COLUMN [確かめた日時]")).expect("列を外す");
+    let n = of(&mut b, "?id=open").len();
+    t.rec("印の列が無い、前の版の控えも読める", n > 0, n.to_string());
 }

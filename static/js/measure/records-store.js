@@ -431,7 +431,7 @@ function setWaitingStep(step){
  wrap.hidden=false;
  wrap.querySelectorAll('.waiting-step').forEach(el=>{const n=+el.dataset.step;el.classList.toggle('done',n<step);el.classList.toggle('active',n===step)});
 }
-async function backupRecord(m){
+async function backupRecord(m,restored){
  // [設備]列には、ロットの設計設備(m.basic.equipment)ではなく、この端末に
  // 登録されている実際の使用設備(registeredEquipment)を記録する。
  // どの設備設定で測定・登録されたデータかを後から区別できるようにするため。
@@ -450,11 +450,11 @@ async function backupRecord(m){
           updated_at_iso:m.updatedAt||'',
           /* どの版から続きを書いたか（§9.867）。共有の行がこれと違えば、別の PC が間に書いた版なので、サーバーが控えへ移してから入れ替える。
              前の版で保存した記録は分からないので送らない（空を「何も知らない」と読ませない）。 */
-          ...(m.sharedAt?{base_updated_at:m.sharedAt}:{}),
+          ...(m.sharedAt?{base_updated_at:m.sharedAt}:{}),...(restored?{restored}:{}),   // restored＝控えから戻す版（§9.868）。サーバーは入れ替わる側をいつも控える
           user_id:(typeof currentUserId==='function'&&currentUserId())||''};
  const r=await api('/api/measurement/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x)});
  m.sharedAt=x.updated_at_iso;   // 送っているあいだに直した分（`m.updatedAt`）は、まだ共有に無い
- if(r?.kept?.length)showToast('別の PC の記録と入れ替わりました',`ロット ${m.basic.lotNo}: ${r.kept.map(keptText).join('、')}。前の記録は消さずに控えへ残しました。`,12000);
+ if(r?.kept?.length&&!restored)showToast('別の PC の記録と入れ替わりました',`ロット ${m.basic.lotNo}: ${r.kept.map(keptText).join('、')}。前の記録は控えに残っています。測定データ一覧の「入れ替わり」から比べられます。`,12000);
  return r;
 }
 /* 控えた1件を「どの PC・誰・いつ・状態」で言う。 */
@@ -1204,8 +1204,27 @@ async function importRemoteRecord(id,got){
  return m;
 }
 window.importRemoteRecord=importRemoteRecord;
+/* いまの記録と控えを入れ替える（§9.868）。いまの記録は控えへ移り、また入れ替えられる。
+   **この PC にまだ送っていない入力があれば、先に送る**——送れば控えに残る。送れなければ入れ替えない（手元の入力を失わない）。 */
+async function restoreKept(k){
+ const mine=await reliableGet(k.id);
+ if(mine&&unsent(mine)&&!await backupAndTrackSync(mine))
+  throw Error(`この PC で入れた分を、まだ共有へ送れていません（${mine.syncState.lastError||'理由は分かりません'}）。送れるようになってから入れ替えてください。`);
+ const r=await api('/api/measurement/backup/kept?id='+encodeURIComponent(k.id));
+ const x=(r.items||[]).find(v=>v.pc===k.pc&&v.at===k.at);
+ if(!x)throw Error('この控えは、もう入れ替えられています。開き直してください。');
+ if(x.codec!=='json-full-v32')throw Error(`この形式(${x.codec||'不明'})は入れ替えられません。`);
+ const m=WL.measureView.ensureMeasureShape(decodePayload(x.payload));
+ m.id=x.id;m.updatedAt=new Date().toISOString();
+ await backupRecord(m,{pc:x.pc,at:x.at});
+ markSyncResult(m,true);
+ await reliablePut(m);
+ if(typeof window.invalidateSchedulePlanCache==='function')window.invalidateSchedulePlanCache(x.equipment||undefined);
+ return m;
+}
 async function refreshRecordList(){
- recordListState.items=await mergedRecords();
+ const [items]=await Promise.all([mergedRecords(),WL.recordKept.load()]);
+ recordListState.items=items;
  renderRecordListRows();
 }
 /* 一覧に何が入っているか（§9.616）。**置き場が未設定ならこの端末の分だけ**——「共有」と名乗ると、
@@ -1229,6 +1248,7 @@ async function openRecords(status){
  await Promise.all([
   WL.columnLayout.load(RECORD_LIST_TARGET).catch(WL.quiet('列の設定を取れない（既定の並びで出す）')),
   WL.displayRules.load().catch(WL.quiet('表示ルールを取れない（読み替え無しで出す）')),
+  WL.recordKept.load(),
  ]);
  const allRecords=await mergedRecords();
  recordListState.items=allRecords;recordListState.query='';recordListState.sort='updated-desc';
@@ -1594,6 +1614,7 @@ function recordColumnTrack(k){
  const w=WL.columnLayout.width(RECORD_LIST_TARGET,k);
  if(w)return w+'px';
  const c=RECORD_COL_BY_KEY.get(k);
+ if(k==='状態'&&WL.recordKept.pendingIds().length)return 'minmax(248px,.5fr)';   // 「入れ替わり」の札の席
  return (c&&c.track)||RECORD_VIRTUAL_TRACK[k]||'minmax(96px,.7fr)';
 }
 /* 1件を「列名→生の値」の平らな形にする。計算式もこの形の上で動くので、
@@ -1705,7 +1726,7 @@ function renderRecordListRows(){
    const cls=['record-list-cell',c&&c.cls,WL.columnAlign.cellClass(RECORD_LIST_TARGET,k),
               out.color?'cell-'+out.color:''].filter(Boolean).join(' ');
    if(c&&c.cell==='status')
-    return `<div class="${cls}" data-col="${esc(k)}"><span class="rp-status-badge${WL.base.statusClass(x.status)?' '+WL.base.statusClass(x.status):''}" title="${isNg?'NG回数 '+(x.settings?.ngCount||0)+'回':esc(WL.base.statusLabel(x.status))}">${esc(shown)}</span>${syncBadge}${remoteBadge}</div>`;
+    return `<div class="${cls}" data-col="${esc(k)}"><span class="rp-status-badge${WL.base.statusClass(x.status)?' '+WL.base.statusClass(x.status):''}" title="${isNg?'NG回数 '+(x.settings?.ngCount||0)+'回':esc(WL.base.statusLabel(x.status))}">${esc(shown)}</span>${syncBadge}${remoteBadge}${WL.recordKept.chipHtml(x.id)}</div>`;
    if(c&&c.cell==='lot')
     return `<div class="${cls}" data-col="${esc(k)}"><button type="button" class="lot-dsp-link grid-lot-link" title="${esc(shown)} ／ クリックでLotDspをこのロット番号で開きます">${esc(shown)}</button></div>`;
    const inner=(c&&c.tag==='time')?`<time>${esc(shown)}</time>`:esc(shown);
@@ -1730,7 +1751,7 @@ function renderRecordListRows(){
  renderRecordActionBar();
  const result=$('#recordSearchResult');
  if(result)result.textContent=recordCountText(items.length,recordListState.items.length);
- renderRecordScopeBtn();
+ renderRecordScopeBtn();WL.recordKept.paintEntry();
 }
 /* ---------- 選んだ1件と、その操作の帯（§9.558、利用者の指示「変更内容はCが良いです。1つずつしか選ばない
    工程でもあり、選ぶ→操作したい内容が表示という流れで特に迷うことはないので」） ----------
@@ -1768,10 +1789,14 @@ function renderRecordActionBar(){
   .filter(v=>v&&v!=='-');
  bar.innerHTML=`<div class="rec-actbar-what"><b>${esc(x.basic?.lotNo||x.id)}</b><small>${esc(meta.join('・'))}</small></div>`
   +`<button type="button" class="resume" title="${isDone?'このロットの内容を測定画面で開きます':'測定画面を開いて続きから再開します'}（Enter でも開けます）">${isDone?'開く':'再開する'}</button>`
+  +(WL.recordKept.of(x.id).length?'<button type="button" class="rec-kept" title="別の PC の記録と入れ替わる前の記録（控え）を、いまの記録と並べて比べます">控えと比べる</button>':'')
   +'<button type="button" class="report" title="このロットの帳票プレビューを開きます（行のダブルクリックでも開けます）">帳票</button>'
   +'<button type="button" class="rec-more" aria-haspopup="menu" aria-expanded="false" title="その他の操作（削除はこの中）">⋯ その他</button>';
  bar.querySelector('.resume').onclick=resumeRecordFromList(x);
  bar.querySelector('.report').onclick=()=>{if(typeof openReportForRecord==='function')openReportForRecord(x.id)};
+ const kept=bar.querySelector('.rec-kept');
+ if(kept)kept.onclick=()=>WL.recordKept.open(x.id);
+ bar.classList.toggle('has-kept',WL.recordKept.isPending(x.id));   // まだ見比べていなければ、再開より先に勧める
  const more=bar.querySelector('.rec-more');
  more.onclick=()=>openRecordRowMenu(more,x);
 }
@@ -2510,13 +2535,13 @@ WL.records={noEquipmentWord,equipmentGone,
  /* 端末の控えとの突き合わせ（§9.545）。開いたときの1回の結果（pulled/pushed/removed）を返す。 */
  terminalReconciled:()=>terminalPromise,
  saveLocal,backupRecord,backupAndTrackSync,deleteBackupRows,
- flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,shareRecord,latestRecordById,sharedRecord,recordGapText,
+ flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,restoreKept,shareRecord,latestRecordById,sharedRecord,recordGapText,
  mergedRecords,persistAndTransition,
  openMeasurement,openMeasurementCore,closeMeasureModal,contextUrl,loadMeasurementContext,takeLateQuality,
  /* この端末に同じロットの編集中のデータがあるか（§9.588・厳密モードの関門が「続き」を止めないために聞く）。 */
- findDraftForRow,
+ findDraftForRow,recordLocalStamp,
  applyContextChoices,updateCourseGuard,resumeRecordFromList,
- openRecords,openRecordsSafe,renderRecordListRows,openRecordRowMenu,
+ openRecords,openRecordsSafe,renderRecordListRows,refreshRecordList,openRecordRowMenu,
  recordAllColumnKeys,recordColumnPanelSource,recordInitialHidden,
  updateRecordListTitle,syncStatusFilterButtons,refreshDraftCount,
  loadEquipmentMaster,equipmentUsableFor,
