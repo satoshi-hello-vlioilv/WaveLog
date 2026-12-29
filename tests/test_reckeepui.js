@@ -36,6 +36,15 @@ run('test_reckeepui: 別の PC の記録を、知らないまま消さない（�
  const say=await toast();
  rec('入れ替わったことを、どの PC・誰・状態と一緒に知らせる',/別の PC の記録と入れ替わりました/.test(say)&&/SLIT2-PC（田中）/.test(say)&&/編集中/.test(say)&&/控え/.test(say),say.slice(0,200));
 
+ /* 2台が同じロットを開いたまま、手を止めるたびに保存が走る形（§9.872）。 */
+ const cards=()=>page.evaluate(()=>[...document.querySelectorAll('#toastArea .toast:not(.out)')].filter(e=>/入れ替わりました/.test(e.textContent)).map(e=>e.textContent));
+ for(const w of ['124','125','126']){other(w,-1);await save();await sent()}
+ const c4=await cards();
+ rec('入れ替わりが続いても、知らせは1枚のまま積み重ならない',c4.length===1,`${c4.length}枚`);
+ rec('2回目からは、2台で保存していることと、1台に絞ることを言う',/別の PC も同じロット/.test(c4[0])&&/4回目/.test(c4[0])&&/1台だけ/.test(c4[0])&&/SLIT2-PC（田中）/.test(c4[0]),c4[0]);
+ const two=await page.evaluate(()=>{const n=()=>document.querySelectorAll('#toastArea .toast:not(.out)').length,b=n();showToast('試し','同じ');showToast('試し','同じ');showToast('試し','違う');return n()-b});
+ rec('違う知らせは、今までどおり別々に出る',two===2,`${two}枚`);
+
  other('200.5',5);await boot();
  await page.evaluate(R=>WL.records.openMeasurement(R),row);await idle();
  const got=await mine();
