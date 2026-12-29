@@ -454,8 +454,17 @@ async function backupRecord(m,restored){
           user_id:(typeof currentUserId==='function'&&currentUserId())||''};
  const r=await api('/api/measurement/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x)});
  m.sharedAt=x.updated_at_iso;   // 送っているあいだに直した分（`m.updatedAt`）は、まだ共有に無い
- if(r?.kept?.length&&!restored)showToast('別の PC の記録と入れ替わりました',`ロット ${m.basic.lotNo}: ${r.kept.map(keptText).join('、')}。前の記録は控えに残っています。測定データ一覧の「入れ替わり」から比べられます。`,12000);
+ if(r?.kept?.length&&!restored)tellSwapped(m,r.kept);
  return r;
+}
+/* 別の PC の記録と入れ替わったことを知らせる（§9.867）。**2回目からは、2台が同じロットを開いたままだと言い、1台に絞るよう促す**
+   （§9.872）——自動保存は手を止めるたびに走るので、2台で開いているあいだは入れ替わり続ける。知らせはロットごとに1枚。 */
+const swapped=new Map();
+function tellSwapped(m,kept){
+ const n=(swapped.get(m.id)||0)+1;swapped.set(m.id,n);
+ const who=`ロット ${m.basic.lotNo}: ${kept.map(keptText).join('、')}`;
+ if(n===1)showToast('別の PC の記録と入れ替わりました',`${who}。前の記録は控えに残っています。測定データ一覧の「入れ替わり」から比べられます。`,12000,null,'swapped:'+m.id);
+ else showToast('別の PC も同じロットを保存しています',`${who}と、また入れ替わりました（${n}回目）。測定を続けるのは1台だけにしてください。前の記録は控えに残っています。`,12000,null,'swapped:'+m.id);
 }
 /* 控えた1件を「どの PC・誰・いつ・状態」で言う。 */
 const keptText=k=>`${k.pc||'端末不明'}${k.by?`（${k.by}）`:''}が ${recordLocalStamp(k.at)||'時刻不明'} に保存した「${WL.base.statusLabel(k.status)}」の記録`;

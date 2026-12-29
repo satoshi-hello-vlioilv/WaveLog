@@ -531,10 +531,14 @@ function normalizedLot(value){return String(value||'').normalize('NFKC').replace
    （§9.373）。失敗を知らせるだけでは、利用者は「で、どうすれば」に答えを
    持たない——**次にすることを1つだけ指す**（§CLAUDE 画面基準2）。
    押したら知らせは閉じる（押したのに残ると、効いたのか分からない）。 */
-/** @param {string} title @param {string} [detail] @param {number} [duration] ミリ秒 @param {{label: string, run: Function}|null} [action] */
-function showToast(title, detail='', duration=3400, action=null){
+/* **同じ知らせは1枚だけ**（§9.872）。`key`（省くと題と本文）が同じ物が出ているあいだは、足さずに中身を書き換えて時間を数え直す
+   ——自動保存のたびに来る知らせが積み重なり、画面の右側を覆っていた。 */
+/** @param {string} title @param {string} [detail] @param {number} [duration] ミリ秒 @param {{label: string, run: Function}|null} [action] @param {string} [key] */
+function showToast(title, detail='', duration=3400, action=null, key=''){
  const area=$('#toastArea'); if(!area)return;
- const item=document.createElement('div'); item.className='toast';
+ const name=key||`${title}\n${detail}`;
+ const shown=[...area.children].find(x=>x.dataset.key===name&&!x.classList.contains('out'));
+ const item=shown||document.createElement('div'); item.className='toast'; item.dataset.key=name;
  item.innerHTML=`<b>${esc(title)}</b>${detail?`<small>${esc(detail)}</small>`:''}`
   +(action&&action.label?`<button type="button" class="toast-act">${esc(action.label)}</button>`:'');
  const close=()=>{item.classList.add('out');setTimeout(()=>item.remove(),220)};
@@ -543,7 +547,8 @@ function showToast(title, detail='', duration=3400, action=null){
   if(btn)btn.onclick=()=>{close();try{action.run&&action.run()}
     catch(e){WL.quiet.note('知らせの中の操作が失敗した（知らせ自体は閉じる）',e)}};
  }
- area.append(item); setTimeout(close,duration);
+ if(!shown)area.append(item);
+ clearTimeout(Number(item.dataset.timer)); item.dataset.timer=String(setTimeout(close,duration));
 }
 /* ---------- モーダルの閉じ方は1つの規則(§9.221 ①) ----------
    利用者の指示「選択肢の値マスタのモーダル外クリックした瞬間にモーダルが
