@@ -97,6 +97,7 @@ async function reliableGet(id){
  return x?WL.measureView.ensureMeasureShape(x):null;
 }
 async function reliablePutCore(record){
+ discarded.delete(record.id);
  let idbOK=false,mirrorOK=false;
  try{await idbPut(record);idbOK=true}catch(e){console.error('IndexedDB save failed',e)}
  try{mirrorWrite(record);mirrorOK=true}catch(e){console.error('mirror save failed',e)}
@@ -213,7 +214,10 @@ function sayDeleteLater(){
  showToast('この端末からは消しました','保存先（共有の置き場）を確かめられないので、つながったら自動で消します。それまで、作業スケジュールやほかのPCの一覧に残ることがあります。',9000);
 }
 window.flushPendingBackupDeletes=flushPendingBackupDeletes;
+/* この画面で消した記録（§9.873）。送っている途中だった分を、送り終えてから書き戻さないために覚える。測り直して保存したら外す。 */
+const discarded=new Set();
 async function reliableDelete(id){
+ discarded.add(id);
  try{await idbDelete(id)}catch(e){console.warn(e)}
  try{mirrorDelete(id)}catch(e){console.warn(e)}
  /* 端末の控えにも「消した」印を残す（§9.545）。もう一方の窓から記録が戻らないように。 */
@@ -487,7 +491,22 @@ function markSyncResult(m,ok,error){
 /* 送り直しの対象か（§9.621）。`withdrawn`＝データ引継ぎの「バックアップから消す」で利用者が共有から外した記録
    ——手元には残すが、送り直して戻さない（次に保存し直したら送る）。 */
 const unsent=x=>!['synced','withdrawn'].includes(x&&x.syncState&&x.syncState.status);
-async function backupAndTrackSync(m){
+/* **送る番は記録ごとに1つ**（§9.873）: 同じ記録を2本同時に送ると、古いほうが後に着いて新しいほうを消す。番が来たら、渡された版（`at`）が
+   まだいちばん新しいかを確かめ、消された・直された後なら送らない（直した側が自分で送る）。送った後も同じで、端末の記録を古い中身へ書き戻さない。 */
+const sendTurn=new Map();
+function backupAndTrackSync(m){
+ const at=recordStamp(m),mine=(sendTurn.get(m.id)||Promise.resolve()).then(()=>sendVersion(m,at));
+ sendTurn.set(m.id,mine);
+ return mine.finally(()=>{if(sendTurn.get(m.id)===mine)sendTurn.delete(m.id)});
+}
+/* 渡された版より後に、消された・直されたか。端末の記録を読めないときは「されていない」として送る（送らないほうが失う）。 */
+async function overtaken(id,at){
+ if(discarded.has(id))return true;
+ try{return recordStamp(await reliableGet(id))>at}
+ catch(e){WL.quiet.note('端末の記録を確かめられない（渡された版を送る）',e);return false}
+}
+async function sendVersion(m,at){
+ if(await overtaken(m.id,at))return false;
  try{
   await backupRecord(m);markSyncResult(m,true);
   /* 作業スケジュールの実績突合はサーバーのバックアップを見る(§9.52)。保存で
@@ -499,7 +518,8 @@ async function backupAndTrackSync(m){
    window.invalidateSchedulePlanCache(m.registeredEquipment||m.settings?.registeredEquipment||undefined);
  }
  catch(e){markSyncResult(m,false,e)}
- finally{try{await reliablePut(m)}catch(e){console.warn('syncState保存失敗',e)}}
+ if(!await overtaken(m.id,at)){try{await reliablePut(m)}catch(e){console.warn('syncState保存失敗',e)}}
+ else if(discarded.has(m.id))await deleteBackupRows([m.id],at);   // 送っているあいだに消された。いま送った版だけを共有からも消す
  return m.syncState.status==='synced';
 }
 /* 未同期(pending/failed)のレコードだけを対象に、順に再送する。
@@ -520,7 +540,9 @@ async function syncPendingRecords({silent}={}){
   let ok=0;
   for(let i=0;i<targets.length;i++){
    if(!silent)updateWaiting(`${i+1}/${targets.length}件目: ${targets[i].basic?.lotNo||targets[i].id}`,'バックアップDBへ送信しています');
-   if(await backupAndTrackSync(targets[i]))ok++;
+   /* 順番を待つあいだに消された・直して送れた記録は、もう送らなくてよい。中身は送る直前に読み直す（§9.873）。 */
+   const now=await reliableGet(targets[i].id).catch(()=>targets[i]);
+   if(!now||!unsent(now)||await backupAndTrackSync(now))ok++;
   }
   if(!silent)hideSaveOverlay();
   await refreshDraftCount();
@@ -672,19 +694,18 @@ async function saveLocalCore(status='編集中'){
  await refreshDraftCount();
  return m;
 }
-/* 端末内保存のあとに共有DBへ送る(待たない)。同じレコードを続けて保存した
-   ときに送信が重ならないよう、IDごとに1本だけ走らせる。 */
+/* 端末内保存のあとに共有DBへ送る(待たない)。続けて保存したときは、送っているあいだに来た
+   **いちばん新しい1件**だけを次に送る（`sharing`＝IDごとの次の1件）。 */
 const sharing=new Map();
 function shareRecord(m){
  if(!m||!m.id)return;
- if(sharing.get(m.id)){sharing.set(m.id,'again');return}
- sharing.set(m.id,'running');
+ if(sharing.has(m.id)){sharing.set(m.id,m);return}
  (async()=>{
   try{
-   do{
-    sharing.set(m.id,'running');
+   for(let next=m;next;next=sharing.get(m.id)){
+    m=next;sharing.set(m.id,null);
     await backupAndTrackSync(m);
-   }while(sharing.get(m.id)==='again');
+   }
   }catch(e){WL.quiet.note('syncStateへ記録済み。ここで画面を止めない',e)}
   finally{sharing.delete(m.id);
    if(typeof refreshSyncStatusUI==='function')refreshSyncStatusUI();
