@@ -184,6 +184,52 @@ fn drop_continued(c: &Connection, s: &Save) -> Result<(), Fail> {
     Ok(())
 }
 
+/// 送られた版を `table`（いまの記録・控え）へ1行足す。
+fn insert(c: &Connection, table: &str, s: &Save, by: &str, pc: &str, born: Option<&str>) -> Result<(), Fail> {
+    let iso: String = s.updated_at_iso.trim().chars().take(40).collect();
+    c.execute(
+        &format!("INSERT INTO [{table}] ({COLUMNS}) VALUES (?,?,?,?,?,?,Now(),?,?,?,?,?,?,?,?)"),
+        params![s.id, s.equipment, s.lot_no, s.inspection_no, s.casting_no, s.status, s.codec, s.payload, by, pc, s.user, s.pc, born, iso],
+    )?;
+    Ok(())
+}
+
+/// 送られた版を、**いまの記録を動かさずに**控えへ入れる（§9.874）。別の PC の新しい版を取り込む前に、この PC がまだ送れていなかった入力を残す。
+/// 取って代わったのは、いまの記録を書いた人と端末。戻り値の`false`は、いまの記録が無い（控える相手が居ない）。
+fn set_aside(c: &Connection, s: &Save) -> Result<bool, Fail> {
+    crate::master_http::tx(c, || {
+        let Some(h) = held(c, &s.id)? else { return Ok(false) };
+        ensure_kept(c)?;
+        let or = |sent: &str, mine: &str| if sent.trim().is_empty() { mine.to_string() } else { sent.trim().to_string() };
+        let (by, pc, born) = (or(&s.created_by, &s.user), or(&s.created_pc, &s.pc), or(&s.created_at, &h.born));
+        // 同じ端末の前の控えとは入れ替わる（`keep()`と同じ決まり）
+        c.execute(&format!("DELETE FROM [{KEPT}] WHERE [記録ID]=? AND [登録日時] IS ? AND [更新端末名] IS ?"), [&s.id, &born, &s.pc])?;
+        insert(c, KEPT, s, &by, &pc, Some(&born))?;
+        c.execute(
+            &format!("UPDATE [{KEPT}] SET [控えた日時]=Now(),[取って代わった者ID]=?,[取って代わった端末]=? WHERE [記録ID]=? AND [登録日時] IS ? AND [更新端末名] IS ?"),
+            [&h.kept.by, &h.kept.pc, &s.id, &born, &s.pc],
+        )?;
+        Ok(true)
+    })
+}
+
+/// 控えへ入れるだけの依頼（`aside`）に答える。入れる先は、いまの記録を持っているファイル。
+fn aside_reply(place: &Place, s: &Save) -> Reply {
+    let holding = place.holding(std::slice::from_ref(&s.id));
+    for (path, _) in holding.files.iter().filter(|(p, _)| place.export.as_deref() != Some(p.as_path())) {
+        match open_existing(path).and_then(|c| ensure(&c).and_then(|()| set_aside(&c, s))) {
+            Ok(true) => {
+                wrote(path);
+                return Reply::json(200, &json!({"ok": true, "aside": true}));
+            }
+            Ok(false) => {}
+            Err(e) => return failed(e),
+        }
+    }
+    let why = holding.unsure.first().cloned().unwrap_or_else(|| "共有に、いまの記録がありません。".into());
+    Reply::json(503, &json!({"error": why}))
+}
+
 /// 保存する。戻り値は、入れ替える前に控えた版（別の PC の、送った側が知らない版だったときだけ）。
 pub fn save(c: &Connection, s: &Save) -> Result<Option<Kept>, Fail> {
     ensure(c)?;
@@ -205,26 +251,7 @@ pub fn save(c: &Connection, s: &Save) -> Result<Option<Kept>, Fail> {
         let (by, pc) = (first(&s.created_by, p_by, &s.user), first(&s.created_pc, p_pc, &s.pc));
         let at = Some(first(&s.created_at, p_at, "")).filter(|v| !v.is_empty());
         c.execute("DELETE FROM [Web測定バックアップ] WHERE [記録ID]=?", [&s.id])?;
-        let iso: String = s.updated_at_iso.trim().chars().take(40).collect();
-        c.execute(
-            &format!("INSERT INTO [{TABLE}] ({COLUMNS}) VALUES (?,?,?,?,?,?,Now(),?,?,?,?,?,?,?,?)"),
-            params![
-                s.id,
-                s.equipment,
-                s.lot_no,
-                s.inspection_no,
-                s.casting_no,
-                s.status,
-                s.codec,
-                s.payload,
-                by,
-                pc,
-                s.user,
-                s.pc,
-                at,
-                iso
-            ],
-        )?;
+        insert(c, TABLE, s, &by, &pc, at.as_deref())?;
         Ok(kept)
     })
 }
@@ -357,6 +384,9 @@ pub fn backup_post(ask: &Ask) -> Reply {
         user: user_id(&x),
         pc: crate::plan_live::me().1,
     };
+    if x.get("aside").is_some_and(crate::pyish::truthy) {
+        return aside_reply(&place, &s);
+    }
     let target = place.target(&s.equipment);
     let mut kept: Vec<Kept> = match open(&target).and_then(|c| save(&c, &s)) {
         Ok(k) => k.into_iter().collect(),

@@ -173,7 +173,7 @@ static/js/measure/measure-steps.js: @測定 @見た目
 static/js/core/terminal-sync.js: test_localread test_terminal test_terminalstore test_share test_flows
 tests/fixtures/parity/terminal_write.json: test_parity test_terminalstore
 static/js/measure/record-kept.js: test_reckeepview test_reckeepui test_reccols test_recdel
-static/js/measure/records-store.js: test_syncstale test_recresend test_reckeepui test_reckeepview test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
+static/js/measure/records-store.js: test_importkeep test_syncstale test_recresend test_reckeepui test_reckeepview test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
     test_measitems test_audittrail test_recdel test_ctxfail test_eqscope test_eqsetup test_lotdsplink
 # 測定画面は test_scale(寸法の網)の巡回にも入っている(§9.127)ので見た目も回す。
 # §9.334で `measurement-*` は `measure-*` へそろえ、`measure/` へ移した。
@@ -377,10 +377,11 @@ desktop/core/src/dashboard_master.rs: test_dashapi test_equipgroupui test_dashbo
 desktop/core/src/config_master.rs: test_cfgmaster test_stopmaster test_scload test_workdate test_rustplan test_modeguard
 tests/lib/cfg_tables.rs: test_scload test_workdate
 desktop/core/src/records_place.rs: test_reckeep test_recsplit test_recstore test_recshare
-desktop/core/src/records_store.rs: test_reckeep test_reckeepui test_reckeepview test_recstore test_recsplit test_rustplan test_share test_recshare test_modeguard test_orphan test_histdel
+desktop/core/src/records_store.rs: test_importkeep test_reckeep test_reckeepui test_reckeepview test_recstore test_recsplit test_rustplan test_share test_recshare test_modeguard test_orphan test_histdel
 tests/test_reckeep.rs: test_reckeep
 tests/test_reckeepui.js: test_reckeepui
 tests/test_syncstale.js: test_syncstale
+tests/test_importkeep.js: test_importkeep
 tests/test_reckeepview.js: test_reckeepview
 tests/test_recstore.rs: test_recstore
 desktop/core/src/choice_usage.rs: test_choiceusage test_rustplan test_modeguard
