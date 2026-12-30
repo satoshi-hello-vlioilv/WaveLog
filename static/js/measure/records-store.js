@@ -435,7 +435,8 @@ function setWaitingStep(step){
  wrap.hidden=false;
  wrap.querySelectorAll('.waiting-step').forEach(el=>{const n=+el.dataset.step;el.classList.toggle('done',n<step);el.classList.toggle('active',n===step)});
 }
-async function backupRecord(m,restored){
+/* 共有へ送る。`how`＝`restored`（控えから戻す版・§9.868。入れ替わる側をいつも控える）／`aside`（いまの記録を動かさず、控えへ入れるだけ・§9.874）。 */
+async function backupRecord(m,how={}){
  // [設備]列には、ロットの設計設備(m.basic.equipment)ではなく、この端末に
  // 登録されている実際の使用設備(registeredEquipment)を記録する。
  // どの設備設定で測定・登録されたデータかを後から区別できるようにするため。
@@ -454,11 +455,12 @@ async function backupRecord(m,restored){
           updated_at_iso:m.updatedAt||'',
           /* どの版から続きを書いたか（§9.867）。共有の行がこれと違えば、別の PC が間に書いた版なので、サーバーが控えへ移してから入れ替える。
              前の版で保存した記録は分からないので送らない（空を「何も知らない」と読ませない）。 */
-          ...(m.sharedAt?{base_updated_at:m.sharedAt}:{}),...(restored?{restored}:{}),   // restored＝控えから戻す版（§9.868）。サーバーは入れ替わる側をいつも控える
+          ...(m.sharedAt?{base_updated_at:m.sharedAt}:{}),...how,
           user_id:(typeof currentUserId==='function'&&currentUserId())||''};
  const r=await api('/api/measurement/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x)});
+ if(how.aside)return r;
  m.sharedAt=x.updated_at_iso;   // 送っているあいだに直した分（`m.updatedAt`）は、まだ共有に無い
- if(r?.kept?.length&&!restored)tellSwapped(m,r.kept);
+ if(r?.kept?.length&&!how.restored)tellSwapped(m,r.kept);
  return r;
 }
 /* 別の PC の記録と入れ替わったことを知らせる（§9.867）。**2回目からは、2台が同じロットを開いたままだと言い、1台に絞るよう促す**
@@ -488,6 +490,8 @@ function markSyncResult(m,ok,error){
 /* backupRecordを呼び、結果をsyncStateへ反映して端末へ保存し直す
    (呼び出し元が既にreliablePut済みのmを渡す想定。ここでの再保存は
    syncStateだけが変わった差分を確実に永続化するため)。 */
+/* 保存する版に「まだ送れていない」と付ける（§9.874）。前の版を送れた印のまま保存すると、送る前に窓が閉じたとき、送り直しの対象から漏れる。 */
+function waiting(m){m.syncState={...(m.syncState||{}),status:'pending',lastError:''};return m}
 /* 送り直しの対象か（§9.621）。`withdrawn`＝データ引継ぎの「バックアップから消す」で利用者が共有から外した記録
    ——手元には残すが、送り直して戻さない（次に保存し直したら送る）。 */
 const unsent=x=>!['synced','withdrawn'].includes(x&&x.syncState&&x.syncState.status);
@@ -541,6 +545,7 @@ async function syncPendingRecords({silent}={}){
   for(let i=0;i<targets.length;i++){
    if(!silent)updateWaiting(`${i+1}/${targets.length}件目: ${targets[i].basic?.lotNo||targets[i].id}`,'バックアップDBへ送信しています');
    /* 順番を待つあいだに消された・直して送れた記録は、もう送らなくてよい。中身は送る直前に読み直す（§9.873）。 */
+   await sendTurn.get(targets[i].id);
    const now=await reliableGet(targets[i].id).catch(()=>targets[i]);
    if(!now||!unsent(now)||await backupAndTrackSync(now))ok++;
   }
@@ -566,7 +571,7 @@ async function refreshSyncStatusUI(preloaded){
  let pendingCount=0;
  try{
   const all=Array.isArray(preloaded)?preloaded:await reliableAll();
-  pendingCount=all.filter(unsent).length;
+  pendingCount=all.filter(x=>unsent(x)&&!sendTurn.has(x.id)).length;   // いま送っている途中の物は「未送信」と騒がない
  }catch(e){return}
  const badge=$('#homeDraftSyncWarn');
  if(badge){badge.hidden=pendingCount===0;badge.title=pendingCount?`バックアップDBへ未送信のデータが${pendingCount}件あります`:''}
@@ -657,7 +662,7 @@ async function persistAndTransition(status){
   const m=WL.measureView.collect();m.status=status;m.updatedAt=new Date().toISOString();m.snapshot=m.snapshot||{};
   m.snapshot.source=structuredClone(m.source||{});m.snapshot.basic=structuredClone(m.basic||{});m.snapshot.savedAt=m.updatedAt;m.snapshot.schema='v32-full';
   if(status==='完了')noteCompletedWithNg(m);
-  const result=await reliablePut(m);
+  const result=await reliablePut(waiting(m));
   const accessOK=await backupAndTrackSync(m);
   if(!accessOK)console.warn('Access backup failed',m.syncState?.lastError);
   WL.base.measureDirty=false;
@@ -681,7 +686,7 @@ async function saveLocal(status='編集中'){const r=await saveLocalCore(status)
 async function saveLocalCore(status='編集中'){
  WL.measureView.lockCounts();
  const m=WL.measureView.collect();m.status=status;m.updatedAt=new Date().toISOString();
- await reliablePut(m);WL.base.measureDirty=false;
+ await reliablePut(waiting(m));WL.base.measureDirty=false;
  /* **①に入った／②はこれから**を分けて書く(§9.202)。以前は
     「端末保存済み」だけで、DBへ送れているかは画面に出ていなかった。 */
  setState(status==='完了'?'完了・端末に保存（DBへ送信中）':'端末に保存（DBへ送信中）');
@@ -937,7 +942,7 @@ async function runAutoSave(){
       「編集中」へ落とすと、一覧の分類が押した覚えなく変わる。 */
    m.status=S.measure.status||'編集中';m.updatedAt=new Date().toISOString();
    setState('DBへ保存しています…');
-   await reliablePut(m);
+   await reliablePut(waiting(m));
    /* **開いている記録が変わったら止める**（§9.229 ④と同じ罠）——往復の
       あいだに別のロットへ移っていたら、そのロットの状態を上書きしない。 */
    if(!S.measure||S.measure.id!==id)return;
@@ -1222,16 +1227,37 @@ async function markUnshared(local,remote){
  }
  return behind.length;
 }
-/* 共有DBにしか無い1件を、この端末へ取り込む。取り込んでから開く
-   (取り込まないと編集の保存先が無い)。 */
+/* 共有の1件をこの端末の記録の形にする。**共有に在る版そのものなので「送れた」**（§9.874）——中身に入っている送信の印は
+   書いた PC の物で、そのまま持つと「未送信」に数えられ、見ただけの記録を送り直して、相手が進めた続きと入れ替わる。 */
+function fromShared(item){
+ const m=WL.measureView.ensureMeasureShape(decodePayload(item.payload));
+ m.id=item.id;
+ m.sharedAt=item.record_updated_at||m.updatedAt||'';   // この版から続きを書く（§9.867）
+ markSyncResult(m,true);
+ return m;
+}
+/* 人が入れた値が1つでもあるか（開いただけの空の記録は、控えに残さない）。 */
+const hasInput=x=>recordHasAnyInput(x)||[x.settings?.operator,x.settings?.inspector,...Object.values(x.settings?.opData||{})].some(v=>String(v??'').trim()!=='');
+/* 共有のほうが新しい1件を、この端末へ取り込む。取り込んでから開く(取り込まないと編集の保存先が無い)。
+   **この PC でまだ送れていない入力があれば、先に共有の控えへ入れる**（§9.874・前は黙って上書きしていた）。控えに入れられなければ取り込まず、この PC の分を返す。 */
 async function importRemoteRecord(id,got){
+ if(sendTurn.has(id)){await sendTurn.get(id);got=null}   // 送っている途中なら、済んでから見比べる
  const item=got||await sharedRecord(id);
  if(!item)throw Error('共有データに見つかりませんでした。');
  if(item.codec!=='json-full-v32')
   throw Error(`この形式(${item.codec||'不明'})は取り込めません。`);
- const m=WL.measureView.ensureMeasureShape(decodePayload(item.payload));
- m.id=item.id;
- m.sharedAt=item.record_updated_at||'';   // この版から続きを書く（§9.867）
+ const mine=await reliableGet(id);
+ if(mine&&!remoteIsNewer(item,mine))return mine;
+ if(mine&&unsent(mine)&&hasInput(mine)){
+  const lot=mine.basic?.lotNo||id;
+  try{await backupRecord(mine,{aside:true})}
+  catch(e){
+   showToast('この PC の続きから開きます',`ロット ${lot}: 別の PC の新しい記録がありますが、この PC でまだ送れていない入力を控えに残せませんでした（${e?.message||e}）。`,12000);
+   return mine;
+  }
+  showToast('この PC で入れた分を控えに残しました',`ロット ${lot}: 別の PC の新しい記録を開きます。この PC でまだ送れていなかった入力は、測定データ一覧の「入れ替わり」から比べられます。`,12000);
+ }
+ const m=fromShared(item);
  await reliablePut(m);
  return m;
 }
@@ -1248,7 +1274,7 @@ async function restoreKept(k){
  if(x.codec!=='json-full-v32')throw Error(`この形式(${x.codec||'不明'})は入れ替えられません。`);
  const m=WL.measureView.ensureMeasureShape(decodePayload(x.payload));
  m.id=x.id;m.updatedAt=new Date().toISOString();
- await backupRecord(m,{pc:x.pc,at:x.at});
+ await backupRecord(m,{restored:{pc:x.pc,at:x.at}});
  markSyncResult(m,true);
  await reliablePut(m);
  if(typeof window.invalidateSchedulePlanCache==='function')window.invalidateSchedulePlanCache(x.equipment||undefined);
@@ -1321,7 +1347,7 @@ function resumeRecordFromList(x){return async()=>{
    await WL.base.nextPaint();
    try{
     x=await importRemoteRecord(x.id);
-    showToast('別のPCの続きを取り込みました',String(x.basic?.lotNo||x.id),4000);
+    if(!unsent(x))showToast('別のPCの続きを取り込みました',String(x.basic?.lotNo||x.id),4000);
    }catch(e){
     hideSaveOverlay();
     showToast('取り込めませんでした',e?.message||String(e),8000);return;
@@ -2571,7 +2597,7 @@ WL.records={noEquipmentWord,equipmentGone,
  /* 端末の控えとの突き合わせ（§9.545）。開いたときの1回の結果（pulled/pushed/removed）を返す。 */
  terminalReconciled:()=>terminalPromise,
  saveLocal,backupRecord,backupAndTrackSync,deleteBackupRows,
- flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,restoreKept,shareRecord,latestRecordById,sharedRecord,recordGapText,
+ flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,fromShared,restoreKept,shareRecord,latestRecordById,sharedRecord,recordGapText,
  mergedRecords,persistAndTransition,
  openMeasurement,openMeasurementCore,closeMeasureModal,contextUrl,loadMeasurementContext,takeLateQuality,
  /* この端末に同じロットの編集中のデータがあるか（§9.588・厳密モードの関門が「続き」を止めないために聞く）。 */

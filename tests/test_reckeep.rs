@@ -158,4 +158,24 @@ pub fn run(t: &mut Net) {
     Connection::open(&f4).and_then(|c| c.execute_batch("ALTER TABLE [Web測定の控え] DROP COLUMN [確かめた日時]")).expect("列を外す");
     let n = of(&mut b, "?id=open").len();
     t.rec("印の列が無い、前の版の控えも読める", n > 0, n.to_string());
+
+    // ---- 送れずにいた分を、いまの記録を動かさずに控えへ入れる（§9.874）
+    a.mode("edit");
+    let aside = |a: &mut App, id: &str, body: &str, at: &str| {
+        let x = json!({"id": id, "lotNo": "L1", "equipment": "LS5", "status": "編集中", "payload": body, "created_at": A0, "updated_at_iso": at, "aside": true});
+        a.post("/api/measurement/backup", x)
+    };
+    save(&mut b, "aside", "LS4", "Bの新しい版", 30, A0, None);
+    let (c1, j1) = aside(&mut a, "aside", "Aの未送信1", "2026-03-01T00:10:00.000Z");
+    let (c2, _) = aside(&mut a, "aside", "Aの未送信2", "2026-03-01T00:11:00.000Z");
+    let live = |id: &str| -> String {
+        let c = Connection::open_with_flags(&f4, OpenFlags::SQLITE_OPEN_READ_ONLY).expect("開く");
+        c.query_row("SELECT [ペイロード]||'／'||[更新端末名] FROM [Web測定バックアップ] WHERE [記録ID]=?", [id], |r| r.get(0)).unwrap_or_default()
+    };
+    let rows: Vec<_> = kept(&f4).into_iter().filter(|k| k.0 == "aside").collect();
+    let want = ("aside".to_string(), "Aの未送信2".to_string(), "PC-A".to_string(), "PC-B".to_string());
+    t.rec("送れずにいた分だけが控えに入る（同じ PC の前の控えとは入れ替わる）", c1 == 200 && c2 == 200 && j1["aside"] == true && rows == [want], format!("{c1} {c2} {rows:?}"));
+    t.rec("いまの記録は、相手の新しい版のまま動かない", live("aside") == "Bの新しい版／PC-B", live("aside"));
+    let (c3, j3) = aside(&mut a, "nobody", "Aの未送信", "2026-03-01T00:10:00.000Z");
+    t.rec("いまの記録が無ければ、控えたと言わない", c3 == 503 && kept(&f4).iter().all(|k| k.0 != "nobody"), format!("{c3} {j3}"));
 }

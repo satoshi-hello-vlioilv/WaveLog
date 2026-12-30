@@ -290,9 +290,7 @@
     const it=targets[i];
     setMaintLoading(true,`インポートしています… (${i+1}/${targets.length})`);
     try{
-     const record=WL.measureView.ensureMeasureShape(JSON.parse(it.payload));
-     record.id=it.id;
-     await WL.records.reliablePut(record);okCount++;
+     await WL.records.reliablePut(WL.records.fromShared(it));okCount++;
     }catch(e){ngCount++;errors.push(`${it.lotNo||it.id}: ${e.message}`)}
    }
   }finally{setMaintLoading(false)}
