@@ -1,4 +1,4 @@
-# データの置き場と共有（146件）
+# データの置き場と共有（147件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 測った値の無い記録は、共有に別の PC の測定済みがあれば送らずに譲る（`gaveWay()`の1か所・開いている画面は差し替えない） | `test_blanksend.js` | [§9.877](../../docs/decisions/9.877.md) |
 | 測定記録の版の時刻は`nextStamp()`の1か所で付ける（続きの版は元の版より必ず後・PC の時計のずれに負けない） | `test_clockskew.js` | [§9.875](../../docs/decisions/9.875.md) |
 | 共有の版を取り込むのは`fromShared()`（「送れた」印）。手元の送れていない入力は、先に控えへ入れる（`aside`） | `test_importkeep.js`・`test_reckeep.rs` | [§9.874](../../docs/decisions/9.874.md) |
 | 測定記録を送る番は記録ごとに1つ（`backupAndTrackSync()`）。後から直した・消した分を古い中身で書き戻さない（`overtaken()`） | `test_syncstale.js` | [§9.873](../../docs/decisions/9.873.md) |
