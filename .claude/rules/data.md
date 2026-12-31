@@ -1,4 +1,4 @@
-# データの置き場と共有（149件）
+# データの置き場と共有（151件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,8 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 共有の版で上書きする前に控えへ入れるのは、中身がこの PC にしか無い記録の全部（`onlyHere()`・未送信も共有から外した物も） | `test_importkeep.js` | [§9.879](../../docs/decisions/9.879.md) |
+| 送信の状態の字は`syncSay()`の1か所（一覧の印・「同期」の列）。共有から外した記録は「共有なし」で、「未同期」と言わない | `test_deletespread.js` | [§9.879](../../docs/decisions/9.879.md) |
 | 消した記録は「削除」の表へ中身ごと移し、読む側は送り直す前に跡を当てる（`applyDeleted()`の1か所・消した版までの写しだけ） | `test_deletespread.js`・`test_recstore.rs` | [§9.878](../../docs/decisions/9.878.md) |
 | 削除の跡を残すのは人が消したときだけ。跡を読めないあいだは、送り直しも片付けもしない（`deleted`が`null`） | `test_deletespread.js`・`test_recstore.rs` | [§9.878](../../docs/decisions/9.878.md) |
 | 測った値の無い記録は、共有に別の PC の測定済みがあれば送らずに譲る（`gaveWay()`の1か所・開いている画面は差し替えない） | `test_blanksend.js` | [§9.877](../../docs/decisions/9.877.md) |

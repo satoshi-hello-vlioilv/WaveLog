@@ -1208,6 +1208,7 @@ body:has(.upd-bar:not([hidden])) .modal{bottom:var(--upd-h)}
   background:var(--required-bg);border:1px solid var(--required);color:#7a5200;
   font-size:var(--fs-tiny);font-weight:var(--fw-ui);vertical-align:middle;
 }
+.record-sync-badge.record-sync-withdrawn{background:var(--surface-2);border-color:var(--line);color:var(--ink-2)}
 .record-sync-badge.record-sync-failed{background:var(--danger-bg);border-color:var(--danger-border);color:var(--danger)}
 /* 他のPCで保存された測定データ(§9.91)。端末内にあるものと**見分けが付く**
    ことが要点で、色は「注意」ではなく「情報」の側に置く。 */

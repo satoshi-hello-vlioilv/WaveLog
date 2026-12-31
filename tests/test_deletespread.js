@@ -38,6 +38,10 @@ run('test_deletespread: 別の PC で消した記録を、手元の写しから�
  rec('B: この PC で後から直していた分は、消えずに共有へ届く',shared('B')==='直した',String(shared('B')));
  rec('C: 「バックアップから消す」で外した記録は、共有に戻らない',shared('C')===null,String(shared('C')));
  rec('C: この PC の記録は残る（あの画面は「端末内のデータは残ります」と言う）',(await local('C'))?.v==='101',JSON.stringify(await local('C')));
+ const word=await page.evaluate(i=>{const r=document.querySelector(`#recordList .record-list-row[data-rec-id="${i}"]`);r?.scrollIntoView();const b=r?.querySelector('.record-sync-badge'),c=b?.parentElement;
+  const lab=c?.querySelector('.rp-status-badge');if(lab)lab.textContent='測定値NG';
+  return b&&{t:b.textContent,why:b.title,fit:b.getBoundingClientRect().right<=c.getBoundingClientRect().right+.5&&b.scrollWidth<=b.clientWidth+1}},id('C'));
+ rec('C: 一覧の印は「共有なし」と言う（待っても送られないので「未同期」と言わない・欄に収まる・§9.879）',word?.t==='共有なし'&&/この PC にだけ/.test(word.why)&&word.fit,JSON.stringify(word));
  rec('D: 消した跡が無い記録は、いままでどおり送り直す（§9.621）',shared('D')==='101',String(shared('D')));
  rec('E: 消したあとに測り直した記録は、共有に在るまま',shared('E')==='測り直し',String(shared('E')));
  await boot();text=await list();
