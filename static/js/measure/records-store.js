@@ -659,7 +659,7 @@ async function persistAndTransition(status){
  }
  showSaveOverlay(status==='完了'?'完了登録しています':'一時保存しています','入力内容と初期参照データを端末へ保存中');
  try{
-  const m=WL.measureView.collect();m.status=status;m.updatedAt=new Date().toISOString();m.snapshot=m.snapshot||{};
+  const m=WL.measureView.collect();m.status=status;m.snapshot=m.snapshot||{};
   m.snapshot.source=structuredClone(m.source||{});m.snapshot.basic=structuredClone(m.basic||{});m.snapshot.savedAt=m.updatedAt;m.snapshot.schema='v32-full';
   if(status==='完了')noteCompletedWithNg(m);
   const result=await reliablePut(waiting(m));
@@ -685,7 +685,7 @@ async function persistAndTransition(status){
 async function saveLocal(status='編集中'){const r=await saveLocalCore(status);WL.measureHooks.run('afterSave',status,r);return r}
 async function saveLocalCore(status='編集中'){
  WL.measureView.lockCounts();
- const m=WL.measureView.collect();m.status=status;m.updatedAt=new Date().toISOString();
+ const m=WL.measureView.collect();m.status=status;
  await reliablePut(waiting(m));WL.base.measureDirty=false;
  /* **①に入った／②はこれから**を分けて書く(§9.202)。以前は
     「端末保存済み」だけで、DBへ送れているかは画面に出ていなかった。 */
@@ -940,7 +940,7 @@ async function runAutoSave(){
    const m=WL.measureView.collect();
    /* **状態は変えない**——完了済みのデータを開いて直しているときに
       「編集中」へ落とすと、一覧の分類が押した覚えなく変わる。 */
-   m.status=S.measure.status||'編集中';m.updatedAt=new Date().toISOString();
+   m.status=S.measure.status||'編集中';
    setState('DBへ保存しています…');
    await reliablePut(waiting(m));
    /* **開いている記録が変わったら止める**（§9.229 ④と同じ罠）——往復の
@@ -1141,7 +1141,13 @@ function remoteIsNewer(row,mine){
  if(!Number.isFinite(remoteMs)||!Number.isFinite(mineMs))return false;
  return remoteMs>mineMs+REMOTE_NEWER_SLACK_MS;
 }
-WL.recordVersion={remoteIsNewer,localStampMs};
+/* 保存する版の時刻（§9.875）。**続きの版は、知っている版（いまの中身・書き始めた元の版）より必ず後**——版の新旧はこの時刻で決めるのに、
+   時刻を付けるのは保存した PC の時計なので、時計の遅れた PC で書いた続きが元の版より「古い」ことになり、開き直すと消えていた。 */
+function nextStamp(...known){
+ const last=Math.max(...known.flatMap(m=>[m?.updatedAt,m?.sharedAt]).map(v=>Date.parse(v||'')).filter(Number.isFinite),0);
+ return new Date(Math.max(Date.now(),last+1)).toISOString();
+}
+WL.recordVersion={remoteIsNewer,localStampMs,nextStamp};
 async function mergedRecords(){
  const local=(await reliableAll()).map(WL.measureView.ensureMeasureShape);
  let remote=[],answered=false;
@@ -1273,7 +1279,9 @@ async function restoreKept(k){
  if(!x)throw Error('この控えは、もう入れ替えられています。開き直してください。');
  if(x.codec!=='json-full-v32')throw Error(`この形式(${x.codec||'不明'})は入れ替えられません。`);
  const m=WL.measureView.ensureMeasureShape(decodePayload(x.payload));
- m.id=x.id;m.updatedAt=new Date().toISOString();
+ /* 戻した版は、いま共有に在る版・この端末の版より後（§9.875）。 */
+ const live=await sharedRecord(k.id).catch(e=>{WL.quiet.note('共有のいまの版の時刻を確かめられない（この端末の版と控えより後にする）',e);return null});
+ m.id=x.id;m.updatedAt=nextStamp(m,mine,{updatedAt:x.at},{updatedAt:live?.record_updated_at});
  await backupRecord(m,{restored:{pc:x.pc,at:x.at}});
  markSyncResult(m,true);
  await reliablePut(m);
@@ -1327,7 +1335,7 @@ document.querySelectorAll('.status-filter-btn').forEach(b=>b.onclick=()=>{
    戻して保存し、以降の編集を受け付けるようにする(ロック解除の一手間)。 */
 async function unlockCompletedForEdit(x){
  if(!(await confirmModal({message:`このデータ(${x.basic?.lotNo||x.id})はすでに完了しています。\n再編集すると「編集中」の状態に戻り、内容を変更できるようになります。\nよろしいですか？`,confirmLabel:'再編集する'})))return false;
- x.status='編集中';x.updatedAt=new Date().toISOString();
+ x.status='編集中';x.updatedAt=nextStamp(x);
  await reliablePut(x);
  return true;
 }
