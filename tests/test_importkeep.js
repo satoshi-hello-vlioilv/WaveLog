@@ -48,6 +48,17 @@ run('test_importkeep: 取り込みで未送信の入力を失わない・見た�
  refuse=x=>x.aside===true;const g4=await open('IK-4');refuse=()=>false;
  rec('控えに残せないときは取り込まず、この PC の続きから開く',g4==='手元だけ'&&(await local('IK-4')).v==='手元だけ',J([g4,await local('IK-4')]));
 
+ /* データ引継ぎの「バックアップから消す」で共有から外した記録は、この PC にしか無い（§9.879）。別の PC が同じロットを測り直した。 */
+ const post=(p,b)=>fetch(B+p,{method:'POST',headers:{'Content-Type':'application/json'},body:J(b)});
+ await begin('IK-5');await post(WAY+'/delete',{ids:['IK-5'],sharedOnly:true});await page.evaluate(()=>WL.records.mergedRecords());
+ rec('前提: 共有から外した記録は、この PC にだけ残る',!shared('IK-5')&&(await local('IK-5'))?.st==='withdrawn',J([shared('IK-5'),await local('IK-5')]));
+ await post(WAY,{id:'IK-5',equipment:EQ,lotNo:'IK-5',status:'編集中',codec:'json-full-v32',payload:J({id:'IK-5',status:'編集中',registeredEquipment:EQ,basic:{lotNo:'IK-5'},settings:{},measurements:{}}),created_at:'2026-02-02T00:00:00.000Z'});
+ other('IK-5','測り直し',500);
+ const g5=await open('IK-5'),k5=kept('IK-5');
+ rec('共有から外した記録の中身は、測り直した記録を開いても失わない（控えに残る）',g5==='測り直し'&&k5.length===1&&k5[0].v==='始め',J([g5,k5]));
+ rec('何を控えに残したかを、外した記録だと分かる字で知らせる',/共有から外していた記録を控えに残しました/.test(await toasts()),(await toasts()).slice(-170));
+ rec('測り直した記録は「送れた」のまま',(await local('IK-5')).st==='synced'&&shared('IK-5').v==='測り直し',J([await local('IK-5'),shared('IK-5')]));
+
  /* 保存した直後、送り終える前に窓が閉じた。 */
  const row=(await (await fetch(B+'/api/table?'+new URLSearchParams({db:'SIKALOTNOW',table:'仕掛',page:1,page_size:1,include_hidden:1,filters:J([{column:'設備名',op:'contains',value:EQ}])}))).json()).rows[0];
  await page.evaluate(R=>WL.records.openMeasurement(R),row);await idle();

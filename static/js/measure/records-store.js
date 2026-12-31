@@ -499,6 +499,11 @@ function waiting(m){m.syncState={...(m.syncState||{}),status:'pending',lastError
 /* 送り直しの対象か（§9.621）。`withdrawn`＝データ引継ぎの「バックアップから消す」で利用者が共有から外した記録
    ——手元には残すが、送り直して戻さない（次に保存し直したら送る）。 */
 const unsent=x=>!['synced','withdrawn'].includes(x&&x.syncState&&x.syncState.status);
+/* 一覧の印と「同期」の列が言う字と理由。**共有から外した記録を「まだ送っていない」と言わない**——送り直しの対象ではなく、待っても届かない（§9.879）。 */
+const syncSay=x=>({synced:['送信済み',''],withdrawn:['共有なし','データ引継ぎの「バックアップから消す」で共有から外した記録です。この PC にだけ残っています。保存し直すと、また共有へ送ります。'],
+ failed:['未同期','バックアップDBへの送信に失敗しました: '+(x?.syncState?.lastError||'')]})[x?.syncState?.status]||['未同期','バックアップDBへまだ送信していません'];
+/* 中身がこの PC にしか無いか（まだ送れていない・共有から外した）。上書きする前に控えへ入れる相手（§9.879）。 */
+const onlyHere=x=>x?.syncState?.status!=='synced';
 /* **送る番は記録ごとに1つ**（§9.873）: 同じ記録を2本同時に送ると、古いほうが後に着いて新しいほうを消す。番が来たら、渡された版（`at`）が
    まだいちばん新しいかを確かめ、消された・直された後なら送らない（直した側が自分で送る）。送った後も同じで、端末の記録を古い中身へ書き戻さない。 */
 const sendTurn=new Map();
@@ -1309,7 +1314,7 @@ function fromShared(item){
 /* 人が入れた値が1つでもあるか（開いただけの空の記録は、控えに残さない）。 */
 const hasInput=x=>recordHasAnyInput(x)||[x.settings?.operator,x.settings?.inspector,...Object.values(x.settings?.opData||{})].some(v=>String(v??'').trim()!=='');
 /* 共有のほうが新しい1件を、この端末へ取り込む。取り込んでから開く(取り込まないと編集の保存先が無い)。
-   **この PC でまだ送れていない入力があれば、先に共有の控えへ入れる**（§9.874・前は黙って上書きしていた）。控えに入れられなければ取り込まず、この PC の分を返す。 */
+   **この PC にしか無い入力があれば、先に共有の控えへ入れる**（§9.874・§9.879）。控えに入れられなければ取り込まず、この PC の分を返す。 */
 async function importRemoteRecord(id,got){
  if(sendTurn.has(id)){await sendTurn.get(id);got=null}   // 送っている途中なら、済んでから見比べる
  const item=got||await sharedRecord(id);
@@ -1318,14 +1323,14 @@ async function importRemoteRecord(id,got){
   throw Error(`この形式(${item.codec||'不明'})は取り込めません。`);
  const mine=await reliableGet(id);
  if(mine&&!remoteIsNewer(item,mine))return mine;
- if(mine&&unsent(mine)&&hasInput(mine)){
-  const lot=mine.basic?.lotNo||id;
+ if(mine&&onlyHere(mine)&&hasInput(mine)){
+  const lot=mine.basic?.lotNo||id,[title,what]=unsent(mine)?['この PC で入れた分','この PC でまだ送れていなかった入力']:['共有から外していた記録','共有から外して、この PC にだけ残していた記録'];
   try{await backupRecord(mine,{aside:true})}
   catch(e){
-   showToast('この PC の続きから開きます',`ロット ${lot}: 別の PC の新しい記録がありますが、この PC でまだ送れていない入力を控えに残せませんでした（${e?.message||e}）。`,12000);
+   showToast('この PC の続きから開きます',`ロット ${lot}: 別の PC の新しい記録がありますが、${what}を控えに残せませんでした（${e?.message||e}）。`,12000);
    return mine;
   }
-  showToast('この PC で入れた分を控えに残しました',`ロット ${lot}: 別の PC の新しい記録を開きます。この PC でまだ送れていなかった入力は、測定データ一覧の「入れ替わり」から比べられます。`,12000);
+  showToast(`${title}を控えに残しました`,`ロット ${lot}: 別の PC の新しい記録を開きます。${what}は、測定データ一覧の「入れ替わり」から比べられます。`,12000);
  }
  const m=fromShared(item);
  await reliablePut(m);
@@ -1333,10 +1338,10 @@ async function importRemoteRecord(id,got){
 }
 window.importRemoteRecord=importRemoteRecord;
 /* いまの記録と控えを入れ替える（§9.868）。いまの記録は控えへ移り、また入れ替えられる。
-   **この PC にまだ送っていない入力があれば、先に送る**——送れば控えに残る。送れなければ入れ替えない（手元の入力を失わない）。 */
+   **この PC にしか無い入力があれば、先に送る**——送れば控えに残る。送れなければ入れ替えない（手元の入力を失わない）。 */
 async function restoreKept(k){
  const mine=await reliableGet(k.id);
- if(mine&&unsent(mine)&&!await backupAndTrackSync(mine))
+ if(mine&&onlyHere(mine)&&!await backupAndTrackSync(mine))
   throw Error(`この PC で入れた分を、まだ共有へ送れていません（${mine.syncState.lastError||'理由は分かりません'}）。送れるようになってから入れ替えてください。`);
  const r=await api('/api/measurement/backup/kept?id='+encodeURIComponent(k.id));
  const x=(r.items||[]).find(v=>v.pc===k.pc&&v.at===k.at);
@@ -1656,7 +1661,7 @@ const RECORD_COLUMNS=[
    return w&&w.total?`${w.total}件（${(w.items||[]).map(i=>i.name).filter(Boolean).join('、')}）`:''},
   note:'公差・基準の外に出ている値があることを確認したうえで完了した記録です。'
        +'直してから完了し直すと消えます。'},
- {k:'同期',origin:'calc',get:x=>(x.syncState?.status==='synced'?'送信済み':'未送信'),
+ {k:'同期',origin:'calc',get:x=>syncSay(x)[0],
   note:'バックアップDB（db/records.sqlite3）へ送れているかです。'},
  {k:'データID',track:'minmax(150px,0)',get:x=>x.id,
   note:'この測定データの内部の識別子です。'},
@@ -1825,7 +1830,8 @@ function renderRecordListRows(){
   const resume=resumeRecordFromList(x),isDone=x.status==='完了',isNg=x.status==='測定値NG';
   const view=recordRowView(x,index);
   const syncSt=x.syncState?.status||'pending';
-  const syncBadge=syncSt==='synced'?'':`<span class="record-sync-badge record-sync-${syncSt}" title="${syncSt==='failed'?'バックアップDBへの送信に失敗しました: '+esc(x.syncState?.lastError||''):'バックアップDBへまだ送信していません'}">未同期</span>`;
+  const [syncWord,syncWhy]=syncSay(x);
+  const syncBadge=syncSt==='synced'?'':`<span class="record-sync-badge record-sync-${syncSt}" title="${esc(syncWhy)}">${syncWord}</span>`;
   /* 他のPCで保存されたもの(§9.91)。開くとこの端末へ取り込む。 */
   /* 「新しい版あり」は**誰がどこで保存したか**まで言う（§9.208 ⑤）。
      「新しい版がある」とだけ書かれていたため、自分で保存しただけのときも
