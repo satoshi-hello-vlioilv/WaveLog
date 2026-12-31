@@ -173,7 +173,7 @@ static/js/measure/measure-steps.js: @測定 @見た目
 static/js/core/terminal-sync.js: test_localread test_terminal test_terminalstore test_share test_flows
 tests/fixtures/parity/terminal_write.json: test_parity test_terminalstore
 static/js/measure/record-kept.js: test_reckeepview test_reckeepui test_reccols test_recdel
-static/js/measure/records-store.js: test_importkeep test_syncstale test_recresend test_reckeepui test_reckeepview test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
+static/js/measure/records-store.js: test_clockskew test_importkeep test_syncstale test_recresend test_reckeepui test_reckeepview test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
     test_measitems test_audittrail test_recdel test_ctxfail test_eqscope test_eqsetup test_lotdsplink
 # 測定画面は test_scale(寸法の網)の巡回にも入っている(§9.127)ので見た目も回す。
 # §9.334で `measurement-*` は `measure-*` へそろえ、`measure/` へ移した。
@@ -382,6 +382,7 @@ tests/test_reckeep.rs: test_reckeep
 tests/test_reckeepui.js: test_reckeepui
 tests/test_syncstale.js: test_syncstale
 tests/test_importkeep.js: test_importkeep
+tests/test_clockskew.js: test_clockskew
 tests/test_reckeepview.js: test_reckeepview
 tests/test_recstore.rs: test_recstore
 desktop/core/src/choice_usage.rs: test_choiceusage test_rustplan test_modeguard
