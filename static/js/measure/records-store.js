@@ -728,10 +728,14 @@ function shareRecord(m){
  })();
 }
 window.shareRecord=shareRecord;
+/* 「NGが発生した」を記録する。**回数と時刻は保存の前に入れる**（§9.876）——保存の後で足すと、端末の控えに回数が届かず、
+   時刻（15分に1回までの制限・`ngGuard()`）はどこにも残らない。保存できなければ入れる前へ戻す。 */
 async function registerNg(){
+ const m=S.measure,st=m.settings,was={ngCount:st.ngCount,ngLastAt:st.ngLastAt},status=m.status;
  try{
-  const m=await saveLocal('測定値NG');m.settings.ngCount=(m.settings.ngCount||0)+1;await reliablePut(m);setState(`NGロット ${m.settings.ngCount}回目を保存`);
- }catch(e){await alertModal('NG登録を保存できませんでした: '+e.message)}
+  Object.assign(st,{ngCount:(st.ngCount||0)+1,ngLastAt:new Date().toISOString()});
+  await saveLocal('測定値NG');setState(`NGロット ${st.ngCount}回目を保存`);
+ }catch(e){Object.assign(st,was);m.status=status;await alertModal('NG登録を保存できませんでした: '+e.message)}
 }
 async function refreshDraftCount(){
  // 全件読みは1回だけにして、未同期件数の表示へも同じ配列を渡す。
@@ -1336,7 +1340,7 @@ document.querySelectorAll('.status-filter-btn').forEach(b=>b.onclick=()=>{
 async function unlockCompletedForEdit(x){
  if(!(await confirmModal({message:`このデータ(${x.basic?.lotNo||x.id})はすでに完了しています。\n再編集すると「編集中」の状態に戻り、内容を変更できるようになります。\nよろしいですか？`,confirmLabel:'再編集する'})))return false;
  x.status='編集中';x.updatedAt=nextStamp(x);
- await reliablePut(x);
+ await reliablePut(waiting(x));shareRecord(x);   // ほかの PC にも「編集中」と見せる（§9.876）
  return true;
 }
 // データ一覧からの再開もAccess経由の参照データ取得(loadMeasurementContext)を
