@@ -8707,7 +8707,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    bodyHtml:`<p class="confirm-modal-message">ロット <b>${esc(lot)}</b> の実績（${esc(stateLabel)}）を削除します。</p>
     <ul class="confirm-modal-points">
      <li>削除するのは<b>測定データそのもの</b>です。作業スケジュールの行だけを消すのではありません。</li>
-     <li>この端末に残っている場合はデータ一覧からも消え、バックアップ（db/records.sqlite3）からも消えます。</li>
+     <li>共有からも消え、この PC とほかの PC のデータ一覧からもなくなります。</li>
      <li><b>元に戻せません。</b></li>
     </ul>`});
   if(!ok)return;

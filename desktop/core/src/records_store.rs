@@ -10,6 +10,8 @@
 //!   * **別の PC の、送った側が知らない版**と入れ替えるときは、その行を先に控え（[`KEPT`]）へ移す（§9.867）。保存は断らない
 //!     ——PC どうしの時計がずれていれば、どちらが新しいかは言い切れず、断ると測った物が共有へ届かない
 //!   * 控えから戻すときも、入れ替わる版を控えへ移す（書いた端末を問わない）。戻した控えは消す（§9.868）
+//!   * **消した記録は、同じファイルの「削除」の表（[`DELETED`]）へ中身ごと移す**（§9.878）。跡が無いと、写しを持つほかの PC が
+//!     「共有に届いていない」と読んで送り直し、消した記録が戻る。同じ記録を保存し直したら跡は消える
 //!   * 後から消し直すときは `notAfter`（消した時刻）より新しい行を残す（記録IDはロットから決まるので、測り直した物が同じIDを持つ）
 
 use crate::master_http::{body_of, denied, user_id};
@@ -26,6 +28,8 @@ use std::path::Path;
 pub(crate) const TABLE: &str = "Web測定バックアップ";
 /// 入れ替えた、別の PC の版の控え（[`TABLE`]と同じファイル・同じ列＋いつ・誰と入れ替わったか）。記録・始めた時刻・書いた端末ごとに最新の1つ。
 pub(crate) const KEPT: &str = "Web測定の控え";
+/// 消した記録（[`TABLE`]と同じファイル・同じ列＋いつ・誰が消したか）。記録IDごとに最後の1つ。
+pub(crate) const DELETED: &str = "Web測定の削除";
 /// 記録の列（控えへ移すときも、この並びで写す）。
 const COLUMNS: &str = "[記録ID],[設備],[ロット番号],[検査番号],[鋳造番号],[状態],[更新日時],[圧縮形式],[ペイロード],\
      [登録者ID],[登録端末名],[更新者ID],[更新端末名],[登録日時],[更新時刻ISO]";
@@ -252,6 +256,10 @@ pub fn save(c: &Connection, s: &Save) -> Result<Option<Kept>, Fail> {
         let at = Some(first(&s.created_at, p_at, "")).filter(|v| !v.is_empty());
         c.execute("DELETE FROM [Web測定バックアップ] WHERE [記録ID]=?", [&s.id])?;
         insert(c, TABLE, s, &by, &pc, at.as_deref())?;
+        if crate::master::has_table(c, DELETED)? {
+            c.execute(&format!("DELETE FROM [{DELETED}] WHERE [記録ID]=?"), [&s.id])?;
+            // 測り直した・残っていた分を送った
+        }
         Ok(kept)
     })
 }
@@ -268,10 +276,40 @@ fn keep_elsewhere(target: &Path, path: &Path, s: &Save) -> Result<Option<Kept>, 
     Ok(Some(h.kept))
 }
 
+/// 誰が消したか。`shared_only`＝共有からだけ外した（PC に在る写しは残す・データ引継ぎの「バックアップから消す」）。
+struct Eraser {
+    user: String,
+    pc: String,
+    shared_only: bool,
+}
+
+/// これから消す行を「削除」の表へ写す（前に消した跡とは入れ替わる）。
+fn bury(c: &Connection, id: &str, limit: Option<&str>, by: &Eraser) -> Result<(), Fail> {
+    c.execute_batch(&format!(
+        "CREATE TABLE IF NOT EXISTS [{DELETED}] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, \
+         [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, \
+         [登録日時] DATETIME, [更新時刻ISO] TEXT, [消した日時] DATETIME, [消した者ID] TEXT, [消した端末] TEXT, [共有からだけ] INTEGER)"
+    ))?;
+    let hit = "[記録ID]=?1 AND (?2 IS NULL OR COALESCE([更新時刻ISO],'')<=?2)";
+    c.execute(&format!("DELETE FROM [{DELETED}] WHERE [記録ID]=?1 AND EXISTS (SELECT 1 FROM [{TABLE}] WHERE {hit})"), params![id, limit])?;
+    c.execute(
+        &format!(
+            "INSERT INTO [{DELETED}] ({COLUMNS},[消した日時],[消した者ID],[消した端末],[共有からだけ]) \
+             SELECT {COLUMNS},Now(),?3,?4,?5 FROM [{TABLE}] WHERE {hit}"
+        ),
+        params![id, limit, by.user, by.pc, by.shared_only],
+    )?;
+    Ok(())
+}
+
 /// 渡された記録IDの行を消す（`not_after` があれば、それより新しい行は残す）。戻り値は消した行の数。表が無ければ 0（作らない）。
-pub fn delete(c: &Connection, ids: &[String], not_after: Option<&str>) -> Result<usize, Fail> {
+/// `by`＝人が消した（跡を残す）。`None` は置き去りの片付け（記録はほかのファイルに在るので、跡を残さない）。
+fn delete(c: &Connection, ids: &[String], not_after: Option<&str>, by: Option<&Eraser>) -> Result<usize, Fail> {
     if !crate::master::has_table(c, TABLE)? {
         return Ok(0);
+    }
+    if by.is_some() {
+        ensure(c)?; // 跡へ写す列をそろえる
     }
     // 更新時刻の列を持たない古いファイルの行は、消した時より前の物
     let dated = crate::tables::column_names(c, TABLE).map_err(|f| Fail::Db(f.msg))?.iter().any(|n| n == "更新時刻ISO");
@@ -279,6 +317,9 @@ pub fn delete(c: &Connection, ids: &[String], not_after: Option<&str>) -> Result
     crate::master_http::tx(c, || {
         let mut n = 0;
         for id in ids {
+            if let Some(by) = by {
+                bury(c, id, limit, by)?;
+            }
             n += match limit {
                 Some(at) => {
                     c.execute("DELETE FROM [Web測定バックアップ] WHERE [記録ID]=? AND COALESCE([更新時刻ISO],'')<=?", [id.as_str(), at])?
@@ -318,8 +359,8 @@ fn wrote(path: &Path) {
 }
 
 /// 持っているファイルから消す。戻り値は消した行の数。
-fn delete_in(path: &Path, ids: &[String], not_after: Option<&str>) -> Result<usize, Fail> {
-    let n = delete(&open_existing(path)?, ids, not_after)?;
+fn delete_in(path: &Path, ids: &[String], not_after: Option<&str>, by: Option<&Eraser>) -> Result<usize, Fail> {
+    let n = delete(&open_existing(path)?, ids, not_after, by)?;
     wrote(path);
     Ok(n)
 }
@@ -401,7 +442,7 @@ pub fn backup_post(ask: &Ask) -> Reply {
         let copy = place.export.as_deref() == Some(path.as_path());
         let done = if copy { Ok(None) } else { keep_elsewhere(&target, &path, &s) };
         // 控えられなかった記録は消さない（置き去りのほうが、失うより軽い）
-        match done.and_then(|k| delete_in(&path, &hit, None).map(|_| k)) {
+        match done.and_then(|k| delete_in(&path, &hit, None, None).map(|_| k)) {
             Ok(k) => kept.extend(k),
             Err(e) => app_log(Level::Warning, &format!("設備を移した測定データ({})の置き去りを消せませんでした: {e}", path.display())),
         }
@@ -503,10 +544,11 @@ pub fn delete_post(ask: &Ask) -> Reply {
         Err(r) => return r,
     };
     let not_after = text_of(&x, "notAfter").filter(|v| !v.is_empty());
+    let by = Eraser { user: user_id(&x), pc: crate::plan_live::me().1, shared_only: x.get("sharedOnly").is_some_and(truthy) };
     let held = place.holding(&ids);
     let (mut deleted, mut done, mut stuck, mut why) = (0, vec![], vec![], vec![]);
     for (path, hit) in held.files {
-        match delete_in(&path, &hit, not_after.as_deref()) {
+        match delete_in(&path, &hit, not_after.as_deref(), Some(&by)) {
             Ok(n) => {
                 deleted += n;
                 done.extend(hit);
@@ -585,10 +627,10 @@ mod tests {
     #[test]
     fn delete_removes_only_the_given_ids_and_no_table_is_zero() {
         let c = mem();
-        assert_eq!(delete(&c, &["x".into()], None).unwrap(), 0);
+        assert_eq!(delete(&c, &["x".into()], None, None).unwrap(), 0);
         save(&c, &one("a", "s", "P")).unwrap();
         save(&c, &one("b", "s", "P")).unwrap();
-        assert_eq!(delete(&c, &["a".into(), "zz".into()], None).unwrap(), 1);
+        assert_eq!(delete(&c, &["a".into(), "zz".into()], None, None).unwrap(), 1);
         let n: i64 = c.query_row("SELECT COUNT(*) FROM [Web測定バックアップ]", [], |r| r.get(0)).unwrap();
         assert_eq!(n, 1);
     }

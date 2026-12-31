@@ -811,13 +811,36 @@ async function startUnsure(e,mine){
   message:`${why}。\n別の PC で測定済みのロットを新しく測り始めると、その記録に取って代わります。\n少し待ってから開き直すと、確かめられることがあります。`});
 }
 /* 共有の1件。**`null`は「無い」だけ**——読めていない設備があるあいだは「無い」と言い切れないので投げる（§9.864）。 */
-async function sharedRecord(id){
+async function sharedRecord(id){return (await sharedAnswer(id)).item||null}
+async function sharedAnswer(id){
  const r=await api('/api/measurement/backup/get?id='+encodeURIComponent(id));
- if(r?.item)return r.item;
- const why=unreadText(r?.unread);
+ const why=r?.item?'':unreadText(r?.unread);
  if(why)throw Error(why);
- return null;
+ return r||{};
 }
+/* ---------- 別の PC で消した記録（§9.878） ----------
+   手元の写しは、共有に無いと「まだ届いていない」と読んで送り直す（§9.621）。消した記録まで戻さないよう、共有のファイルに残る
+   「削除」の跡（サーバーの`deleted`）を先に当てる。**片付けるのは、消された版そのものか、それより前の写しだけ**——
+   この PC で直していてまだ送れていない分は触らない（送って戻る）。測定画面で開いている記録も、続きを入れれば保存されて戻る。共有からだけ外した記録（`sharedOnly`）は手元に残し、送り直さない。
+   戻り値は、片付けた記録のID。 */
+async function applyDeleted(local,marks,shared){
+ const byId=new Map((marks||[]).map(d=>[d.id,d])),out=new Set(),told=[];
+ for(const m of local){
+  const d=byId.get(m.id);
+  if(!d||shared.has(m.id)||!erased(m,d))continue;
+  if(d.sharedOnly){
+   const now=await reliableGet(m.id);
+   if(now&&!unsent(now)){m.syncState=now.syncState={...now.syncState,status:'withdrawn',lastError:''};await reliablePut(now)}
+   continue;
+  }
+  await forgetLocal(m.id,recordStamp(m));out.add(m.id);told.push(d);
+ }
+ if(told.length)showToast('別の PC で消した記録を片付けました',told.slice(0,3).map(d=>`ロット ${d.lotNo||d.id}: ${d.pc||'端末不明'}${d.by?`（${d.by}）`:''}が ${recordLocalStamp(d.at)||'時刻不明'} に削除`).join('\n')
+  +(told.length>3?`\nほか ${told.length-3}件`:''),9000,null,'erased');
+ return out;
+}
+/* 手元の写し`m`は、消した版`d`に含まれるか。まだ送れていない記録は、消した版と同じ物のときだけ。 */
+const erased=(m,d)=>unsent(m)?!!d.record_updated_at&&m.updatedAt===d.record_updated_at:!(d.record_updated_at?m.updatedAt>d.record_updated_at:Date.parse(m.updatedAt||'')>localStampMs(d.updated_at)+REMOTE_NEWER_SLACK_MS);
 /* 読めていない設備と理由の1文（サーバーの`unread`）。全部読めていれば空。 */
 function unreadText(unread){
  const list=Array.isArray(unread)?unread:[];
@@ -831,7 +854,10 @@ async function latestRecordById(id,mine,unsure){
  /* 読めないのを「無い」とみなして共有の版を取り込むと、まだ送っていない手元の版を上書きする（§9.859）。読めなければ断る。 */
  if(mine===undefined)mine=await reliableGet(id);
  let head=null;
- try{head=await sharedRecord(id)}
+ try{
+  const r=await sharedAnswer(id);head=r.item||null;
+  if(!head&&mine&&(await applyDeleted([mine],r.deleted,new Set())).size)return null;
+ }
  catch(e){
   WL.quiet.note('共有の記録を確かめられない（この端末の分で開く）',e);
   if(unsure&&!await unsure(e,mine))return undefined;   // 開くのをやめた（`null`＝どこにも無い、と分ける）
@@ -994,7 +1020,7 @@ async function runAutoSave(){
 window.WL=window.WL||{};
 window.WL.autoSave={schedule:scheduleAutoSave,cancel:cancelAutoSave,now:runAutoSave,
   idleMs:()=>AUTO_SAVE_IDLE_MS};
-$('#discard').onclick=async()=>{if(await confirmModal({message:'端末内の測定データを削除しますか？',confirmLabel:'削除する',danger:true})){cancelAutoSave();WL.base.measureDirty=false;await reliableDelete(S.measure.id);await refreshDraftCount();$('#measureModal').hidden=true;WL.refreshScheduleIfOpen?.()}};
+$('#discard').onclick=async()=>{if(await confirmModal({title:'この測定データを削除しますか？',message:'共有からも消え、ほかの PC の一覧からもなくなります。',confirmLabel:'削除する',danger:true})){cancelAutoSave();WL.base.measureDirty=false;await reliableDelete(S.measure.id);await refreshDraftCount();$('#measureModal').hidden=true;WL.refreshScheduleIfOpen?.()}};
 /* NGの記録は**③の確認カードから呼ぶ**（§9.242 ⑥）。操作レールのボタンは
    外したので、ここで配線する相手はもう居ない。**素の`window.*`を増やさず**
    名前空間で公開する（呼び出し側で、どのファイルの機能かが読める）。 */
@@ -1174,13 +1200,25 @@ function nextStamp(...known){
  return new Date(Math.max(Date.now(),last+1)).toISOString();
 }
 WL.recordVersion={remoteIsNewer,localStampMs,nextStamp};
+/* 一覧から、別の PC で消した記録を除く。共有へ届かないあいだにこの端末のファイルへ保存した行（`inShare`でない）も、消した版ならここで消す。 */
+async function clearErased(local,remote,marks){
+ const until=new Map(marks.filter(d=>!d.sharedOnly&&d.record_updated_at).map(d=>[d.id,d.record_updated_at]));
+ const left=remote.filter(r=>r.inShare===false&&until.has(r.id)&&(r.record_updated_at||'')<=until.get(r.id));
+ for(const r of left)await deleteBackupRows([r.id],until.get(r.id));
+ remote=remote.filter(r=>!left.includes(r));
+ const gone=await applyDeleted(local,marks,new Set(remote.map(r=>r.id)));
+ return{local:local.filter(m=>!gone.has(m.id)),remote};
+}
 async function mergedRecords(){
- const local=(await reliableAll()).map(WL.measureView.ensureMeasureShape);
+ let local=(await reliableAll()).map(WL.measureView.ensureMeasureShape);
  let remote=[],answered=false;
  try{
   const r=await api('/api/measurement/backup/summary');
   remote=(r&&r.items)||[];answered=true;recordListState.unread=(r&&r.unread)||[];
   recordListState.shared=typeof r?.shared==='boolean'?r.shared:null;
+  /* 消した跡を当ててから、届いていない物を数える。跡か記録を読めていないファイルがあるあいだは、どちらもしない。 */
+  if(!r?.deleted)answered=false;
+  else if(!recordListState.unread.length)({local,remote}=await clearErased(local,remote,r.deleted));
  }catch(e){recordListState.shared=null;recordListState.unread=[];WL.quiet.note('共有が読めなくても端末内のぶんは出す',e)}
  /* 突き合わせはサーバーが答えたときだけ（読めなかったのを「無い」と取り違えて全部を送り直さない）。 */
  if(!remote.length){if(answered)markUnshared(local,remote);return local}
@@ -1226,7 +1264,7 @@ async function mergedRecords(){
    syncState:{status:'synced'},
   }));
  }
- markUnshared(local,remote);
+ if(answered)markUnshared(local,remote);
  return [...byId.values()];
 }
 /* ---------- 共有に届いていない手元の記録を送り直す（§9.621、利用者の指摘） ----------
@@ -1412,8 +1450,8 @@ function recordHasAnyInput(x){
 /* 削除確認: 何も入力がないデータ以外は、汎用confirm()ではなく共通確認モーダル
    (confirmModal)でロット情報を示した上でしっかり警告する。 */
 function confirmDeleteRecord(x){
- const summary=`<div class="delete-confirm-summary"><div class="delete-confirm-row"><span>ロット番号</span><b>${esc(x.basic?.lotNo||x.id)}</b></div><div class="delete-confirm-row"><span>状態</span><b>${esc(x.status||'編集中')}</b></div><div class="delete-confirm-row"><span>検査番号</span><b>${esc(x.basic?.inspectionNo||'-')}</b></div><div class="delete-confirm-row"><span>更新日時</span><b>${esc(x.updatedAt?new Date(x.updatedAt).toLocaleString('ja-JP'):'-')}</b></div></div><p class="delete-confirm-warning">入力済みの測定データも含め、この端末内のデータを完全に削除します。この操作は取り消せません。</p>`;
- return confirmModal({title:'端末内データを削除しますか？',bodyHtml:summary,confirmLabel:'削除する',danger:true});
+ const summary=`<div class="delete-confirm-summary"><div class="delete-confirm-row"><span>ロット番号</span><b>${esc(x.basic?.lotNo||x.id)}</b></div><div class="delete-confirm-row"><span>状態</span><b>${esc(x.status||'編集中')}</b></div><div class="delete-confirm-row"><span>検査番号</span><b>${esc(x.basic?.inspectionNo||'-')}</b></div><div class="delete-confirm-row"><span>更新日時</span><b>${esc(x.updatedAt?new Date(x.updatedAt).toLocaleString('ja-JP'):'-')}</b></div></div><p class="delete-confirm-warning">入力済みの測定値も含めて削除します。共有からも消え、ほかの PC の一覧からもなくなります。画面からは元に戻せません。</p>`;
+ return confirmModal({title:'この測定データを削除しますか？',bodyHtml:summary,confirmLabel:'削除する',danger:true});
 }
 /* ---------- 「⋯」の中の削除(§9.221 ⑤、利用者の指示) ----------
    「『帳票』と『削除』が近く、かなり危ないです。削除ボタンは完了品からは
