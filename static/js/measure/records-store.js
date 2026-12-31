@@ -216,12 +216,16 @@ function sayDeleteLater(){
 window.flushPendingBackupDeletes=flushPendingBackupDeletes;
 /* この画面で消した記録（§9.873）。送っている途中だった分を、送り終えてから書き戻さないために覚える。測り直して保存したら外す。 */
 const discarded=new Set();
-async function reliableDelete(id){
- discarded.add(id);
+/* この PC からだけ消す（共有は触らない）。端末の控えにも「消した」印を残す（§9.545）——もう一方の窓から記録が戻らないように。
+   `at`＝消した時刻（省くといま）。 */
+async function forgetLocal(id,at){
  try{await idbDelete(id)}catch(e){console.warn(e)}
  try{mirrorDelete(id)}catch(e){console.warn(e)}
- /* 端末の控えにも「消した」印を残す（§9.545）。もう一方の窓から記録が戻らないように。 */
- WL.terminalStore?.deleteRecords([id])?.catch(WL.quiet('端末の控えへ消した印を残せない（次に開いたとき、控えの記録が戻ることがある）'));
+ WL.terminalStore?.deleteRecords([id],at)?.catch(WL.quiet('端末の控えへ消した印を残せない（次に開いたとき、控えの記録が戻ることがある）'));
+}
+async function reliableDelete(id){
+ discarded.add(id);
+ await forgetLocal(id);
  const gone=await deleteBackupRows([id]);
  if(gone.state==='later')sayDeleteLater();
  // 実績が消えたのでスケジュールの予定キャッシュも捨てる(次に開いたときに
@@ -509,9 +513,27 @@ async function overtaken(id,at){
  try{return recordStamp(await reliableGet(id))>at}
  catch(e){WL.quiet.note('端末の記録を確かめられない（渡された版を送る）',e);return false}
 }
+/* 共有を読めないあいだに開いた、**値の無い記録**は、別の PC が測った記録に譲る（§9.877）。送ると、測定済みの記録が空と入れ替わる。
+   開いている画面は足元から差し替えず、値が入るまで送らない（入れば送り、前の記録は控えに残る）。戻り値の`true`は、譲った。
+   譲った記録はこの PC から片付ける——共有の版で置き換えると、端末の控えに残る空の記録（時刻は新しい）が次に開いたとき戻ってくる。 */
+async function gaveWay(m){
+ if(m.sharedAt||recordHasAnyInput(m))return false;
+ const item=await sharedRecord(m.id);
+ if(!item)return false;
+ const theirs=item.codec==='json-full-v32'?fromShared(item):null;
+ if(theirs&&theirs.status!=='完了'&&!recordHasAnyInput(theirs))return false;   // どちらも開いただけ
+ const modal=$('#measureModal');
+ if(!theirs||(S.measure?.id===m.id&&modal&&!modal.hidden))throw Error('このロットは別の PC で測った記録が共有にあります。値を入れるまで送りません。');
+ const prepared=hasInput(m);
+ if(prepared)await backupRecord(m,{aside:true});   // オペレータ・操業データだけ入っている
+ await forgetLocal(m.id,recordStamp(m));
+ showToast('別の PC で測った記録を残しました',`ロット ${m.basic?.lotNo||m.id}: この PC で開いただけの記録（測った値なし）は片付けました。${prepared?'準備で入れた分は控えに残っています。':''}`,9000);
+ return true;
+}
 async function sendVersion(m,at){
  if(await overtaken(m.id,at))return false;
  try{
+  if(await gaveWay(m))return true;
   await backupRecord(m);markSyncResult(m,true);
   /* 作業スケジュールの実績突合はサーバーのバックアップを見る(§9.52)。保存で
      その中身が変わったので、スケジュール側の予定キャッシュを捨てて次に開いた
