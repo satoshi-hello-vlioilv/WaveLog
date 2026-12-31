@@ -61,6 +61,8 @@ pub fn run(t: &mut Net) {
     let moved = save(&mut a, "NEW-4", "LS5", "moved");
     let gone = !held(&p4).contains(&"NEW-4".into()) && held(&p5).contains(&"NEW-4".into());
     t.rec("設備を付け替えると、前の設備のファイルから消える", moved == p5 && gone, format!("{:?} {:?}", held(&p4), held(&p5)));
+    let marks = a.get("/api/measurement/backup/summary")["deleted"].clone();
+    t.rec("付け替えの片付けは「消した」跡にしない", marks == json!([]), marks.to_string());
     seed(&local, "NEW-4", "LS4", "完了"); // 振り分けの途中（元にも移した先にもある状態）
     let one = a.get("/api/measurement/backup/get?id=NEW-4")["item"]["payload"].clone();
     let count = listed(&mut a).iter().filter(|x| *x == "NEW-4").count();

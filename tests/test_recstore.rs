@@ -74,6 +74,30 @@ pub fn run(t: &mut Net) {
     let one = a.post("/api/measurement/backup/delete", json!({"id": "b"})).1;
     t.rec("削除: 1件だけ`id`でも消せる", one["deleted"] == 1, one.to_string());
 
+    // 消した跡（§9.878）: 写しを持つほかの PC が「届いていない」と読んで送り直さないための印
+    let marks = |a: &mut App| {
+        let mut v = a.get("/api/measurement/backup/summary")["deleted"].as_array().cloned().unwrap_or_default();
+        v.sort_by_key(|d| d["id"].to_string());
+        v
+    };
+    let ids = |v: &[Value]| v.iter().map(|d| d["id"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>().join(" ");
+    let m = marks(&mut a);
+    let first = m.first().cloned().unwrap_or_default();
+    t.rec("消した記録は、一覧の答えの`deleted`で名乗る（無かった記録IDは入らない）", ids(&m) == "a b", ids(&m));
+    t.rec("誰がどの端末で・どの版を消したかを言い、中身は運ばない", first["pc"] == PC && first["at"] != "" && first["sharedOnly"] == false && first.get("payload").is_none(), first.to_string());
+    let one = a.get("/api/measurement/backup/get?id=a");
+    t.rec("1件を引いても、消した跡が付く", one["item"].is_null() && one["deleted"][0]["id"] == "a", one.to_string());
+    save(&mut a, json!({"id": "g", "updated_at_iso": "2026-03-01T00:00:00Z"}));
+    let late = a.post("/api/measurement/backup/delete", json!({"ids": ["g"], "notAfter": "2026-02-01T00:00:00Z"})).1;
+    t.rec("後からの消し直しで残した新しい記録に、跡を付けない", late["deleted"] == 0 && ids(&marks(&mut a)) == "a b", late.to_string());
+    a.post("/api/measurement/backup/delete", json!({"ids": ["g"], "sharedOnly": true}));
+    let m = marks(&mut a);
+    let g = m.last().cloned().unwrap_or_default();
+    t.rec("共有からだけ外した記録は、そう名乗る", g["id"] == "g" && g["sharedOnly"] == true && g["record_updated_at"] == "2026-03-01T00:00:00Z", g.to_string());
+    save(&mut a, json!({"id": "g"}));
+    t.rec("同じ記録を保存し直したら、跡は消える", ids(&marks(&mut a)) == "a b", ids(&marks(&mut a)));
+    a.post("/api/measurement/backup/delete", json!({"ids": ["g"]}));
+
     for (miss, x) in [
         ("id,lotNo,payload", json!({})),
         ("payload", json!({"id": "x", "lotNo": "L"})),

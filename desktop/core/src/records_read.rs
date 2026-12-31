@@ -374,9 +374,56 @@ fn answer(f: impl FnOnce(&Where, Vec<Value>) -> Value) -> Reply {
     Reply::json(200, &v)
 }
 
+/// 1ファイルの「削除」の跡（§9.878・中身は運ばない）。`id`＝その記録だけ。表の無いファイルは空。
+fn deleted_rows(path: &str, id: Option<&str>) -> Result<Vec<Value>, String> {
+    use crate::records_store::DELETED;
+    let c = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| e.to_string())?;
+    if !master::has_table(&c, DELETED).map_err(|e| e.to_string())? {
+        return Ok(Vec::new());
+    }
+    let sql = format!(
+        "SELECT [記録ID],[ロット番号],[更新時刻ISO],[更新日時],[消した日時],[消した者ID],[消した端末],[共有からだけ] FROM [{DELETED}] \
+         WHERE ?1 IS NULL OR [記録ID]=?1"
+    );
+    let row = |r: &rusqlite::Row| {
+        let t = |i: usize| r.get::<_, Option<String>>(i).map(Option::unwrap_or_default);
+        Ok(json!({"id": t(0)?, "lotNo": t(1)?, "record_updated_at": t(2)?, "updated_at": t(3)?, "at": t(4)?, "by": t(5)?, "pc": t(6)?,
+                  "sharedOnly": r.get::<_, Option<i64>>(7)?.unwrap_or(0) != 0}))
+    };
+    let mut st = c.prepare(&sql).map_err(|e| e.to_string())?;
+    let got = st.query_map([id], row).and_then(Iterator::collect).map_err(|e| e.to_string());
+    got
+}
+
+/// 読む先の全部の「削除」の跡（記録IDごとに、いちばん後に消した1つ）。読めないファイルがあれば `null`（「消していない」と言い切らせない）。
+fn deleted(w: &Where, id: Option<&str>) -> Value {
+    let mut last: BTreeMap<String, Value> = BTreeMap::new();
+    for path in w.plan(&live_copy()).into_iter().filter_map(|(_, used)| used).filter(|p| Path::new(p).exists()) {
+        match deleted_rows(&path, id) {
+            Ok(rows) => {
+                for r in rows {
+                    let e = last.entry(r["id"].as_str().unwrap_or_default().to_string()).or_insert(Value::Null);
+                    if e["at"].as_str() <= r["at"].as_str() {
+                        *e = r;
+                    }
+                }
+            }
+            Err(e) => {
+                mirror_service::app_log(crate::mirror_state::Level::Warning, &format!("消した測定記録の跡({path})を読めませんでした: {e}"));
+                return Value::Null;
+            }
+        }
+    }
+    last.into_values().collect()
+}
+
 /// `GET /api/measurement/backup/summary`。
 pub fn summary_get(_ask: &Ask) -> Reply {
-    answer(summary)
+    answer(|w, items| {
+        let mut v = summary(w, items);
+        v["deleted"] = deleted(w, None);
+        v
+    })
 }
 
 /// `GET /api/measurement/backup/list`（IndexedDB が空の端末へ取り込む）。
@@ -394,7 +441,13 @@ pub fn one_get(ask: &Ask) -> Reply {
     let id = crate::query::get(ask.query, "id").unwrap_or_default();
     match py_strip(&id) {
         "" => no(400, "記録IDがありません。"),
-        id => answer(|w, items| one(w, items, id)),
+        id => answer(|w, items| {
+            let mut v = one(w, items, id);
+            if v["item"].is_null() {
+                v["deleted"] = deleted(w, Some(id));
+            }
+            v
+        }),
     }
 }
 
