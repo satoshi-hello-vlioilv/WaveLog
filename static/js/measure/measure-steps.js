@@ -335,8 +335,6 @@
   const ok=await confirmModal({message:`このロットでNGが発生したことを記録します（${g.count+1}回目）。\n記録すると状態は「測定値NG」になり、次に押せるのは15分後です。`,confirmLabel:'記録する'});
   if(!ok)return;
   await WL.measureNg.register();
-  const m=measuring()?S.measure:null;
-  if(m&&m.settings)m.settings.ngLastAt=new Date().toISOString();
   paintFinish();
  }
  /* 待ち時間は放っておくと**古いまま**なので、押せない間だけ数え直す。
