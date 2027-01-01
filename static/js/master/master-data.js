@@ -121,7 +121,9 @@
   panel.addEventListener('input',paint);panel.addEventListener('change',paint);
   panel.addEventListener('click',()=>requestAnimationFrame(paint));   // ±（値は欄が持つ）を押したあとに数える
   cancel.onclick=()=>{fields.forEach(f=>{f.value=f.dataset.setInit});paint()};
-  ok.onclick=()=>save(Object.fromEntries(fields.map(f=>[f.dataset.setField,String(f.value||'').trim()])));
+  ok.onclick=()=>{
+   if(!WL.mm.numberRefused(panel))save(Object.fromEntries(fields.map(f=>[f.dataset.setField,String(f.value||'').trim()])));
+  };
   paint();
  }
  /* 保存していない変更があるか（離れる前に聞く・`registerSpecial(key,{dirty})`・§9.598）。 */
@@ -2983,6 +2985,7 @@
  }
  async function savePathConfigMaint(){
   const uid=requireMaintUser();if(uid===null)return;
+  if(WL.mm.numberRefused(document.querySelector('#masterMaintForm')))return;
   const body={user_id:uid};
   // 数値欄は表示用の3桁区切りが入るので、送る前に外す(§9.49)
   document.querySelectorAll('#masterMaintForm [data-pc-field]').forEach(el=>{

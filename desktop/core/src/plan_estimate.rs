@@ -49,13 +49,14 @@ impl<'c> Kit<'c> {
         Ok(o)
     }
 
-    /// 設備停止の標準所要分（`float()` できなければ `Err`・Python と同じ）。
+    /// 設備停止の標準所要分。**読めない値は「決めていない」と読む**——前の版が字のまま入れた1行で、設備の予定ぜんぶを
+    /// 開けなくしない（§9.898。書く側は断る）。
     fn stop_minutes(&self, title: &str) -> Result<Option<f64>, String> {
         let v = sr::stop_reason_standard_minutes(self.conn, &self.equipment, &Value::String(title.to_string()));
         match v {
             Value::Null => Ok(None),
             Value::Number(n) => n.as_f64().map(Some).ok_or_else(|| "数が範囲外です".to_string()),
-            Value::String(s) => py_float(&s).map(Some).ok_or_else(|| format!("could not convert string to float: {s:?}")),
+            Value::String(s) => Ok(py_float(&s).filter(|n| n.is_finite() && *n >= 0.0)),
             _ => Err("float() argument must be a string or a real number".into()),
         }
     }

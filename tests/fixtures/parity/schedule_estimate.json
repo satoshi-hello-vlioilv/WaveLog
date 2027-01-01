@@ -349,7 +349,23 @@
 }
 }
 ],
-"want": "Err"
+"want": [
+[
+{
+"minutes": 77.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[
+{}
+]
+]
 },
 {
 "fn": "resolve_estimate",
@@ -481,7 +497,23 @@
 }
 }
 ],
-"want": "Err"
+"want": [
+[
+{
+"minutes": 77.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+],
+[],
+[
+{}
+]
+]
 },
 {
 "fn": "resolve_estimate",

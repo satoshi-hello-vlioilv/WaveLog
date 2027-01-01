@@ -56,8 +56,9 @@ impl<'a> Resolver<'a> {
     /// 予定の行（`kind`・`title`・`estimateMinutes`・`detail`）の見積。
     pub fn resolve(&self, row: &Value) -> Result<Value, String> {
         let est = get(row, "estimateMinutes");
-        if !est.is_null() {
-            return Ok(with_extras(to_float(est)?, "override"));
+        // 読めない見積は「上書き無し」と読む（1行で設備の予定ぜんぶを止めない・§9.898）
+        if let Some(n) = to_float(est).ok().filter(|_| !est.is_null()) {
+            return Ok(with_extras(n, "override"));
         }
         let kind = get(row, "kind").as_str().unwrap_or("");
         match kind {

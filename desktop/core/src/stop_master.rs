@@ -13,7 +13,7 @@
 //!   * 削除は論理削除（`[有効]=0`）。内訳は**子も一緒に**消す
 //!   * 表は**ここだけが作る**（Python の読み手は表が無ければ空として読む）
 
-use crate::master_http::{blank, body_of, int_of, reply, tx, user_id, write, write_in};
+use crate::master_http::{blank, body_of, int_of, minutes_of, reply, tx, user_id, write, write_in};
 use crate::pyish::{py_str_or_empty, truthy};
 use crate::table_def::{add_columns, Fail};
 use crate::textnorm::normalize_equipment_name;
@@ -53,6 +53,12 @@ pub(crate) fn bind(v: &Value) -> Sql {
         Value::String(s) => Sql::Text(s.clone()),
         other => Sql::Text(other.to_string()),
     }
+}
+
+/// 標準所要分（空は`NULL`・読めなければ断る）。
+fn minutes_sql(v: &Value) -> Result<Sql, Fail> {
+    let n = minutes_of(v).map_err(|e| Fail::Value(format!("標準所要{e}")))?;
+    Ok(n.map_or(Sql::Null, Sql::Real))
 }
 
 /// `True if x is None else bool(x)`（有効の列）。
@@ -336,6 +342,7 @@ pub fn reason_upsert(
     id: Option<i64>,
     link: Option<&Value>,
 ) -> Result<(i64, bool), Fail> {
+    let minutes = minutes_sql(minutes)?;
     ensure_reason(c)?;
     let items: Vec<String> = match equipment {
         Value::Array(a) => a.iter().map(py_str_or_empty).collect(),
@@ -381,7 +388,7 @@ pub fn reason_upsert(
             Sql::Text(equipment.clone()),
             Sql::Text(category.clone()),
             Sql::Text(name.to_string()),
-            bind(minutes),
+            minutes.clone(),
             Sql::Text(color_key.to_string()),
         ];
         if let Some(l) = &link {
@@ -400,7 +407,7 @@ pub fn reason_upsert(
     c.execute(
         "INSERT INTO [設備停止マスタ] ([設備名],[分類],[名称],[標準所要分],[色キー],[連携機能],[表示順],[有効],[登録者ID],[更新者ID],[登録日時],[更新日時]) \
          VALUES (?,?,?,?,?,?,?,-1,?,?,Now(),Now())",
-        params![equipment, category, name, bind(minutes), color_key, link.unwrap_or_default(), order, uid, uid],
+        params![equipment, category, name, minutes.clone(), color_key, link.unwrap_or_default(), order, uid, uid],
     )?;
     Ok((c.last_insert_rowid(), true))
 }
@@ -565,6 +572,7 @@ pub fn sub_upsert(
     parent_sub_id: &Value,
     is_default: Option<bool>,
 ) -> Result<(i64, bool), Fail> {
+    let minutes = minutes_sql(minutes)?;
     ensure_sub(c)?;
     ensure_reason(c)?;
     let name = text_of(name);
@@ -620,7 +628,7 @@ pub fn sub_upsert(
     if let Some(t) = target {
         c.execute(
             "UPDATE [設備停止サブカテゴリマスタ] SET [停止理由ID]=?,[親サブカテゴリID]=?,[名称]=?,[標準所要分]=?,[有効]=-1,[更新者ID]=?,[更新日時]=Now() WHERE [サブカテゴリID]=?",
-            params![pid, parent, name, bind(minutes), uid, t],
+            params![pid, parent, name, minutes.clone(), uid, t],
         )?;
         set_default(c, pid, parent, t, is_default, uid)?;
         return Ok((t, false));
@@ -637,7 +645,7 @@ pub fn sub_upsert(
     c.execute(
         "INSERT INTO [設備停止サブカテゴリマスタ] ([停止理由ID],[親サブカテゴリID],[名称],[標準所要分],[表示順],[有効],[既定],[登録者ID],[更新者ID],[登録日時],[更新日時]) \
          VALUES (?,?,?,?,?,-1,0,?,?,Now(),Now())",
-        params![pid, parent, name, bind(minutes), order, uid, uid],
+        params![pid, parent, name, minutes.clone(), order, uid, uid],
     )?;
     let new_id = c.last_insert_rowid();
     set_default(c, pid, parent, new_id, is_default, uid)?;

@@ -372,12 +372,26 @@
  function numRaw(v){
   return WL.numericInput.text(v,{say:false}).trim();
  }
+ /* 読めない数の欄が器の中にあれば、保存を止めて、どの欄の何が読めないかを言う（§9.898）。送ってしまうと、欄によって
+    黙って空になる・字のまま入る・内部の言葉で断られる、とまちまちになる。**保存の前に必ず通す**（答えはここ1箇所）。 */
+ function numberRefused(root){
+  const el=[...(root?.querySelectorAll('.mm-num-input')||[])].find(x=>{const v=numRaw(x.value),n=Number(v);
+   return v!==''&&!x.disabled&&(!Number.isFinite(n)||('int' in x.dataset&&!Number.isInteger(n)))});
+  if(!el)return false;
+  mmRevealField(root,el);el.focus();
+  const v=numRaw(el.value);
+  showToast(`「${el.dataset.numLabel}」を読めないので、保存していません`,
+   Number.isFinite(Number(v))?`「${v}」は小数です。整数で入れてください。`:`「${v}」は数ではありません。単位などを消して、数だけを入れてください。`,7000,null,'mm-number');
+  return true;
+ }
  // extraAttrは呼び出し側が別の収集属性を足すため(パス設定タブはdata-pc-fieldで集める)
  function numFieldHtml(f,val,extraAttr){
   const step=f.step==null?1:f.step;
   const attrs=[`data-step="${esc(String(step))}"`];
   if(f.min!=null)attrs.push(`data-min="${esc(String(f.min))}"`);
   if(f.max!=null)attrs.push(`data-max="${esc(String(f.max))}"`);
+  if(f.int)attrs.push('data-int');
+  attrs.push(`data-num-label="${esc(f.label)}"`);
   if(extraAttr)attrs.push(extraAttr);
   return `<span class="mm-num" data-num-wrap>
     <button type="button" class="mm-num-btn" data-num-step="-1" tabindex="-1" aria-label="${esc(f.label)}を減らす">−</button>
@@ -2805,6 +2819,7 @@
    }
    showToast('入力を確認してください','必須項目が未入力です。',4000);return;
   }
+  if(numberRefused(document.querySelector(root)))return;
   return submitMaintBody(def,editing,body);
  }
  /* 欄から送る値を集める（§9.49「data-field の value が最終的な値」）。**保存と右の詳細の「変更あり」が同じ答えを読む**
@@ -3673,6 +3688,6 @@
     こちらが黙って閉じていた）。 */
  /* 盤が専用画面へ渡すもの（§9.324 R3）。**ここに無い名前は他のファイルから
     見えない**——足すときは使う側の`const {…}=WL.mm`と対で。 */
- Object.assign(WL.mm,{listBar,barKept,confirmDiscard,editorMore,setHeadState,headSay,scopeBarHtml,wireScopeBar,markHits:mmMarkHits,cellText,cellHtml,setHeadActs,quietHeadAct,headTextOf,paneMayLeave,afterLeave,openActMenu,inlineFields,paintFootState,CAPABILITY_LABEL,CAPABILITY_ORDER,CAPABILITY_SHORT,EQUIPMENT_ALL,allDefs,bindInputHelpers,bindMaintTabs,bindPathFields,closeMaintEditor,ensureMaintEditor,fbCatalog,firstVisibleDefKey,maintTabOpenable,fmtDT,hintHtml,loadMaint,maintState,mmFracText,mmSetHidden,numFieldHtml,numRaw,openMaintEditor,openMasterMaint,pageFoldHtml,pageTabsHtml,tipHtml,renderMaintNav,requireMaintUser,setMaintLoading,syncNav});
+ Object.assign(WL.mm,{numberRefused,listBar,barKept,confirmDiscard,editorMore,setHeadState,headSay,scopeBarHtml,wireScopeBar,markHits:mmMarkHits,cellText,cellHtml,setHeadActs,quietHeadAct,headTextOf,paneMayLeave,afterLeave,openActMenu,inlineFields,paintFootState,CAPABILITY_LABEL,CAPABILITY_ORDER,CAPABILITY_SHORT,EQUIPMENT_ALL,allDefs,bindInputHelpers,bindMaintTabs,bindPathFields,closeMaintEditor,ensureMaintEditor,fbCatalog,firstVisibleDefKey,maintTabOpenable,fmtDT,hintHtml,loadMaint,maintState,mmFracText,mmSetHidden,numFieldHtml,numRaw,openMaintEditor,openMasterMaint,pageFoldHtml,pageTabsHtml,tipHtml,renderMaintNav,requireMaintUser,setMaintLoading,syncNav});
  WL.mm.setRawDefs=v=>{rawDefs=v};   // 生の表の一覧はデータ側が届ける（§9.249 ②）
 })();

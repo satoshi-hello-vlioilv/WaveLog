@@ -109,7 +109,7 @@ static/js/report/report-tree.js: test_rptree test_rpfresh test_screport
 static/js/schedule/lot-scan.js: test_lotscan
 static/js/measure/lot-split.js: test_splitread @異常位置 test_orphan test_sub
 static/js/measure/design-fix.js: test_numtype test_designfix test_splitlive test_msteps
-static/js/master/master-maint.js: test_readword test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
+static/js/master/master-maint.js: test_numrefuse test_readword test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
     @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
 static/js/master/master-defs.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
@@ -118,7 +118,7 @@ static/js/master/master-defs.js: @マスタ @モーダル @操業意匠 test_raw
 static/js/master/master-report.js: test_readword test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
     test_rlmaster @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
-static/js/master/master-data.js: test_localread @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
+static/js/master/master-data.js: test_numrefuse test_localread @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
     @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
 static/js/master/master-opdata.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
@@ -405,6 +405,7 @@ tests/test_wrongdevice.js: test_wrongdevice
 tests/test_receiveoutside.js: test_receiveoutside
 tests/test_numtype.js: test_numtype
 tests/test_numfield.js: test_numfield
+tests/test_numrefuse.js: test_numrefuse
 tests/test_livesave.js: test_livesave
 tests/test_blanksend.js: test_blanksend
 tests/test_deletespread.js: test_deletespread

@@ -50,6 +50,21 @@ fn said(x: &Map<String, Value>, keys: &[&str]) -> Option<String> {
     keys.iter().map(|k| x.get(*k).map(crate::pyish::py_str_or_empty).unwrap_or_default().trim().to_string()).find(|v| !v.is_empty())
 }
 
+/// 「分」の欄の答え（空は`None`）。**読めない字はここで断る**——「25分」を字のまま入れると、その停止を含む設備の
+/// 予定が1件も開けなくなる（§9.898）。書く口はどれもここを通す。
+pub fn minutes_of(v: &Value) -> Result<Option<f64>, String> {
+    let n = match v {
+        Value::Null => return Ok(None),
+        Value::String(t) if t.trim().is_empty() => return Ok(None),
+        Value::String(t) => t.trim().parse::<f64>().ok(),
+        other => other.as_f64(),
+    };
+    n.filter(|n| n.is_finite() && *n >= 0.0).map(Some).ok_or_else(|| {
+        let word = v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string());
+        format!("分は 0 以上の数だけで入れてください（{word}）。")
+    })
+}
+
 pub fn int_of(v: &Value) -> Result<i64, String> {
     match v {
         // Python の `int(12.5)` は 12（小数は切り捨てる）。
