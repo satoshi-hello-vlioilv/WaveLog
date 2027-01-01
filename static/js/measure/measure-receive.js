@@ -4,17 +4,32 @@
    値は記録されずにメモへ「DT110+050.02」と残り、ボタンや選ぶ欄に焦点があると跡も残らなかった。
 
    打たれた字を測定画面ぜんたいで控え、Tab で転送の形になったら、①入り込んだ欄を打つ前へ戻し ②受信欄と同じ道
-   （`processDeviceInput()`）へ渡す。受信欄だけで受けた分には触らない（今までの道のまま）。 */
+   （`processDeviceInput()`）へ渡す。受信欄だけで受けた分には触らない（今までの道のまま）。
+
+   **受けられないとき**（準備・確認の段、測定器を使わない項目、手動入力、確かめの窓）も、欄は打つ前へ戻して理由を言う（§9.888）。
+   前は張力などの欄へ「110050.0」と入り、知らせも無いまま記録に残った。 */
 (function(){
  "use strict";
  const SHAPE=/(?:DT1\d\d\+\d+(?:\.\d+)?M?|(?:DT\d+)?\+#L\d+(?:\.\d+)?)$/i;
  const GAP_MS=2000,MAX=60;
  /* 1字ぶん: 字・焦点のある要素・その字が入る前の中身。 */
  let typed=[];
+ /* 焦点の入った欄と、そのときの中身（まだ「変えた」と伝えていない字があるかを見分ける）。 */
+ let entered={el:null,was:null};
 
  const seen=el=>!!el&&el.getClientRects().length>0;
- /* 自動転送を受けているあいだだけ（受信の帯が見えている＝測定器から受ける項目・確かめの窓が上に無い）。 */
- const receiving=()=>!!S.measure&&S.measure.settings?.inputMode!=='manual'&&seen($('#inputStatusBox'))&&!seen($('#appConfirmModal'));
+ const measuring=()=>!!S.measure&&seen($('#measureModal'));
+ const AGAIN='もう一度送ってください。';
+ /* 受けられない理由と、次の一手（受けられるなら null）。受けるのは自動転送で、受信の帯が見えているあいだだけ。 */
+ function refusal(){
+  if(seen($('#appConfirmModal')))return {why:`確かめの窓が開いています。窓を閉じてから、${AGAIN}`};
+  if(WL.measureSteps.current()!=='2')return {why:`測定の段ではありません。測定の段へ移ってから、${AGAIN}`,act:{label:'測定の段へ',run:()=>WL.measureSteps.go('2')}};
+  const box=$('#inputStatusBox');
+  if(!seen(box)||box.dataset.forced==='manual')return {why:`「${WL.measureItem.current()}」は手で入れる項目です。測定器で測る項目を選んでから、${AGAIN}`};
+  if(S.measure.settings?.inputMode==='manual')return {why:`手動入力になっています。自動転送に切り替えてから、${AGAIN}`};
+  return null;
+ }
+ const valueWord=raw=>raw.replace(/^.*\+(?:#L)?0*(?=\d)/i,'').replace(/M$/i,'');
  const isText=el=>el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&/^(text|search|tel|number)$/.test(el.type));
  const isPick=el=>el.tagName==='SELECT';
  const contentOf=el=>isPick(el)?el.selectedIndex:isText(el)?el.value:null;
@@ -23,15 +38,20 @@
  function putBack(el,was){
   if(was===null||el===$('#deviceInput')||!el.isConnected||contentOf(el)===was)return;
   if(isPick(el))el.selectedIndex=was;
-  else{el.value=was;el.dispatchEvent(new Event('input',{bubbles:true}))}
+  else{
+   el.value=was;el.dispatchEvent(new Event('input',{bubbles:true}));
+   /* 人が打った字が無ければ「変えた」と言わない（合図で描き直す欄があり、カーソルを失う）。 */
+   if(entered.el===el&&entered.was===was)return;
+   entered={el,was};
+  }
   el.dispatchEvent(new Event('change',{bubbles:true}));
  }
- /* 打たれた字から転送を見つける。答えは{raw, 欄ごとの打つ前の中身}。 */
- function fromKeys(){
+/* 打たれた字から転送を見つける。答えは{raw, 欄ごとの打つ前の中身}。受信欄だけで受けた分は、受けられるなら今までの道に任せる。 */
+ function fromKeys(no){
   const text=half(typed.map(x=>x.ch).join('')),m=SHAPE.exec(text);
   if(!m)return null;
   const run=typed.slice(m.index),back=new Map();
-  if(run.every(x=>x.el===$('#deviceInput')))return null;
+  if(!no&&run.every(x=>x.el===$('#deviceInput')))return null;
   run.forEach(x=>{if(!back.has(x.el))back.set(x.el,x.was)});
   return {raw:m[0],back};
  }
@@ -39,18 +59,20 @@
  function fromField(el){
   if(!isText(el)||el===$('#deviceInput'))return null;
   const at=el.selectionStart??el.value.length,m=SHAPE.exec(half(el.value.slice(0,at)));
-  return m?{raw:m[0],back:new Map([[el,el.value.slice(0,m.index)+el.value.slice(at)]])}:null;
+  return m?{raw:m[0],ime:true,back:new Map([[el,el.value.slice(0,m.index)+el.value.slice(at)]])}:null;
  }
  function onKey(e){
-  if(!receiving()){typed=[];return}
+  if(!measuring()){typed=[];return}
   const el=document.activeElement||document.body,now=Date.now();
   if(e.key==='Tab'||e.code==='Tab'){
-   const hit=fromKeys()||fromField(el);typed=[];
+   const no=refusal(),hit=fromKeys(no)||fromField(el);typed=[];
    if(!hit)return;
    e.preventDefault();e.stopImmediatePropagation();
-   if(el!==$('#deviceInput'))el.blur?.();          /* 変換中なら、ここで確定させてから戻す */
-   hit.back.forEach((was,x)=>putBack(x,was));
+   if(hit.ime)el.blur();                           /* 変換中なら、ここで確定させてから戻す */
+   hit.back.forEach((was,x)=>putBack(x,was));      /* 欄を離れる前に戻す（離れた合図で、混ざった字が値になるため） */
    $('#deviceInput').value='';
+   if(no){showToast('測定値を記録していません',`測定器の ${valueWord(hit.raw)} は、どこにも入れていません。${no.why}`,8000,no.act,'device-refused');return}
+   el.blur?.();
    WL.measureInput.refocusDeviceInput();
    WL.measureInput.processDeviceInput(hit.raw);
    showToast('測定値として受けました','カーソルが別の欄にありました。その欄の字は、打つ前のままです。',4000,null,'device-elsewhere');
@@ -63,4 +85,5 @@
   if(typed.length>MAX)typed.shift();
  }
  document.addEventListener('keydown',onKey,true);
+ document.addEventListener('focusin',e=>{entered={el:e.target,was:contentOf(e.target)}});
 })();
