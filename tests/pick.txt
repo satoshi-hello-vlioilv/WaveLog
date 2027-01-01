@@ -298,7 +298,7 @@ tests/fixtures/field_reorder_cases.json: test_fieldreorder test_strictreorder
 # 置き場の答えは Rust（desktop/core の paths）へ写した・試験表で見張る（§9.647）
 desktop/core/src/paths.rs: test_parity test_rustplan
 desktop/core/src/mirror_copy.rs: test_parity test_rustplan
-desktop/core/src/atomic_io.rs: test_parity test_rustplan
+desktop/core/src/atomic_io.rs: test_parity test_rustplan test_storage test_appupdate test_shortcut test_mastershare
 desktop/core/src/datasource.rs: test_parity test_rustplan test_datasource test_dsrestart test_dsnav
 desktop/core/src/master.rs: test_parity test_rustplan
 desktop/core/src/routes.rs: test_rustplan test_tscheck test_terminalstore test_scsave

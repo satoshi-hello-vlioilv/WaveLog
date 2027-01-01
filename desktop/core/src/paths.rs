@@ -138,9 +138,7 @@ pub fn set_demo(on: bool) -> std::io::Result<()> {
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d)?;
     }
-    let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, serde_json::json!({"on": on}).to_string())?;
-    crate::atomic_io::replace(&tmp, &path, 1.0).map(drop)
+    crate::atomic_io::put(&path, serde_json::json!({"on": on}).to_string())
 }
 
 /// 印と今の動作がずれているか（開き直すと入る／抜ける）。

@@ -448,9 +448,7 @@ fn write_local(path: &Path, next: Map<String, Value>) -> Result<(Value, String),
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, format!("{}\n", serde_json::to_string_pretty(&next)?))?;
-        atomic_io::replace(&tmp, path, atomic_io::DEFAULT_BUDGET_SEC).map(|_| ())
+        atomic_io::put(path, format!("{}\n", serde_json::to_string_pretty(&next)?))
     };
     write().map_err(|e| Stop::Failed(format!("config/local.json を書けませんでした: {e}")))?;
     Ok((next, if kept { text(&backup) } else { String::new() }))

@@ -8,7 +8,7 @@
 //! フォルダでも環境変数でも書ける／共通設定で保存した値が全部読み出せる（§9.258）。
 
 use crate::app::App;
-use crate::kit::{head, Net, Temp};
+use crate::kit::{head, rx, tree, Net, Src, Temp};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
 use std::path::Path;
@@ -210,7 +210,45 @@ fn round_trip(t: &mut Net, a: &mut Pc, dir: &Temp) {
     t.rec("開き直すと、その置き場が効く", a.item("recordsShare")["active"] == *place, "");
 }
 
+/// 停電に耐える置き方は `atomic_io::put` の1か所（§9.901）。素の書込を残してよいのは、消えても取り直せる物だけ。
+/// 停電そのものは起こせないので、道を通っているかを字で見る。
+const RAW_WRITE_OK: [(&str, usize, &str); 15] = [
+    ("core/src/app_shortcut.rs", 2, "既定の絵（作り直す）"),
+    ("core/src/app_update.rs", 2, "版の中身（各 PC が sha256 で確かめる）"),
+    ("core/src/atomic_io.rs", 1, "ここが置く1か所"),
+    ("core/src/env.rs", 1, "書けるかの試し"),
+    ("core/src/master_cycle.rs", 1, "錠（期限で切れる）"),
+    ("core/src/mirror_copy.rs", 2, "元データの写しと台帳（写し直す）"),
+    ("core/src/mirror_service.rs", 1, "写しの状態（次の周回で書く）"),
+    ("core/src/presence_write.rs", 1, "在席（次の合図で書く）"),
+    ("core/src/rne.rs", 2, "働き手への頼みと記録"),
+    ("core/src/rne_extract.rs", 1, "抽出の進み具合"),
+    ("core/src/schedule_cycle.rs", 1, "錠（期限で切れる）"),
+    ("core/src/schedule_owner.rs", 1, "書込役の名乗り（次の合図で書く）"),
+    ("core/src/schedule_sessions.rs", 1, "編集の名乗り（次の合図で書く）"),
+    ("core/src/storage_layout.rs", 1, "書けるかの試し"),
+    ("src/main.rs", 1, "自己診断の結果"),
+];
+
+/// (ファイル, 素の書込の数)。試験（ファイルの末尾の `mod tests`）は数えない。
+fn raw_writes(files: &[Src]) -> Vec<(String, usize)> {
+    let write = rx(r"\bfs::write\(|\bFile::create\(");
+    let count = |s: &Src| s.text.lines().take_while(|l| !l.starts_with("#[cfg(test)]") && !l.starts_with("#[cfg(all(test")).filter(|l| !l.trim_start().starts_with("//")).map(|l| write.all(l).len()).sum();
+    files.iter().map(|s| (s.rel.trim_start_matches("desktop/").to_owned(), count(s))).filter(|x| x.1 > 0).collect()
+}
+
+fn safe_writes(t: &mut Net) {
+    let files: Vec<Src> = ["desktop/core/src", "desktop/src"].iter().flat_map(|d| tree(d, "rs")).collect();
+    let allowed = |f: &str| RAW_WRITE_OK.iter().find(|x| x.0 == f).map_or(0, |x| x.1);
+    let found = raw_writes(&files);
+    let over: Vec<String> = found.iter().filter(|(f, n)| *n > allowed(f)).map(|(f, n)| format!("{f} {n}か所（許すのは {}）", allowed(f))).collect();
+    t.none("作り直せないファイルを素の書込で置かない（`atomic_io::put`・§9.901）", &over, 10);
+    let stale: Vec<String> = RAW_WRITE_OK.iter().filter(|x| !found.contains(&(x.0.to_owned(), x.1))).map(|x| format!("{}（{}）", x.0, x.2)).collect();
+    t.none("素の書込を許す表が、いまの数と合っている", &stale, 10);
+}
+
 pub fn run(t: &mut Net) {
+    safe_writes(t);
     let dir = Temp::new("storage");
     let mut a = Pc(App::with_env(dir.at("pc"), &[("pc_name", "PC-STORAGE")], &[("WL_TEST_ROOT", &text(&dir.at("expand")))]));
     a.0.mode("edit");

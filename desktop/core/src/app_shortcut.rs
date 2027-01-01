@@ -214,7 +214,7 @@ impl Desk<'_> {
     fn keep(&self, file: &str, v: &Value) -> std::io::Result<()> {
         let dir = self.runtime.first().ok_or_else(|| std::io::Error::other("控えの置き場がありません"))?;
         std::fs::create_dir_all(dir)?;
-        std::fs::write(dir.join(file), v.to_string())
+        crate::atomic_io::put(&dir.join(file), v.to_string())
     }
 
     /// 残してある値（`shortcut_name`・`shortcut_icon`）。

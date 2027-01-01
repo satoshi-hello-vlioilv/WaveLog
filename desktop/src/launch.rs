@@ -102,7 +102,8 @@ pub fn install(src: &Path, dst: &Path) -> Result<bool, String> {
     let tmp = dst.with_extension("exe.tmp");
     std::fs::copy(src, &tmp).map_err(|e| format!("写せません（{} → {}）: {e}", src.display(), tmp.display()))?;
     let stripped = strip_mark(&tmp);
-    std::fs::rename(&tmp, dst).map_err(|e| {
+    // 書き切ってから名前を変える。写しが在れば次からは写し直さないので、停電で中身の無い exe が残るとずっと起こせない（§9.901）
+    wavelog_core::atomic_io::flush(&tmp).and_then(|()| std::fs::rename(&tmp, dst)).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
         format!("置き換えられません（{}）: {e}", dst.display())
     })?;

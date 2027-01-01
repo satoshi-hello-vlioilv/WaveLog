@@ -173,6 +173,8 @@ pub fn stage(src: &Path, stage: &Path, progress: &dyn Fn(Step)) -> Result<Vec<St
             std::fs::create_dir_all(d).map_err(|e| format!("写す先を作れません（{}）: {e}", d.display()))?;
         }
         std::fs::copy(&from, &to).map_err(|e| format!("写せません（{rel}）: {e}"))?;
+        // 書き切ってから入れ替えへ進む。読み直した中身が合っていても、まだディスクに無いことがある（§9.901）
+        wavelog_core::atomic_io::flush(&to).map_err(|e| format!("書き切れません（{rel}）: {e}"))?;
         let size = std::fs::metadata(&to).map(|m| m.len()).unwrap_or(u64::MAX);
         let sum = sha256_of(&to).map_err(|e| format!("確かめられません（{rel}）: {e}"))?;
         if Some(size) != f["size"].as_u64() || Some(sum.as_str()) != f["sha256"].as_str() {
