@@ -1,4 +1,4 @@
-# データの置き場と共有（151件）
+# データの置き場と共有（152件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 人が消した記録も控えの口が答える（いまの記録が無いあいだだけ）。知らせに数えるのは`unseen()`だけ・戻し方の字は`eraseWord()` | `test_reckeepview.js`・`test_reckeep.rs` | [§9.880](../../docs/decisions/9.880.md) |
 | 共有の版で上書きする前に控えへ入れるのは、中身がこの PC にしか無い記録の全部（`onlyHere()`・未送信も共有から外した物も） | `test_importkeep.js` | [§9.879](../../docs/decisions/9.879.md) |
 | 送信の状態の字は`syncSay()`の1か所（一覧の印・「同期」の列）。共有から外した記録は「共有なし」で、「未同期」と言わない | `test_deletespread.js` | [§9.879](../../docs/decisions/9.879.md) |
 | 消した記録は「削除」の表へ中身ごと移し、読む側は送り直す前に跡を当てる（`applyDeleted()`の1か所・消した版までの写しだけ） | `test_deletespread.js`・`test_recstore.rs` | [§9.878](../../docs/decisions/9.878.md) |

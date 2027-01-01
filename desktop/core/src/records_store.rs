@@ -283,12 +283,12 @@ struct Eraser {
     shared_only: bool,
 }
 
-/// これから消す行を「削除」の表へ写す（前に消した跡とは入れ替わる）。
+/// これから消す行を「削除」の表へ写す（前に消した跡とは入れ替わる）。中身は最後の列（見出しだけを読むとき、中身のページを辿らせない）。
 fn bury(c: &Connection, id: &str, limit: Option<&str>, by: &Eraser) -> Result<(), Fail> {
     c.execute_batch(&format!(
         "CREATE TABLE IF NOT EXISTS [{DELETED}] ([記録ID] TEXT, [設備] TEXT, [ロット番号] TEXT, [検査番号] TEXT, [鋳造番号] TEXT, [状態] TEXT, \
-         [更新日時] DATETIME, [圧縮形式] TEXT, [ペイロード] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, \
-         [登録日時] DATETIME, [更新時刻ISO] TEXT, [消した日時] DATETIME, [消した者ID] TEXT, [消した端末] TEXT, [共有からだけ] INTEGER)"
+         [更新日時] DATETIME, [圧縮形式] TEXT, [登録者ID] TEXT, [登録端末名] TEXT, [更新者ID] TEXT, [更新端末名] TEXT, \
+         [登録日時] DATETIME, [更新時刻ISO] TEXT, [消した日時] DATETIME, [消した者ID] TEXT, [消した端末] TEXT, [共有からだけ] INTEGER, [ペイロード] TEXT)"
     ))?;
     let hit = "[記録ID]=?1 AND (?2 IS NULL OR COALESCE([更新時刻ISO],'')<=?2)";
     c.execute(&format!("DELETE FROM [{DELETED}] WHERE [記録ID]=?1 AND EXISTS (SELECT 1 FROM [{TABLE}] WHERE {hit})"), params![id, limit])?;

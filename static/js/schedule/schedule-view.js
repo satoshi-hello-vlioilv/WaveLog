@@ -8701,6 +8701,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   if(!recordId)return;
   const lot=e.lotNo||contentValueOf(e.detail,'lotNo')||recordId;
   const stateLabel=e.state==='着手'?'作業中':'完了';
+  const mine=await WL.records.reliableGet(recordId).catch(WL.quiet('この端末の記録を読めない（戻し方は共有の分で言う）'));
   const ok=await confirmModal({
    title:'この実績を削除します',
    danger:true,confirmLabel:'削除する',
@@ -8708,7 +8709,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     <ul class="confirm-modal-points">
      <li>削除するのは<b>測定データそのもの</b>です。作業スケジュールの行だけを消すのではありません。</li>
      <li>共有からも消え、この PC とほかの PC のデータ一覧からもなくなります。</li>
-     <li><b>元に戻せません。</b></li>
+     <li>${WL.records.eraseWord(mine)}</li>
     </ul>`});
   if(!ok)return;
   let gone={state:'done',why:''};

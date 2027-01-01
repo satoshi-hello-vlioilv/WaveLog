@@ -116,6 +116,16 @@ pub fn run(t: &mut Net) {
     let all = of(&mut b, "");
     let ids: std::collections::BTreeSet<&str> = all.iter().filter_map(|k| k["id"].as_str()).collect();
     t.rec("控えの一覧に、消した記録の控えも別の設備の控えも出る（中身は運ばない）", ids == ["blank", "late", "open", "other", "same", "turns"].into() && all.iter().all(|k| k.get("payload").is_none()), format!("{all:?}"));
+    // ---- 人が消した記録も控えとして開ける（§9.880）。いまの記録に戻ったら出さない
+    save(&mut a, "erased", "LS4", "消した中身", 10, A0, None);
+    let none = of(&mut b, "?id=erased");
+    a.post("/api/measurement/backup/delete", json!({"ids": ["erased"]}));
+    let heads = of(&mut b, "");
+    let head = heads.iter().find(|k| k["id"] == "erased");
+    let gone = of(&mut b, "?id=erased");
+    t.rec("消した記録は、いつ・どの端末で消したかと中身を添えて控えの側に出る（一覧では中身を運ばない）", none.is_empty() && gone.len() == 1 && gone[0]["payload"] == "消した中身" && gone[0]["deletedPc"] == "PC-A" && gone[0]["deletedAt"].as_str().is_some_and(|v| v.len() >= 19) && head.is_some_and(|h| h["deletedAt"] == gone[0]["deletedAt"] && h.get("payload").is_none()), format!("{none:?} {gone:?}"));
+    save(&mut a, "erased", "LS4", "測り直し", 20, A0, None);
+    t.rec("測り直したら、消した記録として出さない", of(&mut b, "?id=erased").is_empty(), "");
     let one = of(&mut b, "?id=late");
     t.rec("1つの記録の控えは、誰が・いつ・何と入れ替わったかと中身を言う", one.len() == 1 && one[0]["payload"] == "Bの続き" && one[0]["pc"] == "PC-B" && one[0]["replacedPc"] == "PC-A" && one[0]["keptAt"].as_str().is_some_and(|v| v.len() >= 19), format!("{one:?}"));
     let restore = |a: &mut App, id: &str, eq: &str, body: &str, pc: &str, from: u32, at: u32, born: &str| {

@@ -1454,8 +1454,11 @@ function recordHasAnyInput(x){
 }
 /* 削除確認: 何も入力がないデータ以外は、汎用confirm()ではなく共通確認モーダル
    (confirmModal)でロット情報を示した上でしっかり警告する。 */
+/* 間違えて消したときの戻し方（§9.880）。共有に在った中身だけが、消した後も控えとして残る。 */
+const eraseWord=x=>x&&onlyHere(x)?'共有に送れていない入力があります。その分は、消すと戻せません。'
+ :'間違えて消したときは、測定データ一覧でロット番号を検索すると、控えから戻せます。';
 function confirmDeleteRecord(x){
- const summary=`<div class="delete-confirm-summary"><div class="delete-confirm-row"><span>ロット番号</span><b>${esc(x.basic?.lotNo||x.id)}</b></div><div class="delete-confirm-row"><span>状態</span><b>${esc(x.status||'編集中')}</b></div><div class="delete-confirm-row"><span>検査番号</span><b>${esc(x.basic?.inspectionNo||'-')}</b></div><div class="delete-confirm-row"><span>更新日時</span><b>${esc(x.updatedAt?new Date(x.updatedAt).toLocaleString('ja-JP'):'-')}</b></div></div><p class="delete-confirm-warning">入力済みの測定値も含めて削除します。共有からも消え、ほかの PC の一覧からもなくなります。画面からは元に戻せません。</p>`;
+ const summary=`<div class="delete-confirm-summary"><div class="delete-confirm-row"><span>ロット番号</span><b>${esc(x.basic?.lotNo||x.id)}</b></div><div class="delete-confirm-row"><span>状態</span><b>${esc(x.status||'編集中')}</b></div><div class="delete-confirm-row"><span>検査番号</span><b>${esc(x.basic?.inspectionNo||'-')}</b></div><div class="delete-confirm-row"><span>更新日時</span><b>${esc(x.updatedAt?new Date(x.updatedAt).toLocaleString('ja-JP'):'-')}</b></div></div><p class="delete-confirm-warning">入力済みの測定値も含めて削除します。共有からも消え、ほかの PC の一覧からもなくなります。${eraseWord(x)}</p>`;
  return confirmModal({title:'この測定データを削除しますか？',bodyHtml:summary,confirmLabel:'削除する',danger:true});
 }
 /* ---------- 「⋯」の中の削除(§9.221 ⑤、利用者の指示) ----------
@@ -1805,7 +1808,7 @@ function renderRecordListRows(){
       +'</span>';
    }).join('')
   +`</div>`;
- list.innerHTML=(recordListState.notice||'')+recordGapHtml()+WL.recordKept.unlistedHtml(recordListState.query)+head;
+ list.innerHTML=(recordListState.notice||'')+recordGapHtml()+WL.recordKept.unlistedHtml(recordListState.query,items.length)+head;
  bindRecordHeadTools(list,keys);
  if(!items.length){
   const q=recordListState.query;
@@ -1929,7 +1932,7 @@ function renderRecordActionBar(){
   .filter(v=>v&&v!=='-');
  bar.innerHTML=`<div class="rec-actbar-what"><b>${esc(x.basic?.lotNo||x.id)}</b><small>${esc(meta.join('・'))}</small></div>`
   +`<button type="button" class="resume" title="${isDone?'このロットの内容を測定画面で開きます':'測定画面を開いて続きから再開します'}（Enter でも開けます）">${isDone?'開く':'再開する'}</button>`
-  +(WL.recordKept.of(x.id).length?'<button type="button" class="rec-kept" title="別の PC の記録と入れ替わる前の記録（控え）を、いまの記録と並べて比べます">控えと比べる</button>':'')
+  +(WL.recordKept.of(x.id).some(k=>!k.deletedAt)?'<button type="button" class="rec-kept" title="別の PC の記録と入れ替わる前の記録（控え）を、いまの記録と並べて比べます">控えと比べる</button>':'')
   +'<button type="button" class="report" title="このロットの帳票プレビューを開きます（行のダブルクリックでも開けます）">帳票</button>'
   +'<button type="button" class="rec-more" aria-haspopup="menu" aria-expanded="false" title="その他の操作（削除はこの中）">⋯ その他</button>';
  bar.querySelector('.resume').onclick=resumeRecordFromList(x);
@@ -2675,7 +2678,7 @@ WL.records={noEquipmentWord,equipmentGone,
  /* 端末の控えとの突き合わせ（§9.545）。開いたときの1回の結果（pulled/pushed/removed）を返す。 */
  terminalReconciled:()=>terminalPromise,
  saveLocal,backupRecord,backupAndTrackSync,deleteBackupRows,
- flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,fromShared,restoreKept,shareRecord,latestRecordById,sharedRecord,recordGapText,
+ flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,fromShared,restoreKept,eraseWord,shareRecord,latestRecordById,sharedRecord,recordGapText,
  mergedRecords,persistAndTransition,
  openMeasurement,openMeasurementCore,closeMeasureModal,contextUrl,loadMeasurementContext,takeLateQuality,
  /* この端末に同じロットの編集中のデータがあるか（§9.588・厳密モードの関門が「続き」を止めないために聞く）。 */

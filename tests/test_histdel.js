@@ -58,12 +58,12 @@ run('test_histdel: §9.61 履歴(作業中・完了)の削除。', async ({page,
    await clickDel();
    const warned=await page.waitForSelector('#appConfirmModal:not([hidden])',{timeout:6000})
      .then(()=>true).catch(()=>false);
-   if(!warned){rec(`[${mode}] 取り消せない旨の警告が出る`,false,'確認モーダルが出ない');continue}
+   if(!warned){rec(`[${mode}] 測定データそのものが消えることと、戻し方を言う（§9.880）`,false,'確認モーダルが出ない');continue}
    const warn=await page.evaluate(()=>({
     body:document.querySelector('#appConfirmBody').textContent,
     danger:document.querySelector('#appConfirmOk').className.includes('danger')}));
-   rec(`[${mode}] 取り消せない旨の警告が出る`,
-     /元に戻せません/.test(warn.body)&&warn.danger,JSON.stringify(warn).slice(0,120));
+   rec(`[${mode}] 測定データそのものが消えることと、戻し方を言う（§9.880）`,
+     /測定データそのもの/.test(warn.body)&&/控えから戻せます/.test(warn.body)&&warn.danger,JSON.stringify(warn).slice(0,120));
    await page.click('#appConfirmCancel');await page.waitForSelector("#appConfirmModal",{state:"hidden",timeout:6000});await idle(800);  // 起きないこと（消えない）を見る: 消すなら消すはずの往復が静まるまで
    rec(`[${mode}] キャンセルすると消えない`,(await rows())>0);
    // 消し切れない・断られたときに「削除しました」と言わない（§9.846）
