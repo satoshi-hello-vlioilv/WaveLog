@@ -1,4 +1,4 @@
-# 画面の土台（83件）
+# 画面の土台（84件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 標準の数の欄（`type=number`）へ打った「,」「。」を読み替えるのは`number-field.js`の1か所。画面ごとに配らない | `test_numfield.js` | [§9.897](../../docs/decisions/9.897.md) |
 | 日付・時刻の欄は`change`で受けるだけでよい。打ち終えた値だけが1回届く（`time-field.js`が文書の入口で止める） | `test_datefield.js`・`test_timefield.js`・`test_fixedstart.js` | [§9.892](../../docs/decisions/9.892.md)・[§9.893](../../docs/decisions/9.893.md) |
 | 同じ知らせは積み重ねない。`showToast()`が同じ`key`（省くと題と本文）の1枚を書き換える | `test_reckeepui.js` | [§9.872](../../docs/decisions/9.872.md) |
 | 浮く面は開いたその場で Esc を受ける（遅らせるのは外を押した合図だけ）。窓の上の面は`WL.popMenu`に載せる | `test_popmenu.js`・`test_oplimit.js`・`test_rplayout.js` | [§9.866](../../docs/decisions/9.866.md) |
