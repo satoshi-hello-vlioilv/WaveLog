@@ -334,14 +334,13 @@ let measureDirty=false;
    言わない）で、`WL.measureView.collect()`を深い写しへ変えるならこの前提も変わる。 */
 let measureEditSeq=0;
 /* **どこに在るのかまで書く**(§9.202、利用者の報告「入力しただけでは
-   完了に反映されない」)。「未保存」だけだと、打った値がもう端末に
-   入っていると読める。実際は保存を押すまで画面の中にしか無い。 */
+   完了に反映されない」)。打った値はすぐこの端末へ入り（§9.889）、まだなのはDB。 */
 /* **変わったら裏でDBへ書く**（§9.320-G、利用者の指示）。ここは値を書く
    合図を出すだけで、実処理は`records-store.js`が持つ（`WL.measureView.collect()`も
    `WL.records.reliablePut()`もあちらのもの）。**「あれば呼ぶ」で黙らせない**
    ——公開漏れは静かに機能だけを失うので、無ければ理由を出す（§CLAUDE）。 */
 function markDirty(){
- measureDirty=true;measureEditSeq++;setState('未保存（画面の中だけ）');
+ measureDirty=true;measureEditSeq++;setState('未保存（DBへはこれから）');
  if(window.WL&&WL.autoSave)WL.autoSave.schedule();
  else console.error('WL.autoSave が見つかりません（DBへの自動保存が動きません）');
  WL.measureHooks.run('afterDirty');
