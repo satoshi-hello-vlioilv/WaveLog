@@ -281,6 +281,8 @@ struct Eraser {
     user: String,
     pc: String,
     shared_only: bool,
+    /// 何も入っていないと画面が確かめた版（記録ID → その版の更新時刻・§9.881）。跡だけを残し、中身は残さない。
+    blanks: Map<String, Value>,
 }
 
 /// これから消す行を「削除」の表へ写す（前に消した跡とは入れ替わる）。中身は最後の列（見出しだけを読むとき、中身のページを辿らせない）。
@@ -299,6 +301,10 @@ fn bury(c: &Connection, id: &str, limit: Option<&str>, by: &Eraser) -> Result<()
         ),
         params![id, limit, by.user, by.pc, by.shared_only],
     )?;
+    // 消すのが別の版（その後にほかの PC が書いた物）なら、当たらないので中身が残る
+    if let Some(at) = by.blanks.get(id).and_then(Value::as_str) {
+        c.execute(&format!("UPDATE [{DELETED}] SET [ペイロード]='' WHERE [記録ID]=? AND [更新時刻ISO]=?"), [id, at])?;
+    }
     Ok(())
 }
 
@@ -544,7 +550,12 @@ pub fn delete_post(ask: &Ask) -> Reply {
         Err(r) => return r,
     };
     let not_after = text_of(&x, "notAfter").filter(|v| !v.is_empty());
-    let by = Eraser { user: user_id(&x), pc: crate::plan_live::me().1, shared_only: x.get("sharedOnly").is_some_and(truthy) };
+    let by = Eraser {
+        user: user_id(&x),
+        pc: crate::plan_live::me().1,
+        shared_only: x.get("sharedOnly").is_some_and(truthy),
+        blanks: x.get("blanks").and_then(Value::as_object).cloned().unwrap_or_default(),
+    };
     let held = place.holding(&ids);
     let (mut deleted, mut done, mut stuck, mut why) = (0, vec![], vec![], vec![]);
     for (path, hit) in held.files {

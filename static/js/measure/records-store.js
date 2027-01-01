@@ -178,12 +178,12 @@ function setPendingBackupDeletes(list){
 /* バックアップの行を消す。→ `done`（消えた）／`later`（届かない・消し切れたと言えない＝控えて後で消し直す）／
    `denied`（権限不足・不正な要求。何度試しても変わらないので控えない）。`at`は消した時刻: **消し直しのときだけ**渡し、
    それより新しい行は消さない——記録IDはロットから決まるので、同じロットを測り直した記録が同じIDを持つ（§9.846）。 */
-async function deleteBackupRows(ids,at=''){
+async function deleteBackupRows(ids,at='',blanks={}){
  const list=[...new Set((ids||[]).filter(Boolean))];
  if(!list.length)return{state:'done',why:''};
  try{
   await api('/api/measurement/backup/delete',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify(at?{ids:list,notAfter:at}:{ids:list})});
+   body:JSON.stringify({ids:list,...(at?{notAfter:at}:{}),blanks})});
   return{state:'done',why:''};
  }catch(e){
   const why=String(e?.message||e);
@@ -225,8 +225,10 @@ async function forgetLocal(id,at){
 }
 async function reliableDelete(id){
  discarded.add(id);
+ /* 何も入っていない版は、戻す物が無いので中身を控えに残さない（§9.881）。その後に別の PC が書いた版なら、サーバーが中身を残す。 */
+ const m=await reliableGet(id).catch(WL.quiet('この端末の記録を読めない（中身は控えに残す）'));
  await forgetLocal(id);
- const gone=await deleteBackupRows([id]);
+ const gone=await deleteBackupRows([id],'',m&&!hasInput(m)?{[id]:recordStamp(m)}:{});
  if(gone.state==='later')sayDeleteLater();
  // 実績が消えたのでスケジュールの予定キャッシュも捨てる(次に開いたときに
  // 作業中の表示が残らないようにする)。
@@ -1025,7 +1027,7 @@ async function runAutoSave(){
 window.WL=window.WL||{};
 window.WL.autoSave={schedule:scheduleAutoSave,cancel:cancelAutoSave,now:runAutoSave,
   idleMs:()=>AUTO_SAVE_IDLE_MS};
-$('#discard').onclick=async()=>{if(await confirmModal({title:'この測定データを削除しますか？',message:'共有からも消え、ほかの PC の一覧からもなくなります。',confirmLabel:'削除する',danger:true})){cancelAutoSave();WL.base.measureDirty=false;await reliableDelete(S.measure.id);await refreshDraftCount();$('#measureModal').hidden=true;WL.refreshScheduleIfOpen?.()}};
+$('#discard').onclick=async()=>{if(await confirmModal({title:'この測定データを削除しますか？',message:'共有からも消え、ほかの PC の一覧からもなくなります。'+eraseWord(S.measure),confirmLabel:'削除する',danger:true})){cancelAutoSave();WL.base.measureDirty=false;await reliableDelete(S.measure.id);await refreshDraftCount();$('#measureModal').hidden=true;WL.refreshScheduleIfOpen?.()}};
 /* NGの記録は**③の確認カードから呼ぶ**（§9.242 ⑥）。操作レールのボタンは
    外したので、ここで配線する相手はもう居ない。**素の`window.*`を増やさず**
    名前空間で公開する（呼び出し側で、どのファイルの機能かが読める）。 */
@@ -1311,7 +1313,7 @@ function fromShared(item){
  markSyncResult(m,true);
  return m;
 }
-/* 人が入れた値が1つでもあるか（開いただけの空の記録は、控えに残さない）。 */
+/* 人が入れた値が1つでもあるか（開いただけの空の記録は、控えに残さない・消すときに聞かない）。 */
 const hasInput=x=>recordHasAnyInput(x)||[x.settings?.operator,x.settings?.inspector,...Object.values(x.settings?.opData||{})].some(v=>String(v??'').trim()!=='');
 /* 共有のほうが新しい1件を、この端末へ取り込む。取り込んでから開く(取り込まないと編集の保存先が無い)。
    **この PC にしか無い入力があれば、先に共有の控えへ入れる**（§9.874・§9.879）。控えに入れられなければ取り込まず、この PC の分を返す。 */
@@ -1441,9 +1443,7 @@ function resumeRecordFromList(x){return async()=>{
  }catch(error){console.error('resume failed',error);showToast('再開できませんでした',error?.message||String(error),8000)}
  finally{hideSaveOverlay()}
 }}
-/* 「何も入力がないデータ」かどうか: 測定値・丈別データ・母材入力・作業時間の
-   いずれにも実データが無ければ、削除しても失うものが無い空レコードとみなす
-   (仕掛を開いただけで自動保存された未入力レコードなど)。 */
+/* **測った値**（測定値・丈別データ・母材入力・作業時間）が1つでもあるか。オペレータ・操業データまで数えるのは`hasInput()`。 */
 function recordHasAnyInput(x){
  const meas=x.measurements||{};
  if(Object.values(meas).some(grid=>Array.isArray(grid)&&grid.some(row=>Array.isArray(row)&&row.some(v=>String(v??'').trim()!==''))))return true;
@@ -1452,8 +1452,9 @@ function recordHasAnyInput(x){
  if(x.workTime?.startAt||x.workTime?.endAt)return true;
  return false;
 }
-/* 削除確認: 何も入力がないデータ以外は、汎用confirm()ではなく共通確認モーダル
-   (confirmModal)でロット情報を示した上でしっかり警告する。 */
+/* 聞かずに消してよいのは、**何も入っていないと分かっている**記録だけ（仕掛を開いただけで自動保存された物・§9.881）。
+   操業データだけでも入っていれば聞く。別の PC が続きを入れた記録（`remoteNewer`）は、この PC の中身が空でも聞く。 */
+const eraseFreely=x=>!hasInput(x)&&!x.remoteNewer;
 /* 間違えて消したときの戻し方（§9.880）。共有に在った中身だけが、消した後も控えとして残る。 */
 const eraseWord=x=>x&&onlyHere(x)?'共有に送れていない入力があります。その分は、消すと戻せません。'
  :'間違えて消したときは、測定データ一覧でロット番号を検索すると、控えから戻せます。';
@@ -1508,8 +1509,8 @@ function openRecordRowMenu(btn,x){
     **`tabindex`が無いと`focus()`は何もしない**ので、器にも受け口を置く。 */
  el.tabIndex=-1;
  el.innerHTML=`<div class="rrm-head">${esc(x.basic?.lotNo||x.id)}</div>
-  <button type="button" class="rrm-item is-danger" role="menuitem"${why?' disabled':''}>端末内のデータを削除
-   ${why?`<small class="rrm-why">${esc(why)}</small>`:'<small class="rrm-why">取り消せません。次の画面でもう一度確かめます。</small>'}</button>`;
+  <button type="button" class="rrm-item is-danger" role="menuitem"${why?' disabled':''}>この測定データを削除
+   ${why?`<small class="rrm-why">${esc(why)}</small>`:`<small class="rrm-why">${eraseFreely(x)?'何も入っていないので、聞かずに消します。':'次の画面でもう一度確かめます。'}</small>`}</button>`;
  document.body.append(el);
  /* **開いた器を必ず控える。** ここを書き忘れると`recordRowMenuEl`はnullの
     ままなので、`closeRecordRowMenu()`は先頭の`if(!recordRowMenuEl)return`で
@@ -1528,7 +1529,7 @@ function openRecordRowMenu(btn,x){
  const del=el.querySelector('.rrm-item');
  if(!why)del.onclick=async ev=>{
   ev.stopPropagation();closeRecordRowMenu();
-  const proceed=recordHasAnyInput(x)?await confirmDeleteRecord(x):true;
+  const proceed=eraseFreely(x)||await confirmDeleteRecord(x);
   if(proceed){await reliableDelete(x.id);await refreshDraftCount();await refreshRecordList()}
  };
  (why?el:del).focus?.();

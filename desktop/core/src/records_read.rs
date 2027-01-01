@@ -452,7 +452,7 @@ pub fn one_get(ask: &Ask) -> Reply {
 }
 
 /// 1ファイルの控え。`table`＝別の PC の版と入れ替わった記録（`KEPT`・§9.867）か、消した記録（`DELETED`・§9.880）。
-/// `id` を渡すとその記録の分を中身つきで。表の無いファイルは空。
+/// `id` を渡すとその記録の分を中身つきで。表の無いファイルは空。中身の無い行（空の記録を消した跡・§9.881）は、戻す物が無いので出さない。
 fn kept_rows(path: &str, table: &str, id: Option<&str>) -> Result<Vec<Value>, String> {
     let c = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| e.to_string())?;
     if !master::has_table(&c, table).map_err(|e| e.to_string())? {
@@ -486,7 +486,10 @@ fn kept_rows(path: &str, table: &str, id: Option<&str>) -> Result<Vec<Value>, St
         cols.iter().enumerate().map(|(i, (k, _))| Ok((k.to_string(), of(i)?))).collect::<rusqlite::Result<Map<_, _>>>().map(Value::Object)
     };
     let names: Vec<String> = cols.iter().map(|(_, n)| if have.iter().any(|h| h == n) { format!("[{n}]") } else { "NULL".into() }).collect();
-    let sql = format!("SELECT {} FROM [{table}] WHERE ?1 IS NULL OR [記録ID]=?1 ORDER BY [更新時刻ISO] DESC", names.join(","));
+    let sql = format!(
+        "SELECT {} FROM [{table}] WHERE (?1 IS NULL OR [記録ID]=?1) AND octet_length([ペイロード])>0 ORDER BY [更新時刻ISO] DESC",
+        names.join(",")
+    );
     let mut st = c.prepare(&sql).map_err(|e| e.to_string())?;
     let got = st.query_map([id], row).and_then(Iterator::collect).map_err(|e| e.to_string());
     got

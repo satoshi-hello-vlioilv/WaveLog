@@ -10,9 +10,12 @@
     3. **完了したデータでは押せない**——ただし消してあるのではなく、
        `disabled`＋理由の文（§4。押せるのに何も起きないボタンを残さない）
     4. 閲覧モードでも押せない（理由は別の文）
+    5. **聞かずに消すのは、開いただけで何も入っていない記録だけ**（§9.881）。操業データだけ・別の PC が続きを入れた記録は聞く。
+       空の記録は、消したあと「控えが残っています」と言わない
    ============================================================ */
 'use strict';
-const {run}=require('./lib/harness.js');
+const {run,HOME}=require('./lib/harness.js');
+const path=require('path'),{DatabaseSync}=require('node:sqlite');
 const B='http://127.0.0.1:5029';
 const post=(p,body)=>fetch(B+p,{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify(body)});
@@ -149,6 +152,40 @@ run('test_recdel: データ一覧の削除は「⋯」の中の2クリック（�
   }
   await page.evaluate(()=>{document.documentElement.dataset.uiSize='md'});
   rec('操作ボタンが3段の表示サイズで切れない',cut.length===0,cut.join(' / '));
+
+  /* ---- 聞かずに消してよいのは、何も入っていない記録だけ（§9.881） ---- */
+  const db=f=>{const c=new DatabaseSync(path.join(HOME,'db/records.sqlite3'));try{return f(c)}finally{c.close()}};
+  const mark=id=>db(c=>c.prepare('SELECT length([ペイロード]) n FROM [Web測定の削除] WHERE [記録ID]=?').get(id));
+  await page.evaluate(async()=>{
+   for(const [id,op] of [['消す_空',{}],['消す_メモ',{品質メモ:'尾に傷'}],['消す_続き',{}]]){
+    const m=WL.measureView.ensureMeasureShape({id,status:'編集中',updatedAt:new Date(Date.now()-60000).toISOString(),basic:{lotNo:id},settings:{registeredEquipment:'テスト設備A',verticalCount:1,horizontalCount:1,opData:op},workTime:{}});
+    await WL.records.reliablePut(m);await WL.records.backupAndTrackSync(m);}
+  });
+  /* 別の PC が、この PC で開いただけの記録に続きを入れた。 */
+  const later=new Date().toISOString();
+  db(c=>{const q=c.prepare("SELECT [ペイロード] j FROM [Web測定バックアップ] WHERE [記録ID]='消す_続き'").get(),m=JSON.parse(q.j);m.updatedAt=later;m.measurements.width[0][0]='50.02';
+   c.prepare("UPDATE [Web測定バックアップ] SET [ペイロード]=?,[更新時刻ISO]=?,[更新端末名]='SLIT2-PC' WHERE [記録ID]='消す_続き'").run(JSON.stringify(m),later)});
+  await page.evaluate(()=>WL.records.openRecordsSafe('編集中'));await idle();
+  const erase=async id=>{
+   await page.click(`.record-list-row[data-rec-id="${id}"]`);await page.click('#recordActionBar .rec-more');
+   await W.until(page,()=>!!document.querySelector('.rrm-item'),null,{ms:4000,what:'⋯のメニューが開く'});
+   const said=await page.evaluate(()=>document.querySelector('.rrm-why').textContent);
+   await page.click('.rrm-item');await idle();
+   const asked=await page.evaluate(()=>{const m=document.getElementById('appConfirmModal');return !!m&&!m.hidden});
+   if(asked)await page.click('#appConfirmOk');
+   await W.poll(()=>page.evaluate(id=>WL.records.reliableGet(id).then(m=>!m),id),Boolean,8000);await idle();
+   await page.fill('#recordSearch',id);await idle();
+   const word=await page.evaluate(()=>document.querySelector('.kp-unlisted')?.innerText||'');
+   await page.fill('#recordSearch','');await idle();
+   return {said,asked,word};
+  };
+  const blank=await erase('消す_空'),memo=await erase('消す_メモ'),more=await erase('消す_続き');
+  rec('開いただけの空の記録は、聞かずに消す（メニューもそう言う）',!blank.asked&&!/確かめます/.test(blank.said),JSON.stringify(blank));
+  rec('空の記録を消しても「控えが残っています」と言わない',blank.word==='',blank.word);
+  rec('空の記録でも、消した跡は残る（別の PC の写しも片付く）・中身は残さない',mark('消す_空')?.n===0,JSON.stringify(mark('消す_空')));
+  rec('操業データだけ入れた記録は、消す前に聞く',memo.asked,JSON.stringify(memo));
+  rec('この PC では空でも、別の PC が続きを入れた記録は、消す前に聞く',more.asked,JSON.stringify(more));
+  rec('中身の在る記録は、消したあと控えから戻せると言う',/控えを見る/.test(memo.word)&&/控えを見る/.test(more.word)&&mark('消す_続き')?.n>0,JSON.stringify([memo.word,more.word]));
 
   rec('JSエラーが出ていない',errs.length===0,errs.slice(0,3).join(' / '));
  }catch(e){rec('FATAL',false,String(e&&e.message||e))}
