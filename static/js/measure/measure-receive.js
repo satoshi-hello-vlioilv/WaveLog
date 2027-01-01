@@ -3,11 +3,12 @@
    測定器の転送はキーボードと同じ（字を打って Tab）なので、値は**焦点のある所**へ入る。品質メモに字を打った直後に測ると、
    値は記録されずにメモへ「DT110+050.02」と残り、ボタンや選ぶ欄に焦点があると跡も残らなかった。
 
-   打たれた字を測定画面ぜんたいで控え、Tab で転送の形になったら、①入り込んだ欄を打つ前へ戻し ②受信欄と同じ道
+   打たれた字を画面ぜんたいで控え、Tab で転送の形になったら、①入り込んだ欄を打つ前へ戻し ②受信欄と同じ道
    （`processDeviceInput()`）へ渡す。受信欄だけで受けた分には触らない（今までの道のまま）。
 
    **受けられないとき**（準備・確認の段、測定器を使わない項目、手動入力、確かめの窓）も、欄は打つ前へ戻して理由を言う（§9.888）。
-   前は張力などの欄へ「110050.0」と入り、知らせも無いまま記録に残った。 */
+   前は張力などの欄へ「110050.0」と入り、知らせも無いまま記録に残った。
+   測定画面を開いていないとき（一覧・予定・マスタ）も同じに断る（§9.895）。 */
 (function(){
  "use strict";
  const SHAPE=/(?:DT1\d\d\+\d+(?:\.\d+)?M?|(?:DT\d+)?\+#L\d+(?:\.\d+)?)$/i;
@@ -22,6 +23,7 @@
  const AGAIN='もう一度送ってください。';
  /* 受けられない理由と、次の一手（受けられるなら null）。受けるのは自動転送で、受信の帯が見えているあいだだけ。 */
  function refusal(){
+  if(!measuring())return {why:`測定画面が開いていません。測るロットの測定画面を開いてから、${AGAIN}`};
   if(seen($('#appConfirmModal')))return {why:`確かめの窓が開いています。窓を閉じてから、${AGAIN}`};
   if(WL.measureSteps.current()!=='2')return {why:`測定の段ではありません。測定の段へ移ってから、${AGAIN}`,act:{label:'測定の段へ',run:()=>WL.measureSteps.go('2')}};
   const box=$('#inputStatusBox');
@@ -29,7 +31,7 @@
   if(S.measure.settings?.inputMode==='manual')return {why:`手動入力になっています。自動転送に切り替えてから、${AGAIN}`};
   return null;
  }
- const isText=el=>el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&/^(text|search|tel|number)$/.test(el.type));
+ const isText=el=>el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&/^(text|search|tel|number|date|time|datetime-local)$/.test(el.type));
  const isPick=el=>el.tagName==='SELECT';
  const contentOf=el=>isPick(el)?el.selectedIndex:isText(el)?el.value:null;
  const half=t=>WL.base.toHalfWidth(t).replace(/。/g,'.');
@@ -61,7 +63,6 @@
   return m?{raw:m[0],ime:true,back:new Map([[el,el.value.slice(0,m.index)+el.value.slice(at)]])}:null;
  }
  function onKey(e){
-  if(!measuring()){typed=[];return}
   const el=document.activeElement||document.body,now=Date.now();
   if(e.key==='Tab'||e.code==='Tab'){
    const no=refusal(),hit=fromKeys(no)||fromField(el);typed=[];

@@ -13,7 +13,7 @@
 | 測定器の値を断る道は`WL.measureInput.refused()`の1か所（どの器の・いくつが・なぜ・次の一手）。「受けました」は入ったときだけ | `test_wrongdevice.js` | [§9.894](../../docs/decisions/9.894.md) |
 | 転送を受けている最中に押されたら、受け終わるまで押した動きを待たせる（`receiving()`）。途中の字を受けない | `test_presstabless.js` | [§9.891](../../docs/decisions/9.891.md) |
 | 押す・矢印で送る前に届いた転送は、先に今の場所へ入れる。描き直しと重なった押しも効かせる（`measure-press.js`の1か所） | `test_pressgauge.js` | [§9.890](../../docs/decisions/9.890.md) |
-| 測定器の値を受けられないときは、欄を打つ前へ戻し、記録していないこと・理由・次の一手を言う（`refusal()`の1か所） | `test_receiverefuse.js` | [§9.888](../../docs/decisions/9.888.md) |
+| 測定器の値を受けられないときは（測定画面の外でも）、欄を打つ前へ戻し、記録していないこと・理由・次の一手を言う（`refusal()`） | `test_receiverefuse.js`・`test_receiveoutside.js` | [§9.888](../../docs/decisions/9.888.md)・[§9.895](../../docs/decisions/9.895.md) |
 | 丈数・条数を変えてよいかは`WL.measureShape`の1か所。減らして見えなくなる値があれば断り、どこの何かを言う | `test_countlock.js` | [§9.887](../../docs/decisions/9.887.md) |
 | 受信欄の字は、確定（Tab）が来た時の長さで分けて順に受ける（`takeTransfers()`の1か所）。字の形で分けない | `test_burst.js` | [§9.886](../../docs/decisions/9.886.md) |
 | 測定器の値は、焦点が別の欄にあっても測定値として受ける（`measure-receive.js`の1か所）。その欄は打つ前へ戻す・焦点は奪わない | `test_receiveany.js` | [§9.885](../../docs/decisions/9.885.md) |
