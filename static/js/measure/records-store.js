@@ -969,16 +969,31 @@ $('#complete').onclick=()=>persistAndTransition('完了');
    **`WL.measureView.lockCounts()`は呼ばない**——`saveLocal()`は条数・丈数を固定するので、
    裏で走らせると**打ち始めた瞬間に条数を変えられなくなる**（利用者が
    保存を押した意思とは別のことをすることになる）。
-   **落ち着いてから1回**（打つたびに往復すると共有越しで数秒かかる・§9.273）。 */
-const AUTO_SAVE_IDLE_MS=1500;
-let autoSaveTimer=null,autoSaveRunning=false,autoSaveAgain=false;
-function cancelAutoSave(){if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null}}
+   **落ち着いてから1回**（打つたびに往復すると共有越しで数秒かかる・§9.273）。
+
+   **この端末へは待たない**（§9.889）。落ち着くのを待つだけだと、1.5秒より短い間隔で測り続けるあいだ1度も書かれず、
+   画面が落ちると全部失われた。変わったら`KEEP_MS`のうちに本体（IndexedDB）へだけ書き、共有と写しへは落ち着いてから、
+   続けて測っていても`AUTO_SAVE_MAX_MS`ごとに書く。 */
+const AUTO_SAVE_IDLE_MS=1500,AUTO_SAVE_MAX_MS=10000,KEEP_MS=300;
+let autoSaveTimer=null,autoSaveFrom=0,keepTimer=null,autoSaveRunning=false,autoSaveAgain=false;
+function cancelAutoSave(){clearTimeout(autoSaveTimer);clearTimeout(keepTimer);autoSaveTimer=keepTimer=null;autoSaveFrom=0}
 function scheduleAutoSave(){
  if(!S.measure)return;
  /* 画面を閉じたあとは書かない（閉じる側が完全な保存を済ませている）。 */
  if($('#measureModal')?.hidden)return;
- cancelAutoSave();
- autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;runAutoSave()},AUTO_SAVE_IDLE_MS);
+ const now=Date.now();
+ if(!autoSaveFrom)autoSaveFrom=now;
+ clearTimeout(autoSaveTimer);
+ autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;autoSaveFrom=0;runAutoSave()},Math.max(0,Math.min(AUTO_SAVE_IDLE_MS,autoSaveFrom+AUTO_SAVE_MAX_MS-now)));
+ if(!keepTimer)keepTimer=setTimeout(()=>{keepTimer=null;keepHere()},KEEP_MS);
+}
+/* この端末にだけ、いまの中身を書く。**旗（`measureDirty`）も状態の字も変えない**——共有へはまだなので、このあとの保存が仕上げる。
+   写し（localStorage）は全部の記録を書き直すので、本体へ書けないときだけ使う。 */
+async function keepHere(){
+ if(!S.measure||!WL.base.measureDirty||$('#measureModal')?.hidden)return;
+ const m=waiting(WL.measureView.collect());m.status=m.status||'編集中';
+ try{await idbPut(m)}
+ catch(e){try{mirrorWrite(m)}catch(x){WL.quiet.note('この端末へまだ書けていない（このあとの保存が、書けなければ画面で言う）',x)}}
 }
 async function runAutoSave(){
  if(!S.measure||!WL.base.measureDirty)return;
@@ -1026,7 +1041,7 @@ async function runAutoSave(){
 }
 window.WL=window.WL||{};
 window.WL.autoSave={schedule:scheduleAutoSave,cancel:cancelAutoSave,now:runAutoSave,
-  idleMs:()=>AUTO_SAVE_IDLE_MS};
+  idleMs:()=>AUTO_SAVE_IDLE_MS,maxMs:()=>AUTO_SAVE_MAX_MS};
 $('#discard').onclick=async()=>{if(await confirmModal({title:'この測定データを削除しますか？',message:'共有からも消え、ほかの PC の一覧からもなくなります。'+eraseWord(S.measure),confirmLabel:'削除する',danger:true})){cancelAutoSave();WL.base.measureDirty=false;await reliableDelete(S.measure.id);await refreshDraftCount();$('#measureModal').hidden=true;WL.refreshScheduleIfOpen?.()}};
 /* NGの記録は**③の確認カードから呼ぶ**（§9.242 ⑥）。操作レールのボタンは
    外したので、ここで配線する相手はもう居ない。**素の`window.*`を増やさず**
