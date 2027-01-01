@@ -196,8 +196,13 @@ pub fn load_local_config(root: &Path) -> Config {
     if !path.exists() {
         return Config::default();
     }
+    read_config(&path)
+}
+
+/// 在る設定ファイル1つを読む（ここで1度だけ書き方を見る）。
+pub(crate) fn read_config(path: &Path) -> Config {
     let fail = |m: String| Config { values: Map::new(), error: Some(m) };
-    let raw = match std::fs::read(&path) {
+    let raw = match std::fs::read(path) {
         Ok(r) => r,
         Err(e) => return fail(format!("{} を開けませんでした（{e}）。", path.display())),
     };

@@ -2213,7 +2213,22 @@
    showToast('デスクトップに起動アイコンを作りました',r.link||'',5000);
   }catch(e){showToast('起動アイコンを作れませんでした',String(e&&e.message||e),6000)}
  }
- WL.onReady(offerShortcut);
+ /* 起動のときにこの PC の設定ファイルを読めなかったら、最初に1回言う（§9.902）。既定の置き場で動いているので、
+    気づかずに測ると、いつものデータと別の場所へ入る。窓は1枚なので、起動アイコンの問いより先に済ませる。 */
+ async function tellBrokenConfig(){
+  if(WL.base.inBrowser())return;
+  let why='';
+  try{why=(await api('/api/access-mode',{quiet:true})).configError||''}
+  catch(e){WL.quiet.note('設定ファイルの状態を読めない（共通設定の「置き場」が言う）',e);return}
+  if(!why)return;
+  const title='この PC の設定ファイルを読めません';
+  const message='いつもの置き場ではなく、既定の置き場で動いています。このまま測定や登録をすると、いつものデータとは別の場所に入ります。\n\n'+why;
+  if(!WL.openLookSettings.available()){await alertModal({title,message:message+'\n\n測定や登録を始める前に、メンテナンス者へ連絡してください。'});return}
+  if(await confirmModal({title,message,confirmLabel:'設定を開いて直す',cancelLabel:'このまま続ける'})){
+   pcPendingSection='place';window.openMasterMaint('pathConfig');
+  }
+ }
+ WL.onReady(async()=>{await tellBrokenConfig();await offerShortcut()});
  /* 共通設定（この端末）に残すのは**いまの状態と行き先だけ**（§9.445。作法は
     §9.433「読み込みの見せ方」と同じ——設定の持ち主は1箇所で、面が2つ）。1行に収める。 */
  function pcShortcutHtml(K){
@@ -2788,11 +2803,11 @@
   }).join('');
  }
  /* **読めなかったことを群のいちばん上に出す**（§9.271）。ここに出る＝このファイルに書いた設定は1つも効いていない。 */
- function pcLocalErrorHtml(err){
+ function pcLocalErrorHtml(err,backup){
   if(!err)return '';
   return `<p class="mm-warn-note" id="pcLocalConfigError"><b>この端末の設定ファイルを読めませんでした。</b>
    ${esc(err)}<br>そのため、<b>この群に書いた内容は効いていません</b>（アプリは既定の置き場を読んでいます）。
-   このまま欄から保存し直すと、正しい形で書き直せます。</p>`;
+   このまま欄から保存し直すと、正しい形で書き直せます。${backup?`<br>前に保存した内容の控え: ${esc(backup)}`:''}</p>`;
  }
  /* 置き場を「無ければ作る」（§9.267、利用者の指示「設定さえ書いてあれば
     フォルダやファイルが存在しない場合には強制的に作成して、ユーザーの操作を
@@ -2883,7 +2898,7 @@
    const list=byGroup[g.id]||[];
    if(!list.length)return '';
    const extra=g.id==='terminal'?pcLocalExtraRows(sl&&sl.localConfig):'';
-   const table=`${g.id==='terminal'?pcLocalErrorHtml(sl&&sl.localConfigError):''}
+   const table=`${g.id==='terminal'?pcLocalErrorHtml(sl&&sl.localConfigError,sl&&sl.localConfigBackup):''}
     <table class="pc-store"><tbody>${list.map(r=>pcStorageRowHtml(r,sl&&sl.localConfig)+pcRecordsFilesHtml(r)).join('')}${extra}</tbody></table>`;
    const open=g.id in was?was[g.id]:pcGroupOpen(g,list);
    return pageFoldHtml(g.name,`${list.filter(x=>!x.retired).length}か所`,table,open,
