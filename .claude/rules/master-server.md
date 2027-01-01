@@ -1,4 +1,4 @@
-# マスタ（サーバー側）（50件）
+# マスタ（サーバー側）（51件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 「分」を書く口は`master_http::minutes_of()`の1か所で検める。読む側は、読めない分を「決めていない」と読む | `test_stopmaster.rs` | [§9.898](../../docs/decisions/9.898.md) |
 | テーブル生データの6本と表の扱いの定数は Rust の`master_tables.rs`の1か所。消せる表は`RETIRED`だけ | `test_rawmaster.rs`・`test_modeguard.rs` | [§9.778](../../docs/decisions/9.778.md) |
 | アクセス権限マスタの一覧も書く口も Rust の`access_master.rs`の1か所（Flask の口は無い）。権限を読む側は表も列も足さない | `test_accessmaster.rs`・`test_roleperm.rs` | [§9.764](../../docs/decisions/9.764.md)・[§9.787](../../docs/decisions/9.787.md) |
 | 設備・ロール・選択肢の親子は、画面へ答える一覧も語彙も書き手のモジュールが持つ（読む側を別に作らない） | `test_parity.rs`・`test_eqmaster.rs` | [§9.782](../../docs/decisions/9.782.md) |

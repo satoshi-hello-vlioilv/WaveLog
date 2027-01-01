@@ -40845,7 +40845,17 @@ null,
 }
 ]
 ],
-"want": "Err"
+"want": [
+{
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": [],
+"minutes": 120.0,
+"source": "default"
+}
+]
 },
 {
 "fn": "resolve",
@@ -41855,7 +41865,20 @@ null,
 }
 ]
 ],
-"want": "Err"
+"want": [
+{
+"minutes": 60.0,
+"source": "model",
+"low": 40.5,
+"high": 88.8,
+"sigmaLog": 0.2,
+"base": {
+"T0": 60.0,
+"n": 12
+},
+"factors": []
+}
+]
 },
 {
 "fn": "resolve",
@@ -42023,7 +42046,26 @@ null,
 }
 ]
 ],
-"want": "Err"
+"want": [
+{
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": [],
+"minutes": 10.0,
+"source": "override"
+},
+{
+"minutes": 120.0,
+"source": "default",
+"low": null,
+"high": null,
+"sigmaLog": null,
+"base": null,
+"factors": []
+}
+]
 },
 {
 "fn": "resolve",

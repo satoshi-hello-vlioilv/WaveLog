@@ -58,8 +58,8 @@
 | `path_config_write` | §9.805: パス設定とデータソースの保存・更新・無効の並び（1手ごとの答えと残った行）。消す前の routes/path_config.py の答え |
 | `paths` | §9.647・§9.649（凍結は§9.827）: 置き場の答え（local.json・環境変数の展開・作業場所・ネットワークか）。消す前の `paths.py` の答え |
 | `pattern_pick` | §9.710（凍結は§9.798）: 設備ごとのファイルの選び方。消す前の db_access.cfg_for の答え |
-| `plan_estimate` | §9.706（凍結は§9.798）: 予定1本の見積をマスタ DB から引く。消す前の schedule_calc.resolve_estimate と load_factor.py の答え |
-| `plan_read` | §9.707（凍結は§9.798）: 予定の展開を DB から読んだ材料で行う。消す前の schedule_calc._expand_plan_with の答え |
+| `plan_estimate` | §9.706（凍結は§9.798）: 予定1本の見積をマスタ DB から引く。消す前の schedule_calc.resolve_estimate と load_factor.py の答え。§9.898 で「読めない分はエラー」の行を直した |
+| `plan_read` | §9.707（凍結は§9.798）: 予定の展開を DB から読んだ材料で行う。消す前の schedule_calc._expand_plan_with の答え。§9.898 で「読めない分はエラー」の行を直した |
 | `plan_response` | §9.712（凍結は§9.798）: 予定の応答の組み立て。消す前の backend/plan_response.py の答え |
 | `presence` | §9.666（凍結は§9.788）: 端末キー・版の並べ方・運用中の最新版・配布の集計。消す前の backend/presence.py の答え |
 | `presence_admin` | §9.788: 接続状況の画面の5本（一覧・配る版と違う端末の数・切断・取り消し・記録を消す）の答えと、残ったファイル。消す前の routes/presence.py の答え |
@@ -76,7 +76,7 @@
 | `safe_regex` | §9.629（凍結は§9.799）: 照合が止まらなくなる正規表現の見分け。消す前の backend/safe_regex.py の答え |
 | `schedule_actuals` | §9.685（凍結は§9.798）: 測定の記録の索引と予定の行への配り方。消す前の backend/schedule_calc.py の答え |
 | `schedule_calendar` | §9.684（凍結は§9.798）: 作業カレンダーの時刻計算（稼働帯・勤務・繰り上げ・消費）。消す前の backend/schedule_calc.py の答え |
-| `schedule_estimate` | §9.695（凍結は§9.798）: 予定1本の見積の解決。消す前の backend/schedule_calc.py の答え |
+| `schedule_estimate` | §9.695（凍結は§9.798）: 予定1本の見積の解決。消す前の backend/schedule_calc.py の答え。§9.898 で「読めない分はエラー」の行を直した |
 | `schedule_expand` | §9.694（凍結は§9.798）: 予定の展開の全体。消す前の backend/schedule_calc.py の答え。§9.848 で作業時間のそろわない記録の行の時刻の登録を17問直した |
 | `schedule_lookback` | §9.691（凍結は§9.798）: さかのぼりの起点。消す前の backend/schedule_calc.py の答え |
 | `schedule_lookup` | §9.703（凍結は§9.798）: 完了突合の1件ぶんの判定の流れ。消す前の backend/actual_match.py の答え |

@@ -109,10 +109,9 @@ fn sql_of(v: &Value) -> Result<Sql, Fail> {
 /// ——そのまま入れると、その設備の予定が1件も開けなくなる（展開が数として読めずに止まる・§9.792）。
 fn minutes_sql(v: Option<&Value>) -> Result<Sql, Fail> {
     match v {
-        Some(Value::String(t)) if t.trim().is_empty() => Ok(Sql::Null),
-        Some(Value::String(t)) => match t.trim().parse::<f64>() {
-            Ok(n) if n.is_finite() => Ok(Sql::Real(n)),
-            _ => value(&format!("見積の分は数で入れてください（{t}）。")),
+        Some(v @ Value::String(_)) => match crate::master_http::minutes_of(v) {
+            Ok(n) => Ok(n.map_or(Sql::Null, Sql::Real)),
+            Err(e) => value(&format!("見積の{e}")),
         },
         v => sql_of(v.unwrap_or(&Value::Null)),
     }

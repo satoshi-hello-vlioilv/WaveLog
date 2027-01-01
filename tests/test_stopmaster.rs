@@ -54,14 +54,46 @@ impl Desk {
     }
 }
 
+/// 標準所要分は数だけ（§9.898）。字のまま入ると、その停止を含む設備の予定が1件も開けなくなる。
+fn minutes(t: &mut Net, d: &mut Desk, blade: &Value) {
+    let update = format!("{REASON}/update");
+    let send = |d: &mut Desk, m: Value| d.0.post(&update, json!({"id": blade, "equipment": EQ, "name": BLADE, "standardMinutes": m}));
+    send(d, json!(75));
+    for m in ["25分", "-5", "NaN"] {
+        let r = send(d, json!(m));
+        let now = d.reason(blade)["standardMinutes"].clone();
+        t.rec(&format!("標準所要分「{m}」は断り、前の値のまま"), denied(&r, "標準所要分") && now == 75.0, format!("{now} {}", r.1));
+    }
+    let (r, now) = (send(d, json!("60")), d.reason(blade)["standardMinutes"].clone());
+    t.rec("数の字は数として入る", r.0 == 200 && now == 60.0, now.to_string());
+    let (r, now) = (send(d, json!("")), d.reason(blade)["standardMinutes"].clone());
+    t.rec("空欄は「決めていない」（空の字を残さない）", r.0 == 200 && now.is_null(), now.to_string());
+    let r = d.sub(blade, "分の字", json!({"standardMinutes": "10分"}));
+    t.rec("内訳の分も断る", denied(&r, "標準所要分"), r.1.to_string());
+
+    // 前の版が字のまま入れた行が残っていても、予定は開く
+    d.0.mode("schedule");
+    let add = d.0.post("/api/schedule/plan/add", json!({"equipment": EQ, "kind": "設備停止", "stopReasonId": blade, "title": BLADE, "userId": "t"}));
+    d.0.master().execute("UPDATE [設備停止マスタ] SET [標準所要分]='25分' WHERE [停止理由ID]=?", [blade.as_i64()]).expect("字のままの行");
+    let got = d.0.call("GET", &crate::app::url("/api/schedule/plan", &[("equipment", EQ)]), Value::Null);
+    let has = got.1["entries"].as_array().is_some_and(|a| a.iter().any(|e| e["title"] == BLADE));
+    let why = format!("{} {} {}", add.1, got.0, got.1["error"]);
+    t.rec("字のままの停止が1行あっても、設備の予定は開く（前は500）", add.0 == 200 && got.0 == 200 && has, why);
+    d.0.mode("edit");
+    send(d, json!(75));
+}
+
 pub fn run(t: &mut Net) {
     let dir = Temp::new("stopmaster");
-    let mut d = Desk(App::new(dir.at("a"), &[]));
+    let share = dir.at("share.sqlite3").to_string_lossy().to_string();
+    let conf = [("schedule_share_path", share.as_str()), ("schedule_owner_enabled", "off"), ("schedule_lock_verify_delay_ms", "0")];
+    let mut d = Desk(App::new(dir.at("a"), &conf));
     d.0.mode("edit");
     let names: Vec<Value> = d.list(CAT).iter().map(|x| x["name"].clone()).collect();
     t.rec("分類の種は 保全・段取り・待ち・突発 が先", names.starts_with(&["保全", "段取り", "待ち", "突発"].map(Value::from)), format!("{names:?}"));
     t.rec("内訳は、書くまで1件も無い", d.list(SUB).is_empty(), "");
     let blade = reasons(t, &mut d);
+    minutes(t, &mut d, &blade);
     let subs = tree(t, &mut d, &blade);
     defaults(t, &mut d, &blade, &subs);
     rules(t, &mut d, &blade);
