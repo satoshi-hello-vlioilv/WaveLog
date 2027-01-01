@@ -239,8 +239,9 @@
   const orphan=ids.filter(id=>!importBackupState.localIds.has(id)).length;
   const msg=`バックアップから ${ids.length}件を削除します。`
    +(orphan<ids.length?`\n\nうち ${ids.length-orphan}件はこの端末のデータ一覧にも存在します。削除するとスケジュールの実績表示から消えますが、端末内のデータは残ります。`:'')
+   +(orphan?`\n\n間違えて消したときは、測定データ一覧でロット番号を検索すると、控えから戻せます。`:'')
    +'\n\nよろしいですか？';
-  const ok=await confirmModal({message:msg,confirmLabel:'削除する',danger:true,facts:[{text:'戻せません',danger:true}]});
+  const ok=await confirmModal({message:msg,confirmLabel:'削除する',danger:true});
   if(!ok)return;
   try{
    setMaintLoading(true,`バックアップから ${ids.length}件を削除しています…`);

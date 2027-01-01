@@ -120,6 +120,37 @@ run('test_reckeepview: 控えと見比べて、どちらを残すかを決める
  const lefts=await page.evaluate(()=>[...document.querySelectorAll('.kp-unlisted button')].map(b=>Math.round(b.getBoundingClientRect().left)));
  rec('控えが何ロット並んでも、ボタンの左端がそろう',lefts.length===2&&lefts[0]===lefts[1],JSON.stringify(lefts));
 
+ /* 入れ替わりの無い記録を、間違えて消した（§9.880）。中身は「削除」の跡に残っているので、同じ道で戻せる。 */
+ await put('k8','見本G',{...A,status:'編集中'});await page.evaluate(async()=>{await WL.records.latestRecordById('k8');await WL.records.refreshRecordList()});await find('見本G');
+ await page.click('.record-list-row[data-rec-id="k8"]');
+ await page.evaluate(()=>{document.querySelector('#recordActionBar .rec-more, #recordActionBar [aria-haspopup]')?.click()});
+ await W.until(page,()=>!!document.querySelector('.rrm-item'),null,{ms:5000,what:'⋯の中の削除が出る'});
+ await page.click('.rrm-item');
+ await W.until(page,()=>!document.getElementById('appConfirmModal').hidden,null,{ms:5000,what:'削除の確認の窓'});
+ const ask=await page.evaluate(()=>document.getElementById('appConfirmModal').innerText);
+ await page.click('#appConfirmOk');await W.poll(()=>live('k8'),r=>!r,8000);await idle();
+ rec('削除の確認の窓は、戻し方を言う',/戻/.test(ask)&&/ロット番号/.test(ask),ask.replace(/\s+/g,' ').slice(-160));
+ const lost=await page.evaluate(()=>({知らせ:WL.recordKept.isPending('k8'),字:document.querySelector('.kp-unlisted')?.innerText||''}));
+ rec('自分で消した記録を「入れ替わり」と知らせない',lost.知らせ===false,JSON.stringify(lost));
+ rec('ロット番号で探せば、いつ・どの端末で消したかと、控えが在ることを言う',/見本G[\s\S]*削除されています[\s\S]*控えを見る/.test(lost.字)&&/に削除/.test(lost.字),lost.字);
+ await find('見本');
+ rec('字の一部で探して行が在るときは、消しただけの記録を並べない（入れ替わりの控えだけ言う）',await page.evaluate(()=>document.querySelectorAll('.record-list-row').length>0&&!/見本G/.test(document.querySelector('.kp-unlisted')?.innerText||'')),'');
+ await find('見本G');
+ if(process.env.WAVELOG_SHOT)await page.screenshot({path:process.env.WAVELOG_SHOT.replace('.png','l.png')});
+ if(lost.字){
+  await page.click('.kp-unlisted [data-kp-open="k8"]');await shown();
+  const g=await see(),foot=await page.evaluate(()=>document.querySelector('#recordKeptModal .kp-foot').innerText);
+  rec('窓は、いつ・誰が消したかと中身を出し、切れる字が無い',/削除済み/.test(g.PC[0])&&/\d\d:\d\d/.test(g.PC[0])&&g.升>=60&&g.はみ出し===0,JSON.stringify([g.PC,g.升,g.はみ出し]));
+  rec('知らせの無い記録に「知らせが消えます」と言わない',!/知らせが消えます/.test(foot),foot.replace(/\s+/g,' '));
+  if(process.env.WAVELOG_SHOT)await page.screenshot({path:process.env.WAVELOG_SHOT});
+  await page.click('#recordKeptModal .kp-swap');
+  await W.until(page,()=>document.getElementById('recordKeptModal').hidden,null,{ms:8000,what:'戻して窓が閉じる'});await idle();
+  const back=live('k8');
+  rec('消した記録を、中身も状態もそのまま戻せる',!!back&&widthOf(back)==='50.02'&&back['状態']==='編集中'&&await page.evaluate(()=>!document.querySelector('.kp-unlisted')&&!!document.querySelector('.record-list-row[data-rec-id="k8"]')),JSON.stringify(back&&[widthOf(back),back['状態']]));
+  rec('戻したら、消した跡も無くなる（ほかの PC が片付けない）',db(c=>c.prepare("SELECT count(*) n FROM [Web測定の削除] WHERE [記録ID]='k8'").get().n)===0,'');
+ }
+ await find('');
+
  /* 見比べているあいだに、別の控えが増えた */
  await put('k5','見本E',A);await put('k5','見本E',N);
  await page.evaluate(()=>WL.recordKept.open('k5'));await shown();
