@@ -29,7 +29,6 @@
   if(S.measure.settings?.inputMode==='manual')return {why:`手動入力になっています。自動転送に切り替えてから、${AGAIN}`};
   return null;
  }
- const valueWord=raw=>raw.replace(/^.*\+(?:#L)?0*(?=\d)/i,'').replace(/M$/i,'');
  const isText=el=>el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&/^(text|search|tel|number)$/.test(el.type));
  const isPick=el=>el.tagName==='SELECT';
  const contentOf=el=>isPick(el)?el.selectedIndex:isText(el)?el.value:null;
@@ -71,11 +70,11 @@
    if(hit.ime)el.blur();                           /* 変換中なら、ここで確定させてから戻す */
    hit.back.forEach((was,x)=>putBack(x,was));      /* 欄を離れる前に戻す（離れた合図で、混ざった字が値になるため） */
    $('#deviceInput').value='';
-   if(no){showToast('測定値を記録していません',`測定器の ${valueWord(hit.raw)} は、どこにも入れていません。${no.why}`,8000,no.act,'device-refused');return}
+   if(no){WL.measureInput.refused(hit.raw,no.why,no.act);return}
    el.blur?.();
    WL.measureInput.refocusDeviceInput();
-   WL.measureInput.processDeviceInput(hit.raw);
-   showToast('測定値として受けました','カーソルが別の欄にありました。その欄の字は、打つ前のままです。',4000,null,'device-elsewhere');
+   /* 測定の項目に合わない器などで断られたら、断った側がもう理由を言っている（§9.894）。 */
+   if(WL.measureInput.processDeviceInput(hit.raw))showToast('測定値として受けました','カーソルが別の欄にありました。その欄の字は、打つ前のままです。',4000,null,'device-elsewhere');
    return;
   }
   if(e.key==='Shift'||e.key==='Process')return;

@@ -170,7 +170,7 @@ static/js/core/wl-window.js: test_lcpanel test_listmodal test_split_layout test_
 static/js/measure/measure-overwrite.js: test_overwrite test_mcore test_dimboth
 static/js/measure/measure-shape.js: test_countlock test_designfix test_splitlive test_splitjudge test_mcore test_msteps
 static/js/measure/measure-press.js: test_pressgauge test_presstabless test_receiveany test_burst test_burr test_dimboth test_opwidget test_mcore test_mround
-static/js/measure/measure-receive.js: test_receiveany test_receiverefuse test_burst test_mcore test_overwrite test_burr test_entermove test_qualitynote
+static/js/measure/measure-receive.js: test_wrongdevice test_receiveany test_receiverefuse test_burst test_mcore test_overwrite test_burr test_entermove test_qualitynote
 static/js/measure/measure-progress.js: test_recgap test_waiting test_mcore test_msteps
 static/js/measure/measure-steps.js: test_ngcount test_ngcard @測定 @見た目
 # データ一覧の表示列(§9.162)も持つので、列の網も回す。
@@ -400,6 +400,7 @@ tests/test_fixedstart.js: test_fixedstart
 tests/lib/timekeys.js: test_datefield test_timefield test_fixedstart
 tests/test_countlock.js: test_countlock
 tests/test_receiverefuse.js: test_receiverefuse
+tests/test_wrongdevice.js: test_wrongdevice
 tests/test_livesave.js: test_livesave
 tests/test_blanksend.js: test_blanksend
 tests/test_deletespread.js: test_deletespread

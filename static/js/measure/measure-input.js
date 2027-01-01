@@ -113,7 +113,7 @@ function activeMeasureKey(){const keys=WL.measureItem.keysOf($('#measureType').v
    数字）は**いまの段**（`dimKey`）へ。答えはここ1箇所（受信・待ちの印・丸めの入口が読む）。
    戻りは鍵／`null`（この項目では受け取れない器）／`undefined`（寸法の項目ではない＝ほかの道へ）。 */
 const DIM_DEVICES={thickness:['micrometer','manual'],width:['caliper','tape','manual']};
-const DIM_DEVICE_WORD={thickness:'板厚はマイクロメータ',width:'板幅はノギスまたはコンベックス'};
+const DIM_DEVICE_WORD={thickness:'板厚はマイクロメータ',width:'板幅はノギスかコンベックス'};
 function deviceTarget(type,device){
  const keys=WL.measureItem.keysOf(type).filter(k=>DIM_DEVICES[k]);
  if(!keys.length)return undefined;
@@ -121,7 +121,7 @@ function deviceTarget(type,device){
  if(hit.length>1)return WL.measureItem.dimKey();
  return hit[0]||null;
 }
-function dimDeviceError(type){return WL.measureItem.keysOf(type).filter(k=>DIM_DEVICE_WORD[k]).map(k=>DIM_DEVICE_WORD[k]).join('、')+'を使用してください'}
+function dimDeviceError(type){return WL.measureItem.keysOf(type).filter(k=>DIM_DEVICE_WORD[k]).map(k=>DIM_DEVICE_WORD[k]).join('、')+`で測ります。測り直して、${AGAIN}`}
 /* 板厚・板幅で、いま入れていない側の次の枠（点線で示す・§9.607）。 */
 function otherDimKey(){const keys=WL.measureItem.keysOf($('#measureType').value);return keys.length>1?keys.find(k=>k!==activeMeasureKey()):null}
 /* ---------- バリは「2回測って差を採る」（§9.242 ③、利用者の指示） ----------
@@ -348,7 +348,7 @@ function refocusDeviceInput(){
 }
 /* 受信データ1件分の本処理。measureTypeごとの振り分け・値の確定・再描画。 */
 function processDeviceInputCore(raw){
- const p=deviceParse(raw),m=S.measure,st=m.settings,type=$('#measureType').value,li=lengthIndex();$('#deviceInput').classList.remove('device-ok','device-error');if(p.device==='invalid'||p.value===null&&p.device!=='delete'){setState('入力形式エラー');$('#deviceInput').classList.add('device-error');$('#deviceInput').value='';refocusDeviceInput();return}if(p.device==='delete'){const key=activeMeasureKey(),j=key==='thickness'?(st.tStep||0):(st.wStep||0);if(m.measurements[key])m.measurements[key][li][j]='';
+ const p=deviceParse(raw),m=S.measure,st=m.settings,type=$('#measureType').value,li=lengthIndex();$('#deviceInput').classList.remove('device-ok','device-error');if(p.device==='invalid'||p.value===null&&p.device!=='delete')return inputError(raw,`届いた字を測定値として読めませんでした。${AGAIN}`);if(p.device==='delete'){const key=activeMeasureKey(),j=key==='thickness'?(st.tStep||0):(st.wStep||0);if(m.measurements[key])m.measurements[key][li][j]='';
   /* **バリはDELETEで①からやり直せる**（§9.242 ③）。差がマイナスのときの
      案内が「DELETEして再測定してください」と言っているのに、1回目の控え
      （`burrFirst`）が残ったままでは②のまま——**言ったとおりにならない**
@@ -360,7 +360,7 @@ function processDeviceInputCore(raw){
     受け取れる機種もここで項目ごとに分かれる（バリ＝マイクロメータ、
     テレスコープ＝デプスゲージ と同じ形）。 */
  const dimK=deviceTarget(type,p.device);
- if(dimK===null)return inputError(dimDeviceError(type));
+ if(dimK===null)return inputError(raw,dimDeviceError(type));
  /* 板厚・板幅では、値の入った表がいまの段になる（光る枠が測定器の持ち替えに付いていく・§9.607）。 */
  if(dimK&&otherDimKey())st.dimKey=dimK;
  if(dimK==='thickness'){
@@ -386,13 +386,13 @@ function processDeviceInputCore(raw){
   /* 段の案内は**見出しのバッジ**が出す（§9.242 ③）。`setState()`へ書いて
      いた頃は、この関数の末尾の`markDirty()`が保存状態で上書きするため
      **一度も表示されなかった**（しかも保存状態を潰していた・§9.212 ④）。 */
-  if(!['micrometer','manual'].includes(p.device))return inputError('バリはマイクロメータを使用してください');
+  if(!['micrometer','manual'].includes(p.device))return inputError(raw,`バリはマイクロメータで測ります。測り直して、${AGAIN}`);
   const j=st.wStep||0;
   if(st.burrFirst===null||st.burrFirst===undefined){
    burrSetFirst(p.value);burrRemember(null);
   }else{
    const diff=p.value-st.burrFirst;
-   if(diff<0)return inputError('測定値がマイナスになります。DELETEして再測定してください');
+   if(diff<0)return inputError(raw,`①の板厚（${st.burrFirst}）より小さい値です。測定器の DELETE（か Delete キー）で、①から測り直せます。`);
    m.measurements.burr[li][j]=Math.abs(diff).toFixed(BURR_DIGITS);
    /* **計算式は「どの枠の話か」まで控える**（§6）——条が進んだあとに式だけ
       残ると、いま光っている枠の値と読み違える。 */
@@ -401,7 +401,7 @@ function processDeviceInputCore(raw){
    burrSetFirst(null);advanceWidth();
   }
  }else if(type==='テレスコープ'){
-  if(!['depth','manual'].includes(p.device))return inputError('テレスコープはデプスゲージを使用してください');m.measurements.telescope[li][st.wStep||0]=p.value.toFixed(2);advanceWidth()
+  if(!['depth','manual'].includes(p.device))return inputError(raw,`テレスコープはデプスゲージで測ります。測り直して、${AGAIN}`);m.measurements.telescope[li][st.wStep||0]=p.value.toFixed(2);advanceWidth()
  /* **ラテラルボーの0.5刻み切り上げはここに焼き付けない**（§9.305 ①）——
     以前は`type==='ラテラルボー'`のときだけ`Math.ceil(p.value*2)/2`と書いて
     あり、**転送のときしか効かず、手入力では効かなかった**（しかも刻みを
@@ -412,7 +412,9 @@ function processDeviceInputCore(raw){
  /* 自動で記録する時刻（§9.143）。**転送は「転送」として数える**——
     手入力と混ぜると「転送を受け始めた時刻」が作れない。 */
  WL.workStamp.note('transfer');
- $('#deviceInput').classList.add('device-ok');$('#deviceInput').value='';renderMeasureGrid();renderStats();markDirty();focusCurrent();refocusDeviceInput()
+ $('#deviceInput').classList.add('device-ok');$('#deviceInput').value='';renderMeasureGrid();renderStats();markDirty();focusCurrent();refocusDeviceInput();
+ document.querySelector('#toastArea [data-key="device-refused"]')?.remove();
+ return true;
 }
 /* 受信処理の入口。板幅のノギス系値は`WL.base.measurementDigits('width')`の桁へ
    丸めてから本処理へ渡し（§9.242 ②）、処理後は診断用に直前受信の生データと
@@ -434,7 +436,14 @@ function processDeviceInput(raw){
  WL.measureHooks.run('afterDeviceInput',raw,result);
  return result;
 }
-function inputError(msg){setState(msg);const el=$('#deviceInput');el.classList.add('device-error');el.value='';refocusDeviceInput()}
+/* 届いた値をどこにも入れなかったことの知らせ（§9.888・§9.894）。断る道は全部ここを通る。次の値が入ったら消える。 */
+const AGAIN='もう一度送ってください。';
+const valueWord=raw=>String(raw).trim().replace(/^.*\+(?:#L)?0*(?=\d)/i,'').replace(/M$/i,'');
+function refused(raw,why,act=null){
+ const device=deviceParse(raw).device,by=device==='manual'?'':WL.measureDevice.label(device);
+ showToast('測定値を記録していません',`${by||'測定器'}の「${valueWord(raw)}」は、どこにも入れていません。${why}`,8000,act,'device-refused');
+}
+function inputError(raw,why){refused(raw,why);const el=$('#deviceInput');el.classList.add('device-error');el.value='';refocusDeviceInput();return false}
 /* VER1.9.0で「常に受信中の見た目」に固定したところ、実際にはDOMフォーカスが
    当たっておらず自動入力が機能しないのに画面上は正常に見える不具合が
    発生した(クリックすると初めて動く=フォーカスが本当の原因)。表示は
@@ -1721,6 +1730,6 @@ WL.measureInput={
  configuredToleranceSource,orderToleranceAvailability,toleranceDataForSource,
  /* 網が「受信中」「測定器から1点入った」を作るための口（§9.359）。
     画面の中だけでは足りない——網が内部を掘らずに同じ道を通れるようにする。 */
- processDeviceInput,updateNumberlinePending,refocusDeviceInput,flushTransfers,receiving,
+ processDeviceInput,updateNumberlinePending,refocusDeviceInput,flushTransfers,receiving,refused,
 };
 })();

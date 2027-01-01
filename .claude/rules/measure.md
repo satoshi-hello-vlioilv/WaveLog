@@ -1,4 +1,4 @@
-# 測定画面（144件）
+# 測定画面（145件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 測定器の値を断る道は`WL.measureInput.refused()`の1か所（どの器の・いくつが・なぜ・次の一手）。「受けました」は入ったときだけ | `test_wrongdevice.js` | [§9.894](../../docs/decisions/9.894.md) |
 | 転送を受けている最中に押されたら、受け終わるまで押した動きを待たせる（`receiving()`）。途中の字を受けない | `test_presstabless.js` | [§9.891](../../docs/decisions/9.891.md) |
 | 押す・矢印で送る前に届いた転送は、先に今の場所へ入れる。描き直しと重なった押しも効かせる（`measure-press.js`の1か所） | `test_pressgauge.js` | [§9.890](../../docs/decisions/9.890.md) |
 | 測定器の値を受けられないときは、欄を打つ前へ戻し、記録していないこと・理由・次の一手を言う（`refusal()`の1か所） | `test_receiverefuse.js` | [§9.888](../../docs/decisions/9.888.md) |
