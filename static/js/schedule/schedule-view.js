@@ -8343,8 +8343,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     toggle.classList.toggle('active',!detailEl.hidden);
    };
    const fsInput=detailEl.querySelector('.sc-fixed-start-input');
-   WL.timeField.wire(fsInput,{commit:v=>updateFixedStart(e.id,v),
-    current:()=>fmtLocalInput(scState.entries.find(x=>x.id===e.id)?.fixedStart)});
+   if(fsInput)fsInput.onchange=()=>updateFixedStart(e.id,fsInput.value);
    const fsClear=detailEl.querySelector('.sc-fixed-start-clear');
    if(fsClear)fsClear.onclick=ev=>{ev.stopPropagation();updateFixedStart(e.id,'')};
   }
