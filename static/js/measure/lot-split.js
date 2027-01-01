@@ -1600,14 +1600,6 @@
      ただし**当てられないときに黙って諦めない**——理由を状態行に出す。
      以前はalertで止めていたが、**ドラッグのたびにダイアログ**では使えない。 */
   let splitLiveReason='';
-  /* 条数を減らすと、その先に入っている測定値が表から見えなくなる（値そのものは
-     40条ぶんの配列に残るが、画面から消えるのは同じこと）。**消えるものが
-     あるときは当てずに言う。** */
-  function measuredBeyond(count){
-    const m=S.measure&&S.measure.measurements;if(!m)return false;
-    return ['width','lateral','burr','telescope','offset','flatness'].some(k=>
-      (m[k]||[]).some(row=>(row||[]).slice(count).some(v=>String(v??'').trim()!=='')));
-  }
   /* 当てられない理由。空文字なら当てられる。 */
   function splitLiveBlockReason(){
     const sources=splitSourceRows();
@@ -1618,7 +1610,9 @@
     const maxStrips=maxStripsForEquipment();
     if(total>maxStrips)return `この設備で割れるのは最大${maxStrips}条までです（現在 ${total}条）。設備ごとの上限はマスタ管理 > 設備の「最大条数」で変更できます。`;
     if(lotCount>MAX_CHILD_LOTS)return `1つの親ロットを分ける子ロットは最大${MAX_CHILD_LOTS}ロットまでです（現在 ${lotCount}ロット）。`;
-    if(measuredBeyond(total))return `条数を ${total} にすると、その先に入っている測定値が表から見えなくなるため反映していません。先に不要な測定値を消してください。`;
+    /* 条数を減らして見えなくなる値があるときは、当てずに言う（答えは`WL.measureShape`・§9.887）。 */
+    const lost=WL.measureShape.beyond('horizontalCount',total);
+    if(lost.length)return `条数を ${total} にすると、${lost.join('・')}が画面から見えなくなるため反映していません。先に消してください。`;
     return '';
   }
   /* 触ったあとの入口。**当てられたらtrue**。

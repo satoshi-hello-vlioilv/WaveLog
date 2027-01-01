@@ -63,6 +63,7 @@ core/formula-builder.js
 list/list-columns.js
 list/list-rules.js
 measure/measure-view.js
+measure/measure-shape.js
 measure/measure-input.js
 measure/measure-overwrite.js
 measure/measure-receive.js
