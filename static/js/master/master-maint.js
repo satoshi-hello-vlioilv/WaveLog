@@ -370,8 +370,7 @@
   return Number.isFinite(n)?numFmt.format(n):s;
  }
  function numRaw(v){
-  const s=String(v??'').replace(/,/g,'').trim();
-  return s;
+  return WL.numericInput.text(v,{say:false}).trim();
  }
  // extraAttrは呼び出し側が別の収集属性を足すため(パス設定タブはdata-pc-fieldで集める)
  function numFieldHtml(f,val,extraAttr){

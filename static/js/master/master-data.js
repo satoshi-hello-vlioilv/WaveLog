@@ -4470,7 +4470,7 @@
  /* 入力した分の読み方。**空欄は「親に任せる」**で、0ではない（§9.231）。
     読めない字は`undefined`を返し、呼ぶ側が断る。 */
  function ssbMinutes(raw){
-  const v=String(raw==null?'':raw).trim();
+  const v=WL.numericInput.text(raw).trim();
   if(!v)return null;
   const n=Number(v);
   return (Number.isFinite(n)&&n>0)?n:undefined;
@@ -4838,7 +4838,7 @@
   if(add){
    add.onclick=async()=>{
     const el=$('#smnNew');
-    const n=Number(String(el&&el.value||'').trim());
+    const n=Number(WL.numericInput.text(el&&el.value).trim());
     if(!(Number.isFinite(n)&&n>0)){smnSay('分は0より大きい数で入れてください。',true);el&&el.focus();return}
     const uid=requireMaintUser();if(uid===null)return;
     try{

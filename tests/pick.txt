@@ -108,7 +108,7 @@ static/js/report/record-layout.js: @実績 @列
 static/js/report/report-tree.js: test_rptree test_rpfresh test_screport
 static/js/schedule/lot-scan.js: test_lotscan
 static/js/measure/lot-split.js: test_splitread @異常位置 test_orphan test_sub
-static/js/measure/design-fix.js: test_designfix test_splitlive test_msteps
+static/js/measure/design-fix.js: test_numtype test_designfix test_splitlive test_msteps
 static/js/master/master-maint.js: test_readword test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
     @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
@@ -170,7 +170,7 @@ static/js/core/wl-window.js: test_lcpanel test_listmodal test_split_layout test_
 static/js/measure/measure-overwrite.js: test_overwrite test_mcore test_dimboth
 static/js/measure/measure-shape.js: test_countlock test_designfix test_splitlive test_splitjudge test_mcore test_msteps
 static/js/measure/measure-press.js: test_pressgauge test_presstabless test_receiveany test_burst test_burr test_dimboth test_opwidget test_mcore test_mround
-static/js/measure/measure-receive.js: test_receiveoutside test_lotscan test_wrongdevice test_receiveany test_receiverefuse test_burst test_mcore test_overwrite test_burr test_entermove test_qualitynote
+static/js/measure/measure-receive.js: test_numtype test_receiveoutside test_lotscan test_wrongdevice test_receiveany test_receiverefuse test_burst test_mcore test_overwrite test_burr test_entermove test_qualitynote
 static/js/measure/measure-progress.js: test_recgap test_waiting test_mcore test_msteps
 static/js/measure/measure-steps.js: test_ngcount test_ngcard @測定 @見た目
 # データ一覧の表示列(§9.162)も持つので、列の網も回す。
@@ -251,7 +251,7 @@ desktop/core/src/measure_context.rs: test_srcread test_parity test_choiceusage t
 desktop/core/src/operation_read.rs: @操業データ test_parity test_rustplan @操業意匠 test_msteps test_mcore test_opchoicewrite test_opitemwrite
     test_opitemlayout test_opitemensure
 # 操業データの入力欄（§9.215）。測定画面①の中身なので測定一式へ。
-static/js/measure/measure-opdata.js: test_keepvalues test_readfail @操業データ @測定 @見た目 @モーダル @操業意匠
+static/js/measure/measure-opdata.js: test_numtype test_keepvalues test_readfail @操業データ @測定 @見た目 @モーダル @操業意匠
 # 予定を時刻へ置く本体（Python の`schedule_calc.py`は §9.798 で消した）。
 desktop/core/src/schedule_expand.rs: @スケジュール test_parity test_eqstd test_workdate test_actualmatch test_finishjoin test_strictstart test_boxactual
     test_donestops test_doneflow test_lotident test_scload test_rustplan test_scframe
@@ -402,6 +402,7 @@ tests/test_countlock.js: test_countlock
 tests/test_receiverefuse.js: test_receiverefuse
 tests/test_wrongdevice.js: test_wrongdevice
 tests/test_receiveoutside.js: test_receiveoutside
+tests/test_numtype.js: test_numtype
 tests/test_livesave.js: test_livesave
 tests/test_blanksend.js: test_blanksend
 tests/test_deletespread.js: test_deletespread

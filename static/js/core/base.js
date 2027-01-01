@@ -482,12 +482,25 @@ function toHalfWidth(str){return String(str??'').replace(/[！-～]/g,ch=>String
       自前で見張るのが唯一の直し方（スピナーは失うが、測定値に上下ボタンは
       要らない）。
    ③ **全角で打っても通す。** 現場の端末はIMEが載っていることがある。
+   ④ **小数点のつもりの字を消さない**（§9.896）。「12。5」「12,5」の点を消すと125になる。読み替えは`numberText()`の1箇所。
+   ⑤ **日本語の変換中は書き換えない**（§9.896・`holdComposition()`）。
 
    `type`を変えるので、幅の見積り（`measure-steps.js`の`needWidth`）が
    「8文字ぶんの日本語」へ倒れないよう`numeric-input`を目印に残す。 */
 const NUMERIC_INPUT_ATTR='data-numeric-bound';
+/* 離れたときに、打った字を数の字へ読み替える（全角→半角・「。」→小数点・「ー」→マイナス）。「1,234」は桁区切り、
+   それ以外の「,」は小数点として読み、そう読んだことを言う（`say`）。打っている途中は「12,」が「12,500」になるか分からないので決めない。 */
+function numberText(raw,{say=true}={}){
+ const half=halfNumber(raw);
+ if(!half.includes(','))return half;
+ if(/^\D*[1-9]\d{0,2}(,\d{3})+(\.\d*)?\D*$/.test(half))return half.replace(/,/g,'');
+ const v=half.replace(/,/g,'.');
+ if(say&&/\d/.test(v))showToast('「,」を小数点として入れました',`「${half}」を ${v} と読みました。違うときは、打ち直してください。`,6000,null,'number-comma');
+ return v;
+}
+const halfNumber=raw=>toHalfWidth(String(raw??'')).replace(/[。｡]/g,'.').replace(/[、､]/g,',').replace(/[ー−―‐]/g,'-');
 function normalizeDecimalText(raw,{allowTrailingDot=true}={}){
- let v=toHalfWidth(String(raw??'')).replace(/[^0-9.]/g,'');
+ let v=(allowTrailingDot?halfNumber(raw):numberText(raw)).replace(/[^0-9.,]/g,'');
  const at=v.indexOf('.');
  if(at>=0)v=v.slice(0,at+1)+v.slice(at+1).replace(/\./g,'');
  if(!allowTrailingDot){
@@ -497,6 +510,12 @@ function normalizeDecimalText(raw,{allowTrailingDot=true}={}){
  }
  return v;
 }
+/* 日本語の変換が終わるまで、打った知らせ（`input`）を誰にも渡さない。途中で欄の字を書き換えると変換が切れ、同じ字が
+   重なって入る（「１２。５」が 11212125125）。終わったところで1回だけ知らせる。**受け手を付ける前に呼ぶ。** */
+function holdComposition(el){
+ el.addEventListener('input',e=>{if(e.isComposing)e.stopImmediatePropagation()},true);
+ el.addEventListener('compositionend',()=>el.dispatchEvent(new Event('input',{bubbles:true})));
+}
 function attachNumericInput(el){
  if(!el||el.getAttribute(NUMERIC_INPUT_ATTR))return;
  el.setAttribute(NUMERIC_INPUT_ATTR,'1');
@@ -504,8 +523,10 @@ function attachNumericInput(el){
  el.inputMode='decimal';
  el.autocomplete='off';
  el.classList.add('numeric-input');
+ holdComposition(el);
  /* 打っている最中は末尾の小数点を残す（`0.`を消すと次の桁が打てない）。
-    整えるのは**離れたとき**——`.5`→`0.5`、`5.`→`5`。 */
+    整えるのは**離れたとき**——`.5`→`0.5`、`5.`→`5`。
+    **先に受ける**（capture）——記録へ書く側が先に走ると、画面は「12.5」でも記録に「１２．５」が残る（§9.896）。 */
  el.addEventListener('input',()=>{
   const v=normalizeDecimalText(el.value);
   if(v!==el.value){
@@ -513,17 +534,20 @@ function attachNumericInput(el){
    el.value=v;
    try{const at=Math.max(0,v.length-back);el.setSelectionRange(at,at)}catch(e){WL.quiet.note('カーソル位置を戻せない（値は入っている）',e)}
   }
- });
- el.addEventListener('blur',()=>{
+ },true);
+ const settle=()=>{
   const v=normalizeDecimalText(el.value,{allowTrailingDot:false});
   if(v===el.value)return;
   el.value=v;
   el.dispatchEvent(new Event('input',{bubbles:true}));
   el.dispatchEvent(new Event('change',{bubbles:true}));
- });
+ };
+ el.addEventListener('blur',settle);
+ /* Enter で次の枠へ進む欄は、離れる前に表が描き直されることがあるので、先に整える。 */
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)settle()},true);
 }
 window.WL=window.WL||{};
-WL.numericInput={attach:attachNumericInput,normalize:normalizeDecimalText};
+WL.numericInput={attach:attachNumericInput,normalize:normalizeDecimalText,text:numberText,typing:halfNumber,hold:holdComposition};
 function normalizedLot(value){return String(value||'').normalize('NFKC').replace(/[\s　_-]/g,'').toUpperCase()}
 /* 画面右下に一時通知(トースト)を表示する。 */
 /* `action`＝{label,run} を渡すと、知らせの中に**その場で押せる1手**が付く
