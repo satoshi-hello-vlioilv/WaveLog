@@ -505,7 +505,7 @@ $('#deviceInput').oninput=()=>{
 };
 function armAutoCommit(inp){
  clearTimeout(deviceAutoCommitTimer);
- deviceAutoCommitTimer=setTimeout(()=>{if(deviceCuts.length)takeTransfers(inp);else if(inp.value.trim())processDeviceInput(inp.value)},220);
+ deviceAutoCommitTimer=setTimeout(()=>{deviceAutoCommitTimer=null;if(deviceCuts.length)takeTransfers(inp);else if(inp.value.trim())processDeviceInput(inp.value)},220);
 }
 /* 確定（Tab／Enter）が来た時の字の長さ（§9.886）。処理は次の描画で走るので、画面が重いと次の転送の字が先に届く。
    前は欄の字をまとめて1件と読み、つながった分が全部はじかれていた。**切れ目で分けて順に受け、確定前の字は欄に残す**。
@@ -521,6 +521,8 @@ function takeTransfers(target){
 }
 /* 届き終えている転送を、画面の次の描画を待たずにいま受ける（押す・矢印で送る前に・§9.890）。 */
 function flushTransfers(){takeTransfers($('#deviceInput'))}
+/* 字が届いていて、まだ受け終えていない（確定を待っている・§9.891）。 */
+const receiving=()=>(deviceCuts.length>0||deviceAutoCommitTimer!==null)&&!!$('#deviceInput').value.trim();
 $('#deviceInput').onkeydown=e=>{
  if(e.key==='ArrowDown'||e.key==='ArrowUp')flushTransfers();
  /* 測定器からの転送はキー入力を極めて短い間隔で連続送信するため、
@@ -531,7 +533,7 @@ $('#deviceInput').onkeydown=e=>{
  if(e.ctrlKey||e.metaKey||e.altKey){e.preventDefault();return}
  const auto=S.measure?.settings?.inputMode!=='manual',accept=(auto&&e.key==='Tab')||(!auto&&e.key==='Enter');
  if(accept){
-  e.preventDefault();clearTimeout(deviceAutoCommitTimer);const target=e.target;
+  e.preventDefault();clearTimeout(deviceAutoCommitTimer);deviceAutoCommitTimer=null;const target=e.target;
   /* Tab/Enterのkeydownを実際に検知できたことが目視で分かるよう、
      内容が空でも枠を一瞬光らせ、検知回数カウンタを進める
      (検知そのものが働いているかを現場で確認するための表示)。 */
@@ -1719,6 +1721,6 @@ WL.measureInput={
  configuredToleranceSource,orderToleranceAvailability,toleranceDataForSource,
  /* 網が「受信中」「測定器から1点入った」を作るための口（§9.359）。
     画面の中だけでは足りない——網が内部を掘らずに同じ道を通れるようにする。 */
- processDeviceInput,updateNumberlinePending,refocusDeviceInput,flushTransfers,
+ processDeviceInput,updateNumberlinePending,refocusDeviceInput,flushTransfers,receiving,
 };
 })();
