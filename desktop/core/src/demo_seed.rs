@@ -108,7 +108,7 @@ impl Place {
         if let (Some(o), Some(m)) = (v.as_object_mut(), more.as_object()) {
             o.extend(m.clone());
         }
-        std::fs::write(self.root.join(MARK), v.to_string()).map_err(text_of)
+        crate::atomic_io::put(&self.root.join(MARK), v.to_string()).map_err(text_of)
     }
 
     /// 中身の種類（まだ作っていなければ None）。

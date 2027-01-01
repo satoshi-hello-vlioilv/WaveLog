@@ -22,6 +22,7 @@ use std::path::{Path, PathBuf};
 /// 配る入口の名前・新しい PC へ渡す設定とその鍵は、置く側と同じ物を読む（§9.800）。渡すのは共有のマスタの置き場だけ——ほかはその PC の物。
 pub use wavelog_core::app_update::ENTRY_EXE as ENTRY;
 use wavelog_core::app_update::{ORIGIN_INSTALL, ORIGIN_KEY};
+use wavelog_core::atomic_io;
 pub use wavelog_core::paths::{SEED_FILE as SEED, SEED_KEYS};
 /// 写しへ渡すときの引数（どの置き場から入れるか）。
 pub const ARG: &str = "--install-from";
@@ -107,7 +108,7 @@ pub fn seed_config(app: &Path, from: &Path) -> Vec<String> {
     let mirror = conf.join(update::MIRROR);
     if from != Path::new(update::DEFAULT_DIR) && !mirror.exists() {
         let text = serde_json::json!({ update::CONFIG_KEY: from.display().to_string(), ORIGIN_KEY: ORIGIN_INSTALL }).to_string();
-        let _ = std::fs::write(&mirror, text);
+        let _ = atomic_io::put(&mirror, text);
     }
     said
 }
@@ -129,7 +130,7 @@ pub fn mirror_seed(conf: &Path, from: &Path) -> Vec<String> {
     if std::fs::read_to_string(&dst).ok().as_deref() == Some(text.as_str()) {
         return vec![];
     }
-    match std::fs::write(&dst, &text) {
+    match atomic_io::put(&dst, &text) {
         Ok(_) if vals.is_empty() => vec!["共有の置き場に新しい PC へ渡す設定がありません（マスタは既定の共有の場所を使います）".into()],
         Ok(_) => vec![format!("共有の置き場から渡す設定を写しました（{}）", dst.display())],
         Err(e) => vec![format!("渡す設定を写せません（{}）: {e}", dst.display())],

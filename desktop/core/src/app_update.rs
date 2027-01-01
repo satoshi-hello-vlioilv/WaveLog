@@ -10,7 +10,7 @@
 //! 入れ替えるのは窓（`desktop/src/update.rs`）で、起動画面の中・業務を始める前に行う。名前と決まりは窓もここを読む。
 //! **データ（`db`・`config`）は版に入れない**——各 PC のアプリのフォルダに残り、入れ替えで触らない。
 
-use crate::atomic_io;
+use crate::atomic_io::{self, put, put_with};
 use crate::changelog::{newest, HISTORY};
 use crate::zip_read::{entries, read_entry, Entry};
 use serde_json::{json, Map, Value};
@@ -172,21 +172,6 @@ fn pretty(v: &Value) -> Vec<u8> {
     out
 }
 
-/// 途中のファイルへ書いてから名前を変える（読む側が半端な物を見ない）。失敗したら途中の物を残さない。
-fn put_with(dst: &Path, write: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<()> {
-    let name = dst.file_name().unwrap_or_default().to_string_lossy();
-    let tmp = dst.with_file_name(format!("{name}.{}.tmp", std::process::id()));
-    let done = write(&tmp).and_then(|()| atomic_io::replace(&tmp, dst, BUDGET).map(|_| ()));
-    if done.is_err() {
-        atomic_io::unlink(&tmp, 0.0, true);
-    }
-    done
-}
-
-pub(crate) fn put(dst: &Path, bytes: &[u8]) -> io::Result<()> {
-    put_with(dst, |tmp| std::fs::write(tmp, bytes))
-}
-
 fn sha256(path: &Path) -> io::Result<String> {
     let (mut f, mut h, mut buf) = (std::fs::File::open(path)?, Sha256::new(), vec![0u8; 1 << 20]);
     loop {
@@ -320,7 +305,7 @@ pub fn publish_zip(data: &[u8], source: &str, uid: &str, base: &Path, tick: Tick
 // ---------------------------------------------------------------- 推奨の札
 
 fn write_marks(base: &Path, marks: Map<String, Value>) -> Result<(), String> {
-    put(&base.join(RECOMMEND), &pretty(&Value::Object(marks))).map_err(|e| format!("推奨の札を書けません（{}）: {e}", base.display()))
+    put(&base.join(RECOMMEND), pretty(&Value::Object(marks))).map_err(|e| format!("推奨の札を書けません（{}）: {e}", base.display()))
 }
 
 /// 版に推奨の更新の札を付ける／外す（§9.609）。**置いてある版だけ**。一言は [`NOTE_MAX`] 字で切り、改行は空白へ。
@@ -374,7 +359,7 @@ fn place_seed(vals: &Map<String, Value>, base: &Path) -> Option<String> {
                 .into()
         });
     }
-    put(&dst, &pretty(&Value::Object(vals.clone())))
+    put(&dst, pretty(&Value::Object(vals.clone())))
         .err()
         .map(|e| format!("新しい PC へ渡す設定を書けませんでした（{}）: {e}", dst.display()))
 }
@@ -387,7 +372,7 @@ pub fn set_release(version: &str, uid: &str, seed: &Map<String, Value>, base: &P
     }
     let previous = release(base).map(|r| text(&r, "version")).unwrap_or_default();
     let mut doc = json!({"version": version, "setAt": stamp(), "setBy": uid, "previous": previous});
-    if let Err(e) = put(&base.join(RELEASE), &pretty(&doc)) {
+    if let Err(e) = put(&base.join(RELEASE), pretty(&doc)) {
         return no(format!("配る版を書けません（{}）: {e}", base.display()));
     }
     let notes: Vec<String> = [place_entry(version, base), place_seed(seed, base)].into_iter().flatten().collect();

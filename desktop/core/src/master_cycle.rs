@@ -243,7 +243,7 @@ impl Share {
 
     pub fn mark_pending(&self, base: i64, now: NaiveDateTime, error: &str) -> Result<(), Fail> {
         let v = master_sync::pending_mark(self.pending().as_ref(), base, now, error);
-        std::fs::write(self.pending_path(), v.to_string()).map_err(other)
+        atomic_io::put(&self.pending_path(), v.to_string()).map_err(other)
     }
 
     pub fn clear_pending(&self) {

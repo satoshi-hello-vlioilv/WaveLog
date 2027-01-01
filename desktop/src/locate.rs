@@ -69,7 +69,7 @@ pub fn remember(p: &Path) {
     let text = p.display().to_string();
     if std::fs::read_to_string(&file).ok().as_deref() != Some(text.as_str()) {
         let _ = std::fs::create_dir_all(&dir);
-        let _ = std::fs::write(file, text);
+        let _ = wavelog_core::atomic_io::put(&file, text);
     }
 }
 

@@ -89,7 +89,7 @@ pub fn remember(root: &Path, shared: &str) -> bool {
     if shared.is_empty() && !at.exists() {
         return false; // 覚えることが無い（窓は既定を読む）——空の控えを作らない
     }
-    let done = std::fs::create_dir_all(root.join("config")).and_then(|()| au::put(&at, want.to_string().as_bytes()));
+    let done = std::fs::create_dir_all(root.join("config")).and_then(|()| crate::atomic_io::put(&at, want.to_string()));
     if let Err(e) = &done {
         crate::mirror_service::app_log(Level::Warning, &format!("置き場の控えを書けません（窓は前の控えか既定を読みます）: {e}"));
     }

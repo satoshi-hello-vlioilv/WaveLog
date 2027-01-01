@@ -6,6 +6,7 @@
 use std::fs::File;
 use std::io;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 pub const DEFAULT_BUDGET_SEC: f64 = 5.0;
@@ -53,6 +54,41 @@ pub fn replace(src: &Path, dst: &Path, budget_sec: f64) -> io::Result<u32> {
         std::thread::sleep(Duration::from_secs_f64(d));
     }
     std::fs::rename(src, dst).map(|()| attempt) // 予算切れ。待ち終わった直後に空いていることがある
+}
+
+/// 中身をディスクへ書き切る。**名前を変える前に呼ぶ**: 名前の付け替えは先にディスクへ残るので、書き切らずに変えると、
+/// 直後の停電で「名前は新しく、中身は空（0の並び）」のファイルになる（§9.901）。読み取り専用の物は書き切れないので、そのままにする。
+pub fn flush(path: &Path) -> io::Result<()> {
+    let once = || match std::fs::OpenOptions::new().write(true).open(path) {
+        Ok(f) => f.sync_all(), // Windows は書ける開き方でないと書き切れない
+        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => Ok(()),
+        Err(e) => Err(e),
+    };
+    // 書いた直後の物を、ウイルス対策の検査が一瞬掴むことがある
+    for d in delays(DEFAULT_BUDGET_SEC) {
+        match once() {
+            Err(e) if is_transient(&e) => std::thread::sleep(Duration::from_secs_f64(d)),
+            r => return r,
+        }
+    }
+    once()
+}
+
+/// 作り直せないファイルを置く1か所: 途中のファイルへ書く → 書き切る → 名前を変える。失敗したら前の中身のまま、途中の物を残さない。
+pub fn put_with(dst: &Path, write: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<()> {
+    static TURN: AtomicU64 = AtomicU64::new(0); // 同じ物を2つの糸が同時に置いても、途中のファイルを取り合わない
+    let name = dst.file_name().unwrap_or_default().to_string_lossy();
+    let tmp = dst.with_file_name(format!("{name}.{}-{}.tmp", std::process::id(), TURN.fetch_add(1, Ordering::Relaxed)));
+    let done = write(&tmp).and_then(|()| flush(&tmp)).and_then(|()| replace(&tmp, dst, DEFAULT_BUDGET_SEC).map(drop));
+    if done.is_err() {
+        unlink(&tmp, 0.0, true);
+    }
+    done
+}
+
+/// [`put_with`] の中身を渡す形。
+pub fn put(dst: &Path, bytes: impl AsRef<[u8]>) -> io::Result<()> {
+    put_with(dst, |tmp| std::fs::write(tmp, bytes))
 }
 
 /// `Path.unlink()`。消せたら真。消せなくても**例外は投げない**（後始末）。無いものは `missing_ok` を返す。
@@ -120,9 +156,49 @@ mod tests {
         assert!(replace(&a, &b, 5.0).unwrap() > 0, "離されたら通る");
         t.join().unwrap();
         assert_eq!(std::fs::read(&b).unwrap(), b"new");
+        // 書き切るのも、掴まれている間は待つ（書く開き方を許さない掴み方）
+        let held = hold();
+        let t = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(400));
+            drop(held);
+        });
+        flush(&b).unwrap();
+        t.join().unwrap();
         let held = hold();
         assert!(!unlink(&b, 0.2, true), "消せなくても止まらずに偽を返す");
         drop(held);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// 置けたら中身は丸ごと新しく、置けなければ前のまま。どちらでも途中のファイルを残さない。
+    #[test]
+    fn put_leaves_either_the_old_or_the_whole_new_file() {
+        let dir = std::env::temp_dir().join(format!("wl-atomic-put-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let at = dir.join("local.json");
+        put(&at, "old").unwrap();
+        put(&at, "new").unwrap();
+        assert_eq!(std::fs::read(&at).unwrap(), b"new");
+        let cut = put_with(&at, |tmp| std::fs::write(tmp, "ha").and(Err(io::Error::other("途中で切れた"))));
+        assert!(cut.is_err() && std::fs::read(&at).unwrap() == b"new");
+        // 読み取り専用の物を写しても、置くのを断らない（書き切れないだけ）
+        put_with(&at, |tmp| {
+            std::fs::write(tmp, "ro")?;
+            let mut p = std::fs::metadata(tmp)?.permissions();
+            p.set_readonly(true);
+            std::fs::set_permissions(tmp, p)
+        })
+        .unwrap();
+        assert_eq!(std::fs::read(&at).unwrap(), b"ro");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "途中のファイルが残っている");
+        assert!(flush(&dir.join("none")).is_err(), "無いものを書き切れたと言わない");
+        #[cfg(windows)]
+        {
+            let mut p = std::fs::metadata(&at).unwrap().permissions();
+            #[allow(clippy::permissions_set_readonly_false)]
+            p.set_readonly(false); // Windows は読み取り専用のままだと消せない
+            std::fs::set_permissions(&at, p).unwrap();
+        }
         std::fs::remove_dir_all(&dir).ok();
     }
 
