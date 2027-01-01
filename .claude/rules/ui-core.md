@@ -10,7 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| 日時の欄（`datetime-local`）の記録は`WL.timeField.wire()`を通す（打ち終えた値だけ1回）。`change`で直に書かない | `test_timefield.js`・`test_fixedstart.js` | [§9.892](../../docs/decisions/9.892.md) |
+| 日付・時刻の欄は`change`で受けるだけでよい。打ち終えた値だけが1回届く（`time-field.js`が文書の入口で止める） | `test_datefield.js`・`test_timefield.js`・`test_fixedstart.js` | [§9.892](../../docs/decisions/9.892.md)・[§9.893](../../docs/decisions/9.893.md) |
 | 同じ知らせは積み重ねない。`showToast()`が同じ`key`（省くと題と本文）の1枚を書き換える | `test_reckeepui.js` | [§9.872](../../docs/decisions/9.872.md) |
 | 浮く面は開いたその場で Esc を受ける（遅らせるのは外を押した合図だけ）。窓の上の面は`WL.popMenu`に載せる | `test_popmenu.js`・`test_oplimit.js`・`test_rplayout.js` | [§9.866](../../docs/decisions/9.866.md) |
 | 条件・設備・期間を替えて取り直す所は`WL.base.turns()`で番を取り、待ち終わったら確かめてから描く（読み中の頼みを断らない） | `test_lateanswer.js`・`test_listswitch.js` | [§9.852](../../docs/decisions/9.852.md) |

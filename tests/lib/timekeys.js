@@ -10,6 +10,17 @@ const KEYS=[
  ['日を直す',['ArrowRight','3','0'],'2026-12-30T07:05'],
  ['時を消したまま離れる（前のまま）',[...HOUR,'Backspace'],FROM],
  ['年を26と打つ（前のまま）',['ArrowRight','ArrowRight','2','6'],FROM]];
+/* 日付だけの欄（「2026-12-31」から）と、時刻だけの欄（「07:05」から）。 */
+const DATE_FROM='2026-12-31',DATE_KEYS=[
+ ['月を10',['1','0'],'2026-10-31'],
+ ['日を15',['ArrowRight','1','5'],'2026-12-15'],
+ ['年を2025',['ArrowRight','ArrowRight','2','0','2','5'],'2025-12-31'],
+ ['日を消したまま離れる（前のまま）',['ArrowRight','Backspace'],DATE_FROM],
+ ['年を26と打つ（前のまま）',['ArrowRight','ArrowRight','2','6'],DATE_FROM]];
+const CLOCK_FROM='07:05',CLOCK_KEYS=[
+ ['時を10',['1','0'],'10:05'],
+ ['分を45',['ArrowRight','4','5'],'07:45'],
+ ['時を消したまま離れる（前のまま）',['Backspace'],CLOCK_FROM]];
 async function typeTime(page,sel,keys){
  const h=(await page.locator(sel).boundingBox()).height;
  await page.click(sel,{position:{x:8,y:h/2}});
@@ -20,4 +31,4 @@ async function typeTime(page,sel,keys){
 }
 const leave=page=>page.evaluate(()=>document.activeElement.blur());
 const local=iso=>{if(!iso)return '';const d=new Date(iso),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
-module.exports={FROM,HOUR,KEYS,typeTime,leave,local};
+module.exports={FROM,HOUR,KEYS,DATE_FROM,DATE_KEYS,CLOCK_FROM,CLOCK_KEYS,typeTime,leave,local};

@@ -12,11 +12,7 @@
  const PRESSABLE='button,input[data-mkey][readonly]';
  const STEP_MS=30;                       /* 受け終わりを確かめる間隔（字が0.22秒止まれば必ず受け終わる） */
  const inMeasure=el=>!!el?.closest?.('#measureModal');
- /* 描き直しても変わらない名乗り。無い物は字で見る。 */
- function nameOf(el){
-  const names=[el.id,...Object.entries(el.dataset).map(x=>x.join('='))].filter(Boolean);
-  return el.tagName+'|'+(names.join('|')||el.textContent.trim());
- }
+ const nameOf=WL.base.nameOf;
  /* 押した物の名乗りと、ブラウザが「押された」と見ている物（`down`）。先の合図で描き直すと、後者は器になる。 */
  let held=null,at={x:0,y:0};
  const under=()=>document.elementFromPoint(at.x,at.y)?.closest(PRESSABLE);

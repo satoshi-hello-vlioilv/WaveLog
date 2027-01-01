@@ -240,10 +240,8 @@
  function clearField(id){if(!S.measure)return;const w=wt();if(id==='workStartAt')w.startAt='';else w.endAt='';syncField(id);afterWorkChange()}
  function bindWorkTime(){
   const s=$('#workStartAt'),e=$('#workEndAt');
-  /* 打ち終えた値だけを記録する（§9.892）。 */
-  const wire=(el,id,k)=>WL.timeField.wire(el,{current:()=>isoToLocalInput(wt()[k]),commit:()=>commitField(id)});
-  if(s){s.readOnly=false;s.disabled=false;wire(s,'workStartAt','startAt')}
-  if(e){e.readOnly=false;e.disabled=false;wire(e,'workEndAt','endAt')}
+  if(s){s.readOnly=false;s.disabled=false;s.onchange=()=>commitField('workStartAt')}
+  if(e){e.readOnly=false;e.disabled=false;e.onchange=()=>commitField('workEndAt')}
   const sb=$('#stampWorkStart'),eb=$('#stampWorkEnd'),sc=$('#clearWorkStart'),ec=$('#clearWorkEnd');
   if(sb){sb.disabled=false;sb.onclick=()=>stampNow('workStartAt')}
   if(eb){eb.disabled=false;eb.onclick=()=>stampNow('workEndAt')}

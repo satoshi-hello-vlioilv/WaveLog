@@ -798,6 +798,11 @@ let holdStop=null;                          // いま押しているボタンの
 const holdEnd=()=>{if(holdStop)holdStop()};
 ['pointerup','pointercancel'].forEach(k=>window.addEventListener(k,holdEnd,true));
 window.addEventListener('blur',holdEnd);
+/* 描き直しても変わらない物の名乗り（id と data-*。どちらも無ければ字）。押している最中に作り直された物を見分ける。 */
+function nameOf(el){
+ const names=[el.id,...Object.entries(el.dataset).map(x=>x.join('='))].filter(Boolean);
+ return el.tagName+'|'+(names.join('|')||el.textContent.trim());
+}
 function holdRepeat(btn,fn){
  if(!btn||btn.dataset.wlHold)return;
  btn.dataset.wlHold='1';
@@ -3375,7 +3380,7 @@ Object.assign(window.WL,{registerView,enterView,ttlCache,optionList,mountViewToo
    ここに載せていない名前（131のうち約80）は、このファイルの中だけのもの。
    ============================================================ */
 window.$=$;window.esc=esc;window.S=S;window.api=api;window.showToast=showToast;window.markDirty=markDirty;window.confirmModal=confirmModal;window.alertModal=alertModal;window.promptModal=promptModal;window.pick=pick;window.setState=setState;window.withUserId=withUserId;window.currentConfiguredEquipment=currentConfiguredEquipment;window.fmtDim=fmtDim;window.lengthIndex=lengthIndex;window.fixedToleranceValue=fixedToleranceValue;window.currentUserId=currentUserId;window.normalizedFieldName=normalizedFieldName;
-WL.base={inBrowser,newId,normalizedLot,whereName,durationMs,onTyped,turns,holdRepeat,enterMoves,copyText,statusLabel,statusClass,statusShortLabel,aliases,databaseLabel,designCourseValue,actualCourseValue,residualCourseValue,equipmentIsInDesignCourse,escClosesModal,fetchWhoami,fieldFromRows,fixedMeasurementValue,formatDuration,lotKey,measurementDigits,nextPaint,normalizeCourseText,noteMeasureDevice,openLotDsp,openLotDspHome,inDesktopShell,saveBlob,saveFrom,lotDspAttrs,optionFill,qualityText,QUALITY_NONE,QUALITY_UNKNOWN,setActiveNav,setHeaderContext,setUserId,sourceField,sourceValue,toHalfWidth,ttlCache,widthSequence,bindTabs,
+WL.base={inBrowser,newId,normalizedLot,whereName,durationMs,onTyped,turns,holdRepeat,nameOf,enterMoves,copyText,statusLabel,statusClass,statusShortLabel,aliases,databaseLabel,designCourseValue,actualCourseValue,residualCourseValue,equipmentIsInDesignCourse,escClosesModal,fetchWhoami,fieldFromRows,fixedMeasurementValue,formatDuration,lotKey,measurementDigits,nextPaint,normalizeCourseText,noteMeasureDevice,openLotDsp,openLotDspHome,inDesktopShell,saveBlob,saveFrom,lotDspAttrs,optionFill,qualityText,QUALITY_NONE,QUALITY_UNKNOWN,setActiveNav,setHeaderContext,setUserId,sourceField,sourceValue,toHalfWidth,ttlCache,widthSequence,bindTabs,
  LENGTH_SLOTS,
  /* `let` の入れ物は **getter** で載せる（値で載せると古い物が固定される）。
     `measureDirty` は外からも倒す（`records-store` が保存し終えて false に
