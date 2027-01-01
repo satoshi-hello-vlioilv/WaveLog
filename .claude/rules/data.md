@@ -95,7 +95,7 @@
 | 写す係の結果の扱いと周回は`mirror_state.rs`の`Book`の1か所。試験表は凍結 | `test_parity.rs` | [§9.663](../../docs/decisions/9.663.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 置き場の答えは Rust の`paths.rs`の1か所（環境は引数）。試験表は凍結 | `test_parity.rs` | [§9.647](../../docs/decisions/9.647.md)・[§9.812](../../docs/decisions/9.812.md)・[§9.813](../../docs/decisions/9.813.md) |
 | `config/local.json`のパスは環境変数を展開する。保存は書いたまま | — | [§9.268](../../docs/decisions/9.268.md) |
-| `config/local.json`を読めなかったことを黙らないこと | — | [§9.271](../../docs/decisions/9.271.md) |
+| `config/local.json`を読めないまま始まったら、ログと最初の窓で言う（`problem()`の1か所）。読める控えを、読めない中身で消さない | `test_storage.rs`・`test_storageui.js` | [§9.271](../../docs/decisions/9.271.md)・[§9.902](../../docs/decisions/9.902.md) |
 | 置き場はフォルダで書いてよい。答えるのは`resolve_db_file()`の1箇所 | — | [§9.271](../../docs/decisions/9.271.md) |
 | 画面から来る「入/切」は Rust の`flags.rs`の1箇所で真偽へ直す | `test_parity.rs` | [§9.324](../../docs/decisions/9.324-1.md)・[§9.813](../../docs/decisions/9.813.md) |
 | 【§9.827で外した】網の道具（前の Python の写し`tests/pycopy/`） | — | [§9.329](../../docs/decisions/9.329.md)・[§9.813](../../docs/decisions/9.813.md)・[§9.827](../../docs/decisions/9.827.md) |

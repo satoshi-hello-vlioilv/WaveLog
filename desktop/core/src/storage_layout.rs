@@ -35,21 +35,36 @@ pub struct Active {
     /// 共有に置いたマスタなら、この端末の写し
     pub mirror: Option<PathBuf>,
     pub records: PathBuf,
+    /// 起動のときに `config/local.json` を読めなかった理由（既定の置き場で動いている・§9.902）
+    pub problem: Option<String>,
 }
 
 pub fn active(root: &Path) -> &'static Active {
     static A: OnceLock<Active> = OnceLock::new();
     A.get_or_init(|| {
         let master = paths::master_db_file(root, &std_env);
-        Active { mirror: master::mirror_of(root, &std_env, &master), master, records: crate::plan_live::meas_db(root) }
+        Active {
+            mirror: master::mirror_of(root, &std_env, &master),
+            master,
+            records: crate::plan_live::meas_db(root),
+            problem: paths::load_local_config(root).error,
+        }
     })
 }
 
 /// 起動のときに決めておく（あとから `config/local.json` を書き換えても「いま」が動かないように）。
 pub fn start() {
-    if let Some(root) = env::root() {
-        active(root);
+    if let Some(why) = env::root().and_then(|root| active(root).problem.as_deref()) {
+        app_log(Level::Warning, &format!("この PC の設定を読めないため、既定の置き場で動きます: {why}"));
     }
+}
+
+/// 画面が起動のときに1回言う理由。**この PC の人にだけ**答える（ブラウザの人は、ここの設定を直せない）。
+pub fn problem() -> Option<&'static str> {
+    if crate::peer::now().is_some() {
+        return None;
+    }
+    active(env::root()?).problem.as_deref()
 }
 
 /// 在るか。確かめられなければ `None`（共有が応えない等）。
@@ -402,9 +417,10 @@ fn layout(root: &Path, d: &Dbs) -> Value {
     items.extend(share_rows(d, &s));
     items.extend(read_rows(root, d, &s));
     let on_share: Vec<&Value> = items.iter().filter(|x| x["kind"] == "network" || x["kind"] == "cloud").map(|x| &x["key"]).collect();
+    let kept = Some(beside(&local_config_path(root), KEPT)).filter(|p| read.error.is_some() && p.is_file());
     json!({"sameRoot": same_root(&items), "localConfig": local_fields(root, &s), "localConfigPath": text(&local_config_path(root)),
            // 読めなかったことを黙らない（書いた設定が1つも効いていないのに「既定のまま」に見える・§9.271）
-           "localConfigError": read.error.unwrap_or_default(), "onShare": on_share, "items": items})
+           "localConfigError": read.error.unwrap_or_default(), "localConfigBackup": kept.map(|p| text(&p)).unwrap_or_default(), "onShare": on_share, "items": items})
 }
 
 // ---------------------------------------------------------------- config/local.json を書く
@@ -437,12 +453,20 @@ pub fn put_local(root: &Path, key: &str, value: Value) -> Result<(), Stop> {
     write_local(&local_config_path(root), next).map(|_| ())
 }
 
+/// 読める中身の控え（1つ前）の名前の終わり。
+const KEPT: &str = ".bak";
+
+fn beside(path: &Path, tail: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(tail);
+    name.into()
+}
+
 fn write_local(path: &Path, next: Map<String, Value>) -> Result<(Value, String), Stop> {
     let next = Value::Object(next);
-    // 書く前に控える。壊れた local.json は起動を止めうるので、1つ前へ戻す道を残す（控えられなくても保存は続ける）
-    let mut backup = path.as_os_str().to_owned();
-    backup.push(".bak");
-    let backup = PathBuf::from(backup);
+    // 書く前に控える。壊れた local.json は起動を止めうるので、1つ前へ戻す道を残す（控えられなくても保存は続ける）。
+    // いまの中身が読めないときは別の名前へ。読める控えを、読めない中身で消さない（§9.902）
+    let backup = beside(path, if paths::read_config(path).error.is_none() { KEPT } else { ".broken" });
     let kept = path.exists() && std::fs::copy(path, &backup).is_ok();
     let write = || -> std::io::Result<()> {
         if let Some(dir) = path.parent() {

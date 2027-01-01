@@ -189,6 +189,29 @@ fn folders(t: &mut Net, a: &mut Pc, dir: &Temp) {
     t.rec("フォルダで指定したら、その中の master.sqlite3 を本当に開く", opened, "");
 }
 
+/// 読めないまま始まったら、ログにも画面にも言う。読める控えは、読めない中身で消さない（§9.902）。
+fn started_unreadable(t: &mut Net, a: &mut Pc) {
+    let (lc, why) = (a.0.at("config/local.json"), |a: &mut Pc| a.0.get("/api/access-mode")["configError"].as_str().unwrap_or("?").to_string());
+    t.rec("ふつうに始まったら、画面へ言うことは無い", why(a).is_empty(), why(a));
+    a.local(json!({"db_dir": "C:\\Kept"})); // 控え（1つ前＝master_db_path を持つ中身）ができる
+    let bak = a.0.at("config/local.json.bak");
+    let good = std::fs::read(&bak).expect("控え");
+    std::fs::write(&lc, "{\"master_db_path\": \"\\\\srv\\").expect("途中で切れた形");
+    a.0.restart();
+    a.0.mode("edit");
+    let said = why(a);
+    t.rec("読めないまま始まったら、理由を画面へ答える", said.contains("local.json"), head(&said, 80));
+    t.rec("ログにも残る", a.0.log().contains("この PC の設定を読めないため、既定の置き場で動きます"), "");
+    t.rec("前に保存した内容の控えの場所も言う", a.layout()["localConfigBackup"] == *text(&bak), "");
+    let (code, x) = a.local(json!({"master_share_mode": "off"}));
+    let apart = std::fs::read(&bak).is_ok_and(|b| b == good) && x["backup"].as_str().is_some_and(|b| b.ends_with(".broken"));
+    t.rec("保存し直しても、読める控えはそのまま（読めない中身は別の名前へ）", code == 200 && apart, x["backup"].to_string());
+    t.rec("直したら、開き直すまでは「既定で動いている」と言い続ける", !why(a).is_empty() && a.layout()["localConfigError"] == "", "");
+    a.0.restart();
+    a.0.mode("edit");
+    t.rec("開き直すと、もう言わない", why(a).is_empty(), why(a));
+}
+
 /// 保存した設定は全部読み出せる（§9.258。保存はできるのに欄が空のまま、を作らない）。
 fn round_trip(t: &mut Net, a: &mut Pc, dir: &Temp) {
     let place = text(&dir.at("rec"));
@@ -256,5 +279,6 @@ pub fn run(t: &mut Net) {
     local_json(t, &mut a);
     prepare(t, &mut a, &dir);
     folders(t, &mut a, &dir);
+    started_unreadable(t, &mut a);
     round_trip(t, &mut a, &dir);
 }

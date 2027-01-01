@@ -56,7 +56,10 @@ pub fn mode_get(_ask: &Ask) -> Reply {
     let login = crate::identity::current_login_id(&plan_live::login_values);
     let revoked = crate::master_guard::revocation();
     match access_state::payload(&mode(), &flags, &login, &info["name"], &info["source"], &revoked) {
-        Ok(v) => Reply::json(200, &v),
+        Ok(mut v) => {
+            v["configError"] = json!(crate::storage_layout::problem().unwrap_or_default());
+            Reply::json(200, &v)
+        }
         Err(e) => error_reply(500, "permission", &e),
     }
 }

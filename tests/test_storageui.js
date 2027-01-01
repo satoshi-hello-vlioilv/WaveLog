@@ -207,6 +207,23 @@ run('test_storageui: 置き場を1枚で見せて、その場で直す（§9.267
    js.length>0&&!/is_network_path|startsWith\('\\\\\\\\'\)/.test(js),
    js.length?'ok':'JSを読めませんでした');
 
+ // ---- ⑦ 設定ファイルを読めないまま始まったら、最初に1回言って直す所へ連れて行く（§9.902） ----
+ const why='/x/config/local.json の書き方に誤りがあります（試験）。';
+ let broken=true;
+ await page.route('**/api/access-mode',async r=>{if(r.request().method()!=='GET'||!broken)return r.continue();
+  const a=await r.fetch();await r.fulfill({response:a,json:{...await a.json(),configError:why}})});
+ const win=()=>page.evaluate(()=>{const m=document.getElementById('appConfirmModal');return m&&!m.hidden?m.innerText:''});
+ const start=async()=>{await page.reload({waitUntil:'domcontentloaded'});await W.booted(page);await idle()};
+ await start();
+ const said=await win();
+ rec('読めないまま始まったら、窓で理由と起きることを言う',said.includes(why)&&/既定の置き場/.test(said)&&/別の場所/.test(said),said.slice(0,90));
+ await page.click('#appConfirmOk');
+ await W.until(page,()=>document.querySelector('#pcShareRows table')&&document.querySelector('#pcShareRows').getClientRects().length>0,null,{what:'共通設定の「置き場」の段が開く'});
+ rec('決めるボタンで、共通設定の「置き場」の段が開く',!(await win()),'');
+ broken=false;await start();
+ rec('読めているときは何も出さない',!(await win()),(await win()).slice(0,60));
+ await page.click('#openMasterMaint');await W.until(page,()=>document.querySelectorAll('#masterMaintNav [data-master]').length>0,null,{what:'マスタの一覧が出る'});await idle();
+
  // ---- ⑥ 入口は1つ（§9.619 で「測定データの保存」の画面を消した。置き場は共通設定のこの段だけ） ----
  const nav=await page.evaluate(()=>[...document.querySelectorAll('#masterMaintNav [data-master]')].map(x=>x.dataset.master));
  rec('置き場を持つ画面は共通設定の1つ（測定データの保存は無い）',!nav.includes('measStorage'),String(nav.length)+'件');
