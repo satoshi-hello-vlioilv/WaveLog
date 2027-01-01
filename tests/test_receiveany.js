@@ -62,7 +62,7 @@ run('test_receiveany: 測定器の値は、カーソルの場所によらず測�
  await page.evaluate(()=>{document.querySelectorAll('.toast').forEach(t=>t.remove());document.getElementById('deviceInput').focus()});
  await clear();await send('DT110+050.14');await idle();
  rec('受信欄で受けた値には知らせを出さない',(await got())==='50.14'&&await page.evaluate(()=>!document.querySelector('.toast')),await got());
- /* 6. 測定器から受けない面では、打った字をそのまま残す。 */
+ /* 6. 測定器から受けない面では値にせず、欄も壊さない（くわしくは test_receiverefuse・§9.888）。 */
  await type('寸法・外観');await page.click('#'+memo);await page.keyboard.press('End');await page.keyboard.type('DT110+050.15');await page.keyboard.press('Tab');await paint();
- rec('測定器から受けない面では何もしない',/DT110\+050\.15$/.test(await text()),await text());
+ rec('測定器から受けない面では値にせず、メモも打つ前のまま',(await got())==='50.14'&&!/DT110/.test(await text()),`${await got()}／${await text()}`);
 },{mode:'edit',viewport:{width:1728,height:1030}});
