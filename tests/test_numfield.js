@@ -36,6 +36,19 @@ run('標準の数の欄の読み方（§9.897）',async({page,rec,B,W,idle,paint
   const r=await end(),want=s.at(-1)==='0,05'?'0.05':'12.5';
   rec(`日本語の変換で打った「${s.at(-1)}」は ${want}`,r.欄===want&&r.届いた===want,JSON.stringify(r));
  }
+ /* 数として読めない打ち方（§9.900）。前は空として届き、入っていた値が消えた。 */
+ for(const t of ['25-','12-5','1e']){
+  await start();await page.keyboard.type(t);const r=await end();
+  rec(`読めない「${t}」は、入っていた 70 のままで、そう言う`,r.欄==='70'&&r.届いた==='70'&&/数として読めない/.test(r.知らせ)&&/前の 70 のまま/.test(r.知らせ),JSON.stringify(r));
+ }
+ await start();await page.evaluate(()=>{document.getElementById('nfIn').value=''});await page.keyboard.type('25-');
+ {const r=await end(),left=await page.evaluate(()=>document.getElementById('nfIn').validity.badInput);
+  rec('空の欄へ「25-」は、入れていないと言い、読めない字も残さない',r.欄===''&&!left&&/入れていません/.test(r.知らせ),JSON.stringify({...r,left}));}
+ await start();await page.keyboard.type('80');await page.keyboard.press('Enter');await page.evaluate(()=>document.getElementById('nfIn').select());
+ await page.keyboard.type('9-');
+ {const r=await end();rec('Enter で決めたあとの打ち間違いは、決めた 80 へ戻す',r.欄==='80'&&r.届いた==='80',JSON.stringify(r));}
+ await start();await page.evaluate(()=>document.getElementById('nfIn').select());await page.keyboard.press('Delete');
+ {const r=await end();rec('消して空にするのは今までどおり',r.欄===''&&r.届いた===''&&!r.知らせ,JSON.stringify(r));}
  await page.evaluate(()=>document.getElementById('nf').remove());
 
  /* 実物の欄。刃の現状径を「317,5」と打って保存する。 */
@@ -51,6 +64,12 @@ run('標準の数の欄の読み方（§9.897）',async({page,rec,B,W,idle,paint
  const got=await api('/api/bladeset/blade-sets?equipment='+encodeURIComponent(EQ));
  const dia=(got.items||[]).flatMap(x=>x.rows.map(r=>r.currentDia));
  rec('刃マスタの現状径: 「317,5」と打って保存すると 317.5（前は 3175）',dia.length>0&&dia[0]===317.5,JSON.stringify(dia));
+ await page.evaluate(()=>document.querySelectorAll('.toast').forEach(t=>t.remove()));
+ await page.focus(Q);await page.evaluate(q=>document.querySelector(q).select(),Q);
+ await page.keyboard.type('318-');await page.keyboard.press('Tab');await paint();
+ {const v=await page.evaluate(q=>({欄:document.querySelector(q).value,保存:!document.querySelector('[data-bk-save]').disabled,
+   知らせ:[...document.querySelectorAll('.toast')].map(t=>t.textContent).join('｜')}),Q);
+  rec('刃マスタの現状径: 「318-」は変更にならず、317.5 のまま（前は空で保存できた）',v.欄==='317.5'&&!v.保存&&/数として読めない/.test(v.知らせ),JSON.stringify(v));}
  /* 刃組ガイダンスは打つたびに計算し直す。途中で描き直されても同じ読み方。 */
  await page.evaluate(()=>WL.bladeGuide.open({}));await idle();
  await W.until(page,()=>document.querySelectorAll('#bsStage rect').length>20,null,{ms:15000,what:'刃組図が描かれる'});
