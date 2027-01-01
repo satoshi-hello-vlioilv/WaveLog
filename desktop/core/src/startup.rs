@@ -12,16 +12,18 @@
 
 use crate::datasource::{default_sources, PURPOSE_ACTUAL, TABLE};
 use crate::master::path_config_rows;
+use crate::master_cycle::{Share, MIRROR};
 use crate::master_http::tx;
 use crate::mirror_service::app_log;
 use crate::mirror_state::Level;
 use crate::pyish::{py_str, py_strip};
 use crate::report_block::set_path_config;
 use crate::table_def::Fail;
-use crate::{path_config_write, paths};
+use crate::{broken_db, path_config_write, paths};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{Map, Value};
 use std::path::Path;
+use std::sync::Mutex;
 
 const SEEDED: &str = "__data_sources_seeded__";
 const LEGACY_DONE: &str = "__legacy_json_migrated__";
@@ -193,16 +195,62 @@ fn say(r: Result<Seeded, Fail>) {
     }
 }
 
+/// 共有から取り込むのを待つ上限（秒）。届かない共有で窓を待たせない。
+const PULL_WAIT_SEC: u64 = 5;
+
+/// マスタを読めないまま始まった理由（画面が最初に1回言う・§9.903）。空なら無事。
+static PROBLEM: Mutex<String> = Mutex::new(String::new());
+
+pub fn master_problem() -> String {
+    PROBLEM.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+fn note_problem(text: String) {
+    app_log(Level::Warning, &text.replace('\n', " "));
+    *PROBLEM.lock().unwrap_or_else(|e| e.into_inner()) = text;
+}
+
+/// 手元の写しが壊れていれば逃がし、無ければ**読み先を決める前に**共有から取り込む。後から取り込んでも、この起動の読み先は種のままになる。
+fn ready_mirror(share: &Share) {
+    let lost = broken_db::set_aside(&share.mirror, MIRROR);
+    if share.mirror.exists() {
+        return;
+    }
+    if share.pending().is_some() {
+        // 印を残すと、種だけの新しい写しを「書き出せていない変更」として共有へ上書きする
+        app_log(Level::Warning, "共有へ書き出せていなかったマスタの変更は、写しが失われたため送れません");
+        share.clear_pending();
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(crate::master_service::first_pull().map_err(|e| e.to_string())));
+    let why = match rx.recv_timeout(std::time::Duration::from_secs(PULL_WAIT_SEC)) {
+        Ok(Ok(false)) if lost => format!("共有の置き場に、マスタのファイルがありません: {}", share.src.display()),
+        Ok(Ok(_)) => return,
+        Ok(Err(e)) => e,
+        Err(_) => format!("共有のマスタから{PULL_WAIT_SEC}秒たっても答えがありません: {}", share.src.display()),
+    };
+    note_problem(format!(
+        "共有のマスタを、まだこの PC へ取り込めていません。共有に届くようになったら、WaveLog を開き直してください。\n\n{why}"
+    ));
+}
+
 /// 起動の最初に1回。**読み先（[`crate::datasource::dbs`]）を決める前**に呼ぶこと。
 pub fn run() {
     let Some(root) = crate::env::root() else { return };
     let master = paths::master_db_file(root, &paths::std_env);
     let path = crate::master::local_path_of(root, &paths::std_env, &master);
+    crate::master_service::configure(master.clone(), crate::master::mirror_of(root, &paths::std_env, &master));
+    if let Some(share) = crate::master_service::current_share() {
+        ready_mirror(&share);
+    }
+    if broken_db::is_broken(&path) {
+        // 作り直せる元が無い（共有に置いていない）か、写しを逃がせなかった。動かさずに言う
+        return note_problem(format!(
+            "このファイルが壊れています: {}\n\n無事だったときの写しがあれば、WaveLog を閉じてから同じ場所へ置くと元に戻ります。",
+            path.display()
+        ));
+    }
     say(seed_file(root, &path));
-    crate::master_service::configure(
-        master,
-        crate::master::mirror_of(root, &paths::std_env, &paths::master_db_file(root, &paths::std_env)),
-    );
 }
 
 /// 裏の糸で続ける物。

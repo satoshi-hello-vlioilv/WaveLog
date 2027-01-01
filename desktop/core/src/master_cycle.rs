@@ -7,7 +7,7 @@
 
 use crate::master_lock::{self, isoformat};
 use crate::master_sync::{self, Pull, Settle};
-use crate::{atomic_io, presence_files::parse_naive};
+use crate::{atomic_io, broken_db, presence_files::parse_naive};
 use chrono::NaiveDateTime;
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{Map, Value};
@@ -45,6 +45,9 @@ pub struct Env {
     pub token: String,
     pub verify_delay: Duration,
 }
+
+/// 手元の写しの呼び名（ログが言う）。
+pub const MIRROR: &str = "マスタの手元の写し";
 
 /// 共有の元（`src`）と手元の写し（`mirror`）。
 #[derive(Clone)]
@@ -180,6 +183,15 @@ impl Share {
         }
     }
 
+    /// 共有のファイルそのものが壊れているときの理由と次の一手。名前を変えて退けておけば、次の保存が手元の写しから作り直す。
+    fn src_broken(&self) -> Fail {
+        let name = self.src.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        Fail::Other(format!(
+            "共有のマスタのファイルが壊れていて読めません: {}\nこの PC の手元の写しは残っています。メンテナンス者が共有のファイルの名前を変えて（例: {name}.old）から、いちばん最近までマスタを使っていた PC でもう一度保存すると、その PC の写しから作り直します。",
+            self.src.display()
+        ))
+    }
+
     /// 共有 → 手元の写し。取り込んだら true。
     pub fn pull(&self, force: bool, token: &str) -> Result<bool, Fail> {
         let (srev, mrev) = if force { (0, 0) } else { (read_revision(&self.src, false)?, read_revision(&self.mirror, false)?) };
@@ -194,11 +206,17 @@ impl Share {
                 std::fs::create_dir_all(self.mirror.parent().unwrap_or(Path::new("."))).map_err(other)?;
                 let tmp = self.mirror.with_extension(format!("pull.{token}.tmp"));
                 let r = (|| {
-                    copy_db(&self.src, &tmp)?;
+                    copy_db(&self.src, &tmp).map_err(|e| if broken_db::is_broken(&self.src) { self.src_broken() } else { e })?;
                     if !verify(&tmp) {
                         return Err(Fail::Unavailable("取り込んだマスタが壊れていました（整合性チェック失敗）。".into()));
                     }
-                    copy_db(&tmp, &self.mirror)?;
+                    copy_db(&tmp, &self.mirror).or_else(|e| {
+                        if broken_db::set_aside(&self.mirror, MIRROR) {
+                            copy_db(&tmp, &self.mirror)
+                        } else {
+                            Err(e)
+                        }
+                    })?;
                     Ok(true)
                 })();
                 atomic_io::unlink(&tmp, 1.0, true);

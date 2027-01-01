@@ -18,6 +18,7 @@
    ================================================================ */
 'use strict';
 const crypto = require('crypto');
+const fs = require('fs');
 const { run } = require('./lib/harness.js');
 const W = require('./lib/wait.js');
 
@@ -122,6 +123,20 @@ run('test_terminal: 端末の控え——2つの窓で記録と設定を揃え�
   await W.poll(() => fetch(A + '/api/terminal/settings').then(r => r.json()), j => (j.values || {})[KEY] === 'race-1', 10000);
   rec('⑦ その値は開いた直後に控えへ送られる',
       await fetch(A + '/api/terminal/settings').then(r => r.json()).then(j => (j.values || {})[KEY] === 'race-1'));
+
+  /* ---- ⑧ 控えが壊れて作り直されたら、手元の設定を全部送り直す（§9.903） ---- */
+  const store = (await fetch(A + '/api/terminal/status').then(r => r.json())).path;
+  await page.evaluate(k => localStorage.setItem(k, 'kept-before'), KEY);
+  await flush(page);
+  await page.evaluate(r => WL.records.reliablePut(r), { ...rec1, id: id + '-k', updatedAt: iso(Date.now()) });
+  await W.poll(index, items => items.some(x => x.id === id + '-k'), 10000);
+  fs.writeFileSync(store, Buffer.alloc(8192));
+  await open(page, A);
+  const again = await W.poll(() => fetch(A + '/api/terminal/settings').then(r => r.json()), j => (j.values || {})[KEY] === 'kept-before', 10000);
+  rec('⑧ 壊れた控えが作り直されたら、変えていない設定も送り直す',
+      (again.values || {})[KEY] === 'kept-before' && await page.evaluate(k => localStorage.getItem(k), KEY) === 'kept-before',
+      Object.keys(again.values || {}).length + '個');
+  rec('⑧ 手元の測定の記録も控えへ戻る', (await W.poll(index, items => items.some(x => x.id === id + '-k'), 10000)).some(x => x.id === id + '-k'));
 
   /* ---- ⑥ </script> で閉じられない ---- */
   const evil = '</script><script>window.__wlEvil=1</script>';

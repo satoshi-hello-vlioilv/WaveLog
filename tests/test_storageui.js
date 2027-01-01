@@ -220,7 +220,16 @@ run('test_storageui: 置き場を1枚で見せて、その場で直す（§9.267
  await page.click('#appConfirmOk');
  await W.until(page,()=>document.querySelector('#pcShareRows table')&&document.querySelector('#pcShareRows').getClientRects().length>0,null,{what:'共通設定の「置き場」の段が開く'});
  rec('決めるボタンで、共通設定の「置き場」の段が開く',!(await win()),'');
- broken=false;await start();
+ /* マスタが壊れていると、どの画面も「0件」か英語の断りになるだけで、なぜかが分からない（§9.903） */
+ const bad='このファイルが壊れています: /x/db/master.sqlite3（試験）';
+ broken=false;
+ await page.route('**/api/access-mode',async r=>{if(r.request().method()!=='GET')return r.fallback();
+  const a=await r.fetch();await r.fulfill({response:a,json:{...await a.json(),masterError:bad}})},{times:20});
+ await start();
+ const told=await win();
+ rec('マスタを読めないまま始まったら、窓で理由と連絡先を言う',told.includes(bad)&&/使えません/.test(told)&&/メンテナンス者/.test(told),told.slice(0,90));
+ await page.click('#appConfirmOk');
+ await page.unrouteAll({behavior:'wait'});await start();
  rec('読めているときは何も出さない',!(await win()),(await win()).slice(0,60));
  await page.click('#openMasterMaint');await W.until(page,()=>document.querySelectorAll('#masterMaintNav [data-master]').length>0,null,{what:'マスタの一覧が出る'});await idle();
 

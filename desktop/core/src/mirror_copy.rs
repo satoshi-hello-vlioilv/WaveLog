@@ -315,6 +315,14 @@ fn generation_path(cache: &Path, key: &str, gen: i64) -> PathBuf {
     cache.join(format!("{}.g{gen}.sqlite3", safe_key(key)))
 }
 
+/// 写しが、写したときのままか（大きさが元と同じで、SQLite の書き出しで始まる）。写した直後の停電などで空（0の並び）や途中までの物が残ると、
+/// 元は変わっていないので写し直されず、その元だけがいつまでも読めなかった（§9.903）。周回のたびに見るので、中身は全部は読まない。
+pub fn whole(local: &Path, size: u64) -> bool {
+    let mut head = [0u8; 16];
+    let Ok(mut f) = std::fs::File::open(local) else { return false };
+    f.read_exact(&mut head).is_ok() && &head == b"SQLite format 3\0" && f.metadata().is_ok_and(|m| m.len() == size)
+}
+
 /// 1つのデータソースを確かめ、元が変わっていれば写し直す。**例外は投げない**（写せなくても画面は前の写しで動き続ける）。
 pub fn refresh_core(cache: &Path, key: &str, remote: &Path, o: &mut Opts) -> Refreshed {
     let local = mirror_path(cache, key);
@@ -336,7 +344,11 @@ pub fn refresh_core(cache: &Path, key: &str, remote: &Path, o: &mut Opts) -> Ref
         out.unreachable = Some(("共有の元ファイルへ到達できず、写しもまだありません", err));
         return out;
     }
-    if same && local_exists {
+    let spoiled = same && local_exists && !sig.as_ref().is_some_and(|s| whole(&local, s.size));
+    if spoiled {
+        out.warnings.push(format!("{key}: 手元の写しが壊れていたので、写し直します: {}", local.display()));
+    }
+    if same && local_exists && !spoiled {
         out.result.insert("reason".into(), json!("元ファイルは変わっていません"));
         out.result.insert("skipped".into(), json!(true));
         out.result.insert("newer".into(), json!(false));
@@ -383,7 +395,7 @@ pub fn refresh_core(cache: &Path, key: &str, remote: &Path, o: &mut Opts) -> Ref
         cleanup(&tmp);
         return out;
     }
-    if let Err(e) = atomic_io::replace(&tmp, &target, atomic_io::DEFAULT_BUDGET_SEC) {
+    if let Err(e) = atomic_io::flush(&tmp).and_then(|()| atomic_io::replace(&tmp, &target, atomic_io::DEFAULT_BUDGET_SEC)) {
         let mut why = format!("写しを置き換えられませんでした: {}", py_oserror(&e, None));
         let hint = crate::paths::cloud_sync_hint(&cache.to_string_lossy());
         if !hint.is_empty() {
@@ -419,6 +431,26 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    #[test]
+    fn a_spoiled_copy_is_made_again_though_the_source_is_unchanged() {
+        let d = temp("spoiled");
+        let (cache, remote) = (d.join("cache"), d.join("s.sqlite3"));
+        Connection::open(&remote).unwrap().execute_batch("CREATE TABLE t(a); INSERT INTO t VALUES (7)").unwrap();
+        let go = || refresh_core(&cache, "K", &remote, &mut Opts { retry: false, sleep: &|_| {}, stale: &mut |_, _| false });
+        assert_eq!(go().result["updated"], json!(true));
+        assert_eq!(go().result["skipped"], json!(true), "無事なら写し直さない");
+        let size = std::fs::metadata(mirror_path(&cache, "K")).unwrap().len() as usize;
+        for bad in [vec![0u8; size], std::fs::read(mirror_path(&cache, "K")).unwrap()[..size / 2].to_vec(), vec![]] {
+            std::fs::write(mirror_path(&cache, "K"), &bad).unwrap();
+            let r = go();
+            assert_eq!((&r.result["updated"], r.warnings.len()), (&json!(true), 1), "{} バイト", bad.len());
+            let n: i64 = Connection::open(mirror_path(&cache, "K")).unwrap().query_row("SELECT a FROM t", [], |r| r.get(0)).unwrap();
+            assert_eq!(n, 7);
+            assert_eq!(go().result["skipped"], json!(true));
+        }
+        std::fs::remove_dir_all(&d).ok();
     }
 
     #[test]
