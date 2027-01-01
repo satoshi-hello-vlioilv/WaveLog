@@ -125,6 +125,15 @@ pub fn run(t: &mut Net) {
     let gone = of(&mut b, "?id=erased");
     t.rec("消した記録は、いつ・どの端末で消したかと中身を添えて控えの側に出る（一覧では中身を運ばない）", none.is_empty() && gone.len() == 1 && gone[0]["payload"] == "消した中身" && gone[0]["deletedPc"] == "PC-A" && gone[0]["deletedAt"].as_str().is_some_and(|v| v.len() >= 19) && head.is_some_and(|h| h["deletedAt"] == gone[0]["deletedAt"] && h.get("payload").is_none()), format!("{none:?} {gone:?}"));
     save(&mut a, "erased", "LS4", "測り直し", 20, A0, None);
+    // 空の記録を消した跡は控えに出さない（§9.881）。画面が確かめた版と違えば、中身を残す
+    let at = |n: u32| format!("2026-03-01T00:{n:02}:00.000Z");
+    for id in ["blank-same", "blank-moved"] {
+        save(&mut a, id, "LS4", "中身", 10, A0, None);
+    }
+    a.post("/api/measurement/backup/delete", json!({"ids": ["blank-same", "blank-moved"], "blanks": {"blank-same": at(10), "blank-moved": at(9)}}));
+    let (same, moved) = (of(&mut b, "?id=blank-same"), of(&mut b, "?id=blank-moved"));
+    let marks = a.get("/api/measurement/backup/summary")["deleted"].as_array().into_iter().flatten().filter(|d| d["id"].as_str().is_some_and(|i| i.starts_with("blank-"))).count();
+    t.rec("空と確かめた版は控えに出さず跡だけ残す・その後に書かれた版なら中身を残す", same.is_empty() && moved.len() == 1 && moved[0]["payload"] == "中身" && marks == 2, format!("{same:?} {moved:?} {marks}"));
     t.rec("測り直したら、消した記録として出さない", of(&mut b, "?id=erased").is_empty(), "");
     let one = of(&mut b, "?id=late");
     t.rec("1つの記録の控えは、誰が・いつ・何と入れ替わったかと中身を言う", one.len() == 1 && one[0]["payload"] == "Bの続き" && one[0]["pc"] == "PC-B" && one[0]["replacedPc"] == "PC-A" && one[0]["keptAt"].as_str().is_some_and(|v| v.len() >= 19), format!("{one:?}"));
