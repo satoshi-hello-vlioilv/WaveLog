@@ -51,6 +51,16 @@ run('test_overwrite: 転送が前の値を黙って上書きしない（§9.883�
  await undo();
  rec('板厚も戻る',(await values('thickness'))[0]==='1.002 0.999 1.001',(await values('thickness'))[0]);
 
+ /* 測定器の DELETE が消すのは、直前に測った値ではなく**いまの枠**の値（§9.884）。 */
+ await pick('lengthPos',0);
+ await page.click('input[data-mkey="width"][data-i="0"][data-j="0"]');await idle();
+ await send(W4('50.02'));
+ await send(['DELETE']);
+ const gone=await page.evaluate(()=>{const t=[...document.querySelectorAll('.toast:not(.out)')].find(x=>/消しました/.test(x.textContent));return t?t.textContent:''});
+ rec('DELETE で値が消えたら、どの枠の何が消えたかを言う',/2条/.test(gone)&&/49\.98/.test(gone),gone);
+ await undo();
+ rec('DELETE も「元に戻す」で戻る',(await values('width'))[0]===first,(await values('width'))[0]);
+
  /* フラットネスの「全〇」は、入れてあった × を消す。 */
  await pick('measureType','フラットネス');
  await page.evaluate(()=>{S.measure.measurements.flatness[0][1]='×';WL.measureInput.renderMeasureGrid()});await idle();

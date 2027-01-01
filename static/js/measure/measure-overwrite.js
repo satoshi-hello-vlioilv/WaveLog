@@ -1,7 +1,7 @@
 /* measure-overwrite.js —— 入っていた測定値が別の値に変わったことを知らせ、1押しで戻す（§9.883）。
 
    転送は最後の条まで入ると1条目へ戻る。丈を切り替えずに次の丈を測ると、前の丈の値が順に消えていくのに、
-   画面は何も言わなかった。測り直しもあるので**止めない**。何が何に変わったかを言い、続けて変えた分をまとめて戻せるようにする。
+   画面は何も言わなかった。測定器の DELETE も、消えるのは直前に測った値ではなく**いまの枠**の値（§9.884）。測り直しもあるので**止めない**。何が何に変わったかを言い、続けて変えた分をまとめて戻せるようにする。
 
    値を入れる道ごとに書かず、入れる前と後の丈の1行を比べる（バリ・テレスコープなども同じ道を通る）。 */
 (function(){
@@ -19,7 +19,7 @@
  }
  const slotWord=c=>{
   const lp=$('#lengthPos'),slot=c.key==='thickness'?WL.measureItem.slotLabels('thickness')[c.j]:`${c.j+1}条`;
-  return `${lp?.options[c.li]?.text||''} ${WL.measureItem.typeOfKey(c.key)} ${slot}: ${c.old} → ${c.now}`.trim();
+  return `${lp?.options[c.li]?.text||''} ${WL.measureItem.typeOfKey(c.key)} ${slot}: ${c.old} → ${c.now||'空'}`.trim();
  };
  /* 入れたあと。変わった欄が無ければ、続きの数え方をやめる（前の知らせは、出ているあいだ自分の分を戻せる）。 */
  function compare(say){
@@ -28,7 +28,7 @@
   const lost=[];let wrote=false;
   was.rows.forEach(({key,row})=>rowOf(key,was.li).forEach((now,j)=>{
    const old=row[j]||'';
-   if(now===old||now==='')return;
+   if(now===old)return;
    wrote=true;
    if(old!=='')lost.push({key,li:was.li,j,old,now});
   }));
@@ -36,7 +36,7 @@
   if(!chain||chain.id!==was.id)chain={id:was.id,no:++chainNo,cells:[]};
   chain.cells.push(...lost);
   const mine=chain,last=mine.cells[mine.cells.length-1],n=mine.cells.length;
-  showToast('前の値を上書きしました',(n>1?`${n}点。最後は `:'')+slotWord(last)+say,SHOW_MS,
+  showToast(last.now?'前の値を上書きしました':'値を消しました',(n>1?`${n}点。最後は `:'')+slotWord(last)+(last.now?say:''),SHOW_MS,
    {label:'元に戻す',run:()=>undo(mine)},`measure-overwrite-${mine.no}`);
  }
  /* 後ろから戻す（同じ欄を2回上書きしていても、最初の値へ着く）。そのあと人が直した欄には触らない。 */

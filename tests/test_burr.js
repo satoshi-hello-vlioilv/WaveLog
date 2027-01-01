@@ -182,6 +182,37 @@ run('test_burr: バリは「2回測って差を採る」（§9.242 ③、利用�
       afterDel.段==='burr-step--first'&&(firstLeft===null||firstLeft===undefined),
       JSON.stringify({段:afterDel.段,控え:firstLeft}));
 
+  /* ---- 8) ①のあとで丈や条を替えたら、①を持ち越さない（§9.884） ----
+     前は①が残り、別の場所の板厚との差がバリとして記録された。 */
+  const first=()=>page.evaluate(()=>S.measure.settings.burrFirst??null);
+  const cell=(i,j)=>page.evaluate(([i,j])=>S.measure.measurements.burr[i][j]||'',[i,j]);
+  const press=async(i,j)=>{await page.click('input[data-mkey="burr"][data-i="'+i+'"][data-j="'+j+'"]');await paint()};
+  const toast=()=>page.evaluate(()=>{const t=[...document.querySelectorAll('.toast:not(.out)')].find(x=>/1回目の板厚/.test(x.textContent));return t?t.textContent:''});
+  await press(0,0);
+  await send('DT100+002.511');
+  rec('DELETE の直後に送った値も受け付ける',(await first())===2.511,String(await first()));
+  await press(1,0);
+  rec('別の丈へ移ったら ① からになる',(await burr()).段==='burr-step--first'&&(await first())===null,JSON.stringify(await burr()));
+  const say=await toast();
+  rec('取り消した値と、どこで測った物かを言う',/2\.511/.test(say)&&/頭/.test(say)&&/1条/.test(say),say);
+  await send('DT100+002.522');await send('DT100+002.622');
+  rec('移った先のバリは、移った先の2回の差で入る（別の丈の板厚との差にしない）',(await cell(1,0))==='0.100',await cell(1,0));
+  await press(0,0);
+  await send('DT100+002.533');
+  await press(1,0);
+  const use=await page.evaluateHandle(()=>[...document.querySelectorAll('.toast:not(.out)')].find(x=>/2\.533/.test(x.textContent))?.querySelector('.toast-act')||null);
+  if(use.asElement()){await use.asElement().click();await paint()}
+  rec('①のあとで丈を直した人は「ここで使う」で続けられる',(await burr()).段==='burr-step--second'&&(await first())===2.533,JSON.stringify(await burr()));
+  await send('DT100+002.733');
+  rec('続けた②の差が、移った先へ入る',(await cell(1,0))==='0.200',await cell(1,0));
+  await press(0,0);
+  await send('DT100+002.555');await press(0,1);
+  rec('同じ丈の別の条へ移ったときも、札が ① へ戻る',(await burr()).段==='burr-step--first'&&(await first())===null,JSON.stringify(await burr()));
+  await press(0,0);
+  await send('DT100+002.544');await press(0,0);
+  rec('同じ場所を押し直しても ① は残る',(await first())===2.544,String(await first()));
+  await send('DELETE');
+
   rec('コンソールに例外が出ない',errs.length===0,errs.slice(0,3).join(' / '));
 
   await cleanup();
