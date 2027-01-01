@@ -1,4 +1,4 @@
-# 測定画面（138件）
+# 測定画面（139件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 測定器の値は、焦点が別の欄にあっても測定値として受ける（`measure-receive.js`の1か所）。その欄は打つ前へ戻す・焦点は奪わない | `test_receiveany.js` | [§9.885](../../docs/decisions/9.885.md) |
 | バリの①は測った丈と条を一緒に持つ（`burrSetFirst()`）。場所が替わったら下ろして言い、「ここで使う」で続けられる | `test_burr.js` | [§9.884](../../docs/decisions/9.884.md) |
 | 転送・DELETE・全〇が、入っていた値を変えたら知らせて戻せるようにする（`measure-overwrite.js`の1か所・止めない） | `test_overwrite.js` | [§9.883](../../docs/decisions/9.883.md) |
 | 記録の中身は保存の前に全部入れる（後で足した分は端末の控えに届かない）。NG の回数と時刻は`registerNg()`の1か所 | `test_ngcount.js` | [§9.876](../../docs/decisions/9.876.md) |
