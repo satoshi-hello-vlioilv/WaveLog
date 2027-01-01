@@ -121,6 +121,10 @@ run('test_scstop: 設備停止を入れる／その場で登録する(§9.181)',
   rec('どこへ登録されるかを書く',note.includes(EQ),note.slice(0,60));
   await page.fill('#scStopNewName',NEW);
   await page.selectOption('#scStopNewCat','保全');
+  /* 数として読めない標準所要分は、空のまま登録せず、読めないと言う（§9.897）。 */
+  await page.fill('#scStopNewMin','25分');
+  await page.click('#scStopNewSave');
+  rec('標準所要分が数でなければ、登録せずに言う',await page.evaluate(()=>/数として読めません/.test(document.getElementById('scStopNewNote')?.textContent||'')));
   await page.fill('#scStopNewMin','25');
   await page.click('#scStopNewSave');
   await W.until(page,n=>[...document.querySelectorAll('.sc-stop-button b')].some(x=>x.textContent===n),NEW);

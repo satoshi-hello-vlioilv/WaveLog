@@ -55,6 +55,7 @@ core/wl-window.js
 # 矢印キー・role を1箇所で持つ。**画面より先**——どの面も開くときに呼ぶ。
 core/pop-menu.js
 core/time-field.js
+core/number-field.js
 # 判定表のセルの書き方と判定（§9.588）。刃組（blade-core）と設備停止の挿入条件（schedule）が使う。**どちらより先**。
 core/rule-cells.js
 list/list-view.js

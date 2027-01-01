@@ -163,6 +163,7 @@ static/css/72-bladeset.css: @刃組 test_scale test_theme
 static/js/core/log-view.js: test_lateanswer @ログ test_feedback
 # §9.373: 失敗を開発へ報告できる形で残す（土台なので、知らせを出す画面も見る）
 static/js/core/feedback.js: test_feedback test_scfail test_uiux
+static/js/core/number-field.js: test_numfield test_numtype test_bladeboard test_ringboard test_partboards test_bladeui test_dashboard test_lfui test_recordlayout test_oprange
 static/js/core/time-field.js: test_datefield test_shift test_bladeboard test_schistui test_actuals test_timefield test_fixedstart test_sctimes test_sctimesedit test_maint test_msteps
 static/js/core/pop-menu.js: @一覧 @モーダル @スケジュール test_recdel test_popmenu
 static/js/core/access-mode.js: test_recgap test_readword @権限 test_nav
@@ -403,6 +404,7 @@ tests/test_receiverefuse.js: test_receiverefuse
 tests/test_wrongdevice.js: test_wrongdevice
 tests/test_receiveoutside.js: test_receiveoutside
 tests/test_numtype.js: test_numtype
+tests/test_numfield.js: test_numfield
 tests/test_livesave.js: test_livesave
 tests/test_blanksend.js: test_blanksend
 tests/test_deletespread.js: test_deletespread

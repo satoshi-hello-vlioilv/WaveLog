@@ -9588,10 +9588,11 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  async function saveNewStopReason(){
   const name=(document.getElementById('scStopNewName')?.value||'').trim();
   const cat=document.getElementById('scStopNewCat')?.value||'';
-  const minRaw=(document.getElementById('scStopNewMin')?.value||'').trim();
+  const minRaw=WL.numericInput.text(document.getElementById('scStopNewMin')?.value).trim();
   const note=document.getElementById('scStopNewNote');
   if(!name){if(note)note.textContent='名称を入れてください（これが予定に出る言葉になります）';return}
   if(!scState.equipment){if(note)note.textContent='設備を先に選んでください';return}
+  if(minRaw!==''&&!(Number(minRaw)>=0)){if(note)note.textContent=`標準所要分「${minRaw}」を数として読めません。分の数だけを入れてください`;return}
   const btn=document.getElementById('scStopNewSave');
   if(btn){btn.disabled=true;btn.textContent='登録中…'}
   try{
@@ -10556,7 +10557,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     </div>`,
    confirmLabel:'変える'});
   const name=String(($('#scStopEditName')||{}).value||'').trim().slice(0,60);
-  const minRaw=String(($('#scStopEditMin')||{}).value||'').trim();
+  const minRaw=WL.numericInput.text(($('#scStopEditMin')||{}).value).trim();
   const remark=String(($('#scStopEditRemark')||{}).value||'').trim().slice(0,200);
   if(!ok)return;
   if(!name){showToast&&showToast('名称が空です','何の停止かが分からない行になります',3600);return}
