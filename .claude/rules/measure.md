@@ -1,4 +1,4 @@
-# 測定画面（139件）
+# 測定画面（140件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 受信欄の字は、確定（Tab）が来た時の長さで分けて順に受ける（`takeTransfers()`の1か所）。字の形で分けない | `test_burst.js` | [§9.886](../../docs/decisions/9.886.md) |
 | 測定器の値は、焦点が別の欄にあっても測定値として受ける（`measure-receive.js`の1か所）。その欄は打つ前へ戻す・焦点は奪わない | `test_receiveany.js` | [§9.885](../../docs/decisions/9.885.md) |
 | バリの①は測った丈と条を一緒に持つ（`burrSetFirst()`）。場所が替わったら下ろして言い、「ここで使う」で続けられる | `test_burr.js` | [§9.884](../../docs/decisions/9.884.md) |
 | 転送・DELETE・全〇が、入っていた値を変えたら知らせて戻せるようにする（`measure-overwrite.js`の1か所・止めない） | `test_overwrite.js` | [§9.883](../../docs/decisions/9.883.md) |
