@@ -7294,6 +7294,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     手当ては `renderGrid()` にある（§9.357）。 */
  function renderTimeline(){
   const timeline=$('#scTimeline');
+  if(WL.timeField.busy(timeline)){WL.timeField.after(renderTimeline);return}   // 日時を打っている最中に欄を消さない（§9.892）
   const list=visibleEntries();
   if(!list.length){
    timeline.innerHTML=scState.entries.length
@@ -8342,7 +8343,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     toggle.classList.toggle('active',!detailEl.hidden);
    };
    const fsInput=detailEl.querySelector('.sc-fixed-start-input');
-   if(fsInput)fsInput.onchange=()=>updateFixedStart(e.id,fsInput.value);
+   WL.timeField.wire(fsInput,{commit:v=>updateFixedStart(e.id,v),
+    current:()=>fmtLocalInput(scState.entries.find(x=>x.id===e.id)?.fixedStart)});
    const fsClear=detailEl.querySelector('.sc-fixed-start-clear');
    if(fsClear)fsClear.onclick=ev=>{ev.stopPropagation();updateFixedStart(e.id,'')};
   }
