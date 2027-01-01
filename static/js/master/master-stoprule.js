@@ -257,7 +257,7 @@
    });
    box.querySelectorAll('[data-min]').forEach(el=>{
     el.onchange=()=>{
-     const v=WL.base.toHalfWidth(el.value).trim();
+     const v=WL.numericInput.text(el.value).trim();
      const m=v===''?null:Math.max(1,Math.min((st.vocab||{}).minutesMax||1440,Math.round(+v)||0))||null;
      r.minutes=minutesOf(r);r.minutes[+el.dataset.min]=m;el.value=m==null?'':String(m);
      touch(false);paintHead(+box.dataset.r);

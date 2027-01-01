@@ -147,13 +147,11 @@
  function sanitize(el,def){
   const t=def.type;
   if(!isNumeric(t))return;
-  let v=String(el.value||'');
-  v=v.replace(/[０-９．＋－]/g,c=>'0123456789.+-'['０１２３４５６７８９．＋－'.indexOf(c)]);
-  v=v.replace(/[^0-9.-]/g,'');
+  let v=WL.numericInput.typing(el.value).replace(/[^0-9.,-]/g,'');   // 小数点のつもりの字の読み替えは1箇所（§9.896）
   if(isPositive(t))v=v.replace(/-/g,'');
   else v=v.replace(/(?!^)-/g,'');
-  if(isInteger(t))v=v.replace(/\./g,'');
-  else{const i=v.indexOf('.');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,'')}
+  /* 整数の型でも点は消さない（「12.5」が125になる）。離れたときに丸めて、そう言う。 */
+  const i=v.indexOf('.');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,'');
   if(el.value!==v)el.value=v;
  }
 
@@ -230,7 +228,7 @@
      データとして残る。整え方（桁・上下限・見せ方）は同じ道を通す。 */
   const keep=v=>{if(!def.preview)remember(def.name,v)};
   if(!isNumeric(def.type)){keep(rawText(el,el.value));return}
-  const r=settleValue(rawText(el,el.value),def);
+  const r=settleValue(rawText(el,WL.numericInput.text(el.value)),def);
   if(r.out===null){el.value='';keep('');say(note,r.msgs.join(' ／ '));return}
   if(r.out===''){el.value='';keep('');say(note,'');return}
   /* **記録へ入るのは`out`（素の値）／画面に出るのは見せ方を当てた形**。 */
@@ -280,7 +278,7 @@
   }
   step('limit',has(def.min)||has(def.max)?'上下限':'上下限（決めていない）',before,n);
   const out=isInteger(def.type)?String(Math.round(n)):Number(n).toFixed(dec);
-  if(out!==raw&&!msgs.length)msgs.push(`小数${dec}桁へそろえました`);
+  if(out!==raw&&!msgs.length)msgs.push(dec?`小数${dec}桁へそろえました`:`整数へ丸めました（${raw} → ${out}）`);
   return {out,n:Number(out),steps,msgs};
  }
  /* ---------- 数の決まりの食い違い（§9.541 F-5、利用者の選択） ----------
@@ -3277,6 +3275,7 @@
    if(el.tagName==='SELECT'){
     el.addEventListener('change',()=>remember(def.name,el.value));
    }else{
+    if(isNumeric(def.type))WL.numericInput.hold(el);
     attachFormat(el,()=>settle(el,def,note));
     el.addEventListener('input',()=>{sanitize(el,def);remember(def.name,rawText(el,el.value))});
    }

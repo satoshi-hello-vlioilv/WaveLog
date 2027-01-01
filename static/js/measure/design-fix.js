@@ -39,7 +39,7 @@ let reasonFocus=false;
 
 /* 数として読む（空・0以下・数でない物は null。`Number('')`は0になる罠を踏まない）。 */
  function numOf(v,int){
- const t=String(v??'').trim();if(!t)return null;
+ const t=WL.numericInput.text(v).trim();if(!t)return null;
  const n=Number(t);if(!Number.isFinite(n)||!(n>0))return null;
  return int?Math.round(n):n;
 }
