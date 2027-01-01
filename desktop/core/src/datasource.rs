@@ -99,14 +99,12 @@ fn text(v: &Value) -> String {
     pyish::py_strip(&pyish::py_str_or_empty(v)).to_string()
 }
 
-/// `int(値 or 0)`。読めなければ Err（Python は例外→マスタを読めなかった扱い）。
-fn int_of(v: &Value) -> Result<i64, ()> {
+/// 「表示順」の値。読めなければ 0＝先頭（§9.899）。並びのために、読み先の全部を「読めなかった」ことにしない。
+pub fn order_of(v: &Value) -> i64 {
     match v {
-        Value::Null => Ok(0),
-        Value::Number(n) => Ok(n.as_i64().unwrap_or_else(|| n.as_f64().map_or(0, |f| f.trunc() as i64))),
-        Value::String(s) if s.is_empty() => Ok(0),
-        Value::String(s) => pyish::py_int_str(s).ok_or(()),
-        _ => Err(()),
+        Value::Number(n) => n.as_i64().unwrap_or_else(|| n.as_f64().map_or(0, |f| f.trunc() as i64)),
+        Value::String(s) => pyish::py_int_str(s).unwrap_or(0),
+        _ => 0,
     }
 }
 
@@ -136,9 +134,6 @@ pub fn data_source_rows(c: &Connection, include_disabled: bool) -> rusqlite::Res
         if key.is_empty() || (!active && !include_disabled) || out.iter().any(|s| s.key == key) {
             continue;
         }
-        let Ok(order) = int_of(&v[8]) else {
-            return Err(rusqlite::Error::InvalidQuery);
-        };
         let purpose = normalize_purpose(&pyish::py_str_or_empty(&v[10]));
         let label = text(&v[2]);
         out.push(Source {
@@ -150,7 +145,7 @@ pub fn data_source_rows(c: &Connection, include_disabled: bool) -> rusqlite::Res
             output: text(&v[5]),
             share: text(&v[6]),
             preferred: text(&v[7]),
-            order,
+            order: order_of(&v[8]),
             active,
             mode: read_mode_value(&pyish::py_str_or_empty(&v[11])).to_string(),
             listed: (v[12].is_null() || pyish::truthy(&v[12])) || purpose == PURPOSE_WORK,

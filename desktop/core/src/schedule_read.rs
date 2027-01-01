@@ -114,7 +114,13 @@ fn overview_row(equipment: &str, plan: &Value, now: NaiveDateTime) -> Value {
            "warningCount": get(plan, "warnings").as_array().map_or(0, Vec::len)})
 }
 
-/// 「作業予定」で使う設備だけを、1台ずつ展開して並べる（§9.302）。記録・実績の索引・モデルの材料は1回だけ読む。
+/// 読めなかった設備の1行（§9.899）。残りは分からないので、0件と言わず空にして理由を持つ。
+fn overview_problem(equipment: &str, why: &str) -> Value {
+    json!({"equipment": equipment, "problem": why, "anchor": null, "active": null, "pendingCount": null, "pendingMinutes": null,
+           "maxOverdueMinutes": null, "blocks": [], "warningCount": 0})
+}
+
+/// 「作業予定」で使う設備だけを、1台ずつ展開して並べる（§9.302）。1台が読めなくても、ほかの設備は出す。記録・実績の索引・モデルの材料は1回だけ読む。
 pub fn overview(env: &dyn Env) -> Result<(u16, Value), Reply> {
     let now = env.now();
     let Some(Opened { shared, master, stale }) = open(env)? else {
@@ -145,7 +151,7 @@ pub fn overview(env: &dyn Env) -> Result<(u16, Value), Reply> {
         })?;
         Ok(overview_row(name, &plan, now))
     };
-    let list = names.iter().map(one).collect::<Result<Vec<_>, _>>().map_err(fail)?;
+    let list: Vec<Value> = names.iter().map(|n| one(n).unwrap_or_else(|why| overview_problem(n, &why))).collect();
     Ok((200, json!({"ok": true, "configured": true, "equipment": list, "generatedAt": iso(now), "stale": stale})))
 }
 

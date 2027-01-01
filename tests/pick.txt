@@ -30,7 +30,7 @@
 [スケジュール] test_screport test_doneflowui test_stopkeepui test_startwork test_scsync test_sccat test_scbalance test_scbatch test_screorder test_scdndhold
     test_scperm test_scperf test_wkfast test_scsplit test_scprint test_scdrop test_scpick test_sccontent test_workable test_scframe test_wkbg
     test_orphan test_histdel test_sclock test_scwritespeed test_split_layout test_sccols test_sctimecols test_scinsert test_audittrail test_scmodecols
-    test_scstop test_scwarm test_scpending test_scundecided test_stopflow test_stoppos test_sctimesedit test_scscrap test_scsubtotal test_sccolpanel test_schistui
+    test_scstop test_scwarm test_scpending test_scboardbad test_scundecided test_stopflow test_stoppos test_sctimesedit test_scscrap test_scsubtotal test_sccolpanel test_schistui
     test_scwatchui test_scwatch test_sccomment test_scowner test_scrowstyle test_scload test_scbar test_scsave test_schistory test_wipgone
     test_lotcopy test_scfail test_plandup test_lotequip test_lotscan test_scinsertpos test_scscrollkeep test_feedback test_scdragscroll test_srcsync
     test_scsession test_scwho test_strictmode test_strictreorder test_stoprules
@@ -406,6 +406,7 @@ tests/test_receiveoutside.js: test_receiveoutside
 tests/test_numtype.js: test_numtype
 tests/test_numfield.js: test_numfield
 tests/test_numrefuse.js: test_numrefuse
+tests/test_scboardbad.js: test_scboardbad
 tests/test_livesave.js: test_livesave
 tests/test_blanksend.js: test_blanksend
 tests/test_deletespread.js: test_deletespread
@@ -417,7 +418,7 @@ desktop/core/src/master_guard.rs: test_parity test_rustplan test_modeguard test_
 desktop/core/src/master_sync.rs: test_parity test_rustplan
 desktop/core/src/master_lock.rs: test_parity test_rustplan
 desktop/core/src/presence_files.rs: test_parity test_rustplan test_presence
-desktop/core/src/schedule_read.rs: test_parity test_rustplan test_lfui test_scperf test_scwarm test_scpending
+desktop/core/src/schedule_read.rs: test_scboardbad test_parity test_rustplan test_lfui test_scperf test_scwarm test_scpending
 desktop/core/src/schedule_history.rs: test_parity test_rustplan test_schistui test_actualmatch test_doneflow
 desktop/core/src/load_factor.rs: test_parity test_rustplan
 desktop/core/src/schedule_unplanned.rs: test_parity test_rustplan test_actualmatch

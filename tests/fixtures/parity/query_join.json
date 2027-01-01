@@ -146327,9 +146327,34 @@ null,
 },
 false
 ],
-"want": {
-"error": true
+"want": [
+{
+"id": 1,
+"name": "結合1",
+"kind": "left",
+"purpose": "",
+"left": "W",
+"leftTable": "",
+"right": "Q",
+"rightTable": "",
+"keys": [
+{
+"left": "ロット番号",
+"right": "ロット番号"
 }
+],
+"columns": [],
+"prefix": "",
+"finishColumn": "",
+"startColumn": "",
+"finishWhen": "gone",
+"take": "all",
+"useInSchedule": true,
+"multi": "first",
+"order": 0,
+"active": true
+}
+]
 },
 {
 "fn": "query_joins",
@@ -149877,8 +149902,33 @@ null,
 },
 true
 ],
-"want": {
-"error": true
+"want": [
+{
+"id": 1,
+"name": "結合1",
+"kind": "left",
+"purpose": "",
+"left": "W",
+"leftTable": "",
+"right": "Q",
+"rightTable": "",
+"keys": [
+{
+"left": "ロット番号",
+"right": "ロット番号"
 }
+],
+"columns": [],
+"prefix": "",
+"finishColumn": "",
+"startColumn": "",
+"finishWhen": "gone",
+"take": "all",
+"useInSchedule": true,
+"multi": "first",
+"order": 0,
+"active": true
+}
+]
 }
 ]

@@ -1,4 +1,4 @@
-# 作業スケジュール（206件）
+# 作業スケジュール（207件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 全設備の空き状況は設備ごとに答える。読めない設備は`problem`で理由を言い、残りを0件と言わない | `test_scboardbad.js` | [§9.899](../../docs/decisions/9.899.md) |
 | 刃組の記録を読めないあいだは刃組スケジュール一覧を出さず、理由と「もう一度読む」を出す（「これから」と見せない） | `test_readword.js` | [§9.862](../../docs/decisions/9.862.md) |
 | 停止内容の一覧は設備と一緒に替える（`stopFor`）。内訳を読めないあいだは入れさせず、読み直させる（`stopSubErr`） | `test_readfail.js` | [§9.856](../../docs/decisions/9.856.md) |
 | 作業時間のそろわない記録で完了した行も時刻未登録（`times_prompts()`）。その行のボタンは「時刻入力」と詳細だけ | `test_doneflow.rs`・`test_sctimes.js`・`test_sctimesedit.js` | [§9.848](../../docs/decisions/9.848.md) |

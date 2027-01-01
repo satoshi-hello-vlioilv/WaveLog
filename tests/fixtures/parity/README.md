@@ -20,7 +20,7 @@
 | `dash_panel` | §9.795（凍結は§9.797）: ダッシュボードのパネル1枚の掃除。消す前の backend/dashboard/layout.py の答え |
 | `dash_pivot` | §9.796（凍結は§9.797）: ピボット集計（段・値・期間・設備のまとめ）と設備グループの行の決まり。最後の場面は網 test_dashpivot が素朴な数え直しと合わせていた問い34個。消す前の backend/dashboard/pivot.py・equip_groups.py の答え |
 | `dash_store` | §9.795: ダッシュボードの組み・セット・外した組み込みの置き場（作る・直す・消す・外す・並び・★標準・組み込みとの入れ替え・権限と版の断り）。消す前の backend/dashboard/store.py と layout.py の答え |
-| `datasource` | §9.653（凍結は§9.827）: データソースマスタの行の読み方と、読み先。消す前の `db_access.py` の答え |
+| `datasource` | §9.653（凍結は§9.827）: データソースマスタの行の読み方と、読み先。消す前の `db_access.py` の答え。§9.899 で「表示順が読めなければエラー」の行を直した |
 | `date_shift` | §9.642（凍結は§9.794）: 代表時刻 → 太陽暦の日・現場歴の日・直。消す前の backend/actuals.py の答え |
 | `datetext` | §9.628（凍結は§9.799）: 字で届く日時・並べ替えの鍵の読み方。消す前の backend/datetext.py の答え |
 | `edit_levels` | §9.680（凍結は§9.808）: マスタ編集・表示列編集の段と、書込の通し方。消す前の backend/repositories/master_repo.py の答え |
@@ -65,7 +65,7 @@
 | `presence_admin` | §9.788: 接続状況の画面の5本（一覧・配る版と違う端末の数・切断・取り消し・記録を消す）の答えと、残ったファイル。消す前の routes/presence.py の答え |
 | `presence_files` | §9.667（凍結は§9.788）: 在席・接続の記録・切断の指示を読む側。消す前の backend/presence.py の答え |
 | `presence_write` | §9.676: 在席の書く側の21場面（自分の在席・接続の記録・片付け・切断・記録を消す）。消す前の backend/presence.py の答え（時刻は UTC の固定値） |
-| `query_join` | §9.658（凍結は§9.786）: クエリ結合の定義を読む・どれが効くか・行に当てる・まとめ。消す前の query_join.apply_joins()・definitions_for()・summarize() と master_repo.query_joins() の答え |
+| `query_join` | §9.658（凍結は§9.786）: クエリ結合の定義を読む・どれが効くか・行に当てる・まとめ。消す前の query_join.apply_joins()・definitions_for()・summarize() と master_repo.query_joins() の答え。§9.899 で「表示順が読めなければエラー」の行を直した |
 | `records_place` | §9.811: 設備名 → 測定データを置くフォルダ名（使えない字・末尾の点・全角のゆれ）。消す前の db_access.records_dir_name の答え |
 | `records_plan` | §9.718（凍結は§9.798）: 測定データを読む順序と合わせ方。消す前の backend/records_plan.py の答え |
 | `records_read` | §9.790: 測定記録を読む口（一覧の見出し・全部・閲覧モード・1件・実績のある設備・ファイルごとの読み方）。消す前の routes/measurement.py と db_access の答え |

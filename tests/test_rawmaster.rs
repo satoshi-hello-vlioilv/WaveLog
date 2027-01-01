@@ -119,6 +119,15 @@ fn refused(t: &mut Net, a: &mut App) {
     t.rec("SQLite の中の表は扱わない", code == 400 && !no.is_empty(), no);
     let (code, no) = why(a.call("GET", &door("存在しない表", ""), Value::Null));
     t.rec("無い表は名指しで断る", code == 400 && no.contains("存在しない表"), no);
+    // 数の列へ字（§9.899）。前は字のまま入り、その表を読む画面がつまずいた
+    let (code, no) = why(a.post(&door("網の表", ""), json!({"名前": "字の数", "数": "二十"})));
+    let rows = a.get(&door("網の表", ""))["items"].as_array().map_or(0, Vec::len);
+    t.rec("数の列へ数でない字を足さない（列の名前と打った字を言う）", code == 400 && no.contains("「数」") && no.contains("二十") && rows == 1, no);
+    let (code, no) = why(a.post(&door("網の表", "/update"), json!({"id": 1, "数": "1,5"})));
+    t.rec("直すときも同じ", code == 400 && no.contains("1,5"), no);
+    let (code, _) = a.post(&door("網の表", "/update"), json!({"id": 1, "数": "7"}));
+    let row = a.get(&door("網の表", ""))["items"][0].clone();
+    t.rec("数の形の字は、数として入る", code == 200 && row["数"] == 7, row.to_string());
     let (code, no) = why(a.post(&door("網の表", "/drop"), json!({})));
     let still = a.get(&door("網の表", ""))["items"].as_array().map_or(0, Vec::len);
     t.rec("移行済みでない表は、表ごとは消せない", code == 400 && still == 1, no);
