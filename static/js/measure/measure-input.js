@@ -499,11 +499,26 @@ $('#deviceInput').addEventListener('compositionend',()=>{deviceCompositionOpen=f
    挙動はTab確定のまま変わらない)。 */
 $('#deviceInput').oninput=()=>{
  if(S.measure?.settings?.inputMode==='manual')return;
- clearTimeout(deviceAutoCommitTimer);
  const inp=$('#deviceInput');
  updateNumberlinePending(inp.value);
- deviceAutoCommitTimer=setTimeout(()=>{if(inp&&inp.value.trim())processDeviceInput(inp.value)},220);
+ armAutoCommit(inp);
 };
+function armAutoCommit(inp){
+ clearTimeout(deviceAutoCommitTimer);
+ deviceAutoCommitTimer=setTimeout(()=>{if(deviceCuts.length)takeTransfers(inp);else if(inp.value.trim())processDeviceInput(inp.value)},220);
+}
+/* 確定（Tab／Enter）が来た時の字の長さ（§9.886）。処理は次の描画で走るので、画面が重いと次の転送の字が先に届く。
+   前は欄の字をまとめて1件と読み、つながった分が全部はじかれていた。**切れ目で分けて順に受け、確定前の字は欄に残す**。
+   変換中の確定は長さが当てにならないので、今までどおり欄の全部を1件と読む（`Infinity`）。 */
+const deviceCuts=[];
+function takeTransfers(target){
+ const text=target.value,cuts=deviceCuts.splice(0);
+ if(!cuts.length||!text.trim())return;
+ let from=0;
+ const parts=cuts.map(at=>{const part=text.slice(from,at);from=Math.max(from,at);return part}),rest=text.slice(from);
+ parts.forEach(part=>{if(part.trim())processDeviceInput(part)});
+ if(rest){target.value=rest;armAutoCommit(target)}
+}
 $('#deviceInput').onkeydown=e=>{
  /* 測定器からの転送はキー入力を極めて短い間隔で連続送信するため、
     途中で偶然Ctrl/Alt等の修飾キーが混じるとブラウザの検索(Ctrl+F)等の
@@ -519,7 +534,8 @@ $('#deviceInput').onkeydown=e=>{
      (検知そのものが働いているかを現場で確認するための表示)。 */
   target.classList.add('device-detect');setTimeout(()=>target.classList.remove('device-detect'),250);
   deviceKeyDetectCount++;const counter=$('#deviceKeyCount');if(counter)counter.textContent=`検知 ${deviceKeyDetectCount}回`;
-  requestAnimationFrame(()=>{if(target.value.trim())processDeviceInput(target.value)})
+  deviceCuts.push(deviceCompositionOpen?Infinity:target.value.length);
+  requestAnimationFrame(()=>takeTransfers(target));
  }
  else if((e.key==='Delete'||e.key==='Backspace')&&!e.target.value){e.preventDefault();processDeviceInput('#DeleteMode#')}
  else if(e.key==='ArrowDown'||(e.key==='Enter'&&!e.target.value)){e.preventDefault();advanceSlot();focusCurrent()}
