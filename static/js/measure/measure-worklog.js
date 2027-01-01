@@ -132,7 +132,7 @@
  function isoToLocalInput(iso){if(!iso)return '';const d=new Date(iso);if(Number.isNaN(d.getTime()))return '';return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`}
  function localInputToIso(v){if(!v)return '';const d=new Date(v);if(Number.isNaN(d.getTime()))return '';return d.toISOString()}
  function wt(){S.measure.workTime=S.measure.workTime||{startAt:'',endAt:''};return S.measure.workTime}
- function syncField(id){const el=$('#'+id);if(!el||!S.measure)return;const w=wt();const iso=id==='workStartAt'?w.startAt:w.endAt;el.dataset.iso=iso||'';el.value=isoToLocalInput(iso)}
+ function syncField(id){const el=$('#'+id);if(!el||!S.measure||WL.timeField.busy(el))return;const w=wt();const iso=id==='workStartAt'?w.startAt:w.endAt;el.dataset.iso=iso||'';el.value=isoToLocalInput(iso)}
  function orderInvalid(){const w=wt();return !!(w.startAt&&w.endAt&&(new Date(w.endAt)-new Date(w.startAt)<0))}
  function refreshWorkTime(){
   if(!S.measure)return;const w=wt();
@@ -240,8 +240,10 @@
  function clearField(id){if(!S.measure)return;const w=wt();if(id==='workStartAt')w.startAt='';else w.endAt='';syncField(id);afterWorkChange()}
  function bindWorkTime(){
   const s=$('#workStartAt'),e=$('#workEndAt');
-  if(s){s.readOnly=false;s.disabled=false;s.onchange=()=>commitField('workStartAt');s.oninput=()=>commitField('workStartAt')}
-  if(e){e.readOnly=false;e.disabled=false;e.onchange=()=>commitField('workEndAt');e.oninput=()=>commitField('workEndAt')}
+  /* 打ち終えた値だけを記録する（§9.892）。 */
+  const wire=(el,id,k)=>WL.timeField.wire(el,{current:()=>isoToLocalInput(wt()[k]),commit:()=>commitField(id)});
+  if(s){s.readOnly=false;s.disabled=false;wire(s,'workStartAt','startAt')}
+  if(e){e.readOnly=false;e.disabled=false;wire(e,'workEndAt','endAt')}
   const sb=$('#stampWorkStart'),eb=$('#stampWorkEnd'),sc=$('#clearWorkStart'),ec=$('#clearWorkEnd');
   if(sb){sb.disabled=false;sb.onclick=()=>stampNow('workStartAt')}
   if(eb){eb.disabled=false;eb.onclick=()=>stampNow('workEndAt')}

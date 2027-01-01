@@ -25,7 +25,7 @@
  const pad=n=>String(n).padStart(2,'0');
  /* `datetime-local`の値（分まで・地方時）。 */
  const local=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
- const parse=v=>{const d=new Date(String(v||''));return isNaN(d)?null:d};
+ const parse=v=>{const d=new Date(String(v||''));return isNaN(d)||d.getFullYear()<WL.timeField.MIN_YEAR?null:d};
  const addMin=(d,m)=>new Date(d.getTime()+m*60000);
  const hm=d=>d?`${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`:'—';
  const floor5=d=>{const x=new Date(d);x.setSeconds(0,0);x.setMinutes(Math.floor(x.getMinutes()/5)*5);return x};
