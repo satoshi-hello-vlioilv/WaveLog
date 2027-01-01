@@ -118,10 +118,16 @@ fn manual(e: &mut Entry, raw: &Value) -> bool {
     let Some(m) = manual_times(raw) else { return false };
     let (st, en) = (dt(get(&m, "startAt")), dt(get(&m, "endAt")));
     let from = Some(py_str_or_empty(get(&m, "endFrom"))).filter(|t| !t.is_empty()).unwrap_or(MANUAL_END_FROM_INPUT.into());
-    let source =
-        if from == MANUAL_END_FROM_INPUT { "手入力（開始・終了）" } else { "手入力（開始・終わりは見積）" };
+    // 開始・完了の打刻から自動で入った時刻を「手入力」と言わない（§9.882）
+    let auto = Some(py_str_or_empty(get(&m, "source"))).filter(|t| !t.is_empty() && t != MANUAL_END_FROM_INPUT);
+    let source = match auto {
+        Some(t) => format!("自動（{t}）"),
+        None if from == MANUAL_END_FROM_INPUT => "手入力（開始・終了）".into(),
+        None => "手入力（開始・終わりは見積）".into(),
+    };
+    let by = Some(py_str_or_empty(get(&m, "by"))).filter(|t| !t.starts_with("auto:")).unwrap_or_default();
     put(e, json!({"start": iso(st), "end": iso(en), "minutes": minutes(st, en), "at": iso(st), "atSource": source}));
-    put(e, json!({"who": py_str_or_empty(get(&m, "by")), "timesEditable": true, "endFrom": from}));
+    put(e, json!({"who": by, "timesEditable": true, "endFrom": from}));
     true
 }
 
@@ -565,6 +571,23 @@ mod tests {
         let got: Vec<Value> =
             [1, 2, 3].map(|i| of(&v, i)).iter().map(|e| json!([e["minutes"], e["recordId"], e["who"], e["timesEditable"]])).collect();
         assert_eq!(json!(got), json!([[60.0, "R1", "suzuki", true], [60.0, "R2", "suzuki", true], [20.0, "R3", "tanaka", false]]));
+    }
+
+    /// 自動で入った設備停止の時刻を「手入力」と言わない（§9.882）。
+    #[test]
+    fn times_set_by_the_machine_are_not_called_manual() {
+        let (c, m) = dbs();
+        let t = |source: &str, by: &str| {
+            let j = json!({"startAt": "2026-12-09T10:00", "endAt": "2026-12-09T10:30", "endFrom": "見積", "source": source, "by": by});
+            json!({"状態": "完了", "手入力実績JSON": j.to_string()})
+        };
+        row(&c, 1, "設備停止", "", t("完了で自動", "auto:完了で自動"));
+        row(&c, 2, "設備停止", "", t("手入力", "suzuki"));
+        row(&c, 3, "設備停止", "", t("開始で自動", "tanaka"));
+        let v = ask(&c, &m, &[], NOW, json!({"from": WIDE[0], "to": WIDE[1]}));
+        let got: Vec<Value> = [1, 2, 3].map(|i| of(&v, i)).iter().map(|e| json!([e["atSource"], e["who"]])).collect();
+        let want = json!([["自動（完了で自動）", ""], ["手入力（開始・終わりは見積）", "suzuki"], ["自動（開始で自動）", "tanaka"]]);
+        assert_eq!(json!(got), want);
     }
 
     /// 期間を渡さなければ「現場歴の今日」（夜中の2時＝3直の途中は前の日）。長すぎる期間は切り詰めて言う。

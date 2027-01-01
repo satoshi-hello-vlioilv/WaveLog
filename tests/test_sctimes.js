@@ -174,9 +174,22 @@ run('test_sctimes: 実際の時刻を入れる（§9.514）', async ({page,rec,B
   await page.click('#scModeHistory');
   await W.until(page,()=>!!WL.scheduleHistory&&!WL.scheduleHistory.state().loading&&!!document.querySelector('#shScroll table'),
    null,{ms:20000,what:'履歴を読めた'});
+  /* 入れた時刻は2時間半ほど前なので、現場歴の日（07:00）をまたぐと「今日」には出ない。行の日と次の日を期間で出す（§9.882）。 */
+  const day=String(ent.actual.startAt).slice(0,10),shift=n=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+  await page.click('[data-unit="range"]');await idle();
+  await page.fill('#shTo',shift(1));await idle();
+  await page.fill('#shFrom',shift(-1));await idle();
+  const rowS1='#shScroll tr[data-id="'+s1+'"]';
+  await W.until(page,sel=>!WL.scheduleHistory.state().loading&&!!document.querySelector(sel),rowS1,{ms:20000,what:'履歴に停止の行が出る'});
   const fixSel=`#shScroll [data-fix="${s1}"]`;
   const hasFix=await page.$(fixSel);
   rec('6: 段「履歴」の行に「時刻を直す」がある（手で入れた時刻だけ）',!!hasFix,'');
+  /* 時刻を入れた停止は、その時刻・実際の分・手入力と出る（前は「入れた→外した」の日時と「見積」「外した」で出していた・§9.882）。 */
+  const h6=await page.evaluate(sel=>{const q=c=>(document.querySelector(sel+' '+c)||{}).textContent||'';
+   return {time:q('.sh-c-time'),min:q('.sh-c-min'),rec:q('.sh-c-rec')}},rowS1);
+  const clock=t=>String(t).slice(11,16);
+  rec('6: 時刻を入れた設備停止は、入れた開始〜終了で出る',h6.time.includes(clock(ent.actual.startAt)+'〜'+clock(ent.actual.endAt)),JSON.stringify(h6));
+  rec('6: 所要は実際の分で、「見積」「外した」と言わない',!/見積/.test(h6.min)&&/^手入力/.test(h6.rec)&&!/外した/.test(h6.rec),JSON.stringify(h6));
   if(hasFix){
    await page.click(fixSel);
    await page.waitForSelector('#sctForm',{timeout:10000});

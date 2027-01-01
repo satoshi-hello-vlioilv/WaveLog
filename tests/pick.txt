@@ -166,6 +166,7 @@ static/js/core/feedback.js: test_feedback test_scfail test_uiux
 static/js/core/pop-menu.js: @一覧 @モーダル @スケジュール test_recdel test_popmenu
 static/js/core/access-mode.js: test_recgap test_readword @権限 test_nav
 static/js/core/wl-window.js: test_lcpanel test_listmodal test_split_layout test_scsplit
+static/js/measure/measure-overwrite.js: test_overwrite test_mcore test_dimboth
 static/js/measure/measure-progress.js: test_recgap test_waiting test_mcore test_msteps
 static/js/measure/measure-steps.js: test_ngcount test_ngcard @測定 @見た目
 # データ一覧の表示列(§9.162)も持つので、列の網も回す。
@@ -384,6 +385,7 @@ tests/test_syncstale.js: test_syncstale
 tests/test_importkeep.js: test_importkeep
 tests/test_clockskew.js: test_clockskew
 tests/test_ngcount.js: test_ngcount
+tests/test_overwrite.js: test_overwrite
 tests/test_blanksend.js: test_blanksend
 tests/test_deletespread.js: test_deletespread
 tests/test_reckeepview.js: test_reckeepview

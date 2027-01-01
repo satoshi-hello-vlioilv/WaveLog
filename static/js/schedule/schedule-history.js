@@ -215,14 +215,17 @@
 
  /* 表の列: 区分／時刻／所要／ロット番号・名称／内容の列（個別の段で出している項目）／記録（出どころ・誰が）。 */
  function columns(){return ctx.contentKeys().filter(k=>k!=='lotNo')}
+ /* 実際の時刻（手で入れた・自動で入った）を持つ設備停止か。持たない行だけ「入れた→外した」と「見積」で言う（§9.882）。 */
+ const stopTimed=e=>e.cat==='stop'&&!!e.start;
+ const stopEst=e=>e.cat==='stop'&&!e.start;
  function timeText(e){
-  if(e.cat==='stop')return `<span title="入れた日時 → 外した日時（設備停止は実際に止まった時刻を記録していません）">${hm(e.createdAt)} → ${hm(e.removedAt||e.at)}</span>`;
+  if(stopEst(e))return `<span title="入れた日時 → ${e.removed?'外した':'完了にした'}日時（実際に止まった時刻は入っていません）">${hm(e.createdAt)} → ${hm(e.removedAt||e.at)}</span>`;
   if(e.start)return `${hm(e.start)}〜${e.end?hm(e.end):''}`;
   return hm(e.at);
  }
  function minutesText(e){
   /* 入れたときに分を持っていなかった行は、いまの予定と同じ見積で数える。**出どころを添える**（推測させない）。 */
-  if(e.cat==='stop')return e.minutes!==null&&e.minutes!==undefined?`<span class="sh-est" title="見積の分（実際に止まった時間ではありません）${e.minutesSource?`\n入れたときに分を持っていなかった行です。出どころ: ${esc(e.minutesSource)}`:''}">見積 ${esc(dur(e.minutes))}${e.minutesSource?'<i class="sh-est-src">*</i>':''}</span>`:'';
+  if(stopEst(e))return e.minutes!==null&&e.minutes!==undefined?`<span class="sh-est" title="見積の分（実際に止まった時間ではありません）${e.minutesSource?`\n入れたときに分を持っていなかった行です。出どころ: ${esc(e.minutesSource)}`:''}">見積 ${esc(dur(e.minutes))}${e.minutesSource?'<i class="sh-est-src">*</i>':''}</span>`:'';
   return esc(dur(e.minutes));
  }
  function nameText(e){
@@ -232,12 +235,12 @@
   return `<b>${esc(e.lotNo||'（ロット番号なし）')}</b>${kids}`;
  }
  function recordText(e){
-  const who=(name,pc)=>name?`${esc(name)}${pc?`<small>（${esc(pc)}）</small>`:''}`:'';
-  if(e.cat==='done'||e.cat==='unplanned'){
+  const who=(name,pc)=>name?`${String(name).startsWith('auto:')?'自動':esc(name)}${pc?`<small>（${esc(pc)}）</small>`:''}`:'';
+  if(e.cat==='done'||e.cat==='unplanned'||stopTimed(e)){
    const src=e.atSource==='測定データの実績'?'測定データ':esc(e.atSource);
    return `${src}${e.who?`・${esc(e.who)}`:''}${e.removed?`<small class="sh-off">（予定からは ${hm(e.removedAt)} に外した）</small>`:''}`;
   }
-  if(e.cat==='removed'||e.cat==='stop')return `外した ${who(e.updatedBy,e.updatedPc)}`;
+  if(e.cat==='removed'||e.cat==='stop')return `${e.removed?'外した':'完了にした'} ${who(e.updatedBy,e.updatedPc)}`;
   if(e.cat==='cancel')return `取消にした ${who(e.updatedBy,e.updatedPc)}`;
   if(e.cat==='comment')return `書いた ${who(e.createdBy,e.createdPc)}${e.removed?'<small class="sh-off">（外した）</small>':''}`;
   return esc(e.atSource);
@@ -257,10 +260,10 @@
  function groupSummary(rows){
   const sum=(pred,f)=>rows.filter(pred).reduce((a,e)=>a+(Number(f(e))||0),0);
   const work=sum(e=>e.cat==='done'||e.cat==='unplanned',e=>e.minutes);
-  const stop=sum(e=>e.cat==='stop',e=>e.minutes);
+  const stop=sum(stopTimed,e=>e.minutes),est=sum(stopEst,e=>e.minutes);
   const parts=[];
   if(work)parts.push(`作業 ${dur(work)}`);
-  if(stop)parts.push(`設備停止 見積 ${dur(stop)}`);
+  if(stop||est)parts.push('設備停止 '+[stop&&dur(stop),est&&`見積 ${dur(est)}`].filter(Boolean).join('＋'));
   return parts.join('・');
  }
  function renderTable(){
@@ -359,7 +362,7 @@
   const sum=(pred,f2)=>list.filter(pred).reduce((a,e)=>a+(Number(f2(e))||0),0);
   const work=sum(e=>e.cat==='done'||e.cat==='unplanned',e=>e.minutes);
   const workN=list.filter(e=>(e.cat==='done'||e.cat==='unplanned')&&e.minutes!==null&&e.minutes!==undefined).length;
-  const stop=sum(e=>e.cat==='stop',e=>e.minutes);
+  const stop=sum(stopTimed,e=>e.minutes),est=sum(stopEst,e=>e.minutes);
   box.innerHTML=`
   <div class="sh-cal-head">
    <button type="button" class="sh-btn sh-ico" data-cal="-1" title="前の月"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
@@ -369,10 +372,10 @@
   <div class="sh-cal">${['月','火','水','木','金','土','日'].map(w=>`<i>${w}</i>`).join('')}${cells}</div>
   <p class="sh-legend">日付の下の数＝その日の記録の数（出している区分だけ）。押すとその日を出します。</p>
   <dl class="sh-kpi">
-   <div><dt>作業の時間</dt><dd>${work?esc(dur(work)):'—'}</dd><small>測定データの開始〜終了の合計（${workN}件）</small></div>
-   <div><dt>設備停止</dt><dd>${stop?esc(dur(stop)):'—'}</dd><small>見積の分の合計（実際に止まった時間は記録していません）</small></div>
+   <div><dt>作業の時間</dt><dd>${work?esc(dur(work)):'—'}</dd><small>開始〜終了の合計（${workN}件）</small></div>
+   <div><dt>設備停止</dt><dd>${stop||est?esc(dur(stop+est)):'—'}</dd><small>${[stop&&`実際の時刻 ${esc(dur(stop))}`,est&&`見積 ${esc(dur(est))}（時刻の入っていない停止）`].filter(Boolean).join('・')||'この期間にはありません'}</small></div>
   </dl>
-  <p class="sh-ro"><b>履歴は見るだけです</b>（手で入れた時刻だけは「時刻を直す」で直せます）。並べ替え・外す・開始は「個別」でします。</p>
+  <p class="sh-ro"><b>履歴は見るだけです</b>（「時刻を直す」のある行だけ、時刻を直せます）。並べ替え・外す・開始は「個別」でします。</p>
   <button type="button" class="sh-btn sh-back" id="shToSingle"><i class="fa-solid fa-list" aria-hidden="true"></i> 個別へ戻る</button>`;
   box.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{st.cal=new Date(m.getFullYear(),m.getMonth()+Number(b.dataset.cal),1);renderSide()});
   box.querySelectorAll('.sh-day[data-day]').forEach(b=>b.onclick=()=>{

@@ -64,6 +64,7 @@ list/list-columns.js
 list/list-rules.js
 measure/measure-view.js
 measure/measure-input.js
+measure/measure-overwrite.js
 measure/records-store.js
 # §9.868: 別の PC の記録と入れ替わった記録の控えを見て戻す窓。記録の読み書き（records-store）の後。
 measure/record-kept.js

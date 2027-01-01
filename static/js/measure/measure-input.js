@@ -1058,7 +1058,7 @@ const summary=$('#toleranceSummary');if(summary&&summary.hidden)summary.hidden=f
   WL.measureView.updateCoilOptions($('#horizontalCount').value);
   $('#coilNo').onchange=()=>{WL.measureView.saveFlatComment();WL.measureView.loadFlatComment()};
   $('#coilComment').onchange=()=>{WL.measureView.saveFlatComment();markDirty()};
-  $('#flatAllOk').onclick=()=>{const j=lengthIndex(),n=Math.max(1,+$('#horizontalCount').value||1);for(let c=0;c<n;c++)m.measurements.flatness[j][c]='〇';renderMeasureGrid();markDirty()};
+  $('#flatAllOk').onclick=()=>{const j=lengthIndex(),n=Math.max(1,+$('#horizontalCount').value||1);WL.measureOverwrite.around(()=>{for(let c=0;c<n;c++)m.measurements.flatness[j][c]='〇'});renderMeasureGrid();markDirty()};
   WL.measureView.loadFlatComment();
   bindFlatnessInputs();
  }
@@ -1679,6 +1679,6 @@ WL.measureInput={
  configuredToleranceSource,orderToleranceAvailability,toleranceDataForSource,
  /* 網が「受信中」「測定器から1点入った」を作るための口（§9.359）。
     画面の中だけでは足りない——網が内部を掘らずに同じ道を通れるようにする。 */
- processDeviceInput,updateNumberlinePending,
+ processDeviceInput,updateNumberlinePending,refocusDeviceInput,
 };
 })();
