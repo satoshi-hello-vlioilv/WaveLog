@@ -214,7 +214,6 @@
 (function(){
   if(typeof $!=='function')return;
   const RESTRICTED_MANUAL_KEYS={thickness:'板厚',width:'板幅',lateral:'ラテラルボー',burr:'バリ'};
-  const LOCKED_MEASUREMENT_KEYS=['thickness','width','lateral','burr','telescope','offset'];
   const pad2=n=>String(n).padStart(2,'0');
   function nowText(){const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds())}
   function ensureManualLog(){if(!S.measure)return [];S.measure.manualInputLog=Array.isArray(S.measure.manualInputLog)?S.measure.manualInputLog:[];return S.measure.manualInputLog}
@@ -226,10 +225,7 @@
     S.measure.settings.manualInputDetected=true;
     if(typeof markDirty==='function')markDirty();
   }
-  function hasDimensionData(){
-    if(!S.measure?.measurements)return false;
-    return LOCKED_MEASUREMENT_KEYS.some(k=>(S.measure.measurements[k]||[]).some(row=>(row||[]).some(v=>String(v??'').trim()!=='')));
-  }
+  const hasDimensionData=()=>WL.measureShape.measured();
   function updateDimensionLocks(){
     const locked=hasDimensionData();
     ['verticalCount','horizontalCount'].forEach(id=>{const el=$('#'+id);if(!el)return;el.disabled=locked;el.classList.toggle('dimension-locked',locked);el.title=locked?'丈数・条数に関係する測定データがあるため変更できません。対象データをすべて消すと変更できます。':''});
@@ -315,8 +311,8 @@
   WL.measureHooks.on('afterDeviceInput',()=>updateDimensionLocks());
 
   // collect/ensure に手動入力ログとロック状態を保持する。
-  WL.measureHooks.on('collect',m=>{m.manualInputLog=ensureManualLog();m.settings.dimensionLocked=hasDimensionData()});
-  WL.measureHooks.on('shape',m=>{m.manualInputLog=Array.isArray(m.manualInputLog)?m.manualInputLog:[];m.settings=m.settings||{};m.settings.dimensionLocked=!!m.settings.dimensionLocked});
+  WL.measureHooks.on('collect',m=>{m.manualInputLog=ensureManualLog()});
+  WL.measureHooks.on('shape',m=>{m.manualInputLog=Array.isArray(m.manualInputLog)?m.manualInputLog:[]});
 
   // 丈位置・測定種別切替時は保存済み配列から再描画し、続きから入力する。
   ['lengthPos','measureType'].forEach(id=>{const el=$('#'+id);if(el&&el.dataset.hotfixSwitchBound!=='1'){el.dataset.hotfixSwitchBound='1';el.addEventListener('change',()=>{if(typeof WL.measureInput.renderMeasureGrid==='function')WL.measureInput.renderMeasureGrid();updateDimensionLocks();},true);}});

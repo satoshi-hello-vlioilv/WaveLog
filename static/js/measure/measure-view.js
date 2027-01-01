@@ -1754,7 +1754,7 @@ $('#horizontalCount').addEventListener('change',()=>{
  }
  updateCoilOptions(el.value);WL.measureInput.renderMeasureGrid();
 });
-function lockCounts(){const has=Object.values(S.measure.measurements).some(a=>a.flat().some(v=>v!==''));$('#verticalCount').disabled=has;$('#horizontalCount').disabled=has}
+function lockCounts(){const has=WL.measureShape.measured();$('#verticalCount').disabled=has;$('#horizontalCount').disabled=has}
 
 /* ============================================================
    外へ出す面（§9.359・REVIEW 3-17）。**ここに載せた名前だけ**が外から

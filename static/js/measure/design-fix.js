@@ -62,11 +62,7 @@ let reasonFocus=false;
  function user(){const t=window.WL&&WL.terminal;
  return {by:t?t.userId():((typeof currentUserId==='function'&&currentUserId())||''),pc:t?t.pcName():''}}
  function fmt(key,v){if(v===null||v===undefined)return '—';return key==='originalWidth'?Number(v).toFixed(1):String(v)}
- function locked(){
- const m=S.measure;if(!m)return false;
- if(m.settings?.dimensionLocked)return true;
- return ['thickness','width','lateral','burr'].some(k=>(m.measurements?.[k]||[]).some(r=>(r||[]).some(v=>String(v??'').trim()!=='')));
-}
+ const locked=()=>WL.measureShape.measured();
 
 /* 使う値を書く（置き場は今までどおり）。丈数・条数は欄と測定表まで描き直す。 */
  function write(key,v){
@@ -101,7 +97,7 @@ let reasonFocus=false;
  const v=numOf(raw,it.int);
  if(v===null)return {ok:false,why:`${it.label}は 0 より大きい数で入れてください。`};
  if(it.int){
-  if(locked())return {ok:false,why:`${it.label}は測定データが入っているので変えられません（測定表の形が変わるため。値を消すと変えられます）。`};
+  const no=WL.measureShape.why(key,v);if(no)return {ok:false,why:no};
   if(v>COUNT_MAX[key])return {ok:false,why:`${it.label}は ${COUNT_MAX[key]} までです。`};
   const max=Number(document.getElementById('horizontalCount')?.max)||40;
   if(key==='horizontalCount'&&v>max)return {ok:false,why:`この設備で割れるのは最大 ${max} 条です（マスタ管理 > 設備の「最大条数」）。`};
@@ -133,7 +129,7 @@ let reasonFocus=false;
    （元幅は取り直しで`basic`が仕掛の値へ戻されるため）。 */
  function fromSource(){
  const m=S.measure;if(!m)return;
- const b=base(),fx=fixes(),lock=locked();
+ const b=base(),fx=fixes();
  ITEMS.forEach(({key,int})=>{
   const sv=sourceValue(key);
   if(sv!==null&&!Object.hasOwn(b,key))b[key]=sv;
@@ -141,8 +137,8 @@ let reasonFocus=false;
    if(numOf(key==='originalWidth'?m.basic?.originalWidth:m.settings[key],int)!==fx[key].value)write(key,fx[key].value);
    return;
   }
-  if(sv===null||(int&&lock))return;
-  if(valueOf(key)!==sv)write(key,sv);
+  if(sv===null||valueOf(key)===sv)return;
+  if(!int||!WL.measureShape.why(key,sv))write(key,sv);
  });
  paint();
 }
