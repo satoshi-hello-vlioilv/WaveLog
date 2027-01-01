@@ -2217,9 +2217,13 @@
     気づかずに測ると、いつものデータと別の場所へ入る。窓は1枚なので、起動アイコンの問いより先に済ませる。 */
  async function tellBrokenConfig(){
   if(WL.base.inBrowser())return;
-  let why='';
-  try{why=(await api('/api/access-mode',{quiet:true})).configError||''}
+  let said={};
+  try{said=await api('/api/access-mode',{quiet:true})}
   catch(e){WL.quiet.note('設定ファイルの状態を読めない（共通設定の「置き場」が言う）',e);return}
+  const why=said.configError||'';
+  /* マスタが壊れていると、どの画面も「0件」や英語の断りになるだけで、なぜかが分からない（§9.903）。 */
+  if(said.masterError)await alertModal({title:'マスタを読めません',
+   message:'設備・項目・選択肢などの登録を読めないため、ほとんどの画面が使えません。メンテナンス者へ連絡してください。\n\n'+said.masterError});
   if(!why)return;
   const title='この PC の設定ファイルを読めません';
   const message='いつもの置き場ではなく、既定の置き場で動いています。このまま測定や登録をすると、いつものデータとは別の場所に入ります。\n\n'+why;

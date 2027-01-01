@@ -122,9 +122,25 @@ fn since_of(query: &str) -> i64 {
     query.split('&').find_map(|kv| kv.strip_prefix("since=")).and_then(|v| v.trim().parse::<i64>().ok()).unwrap_or(0)
 }
 
+/// 読み書きし、失敗したのが控えの破損のせいなら、脇へ逃がして1回だけやり直す（§9.903）。中身はこの PC の画面が持っているので、
+/// 空から始めれば画面が送り直す（記録は `reconcileTerminal()`・設定は通し番号が戻ったのを見て）。
+pub fn healing<T, E>(local_root: &Path, work: impl Fn() -> Result<T, E>) -> Result<T, E> {
+    work().or_else(|e| {
+        let aside = {
+            let _g = lock();
+            crate::broken_db::set_aside(&store_path(local_root), "端末の控え")
+        };
+        if aside {
+            work()
+        } else {
+            Err(e)
+        }
+    })
+}
+
 fn reply(fail: &str, root: Option<&Path>, read: impl Fn(&Path) -> rusqlite::Result<Value>) -> Reply {
     let Some(root) = root else { return error_reply(503, "root_unset", "アプリの置き場が決まっていません。") };
-    match read(root) {
+    match healing(root, || read(root)) {
         Ok(v) => {
             let mut m = Map::new();
             m.insert("ok".into(), json!(true));
@@ -471,7 +487,7 @@ pub fn post_in(local_root: &Path, path: &str, body: &[u8], origin_header: Option
         })
     };
     // Python の `api_guard` と同じ形: `{"error": "<文言>: <理由>"}`
-    run().unwrap_or_else(|e| Reply::json(500, &json!({"error": format!("{fail}: {e}")})))
+    healing(local_root, run).unwrap_or_else(|e| Reply::json(500, &json!({"error": format!("{fail}: {e}")})))
 }
 
 fn post(ask: &Ask) -> Reply {
@@ -569,10 +585,26 @@ mod tests {
     }
 
     #[test]
-    fn unreadable_file_is_a_500_with_the_python_message_shape() {
+    fn a_damaged_store_is_moved_aside_and_starts_again() {
         let d = dir();
-        std::fs::write(store_path(&d), b"not a database").unwrap();
-        let r = reply("端末の控えを読めませんでした", Some(&d), index);
+        let read = || reply("x", Some(&d), index);
+        for bad in [&b"not a database"[..], &[0u8; 8192][..]] {
+            std::fs::write(store_path(&d), bad).unwrap();
+            let r = read();
+            assert_eq!((r.status, serde_json::from_slice::<Value>(&r.body).unwrap()), (200, json!({"ok": true, "items": []})));
+            std::fs::write(store_path(&d), bad).unwrap();
+            let body = json!({"records": [rec("R", &T(1), 1)], "origin": "o"}).to_string();
+            let r = post_in(&d, "/api/terminal/records/put", body.as_bytes(), None, &T(2));
+            assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
+            assert!(String::from_utf8_lossy(&read().body).contains("\"R\""));
+            assert_eq!(std::fs::read(d.join("terminal").join("terminal.sqlite3.broken")).unwrap(), bad, "壊れた物は捨てない");
+        }
+    }
+
+    #[test]
+    fn a_failure_is_a_500_with_the_python_message_shape() {
+        let d = dir();
+        let r = reply("端末の控えを読めませんでした", Some(&d), |_| Err(rusqlite::Error::InvalidQuery));
         assert_eq!(r.status, 500);
         let v: Value = serde_json::from_slice(&r.body).unwrap();
         assert!(v["error"].as_str().unwrap().starts_with("端末の控えを読めませんでした: "), "{v}");

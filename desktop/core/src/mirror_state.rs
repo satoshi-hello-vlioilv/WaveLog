@@ -5,8 +5,8 @@
 //! 時計・待ち・設定は引数で受ける（試験表が時間を固定できる）。ログは `logs` へ積むだけで、出すのは呼ぶ側。
 //! 使うのは周回（[`crate::mirror_service`]）。
 
-use crate::mirror::entry;
-use crate::mirror_copy::{refresh_core, remote_stat, MarkTracker, Opts, Signature, STAT_RETRY_SEC};
+use crate::mirror::{entry, mirror_path};
+use crate::mirror_copy::{refresh_core, remote_stat, whole, MarkTracker, Opts, Signature, STAT_RETRY_SEC};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -271,6 +271,11 @@ impl Book {
         let now = c.now;
         let waits: &[f64] = if self.known_good(key, remote) { &STAT_RETRY_SEC } else { &[] };
         let (sig, err) = remote_stat(remote, waits, sleep);
+        let stored = entry(cache, key).and_then(|e| e.get("signature").cloned());
+        if sig.as_ref().is_some_and(|s| stored.as_ref() == Some(&s.to_value()) && !whole(&mirror_path(cache, key), s.size)) {
+            // 写しそのものが壊れている・無い。新しい版を取るのではなく今の版を取り直すだけなので、手動でも写す（§9.903）
+            return self.refresh_one(cache, key, remote, Some(false), c, sleep);
+        }
         let mut result = self.state.get(key).cloned().unwrap_or_default();
         result.insert("key".into(), json!(key));
         result.insert("remote".into(), json!(remote.to_string_lossy()));
@@ -282,7 +287,6 @@ impl Book {
                 self.unreachable(key, remote, &mut result, "共有の元ファイルへ到達できません（前の写しを使い続けます）", &err, c);
             }
             Some(sig) => {
-                let stored = entry(cache, key).and_then(|e| e.get("signature").cloned());
                 let newer = stored.as_ref() != Some(&sig.to_value());
                 result.insert("newer".into(), json!(newer));
                 let why = if newer {
@@ -308,6 +312,22 @@ mod tests {
 
     fn ctx(auto: bool, now: f64) -> Ctx {
         Ctx { cfg: cfg(auto), now }
+    }
+
+    #[test]
+    fn manual_mode_still_repairs_a_spoiled_copy() {
+        let d = std::env::temp_dir().join(format!("wl-mspoil-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let (cache, remote) = (d.join("cache"), d.join("s.sqlite3"));
+        rusqlite::Connection::open(&remote).unwrap().execute_batch("CREATE TABLE t(a)").unwrap();
+        let mut b = Book::default();
+        b.refresh_one(&cache, "K", &remote, Some(false), ctx(false, 1.0), &|_| {});
+        std::fs::write(mirror_path(&cache, "K"), vec![0u8; 8192]).unwrap();
+        assert_eq!(b.check_one(&cache, "K", &remote, ctx(false, 2.0), &|_| {})["updated"], json!(true));
+        let size = std::fs::metadata(&remote).unwrap().len();
+        assert!(whole(&mirror_path(&cache, "K"), size));
+        std::fs::remove_dir_all(&d).ok();
     }
 
     #[test]

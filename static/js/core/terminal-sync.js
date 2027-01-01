@@ -78,8 +78,10 @@
  function remember(snap){writeMeta(st,{rev:state.rev,origin:location.origin,seen:fps(snap)})}
  if(state.enabled){
   const meta=readMeta(st);
+  /* 覚えた番号より控えの番号が小さい＝控えが壊れて作り直された（§9.903）。在る値は全部見直し、控えに無い名前は変えていなくても送る。 */
+  const rebuilt=!!meta&&Number(meta.rev||0)>Number(embedded.rev||0);
   state.first=!meta;
-  const seen=(meta&&meta.seen)||{},since=Number(meta&&meta.rev||0);
+  const seen=(meta&&meta.seen)||{},since=rebuilt?0:Number(meta&&meta.rev||0);
   const values=embedded.values||{},revs=embedded.revs||{};
   for(const k in values){
    if(excluded(k)||!(Number(revs[k])>since))continue;
@@ -91,7 +93,7 @@
   }
   /* 送る: 手元の値が覚え（最後に揃えた指紋）と違い、控えの値とも違う名前。 */
   const now=snapshot(st),pending={};
-  for(const k in now)if(fp(now[k])!==seen[k]&&values[k]!==now[k])pending[k]=now[k];
+  for(const k in now)if((fp(now[k])!==seen[k]||rebuilt&&!(k in values))&&values[k]!==now[k])pending[k]=now[k];
   for(const k in seen)if(!(k in now)&&!excluded(k)&&values[k]!=null)pending[k]=null;
   state.rev=Number(embedded.rev||0);
   state.snap=now;

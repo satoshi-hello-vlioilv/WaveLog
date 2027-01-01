@@ -58,4 +58,10 @@ pub fn run(t: &mut Net) {
     t.rec("形の違う本文は、理由を言って断る", bad.iter().all(|(c, j)| *c == 400 && j["error"].is_string()), format!("{bad:?}"));
     a.restart();
     t.rec("起こし直しても残っている", a.get("/api/terminal/settings").to_string().contains("\"a\""), "");
+    // 壊れたら脇へ逃がして空から始める（中身は画面が送り直す・§9.903）。壊れたままだと、控えが黙って増えなくなる
+    std::fs::write(&held[0], vec![0u8; 8192]).expect("壊す");
+    let (code, j) = put(&mut a, record("R9", "2026-10-11T10:00:00Z", "壊れた後"));
+    let back = note(&mut a, "R9").to_string();
+    t.rec("控えが壊れていても、作り直して書ける", code == 200 && back.contains("壊れた後"), format!("{code} {j}"));
+    t.rec("壊れた控えは捨てずに残す", std::path::Path::new(&format!("{}.broken", held[0])).exists(), "");
 }

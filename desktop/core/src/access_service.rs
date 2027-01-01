@@ -58,6 +58,7 @@ pub fn mode_get(_ask: &Ask) -> Reply {
     match access_state::payload(&mode(), &flags, &login, &info["name"], &info["source"], &revoked) {
         Ok(mut v) => {
             v["configError"] = json!(crate::storage_layout::problem().unwrap_or_default());
+            v["masterError"] = json!(if crate::peer::now().is_none() { crate::startup::master_problem() } else { String::new() });
             Reply::json(200, &v)
         }
         Err(e) => error_reply(500, "permission", &e),

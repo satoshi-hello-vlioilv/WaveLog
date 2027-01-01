@@ -60,7 +60,7 @@ pub fn asset_token(root: &Path, css: &[String], version: &str) -> String {
 
 /// 端末の控えの設定（読み方は `terminal::settings` の1箇所・§9.646）。読めなければ `Null`（画面は控え無しで開く）。
 pub fn terminal_settings(local_root: &Path) -> Value {
-    crate::terminal::settings(local_root, 0).unwrap_or(Value::Null)
+    crate::terminal::healing(local_root, || crate::terminal::settings(local_root, 0)).unwrap_or(Value::Null)
 }
 
 /// 画面のJSが読む前に要る印。
@@ -200,7 +200,11 @@ mod tests {
         drop(c);
         assert_eq!(terminal_settings(&dir), json!({"rev": 3, "revs": {"表示": 1, "b": 3}, "values": {"表示": "値", "b": null}}));
         std::fs::write(dir.join("terminal").join("terminal.sqlite3"), b"not a database").unwrap();
-        assert_eq!(terminal_settings(&dir), Value::Null, "読めなければ null（画面は控え無しで開く）");
+        assert_eq!(
+            terminal_settings(&dir),
+            json!({"rev": 0, "revs": {}, "values": {}}),
+            "壊れていたら空から始める（画面が送り直す・§9.903）"
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
 

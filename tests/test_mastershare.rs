@@ -10,6 +10,8 @@
 //!  6. 共有が消えても読みは続く
 //!  8. 書き出せなかった変更を次の取り直しで消さない（§9.576）。画面へは応答の頭（`X-WL-Master-Notice`）で言う
 //!  9. 共有へ届かないまま起動しても、書き出せていない変更を消さない
+//!  10. 手元の写しが壊れたら、脇へ逃がして共有から作り直す（書き出せていない印を残して、種だけの写しを共有へ送らない）・
+//!      共有のファイルが壊れたら、直し方を言う・作り直せない物は動かさずに言う（§9.903）
 
 use crate::app::App;
 use crate::kit::{files, rx, until, Net, Temp};
@@ -145,6 +147,73 @@ pub fn run(t: &mut Net) {
     untouched(t, &d, &mut a, &mirror);
     unpushed(t, &d, &mut a, &mirror);
     unreachable(t, &d, &mut a, &mirror);
+    broken(t, &d, &mut a, &mirror);
+}
+
+/// 中身を 0 の並びにする（書いた直後の停電でこうなる）。
+fn ruin(p: &Path) {
+    let n = p.metadata().expect("大きさ").len() as usize;
+    std::fs::write(p, vec![0u8; n]).expect("壊す");
+}
+
+/// 10. 壊れたファイル
+fn broken(t: &mut Net, d: &Desk, a: &mut App, mirror: &Path) {
+    let problem = |a: &mut App| a.get("/api/access-mode")["masterError"].as_str().unwrap_or("").to_string();
+    a.stop();
+    ruin(mirror);
+    let mark = mirror.with_file_name("master.local.sqlite3.unpushed.json");
+    std::fs::write(&mark, json!({"base": rev(&d.share)}).to_string()).expect("書き出せていない印");
+    let was = (value(&d.share), rev(&d.share));
+    a.restart();
+    a.mode("edit");
+    let ok = value(mirror) == "901" && problem(a).is_empty();
+    t.rec("10: 手元の写しが壊れていても、起動で共有から作り直す", ok, format!("{} {}", value(mirror), problem(a)));
+    let kept = mirror.with_file_name("master.local.sqlite3.broken").exists();
+    t.rec("10: 壊れた物は捨てずに脇へ残す", kept, "");
+    until(|| !d.lock.exists());
+    let same = (value(&d.share), rev(&d.share)) == was && !mark.exists();
+    t.rec("10: 書き出せていない印が残っていても、共有を種で上書きしない", same, value(&d.share));
+    ruin(mirror);
+    let got = write(a, "1001");
+    t.rec("10: 動いている間に壊れても、次の書込で作り直して書ける", got.code == 200 && value(&d.share) == "1001", got.show());
+
+    let good = std::fs::read(&d.share).expect("共有");
+    ruin(&d.share);
+    let got = write(a, "1002");
+    let said = got.said["error"].as_str().unwrap_or("").to_string();
+    let ok = got.code >= 500 && said.contains("壊れていて読めません") && said.contains("名前を変えて") && !said.contains("  ") && value(mirror) == "1001";
+    t.rec("10: 共有のファイルが壊れていたら、直し方を言って断る", ok, got.show());
+    std::fs::rename(&d.share, d.share.with_file_name("master.sqlite3.old")).expect("言われたとおりに名前を変える");
+    let got = write(a, "1003");
+    let both = (value(&d.share), value_of(&d.share, OTHER));
+    t.rec("10: 言ったとおりにすると、手元の写しから作り直せる", got.code == 200 && both == ("1003".into(), Some("D".into())), format!("{both:?}"));
+    std::fs::write(&d.share, good).expect("戻す");
+
+    a.stop();
+    ruin(mirror);
+    std::fs::rename(&d.share, d.share.with_file_name("keep.sqlite3")).expect("共有をどける");
+    std::os::unix::fs::symlink(d.share.file_name().expect("名前"), &d.share).expect("共有の応答不良のかわり");
+    a.restart();
+    let why = problem(a);
+    t.rec("10: 作り直せない（共有に届かない）ときは、画面へ言う", why.contains("取り込めていません") && why.contains("開き直して"), &why);
+
+    a.stop();
+    std::fs::remove_file(&d.share).expect("道を片付ける");
+    ruin(mirror);
+    a.restart();
+    let why = problem(a);
+    t.rec("10: 写しが壊れ、共有にも無いときも言う（空のマスタで黙って始めない）", why.contains("マスタのファイルがありません"), &why);
+
+    let mut solo = App::new(d.dir.at("solo"), &[]);
+    solo.settled();
+    solo.stop();
+    let m = solo.at("db/master.sqlite3");
+    ruin(&m);
+    let was = std::fs::read(&m).expect("マスタ");
+    solo.restart();
+    let why = problem(&mut solo);
+    let ok = why.contains("壊れています") && why.contains("master.sqlite3") && std::fs::read(&m).expect("マスタ") == was;
+    t.rec("10: 共有に置いていないマスタは、動かさずに言う", ok, &why);
 }
 
 /// 1. 共有に置いていない PC。終わったら、そのマスタを共有へ置く（種も引き継ぎも済んでいて、起動のときに書く物が無い）。

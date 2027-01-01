@@ -1,4 +1,4 @@
-# データの置き場と共有（155件）
+# データの置き場と共有（156件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 壊れた SQLite を見分けて脇へ移すのは`broken_db.rs`の1か所。使うのは作り直せる物だけ（端末の控え・マスタの手元の写し） | `test_mastershare.rs`・`test_terminalstore.rs`・`test_terminal.js` | [§9.903](../../docs/decisions/9.903.md) |
 | 作り直せないファイルを置くのは`atomic_io::put()`の1か所（書き切ってから名前を変える）。素の`fs::write`は取り直せる物だけ | `test_storage.rs` | [§9.901](../../docs/decisions/9.901.md) |
 | 変わった測定記録は0.3秒のうちにこの端末へ書く（`keepHere()`・旗と字は変えない）。共有へは落ち着いてから・続いても10秒ごと | `test_livesave.js` | [§9.889](../../docs/decisions/9.889.md) |
 | 聞かずに消してよいかは`eraseFreely()`の1か所（操業データも数える・共有に新しい版があれば聞く）。空の記録は跡だけ残す（`blanks`） | `test_recdel.js`・`test_reckeep.rs` | [§9.881](../../docs/decisions/9.881.md) |

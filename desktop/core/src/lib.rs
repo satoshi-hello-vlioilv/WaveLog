@@ -22,6 +22,7 @@ pub mod bladeset_parts;
 pub mod bladeset_read;
 pub mod bladeset_rules;
 pub mod boot_report;
+pub mod broken_db;
 pub mod browsers;
 pub mod build_info;
 pub mod bundle;

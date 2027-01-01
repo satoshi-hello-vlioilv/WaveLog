@@ -134,10 +134,15 @@ impl App {
         App { home, env, run, notice: String::new() }
     }
 
-    /// 開き直す（起動のときに1回だけ決まる物を、決め直させる）。
-    pub fn restart(&mut self) {
+    /// 止めるだけ（止まっている間にファイルを入れ替える網が使う）。続けるには [`App::restart`]。
+    pub fn stop(&mut self) {
         let _ = self.run.child.kill();
         let _ = self.run.child.wait();
+    }
+
+    /// 開き直す（起動のときに1回だけ決まる物を、決め直させる）。
+    pub fn restart(&mut self) {
+        self.stop();
         self.run = App::start(&self.home, &self.env);
     }
 

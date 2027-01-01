@@ -156,12 +156,22 @@ jobs:
           if (Test-Path "$env:RUNNER_TEMP\selftest.json") { Copy-Item "$env:RUNNER_TEMP\selftest.json" $out }
           "desktop:$(git rev-parse HEAD:desktop)" | Set-Content -NoNewline -Encoding ascii "$out\source.txt"
 
-      - uses: actions/upload-artifact@v4
+      # 預け先（GitHub）の一時的な不調で、作って確かめた exe を捨てない。落ちたらもう1回だけ預ける（§9.903）。
+      - id: keep
+        uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: WaveLog-desktop-windows
           path: ${{ runner.temp }}/out/
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.keep.outcome == 'failure'
+        with:
+          name: WaveLog-desktop-windows
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn
+          overwrite: true
 
   # main へ入ったときだけ、通った exe を main へ置く（§9.548）。書く権限はこの段だけが持つ。
   publish:
