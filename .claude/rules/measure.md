@@ -1,4 +1,4 @@
-# 測定画面（137件）
+# 測定画面（138件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,7 +10,8 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| 転送や全〇が、入っていた値を変えたら知らせて戻せるようにする（`measure-overwrite.js`の1か所・止めない） | `test_overwrite.js` | [§9.883](../../docs/decisions/9.883.md) |
+| バリの①は測った丈と条を一緒に持つ（`burrSetFirst()`）。場所が替わったら下ろして言い、「ここで使う」で続けられる | `test_burr.js` | [§9.884](../../docs/decisions/9.884.md) |
+| 転送・DELETE・全〇が、入っていた値を変えたら知らせて戻せるようにする（`measure-overwrite.js`の1か所・止めない） | `test_overwrite.js` | [§9.883](../../docs/decisions/9.883.md) |
 | 記録の中身は保存の前に全部入れる（後で足した分は端末の控えに届かない）。NG の回数と時刻は`registerNg()`の1か所 | `test_ngcount.js` | [§9.876](../../docs/decisions/9.876.md) |
 | 記録から消すのは欄が在って空の項目だけ（`collect()`）。候補の無い選ぶ欄にも記録の値を出す（`showSaved()`） | `test_keepvalues.js` | [§9.863](../../docs/decisions/9.863.md) |
 | 刃組で決めた条の並びを読めなければ既定の並びを当てない（子ロットを読めないときと同じ道で読み直す） | `test_splitread.js` | [§9.862](../../docs/decisions/9.862.md) |

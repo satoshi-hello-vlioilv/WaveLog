@@ -159,6 +159,25 @@ function burrFirstValue(){
  const v=S.measure&&S.measure.settings?S.measure.settings.burrFirst:null;
  return (v===null||v===undefined||v==='')?null:Number(v);
 }
+/* ①（板厚）は、測った丈と条の物（§9.884）。場所を替えたあとの②から引くと、別の場所の板厚との差がバリになる。 */
+function burrPlace(){return {li:lengthIndex(),j:S.measure.settings.wStep||0}}
+/* 段の札だけを描き直す（表は組み直さない）。 */
+function burrPaint(){const el=document.querySelector('.burr-step');if(el)el.outerHTML=burrStepHtml()}
+function burrSetFirst(v){const st=S.measure.settings;st.burrFirst=v;st.burrAt=v===null?null:burrPlace()}
+/* 印が動くたびに見る（`focusCurrent()`から）。場所が替わっていたら①を下ろして言う。①のあとで丈の間違いに気づいた人は「ここで使う」で続ける。 */
+function burrCheckPlace(){
+ const st=S.measure.settings,v=burrFirstValue(),now=burrPlace(),at=st.burrAt;
+ if(v===null||activeMeasureKey()!=='burr')return;
+ if(!at){st.burrAt=now;return}
+ if(at.li===now.li&&at.j===now.j)return;
+ const id=S.measure.id,same=()=>{const p=burrPlace();return p.li===now.li&&p.j===now.j};
+ burrSetFirst(null);burrRemember(null);burrPaint();
+ showToast('1回目の板厚を取り消しました',
+  `${burrNum(v)} は ${$('#lengthPos')?.options[at.li]?.text||''} ${at.j+1}条で測った値です。ここでは ① 板厚から測ってください。`,10000,
+  {label:'ここで使う',run:()=>{
+   if(S.measure?.id===id&&burrFirstValue()===null&&same()&&activeMeasureKey()==='burr'){burrSetFirst(v);burrPaint()}
+   refocusDeviceInput()}},'burr-first');
+}
 function burrStepHtml(){
  if(!S.measure)return '';
  const first=burrFirstValue();
@@ -275,6 +294,7 @@ function focusCurrent(){
  const at=$('#stepStatus');
  at.textContent=`丈${li+1}・${slot.replace(/\s+/g,'')}`;
  at.title='いま入力する位置（丈・条）';
+ burrCheckPlace();
  WL.measureHooks.run('afterFocus');
 }
 function advanceWidth(){const m=S.measure.settings,max=Math.max(1,+$('#horizontalCount').value||1),seq=WL.base.widthSequence(max,$('#widthOrder').value,$('#widthDirection').value),pos=seq.indexOf(m.wStep||0);m.wStep=seq[(pos+1)%seq.length]}
@@ -333,7 +353,8 @@ function processDeviceInputCore(raw){
      案内が「DELETEして再測定してください」と言っているのに、1回目の控え
      （`burrFirst`）が残ったままでは②のまま——**言ったとおりにならない**
      （押せるのに何も起きないのと同じ・§4）。 */
-  if(key==='burr'){st.burrFirst=null;burrRemember(null)}
+  if(key==='burr'){burrSetFirst(null);burrRemember(null)}
+  $('#deviceInput').value='';   /* 残すと次の値が「DELETE」の後ろへつながって断られる（§9.884） */
   renderMeasureGrid();markDirty();refocusDeviceInput();return}
  /* 板厚と板幅は別々の入力内容(§9.138)。使う測定器も枠の数も違うので、
     受け取れる機種もここで項目ごとに分かれる（バリ＝マイクロメータ、
@@ -368,7 +389,7 @@ function processDeviceInputCore(raw){
   if(!['micrometer','manual'].includes(p.device))return inputError('バリはマイクロメータを使用してください');
   const j=st.wStep||0;
   if(st.burrFirst===null||st.burrFirst===undefined){
-   st.burrFirst=p.value;burrRemember(null);
+   burrSetFirst(p.value);burrRemember(null);
   }else{
    const diff=p.value-st.burrFirst;
    if(diff<0)return inputError('測定値がマイナスになります。DELETEして再測定してください');
@@ -377,7 +398,7 @@ function processDeviceInputCore(raw){
       残ると、いま光っている枠の値と読み違える。 */
    burrRemember({id:m.id,base:st.burrFirst,top:p.value,diff:Math.abs(diff),
      where:`${$('#lengthPos')?.value||''} ${j+1}条`.trim()});
-   st.burrFirst=null;advanceWidth();
+   burrSetFirst(null);advanceWidth();
   }
  }else if(type==='テレスコープ'){
   if(!['depth','manual'].includes(p.device))return inputError('テレスコープはデプスゲージを使用してください');m.measurements.telescope[li][st.wStep||0]=p.value.toFixed(2);advanceWidth()
