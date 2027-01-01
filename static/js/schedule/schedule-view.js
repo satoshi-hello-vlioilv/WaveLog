@@ -3140,7 +3140,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    }</span></div>`;
   const rows=overviewRows().map(row=>{
    const lv=loadLevelClass(row.pendingMinutes);
-   const swatchText=row.pendingMinutes?`残 ${WL.duration.text(row.pendingMinutes)}・${row.pendingCount}件`:'空き';
+   const swatchText=row.problem?'読めません':row.pendingMinutes?`残 ${WL.duration.text(row.pendingMinutes)}・${row.pendingCount}件`:'空き';
    const activeChip=row.active?'<span class="sc-board-active-chip">稼働中</span>':'';
    const overdueChip=row.maxOverdueMinutes>0?`<span class="sc-board-overdue-chip">遅延 ${WL.duration.text(row.maxOverdueMinutes)}</span>`:'';
    const blocks=row.blocks.map(b=>{
@@ -3156,7 +3156,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    return `<div class="sc-board-row" data-equipment="${esc(row.equipment)}" tabindex="0">
     <span class="sc-board-name">${esc(row.equipment)}</span>
     <span class="sc-board-swatch ${lv}">${esc(swatchText)}</span>
-    <span class="sc-board-track">${blocks}</span>
+    ${row.problem?`<span class="sc-board-problem" title="${esc(row.problem)}">${esc(row.problem)}</span>`:`<span class="sc-board-track">${blocks}</span>`}
     <span class="sc-board-flags">${activeChip}${overdueChip}</span>
     <span class="sc-board-chevron">›</span>
    </div>`;

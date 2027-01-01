@@ -189,6 +189,11 @@ impl Column {
     fn rowid_pk(&self) -> bool {
         self.pk && self.decl.trim().eq_ignore_ascii_case("INTEGER")
     }
+    /// 宣言が数の型か（SQLite の型の決まり: `INT` を含むか、`REAL`・`FLOA`・`DOUB`・`NUM`・`DEC`）。
+    fn numeric(&self) -> bool {
+        let t = self.decl.to_uppercase();
+        ["INT", "REAL", "FLOA", "DOUB", "NUM", "DEC"].iter().any(|k| t.contains(k))
+    }
     fn audit(&self) -> bool {
         AUDIT_NAMES.contains(&self.name.as_str())
     }
@@ -354,6 +359,15 @@ fn refuse_nested(vals: &[(String, Value)]) -> Option<Out> {
         .map(|(k, _)| bad(format!("保存できませんでした: 「{k}」に入れられない形の値です")))
 }
 
+/// 数の列（`INTEGER`・`REAL` など）へ、数として読めない字は入れない（§9.899）。SQLite は断らずに字のまま入れ、読む側がつまずく。
+fn refuse_text_in_numbers(vals: &[(String, Value)], cols: &[Column]) -> Option<Out> {
+    let numeric = |k: &str| cols.iter().any(|col| col.name == k && col.numeric());
+    let unread = |v: &Value| v.as_str().is_some_and(|s| !s.trim().parse::<f64>().is_ok_and(f64::is_finite));
+    vals.iter()
+        .find(|(k, v)| numeric(k) && unread(v))
+        .map(|(k, v)| bad(format!("「{k}」は数の列です。「{}」は数として読めないので、保存していません", v.as_str().unwrap_or(""))))
+}
+
 /// 本文（鍵はその表の列そのもの・実行時に決まる）。辞書でなければ空として読む。
 fn loose_body(ask: &Ask) -> Map<String, Value> {
     master_http::body_of(ask).unwrap_or_default()
@@ -390,7 +404,7 @@ pub fn insert_post(ask: &Ask) -> Reply {
         if vals.is_empty() {
             return Ok(bad("書き込める列がありません"));
         }
-        if let Some(out) = refuse_nested(&vals) {
+        if let Some(out) = refuse_nested(&vals).or_else(|| refuse_text_in_numbers(&vals, &cols)) {
             return Ok(out);
         }
         let stamps: Vec<&str> = ["登録日時", "更新日時"].into_iter().filter(|n| has(n)).collect();
@@ -426,7 +440,7 @@ pub fn update_post(ask: &Ask) -> Reply {
         if vals.is_empty() && !has("更新日時") {
             return Ok(bad("書き換える列がありません"));
         }
-        if let Some(out) = refuse_nested(&vals) {
+        if let Some(out) = refuse_nested(&vals).or_else(|| refuse_text_in_numbers(&vals, &cols)) {
             return Ok(out);
         }
         let mut sets: Vec<String> = vals.iter().map(|(k, _)| format!("{}=?", q(k))).collect();

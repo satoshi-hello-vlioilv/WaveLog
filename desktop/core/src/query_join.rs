@@ -342,12 +342,7 @@ fn join_row(d: &Map<String, Value>) -> Result<Value, String> {
     let multi = text("複数一致");
     let kind = text("結合方法");
     let purpose = text("用途");
-    let order = match get("表示順") {
-        v if !truthy(&v) => 0,
-        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)).unwrap_or(0),
-        Value::String(s) => crate::pyish::py_int(&s).ok_or_else(|| format!("invalid literal for int(): {s:?}"))?,
-        _ => return Err("int() に渡せない値".into()),
-    };
+    let order = crate::datasource::order_of(&get("表示順"));
     let cols_raw = json_list(&get("取り込む列JSON"));
     let finish = purpose == PURPOSE_FINISH;
     Ok(json!({

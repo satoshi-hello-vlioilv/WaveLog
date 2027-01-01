@@ -662,9 +662,25 @@ null,
 },
 false
 ],
-"want": {
-"error": "ValueError"
+"want": [
+{
+"id": 2,
+"key": "M",
+"label": "m",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 0,
+"active": true,
+"purpose": "",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
 }
+]
 },
 {
 "fn": "data_source_rows",
@@ -710,9 +726,25 @@ null,
 },
 true
 ],
-"want": {
-"error": "ValueError"
+"want": [
+{
+"id": 2,
+"key": "M",
+"label": "m",
+"rne": "",
+"table": "仕掛",
+"output": "",
+"share": "",
+"preferred": "",
+"order": 0,
+"active": true,
+"purpose": "",
+"mode": "",
+"listed": true,
+"matchKeys": "",
+"filePattern": ""
 }
+]
 },
 {
 "fn": "data_source_rows",

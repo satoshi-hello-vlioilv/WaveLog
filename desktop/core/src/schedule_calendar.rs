@@ -31,13 +31,14 @@ pub(crate) fn cell(r: &[Value], i: usize) -> &Value {
 /// `"HH:MM"` を（時, 分）へ（`str(s or '00:00').split(':')`・`int()`）。
 pub(crate) fn parse_hm(v: &Value) -> Result<(i64, i64), String> {
     let s = if truthy(v) { py_str(v) } else { "00:00".to_string() };
+    let refused = || format!("時刻「{s}」を読めません（マスタ管理の「勤務体系」か「稼働カレンダー」で、時:分 の形へ直してください）");
     let parts: Vec<&str> = s.split(':').collect();
     if parts.len() != 2 {
-        return Err(format!("時刻「{s}」を読めません"));
+        return Err(refused());
     }
     match (py_int_str(parts[0]), py_int_str(parts[1])) {
         (Some(h), Some(m)) => Ok((h, m)),
-        _ => Err(format!("時刻「{s}」を読めません")),
+        _ => Err(refused()),
     }
 }
 

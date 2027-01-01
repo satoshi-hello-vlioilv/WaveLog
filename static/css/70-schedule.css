@@ -1027,6 +1027,7 @@
 .sc-board-swatch.sc-lv-2{background:#7fb9bf;color:#0a3f45}
 .sc-board-swatch.sc-lv-3{background:var(--teal);color:#fff}
 .sc-board-track{position:relative;height:20px;background:var(--surface-2);border-left:2px solid var(--teal-dark);border-radius:var(--radius-xs)}
+.sc-board-problem{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm);color:var(--danger)}
 .sc-board-block{position:absolute;top:2px;bottom:2px;border-radius:var(--radius-xs);min-width:2px}
 .sc-board-block-planned{background:var(--teal)}
 .sc-board-block-active{background:var(--success)}
