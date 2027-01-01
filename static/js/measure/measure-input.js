@@ -519,7 +519,10 @@ function takeTransfers(target){
  parts.forEach(part=>{if(part.trim())processDeviceInput(part)});
  if(rest){target.value=rest;armAutoCommit(target)}
 }
+/* 届き終えている転送を、画面の次の描画を待たずにいま受ける（押す・矢印で送る前に・§9.890）。 */
+function flushTransfers(){takeTransfers($('#deviceInput'))}
 $('#deviceInput').onkeydown=e=>{
+ if(e.key==='ArrowDown'||e.key==='ArrowUp')flushTransfers();
  /* 測定器からの転送はキー入力を極めて短い間隔で連続送信するため、
     途中で偶然Ctrl/Alt等の修飾キーが混じるとブラウザの検索(Ctrl+F)等の
     既定ショートカットが割り込み、フォーカスが奪われて最後のTabまで
@@ -1716,6 +1719,6 @@ WL.measureInput={
  configuredToleranceSource,orderToleranceAvailability,toleranceDataForSource,
  /* 網が「受信中」「測定器から1点入った」を作るための口（§9.359）。
     画面の中だけでは足りない——網が内部を掘らずに同じ道を通れるようにする。 */
- processDeviceInput,updateNumberlinePending,refocusDeviceInput,
+ processDeviceInput,updateNumberlinePending,refocusDeviceInput,flushTransfers,
 };
 })();
