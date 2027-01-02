@@ -11412,12 +11412,33 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   targets.forEach((e,i)=>{e.joined=r.values[i]});
   return !r.part;
  }
+ /* 画面の結合の値がそろっていない間の番（§9.921）。空欄を「値が無い」と読ませないよう1回だけ言い、間を広げて自分で引き直す。 */
+ const SC_JOIN_AGAIN=[3000,10000,30000];
+ let scJoinBad=false,scJoinTry=0,scJoinTimer=0,scJoinBusy=null;
+ function scJoinSettled(ok){
+  clearTimeout(scJoinTimer);
+  if(ok){scJoinBad=false;scJoinTry=0;return}
+  if(!scJoinBad&&showToast)showToast('結合で足した列の一部を読めませんでした','空欄は「値が無い」という意味ではありません。自動で読み直します。',8000,null,'sc-join');
+  scJoinBad=true;
+  const wait=SC_JOIN_AGAIN[Math.min(scJoinTry++,SC_JOIN_AGAIN.length-1)];
+  scJoinTimer=setTimeout(()=>{
+   if(WL.currentView!=='schedule')return;   // 離れていれば、次に開いたときの読み直しに任せる
+   if(canAutoReload())scJoinRefresh();else scJoinSettled(false);   // 触っている最中は、次の番へ回す
+  },wait);
+ }
+ /* いま画面に出ている予定の結合の値がそろうのを待つ（紙を組む前・§9.921）。→ そろったか */
+ async function scJoinReady(){
+  await scJoinRefresh();await scJoinBusy;   // 引き直しに追い越されたら、新しいほうの終わりまで
+  return !scJoinBad;
+ }
+ const scJoinPaperSay=name=>showToast&&showToast('結合の列を読めませんでした',
+  `${name}: 結合で足した列が空欄のことがあります。刷る前に、印刷の窓を開き直して確かめてください。`,9000,null,'sc-join-paper');
  async function scJoinRefresh(){
   const meta=await scJoinKeyColumns();
-  if(!meta)return;
-  if(!meta.keys.length){scState.joinColumns=[];scJoinSig='';return}
+  if(!meta){if(WL.dataSource.workKey())scJoinSettled(false);return}
+  if(!meta.keys.length){scState.joinColumns=[];scJoinSig='';scJoinSettled(true);return}
   const targets=scState.entries.filter(e=>e.kind==='作業');
-  if(!targets.length){scState.joinColumns=[];return}
+  if(!targets.length){scState.joinColumns=[];scJoinSettled(true);return}
   const eq=scState.equipment;
   /* **行そのものではなくidで覚える。** 往復のあいだに予定を読み直すと
      `scState.entries`が別のオブジェクトへ差し替わり、掴んでおいた参照へ
@@ -11428,17 +11449,20 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   /* **同じ鍵なら続けては引き直さない。** 描き直しのたびに相手のDBを引くと、
      並べ替え1回で往復が積み上がる（値は`scJoinPaste()`が付け直している）。 */
   const sig=meta.db+'|'+JSON.stringify(rows);
-  if(sig===scJoinSig&&Date.now()-scJoinAt<SC_JOIN_KEYS_TTL)return;
+  if(sig===scJoinSig&&Date.now()-scJoinAt<SC_JOIN_KEYS_TTL)return scJoinBusy;   // 引いている途中なら、その終わりを待たせる
   scJoinSig=sig;scJoinAt=Date.now();
-  const seq=++scJoinSeq;
-  const joinStarted=Date.now();
+  return scJoinBusy=scJoinLoad(meta,{eq,ids,rows});
+ }
+ async function scJoinLoad(meta,{eq,ids,rows}){
+  const seq=++scJoinSeq,joinStarted=Date.now();
   try{
    const r=await scJoinAsk(meta.db,rows);
    if(seq!==scJoinSeq||scState.equipment!==eq)return;
    /* 結合は予定を描いたあとに走るので**合計には足さない**（読み込みの
       体感には乗らない）。それでも遅ければ内訳で分かるようにしておく。 */
    if(scLastTimings){scLastTimings.join=Date.now()-joinStarted;updateFreshnessUi(scState.planFetchedAt)}
-   if(r.part)scJoinSig='';   // 次の読み直しで引き直す
+   if(r.part)scJoinSig='';   // 次に引くときは聞き直す
+   scJoinSettled(!r.part);
    scState.joinColumns=r.part?[...new Set([...scState.joinColumns,...r.columns])]:r.columns;
    const byId=new Map((scState.entries||[]).map(e=>[String(e.id),e])),vals=new Map();
    r.values.forEach((v,i)=>{
@@ -11446,14 +11470,15 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     vals.set(JSON.stringify(rows[i]),v);
     if(e)e.joined=v;
    });
+   const moved=JSON.stringify([...vals])!==JSON.stringify([...scJoinVals]);
    scJoinVals=vals;
    touchContentCandidates();
    /* 結合は予定を描いたあと**数百ms〜数秒遅れて**着弾する。列幅を掴んで
       いる最中に来ると表ごと入れ替わるので待たせる（§9.211 ①）。 */
-   if(scState.joinColumns.length)WL.columnResize.defer('timeline:join',()=>renderTimeline());
-  }catch(_){
-   // 次の読み直しでやり直せるように、控えを捨てる（黙って諦めない）。
-   if(seq===scJoinSeq)scJoinSig='';
+   if(scState.joinColumns.length&&(moved||!r.part))WL.columnResize.defer('timeline:join',()=>renderTimeline());
+  }catch(e){
+   WL.quiet.note('結合の値を引けない（知らせて、自分で引き直す）',e);
+   if(seq===scJoinSeq){scJoinSig='';scJoinSettled(false)}
   }
  }
  /* 候補の正規化。「用途名」と「purposeName」のように同じ意味の項目が2つ並ぶと
@@ -12293,6 +12318,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   sessionBlocked:()=>sessionBlocked(),
   /* いま勝手に読み直してよいか(§9.188)。**触っている最中は読み直さない**。 */
   canAutoReload,
+  /* いまの設備の紙は画面の行をそのまま使うので、結合の値が届くのを待ってから組む（§9.921） */
+  joinReady:async()=>{const ok=await scJoinReady();if(!ok)scJoinPaperSay(scState.equipment);return ok},
   /* 他の設備ぶんは画面が持っていないので取りに行く。**表示範囲は画面と
      同じ値**を使う(紙だけ違う範囲で出すと突き合わせられない)。 */
   fetchEntries:async name=>{
@@ -12301,8 +12328,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    const entries=r.entries||[];
    /* 画面と同じ列を刷るので、結合で足す値も付けて渡す（§9.911） */
    const all=await scJoinFill(entries).catch(e=>{WL.quiet.note('結合の値を引けない（空欄で載せて知らせる）',e);return false});
-   if(all===false&&showToast)showToast('結合の列を読めませんでした',
-    `${name}: 結合で足した列が空欄のことがあります。刷る前に、印刷の窓を開き直して確かめてください。`,9000,null,'sc-join-paper');
+   if(all===false)scJoinPaperSay(name);
    return entries;
   },
  };

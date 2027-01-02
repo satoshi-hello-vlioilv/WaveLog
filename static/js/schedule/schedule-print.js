@@ -1211,6 +1211,10 @@
   const view=WL.scheduleView;
   const opt={...pref};
   let pages=[];
+  if(typeof view.joinReady==='function'){
+   const slow=setTimeout(()=>{if(onProgress)onProgress('足した列の値を待っています…')},400);   // すぐ済むなら紙を消さない
+   try{await view.joinReady()}finally{clearTimeout(slow)}
+  }
   if(opt.allEquipment&&typeof view.fetchEntries==='function'){
    const names=view.equipmentNames();
    const here=view.equipment();
