@@ -6,10 +6,10 @@
 //!  4. 版の ZIP はブラウザから置ける（LAN の本文の上限 32MB を超えても届く）。許可していない相手の大きい本文は読まない
 
 use crate::app::App;
-use crate::kit::Net;
+use crate::kit::{free_port, Net};
 use crate::share::Share;
 use crate::test_appupdate::make_zip;
-use crate::test_browsers::{free_port, Tab};
+use crate::test_browsers::Tab;
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::TcpStream;

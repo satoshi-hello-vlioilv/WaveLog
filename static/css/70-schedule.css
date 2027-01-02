@@ -1751,6 +1751,7 @@ body:has(.upd-bar:not([hidden])) .modal{bottom:var(--upd-h)}
 .sp-pv-sum{flex:0 0 auto;display:grid;gap:var(--space-1);
  padding-top:var(--space-2);border-top:1px solid var(--line-soft)}
 .sp-pv-facts{margin:0;font-size:var(--fs-sm);color:var(--ink-2)}
+.sp-pv-say{display:block;margin-bottom:var(--space-2);padding:var(--space-2);border:1px solid var(--warn-border);border-radius:var(--radius-sm);background:var(--warn-bg);color:var(--warn-fg)}
 .sp-pv-facts b{font-size:var(--fs-lg);color:var(--ink);font-variant-numeric:tabular-nums}
 .sp-pv-facts small{display:block;font-size:var(--fs-micro);color:var(--muted)}
 /* 効かない設定はチェックを出さず、理由を書く(§9.189)。 */
@@ -1877,6 +1878,7 @@ body:has(.upd-bar:not([hidden])) .modal{bottom:var(--upd-h)}
    「これは自分のラインの紙か」なので、そこが読めないと配れない。 */
 .sp-head{border-bottom:0.6mm solid var(--teal);padding-bottom:2mm;margin-bottom:3mm}
 .sp-head-main{display:flex;align-items:baseline;gap:6mm}
+.sp-asof{margin-left:auto;font-size:11px;font-weight:var(--fw-strong)}   /* いつの内容か（読み直せずに刷ったときだけ・§9.922） */
 .sp-title{font-size:13px;font-weight:var(--fw-strong);letter-spacing:.08em;color:var(--muted)}
 .sp-equip{font-size:20px;font-weight:var(--fw-strong);color:var(--ink)}
 .sp-head-sub{display:flex;justify-content:space-between;margin-top:1.5mm;font-size:11px}

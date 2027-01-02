@@ -1,4 +1,4 @@
-# 検証（テスト）（74件）
+# 検証（テスト）（75件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -13,6 +13,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 網が後で開ける番号は`kit::free_port()`の1か所（OS が自動で配る範囲の外）。OS に聞いた番号は、開けるまでに別の網へ渡ることがある | `test_equipservers.rs` | [§9.922](../../docs/decisions/9.922.md) |
 | 検証サーバーは1つの接続に1本のスレッド（`http_door.rs`）。数を決めたスレッドの組へ接続を積まない | — | [§9.831](../../docs/decisions/9.831.md) |
 | Rust の網は`tests/test_*.rs`と`nets.rs`の表1行。ほかの言葉で書かない・`desktop/`のワークスペースに入れない | `test_layers.rs` | [§9.814](../../docs/decisions/9.814.md)・[§9.827](../../docs/decisions/9.827.md) |
 | 書く口を順に押して答えと表の中身を見る網は、筋書き（`tests/fixtures/steps/`）を`script::play`で押す。答えは作り直さず行を手で直す | `test_listprefs.rs`・`test_columnlayout.rs`・`test_opitemwrite.rs` | [§9.821](../../docs/decisions/9.821.md)・[§9.822](../../docs/decisions/9.822.md) |

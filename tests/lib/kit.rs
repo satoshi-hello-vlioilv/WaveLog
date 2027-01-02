@@ -128,6 +128,18 @@ pub fn screen_js() -> Vec<Src> {
     tree("static/js", "js")
 }
 
+/// 後で開ける番号を1つ。OS に空きを聞いて手を離すと、開けるまでのあいだに、並んで走る網の接続がその番号を使うことがある
+/// （39917番を取られて落ちた・§9.922）。OS が自動で配らない範囲から、網ごとに離れた所を順に取る。
+pub fn free_port() -> u16 {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let base = std::process::id() % 300 * 40;
+    (0..12_000)
+        .map(|_| 20_000 + ((base + NEXT.fetch_add(1, Ordering::Relaxed)) % 12_000) as u16)
+        .find(|p| std::net::TcpListener::bind(("127.0.0.1", *p)).is_ok())
+        .expect("空いた番号")
+}
+
 /// 一時の置き場。手を離したら消える（途中で止まっても残さない）。
 pub struct Temp(PathBuf);
 

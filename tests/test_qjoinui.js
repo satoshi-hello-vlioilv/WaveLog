@@ -416,7 +416,7 @@ run('test_qjoinui: クエリ結合の画面（§9.193）', async ({page,rec,B,W,
   await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({...JSON.parse(localStorage.getItem(k)||'{}'),allEquipment:false})),'SchedulePrintPrefV1');   // この設備だけの紙
   await again();const s0=await shown();
   await page.evaluate(()=>{document.querySelector('#scPrintBtn').click()});
-  await W.until(page,()=>/足した列の値を待っています|L00/.test(document.getElementById('spPvPaper')?.textContent||''),null,{ms:10000,what:'待っている字か紙'});
+  await W.until(page,()=>/最新の値を待っています|L00/.test(document.getElementById('spPvPaper')?.textContent||''),null,{ms:10000,what:'待っている字か紙'});
   const early=(await paper()).rows;
   open();await page.waitForSelector('#spPvPaper .sp-page tbody tr',{timeout:20000});await idle();const late=await paper();
   rec('値が届く前に印刷を押しても、空欄の紙を作らず、届いてから組む',s0[1]===0&&early===0&&late.rows>0&&late.filled===late.rows,JSON.stringify([s0,early,late]));
