@@ -1592,7 +1592,7 @@ window.WL.sortSpec=sortSpec;
    **判定は画面側だけ**で行う(サーバーは生の値を返し、並べ替え・絞り込みは
    生の値のまま効かせる。書式と同じ方針)。 */
 const displayRules=(()=>{
- let cache=null,inflight=null,usageMap=null,optMap={};
+ let cache=null,inflight=null,usageMap=null,optMap={},told=false;
  /* 数の読み方は式の`cmp()`が持つ（§9.477・ここに写しを置かない）。 */
  /* 条件の片側を実際の値へ。self=この列 / column=他の列 / value=固定値 / calc=式。
     **他の列を見られる**ので「区分が3のときだけ○○と出す」が書ける。
@@ -1806,7 +1806,12 @@ const displayRules=(()=>{
     const r=await api('/api/display-rule-master');
     cache=r.rules||{};usageMap=r.usage||{};optMap=r.options||{};
     usedMemo=null;rev++;   /* 中身が変わったので「どの列を見ているか」の控えを捨てる */
-   }catch(e){WL.quiet.note('表示ルールを読めない（読み替えなしで出し、次に読み直す・§9.854）',e)}
+    told=false;
+   }catch(e){
+    WL.quiet.note('表示ルールを読めない（読み替えなしで出し、次に読み直す・§9.854）',e);
+    /* 前に読めた決まりがあればそれで出すので、言うのは1度も読めていないときだけ。 */
+    if(!cache&&!told){told=true;showToast('表示ルールを読めませんでした','登録した読み替え・色分けをせず、元の値のまま出しています。再読込すると、もう一度読みます。',7000)}
+   }
    inflight=null;return cache||{};
   })();
   return inflight;

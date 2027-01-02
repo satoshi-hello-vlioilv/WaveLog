@@ -423,6 +423,7 @@
   try{
    const q=acState.equipment?('?equipment='+encodeURIComponent(acState.equipment)):'';
    const r=await api('/api/operation-form'+q);
+   if(r&&r.error)throw new Error(r.error);
    if(mine())acState.opDefs=(r&&r.items)||[];
   }catch(e){WL.quiet.note('操業データ項目を取れない（項目の呼び名が出ないだけ）',e)}
  }
