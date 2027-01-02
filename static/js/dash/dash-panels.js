@@ -631,7 +631,7 @@
     const all = [...(d.failed || []), ...(d.skipped || [])], bad = all.filter((x) => x.kind !== "copying"), wait = all.filter((x) => x.kind === "copying");
     // 入れた直後など、共有から写している最中の設備は「読めない」ではなく待ち（写し終えると数に入る。画面は 4 秒ごとに引き直す。版 3.46.0）
     if (wait.length) out.push(`写しています（写し終えると数に入ります）: ${wait.map((x) => x.name).join("・")}`);
-    if (bad.length) out.push(`読めない設備: ${bad.map((x) => x.name).join("・")}`);
+    if (bad.length) out.push(`読めない設備: ${bad.map((x) => x.name).join("・")} — ${[...new Set(bad.map((x) => x.error).filter(Boolean))].join("／")}`);
     if ((d.ignoredFilters || []).length) out.push(`効かない条件（表に無い列）: ${d.ignoredFilters.join("・")}`);
     if (d.equipIgnored) out.push("このデータは設備を見分けられないので、設備の選び・まとめは効きません（データ元で設備の列を決めてください）");
     if (d.note) out.push(d.note);

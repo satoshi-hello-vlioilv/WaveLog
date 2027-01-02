@@ -155,6 +155,7 @@
   try{
    const [backupResult,localItems]=await Promise.all([api('/api/measurement/backup/list'),WL.records.reliableAll()]);
    importBackupState.items=(backupResult&&backupResult.items)||[];
+   importBackupState.gap=WL.records.unreadText(backupResult&&backupResult.unread);
    importBackupState.localIds=new Set(localItems.map(x=>x.id));
    importBackupState.sel=new Set();   // 読み直したら選び直す（消えた・取り込んだ行を選んだままにしない）
    importBackupState.loaded=true;
@@ -190,7 +191,7 @@
    tabs:[{key:'all',label:'すべて',n:`${items.length}件`},{key:'miss',label:'この端末に無い',n:`${miss.length}件`,tone:miss.length?'warn':''},
     {key:'has',label:'この端末にも有る',n:`${has}件`}],
    /* 端末に無い記録は、データ一覧に出ないのに予定の実績突合には効く残骸の候補（§9.52）。なぜかは ⓘ。 */
-   note:miss.length?`この端末に無い ${miss.length}件は、予定にだけ「作業中」を出す元になります（消すのは ⋯ から）`:'',
+   note:ib.gap?`ここに出ていない記録があります。${ib.gap}`:miss.length?`この端末に無い ${miss.length}件は、予定にだけ「作業中」を出す元になります（消すのは ⋯ から）`:'',
    cols:[{label:'',w:'36px',html:'<input type="checkbox" id="mmImpAll" aria-label="見えている行をすべて選ぶ" title="見えている行（取り込める形式）をすべて選ぶ／外す">'},
     {label:'ロット番号',w:'minmax(120px,1fr)'},{label:'検査番号',w:'minmax(100px,1fr)'},{label:'状態',w:'96px'},{label:'設備',w:'minmax(100px,.8fr)'},
     {label:'更新日時',w:'150px'},{label:'取り込むと',w:'minmax(170px,1.2fr)'}],

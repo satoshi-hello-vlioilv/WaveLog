@@ -205,9 +205,12 @@
   });
   const all=box.querySelector('#shCatAll');if(all)all.onclick=()=>{st.off.clear();savePrefs();renderCats();renderTable();renderSide()};
  }
+ const unreadWord=()=>WL.records.unreadText(st.data&&st.data.unread);   // 測定の記録を読めていない設備（§9.904）
  function renderNotes(){
   const box=host.querySelector('#shNotes');if(!box)return;
   const notes=[...((st.data&&st.data.notes)||[])];
+  const gap=unreadWord();
+  if(gap)notes.push(`${gap}。ここに出ていない実績や、実際の時刻の分からない行があります。`);
   if(st.data&&st.data.undated)notes.push(`日時の分からない記録が${st.data.undated}件あります（期間では絞れないので、ここには出していません）。`);
   box.innerHTML=notes.map(n=>`<p class="sh-note">${esc(n)}</p>`).join('');
   box.hidden=!notes.length;
@@ -318,8 +321,9 @@
    return `<div class="sh-empty"><b>「${esc(st.q.trim())}」に当たる記録は${st.scope==='all'?'残っている記録の中に':'この期間に'}ありません</b>${next}</div>`;
   }
   const near=nearestDay();
-  return `<div class="sh-empty"><b>${esc(periodLabel())}の記録はありません</b>${
-  near?`<button type="button" class="sh-btn" data-empty="day" data-day="${near}">記録のある近くの日（${mdw(parse(near))}）へ</button>`:'<p>この設備の記録はまだありません。</p>'}</div>`;
+  const gap=!!unreadWord();
+  return `<div class="sh-empty"><b>${gap?'読めている記録の中には、':''}${esc(periodLabel())}の記録はありません</b>${
+  near?`<button type="button" class="sh-btn" data-empty="day" data-day="${near}">記録のある近くの日（${mdw(parse(near))}）へ</button>`:gap?'':'<p>この設備の記録はまだありません。</p>'}</div>`;
  }
  function bindEmpty(box){
   box.querySelectorAll('[data-empty]').forEach(b=>b.onclick=()=>{

@@ -2694,7 +2694,7 @@ WL.records={noEquipmentWord,equipmentGone,
  /* 端末の控えとの突き合わせ（§9.545）。開いたときの1回の結果（pulled/pushed/removed）を返す。 */
  terminalReconciled:()=>terminalPromise,
  saveLocal,backupRecord,backupAndTrackSync,deleteBackupRows,
- flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,fromShared,restoreKept,eraseWord,shareRecord,latestRecordById,sharedRecord,recordGapText,
+ flushPendingBackupDeletes,syncPendingRecords,importRemoteRecord,fromShared,restoreKept,eraseWord,shareRecord,latestRecordById,sharedRecord,recordGapText,unreadText,
  mergedRecords,persistAndTransition,
  openMeasurement,openMeasurementCore,closeMeasureModal,contextUrl,loadMeasurementContext,takeLateQuality,
  /* この端末に同じロットの編集中のデータがあるか（§9.588・厳密モードの関門が「続き」を止めないために聞く）。 */

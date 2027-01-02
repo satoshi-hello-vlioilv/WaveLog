@@ -423,8 +423,12 @@ pub fn answer(env: &dyn Env, args: &dyn Fn(&str) -> String) -> Result<(u16, Valu
 pub fn history_get(ask: &Ask) -> Reply {
     let resolve = DbsResolve;
     let wk = work_key();
-    match answer(&crate::plan_live::Live::new(&resolve, &wk), &|k| crate::query::get(ask.query, k).unwrap_or_default()) {
-        Ok((status, body)) => Reply::json(status, &body),
+    let arg = |k: &str| crate::query::get(ask.query, k).unwrap_or_default();
+    match answer(&crate::plan_live::Live::new(&resolve, &wk), &arg) {
+        Ok((status, mut body)) => {
+            crate::records_read::tell_missing(&mut body, py_strip(&arg("equipment")));
+            Reply::json(status, &body)
+        }
         Err(r) => r,
     }
 }

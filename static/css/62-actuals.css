@@ -366,6 +366,8 @@ body.ac-mode .pager{display:none}
 .os-pv-sum dt{color:var(--ink-2);font-weight:var(--fw-strong)}
 .os-pv-sum dd{margin:0;color:var(--ink-2)}
 .os-pv-main{min-height:0;display:flex;flex-direction:column}
+.os-pv-gap{min-width:0;padding:var(--space-1) var(--space-2);border:1px solid var(--warn-border);border-radius:var(--radius-sm);background:var(--warn-bg);color:var(--warn-fg);font-size:var(--fs-sm)}
+.os-pv-gap[hidden]{display:none}
 .os-pv-bar{display:flex;align-items:center;gap:var(--space-2);
  padding:var(--pad-row);border-bottom:1px solid var(--line-soft);
  font-size:var(--fs-sm);color:var(--ink-2);font-weight:var(--fw-ui)}

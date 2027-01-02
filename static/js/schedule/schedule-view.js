@@ -112,7 +112,7 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
                  よう、複数を掴んでいる間は dragIds に入れて dragId と
                  見分ける(dragIdだけを見ている既存の経路を壊さない)。 */
               picked:new Set(),dragIds:null,
-              boardMode:'single',boardWindowHours:24,overview:[],overviewSort:'order',
+              boardMode:'single',boardWindowHours:24,overview:[],overviewGap:'',overviewSort:'order',
               sessionHeld:false,sessionHolder:null,sessionError:null,
               /* 在席（誰が編集権を持っているか。§9.211 ②）。
                  `sessions`は**配列＝読めた／`null`＝読めなかった**で、
@@ -3066,7 +3066,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  // ため数秒かかることがある。パネル内の「読み込んでいます…」だけだと画面
  // 全体では無反応に見えるので、WAITING表示も併せて出す(withWaitingは
  // 速いときには出ないため、ローカル検証時の操作感は変わらない)。
- const overviewCacheOf=r=>({rows:r.equipment||[],fetchedAt:Date.now(),recordsPending:!!r.recordsPending});
+ const overviewCacheOf=r=>({rows:r.equipment||[],fetchedAt:Date.now(),recordsPending:!!r.recordsPending,gap:WL.records.unreadText(r.unread)});
  /* 俯瞰を取りに行くのはここ1箇所。先読みの途中に押されたら、その続きを待つ（同じ重い問い合わせを2本走らせない）。
     予定を変えたあと（世代が進んだあと）は、変える前に出した問い合わせを使わない（§9.200）。 */
  let scOverviewReq=null;
@@ -3082,7 +3082,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   return req.promise;
  }
  function showOverview(c){
-  scState.overview=c.rows;
+  scState.overview=c.rows;scState.overviewGap=c.gap;
   noteRecords(c.recordsPending);renderOverviewBoard();updateFreshnessUi(c.fetchedAt);
  }
  async function loadOverviewBoard(force){
@@ -3163,7 +3163,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   }).join('');
   board.innerHTML=`
    <div class="sc-board-toolbar">
-    ${scRecordsPending?`<span class="sc-board-note">${esc(RECORDS_PENDING_TEXT)}</span>`:''}
+    ${scRecordsPending?`<span class="sc-board-note">${esc(RECORDS_PENDING_TEXT)}</span>`:scState.overviewGap?`<span class="sc-board-note">${esc(scState.overviewGap)}。この設備の残りと「稼働中」は、実際と違うことがあります。</span>`:''}
     <div class="sc-board-sort">
      <button type="button" class="sc-board-sort-btn${scState.overviewSort==='order'?' active':''}" data-sort="order">表示順</button>
      <button type="button" class="sc-board-sort-btn${scState.overviewSort==='busy'?' active':''}" data-sort="busy">混雑順</button>

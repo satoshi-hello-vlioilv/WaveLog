@@ -363,5 +363,6 @@ pub fn actuals_get(ask: &Ask) -> Reply {
                           "basis": if calendar { "cal" } else { "work" }, "lotFields": cat["lotFields"], "fieldCatalog": cat["groups"],
                           "fieldNote": cat["droppedNote"], "equipment": eq, "from": from, "to": to});
     body["items"] = Value::Array(items.into_iter().map(Value::Object).collect()); // 写さずに渡す（全件で数MB）
+    records_read::tell_missing(&mut body, &eq);
     Reply::json(200, &body)
 }

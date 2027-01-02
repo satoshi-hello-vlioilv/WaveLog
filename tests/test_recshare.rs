@@ -63,11 +63,31 @@ pub fn run(t: &mut Net) {
     let named = [&list, &view, &one].iter().all(|j| gap(j).len() == 1 && gap(j)[0].contains("LS6"));
     t.rec("読めないファイルがあれば、一覧も1件も、どの設備かと理由を添える", whole && named && one["item"].is_null(), gap(&one).join(" / "));
     t.rec("読めない設備があっても、ほかの設備の記録は出る", ids(&list) == [RID], ids(&list).join(" / "));
+    // 数や一覧を答える口は、少ない数を正しい数に見せない（§9.904）
+    let panel = json!({"panel": {"visual": "table", "source": "rec", "body": {"rows": [{"column": "@equip"}], "measures": [{"agg": "count"}]}}});
+    let asks = [
+        "/api/measurement/actuals?from=2000-01-01&to=2099-12-31",
+        "/api/measurement/actuals?equipment=LS6&from=2000-01-01&to=2099-12-31",
+        "/api/schedule/history?equipment=LS6",
+        "/api/schedule/load-factors?equipment=LS6",
+        "/api/schedule/overview",
+    ];
+    let dash = |c: &mut App| c.post("/api/dashboard/query", panel.clone()).1;
+    let silent = |c: &mut App| -> Vec<&str> { asks.iter().copied().filter(|u| gap(&c.get(u)).len() != 1).collect() };
+    let quiet = silent(&mut c);
+    t.rec("測定実績・過去履歴・換算係数・全設備の空きも、読めない設備を名指しする", quiet.is_empty(), quiet.join(" / "));
+    let d = dash(&mut c);
+    let told = d["failed"][0]["name"] == "LS6" && d["failed"][0]["error"].as_str().is_some_and(|e| e.contains("読めていません"));
+    t.rec("ダッシュボードのパネルは、数に入っていない設備を名指しする", told && d["count"] == 1, d["failed"].to_string());
+    let other = c.get("/api/measurement/actuals?equipment=LS4&from=2000-01-01&to=2099-12-31");
+    t.rec("選んだ設備が読めていれば、ほかの設備のことは言わない", other.get("unread").is_none() && other["count"] == 1, other["unread"].to_string());
     std::fs::remove_file(&broken).expect("壊れたファイルを片付ける");
     seed(&broken, "LS6|L9|K1|C1", "LS6", "完了");
     c.post("/api/measurement/records/recopy", json!({}));
     let list = c.get(LIST);
     t.rec("読めるようになれば、言わなくなり記録も出る", list.get("unread").is_none() && ids(&list).len() == 2, ids(&list).join(" / "));
+    let (quiet, d) = (silent(&mut c), dash(&mut c));
+    t.rec("読めるようになれば、数を答える口も言わない", quiet.len() == asks.len() && d["failed"] == json!([]), quiet.join(" / "));
 
     // 置き場が未設定 → この端末の分だけ。名乗りもそう言う（共有と名乗ると「全部見えている」と読まれる）
     seed(&dir.at("alone/db/records.sqlite3"), "MINE", "LS5", "編集中");

@@ -296,7 +296,10 @@ pub fn unread(w: &Where, read: ReadCopy, last: &Map<String, Value>) -> Vec<Value
     let mut out: Vec<Value> = copy_report(w, read, last)
         .into_iter()
         .filter(|f| f["state"] == "waiting")
-        .map(|f| json!({"equipment": f["equipment"], "say": f["why"]["say"].as_str().unwrap_or("共有から写しています")}))
+        .map(|f| match f["why"]["say"].as_str() {
+            Some(say) => json!({"equipment": f["equipment"], "say": say}),
+            None => json!({"equipment": f["equipment"], "say": "共有から写しています", "copying": true}),
+        })
         .collect();
     if !w.files.contains(&w.meas) && failed().contains_key(&w.meas) {
         out.push(json!({"equipment": "この端末", "say": "測定データのファイルの中身を読めません"}));
@@ -312,10 +315,23 @@ pub(crate) fn live_unread() -> Vec<Value> {
     live().map(|w| unread(&w, &live_copy(), &last_copies())).unwrap_or_default()
 }
 
+/// この設備の数や一覧に入っていない記録（空の名前＝全部の設備）。数を答える口は、少ない数を正しい数に見せないよう必ずこれを添える。
+pub(crate) fn missing(equipment: &str) -> Vec<Value> {
+    let hit = |u: &Value| equipment.is_empty() || u["equipment"] == equipment || u["equipment"] == "この端末";
+    live_unread().into_iter().filter(hit).collect()
+}
+
+/// 答えに`unread`を添える（全部読めていれば何も足さない）。画面は`WL.records.unreadText()`の1文で言う。
+pub(crate) fn tell_missing(v: &mut Value, equipment: &str) {
+    let unread = missing(equipment);
+    if !unread.is_empty() {
+        v["unread"] = Value::Array(unread);
+    }
+}
+
 /// この設備の予定に添える注意（測定の記録を読めていなければ、完了・作業中が出ていないことがある）。読めていれば空。
 pub(crate) fn plan_note(equipment: &str) -> String {
-    let hit = |u: &&Value| u["equipment"] == equipment || u["equipment"] == "この端末";
-    live_unread().iter().find(hit).map_or(String::new(), |u| {
+    missing(equipment).first().map_or(String::new(), |u| {
         format!(
             "測定の記録を読めていません（{}）。完了・作業中が、まだ「予定」のまま見えていることがあります。",
             u["say"].as_str().unwrap_or_default()
@@ -367,10 +383,7 @@ fn answer(f: impl FnOnce(&Where, Vec<Value>) -> Value) -> Reply {
     let w = live().unwrap_or_default();
     let items = rows_of(&w, &live_copy());
     let mut v = f(&w, items);
-    let unread = live_unread();
-    if !unread.is_empty() {
-        v["unread"] = Value::Array(unread);
-    }
+    tell_missing(&mut v, "");
     Reply::json(200, &v)
 }
 
