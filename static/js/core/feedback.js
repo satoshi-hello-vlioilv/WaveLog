@@ -163,7 +163,7 @@
   const rec={
    at:Date.now(),
    what:String(what||''),
-   why:(err&&(err.message||String(err)))||'',
+   why:((err&&(err.message||String(err)))||'')+(err&&err.raw?`（元の字: ${err.raw}）`:''),
    status,
    code:(err&&err.code)||'',
    about:about&&typeof about==='object'?about:{},

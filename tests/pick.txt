@@ -74,7 +74,7 @@ static/js/core/base.js: *
 # index.html は全画面のマークアップと起動ローダーを1枚で持っている。
 templates/index.html: *
 # --- 画面(JS) ----------------------------------------------------
-static/js/list/list-view.js: @一覧 @列 @フィルタ test_fit test_uiux @更新履歴
+static/js/list/list-view.js: test_listmiss test_plainerror @一覧 @列 @フィルタ test_fit test_uiux @更新履歴
 static/js/list/list-columns.js: test_readfail @列 test_sccontent test_sccols test_cols test_lcpanel
 static/js/list/list-rules.js: test_readfail @列
 # §9.256 式で作る自動値も同じ評価器を使う（片方だけ直した状態を作らない）
@@ -82,7 +82,7 @@ static/js/list/list-formula.js: test_saferegex test_formula test_colpreset test_
 # §9.591: 一覧の道具（スライサー・色付け・拡大・Excel に出力・表示の設定）
 static/js/list/list-slicer.js: @一覧 test_filtersavedui
 static/js/list/list-marks.js: @一覧 test_filtersavedui
-static/js/list/list-tools.js: @一覧 test_filtersavedui
+static/js/list/list-tools.js: test_listmiss @一覧 test_filtersavedui
 static/js/list/filters.js: test_readfail test_lateanswer @モーダル @フィルタ test_filterbarui test_listcache test_allrows test_nav
 # §9.302: 設備の使える機能で予定の設備の候補を絞る
 # §9.502: 段「履歴」の画面
@@ -162,7 +162,7 @@ static/css/72-bladeset.css: @刃組 test_scale test_theme
 # Excelの読み書き（§9.240）。ロールマスタの入出力が唯一の使い手。
 static/js/core/log-view.js: test_lateanswer @ログ test_feedback
 # §9.373: 失敗を開発へ報告できる形で残す（土台なので、知らせを出す画面も見る）
-static/js/core/feedback.js: test_feedback test_scfail test_uiux
+static/js/core/feedback.js: test_plainerror test_feedback test_scfail test_uiux
 static/js/core/number-field.js: test_numfield test_numtype test_bladeboard test_ringboard test_partboards test_bladeui test_dashboard test_lfui test_recordlayout test_oprange
 static/js/core/time-field.js: test_datefield test_shift test_bladeboard test_schistui test_actuals test_timefield test_fixedstart test_sctimes test_sctimesedit test_maint test_msteps
 static/js/core/pop-menu.js: @一覧 @モーダル @スケジュール test_recdel test_popmenu

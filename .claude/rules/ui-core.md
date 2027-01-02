@@ -1,4 +1,4 @@
-# 画面の土台（85件）
+# 画面の土台（86件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| SQLite の英語の理由を日本語へ言い直すのは`WL.base.plainError()`の1か所。口ごとに書き直さない・生の字は報告に残す | `test_plainerror.js` | [§9.913](../../docs/decisions/9.913.md) |
 | 標準の数の欄で読めない打ち方（「25-」）は、離れるとき打つ前の値へ戻して言う（`putBack()`の1か所）。空として受けない | `test_numfield.js` | [§9.900](../../docs/decisions/9.900.md) |
 | 標準の数の欄（`type=number`）へ打った「,」「。」を読み替えるのは`number-field.js`の1か所。画面ごとに配らない | `test_numfield.js` | [§9.897](../../docs/decisions/9.897.md) |
 | 日付・時刻の欄は`change`で受けるだけでよい。打ち終えた値だけが1回届く（`time-field.js`が文書の入口で止める） | `test_datefield.js`・`test_timefield.js`・`test_fixedstart.js` | [§9.892](../../docs/decisions/9.892.md)・[§9.893](../../docs/decisions/9.893.md) |
