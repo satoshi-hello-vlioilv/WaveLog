@@ -238,7 +238,7 @@ fn mode_first(values: &[&String]) -> Option<String> {
 }
 
 pub(crate) fn round_to(x: f64, digits: usize) -> f64 {
-    format!("{x:.digits$}").parse().unwrap_or(x)
+    format!("{x:.digits$}").parse().unwrap_or(x) + 0.0 // 「-0」を 0 にする（空の小数の合計は -0 になり、画面に「-0h」と出る・§9.919）
 }
 
 fn finite(x: f64) -> Result<f64, String> {
@@ -378,6 +378,9 @@ mod tests {
 
     #[test]
     fn labels_and_numbers() {
+        assert_eq!(json!(round_to(Vec::<f64>::new().iter().sum(), 2)).to_string(), "0.0");
+        assert_eq!(json!(round_to(-0.001, 2)).to_string(), "0.0");
+        assert_eq!(round_to(-1.25, 1), -1.2);
         assert_eq!(fmt_num(2.0), "2");
         assert_eq!(fmt_num(2.5), "2.5");
         assert_eq!(fmt_num(1234.5), "1.23e+03");

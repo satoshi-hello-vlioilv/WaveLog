@@ -141,4 +141,9 @@ fn empty(t: &mut Net, a: &mut App) {
                    "filters": [{"column": "状態", "op": "eq", "value": "無い状態"}]});
     let (code, j) = query(a, &p);
     t.rec("当たる行が無くても、総計は 0（「–」にしない）", code == 200 && j["cells"][0]["v"] == json!([0, 0]), j["cells"].to_string());
+    let p = json!({"visual": "abc", "source": "rec", "body": {"rows": [], "cols": [], "measures": [{"agg": "count"}], "grand": false, "labels": true},
+                   "period": {"column": "@workday", "kind": "this_month"}, "ops": {"cls": ["用途名"], "qty": "lots"}});
+    let (code, j) = query(a, &p);
+    let said = j.to_string();
+    t.rec("実績が1件も無い期間の ABC 分析の計は 0（「-0」にしない）", code == 200 && said.contains("\"occ\":0.0") && !said.contains("-0.0"), said);
 }

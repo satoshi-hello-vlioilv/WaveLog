@@ -1832,7 +1832,7 @@ function renderRecordListRows(){
       +'</span>';
    }).join('')
   +`</div>`;
- list.innerHTML=(recordListState.notice||'')+recordGapHtml()+WL.recordKept.unlistedHtml(recordListState.query,items.length)+head;
+ list.innerHTML=(recordListState.notice||'')+recordGapHtml()+WL.recordKept.missedHtml()+WL.recordKept.unlistedHtml(recordListState.query,items.length)+head;
  bindRecordHeadTools(list,keys);
  if(!items.length){
   const q=recordListState.query;
