@@ -13,6 +13,7 @@
     4. 失敗の知らせに**「報告用にコピー」が出て、1手でコピーできる**
     5. **あとからでも同じ1通を出せる**（ログ・診断の「開発へ報告」）
     6. 文脈は**画面が名乗る**（土台に画面の知識を書かない）
+    7. 呼ぶ側が受け忘れた失敗も、知らせて報告に残る（§9.917）
 
    待ちは条件で置く（§9.347）。骨組みは`tests/lib/harness.js`。
    ============================================================ */
@@ -155,6 +156,20 @@ run('test_feedback: 失敗を開発へ報告できる形で残す（§9.373）',
    await page.click('#lgPick .lg-pick-row:last-child');
    const none=await page.evaluate(()=>document.getElementById('lgPreview').value);
    rec('「失敗は出ていない」を選ぶと失敗の1通を入れない（機械で読む1行も無い）',!/---- 報告する失敗 ----/.test(none)&&!/WLFB1 \{/.test(none)&&/選んでいません/.test(none),none.split('\n')[1]||'');
+   /* ---- 7. 受け取り手の無い失敗の受け皿（§9.917） ---- */
+   const before=await page.evaluate(()=>WL.feedback.log().length);
+   await page.route('**/api/zz-lost',r=>r.fulfill({status:500,contentType:'application/json',body:JSON.stringify({error:'試験: 受け忘れた失敗'})}));
+   const lost=()=>page.evaluate(()=>({n:WL.feedback.log().length,toast:[...document.querySelectorAll('#toastArea .toast')].filter(t=>/操作を終えられませんでした/.test(t.textContent)).map(t=>t.textContent)}));
+   await page.evaluate(()=>{[1,2].forEach(()=>{api('/api/zz-lost')})});
+   await W.until(page,()=>/受け忘れた失敗/.test(document.getElementById('toastArea').textContent),null,{ms:8000,what:'受け皿の知らせ'});
+   const l1=await lost();
+   rec('受け忘れた失敗も、理由を知らせて報告に残る（同じ物は1つ）',l1.toast.length===1&&l1.n===before+1,JSON.stringify(l1));
+   await page.evaluate(()=>{document.querySelectorAll('#toastArea .toast').forEach(t=>t.remove());Promise.reject(new TypeError('試験: 画面の処理'))});
+   await W.until(page,n=>WL.feedback.log().length>n,l1.n,{ms:8000,what:'報告に残る'});
+   rec('画面の処理が止まっただけの失敗は、報告にだけ残す',(await lost()).toast.length===0,'');
+   await page.evaluate(()=>{api('/api/zz-lost').catch(e=>{document.title=e.message})});
+   await W.until(page,()=>/受け忘れた/.test(document.title),null,{ms:8000,what:'受け取った失敗'});
+   rec('呼ぶ側が受け取った失敗には出さない',(await lost()).toast.length===0,'');
   }finally{
    for(const id of made)if(id)await post('/api/schedule/plan/delete',{equipment:EQ,id});
    const left=await page.evaluate(async e=>{
