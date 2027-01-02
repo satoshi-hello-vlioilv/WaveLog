@@ -952,7 +952,7 @@ function renderDbNav(){
      データソースを1行足せば説明も付いてくる（画面へ書き足さない）。 */
   b.title=`${x.label}｜${DB_NAV_WHAT[x.purpose]||DB_NAV_WHAT.__other}`
    +`\n出どころ: ${x.file_name||'—'}（キー ${x.key}）`;
-  b.onclick=()=>selectDb(x.key,b);
+  b.onclick=()=>selectDb(x.key,b).catch(WL.quiet('表の場所が理由を言っている'));
   // マスタの表示順どおりに並べ直す(行を入れ替えたら画面もその順になる)。
   if(prev)prev.after(b);else nav.prepend(b);
   prev=b;

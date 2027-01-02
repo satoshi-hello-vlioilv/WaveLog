@@ -348,6 +348,17 @@
   今:new Date().toString(),
  }));
 
+ /* 受け取り手の無い失敗の最後の受け皿（§9.917）。呼ぶ側が受け忘れると、押しても何も起きないように見える。サーバーに断られた・
+    届かなかった物は知らせて報告へ残し、画面の処理が止まった物は報告へだけ残す。呼ぶ側が自分で言うのが先（ここは名前を言えない）。 */
+ let lastLost={text:'',at:0};
+ window.addEventListener('unhandledrejection',ev=>{
+  const e=ev.reason,text=String((e&&e.message)||e||'');
+  if(text===lastLost.text&&Date.now()-lastLost.at<10000)return;   // 同じ失敗を続けて並べない
+  lastLost={text,at:Date.now()};
+  note('受け取り手の無い失敗',e);
+  if(e&&(typeof e.status==='number'||'req' in Object(e)))showToast('操作を終えられませんでした',text,8000,null,'lost');
+ });
+
  WL.feedback={note,provide,step,request,gist,ready,summary,copyLast,copyReport,
               reportText,log:()=>load().slice(),
               clear:()=>{log=[];save()}};
