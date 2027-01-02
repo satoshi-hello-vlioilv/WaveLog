@@ -136,7 +136,7 @@ run('test_readfail: 1回読めなかった設定を空と覚えない（§9.854�
  };
  for(const [k,bad,name] of [['equipment','/api/equipment-master','設備'],['accessPermission','/api/access-permission-master','アクセス権限']]){
   const t=await master(k,bad);
-  rec(`${name}マスタ: 一覧を読めなければ、失敗と理由を言う（「読み込んでいます…」で止まらない）`,/失敗しました.*試験/.test(t),t.slice(0,60));
+  rec(`${name}マスタ: 一覧を読めなければ、失敗と理由を言う（「読み込んでいます…」で止まらない）`,/読めませんでした.*試験/.test(t)&&/もう一度読む/.test(t),t.slice(0,60));
  }
  fail=many('/api/equipment-master');await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await idle();
  await page.click('#openMasterMaint');await idle();

@@ -160,7 +160,7 @@
    importBackupState.sel=new Set();   // 読み直したら選び直す（消えた・取り込んだ行を選んだままにしない）
    importBackupState.loaded=true;
    renderImportBackup();
-  }catch(e){list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){WL.mm.loadFailed(e)}
  }
  /* データ引継ぎ（§9.68 → §9.601）: 頭の下に「取り込むと何が起きるか」の帯（上書き／新しく追加／取り込めない形式）→ 表（札で絞る・
     行を押すか左の印で選ぶ）→ 足元に選んだ件数と結果・「選んだ N件を取り込む」1つ。**バックアップから消すは頭の ⋯ の先**
@@ -349,7 +349,7 @@
    dsState.purposeHolders=r.purposeHolders||{};
    dsState.loaded=true;
    renderDataSource();
-  }catch(e){list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){WL.mm.loadFailed(e)}
  }
  /* データ接続（§9.168 → §9.601）: ステップ2の表の型。行を押すと直す窓、無効にするは窓の ⋯ の先（行ごとのボタンにしない）。
     「何として使うか」は役割の札、「この設定で何ができるか」は使える所の札（使える所は地のある札・使えない所は薄い字）。
@@ -562,7 +562,7 @@
    qjState.builtinEnabled=r.builtinEnabled!==false;
    qjState.loaded=true;
    renderQueryJoin();
-  }catch(e){list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){WL.mm.loadFailed(e)}
  }
  /* クエリ結合（§9.193 → §9.601）: ステップ2の表の型。つなぎ方は「足す先 ← 相手」の図（線の上に突合キー・矢印は相手の列が入る向き）。
     行を押すと直す窓、削除は窓の ⋯ の先。既定の結合（保存されていない・自動で効く）は押すと「複製して編集／解除する」のメニュー。
@@ -1771,7 +1771,7 @@
    pathConfigState.storageError=(st&&st.error)||'';
    pathConfigState.loaded=true;
    renderPathConfigForm();renderPathConfigList();
-  }catch(e){list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){WL.mm.loadFailed(e)}
  }
  /* ---------- 共通設定の作り（§9.583、利用者の指示でゼロから組み直した） ----------
     「タブがわかりにくい、ボタンがわかりにくいなどをはじめ文字がゴチャついて…サブ的な情報は
@@ -3113,7 +3113,7 @@
    if(!shiftState.patterns.some(p=>p.id===shiftState.selectedId))shiftState.selectedId=shiftState.patterns[0]?.id??null;
    shiftOpen(shiftDraftFrom(shiftState.patterns.find(p=>p.id===shiftState.selectedId)));
    renderShiftPattern();
-  }catch(e){list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){WL.mm.loadFailed(e)}
  }
  // 24時間バー上の位置(%)。日跨ぎ(終了<=開始)は2本に分けて描く。
  function shiftBarPieces(seg){
@@ -3486,7 +3486,7 @@
    const [d,cfg]=await Promise.all([api('/api/cleanup'),api('/api/path-config-master')]);
    cleanupState.data=d;cleanupState.cfg=cfg;cleanupState.loaded=true;cleanupState.picked=null;
    renderCleanup();
-  }catch(e){list.innerHTML=`<div class="mm-empty error">調べられませんでした: ${esc(e.message)}</div>`}
+  }catch(e){WL.mm.loadFailed(e)}
  }
  /* 不要ファイル掃除（§9.249 → §9.601）: 頭の下に「何がどれだけ片付けられるか」の帯（種別ごとの色・残すもの）→ 左の段
     「片付ける」（表＋足元の「選んだものを掃除する」）／「定期掃除」（欄＋足元の保存）／「置き場」（どこを見ているか）。
@@ -3893,7 +3893,7 @@
   setHeadActs({more:[{label:'表をコピー',note:'いま見えている履歴の表を、表計算ソフトやメールへ貼れる形で',data:{pzAct:'copy'},onClick:()=>pzExport('tsv')},
    {label:'CSVで保存',note:'いま見えている履歴の表をファイルへ',data:{pzAct:'csv'},onClick:()=>pzExport('csv')}]});
   if(!d){
-   mountSetPage({key:'presence',secs:[{key:'live',name:'',body:`<div class="mm-empty error" id="pzList">接続状況を読めませんでした: ${esc(presenceState.err||'原因不明')}</div>`}]});
+   mountSetPage({key:'presence',secs:[{key:'live',name:'',body:`<div id="pzList">${WL.mm.failHtml(presenceState.err)}</div>`}]});
    return;
   }
   const f=d.fleet||{terminals:[],users:[],counts:{},latestVersion:'',myVersion:'',recordingSince:''},items=d.items||[];
@@ -4029,7 +4029,7 @@
     if(!rawTableState.tables.includes(rawTableState.table))rawTableState.table=rawTableState.tables[0]||'';
    }catch(e){
     form.innerHTML='';
-    list.innerHTML=`<div class="mm-empty error">テーブル一覧を取得できませんでした: ${esc(e.message)}</div>`;
+    WL.mm.loadFailed(e);
     return;
    }
   }
@@ -4071,7 +4071,7 @@
    if(!mine())return;                        // 待つあいだに別の表を選んだ（§9.853）
    rawTableState.columns=d.columns||[];rawTableState.rows=d.rows||[];rawTableState.count=d.count;
    renderRawTableList();
-  }catch(e){if(mine())list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){if(mine())WL.mm.loadFailed(e)}
  }
  /* 生の値の見せ方（§9.599）: 日時は「2026-10-12 21:03」（HTTP の日付の字のまま並べない）、有効は字、色コードは色見本。
     **値そのものは変えない**——title に生の字を残す（読むだけの画面なので、何が入っているかを確かめられることが先）。 */
@@ -4233,7 +4233,7 @@
    ssbState.cats=(cs.items||[]).map(x=>({...x}));
    renderStopSub();
   }catch(e){
-   list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message||String(e))}</div>`;
+   WL.mm.loadFailed(e);
   }
   if(force===true)ssbSay('');
  }
@@ -4818,7 +4818,7 @@
    smnState.slider=r.slider||null;
    renderStopMinutes();
   }catch(e){
-   list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message||String(e))}</div>`;
+   WL.mm.loadFailed(e);
   }
  }
  /* 盤の型（§9.602）: 選択肢の札の並びとスライダーの見本（2枚の面）をやめ、**1本の目盛り**で両方を言う——点＝選べる時間、

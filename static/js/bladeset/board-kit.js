@@ -219,11 +219,10 @@
   return WL.mm.confirmDiscard(what);   // 窓はマスタの右の詳細と同じ1つ（§9.604）
  }
  /* 読み込みの器（本文に「読み込んでいます…」・頭の印）。 */
- async function loading(fn){
-  const box=listBox();
+ async function loading(st,fn){
   setMaintLoading&&setMaintLoading(true);
   try{return await fn()}
-  catch(e){if(box)box.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e&&e.message?e.message:e)}</div>`;return null}
+  catch(e){WL.mm.loadFailed(e,{cur:st.equipment,pick:v=>Object.assign(st,{equipment:v,edits:{},sel:'',draft:null})});return null}
   finally{setMaintLoading&&setMaintLoading(false)}
  }
 

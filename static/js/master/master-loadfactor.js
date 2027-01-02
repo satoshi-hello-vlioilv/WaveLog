@@ -42,7 +42,7 @@
    if(!st.points.some(p=>p.lot===st.lot))st.lot='';
    renderList();
    return true;
-  }catch(e){if(mine())list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}
+  }catch(e){if(mine())WL.mm.loadFailed(e,{cur:st.equipment,pick:v=>{st.equipment=v;st.lot='';st.sel=null}})}
  }
  /* 盤の型（§9.602）: 帯（設備の欄・説明の1行・再計算）は持たない——説明は頭の ⓘ、再計算は ⋯、設備は主役の上の対象の札の行。 */
  function renderForm(){

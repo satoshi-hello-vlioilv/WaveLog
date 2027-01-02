@@ -279,7 +279,7 @@
   const box=document.getElementById('masterMaintList');if(!box)return;
   rs.loaded=false;renderForm();
   if(!await K().prologue(rs,force))return;
-  await K().loading(async()=>{
+  await K().loading(rs,async()=>{
    const r=await api('/api/bladeset/ring-colors?equipment='+encodeURIComponent(rs.equipment));
    Object.assign(rs,{colors:r.colors||[],cycle:r.cycle||[],kinds:r.kinds||['ゴムリング','潤滑リング','スペーサー一体型'],
                      suggest:r.suggest||null,nearDe:r.nearDe||20,loaded:true});

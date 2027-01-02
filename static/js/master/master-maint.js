@@ -3578,8 +3578,22 @@
   else{const l=$('#masterMaintList');if(l)l.innerHTML='<div class="mm-empty">読み込んでいます…</div>'}
  }
  function paintMaintErr(){
-  const l=$('#masterMaintList');if(l)l.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(maintState.itemsErr)}</div>`;
+  loadFailed(maintState.itemsErr);
  }
+ /* 読めなかった画面（§9.927）: 何を・なぜ・次の一手（もう一度読む）。1行だけ残すと、どの画面のどの設備かも、次にすることも消える。
+    `o`（設備ごとの盤）: {cur いまの設備, common 共通も選べる, pick(設備)}——札を残し、ほかの設備へ移れるようにする。 */
+ function failHtml(e,what){
+  return `<div class="mm-empty is-none error" role="alert"><b>「${esc(what||currentDef().label)}」を読めませんでした</b><span>${esc(e&&e.message||e||'理由は分かりません')}</span>`
+   +'<button type="button" class="mm-btn-ghost" data-mm-again>もう一度読む</button></div>';
+ }
+ function loadFailed(e,o){
+  const l=$('#masterMaintList');if(!l)return;
+  if(currentDef().special){setHeadActs({});setHeadState(null)}   // 前の設備の状態の札と「＋ 追加」を残さない（読めていない設備へ足せてしまう）
+  const eqs=o?(WL.records.equipmentMasterState.items||[]).map(x=>({v:x.name,label:x.name})):[];
+  l.innerHTML=(o?scopeBarHtml({label:'設備',cur:o.cur,items:(o.common?[{v:'',label:'共通'}]:[]).concat(eqs)}):'')+failHtml(e);
+  if(o)wireScopeBar(l,(v,mark)=>{mark();o.pick(v);loadMaint(true)});
+ }
+ document.addEventListener('click',e=>{if(e.target.closest?.('[data-mm-again]'))afterLeave(()=>loadMaint(true))});
  async function loadMaintInner(force){
   const def=currentDef();const title=$('#masterMaintTitle');
   /* いま何回目の読み込みか（§9.331）。**取りに行った応答は「いつの分か」で
@@ -3689,6 +3703,6 @@
     こちらが黙って閉じていた）。 */
  /* 盤が専用画面へ渡すもの（§9.324 R3）。**ここに無い名前は他のファイルから
     見えない**——足すときは使う側の`const {…}=WL.mm`と対で。 */
- Object.assign(WL.mm,{numberRefused,listBar,barKept,confirmDiscard,editorMore,setHeadState,headSay,scopeBarHtml,wireScopeBar,markHits:mmMarkHits,cellText,cellHtml,setHeadActs,quietHeadAct,headTextOf,paneMayLeave,afterLeave,openActMenu,inlineFields,paintFootState,CAPABILITY_LABEL,CAPABILITY_ORDER,CAPABILITY_SHORT,EQUIPMENT_ALL,allDefs,bindInputHelpers,bindMaintTabs,bindPathFields,closeMaintEditor,ensureMaintEditor,fbCatalog,firstVisibleDefKey,maintTabOpenable,fmtDT,hintHtml,loadMaint,maintState,mmFracText,mmSetHidden,numFieldHtml,numRaw,openMaintEditor,openMasterMaint,pageFoldHtml,pageTabsHtml,tipHtml,renderMaintNav,requireMaintUser,setMaintLoading,syncNav});
+ Object.assign(WL.mm,{failHtml,loadFailed,numberRefused,listBar,barKept,confirmDiscard,editorMore,setHeadState,headSay,scopeBarHtml,wireScopeBar,markHits:mmMarkHits,cellText,cellHtml,setHeadActs,quietHeadAct,headTextOf,paneMayLeave,afterLeave,openActMenu,inlineFields,paintFootState,CAPABILITY_LABEL,CAPABILITY_ORDER,CAPABILITY_SHORT,EQUIPMENT_ALL,allDefs,bindInputHelpers,bindMaintTabs,bindPathFields,closeMaintEditor,ensureMaintEditor,fbCatalog,firstVisibleDefKey,maintTabOpenable,fmtDT,hintHtml,loadMaint,maintState,mmFracText,mmSetHidden,numFieldHtml,numRaw,openMaintEditor,openMasterMaint,pageFoldHtml,pageTabsHtml,tipHtml,renderMaintNav,requireMaintUser,setMaintLoading,syncNav});
  WL.mm.setRawDefs=v=>{rawDefs=v};   // 生の表の一覧はデータ側が届ける（§9.249 ②）
 })();

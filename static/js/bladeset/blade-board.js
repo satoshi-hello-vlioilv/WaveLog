@@ -307,7 +307,7 @@
   const box=document.getElementById('masterMaintList');if(!box)return;
   bb.loaded=false;renderHead();
   if(!await K().prologue(bb,force))return;
-  await K().loading(async()=>{
+  await K().loading(bb,async()=>{
    const r=await api('/api/bladeset/blade-sets?equipment='+encodeURIComponent(bb.equipment));
    Object.assign(bb,{sets:r.items||[],wear:r.wear||null,categories:r.categories||['通常刃','専用刃'],uses:r.uses||['使用中','研磨中'],
                      setNames:r.setNames||[],loaded:true});
