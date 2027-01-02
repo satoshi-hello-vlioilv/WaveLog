@@ -223,11 +223,20 @@ run('test_storageui: 置き場を1枚で見せて、その場で直す（§9.267
  /* マスタが壊れていると、どの画面も「0件」か英語の断りになるだけで、なぜかが分からない（§9.903） */
  const bad='このファイルが壊れています: /x/db/master.sqlite3（試験）';
  broken=false;
- await page.route('**/api/access-mode',async r=>{if(r.request().method()!=='GET')return r.fallback();
-  const a=await r.fetch();await r.fulfill({response:a,json:{...await a.json(),masterError:bad}})},{times:20});
+ const masterLost=async r=>{if(r.request().method()!=='GET')return r.fallback();
+  const a=await r.fetch();await r.fulfill({response:a,json:{...await a.json(),masterError:bad}})};
+ await page.route('**/api/access-mode',masterLost);
  await start();
  const told=await win();
  rec('マスタを読めないまま始まったら、窓で理由と連絡先を言う',told.includes(bad)&&/使えません/.test(told)&&/メンテナンス者/.test(told),told.slice(0,90));
+ await page.click('#appConfirmOk');
+ /* 権限を読めないと既定（編集できる）で始まる。見るだけの PC にそう言う（§9.905） */
+ const lost='試験: 権限の表を読めません';
+ await page.route('**/api/access-mode',async r=>{if(r.request().method()!=='GET')return r.fallback();
+  const a=await r.fetch();await r.fulfill({response:a,json:{...await a.json(),permissionError:lost}})},{times:20});
+ await page.unroute('**/api/access-mode',masterLost);await start();
+ const perm=await win();
+ rec('権限を読めないまま始まったら、既定の権限で動いていることと理由を言う',perm.includes(lost)&&/権限を確かめられません/.test(perm)&&/既定の権限/.test(perm),perm.slice(0,90));
  await page.click('#appConfirmOk');
  await page.unrouteAll({behavior:'wait'});await start();
  rec('読めているときは何も出さない',!(await win()),(await win()).slice(0,60));

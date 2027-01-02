@@ -1,4 +1,4 @@
-# APIとルート（39件）
+# APIとルート（41件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,8 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| サーバーが「できなかった・確かめられなかった」と答える鍵（`…Error`・`…Failed`・`unread`など）は画面が必ず読む | `test_quietlint.rs`・`test_unsurewords.js` | [§9.905](../../docs/decisions/9.905.md) |
+| 権限を読めないのは「登録が無い」と分け、そのときのモードは決めたことにしない（`start_once()`）。理由は`permissionError` | `test_roleperm.rs`・`test_storageui.js` | [§9.905](../../docs/decisions/9.905.md) |
 | 部品は RustSec と照合し、当たる物と取り下げられた版だけを上げる。試験は製品の exe と同じ機能（`raw_value`）で回す | — | [§9.865](../../docs/decisions/9.865.md) |
 | 設備のサーバーが動いているかは、延ばしを最後に見てからの長さで言う（`beating()`）。目印は`read_mark()`で読む | `test_equipservers.rs` | [§9.850](../../docs/decisions/9.850.md) |
 | 開けなかった受け口は5秒ごとに開け直す（`lan::retry()`）。終わり始めたら開かない（`ENDED`） | `test_browsers.rs` | [§9.849](../../docs/decisions/9.849.md) |

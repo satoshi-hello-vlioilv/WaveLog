@@ -91,10 +91,11 @@ impl ModeHolder {
         Self(Mutex::new(("edit".to_string(), false)))
     }
     /// まだ決めていなければ、権限から決める（決めたあとは変えない）。権限の形がおかしければ `view`（書けない側へ倒す）。
+    /// 権限を**読めなかった**ときの答えは、決めたことにしない（見るだけの PC が、読めるようになっても編集のまま残った・§9.905）。
     pub fn start_once(&self, flags: &Value) -> String {
         let mut g = self.0.lock().expect("mode lock");
         if !g.1 {
-            *g = (initial_mode(flags).unwrap_or("view").to_string(), true);
+            *g = (initial_mode(flags).unwrap_or("view").to_string(), flags.get("error").is_none_or(|e| !truthy(e)));
         }
         g.0.clone()
     }
@@ -124,6 +125,8 @@ mod tests {
         let flags = json!({"canEdit": false, "canSchedule": true});
         let h = ModeHolder::new();
         assert_eq!(h.get(), ("edit".to_string(), false));
+        assert_eq!(h.start_once(&json!({"canEdit": true, "canSchedule": false, "error": "読めない"})), "edit");
+        assert_eq!(h.get(), ("edit".to_string(), false), "権限を読めないうちは、決めたことにしない");
         assert_eq!(h.start_once(&flags), "schedule");
         assert_eq!(h.start_once(&json!({"canEdit": true, "canSchedule": true})), "schedule", "決めたあとは変えない");
         assert_eq!(h.get(), ("schedule".to_string(), true));

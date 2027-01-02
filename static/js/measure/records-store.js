@@ -377,6 +377,12 @@ function contextUrl(m){
  return '/api/measurement/context?'+new URLSearchParams({lot:m.basic.lotNo||'',casting:m.basic.castingNo||'',
   equipment:currentConfiguredEquipment()||m.basic.equipment||''});
 }
+/* 届いた答えが、選択肢を読めなかった物なら知らせる（§9.905）。`state`は、いま候補がどうなっているか。 */
+function choicesUnread(x,state){
+ const why=x?.diagnostics?.operation_choices_error;
+ if(why)showToast('選択肢を読めませんでした',`「選ぶ」欄の候補は、${state}（測定は続けられます）。この測定を開き直すと読み直します。続くときはメンテナンス者へ連絡してください。\n理由: ${why}`,12000);
+ return !!why;
+}
 /* 控えで開いたあと、**候補だけ**を今のマスタで取り直す（§9.229 ④）。
    **失敗は黙って捨てる**（控えのままで開けている）。**開いている記録が
    入れ替わっていたら当てない**——往復のあいだに別の記録へ移れる。 */
@@ -388,8 +394,10 @@ async function refreshContextChoices(){
   if(!S.measure||S.measure.id!==id)return;
   S.measure.snapshot=S.measure.snapshot||{};
   const snap=S.measure.snapshot.context;
-  if(snap)CONTEXT_CHOICE_KEYS.forEach(k=>{if(k in x)snap[k]=x[k]});
-  applyContextChoices(x);
+  if(!choicesUnread(x,'前に読めたときの物です')){          // 読めなかった答えの空の候補で、控えを消さない
+   if(snap){CONTEXT_CHOICE_KEYS.forEach(k=>{if(k in x)snap[k]=x[k]});delete snap.diagnostics?.operation_choices_error}
+   applyContextChoices(x);
+  }
   takeLateQuality(x);
  }catch(e){WL.quiet.note('候補を取り直せない（控えの候補で続ける）',e)}
 }
@@ -408,7 +416,7 @@ async function loadMeasurementContext(force=false){
   setState('仕掛・品質・マスタ読込中');const x=await api(contextUrl(m));
   keepContext(m,x);
   if(S.measure!==m)return x;                // 待つあいだに別の記録を開いた。そちらへ当てると、別のロットの公差・品質情報になる（§9.852）
-  applyContextSnapshot(x);setState(`初期参照データを格納済み / 品質情報 ${qualityRead(x)?`${x.quality?.length||0}件`:'未確認'}`);return x;
+  applyContextSnapshot(x);choicesUnread(x,'空のままです');setState(`初期参照データを格納済み / 品質情報 ${qualityRead(x)?`${x.quality?.length||0}件`:'未確認'}`);return x;
  }catch(e){
   /* **参照データが読めなくても測定は始められる**（§9.317、利用者の指示
      「いずれにしても編集モードでの測定作業に影響がないようにしてほしい」）。
