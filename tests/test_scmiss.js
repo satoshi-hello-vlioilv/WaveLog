@@ -7,7 +7,8 @@
     4. まだ何も出ていないとき（設備を開いた最初）は理由を出し、読めるようになれば自分で出る
     5. 全設備の一覧も同じ
     6. 設備の一覧（設備マスタ）を読めなくても画面は開き、自分で読み直す（§9.916）
-    7. 読み直せないまま刷る紙は、いつの内容かを紙にも書く（§9.922） */
+    7. 読み直せないまま刷る紙は、いつの内容かを紙にも書く（§9.922）
+    8. 続けて刷るとき、読めなかった設備が抜けることを言い、読み直せる（§9.923） */
 'use strict';
 const {run}=require('./lib/harness.js');
 const EQ='テスト設備A';
@@ -72,6 +73,28 @@ run('test_scmiss: 読み直せないあいだも表を残す（§9.909）', asyn
  const q1=await print();
  rec('読み直せないまま刷る紙は、全部の枚に「いつ読んだ内容か」を書く',q1.紙>0&&q1.行>0&&q1.断り.every(t=>/^予定は .*に読んだ内容$/.test(t))&&!q1.はみ出し,JSON.stringify(q1));
  miss=0;const q2=await print();
+ /* ---- 8) 続けて刷るとき、読めなかった設備が抜けることを、刷るまで言い続ける（§9.923） ---- */
+ const OTHER='テスト設備B';
+ let every=false;const lose=r=>every||new URL(r.request().url()).searchParams.get('equipment')===OTHER?r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'マスタを開けません（試験）'})}):r.fallback();
+ const all=()=>page.evaluate(()=>({設備:[...new Set([...document.querySelectorAll('#spPvPaper .sp-equip')].map(e=>e.textContent))],言う:[...document.querySelectorAll('.sp-pv-say')].map(e=>e.textContent)}));
+ await page.route('**/api/schedule/plan?*',lose);
+ await page.click('#scPrintBtn');await page.waitForSelector('#spPvPaper .sp-page tbody tr',{timeout:20000});await idle();
+ await page.evaluate(()=>{const c=[...document.querySelectorAll('#schedulePrintPreview label')].find(l=>/すべての設備を続けて印刷/.test(l.textContent)).querySelector('input');c.click()});
+ await W.until(page,()=>!!document.querySelector('.sp-pv-say'),null,{ms:20000,what:'抜けた設備の知らせ'});await idle();
+ const r1=await all();
+ rec('続けて刷る紙から読めない設備が抜けたら、窓がその設備と理由を言う',!r1.設備.includes(OTHER)&&r1.設備.length>0&&r1.言う.length===1&&r1.言う[0].includes(OTHER)&&/紙に入っていません/.test(r1.言う[0])&&/マスタを開けません/.test(r1.言う[0]),JSON.stringify(r1));
+ if(process.env.WAVELOG_SHOT)await page.screenshot({path:process.env.WAVELOG_SHOT.replace(/\.png$/,'-lost.png')});
+ every=true;await page.click('#spPvAgain');
+ await W.until(page,()=>!!document.querySelector('#spPvPaper .sp-pv-empty'),null,{ms:20000,what:'紙の無い形'});await idle();
+ const r0=await page.$eval('#spPvPaper',e=>e.textContent.trim());
+ rec('全部の設備を読めないとき、「予定がありません」と言わない',/読めなかったため/.test(r0)&&!/予定がありません/.test(r0)&&!!await page.$('#spPvAgain'),r0);
+ await page.unroute('**/api/schedule/plan?*',lose);
+ await page.click('#spPvAgain');
+ await W.until(page,e=>[...document.querySelectorAll('#spPvPaper .sp-equip')].some(x=>x.textContent===e),OTHER,{ms:20000,what:'読み直して入る'});await idle();
+ const r2=await all();
+ rec('「もう一度読む」で、抜けた設備が紙に入り、知らせが消える',r2.設備.includes(OTHER)&&!r2.言う.length,JSON.stringify(r2));
+ await page.evaluate(()=>{const c=[...document.querySelectorAll('#schedulePrintPreview label')].find(l=>/すべての設備を続けて印刷/.test(l.textContent)).querySelector('input');c.click()});await idle();
+ await page.click('#spPvClose');
  rec('読めるようになっていれば、画面がまだ前の内容でも、紙は読み直した内容で作る',q2.行>0&&q2.断り.every(t=>!t),JSON.stringify(q2));
  await W.until(page,()=>!/読み直せません/.test(document.querySelector('#scWarnings').textContent),null,{ms:40000,what:'自分で読み直す（刷った後）'});
 
