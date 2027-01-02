@@ -75,7 +75,7 @@ static/js/core/base.js: *
 templates/index.html: *
 # --- 画面(JS) ----------------------------------------------------
 static/js/list/list-view.js: test_listmiss test_plainerror @一覧 @列 @フィルタ test_fit test_uiux @更新履歴
-static/js/list/list-columns.js: test_readfail @列 test_sccontent test_sccols test_cols test_lcpanel
+static/js/list/list-columns.js: test_readfail test_actuals @列 test_sccontent test_sccols test_cols test_lcpanel
 static/js/list/list-rules.js: test_readfail @列
 # §9.256 式で作る自動値も同じ評価器を使う（片方だけ直した状態を作らない）
 static/js/list/list-formula.js: test_saferegex test_formula test_colpreset test_lcpanel test_opformula test_formulaparity
