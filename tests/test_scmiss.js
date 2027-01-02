@@ -5,7 +5,8 @@
     2. 人が触らなくても読み直し、読めたら知らせが消える
     3. 取り直せていないのに「他のPCの変更を取り込みました」と言わない
     4. まだ何も出ていないとき（設備を開いた最初）は理由を出し、読めるようになれば自分で出る
-    5. 全設備の一覧も同じ */
+    5. 全設備の一覧も同じ
+    6. 設備の一覧（設備マスタ）を読めなくても画面は開き、自分で読み直す（§9.916） */
 'use strict';
 const {run}=require('./lib/harness.js');
 const EQ='テスト設備A';
@@ -69,4 +70,23 @@ run('test_scmiss: 読み直せないあいだも表を残す（§9.909）', asyn
  await W.until(page,()=>/読み直せません/.test(document.querySelector('#scWarnings').textContent),null,{ms:25000,what:'知らせを受けた読み直しの失敗'});
  const n=await look();
  rec('取り直せていないのに「取り込みました」と言わない',n.rows===p0.rows&&!/取り込みました/.test(n.toast),`${n.rows}行 知らせ=${n.toast}`);
+
+ /* ---- 6) 設備の一覧を読めない ---- */
+ let eqMiss=99;
+ await page.route('**/api/equipment-master',async r=>{
+  if(r.request().method()!=='GET'||eqMiss--<=0)return r.continue();
+  return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'マスタを開けません（試験）'})});
+ });
+ await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);
+ await page.click('#openSchedule');await page.waitForSelector('.sc-board-row');await idle();
+ const pick=()=>page.evaluate(()=>{const s=document.querySelector('#scEquipmentSelect');return {first:s.options[0].textContent,n:s.options.length,why:s.title}});
+ const e1=await pick(),e1b=await look();
+ rec('設備の一覧を読めなくても画面は開き、理由を言う',e1b.board>0&&/読めません/.test(e1.first)&&/マスタを開けません/.test(e1.why),JSON.stringify({...e1,board:e1b.board}));
+ if(process.env.WAVELOG_SHOT)await page.screenshot({path:process.env.WAVELOG_SHOT});
+ await openRow();await page.waitForSelector('#scTimeline .sc-row-line');await idle();
+ rec('設備の一覧を読めないあいだも、予定の表は出る',(await look()).rows===p0.rows&&/テスト設備A/.test(await page.evaluate(()=>document.querySelector('#scEquipmentSelect').value)),'');
+ eqMiss=0;
+ await W.until(page,()=>document.querySelector('#scEquipmentSelect').options.length>2,null,{ms:12000,what:'設備の一覧を自分で読み直す'});
+ const e2=await pick();
+ rec('読めるようになれば、触らなくても設備の一覧がそろう',e2.first==='設備を選択...'&&await page.evaluate(()=>document.querySelector('#scEquipmentSelect').value)===EQ,JSON.stringify(e2));
 },{mode:'schedule'});

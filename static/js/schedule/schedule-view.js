@@ -2547,12 +2547,16 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   $('#scEquipmentFixed').hidden=true;$('#scEquipmentSelect').hidden=true;
  }
 
+ let eqAgain=0;   // 設備の一覧を読めなかったときの読み直し（§9.916）
  async function renderEquipmentControl(am){
+  clearTimeout(eqAgain);
   const sel=$('#scEquipmentSelect'),fixed=$('#scEquipmentFixed');
   if(WL.base.inBrowser()){sel.hidden=fixed.hidden=true;return}   // 設備の札（#scServerChip）が受け持つ
   if(scState.pickerEnabled){
    fixed.hidden=true;sel.hidden=false;
-   if(typeof WL.records.loadEquipmentMaster==='function')await WL.records.loadEquipmentMaster();
+   /* 読めなくても画面は開く（投げると、予定の表まで白いまま止まる）。いま見ている設備だけを置いて、自動で読み直す。 */
+   const missed=await WL.records.loadEquipmentMaster().then(()=>'',()=>WL.records.noEquipmentWord());
+   if(missed)eqAgain=setTimeout(()=>{if(document.body.classList.contains('sc-mode')&&!sel.hidden)renderEquipmentControl(am)},5000);
    const all=(typeof WL.records.equipmentMasterState!=='undefined'?WL.records.equipmentMasterState.items:[])||[];
    /* 使える機能で絞る（§9.302）。**いま開いている設備は落とさない**——
       落とすと、その設備の予定を開いたまま設備名が選択欄から消え、
@@ -2560,12 +2564,13 @@ const SC_LOCK_WAIT_MAX_MS=4000;
       **絞ったことは`title`で言う**（§4。器は狭いので本文には出せない）。 */
    const cur=String(scState.equipment||'');
    const items=(typeof WL.records.equipmentUsableFor==='function')
-    ?all.filter(x=>WL.records.equipmentUsableFor(x,'schedule')||x.name===cur):all;
+    ?all.filter(x=>WL.records.equipmentUsableFor(x,'schedule')||x.name===cur):all.slice();
    const off=all.length-items.length;
-   sel.innerHTML='<option value="">設備を選択...</option>'+items.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
+   if(missed&&cur&&!items.length)items.push({name:cur});
+   sel.innerHTML=`<option value="">${missed?'設備の一覧を読めません（読み直しています）':'設備を選択...'}</option>`+items.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
    sel.value=cur||'';
-   sel.title=off?`作業予定で使う設備 ${items.length}件。作業予定で使わない設定の設備 ${off}件は出していません（マスタ管理＞設備＞使える機能）。`
-    :'この予定表で開く設備を選びます。';
+   sel.title=missed||(off?`作業予定で使う設備 ${items.length}件。作業予定で使わない設定の設備 ${off}件は出していません（マスタ管理＞設備＞使える機能）。`
+    :'この予定表で開く設備を選びます。');
   }else{
    sel.hidden=true;fixed.hidden=false;
    fixed.textContent=`設備: ${scState.equipment}(使用設備)`;
@@ -3188,7 +3193,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    row.addEventListener('mouseenter',()=>warmPlan(row.dataset.equipment),{once:true});
    const go=()=>{
     if(WL.base.inBrowser()){WL.equipServer.choose(row.dataset.equipment);return}
-    scState.equipment=row.dataset.equipment;$('#scEquipmentSelect').value=scState.equipment;switchToSingle();
+    scState.equipment=row.dataset.equipment;
+    const pick=$('#scEquipmentSelect');pick.value=scState.equipment;
+    if(pick.value!==scState.equipment){pick.add(new Option(scState.equipment));pick.value=scState.equipment}   // 一覧を読めないあいだ（§9.916）
+    switchToSingle();
    };
    row.onclick=go;
    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
