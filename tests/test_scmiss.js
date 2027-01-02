@@ -8,7 +8,8 @@
     5. 全設備の一覧も同じ
     6. 設備の一覧（設備マスタ）を読めなくても画面は開き、自分で読み直す（§9.916）
     7. 読み直せないまま刷る紙は、いつの内容かを紙にも書く（§9.922）
-    8. 続けて刷るとき、読めなかった設備が抜けることを言い、読み直せる（§9.923） */
+    8. 続けて刷るとき、読めなかった設備が抜けることを言い、読み直せる（§9.923）
+    9. 設備を替えて読めないとき、前の設備の行を新しい設備の物として扱わない（§9.925） */
 'use strict';
 const {run}=require('./lib/harness.js');
 const EQ='テスト設備A';
@@ -97,6 +98,21 @@ run('test_scmiss: 読み直せないあいだも表を残す（§9.909）', asyn
  await page.click('#spPvClose');
  rec('読めるようになっていれば、画面がまだ前の内容でも、紙は読み直した内容で作る',q2.行>0&&q2.断り.every(t=>!t),JSON.stringify(q2));
  await W.until(page,()=>!/読み直せません/.test(document.querySelector('#scWarnings').textContent),null,{ms:40000,what:'自分で読み直す（刷った後）'});
+
+ /* ---- 9) 設備を替えて読めないとき、前の設備の行を新しい設備の物として扱わない（§9.925） ---- */
+ const swap=eq=>page.evaluate(e=>{const s=document.querySelector('#scEquipmentSelect');s.value=e;s.dispatchEvent(new Event('change'))},eq);
+ const held=()=>page.evaluate(()=>({設備:WL.scheduleView.equipment(),材料:WL.scheduleView.entries().length,字:document.querySelector('#scTimeline').textContent.trim()}));
+ await page.evaluate(()=>window.invalidateSchedulePlanCache());
+ await page.route('**/api/schedule/plan?*',lose);every=false;await swap(OTHER);
+ await W.until(page,()=>/読めませんでした/.test(document.querySelector('#scTimeline').textContent),null,{ms:20000,what:'替えた先を読めない知らせ'});await idle();
+ const s1=await held();
+ rec('設備を替えて読めなければ、前の設備の予定を手放し、「まだありません」と言わない',s1.設備===OTHER&&s1.材料===0&&/読めませんでした/.test(s1.字)&&!/まだありません/.test(s1.字),JSON.stringify(s1));
+ await page.click('#scPrintBtn');await W.until(page,()=>!!document.querySelector('#spPvPaper .sp-pv-empty,#spPvPaper .sp-page'),null,{ms:20000,what:'替えた先の紙'});await idle();
+ const s2=await page.evaluate(()=>({紙:document.querySelectorAll('#spPvPaper .sp-page').length,字:document.querySelector('#spPvPaper').textContent.trim().slice(0,60),言う:document.querySelector('.sp-pv-say')?.textContent||''}));
+ rec('その設備の名前で、前の設備の予定を刷らない',s2.紙===0&&/読めなかったため/.test(s2.字)&&s2.言う.includes(OTHER),JSON.stringify(s2));
+ await page.click('#spPvClose');await page.unroute('**/api/schedule/plan?*',lose);
+ await W.until(page,()=>document.querySelectorAll('#scTimeline .sc-row-line').length>0,null,{ms:40000,what:'替えた先を自分で読み直す'});
+ await swap(EQ);await idle();
 
  /* ---- 3) ほかの PC の変更の知らせ ---- */
  let up=0;

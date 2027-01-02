@@ -92,7 +92,8 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
      「札が無い」で落ちた）。 */
   if(first){updateHistoryFromUi();updateViewMenuUi()}
  }
- let scState={equipment:'',entries:[],anchor:null,anchorRounded:null,warnings:[],configured:true,
+ const SC_OFF='作業予定の置き場が決まっていないため、作業スケジュールは使えません。マスタ管理 > 共通設定 の「置き場」で決めます。';
+ let scState={equipment:'',planEq:'',planSay:'',entries:[],anchor:null,anchorRounded:null,warnings:[],configured:true,
               editable:false,pickerEnabled:false,stopReasons:[],dragId:null,reloadAfterDrag:false,reloadAfterQueue:false,insertBefore:'',
               /* 設備停止の内訳と時間の選択肢（§9.389）。`stopPick`＝いま
                  右のペインに出している停止内容（§9.397で一覧と入れ替える
@@ -3109,7 +3110,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   try{
    const r=await overviewFetch();
    if(!r.configured){
-    board.innerHTML='<div class="sc-empty-note">スケジュール機能が設定されていません(config/local.jsonのschedule_share_path未設定)。</div>';
+    board.innerHTML=`<div class="sc-empty-note">${esc(SC_OFF)}</div>`;
     return;
    }
    showOverview(scOverviewCache||overviewCacheOf(r));
@@ -4205,10 +4206,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  const missWord=(what,at,e)=>`${what}を${at?`読み直せませんでした。出ているのは ${fmtDateTime(new Date(at))} に読んだ内容です。`:'読めませんでした。'}`
    +`自動でもう一度読みます。（${(e&&e.message)||'理由は分かりません'}）`;
  function planMissed(eq,e){
-  const timeline=$('#scTimeline'),kept=scState.planEq===eq&&!!scState.planFetchedAt;
+  const kept=scState.planEq===eq&&!!scState.planFetchedAt;
   scMiss.text=kept?missWord('予定',scState.planFetchedAt,e):'';
   if(kept)renderWarnings();
-  else if(timeline)timeline.innerHTML=`<div class="sc-empty-note">${esc(missWord('予定',0,e))}</div>`;
+  else{scState.planSay=missWord('予定',0,e);showPlanSay($('#scTimeline'))}
   readAgain(()=>scState.boardMode!=='board'&&scState.equipment===eq,()=>loadPlan(true));
  }
  function planBehind(r){
@@ -4243,12 +4244,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   // 表示範囲が変わったときは取り直す(サーバー側の合成範囲も変わるため)
   if(!force&&cached&&cached.historyKey===scState.historyKey)
    return {eq,cached};
-  /* **既に行が出ているときは「読み込んでいます」で消さない**(§9.182)。
+  /* **同じ設備の行が出ているときは「読み込んでいます」で消さない**(§9.182)。
      消してから入れ直すと、開き直すたびに表が空白へ落ちる(前の内容を
-     見ながら待てるほうが速く感じる)。 */
-  const timeline=$('#scTimeline');
-  if(timeline&&!timeline.querySelector('.sc-row-line'))
-   timeline.innerHTML='<div class="sc-empty-note">読み込んでいます…</div>';
+     見ながら待てるほうが速く感じる)。ほかの設備の行は手放す（§9.925）。 */
+  dropOtherPlan();
   /* 書込がまだ残っている間に出した読みは、その書込を含まない（§9.613）。印を付けて出す。 */
   const promise=api('/api/schedule/plan?equipment='+encodeURIComponent(eq)
     +'&history='+encodeURIComponent(scState.historyKey)+PROVISIONAL);
@@ -4257,7 +4256,6 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  }
  async function planApply(req){
   if(!req)return;
-  const timeline=$('#scTimeline');
   if(req.cached){applyPlanResult(req.cached,req.cached.fetchedAt);return}
   try{
    const r=await req.promise;
@@ -4282,7 +4280,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    if(req.busy){scState.reloadAfterQueue=true;return}
    scBehind.tries=0;
    if(!r.configured){
-    if(timeline)timeline.innerHTML='<div class="sc-empty-note">スケジュール機能が設定されていません(config/local.jsonのschedule_share_path未設定)。</div>';
+    scState.planSay=SC_OFF;showPlanSay($('#scTimeline'));
     return;
    }
    const fetchedAt=Date.now();
@@ -4305,6 +4303,21 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   box.innerHTML=list.map(w=>`<div class="sc-warning"><b>注意</b> ${esc(w)}</div>`).join('');
  }
 
+ /* いま持っている予定（`entries`）は、選んでいる設備の物か。`planEq`が答える（入れるのは`applyPlanResult()`だけ・§9.925）。 */
+ const planKnown=()=>scState.planEq===scState.equipment;
+ /* 設備が替わったら、前の設備の予定を材料ごと手放す。残すと、読めなかったときに前の設備の行が新しい設備の名前で紙になる。 */
+ function dropOtherPlan(){
+  if(planKnown())return;
+  scState.entries=[];scState.warnings=[];scState.planEq='';scState.planFetchedAt=null;scState.strictTop=null;
+  readDone();scState.planSay='読み込んでいます…';
+  renderWarnings();updateFreshnessUi(null);showPlanSay($('#scTimeline'));
+ }
+ /* 予定がまだ無いあいだの表。「予定はまだありません」と言わない。 */
+ function showPlanSay(timeline){
+  if(!timeline)return;
+  renderTimelineMessage(scState.planSay||'読み込んでいます…');
+  renderPickBar(timeline);renderUndecided();renderTimesNeeded();
+ }
  function renderTimelineMessage(msg){
   $('#scTimeline').innerHTML=`<div class="sc-empty-note">${esc(msg)}</div>`;
  }
@@ -7333,6 +7346,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  function renderTimeline(){
   const timeline=$('#scTimeline');
   if(WL.timeField.busy(timeline)){WL.timeField.after(renderTimeline);return}   // 日時を打っている最中に欄を消さない（§9.892）
+  if(!planKnown()){showPlanSay(timeline);return}
   const list=visibleEntries();
   if(!list.length){
    timeline.innerHTML=scState.entries.length
@@ -12072,6 +12086,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  }));
 
  WL.scheduleView={
+  offWord:SC_OFF,
   equipment:()=>scState.equipment||'',
   mode:()=>document.body.classList.contains('sc-mode')?scState.boardMode:'',
   /* 予定の行のその列の値（結合 → 完了突合 → 写しの順・`entryValueOf()`）。設備停止マスタの「試した結果」が
@@ -12321,10 +12336,12 @@ const SC_LOCK_WAIT_MAX_MS=4000;
      読めなければ画面の内容に「いつの内容か」を添える（§9.922）。画面の行を使うときは、結合の値が届くのを待つ（§9.921）。 */
   paperEntries:async()=>{
    let why='';
-   if(scRecordsPending||scMiss.text){
+   const have=planKnown();
+   if(!have||scRecordsPending||scMiss.text){
     try{const says=[];return {entries:await WL.scheduleView.fetchEntries(scState.equipment,says),note:'',says,fresh:true}}
     catch(e){why=e.message||String(e)}
    }
+   if(!have)return {entries:[],note:'',says:[`${scState.equipment}: 予定を読めず、紙に入っていません。理由: ${why}`]};
    const says=await scJoinReady()?[]:[SC_JOIN_PAPER];
    const note=why?`予定は ${fmtDateTime(new Date(scState.planFetchedAt))} に読んだ内容`:'';
    if(note)says.unshift(`予定を読み直せません。${note}です（紙の右上にも書きます）。理由: ${why}`);

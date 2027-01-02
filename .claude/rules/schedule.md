@@ -1,4 +1,4 @@
-# 作業スケジュール（212件）
+# 作業スケジュール（213件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 持っている予定が選んでいる設備の物かは`planKnown()`の1か所。設備が替わったら前の設備の予定を材料ごと手放す（`dropOtherPlan()`） | `test_scmiss.js` | [§9.925](../../docs/decisions/9.925.md) |
 | 結合の値を引けなければ`scJoinSettled()`が言い、自分で引き直す。紙はそろうのを待ってから組む（`scJoinReady()`） | `test_qjoinui.js` | [§9.921](../../docs/decisions/9.921.md) |
 | 設備マスタを読めなくても作業スケジュールは開く（`renderEquipmentControl()`は投げない）。選択欄が言い、自分で読み直す | `test_scmiss.js` | [§9.916](../../docs/decisions/9.916.md) |
 | 段「履歴」の結合の列も`scJoinFill()`で値を付ける。相手を読めなければ、空欄が「無い」ではないと言う | `test_qjoinui.js` | [§9.912](../../docs/decisions/9.912.md) |
