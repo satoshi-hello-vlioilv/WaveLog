@@ -364,7 +364,7 @@
    acState.view=b.dataset.view==='stack'?'stack':'line';savePref();syncView();renderList();
   });
   syncView();
-  $id('acSheet').onclick=openSheet;
+  $id('acSheet').onclick=()=>openSheet();
   $id('acReport').onclick=printSelectedReports;
   const box=$id('acPresets');
   box.innerHTML=RANGE_PRESETS.map(p=>
@@ -443,7 +443,7 @@
  }
  async function load(force){
   const gen=++acState.gen;
-  acState.loading=true;acState.error='';acState.gap='';
+  acState.loading=true;acState.error='';acState.gap='';acState.truncated=false;
   renderList();
   const q=new URLSearchParams();
   if(acState.equipment)q.set('equipment',acState.equipment);
@@ -548,7 +548,7 @@
   const list=$id('acList');if(!list)return;
   const note=$id('acNote');
   if(note){const h=noteHtml();note.hidden=!h;note.innerHTML=h}
-  syncSelectionUi();
+  syncSelectionUi();syncSheetButtons();
   if(acState.loading){list.innerHTML='<div class="ac-empty">読み込んでいます…</div>';return}
   list.classList.toggle('is-stack',acState.view==='stack');
   if(acState.view==='stack'){renderStack(list);return}
@@ -774,12 +774,7 @@
                                          :'この一覧に出す列・並び・幅・書式を決めます';
  }
  function openStackBoard(){
-  if(!WL.opSheet||typeof WL.opSheet.open!=='function'){
-   showToast&&showToast('配置の盤を開けません','操業データ表の画面が読み込まれていません。',5000);return;
-  }
-  WL.opSheet.open({equipment:acState.equipment,items:filtered(),basis:acState.basis,
-                   from:acState.from,to:acState.to,opDefs:acState.opDefs,lotFields:acState.lotFields,gap:acState.gap,
-                   board:true,onClose:()=>{acState.stackFor='';renderList()}});
+  openSheet({board:true,onClose:()=>{acState.stackFor='';renderList()}});
  }
  function syncSelectionUi(){
   const n=acState.selected.size;
@@ -928,13 +923,23 @@
   WL.report.bulkPrint(ids).catch(e=>
    showToast&&showToast('帳票を刷れませんでした',e&&e.message||String(e),6000));
  }
- function openSheet(){
+ /* 表に入っていない実績があるときの字（画面の知らせと同じ材料）。紙の窓がそのまま言う（§9.924）。 */
+ const missingText=()=>[acState.error&&`読み込めませんでした: ${acState.error}`,acState.gap,
+  acState.truncated&&`${acState.total}件のうち${acState.limit}件だけ読んでいます。期間を狭めるか、設備を選んでください。`].filter(Boolean).join(' ');
+ /* 中身（items）は読み終わってから替わる。読んでいるあいだに開くと、前の設備の実績が新しい設備の名前で紙になる（§9.924）。 */
+ function syncSheetButtons(){
+  const wait=acState.loading,b=$id('acSheet'),c=$id('acColumns');
+  if(b){b.dataset.say=b.dataset.say||b.title;b.disabled=wait;b.title=wait?'実績を読み込んでいます。終わると押せます':b.dataset.say}
+  if(c)c.disabled=wait&&acState.view==='stack';
+ }
+ function openSheet(extra){
+  if(acState.loading)return;
   if(!WL.opSheet||typeof WL.opSheet.open!=='function'){
    showToast&&showToast('操業データ表を開けません','操業データ表の画面が読み込まれていません。',5000);return;
   }
   WL.opSheet.open({equipment:acState.equipment,items:filtered(),basis:acState.basis,
                    from:acState.from,to:acState.to,opDefs:acState.opDefs,
-                   lotFields:acState.lotFields,gap:acState.gap});
+                   lotFields:acState.lotFields,gap:missingText(),...extra});
  }
 
  /* ---------- 入口 ---------- */
