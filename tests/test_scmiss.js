@@ -10,7 +10,8 @@
     7. 読み直せないまま刷る紙は、いつの内容かを紙にも書く（§9.922）
     8. 続けて刷るとき、読めなかった設備が抜けることを言い、読み直せる（§9.923）
     9. 設備を替えて読めないとき、前の設備の行を新しい設備の物として扱わない（§9.925）
-   10. 段「履歴」で設備を替えてから「刃組」へ移っても同じ（§9.926） */
+   10. 段「履歴」で設備を替えてから「刃組」へ移っても同じ（§9.926）
+   11. 出す列の設定を読めないとき、黙って既定の列で出さない（画面・紙・自分で読み直す・§9.928） */
 'use strict';
 const {run}=require('./lib/harness.js');
 const EQ='テスト設備A';
@@ -130,6 +131,34 @@ run('test_scmiss: 読み直せないあいだも表を残す（§9.909）', asyn
  every=false;await page.unroute('**/api/schedule/plan?*',lose);
  await W.until(page,()=>!/読めませんでした|読み込んでいます/.test(document.querySelector('#scBladeBody').textContent),null,{ms:40000,what:'刃組の段が自分で読み直す'});
  await tab('個別');await idle();
+
+ /* ---- 11) 出す列の設定を読めないとき、黙って既定の列で出さない（§9.928） ---- */
+ const shown=()=>page.evaluate(()=>WL.scheduleView.visibleColumnKeys().filter(k=>!/^__/.test(k)).join());
+ const reopen=async()=>{await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await page.click('#openSchedule');await page.waitForSelector('.sc-board-row');await idle();
+  await openRow();await page.waitForSelector('#scTimeline .sc-row-line');await idle()};
+ const MINE=['lotNo','残仕掛設備ｺｰｽ'];
+ for(const eq of [EQ,OTHER])await page.evaluate(([e,i])=>fetch('/api/schedule-content-master',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({equipment:e,items:i,user_id:'tests'})}),[eq,MINE]);
+ await reopen();const u0=await shown();
+ let noCols=true,hid=0;const hide=r=>noCols&&r.request().method()==='GET'&&++hid?r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'マスタを開けません（試験）'})}):r.continue();
+ await page.route('**/api/schedule-content-master?*',hide);
+ await page.evaluate(()=>{document.querySelector('#scRefresh').click()});await idle();
+ rec('前に読めた列があれば、読み直せなくてもその列のまま出す',hid>0&&await shown()===u0,`断った ${hid}回 ${u0} → ${await shown()}`);
+ await reopen();const u1=await shown(),u1t=await page.evaluate(()=>document.getElementById('toastArea').textContent);
+ rec('出す列の設定を読めないとき、いつもと違う列だと言う',u1!==u0&&/出す列の設定を読めませんでした/.test(u1t)&&/自動で読み直します/.test(u1t),`${u1}｜${u1t}`);
+ const says=()=>page.evaluate(()=>[...document.querySelectorAll('.sp-pv-say')].map(e=>e.textContent).join());
+ await page.click('#scPrintBtn');await page.waitForSelector('#spPvPaper .sp-page tbody tr',{timeout:20000});await idle();
+ const u2=await says();
+ const everyEq=()=>page.evaluate(()=>{[...document.querySelectorAll('#schedulePrintPreview label')].find(l=>/すべての設備を続けて印刷/.test(l.textContent)).querySelector('input').click()});
+ await everyEq();await W.until(page,e=>[...document.querySelectorAll('.sp-pv-say')].some(x=>x.textContent.includes(e+': 出す列')),OTHER,{ms:20000,what:'ほかの設備の列の知らせ'});await idle();
+ const u3=await says();
+ rec('既定の列の紙だと、印刷の窓が設備ごとに言う',u2.includes(EQ+': 出す列')&&u3.includes(EQ+': 出す列')&&u3.includes(OTHER+': 出す列'),`${u2}｜${u3}`);
+ noCols=false;await page.click('#spPvAgain');await W.until(page,()=>!document.querySelector('.sp-pv-say')&&document.querySelector('#spPvPaper .sp-page tbody tr'),null,{ms:20000,what:'列を読み直した紙'});await idle();
+ rec('「もう一度読む」で、紙も画面もいつもの列へ戻る',/残仕掛/.test(await page.evaluate(()=>document.querySelector('#spPvPaper .sp-page thead').textContent))&&await shown()===u0,await shown());
+ await everyEq();await idle();await page.click('#spPvClose');
+ noCols=true;await reopen();noCols=false;
+ await W.until(page,w=>WL.scheduleView.visibleColumnKeys().filter(k=>!/^__/.test(k)).join()===w,u0,{ms:15000,what:'列を自分で読み直す'});
+ rec('読めるようになれば、触らなくてもいつもの列へ戻る',await shown()===u0,await shown());
+ await page.unroute('**/api/schedule-content-master?*',hide);
 
  /* ---- 3) ほかの PC の変更の知らせ ---- */
  let up=0;
