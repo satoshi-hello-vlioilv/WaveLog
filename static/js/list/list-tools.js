@@ -107,7 +107,7 @@
    const rows=await gather();
    const t=WL.list.exportTable(rows);
    const widths=t.header.map((h,i)=>Math.min(60,Math.max(8,...[h].concat(t.rows.slice(0,200).map(r=>r[i])).map(v=>[...String(v??'')].reduce((a,ch)=>a+(ch.charCodeAt(0)>255?2:1),0)+1))));
-   const res=await fetch('/api/table/export-xlsx',{method:'POST',headers:{'Content-Type':'application/json'},
+   const res=await WL.base.reach('/api/table/export-xlsx',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({name:stem(),sheet:S.table||'一覧',header:t.header,rows:t.rows,widths})});
    if(!res.ok){let msg='';try{msg=(await res.json()).error||''}catch(e){msg=`状態 ${res.status}`}throw new Error(WL.base.plainError(msg)||`状態 ${res.status}`)}
    const cd=res.headers.get('Content-Disposition')||'';

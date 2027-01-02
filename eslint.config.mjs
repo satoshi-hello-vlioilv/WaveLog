@@ -79,7 +79,7 @@ const BROWSER = Object.fromEntries([
   'cancelAnimationFrame', 'requestIdleCallback', 'queueMicrotask', 'structuredClone',
   'Blob', 'URL', 'URLSearchParams', 'FormData', 'FileReader', 'Image', 'Option', 'DataTransfer',
   'Event', 'CustomEvent', 'DragEvent', 'MouseEvent', 'KeyboardEvent', 'HTMLElement', 'Node',
-  'AbortController', 'MutationObserver', 'ResizeObserver', 'IntersectionObserver',
+  'AbortController', 'Response', 'MutationObserver', 'ResizeObserver', 'IntersectionObserver',
   'getComputedStyle', 'matchMedia', 'CSS', 'TextEncoder', 'TextDecoder', 'XMLHttpRequest',
   'WebSocket', 'innerWidth', 'innerHeight', 'print', 'open', 'close', 'top', 'self', 'parent',
   'frames', 'scrollTo', 'scrollBy', 'alert', 'confirm', 'prompt', 'NodeFilter',

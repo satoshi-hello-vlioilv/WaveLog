@@ -165,16 +165,21 @@
   const me=String((WL.equipment&&WL.equipment.get())||'').trim();
   return me?`${me}（この端末）`:'この端末の使用設備（未登録）';
  };
+ /* ダッシュボードの問い合わせの1か所。届かなければ投げずに、理由つきの断り（503）として返す——呼ぶ側はどれも断りの字を出せる
+    （前は投げたまま誰も受けず「保存しています…」で止まった・§9.920）。英語の理由は日本語へ言い直す。 */
  /** @param {string} url @param {RequestInit} [opt] @returns {Promise<Response>} */
  async function dashFetch(url,opt){
   /** @type {RequestInit} */
   const o={cache:'no-store',...(opt||{})};
   const method=String(o.method||'GET').toUpperCase();
   if(method==='POST'&&typeof o.body==='string'){try{o.body=JSON.stringify(withMine(JSON.parse(o.body)))}catch(e){WL.quiet.note('問い合わせの本文を読めない（そのまま送る）',e)}}
-  const t0=performance.now(),r=await window.fetch(url,o);
+  const t0=performance.now();let lost=false;
+  const r=await WL.base.reach(url,o).catch(e=>{lost=true;return new Response(JSON.stringify({error:e.message,kind:'unreachable'}),{status:503})});
   // 読むだけの問い合わせ（集計・列）は控えない。書込（ダッシュボード・セット・設備グループ）は報告に載せる
   if(method!=='GET'&&!/\/api\/dashboard\/(query|fields)$/.test(url)&&WL.feedback&&WL.feedback.request)
-   WL.feedback.request({method,url,status:r.status,ms:performance.now()-t0,body:o.body});
+   WL.feedback.request({method,url,status:lost?null:r.status,ms:performance.now()-t0,body:o.body});
+  const read=r.json.bind(r);
+  r.json=async()=>{const d=await read();for(const x of [d,...((d&&d.failed)||[])])if(x&&typeof x.error==='string')x.error=WL.base.plainError(x.error);return d};
   return r;
  }
 

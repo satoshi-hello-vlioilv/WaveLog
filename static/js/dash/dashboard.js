@@ -139,7 +139,7 @@
   WL.dashPanels.setEquipOrder(() => (DS.tree && DS.tree.names) || []);     // 設備の色の並び（どのパネルでも同じ設備は同じ色）
   async function loadTree() {
     try { const r = await WL.dashKit.fetch("/api/dashboard/equip-tree", { cache: "no-store" }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`); DS.tree = d; DS.treeMiss = ""; }
-    catch (e) { DS.treeMiss = WL.base.plainError(e.message || String(e)); WL.quiet.note("設備の木を読めない（理由は「設備…」の面が言い、開き直すと読み直す・§9.918）", e); }
+    catch (e) { DS.treeMiss = e.message || String(e); WL.quiet.note("設備の木を読めない（理由は「設備…」の面が言い、開き直すと読み直す・§9.918）", e); }
     paintBar();
     if (DS.layout) DS.layout.panels.forEach((p) => paintPanel(p.id, true));     // 添え書きの設備をグループの名前で（設備グループが分かってから）
     if (popEl && DS.pop === "slice") { popEl.innerHTML = D.pickHtml(sliceState(), sliceInfo()); D.mixed(popEl); }
@@ -151,7 +151,7 @@
   async function loadList() {
     const r = await WL.dashKit.fetch("/api/dashboards", { cache: "no-store" });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "ダッシュボードを読めませんでした");
+    if (!r.ok) throw Object.assign(new Error(d.error || "ダッシュボードを読めませんでした"), { status: r.status });
     Object.assign(DS, { list: d.items || [], login: d.login || "", canEditCommon: !!d.canEditCommon, canEditDefault: !!d.canEditDefault,
       standardId: d.standardId, rowsRange: d.rowsRange || [4, 16], hidden: d.hidden || [] });
   }
@@ -795,7 +795,11 @@
       return { error: why };
     }
     const i = local ? DS.list.findIndex((x) => String(x.id) === String(d.id)) : -1;
-    if (i >= 0) DS.list[i] = d; else await loadList();
+    if (i >= 0) DS.list[i] = d;
+    else {      // 書けた後の読み直しが失敗しても、書けたことは変わらない（書けた 1 件を一覧へ入れて続ける・§9.920）
+      try { await loadList(); }
+      catch (e) { WL.quiet.note("一覧を読み直せない（書けた 1 件だけ入れる）", e); const at = DS.list.findIndex((x) => String(x.id) === String(d.id)); if (at >= 0) DS.list[at] = d; else DS.list.push(d); }
+    }
     DS.id = d.id; remember({ id: d.id });
     const same = canon(d.body) === canon(DS.layout);
     if (!same) DS.layout = WL.dashKit.clone(d.body);

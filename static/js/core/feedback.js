@@ -356,7 +356,7 @@
   if(text===lastLost.text&&Date.now()-lastLost.at<10000)return;   // 同じ失敗を続けて並べない
   lastLost={text,at:Date.now()};
   note('受け取り手の無い失敗',e);
-  if(e&&(typeof e.status==='number'||'req' in Object(e)))showToast('操作を終えられませんでした',text,8000,null,'lost');
+  if(e&&(typeof e.status==='number'||e.unreachable))showToast('操作を終えられませんでした',text,8000,null,'lost');
  });
 
  WL.feedback={note,provide,step,request,gist,ready,summary,copyLast,copyReport,

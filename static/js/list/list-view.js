@@ -1508,7 +1508,7 @@ async function continueAllRows(key){
 let lastLoadBreakdown=null;
 async function fetchWithBreakdown(url,report){
  const t0=performance.now();
- const res=await fetch(url,{headers:{'Accept':'application/json'}});
+ const res=await WL.base.reach(url,{headers:{'Accept':'application/json'}});
  const tHead=performance.now();
  report&&report({progress:'データを受け取っています'});
  const text=await res.text();
