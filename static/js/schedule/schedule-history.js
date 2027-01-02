@@ -116,6 +116,16 @@
   }
   st.loading=false;
   renderAll();
+  fillJoined(seq);
+ }
+ /* 個別の段で出している「結合で足した列」の値は、表を出してから引いて付ける（§9.912）。相手を読めなければそう言う。 */
+ async function fillJoined(seq){
+  st.joinMiss=false;
+  if(!st.data||!ctx.fill)return;
+  const all=await ctx.fill(st.data.entries||[]).catch(WL.quiet('結合の値を引けない（下の帯で言う）'));
+  if(seq!==st.seq||all===null)return;
+  st.joinMiss=all!==true;
+  renderNotes();renderTable();
  }
 
  /* ---------- 描画 ---------- */
@@ -212,6 +222,7 @@
   const gap=unreadWord();
   if(gap)notes.push(`${gap}。ここに出ていない実績や、実際の時刻の分からない行があります。`);
   if(st.data&&st.data.undated)notes.push(`日時の分からない記録が${st.data.undated}件あります（期間では絞れないので、ここには出していません）。`);
+  if(st.joinMiss)notes.push('結合で足した列の相手を読めませんでした。その列の空欄は「無い」という意味ではありません。期間を選び直すと、もう一度読みます。');
   box.innerHTML=notes.map(n=>`<p class="sh-note">${esc(n)}</p>`).join('');
   box.hidden=!notes.length;
  }
@@ -296,7 +307,7 @@
     <td class="sh-c-time" title="${esc(e.atSource)}">${timeText(e)}</td>
     <td class="sh-c-min">${minutesText(e)}</td>
     <td class="sh-c-name">${nameText(e)}${e.remark?`<small class="sh-remark" title="備考">${esc(e.remark)}</small>`:''}</td>
-    ${cols.map(k=>`<td>${esc(String(ctx.valueOf(e.detail||{},k)??''))}</td>`).join('')}
+    ${cols.map(k=>`<td>${esc(String(ctx.valueOf(e,k)??''))}</td>`).join('')}
     <td class="sh-c-rec">${recordText(e)}${e.timesEditable&&canFix?`<button type="button" class="sh-btn sh-fix" data-fix="${esc(String(e.id))}" title="手で入れた開始・終了を直します">時刻を直す</button>`:''}</td></tr>`;
    }).join('');
   }).join('');
