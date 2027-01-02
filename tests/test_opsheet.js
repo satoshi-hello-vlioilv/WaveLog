@@ -29,7 +29,7 @@
 const {run}=require('./lib/harness.js');
 const B='http://127.0.0.1:5029';
 const TAG='OS'+process.pid;
-const EQ='テスト設備A';
+const EQ='テスト設備A',EQ2='テスト設備B';
 const TARGET='opsheet:'+EQ;
 const post=(p,body)=>fetch(B+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const made=[];
@@ -40,11 +40,11 @@ async function mk(o){
  const payload=JSON.stringify({
   id,status:'完了',updatedAt:localIso(o.y,o.m,o.d,o.hh,0),
   basic:{lotNo:o.lotNo,inspectionNo:o.lotNo+'K',mfgMaterial:'A1050',mfgThickness:'0.5'},
-  settings:{registeredEquipment:EQ,opData:o.opData||{}},
+  settings:{registeredEquipment:o.eq||EQ,opData:o.opData||{}},
   workTime:{startAt:localIso(o.y,o.m,o.d,o.hh,0),endAt:localIso(o.y,o.m,o.d,o.hh,45)},
   measurements:{},
  });
- await post('/api/measurement/backup',{id,lotNo:o.lotNo,equipment:EQ,status:'完了',
+ await post('/api/measurement/backup',{id,lotNo:o.lotNo,equipment:o.eq||EQ,status:'完了',
    codec:'json-full-v32',payload,user_id:'test',updated_at_iso:localIso(o.y,o.m,o.d,o.hh,0)});
  made.push(id);
 }
@@ -64,6 +64,7 @@ run('test_opsheet: 操業データ表（§9.241 ②、利用者の指示）', as
   await mk({id:TAG+'-1',lotNo:TAG+'L1',y:Y,m:M,d:D,hh:9,opData:{[OP1]:'250',[OP2]:'80'}});
   await mk({id:TAG+'-2',lotNo:TAG+'L2',y:Y,m:M,d:D,hh:10,opData:{[OP1]:'251',[OP2]:'81'}});
   await mk({id:TAG+'-3',lotNo:TAG+'L3',y:Y,m:M,d:D,hh:18,opData:{[OP1]:'260',[OP2]:'90'}});
+  await mk({id:TAG+'-4',eq:EQ2,lotNo:TAG+'L4',y:Y,m:M,d:D,hh:9,opData:{[OP1]:'270'}});
 
   await page.goto(B+'/',{waitUntil:'domcontentloaded'});
   /* **この端末の覚えを先に捨てる**——前の実行で用紙や行数を触っていると、
@@ -261,6 +262,35 @@ run('test_opsheet: 操業データ表（§9.241 ②、利用者の指示）', as
   rec('「段:2」と書いた列は下の段へ移る（古い印は手がかりとして読む・§9.553）',
       staged.下段見出し.includes(OP2)&&!staged.見出し語.includes(OP2),
       JSON.stringify({下段:staged.下段見出し.slice(0,6),上段:staged.見出し語.slice(0,6)}));
+
+  /* ---- 表の中身と紙の見出しを食い違わせない・抜けを言う（§9.924） ---- */
+  await page.evaluate(()=>WL.opSheet.close());
+  const ACT='**/api/measurement/actuals?*',of=r=>new URL(r.request().url()).searchParams.get('equipment');
+  let go;const held=new Promise(r=>go=r),hold=async r=>{if(of(r)===EQ2)await held;return r.continue()};
+  await page.route(ACT,hold);
+  const sheet=()=>page.evaluate(()=>{const b=document.querySelector('#acSheet'),o=document.querySelector('#osPreview');
+   return {押せる:!b.disabled,訳:b.title,紙:o&&!o.hidden?[...o.querySelectorAll('.os-page')].map(p=>p.querySelector('.os-eq').textContent+'｜'+p.querySelector('tbody').textContent.slice(0,60)):[],
+    言う:o&&!o.hidden?document.querySelector('#osPvGap').textContent:''}});
+  const press=async()=>{await page.evaluate(()=>document.querySelector('#acSheet').click());await paint();await paint()};
+  await page.selectOption('#acEquipment',EQ2);await press();
+  const mid=await sheet();
+  rec('設備を替えて読み終わる前は、前の設備の実績を新しい設備の名前で刷らせない',!mid.紙.length&&!mid.押せる&&/読み込/.test(mid.訳),JSON.stringify(mid));
+  go();
+  await W.until(page,()=>!document.querySelector('#acSheet').disabled&&!/読み込んでいます/.test(document.querySelector('#acList').textContent),null,{ms:20000,what:'読み終わり'});
+  await idle();await page.unroute(ACT,hold);
+  if(mid.紙.length)await page.evaluate(()=>WL.opSheet.close());
+
+  const cut=async r=>{const a=await r.fetch(),j=await a.json();return r.fulfill({response:a,json:{...j,truncated:true,total:2345,limit:2000}})};
+  await page.route(ACT,cut);await page.selectOption('#acEquipment',EQ);await idle();await press();
+  const c=await sheet();
+  rec('多すぎて一部だけ読んだときは、紙の窓でもそう言う',c.紙.length>0&&/2345件のうち2000件/.test(c.言う),JSON.stringify(c));
+  await page.evaluate(()=>WL.opSheet.close());await page.unroute(ACT,cut);
+
+  const bad=r=>r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'共有に届きません（試験）'})});
+  await page.route(ACT,bad);await page.click('#acReload');await idle();await press();
+  const f=await sheet();
+  rec('実績を読めなかったときは、紙の窓が理由を言う',/共有に届きません/.test(f.言う)&&!/2000件/.test(f.言う),JSON.stringify(f));
+  await page.evaluate(()=>WL.opSheet.close());await page.unroute(ACT,bad);
 
   rec('画面の例外が出ていない',errs.length===0,errs.join(' / '));
  }catch(e){
