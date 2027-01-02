@@ -1072,7 +1072,8 @@ const columnLayout=(()=>{
     覚え、どれかの重ねが変わったときだけ捨てる。 */
  const eff=new Map();
  const bump=t=>{if(t)eff.delete(t);else eff.clear()};
- async function load(target){
+ /* `say:false`＝読めなかったことは呼ぶ側が自分の言葉で言う（帳票の配置は「列の設定」ではない・§9.929）。 */
+ async function load(target,{say=true}={}){
   if(!target)return empty();
   const uid=ensureUserId();
   /* IDが後から届いたときは読み直す。**同じIDで読み済みならそのまま。** */
@@ -1088,7 +1089,7 @@ const columnLayout=(()=>{
    keepRights(target,r);
   }catch(e){
    WL.quiet.note('読めなくても既定の並びで一覧は出す(fail-open)',e);
-   if(!unread.size)showToast('列の設定を読めませんでした',
+   if(say&&!unread.size)showToast('列の設定を読めませんでした',
     '既定の並びで出しています。読み直せるまで、列幅や表示列を変えても保存しません。',7000);
    unread.add(target);
   }

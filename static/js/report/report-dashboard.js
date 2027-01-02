@@ -167,7 +167,7 @@
    </div>`;
   const grid=$id('grid');grid?.parentNode?.insertBefore(panel,grid);
   /* 配置設定は**描く前に読む**（読めなくても既定の並びで紙は出る）。 */
-  WL.columnLayout.load(rpTarget()).catch(WL.quiet('列の設定を取れない（既定の並びで出す）'));
+  WL.columnLayout.load(rpTarget(),{say:false}).catch(WL.quiet('列の設定を取れない（既定の並びで出す）'));
   const search=$id('reportSearch');if(search)search.oninput=()=>{rpState.query=search.value;renderLotList()};
   const sort=$id('reportSort');if(sort)sort.onchange=()=>{rpState.sort=sort.value;renderLotList()};
   panel.querySelectorAll('#reportBasis [data-basis]').forEach(b=>b.onclick=()=>{WL.reportTree.setBasis(b.dataset.basis);renderLotList()});
@@ -540,12 +540,7 @@
      「取得はなり代わるより前に済ませる」）。読んでいないと
      `WL.columnLayout.get()`が空を返し、**選んでいる設備以外のロットは
      コードの既定で刷られる**（保存した配置が効かない）。 */
-  const need=[...new Set(items.map(rpTargetOf))];
-  const eqs=[...new Set(items.map(x=>rpEquipmentOf(x)||''))];
-  Promise.all([...need.map(t=>WL.columnLayout.load(t).catch(WL.quiet('列の設定を取れない（既定の並びで出す）'))),
-               ...eqs.map(eq=>rpLoadUserBlocks(eq).catch(WL.quiet('自作の塊を取れない（コードの既定の塊で出す）')))])
-   .then(()=>bulkPrintNow(items,area))
-   .catch(()=>bulkPrintNow(items,area));
+  rpReadSettings(items).then(()=>rpMayPrint(items)).then(ok=>{if(ok)bulkPrintNow(items,area)});
  }
  /* ---------- 外から「選んだ記録の帳票をまとめて刷る」（§9.241 ③） ----------
     実績データリストから呼ぶ。**組み立ては既存の1本**（`printSelectedReports`
@@ -1846,8 +1841,7 @@
    const r=await api('/api/report-block-master?equipment='+encodeURIComponent(eq));
    got={rows:r.items||[],off:new Set(r.builtinOff||[]),unread:false};
   }catch(e){
-   got.unread=true;WL.quiet.note('帳票ブロックを読めない（既定の塊だけで出す）',e);
-   if(!hit)showToast('自作の帳票ブロックを読めませんでした','紙には既定のブロックだけが出ています。印刷する前に、帳票を開き直して確かめてください。',9000);
+   got.unread=true;WL.quiet.note('帳票ブロックを読めない（既定の塊だけで出す）',e);   // 画面と刷る前が言う（§9.929）
   }
   rpBlocksByEq.set(eq,got);
   if(mine())rpApplyUserBlocks(eq,got);     // 効かせるのは最後に頼んだ設備の塊だけ（§9.852）
@@ -1855,6 +1849,12 @@
  }
  /* 配置と塊が読めているか。読めていない紙は既定の形で出ているので、そこから組み換えて保存すると、置いてある塊が消える（§9.855）。 */
  const rpUnread=(target,eq)=>WL.columnLayout.unread(target)||!!(rpBlocksByEq.get(String(eq||'').trim())||{}).unread;
+ const rpUnreadLot=x=>rpUnread(rpTargetOf(x),rpEquipmentOf(x)||'');
+ /* 紙の決まり（配置と自作の塊）を読むのはここ1か所。読めなくても投げない——読めたかは`rpUnreadLot()`が答える（§9.929）。 */
+ const rpReadSettings=lots=>Promise.all([
+  ...[...new Set(lots.map(rpTargetOf))].map(t=>WL.columnLayout.load(t,{say:false})),
+  ...[...new Set(lots.map(x=>rpEquipmentOf(x)||''))].map(eq=>rpLoadUserBlocks(eq))
+ ]).catch(WL.quiet('配置と自作の塊を取れない（既定の並びで出す）'));
  const RP_UNREAD='いまの紙の配置を読めないため、組み換えられません。少し待ってから開き直してください。';
  /* いま効かせる設備を切り替えるだけ（取得はしない）。 */
  function rpApplyUserBlocks(eq,got){
@@ -4088,7 +4088,7 @@ ${rpEdVisRow(k)}`;
      だけでは足りない（実際、検証用データでは1つしか出なかった）。
      読めなくても組み換えは開ける（fail-open）。 */
   try{if(typeof WL.records.loadEquipmentMaster==='function')await WL.records.loadEquipmentMaster()}catch(e){WL.quiet.note('設備マスタを取れない（設備を選ぶ欄が減るだけ）',e)}
-  try{await Promise.all([WL.columnLayout.load(rpTarget()),
+  try{await Promise.all([WL.columnLayout.load(rpTarget(),{say:false}),
                          rpLoadUserBlocks(rpEditEquipment)])}catch(e){WL.quiet.note('列の設定を取れない（既定の並びで出す）',e)}
   if(rpUnread(rpTarget(),rpEditEquipment)){rpEditEquipment=null;showToast('組み換えを始められません',RP_UNREAD,6000);return}
   rpArranging=true;rpSeeded=false;
@@ -4269,7 +4269,7 @@ ${rpEdVisRow(k)}`;
       `order`が空＝既定と見なして書き下ろし、その設備の保存済みの配置を
       空だと思って上書きする（§9.173の罠）。 */
    const t=RP_LAYOUT_PREFIX+(eq||'共通');
-   try{await Promise.all([WL.columnLayout.load(t),rpLoadUserBlocks(eq)])}catch(e){WL.quiet.note('列の設定を取れない（既定の並びで出す）',e)}
+   try{await Promise.all([WL.columnLayout.load(t,{say:false}),rpLoadUserBlocks(eq)])}catch(e){WL.quiet.note('列の設定を取れない（既定の並びで出す）',e)}
    if(rpUnread(t,eq)){sel.value=rpEditEqNow();showToast('設備を切り替えられません',RP_UNREAD,6000);return}
    rpEditEquipment=eq;
    rpUseEquipmentBlocks(eq);
@@ -4875,16 +4875,42 @@ ${rpEdVisRow(k)}`;
  let rpBusyNo=0,rpReady=Promise.resolve();
  async function rpWhenReady(){let p;do{p=rpReady;await p}while(p!==rpReady)}
  function rpLoadLayoutFor(x){
-  const t=rpTargetOf(x),eq=rpEquipmentOf(x)||'',no=++rpBusyNo,page=$id('reportContent');
+  const t=rpTargetOf(x),no=++rpBusyNo,page=$id('reportContent');
   page.setAttribute('aria-busy','true');
   /* 設定と**自作の塊**を両方読んでから描き直す（§9.217）。塊だけ先に
      届くと、まだ並びを知らない状態で末尾へ並べてしまう。 */
-  rpReady=Promise.all([WL.columnLayout.load(t).catch(WL.quiet('列の設定を取れない（既定の並びで出す）')),rpLoadUserBlocks(eq)])
-   .then(()=>{if(rpCurrentLot()&&rpTargetOf(rpCurrentLot())===t)rpRepaint()})
-   .catch(WL.quiet('配置と自作の塊を取れない（既定の並びで出す）'))
+  rpReady=rpReadSettings([x])
+   .then(()=>{const now=rpCurrentLot();if(!now||rpTargetOf(now)!==t)return;rpRepaint();if(no===rpBusyNo)rpSayUnread(now)})
+   .catch(WL.quiet('配置を当てた紙を描けない（前の紙のまま）'))
    /* 描き直した紙を測るのは2フレーム後（`rpAfterPaint`）。その後に「済み」と言う。 */
    .then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
    .then(()=>{if(no===rpBusyNo)page.removeAttribute('aria-busy')});
+ }
+ /* ---------- 紙の配置を読めないとき（§9.929） ----------
+    既定の配置で描いた紙は、外したブロックが載り、足したブロックが抜ける。題のとなりで言い続け、間を広げて自分で読み直し、
+    刷る前に聞く。 */
+ const RP_AGAIN=[3000,10000,30000];
+ let rpAgainNo=0,rpAgainTimer=0;
+ function rpSayUnread(x){
+  clearTimeout(rpAgainTimer);
+  let el=$id('rpUnreadHint');
+  if(!rpUnreadLot(x)){rpAgainNo=0;if(el)el.remove();return}
+  const again=()=>{const now=rpCurrentLot();if(WL.currentView==='report'&&now&&rpUnreadLot(now))rpLoadLayoutFor(now)};
+  if(!el){
+   const title=document.querySelector('#reportPanel .rp-bar-title');
+   el=document.createElement('button');el.type='button';el.id='rpUnreadHint';el.className='rp-split-hint';
+   title.parentNode.insertBefore(el,title.nextSibling);
+  }
+  el.innerHTML='いつもの配置ではありません <b>もう一度読む</b>';
+  el.title=`「${rpEquipmentOf(x)||'共通'}」の紙の配置を読めないため、既定の配置で出しています。外したブロックが載り、足したブロックが抜けていることがあります。自動でも読み直します。`;
+  el.onclick=again;
+  rpAgainTimer=setTimeout(again,RP_AGAIN[Math.min(rpAgainNo++,RP_AGAIN.length-1)]);
+ }
+ /* 刷ってよいか。既定の配置で出る設備があれば、どの設備かを言って聞く。 */
+ async function rpMayPrint(lots){
+  const bad=[...new Set(lots.filter(rpUnreadLot).map(x=>rpEquipmentOf(x)||'共通'))];
+  return !bad.length||confirmModal({title:'いつもの配置で刷れません',confirmLabel:'既定の配置で刷る',
+   message:`${bad.map(eq=>`「${eq}」`).join('')}の紙の配置を読めませんでした。このまま刷ると既定の配置になり、外したブロックが載り、足したブロックが抜けることがあります。急がなければ、少し待ってから刷り直してください。`});
  }
  /* 長手方向の候補に要るロールを先に読む。**この関数だけが取りに行く**
     （紙を描く側は控えを見るだけ・§9.163）。 */
@@ -5140,8 +5166,8 @@ ${rpEdVisRow(k)}`;
  }
  async function printReport(){
   await rpWhenReady();
-  if(!rpState.selectedId)return;
-  const x=rpState.items.find(i=>i.id===rpState.selectedId);
+  let x=rpCurrentLot();if(!x)return;
+  if(rpUnreadLot(x)){rpLoadLayoutFor(x);await rpWhenReady();x=rpCurrentLot();if(!x||!await rpMayPrint([x]))return}
   const title=`測定帳票_${x?.basic?.lotNo||x?.id||'lot'}`;
   rpPrintPages(rpPageHtmlFor($id('reportContent')),title);
  }
@@ -5162,6 +5188,7 @@ ${rpEdVisRow(k)}`;
   setZoom(rpZoom);
   $id('reportSelectedTitle').textContent='ロットを選択してください';
   $id('reportPrint').disabled=true;$id('reportPdf').disabled=true;
+  for(const k of ['rpUnreadHint','rpSplitHint']){const el=$id(k);if(el)el.remove()}   // 題のとなりの印は、選んだロットの物
   $id('reportContent').innerHTML='<div class="rp-empty">左の一覧からロットを選ぶと、帳票プレビューがここに表示されます。</div>';
   const listEl=$id('reportLotList');listEl.innerHTML='<div class="rp-empty">読み込んでいます…</div>';
   try{
@@ -5311,8 +5338,7 @@ ${rpEdVisRow(k)}`;
   await openReportView();
   /* 紙を描く前に、その設備の配置と自作の塊を読む（§9.583 の追補）——見本の最初の1枚から、マスタで直した中身で見せる。
      読めなくても紙は出す（既定の中身で・fail-open）。 */
-  try{await Promise.all([WL.columnLayout.load(rpTargetOf(rec)),rpLoadUserBlocks(rpEquipmentOf(rec)||'')])}
-  catch(e){WL.quiet.note('見本の配置と自作の塊を取れない（既定の並びで出す）',e)}
+  await rpReadSettings([rec]);
   updateBackButton();
   syncArrangeButton();
   /* **先頭へ差し込む**（探させない・§2）。同じidが残っていたら入れ替える
