@@ -43,9 +43,15 @@
     // 4) 大きな日本語の本文（約 460KB・15.3万字）が往復する——端末の控えの設定へ重ねて読み戻す
     const big = "汚れ位置・発見設備".repeat(17000);
     const put = await get("/api/terminal/settings", json("POST", { values: { wlSelftestBigV1: big } }));
-    const back = JSON.parse((await get("/api/terminal/settings")).text);
-    ok("約 460KB の日本語の本文が往復する", put.r.ok && (back.values || {}).wlSelftestBigV1 === big,
-       `${put.r.status} / ${((back.values || {}).wlSelftestBigV1 || "").length}`);
+    const readBig = async () => {
+      const x = await get("/api/terminal/settings"), b = JSON.parse(x.text), v = (b.values || {}).wlSelftestBigV1;
+      return { good: v === big, say: `${x.r.status} ${v == null ? `値なし（${b.error || `ほかの値 ${Object.keys(b.values || {}).length}件・番号 ${b.rev}`}）` : v.length}` };
+    };
+    const back = await readBig();
+    // 合否は1回目だけで決める。だめだったときは、読めなかったのか・消えたのかが分かるように、理由と読み直した結果も残す（§9.925）
+    let why2 = "";
+    if (!back.good) { await sleep(1500); why2 = ` → 1.5秒後 ${(await readBig()).say}`; }
+    ok("約 460KB の日本語の本文が往復する", put.r.ok && back.good, `書込 ${put.r.status} ${put.r.ok ? "" : put.text.slice(0, 120)}/ 読み戻し ${back.say}${why2}`);
     await get("/api/terminal/settings", json("POST", { values: { wlSelftestBigV1: null } }));
 
     // 5) 日本語の問い合わせ文字（受け取った設備名をそのまま答えに書く口で見る）
