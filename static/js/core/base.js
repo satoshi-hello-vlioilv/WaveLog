@@ -144,6 +144,16 @@ function masterNotice(r){
  const t=window.showToast;
  if(t)t('共有のマスタ',text,12000);
 }
+/* 1回だけ問い合わせて、答えそのもの（Response）を返す（§9.920）。届かなければ、次の一手つきの理由で投げる（ブラウザの
+   「Failed to fetch」を見せない）。共有のマスタの知らせもここで受ける。JSON で受けるなら`api()`を使う。 */
+/** @param {string} u @param {RequestInit} [o] @returns {Promise<Response>} */
+async function reach(u,o){
+ let r;
+ try{r=await fetch(u,o)}
+ catch(error){throw Object.assign(Error('アプリと話せません。終了している可能性があります（'+WL.RESTART_HOW+'）詳細: '+(error?.message||String(error))),{unreachable:true})}
+ masterNotice(r);
+ return r;
+}
 /** 問い合わせ先と fetch の設定（`quiet`＝保存中の札を出さない）。 @type {(u: string, o?: RequestInit & {quiet?: boolean}) => Promise<any>} */
 const api=async(u,o)=>{
  const opt={...(o||{})};
@@ -160,10 +170,9 @@ const api=async(u,o)=>{
  /* 書込は全部、報告のために控える（§9.578・`WL.feedback.request()`の1箇所）。 */
  const note=status=>(watching||String(opt.method||'GET').toUpperCase()!=='GET')&&window.WL&&WL.feedback&&WL.feedback.request
   ?WL.feedback.request({method:opt.method,url:u,status,ms:performance.now()-t0,body:opt.body}):null;
- try{r=await fetch(u,{cache:'no-store',...opt})}
- catch(error){settle(false);const e=Error('アプリと話せません。終了している可能性があります（'+WL.RESTART_HOW+'）詳細: '+(error?.message||String(error)));e.req=note(null);throw e}
+ try{r=await reach(u,{cache:'no-store',...opt})}
+ catch(e){settle(false);e.req=note(null);throw e}
  const req=note(r.status);
- masterNotice(r);
  const text=await r.text();let j={},parsed=false;
  try{if(text){j=JSON.parse(text);parsed=true}}catch(_){j={}}
  if(!r.ok){
@@ -248,7 +257,7 @@ function dispositionName(header){
 }
 /* 中身が返すファイルを保存し、**保存した名前を返す**。断られたら理由を言う Error を投げる（ページを移さない）。 */
 async function saveFrom(url,fallback='download'){
- const r=await fetch(url);
+ const r=await reach(url);
  if(!r.ok){
   let why='';
   try{const j=await r.json();why=j.error||j.message||''}catch(e){WL.quiet.note('断りの本文がJSONでない（状態コードから言い直す）',e)}
@@ -3434,7 +3443,7 @@ Object.assign(window.WL,{registerView,enterView,ttlCache,optionList,mountViewToo
    ここに載せていない名前（131のうち約80）は、このファイルの中だけのもの。
    ============================================================ */
 window.$=$;window.esc=esc;window.S=S;window.api=api;window.showToast=showToast;window.markDirty=markDirty;window.confirmModal=confirmModal;window.alertModal=alertModal;window.promptModal=promptModal;window.pick=pick;window.setState=setState;window.withUserId=withUserId;window.currentConfiguredEquipment=currentConfiguredEquipment;window.fmtDim=fmtDim;window.lengthIndex=lengthIndex;window.fixedToleranceValue=fixedToleranceValue;window.currentUserId=currentUserId;window.normalizedFieldName=normalizedFieldName;
-WL.base={inBrowser,newId,normalizedLot,whereName,durationMs,onTyped,turns,holdRepeat,nameOf,enterMoves,copyText,statusLabel,statusClass,statusShortLabel,aliases,databaseLabel,designCourseValue,actualCourseValue,residualCourseValue,equipmentIsInDesignCourse,escClosesModal,fetchWhoami,fieldFromRows,fixedMeasurementValue,formatDuration,lotKey,measurementDigits,nextPaint,normalizeCourseText,noteMeasureDevice,openLotDsp,openLotDspHome,inDesktopShell,saveBlob,saveFrom,plainError,lotDspAttrs,optionFill,qualityText,QUALITY_NONE,QUALITY_UNKNOWN,setActiveNav,setHeaderContext,setUserId,sourceField,sourceValue,toHalfWidth,ttlCache,widthSequence,bindTabs,
+WL.base={reach,inBrowser,newId,normalizedLot,whereName,durationMs,onTyped,turns,holdRepeat,nameOf,enterMoves,copyText,statusLabel,statusClass,statusShortLabel,aliases,databaseLabel,designCourseValue,actualCourseValue,residualCourseValue,equipmentIsInDesignCourse,escClosesModal,fetchWhoami,fieldFromRows,fixedMeasurementValue,formatDuration,lotKey,measurementDigits,nextPaint,normalizeCourseText,noteMeasureDevice,openLotDsp,openLotDspHome,inDesktopShell,saveBlob,saveFrom,plainError,lotDspAttrs,optionFill,qualityText,QUALITY_NONE,QUALITY_UNKNOWN,setActiveNav,setHeaderContext,setUserId,sourceField,sourceValue,toHalfWidth,ttlCache,widthSequence,bindTabs,
  LENGTH_SLOTS,
  /* `let` の入れ物は **getter** で載せる（値で載せると古い物が固定される）。
     `measureDirty` は外からも倒す（`records-store` が保存し終えて false に
