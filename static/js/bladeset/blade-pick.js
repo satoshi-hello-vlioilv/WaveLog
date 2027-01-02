@@ -99,7 +99,7 @@
   const box=document.getElementById('masterMaintList');if(!box)return;
   ps.loaded=false;renderHead();
   if(!await K().prologue(ps,force))return;
-  await K().loading(async()=>{
+  await K().loading(ps,async()=>{
    const q=encodeURIComponent(ps.equipment);
    const [c,sets,src]=await Promise.all([api('/api/bladeset/blade-pick?equipment='+q),api('/api/bladeset/blade-sets?equipment='+q),
                                        WL.ruleTable.loadSource()]);

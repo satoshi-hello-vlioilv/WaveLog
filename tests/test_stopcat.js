@@ -46,7 +46,7 @@ run('test_stopcat: 設備停止分類マスタ(§5.3.1)と入力支援(§9.49)�
     if(list.querySelector('.mm-empty.error'))return true;
     return !/読み込んでいます/.test(list.textContent||'');
    },key,{timeout:20000});
-   /* **「読み込みに失敗しました」を「行が0件」と混同しないこと。**
+   /* **「読めませんでした」を「行が0件」と混同しないこと。**
       `loadMaintInner()`のcatchは一覧を`.mm-empty.error`1件で置き換えるので、
       上の待ちは通り、次の`.mm-row`の数え上げが0件になる——**サーバーが
       500を返したのに「既定の分類が入っていない」と報告される**ことになり、

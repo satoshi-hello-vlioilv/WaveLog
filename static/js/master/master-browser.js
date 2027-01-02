@@ -100,8 +100,8 @@
    +sec('許可したブラウザ',`${a.length}台`,'直せる物は、アクセス権限マスタの行で変えられます。取り消すと、次の操作から見るだけになります。',cols('許可した日','許可した人'),a);
  }
  function render(){
-  const form=$('#masterMaintForm'),list=$('#masterMaintList');if(!form)return;
-  if(!st.door||!st.list){if(list)list.innerHTML=`<div class="mm-empty error">読めませんでした: ${esc(st.err)}</div>`;return}
+  const form=$('#masterMaintForm');if(!form)return;
+  if(!st.door||!st.list){WL.mm.loadFailed(st.err);return}
   /* 選んでいる途中の「直せる物」は、読み直しても選んだまま。 */
   st.pick=Object.fromEntries([...form.querySelectorAll('[data-brw-no]')].map(r=>[r.dataset.brwNo,B.segValue(r)]));
   mountSetPage({key:'browserUse',figure:mapHtml(),secs:[{key:'all',name:'',body:bodyHtml()}]});

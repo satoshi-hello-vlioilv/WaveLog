@@ -3582,7 +3582,7 @@
    if(clState.newParent&&(!clGroup(clState.newParent)||clBlock(clState.newParent,'parent')))clState.newParent='';
    renderChoiceLink();
   }catch(e){
-   list.innerHTML=`<div class="mm-empty">選択肢の親子を読み込めませんでした: ${esc(e.message||String(e))}</div>`;
+   WL.mm.loadFailed(e);
   }
  }
  /* 左＝まとまりの入れ物。**押しても掴んでも同じもの**を選ぶ。 */
@@ -3837,7 +3837,7 @@
    ocState.legacy=ch.legacyGroups||[];
    renderOpChoice();
   }catch(e){
-   list.innerHTML=`<div class="mm-empty">選択肢を読み込めませんでした: ${esc(e.message||String(e))}</div>`;
+   WL.mm.loadFailed(e);
   }
  }
  /* 保存の結果は頭の知らせ（§9.602。前は帯の中の`#ocState`）。 */
@@ -4228,7 +4228,7 @@
    }
    renderOpItem();
    renderOpModal();
-  }catch(e){if(mine()){opState.equipment=opState.going??opState.equipment;list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}}
+  }catch(e){if(mine()){opState.equipment=opState.going??opState.equipment;WL.mm.loadFailed(e,{cur:opState.equipment||'',common:true,pick:v=>{opState.equipment=v}})}}
   finally{if(mine()&&opState.going!=null){opState.going=null;setMaintLoading(false)}}
  }
  /* ==================================================================
@@ -4614,7 +4614,7 @@
    rlState.items=(it.items||[]).map(x=>({...x}));
    rlState.rows=null;rlState.dirty=false;
    renderRecordLayout();
-  }catch(e){if(mine()){rlState.equipment=rlState.going??rlState.equipment;list.innerHTML=`<div class="mm-empty error">読み込みに失敗しました: ${esc(e.message)}</div>`}}
+  }catch(e){if(mine()){rlState.equipment=rlState.going??rlState.equipment;WL.mm.loadFailed(e,{cur:rlState.equipment||'',common:true,pick:v=>{rlState.equipment=v}})}}
   finally{if(mine()&&rlState.going!=null){rlState.going=null;setMaintLoading(false)}}
  }
  /* ヘッドレスではHTML5のD&Dの座標を作れないので、口から呼べるようにする

@@ -141,7 +141,7 @@
   if(!document.getElementById('masterMaintList'))return;
   sp.loaded=false;spHead();
   if(!await K().prologue(sp,force))return;
-  await K().loading(async()=>{
+  await K().loading(sp,async()=>{
    const q=encodeURIComponent(sp.equipment);
    /* 刃組の材料（台車の記録・基準値）は見通しのためだけに読む。読めなくても表は出す（§9.540）。 */
    const [r,ctx]=await Promise.all([api('/api/bladeset-spacer-master?equipment='+q),
@@ -189,7 +189,7 @@
   if(!document.getElementById('masterMaintList'))return;
   fg.loaded=false;fgHead();
   if(!await K().prologue(fg,force))return;
-  await K().loading(async()=>{
+  await K().loading(fg,async()=>{
    const r=await api('/api/bladeset-finger-master?equipment='+encodeURIComponent(fg.equipment));
    const rows=(r.items||[]).filter(x=>x.equipment===fg.equipment);
    /* 材質の顔ぶれ＝サーバーの語彙＋行に在る材質（語彙から外れた古い行も見えるように）。 */

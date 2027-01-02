@@ -1,4 +1,4 @@
-# マスタ管理の画面（93件）
+# マスタ管理の画面（94件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 読めなかった画面を描くのは`WL.mm.loadFailed()`の1か所（名前・理由・もう一度読む）。設備の札は残し、頭の操作は外す | `test_mmloadfail.js` | [§9.927](../../docs/decisions/9.927.md) |
 | 数の欄は保存の前に`WL.mm.numberRefused()`の1か所を通す（欄の名前・打った字・直し方）。整数だけの欄は`int:true` | `test_numrefuse.js` | [§9.898](../../docs/decisions/9.898.md) |
 | 設備が設備マスタに無いかは`WL.records.equipmentGone()`の1か所（読めていないあいだは言わない）。選ぶ欄の候補は読めなければ覚えない | `test_readword.js` | [§9.861](../../docs/decisions/9.861.md) |
 | 選べる設備が無いときの字は`WL.records.noEquipmentWord()`の1か所。読めなかったのを「未登録」「読み込んでいます…」と言わない | `test_readfail.js` | [§9.855](../../docs/decisions/9.855.md) |

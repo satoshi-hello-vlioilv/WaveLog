@@ -53,7 +53,7 @@
   const box=document.getElementById('masterMaintList');if(!box)return;
   hs.loaded=false;renderHead();
   if(!await K().prologue(hs,force))return;
-  await K().loading(async()=>{
+  await K().loading(hs,async()=>{
    const [c,src]=await Promise.all([api('/api/bladeset/hold-pick?equipment='+encodeURIComponent(hs.equipment)),WL.ruleTable.loadSource()]);
    Object.assign(hs,{fields:c.fields||[],groups:c.groups||[],methods:c.methods||['フィンガー','ゴムリング'],
                      materials:c.fingerMaterials||[],sourceCols:src.columns,samples:src.samples,loaded:true});

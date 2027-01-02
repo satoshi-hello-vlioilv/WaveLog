@@ -161,7 +161,7 @@
   if(!document.getElementById('masterMaintList'))return;
   sb.loaded=false;renderHead();
   if(!await K().prologue(sb,force))return;
-  await K().loading(async()=>{
+  await K().loading(sb,async()=>{
    const r=await api('/api/bladeset-standard-master?equipment='+encodeURIComponent(sb.equipment));
    Object.assign(sb,{row:(r.items||[]).find(x=>x.equipment===sb.equipment)||null,defaults:r.standardDefaults||{},loaded:true});
    render();

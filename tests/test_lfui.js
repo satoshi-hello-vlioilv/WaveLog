@@ -110,7 +110,7 @@ run('test_lfui: 換算係数の画面——散布図・積み上げ・係数の�
   const n0 = await page.evaluate(() => document.querySelectorAll('#lfPlot [data-lf-lot]').length);
   await page.click('#masterMaintMore');
   await page.click('.wl-menu [data-lf-more="recalc"]');
-  const said = await W.until(page, () => /再計算(しました|できません)|読み込みに失敗/.test(document.body.innerText) && document.querySelectorAll('#lfPlot [data-lf-lot]').length, null, { ms: 8000, what: '再計算の結果' }).then(() => page.evaluate(l => ({ n: document.querySelectorAll('#lfPlot [data-lf-lot]').length, has: !!document.querySelector(`#lfPlot [data-lf-lot="${l}"]`), ok: /再計算しました/.test(document.body.innerText) }), TAG + 'LX'));
+  const said = await W.until(page, () => /再計算(しました|できません)|を読めませんでした/.test(document.body.innerText) && document.querySelectorAll('#lfPlot [data-lf-lot]').length, null, { ms: 8000, what: '再計算の結果' }).then(() => page.evaluate(l => ({ n: document.querySelectorAll('#lfPlot [data-lf-lot]').length, has: !!document.querySelector(`#lfPlot [data-lf-lot="${l}"]`), ok: /再計算しました/.test(document.body.innerText) }), TAG + 'LX'));
   rec('⑦ ⋯ の「再計算」で、あとから増えた実績が点に入る（編集可能モードで断られない）', said.ok && said.has && said.n === n0 + 1, JSON.stringify({ n0, ...said }));
   rec('コンソールに例外が出ない', errs.length === 0, errs.slice(0, 3).join(' / '));
  } finally {
