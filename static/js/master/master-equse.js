@@ -124,20 +124,22 @@
  }
 
  /* ---------- 押す＝その場で切り替えて保存 ----------
-    更新の口は**全欄を書く**（名前・区分・最大条数・標準時間・最大ライン速度）ので、行の値をそのまま添える。
+    更新の口は**全欄を書く**（名前・区分・最大条数・標準時間・最大ライン速度）ので、**いまの**行の値を添える（§9.932）。
     入力内容を全部外す形はサーバーが400で断る——その文をそのまま出す（§CLAUDE 4）。 */
  async function flip(ctx,el){
   const uid=WL.mm.requireMaintUser();if(uid===null)return;
   const it=ctx.items.find(x=>String(x.id)===el.dataset.euId);if(!it)return;
   const fld=el.dataset.euKind==='f'?'disabledFeatures':'disabledMeasureItems',key=el.dataset.euKey,on=el.dataset.on==='1';
-  const off=new Set(it[fld]||[]);if(on)off.add(key);else off.delete(key);
   const m=(el.dataset.euKind==='f'?featsOf(ctx):itemsOf(ctx)).find(x=>x.key===key)||{label:key};
   WL.popMenu.closePeek();
   try{
    WL.mm.setMaintLoading(true,`${it.name}の「${m.label}」を保存しています…`);
+   const now=await WL.mm.freshRow('/api/equipment-master',it.id);
+   if(!now)throw new Error('ほかの PC がこの設備を消しています。');
+   const off=new Set(now[fld]||[]);if(on)off.add(key);else off.delete(key);
    await api('/api/equipment-master/update',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({id:it.id,name:it.name,kind:it.kind,maxStrips:it.maxStrips,standardMinutes:it.standardMinutes,
-     maxLineSpeed:it.maxLineSpeed,[fld]:[...off],user_id:uid})});
+    body:JSON.stringify({id:now.id,name:now.name,kind:now.kind,maxStrips:now.maxStrips,standardMinutes:now.standardMinutes,
+     maxLineSpeed:now.maxLineSpeed,[fld]:[...off],user_id:uid})});
    await WL.mm.loadMaint(true);
    showToast(`${it.name}：${m.label}を${on?'使わない':'使う'}形にしました`,'もう一度押すと戻ります。',3600);
   }catch(e){showToast('保存できませんでした',e.message,6500)}

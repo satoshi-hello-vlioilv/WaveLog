@@ -109,7 +109,7 @@ static/js/report/report-tree.js: test_rptree test_rpfresh test_screport
 static/js/schedule/lot-scan.js: test_lotscan
 static/js/measure/lot-split.js: test_splitread @異常位置 test_orphan test_sub
 static/js/measure/design-fix.js: test_numtype test_designfix test_splitlive test_msteps
-static/js/master/master-maint.js: test_unsurewords test_numrefuse test_readword test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
+static/js/master/master-maint.js: test_mastermerge test_unsurewords test_numrefuse test_readword test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
     @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
 static/js/master/master-defs.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
@@ -121,14 +121,15 @@ static/js/master/master-report.js: test_readword test_readfail @マスタ @モ�
 static/js/master/master-data.js: test_unsurewords test_unreadsay test_numrefuse test_localread @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
     @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
-static/js/master/master-opdata.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
+static/js/master/master-opdata.js: test_mastermerge @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
     test_rlmaster @更新履歴
 # §9.537: ロールマスタの表の計算の列（1周の長さ・見分けにくい相手）。
 static/js/master/master-roll.js: test_roll test_rollio test_rollwipe
 # §9.538: アクセス権限マスタの見張りのタブと行の「できること」。
 static/js/master/master-access.js: test_roleui test_roleperm
 static/js/master/master-loadfactor.js: test_unreadsay test_lfui test_mmboard
-static/js/master/master-equse.js: test_equse test_eqfeature test_measitems
+static/js/master/master-merge.js: test_mastermerge test_mmpane test_opui
+static/js/master/master-equse.js: test_mastermerge test_equse test_eqfeature test_measitems
 static/js/schedule/calendar-view.js: test_uisize test_histdel test_headbar
 # 帳票の塊の組み換え(§9.169)は列レイアウトマスタに載るので列の網も回す。
 static/js/report/report-dashboard.js: test_recgap test_readword test_readfail @モーダル test_screport test_headbar test_uisize test_rpblocks test_rplayout test_rpmaster test_rpsave test_rppack
@@ -336,7 +337,7 @@ desktop/core/src/master_service.rs: test_parity test_rustplan test_mastershare
 desktop/core/src/master_cycle.rs: test_parity test_rustplan test_mastershare
 desktop/core/src/table_def.rs: test_parity test_rustplan
 desktop/core/src/master_write.rs: test_parity test_rustplan test_mastershare
-desktop/core/src/master_watcher.rs: test_mastershare test_equipservers test_masternews test_rustplan
+desktop/core/src/master_watcher.rs: test_mastermerge test_mastershare test_equipservers test_masternews test_rustplan
 desktop/core/src/roll.rs: test_rollio test_roll test_rollwipe test_rollload test_rustplan test_modeguard
 desktop/core/src/xlsx_read.rs: test_rollio test_xlsxexport
 desktop/core/src/master_http.rs: test_rollio test_choicelink test_rustplan test_modeguard

@@ -30,7 +30,7 @@
     並べられる。**選択肢はその場で足せる**——項目を作る手を止めて別のタブへ
     行かせない（利用者の言う「登録の負荷」の正体）。
     ================================================================ */
- const opState={equipment:'',items:[],
+ const opState={equipment:'',items:[],seen:new Map(),
                 /* 替えようとしている設備（`null`＝替えていない）。`equipment`は**中身が届いたときに一緒に**替える（§9.853）
                    ——先に替えると、前の設備の並びを新しい設備の名前で保存できてしまう。 */
                 going:null,
@@ -1211,9 +1211,7 @@
    try{await fn(uid)}catch(e){opSay('できませんでした: '+e.message,true)}
   };
   m.querySelectorAll('[data-opm-span]').forEach(btn=>btn.onclick=()=>act(async uid=>{
-   await api('/api/operation-item-master/update',{method:'POST',
-     headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({...x,id:x.id,span:Number(btn.dataset.opmSpan),user_id:uid})});
+   await opPatch(x.id,{span:Number(btn.dataset.opmSpan)},uid);
    await loadOpItemMaint(true);
    if(window.WL&&WL.opData)WL.opData.forget();
    opSay(`幅を${opSpanLabel(Number(btn.dataset.opmSpan))}にしました`);
@@ -1221,9 +1219,7 @@
   const offBtn=m.querySelector('[data-opm-off]');
   if(offBtn)offBtn.onclick=()=>act(async uid=>{
    const on=offBtn.dataset.opmOff==='0';
-   await api('/api/operation-item-master/update',{method:'POST',
-     headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({...x,id:x.id,enabled:on,user_id:uid})});
+   await opPatch(x.id,{enabled:on},uid);
    await loadOpItemMaint(true);
    if(window.WL&&WL.opData)WL.opData.forget();
    opSay(on?`「${x.name}」を測定画面に出します`:`「${x.name}」を測定画面に出しません`);
@@ -1250,12 +1246,32 @@
   document.addEventListener('mousedown',opMenuOutside,true);
   document.addEventListener('keydown',opMenuEsc,true);
  }
+ /* 設定窓の欄の呼び名（ほかの PC と同じ欄を直したときに名指す）。 */
+ const OP_KEY_WORDS={note:'覚え書き',equipment:'対象設備',group:'群',name:'項目名',type:'型',decimals:'小数桁',min:'最小',max:'最大',
+  minFrom:'最小の出どころ',maxFrom:'最大の出どころ',unit:'単位',unitPlace:'単位の位置',align:'文字寄せ',valueFormat:'書式',digits:'桁数',
+  choice:'選択肢',choiceOrder:'選択肢の並び',span:'幅',place:'置き場',required:'必須',enabled:'測定画面に出す',widget:'選ばせ方',dummy:'空き',
+  noBlank:'空欄の札',recordShow:'確認の面',sourceNote:'出どころの添え書き',blankTint:'未入力の色',initial:'初期値',freeText:'手打ち',step:'刻み',
+  showWhen:'開く条件',fold:'畳む',role:'役割',look:'見た目',layout:'並べ方',groupSpan:'群の幅',autoFormula:'計算のしかた'};
+ const opListUrl=eq=>'/api/operation-item-master'+(eq?'?equipment='+encodeURIComponent(eq):'');
+ /* 1項目の1つの設定だけを変える。更新の口は行の全部を書くので、**いまの行**に重ねる（画面の古い行を送り返さない・§9.932）。 */
+ async function opPatch(id,part,uid){
+  const now=await WL.mm.freshRow(opListUrl(opState.equipment),id);
+  if(!now)throw new Error('ほかの PC がこの項目を消しています。');
+  return api('/api/operation-item-master/update',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({...now,...part,id,user_id:uid})});
+ }
+ /* 設定窓の保存: 開いたあとにほかの PC が直した欄を取り込む。やめたら`null`（§9.932）。 */
+ async function opMerged(x,body){
+  const seen=opState.seen.get(String(x.id)),now=await WL.mm.freshRow(opListUrl(opState.equipment),x.id);
+  if(!now)throw new Error('ほかの PC がこの項目を消しています。');
+  if(!seen)return body;
+  const keys=Object.keys(body).filter(k=>k!=='id'&&k!=='user_id'),moved=WL.mm.movedKeys(seen,now,keys);
+  return WL.mm.mergeRow({name:`「${x.name}」`,body,moved,opened:seen,latest:now,who:now.updated_by,label:k=>OP_KEY_WORDS[k]||k});
+ }
  /* カード1枚を空きにする／戻す（§9.228 ②）。 */
  async function opSetPad(id,on,uid){
-  const x=opItemById(id);if(!x)return;
-  await api('/api/operation-item-master/update',{method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({...x,id:x.id,dummy:!!on,user_id:uid})});
+  if(!opItemById(id))return;
+  await opPatch(id,{dummy:!!on},uid);
   await loadOpItemMaint(true);
   if(window.WL&&WL.opData)WL.opData.forget();
  }
@@ -3360,7 +3376,7 @@
   const d=opDetailValues();
   /* 組み込みの欄は名前も型も画面のものなので送らない（送っても効かない
      欄を作らない・§CLAUDE 4）。 */
-  const body={id:x.id,user_id:uid,note:d.note||'',
+  let body={id:x.id,user_id:uid,note:d.note||'',
     equipment:d.equipment||x.equipment||'*',group:d.group||'その他',
     /* **名前は組み込みの欄でも送る**（§9.229 ③、利用者の指示「名前も設定項目も
        変えられません」）。以前はここで`x.name`へ戻していたので、②で打ち直して
@@ -3426,9 +3442,11 @@
   }
   try{
    opModalSay('保存しています…');
+   body=await opMerged(x,body);
+   if(!body){opModalSay('');return}
    await api('/api/operation-item-master/update',{method:'POST',
      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-   await opSyncGroupFlags(d.place||x.place,d.group||x.group,d.showWhen,body.fold,uid);
+   await opSyncGroupFlags(body.place||x.place,body.group,body.showWhen,body.fold,uid);
    opState.dirty='';        // 保存できた——サーバーが正した値を受け取る（§9.361）
    await loadOpItemMaint(true);
    if(window.WL&&WL.opData)WL.opData.forget();
@@ -4202,9 +4220,9 @@
   if(typeof WL.records.loadEquipmentMaster==='function'){try{await WL.records.loadEquipmentMaster(force)}catch(e){WL.quiet.note('設備マスタを取れない（設備を選ぶ欄が減るだけ）',e)}}
   if(!list.querySelector('.op-edit'))list.innerHTML='<div class="mm-empty">読み込んでいます…</div>';
   try{
-   const eq=opState.going??opState.equipment,q=eq?('?equipment='+encodeURIComponent(eq)):'';
+   const eq=opState.going??opState.equipment;
    const [it,ch]=await Promise.all([
-     api('/api/operation-item-master'+q),
+     api(opListUrl(eq)),
      api('/api/operation-choice-master')]);
    if(!mine())return;                        // 待つあいだに別の設備を選んだ（新しいほうが描く・§9.853）
    opState.equipment=eq;
@@ -4214,8 +4232,10 @@
       §9.331 の「いつの分の応答か」と同じ考えで、**新しいほうを残す**。
       戻すのは保存・削除・窓を閉じたときで、そこでは `opState.dirty` を
       落としてあるので、サーバーが正した値がそのまま入る。 */
-   const keep=opState.dirty?opItemById(opState.dirty):null;
+   const keep=opState.dirty?opItemById(opState.dirty):null,was=keep&&opState.seen.get(String(keep.id));
    opState.items=(it.items||[]).map(x=>({...x}));
+   opState.seen=new Map((it.items||[]).map(x=>[String(x.id),structuredClone(x)]));   // 開いたときの行（保存のとき、ほかの PC の直しを見分ける・§9.932）
+   if(was)opState.seen.set(String(keep.id),was);
    if(keep){
     const i=opState.items.findIndex(r=>String(r.id)===String(keep.id));
     if(i>=0)opState.items[i]=keep;   // 無ければ消された項目——残さない

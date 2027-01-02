@@ -54,6 +54,15 @@ pub fn look() -> bool {
     }
 }
 
+/// `GET /api/masters/fresh`: 共有のマスタを**いま**取り込む。マスタの行を直す画面が、保存の直前に頼む（§9.932）。
+/// 30秒ごとの見張りを待つと、そのあいだにほかの PC が直した欄を古い値で上書きする。確かめられなければ 503（古い行のまま書かせない）。
+pub fn fresh_get(_: &crate::Ask) -> crate::Reply {
+    match crate::master_write::catch_up() {
+        Ok(pulled) => crate::Reply::json(200, &json!({"ok": true, "pulled": pulled})),
+        Err(e) => crate::Reply::json(503, &json!({"error": format!("共有のマスタの最新を確かめられません: {e}")})),
+    }
+}
+
 /// 見張りを始める（起動のときに1回）。
 pub fn start() {
     static ONCE: Once = Once::new();
