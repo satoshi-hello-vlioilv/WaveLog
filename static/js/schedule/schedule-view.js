@@ -2485,18 +2485,22 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    await Promise.all([loadScheduleContentPrefs(),WL.columnLayout.load(timelineTarget())]);
    if(scState.boardMode!=='history')return;   // 待つあいだに段を移った
   }
+  await scJoinKeyColumns();   // 突き合わせに要る列も明細で運んでもらう（下の`requestKeys()`）
+  if(scState.boardMode!=='history')return;
   WL.scheduleHistory.show(box,{
    equipment:()=>scState.equipment||'',
    contentKeys:()=>chosenContentKeys(),
    /* 明細は**出す列だけ**運ぶ。別名（生カラム名）も添える——予定の写しはどちらの名前で
       持っているか投入した時期で違う（`contentValueOf`と同じ理由）。 */
    requestKeys:()=>{
-    const out=new Set();
-    chosenContentKeys().forEach(k=>{out.add(k);((WL.base.aliases||{})[k]||[]).forEach(n=>out.add(n))});
+    const out=new Set(),names=WL.base.aliases||{};
+    chosenContentKeys().forEach(k=>{out.add(k);(names[k]||[]).forEach(n=>out.add(n))});
+    ((scJoinKeys&&scJoinKeys.keys)||[]).forEach(k=>{out.add(k);Object.keys(names).forEach(a=>{if(names[a].includes(k))out.add(a)})});
     return [...out];
    },
    label:k=>scColLabel(k),
-   valueOf:(detail,k)=>contentValueOf(detail,k),
+   valueOf:(e,k)=>entryValueOf(e,k),
+   fill:list=>scJoinFill(list),
    toSingle:()=>switchToSingle(),
    /* 手で入れた時刻を直せるか（§9.514）。入れる条件と同じ1つ（§9.518）。 */
    canEditTimes:()=>timesEditable(),
@@ -11324,7 +11328,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   return Object.assign({},e.detail||{},e.actualSource||{},e.joined||{});
  }
  let scJoinKeys=null,scJoinKeysAt=0,scJoinSig='',scJoinAt=0,scJoinSeq=0;
- const SC_JOIN_KEYS_TTL=60000;
+ const SC_JOIN_KEYS_TTL=60000,SC_JOIN_CHUNK=1000;
  /* 引けた値の覚え（鍵の値の字 → 足す値・§9.910）。予定を読み直すと行は**別の物へ丸ごと差し替わる**ので、
     同じ鍵の行へは引き直さずにここから付け直す（付け直さないと、読み直すたびに足した列が空になる）。 */
  let scJoinVals=new Map();
@@ -11374,22 +11378,28 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  });
  /* 鍵の値の行（`scJoinRow()`）へ足す値を引く。画面も紙もここを通る。相手を読めなかった結合があれば（`part`）、前に引けた値を残す。 */
  async function scJoinAsk(db,rows){
-  const r=await api('/api/query-join/resolve',{quiet:true,method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({db,rows,builtin:false,for:'schedule'})});
-  const part=!!(r.summary&&r.summary.failed);
-  const values=rows.map((row,i)=>{
-   const v=(r.values||[])[i]||{};
-   return part?Object.assign({},scJoinVals.get(JSON.stringify(row)),v):v;
-  });
-  return {part,columns:r.columns||[],values};
+  const out={part:false,columns:[],values:[]};
+  for(let at=0;at<rows.length;at+=SC_JOIN_CHUNK){   // 期間の長い履歴でも、サーバーの上限で後ろの行を落とさない
+   const some=rows.slice(at,at+SC_JOIN_CHUNK);
+   const r=await api('/api/query-join/resolve',{quiet:true,method:'POST',
+     headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({db,rows:some,builtin:false,for:'schedule'})});
+   const part=!!(r.summary&&r.summary.failed);
+   some.forEach((row,i)=>{
+    const v=(r.values||[])[i]||{};
+    out.values.push(part?Object.assign({},scJoinVals.get(JSON.stringify(row)),v):v);
+   });
+   out.part=out.part||part;
+   out.columns=[...new Set([...out.columns,...(r.columns||[])])];
+  }
+  return out;
  }
- /* 画面に出していない予定（ほかの設備・全設備の紙）へ結合の値を付ける（§9.911）。→ 全部そろったか */
+ /* 画面に出していない予定（全設備の紙・履歴）へ結合の値を付ける（§9.911）。→ 全部そろったか（足す結合が無ければ`null`） */
  async function scJoinFill(entries){
   const meta=await scJoinKeyColumns();
   if(!meta)return false;
   const targets=entries.filter(e=>e.kind==='作業');
-  if(!meta.keys.length||!targets.length)return true;
+  if(!meta.keys.length||!targets.length)return null;
   const r=await scJoinAsk(meta.db,targets.map(scJoinRow));
   targets.forEach((e,i)=>{e.joined=r.values[i]});
   return !r.part;
@@ -12283,7 +12293,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    const entries=r.entries||[];
    /* 画面と同じ列を刷るので、結合で足す値も付けて渡す（§9.911） */
    const all=await scJoinFill(entries).catch(e=>{WL.quiet.note('結合の値を引けない（空欄で載せて知らせる）',e);return false});
-   if(!all&&showToast)showToast('結合の列を読めませんでした',
+   if(all===false&&showToast)showToast('結合の列を読めませんでした',
     `${name}: 結合で足した列が空欄のことがあります。刷る前に、印刷の窓を開き直して確かめてください。`,9000,null,'sc-join-paper');
    return entries;
   },

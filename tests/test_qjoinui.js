@@ -415,6 +415,27 @@ run('test_qjoinui: クエリ結合の画面（§9.193）', async ({page,rec,B,W,
   await page.unroute('**/api/query-join/resolve',refuse);
   await close();
 
+  /* ---- 4d) 段「履歴」の表にも、結合の値が載る（§9.912） ---- */
+  const plan=(await call('GET','/api/schedule/plan?equipment='+encodeURIComponent(EQ))).body;
+  const gone=(plan.entries||[]).find(e=>e.kind==='作業'&&e.state==='予定'&&!e.parentId);
+  const off=await call('POST','/api/schedule/plan/delete',{id:gone.id,user_id:'test-qjoin'});
+  const past=()=>page.evaluate(lot=>{
+   const heads=[...document.querySelectorAll('#scHistBody thead th')].map(t=>t.textContent.trim());
+   const row=[...document.querySelectorAll('#scHistBody .sh-row')].find(r=>r.textContent.includes(lot));
+   const at=heads.findIndex(t=>t.includes('UI_検査結果'));
+   return {at,cell:row&&at>=0?row.children[at].textContent.trim():null,notes:(document.querySelector('#shNotes')||{}).textContent||''};
+  },gone.lotNo);
+  await page.click('#scModeHistory');
+  await W.until(page,()=>{const s=WL.scheduleHistory&&WL.scheduleHistory.state();return s&&!s.loading&&s.count>0},null,{ms:20000,what:'履歴'});await idle();
+  const h1=await past();
+  rec('段「履歴」の表にも、結合の値が載る',off.status===200&&h1.cell==='合格'&&!h1.notes.includes('結合で足した列'),JSON.stringify(h1));
+  await page.route('**/api/query-join/resolve',refuse);
+  await page.click('#shUnits [data-unit="week"]');
+  await W.until(page,()=>/結合で足した列の相手を読めませんでした/.test(document.querySelector('#shNotes').textContent),null,{ms:15000,what:'読めない知らせ'});
+  const h2=await past();
+  rec('相手を読めないときは、空欄が「無い」ではないと言う',h2.cell===''&&/「無い」という意味ではありません/.test(h2.notes),JSON.stringify(h2));
+  await page.unroute('**/api/query-join/resolve',refuse);
+
   /* ---- 5) 既定の品質データ結合を解除できる（§9.194、利用者の指示） ---- */
   await page.evaluate(()=>window.exitMasterMaint&&window.exitMasterMaint());
   await call('POST','/api/access-mode',{mode:'edit'});
