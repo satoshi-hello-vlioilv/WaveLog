@@ -292,6 +292,34 @@ run('test_opsheet: 操業データ表（§9.241 ②、利用者の指示）', as
   rec('実績を読めなかったときは、紙の窓が理由を言う',/共有に届きません/.test(f.言う)&&!/2000件/.test(f.言う),JSON.stringify(f));
   await page.evaluate(()=>WL.opSheet.close());await page.unroute(ACT,bad);
 
+  /* ---- 配置・項目を読めないまま、黙って既定の並びで刷らない（§9.931） ---- */
+  await page.click('#acReload');await idle();
+  await post('/api/column-layout-master',{target:TARGET,clear:true,order:[],hidden:[OP1],user_id:'test'});
+  const heads=()=>page.evaluate(()=>[...document.querySelectorAll('#osPreview .os-page thead th')].map(t=>t.textContent.trim()));
+  const LAY='**/api/column-layout-master?target=opsheet*',FORM='**/api/operation-form*';
+  const no=r=>r.fulfill({status:500,contentType:'application/json',body:JSON.stringify({error:'試し: 読めません'})});
+  await page.evaluate(()=>WL.columnLayout.forget());await press();await idle();
+  const usual=await sheet(),usualHeads=await heads();
+  rec('前提: 読めているときは、外した項目が紙に無く、何も言わない',!usual.言う&&!usualHeads.includes(OP1),JSON.stringify(usual.言う));
+  await page.evaluate(()=>WL.opSheet.close());
+  await page.route(LAY,no);await page.evaluate(()=>WL.columnLayout.forget());await press();await idle();
+  const odd=await sheet();
+  rec('配置を読めないときは、刷るボタンの横で「いつもの並びではない」と言う',/いつもの並びではありません/.test(odd.言う)&&/配置/.test(odd.言う),JSON.stringify(odd.言う));
+  await page.unroute(LAY);
+  await page.evaluate(()=>{window.__paper=null;const p=WL.printCore.printOnPage;WL.printCore.printOnPage=o=>{window.__paper=o.html;WL.printCore.printOnPage=p}});
+  await page.click('#osPvPrint');
+  await W.until(page,()=>window.__paper!==null,null,{ms:10000,what:'刷る紙が組み上がる'});
+  const paper=await page.evaluate(k=>{const d=document.createElement('div');d.innerHTML=window.__paper;return [...d.querySelectorAll('thead th')].some(t=>t.textContent.trim()===k)},OP1);
+  rec('刷るときに読めるようになっていれば、いつもの並びで刷る',!paper&&!(await sheet()).言う,JSON.stringify({外した項目が紙に在る:paper}));
+  await page.evaluate(()=>WL.opSheet.close());
+  await page.route(FORM,no);await page.selectOption('#acEquipment',EQ2);await idle();await press();await idle();
+  const item=await sheet();
+  rec('操業データの項目を読めないときも言う',/操業データの項目/.test(item.言う),JSON.stringify(item.言う));
+  await page.unroute(FORM);
+  await page.evaluate(()=>{const b=document.querySelector('#osPvReread');if(b)b.click()});await idle();
+  rec('「もう一度読む」で、言うのをやめる',!!item.言う&&!(await sheet()).言う,JSON.stringify((await sheet()).言う));
+  await page.evaluate(()=>WL.opSheet.close());
+
   rec('画面の例外が出ていない',errs.length===0,errs.join(' / '));
  }catch(e){
   rec('FATAL',false,String(e&&e.message||e));

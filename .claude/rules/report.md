@@ -1,4 +1,4 @@
-# 帳票と紙（117件）
+# 帳票と紙（118件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 操業データ表に足りない物（実績・配置・項目）は、刷るボタンの横の`paintGap()`の1か所が言う。刷る前に1回読み直す | `test_opsheet.js` | [§9.931](../../docs/decisions/9.931.md) |
 | 帳票の配置と自作の塊を読むのは`rpReadSettings()`の1か所。読めなければ題のとなりで言い、刷る前に聞く（`rpMayPrint()`） | `test_rpmiss.js` | [§9.929](../../docs/decisions/9.929.md) |
 | 操業データ表を開くのは`openSheet()`の1か所。実績を読んでいるあいだは押せない・抜けは`missingText()`で紙の窓へ渡す | `test_opsheet.js`・`test_unreadsay.js` | [§9.924](../../docs/decisions/9.924.md) |
 | 予定の紙にそろっていない物（抜けた設備・古い内容・空欄の列）は`pv.says`へ入れ、枚数の上で「もう一度読む」と一緒に言う | `test_scmiss.js`・`test_qjoinui.js` | [§9.923](../../docs/decisions/9.923.md) |
