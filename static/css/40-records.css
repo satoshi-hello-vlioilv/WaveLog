@@ -528,6 +528,7 @@
 @media(prefers-reduced-motion:reduce){.toast{animation:none}.toast.out{transition:none}}
 .load-error{margin:30px;padding:18px;border:1px solid #d19a9a;border-radius:var(--radius-md);background:#fff1f1;color:#7c2323}
 .load-error b,.load-error span{display:block}
+.load-error button{margin-top:var(--space-3)}
 /* ---------- 14b. 旧コンポーネントの無効化（後方互換の保険） ----------
    v28〜v30 で置き換えられた古い描画物が、万一残存コードから
    出力されてもレイアウトを崩さないよう非表示にする。 *//* 注意: 公差カードの旧クラス（compact-tol-card / -inline / -two-row）は

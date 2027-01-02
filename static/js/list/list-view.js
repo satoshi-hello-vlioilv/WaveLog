@@ -1398,6 +1398,7 @@ async function fetchTableData(key,force,mine=()=>true){
   /* 一覧データの取得も**設定と同時に**始める。描く直前に両方が揃っていれば
      よく、順番に待つ理由が無い。 */
   const data=fetchWithBreakdown('/api/table?'+key,report);
+  data.catch(WL.quiet('設定を待つあいだに一覧の読み込みが失敗した（下の await が受け取る）'));
   await settings;
   const d=await data;
   tableCacheSet(key,d);if(!mine())return false;
@@ -1515,7 +1516,7 @@ async function fetchWithBreakdown(url,report){
  let d;
  try{d=JSON.parse(text)}
  catch(e){throw new Error(`応答を読み取れませんでした(${res.status})`)}
- if(!res.ok)throw new Error(d&&d.error||`HTTP ${res.status}`);
+ if(!res.ok)throw Object.assign(new Error(WL.base.plainError(d&&d.error)||`HTTP ${res.status}`),{status:res.status,kind:d&&d.kind});
  const tParse=performance.now();
  lastLoadBreakdown={
   server:d.timing&&d.timing.server||Math.round(tHead-t0),
@@ -1634,7 +1635,21 @@ function listQuery(){
 }
 WL.listQuery=listQuery;
 
+/* 一覧を読み直す（検索・条件・並べ替え・ページ送り）。失敗したら表の場所で言い、`false`を返す（§9.914）。前の行は残さない
+   ——条件だけ変わって行が前のままだと、条件に合う行と読まれる。 */
 async function load(force){
+ try{await loadOrThrow(force);return true}
+ catch(e){
+  const grid=$('#grid'),copying=e&&e.kind==='copying';
+  grid.innerHTML=`<div class="load-error" role="alert"${copying?' data-copying':''}><b>${copying?'元データを手元へ写しています':'一覧を読めませんでした'}</b><span>${esc((e&&e.message)||String(e))}</span>`
+   +'<button type="button" data-list-again>もう一度読む</button></div>';
+  ['#count','#page'].forEach(s=>{const el=$(s);if(el)el.textContent='—'});   // 前の一覧の数を残さない（読めたら描き直される）
+  grid.querySelector('[data-list-again]').onclick=()=>load(true);
+  WL.feedback&&WL.feedback.note('一覧の読み込み',e,{db:S.db,table:S.table,page:S.page});
+  return false;
+ }
+}
+async function loadOrThrow(force){
  stopAllRowsLoad();                       // 前回の「全件の続き」は打ち切る
  const mine=takeLoadTurn(),key=String(listQuery());
  try{if(!await fetchTableData(key,force,mine))return}
@@ -1786,9 +1801,9 @@ async function openTable(t,report,mine){
 }
 async function selectTableCore(t,report){
  S.table=t;S.page=1;WL.listSort.clear();renderTabs();const label=WL.base.databaseLabel(S.db);
- if(report){report({detail:`テーブル: ${t}`,progress:'列情報と一覧データを取得しています',step:2});return load()}
+ if(report){report({detail:`テーブル: ${t}`,progress:'列情報と一覧データを取得しています',step:2});return loadOrThrow()}
  return WL.records.withWaiting({title:`${label}を読み込んでいます`,detail:`テーブル: ${t}`,
-   progress:'列情報と一覧データを取得しています'},()=>load());
+   progress:'列情報と一覧データを取得しています'},()=>loadOrThrow());
 }
 /* 一覧の列名は仕掛先DBの生カラム名なので、aliasesの候補名のうち
    実際にS.columnsへ含まれているものを探してロット番号・鋳造番号の
@@ -3459,8 +3474,10 @@ async function reloadList(){
    ()=>api('/api/db-mirror/refresh',{quiet:true,method:'POST',headers:{'Content-Type':'application/json'},
      body:JSON.stringify({wait:true})}));
  }catch(e){err=e;WL.quiet.note('共有からの写しを更新できない（手元の写しで読み直す）',e)}
- try{invalidateTableCache();await load(true)}
+ let read=false;
+ try{invalidateTableCache();read=await load(true)}
  finally{reloadBusy=false;chip?.classList.remove('is-busy');chip?.removeAttribute('aria-busy')}
+ if(!read)return;   // 読めなかったことは表の場所が言っている
  const at=fmtStamp(listSourceInfo&&listSourceInfo.at);
  const m=err?{ok:false,title:'元データを取り込めませんでした',detail:String(err.message||err)+'（前の写しで表示しています）'}
             :mirrorResultText(res,S.db);
@@ -3492,7 +3509,9 @@ async function pollMirrorSource(){
  const now=d&&d.source,was=listSourceInfo;
  if(!now||!was)return;
  if(now.copiedAt&&was.copiedAt&&now.copiedAt!==was.copiedAt){
-  invalidateTableCache();await load(true);
+  /* 人が頼んでいない読み直しに失敗しても、出ている行は消さない（次の周回でまた読む）。 */
+  invalidateTableCache();
+  try{await loadOrThrow(true)}catch(e){WL.quiet.note('新しくなった元データをまだ読めない（次の周回で読み直す）',e);return}
   showToast('元データが新しくなったので読み直しました',now.at?`元データ ${fmtStamp(now.at)}`:'',3000);
   return;
  }

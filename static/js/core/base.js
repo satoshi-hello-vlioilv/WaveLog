@@ -89,6 +89,27 @@ const apiErrorMessage=(status,text,url)=>{
  const hint=HTTP_HINT[status]||`サーバーがエラーを返しました（HTTP ${status}）。`;
  return `${hint}（${String(url||'').split('?')[0]}）`;
 };
+/* SQLite の英語の理由を、起きたことと次の一手へ言い直す1か所（§9.913）。サーバーの口は理由をそのまま返してよい
+   （何をしていたか・どのファイルかの字は残る）。生の字は`err.raw`が持ち、報告へ入る。 */
+const LATER='少し待ってからやり直してください',LIST=s=>s.split(',').map(x=>x.trim().split('.').pop()).join('・');
+/** @type {Array<[RegExp, string | ((m: string, a: string) => string)]>} */
+const PLAIN_ERRORS=[
+ [/error code \d+: /gi,''],
+ [/unable to open (the )?database file/gi,`ファイルを開けません（共有へ届かない・ほかのプログラムが使っている等。${LATER}）`],
+ [/(the )?database (file |table |schema )?is locked(: \w+)?|a table in the database is locked/gi,`ほかの処理が書いている最中で、番が空きませんでした（${LATER}）`],
+ [/attempt to write a readonly database/gi,'書き込みを許されていないファイルです（置き場の権限を確かめてください）'],
+ [/some kind of disk I\/O error occurred|disk I\/O error/gi,`読み書きの途中で失敗しました（共有への接続が切れた等。${LATER}）`],
+ [/insertion failed because database is full|database or disk is full/gi,'空き容量が足りません（置き場の空きを増やしてください）'],
+ [/(the )?database disk image is malformed|file opened that is not a database file|file is not a database/gi,'ファイルが壊れています（「報告する」から知らせてください）'],
+ [/UNIQUE constraint failed: ([^\n:;。）)]+)/gi,(m,a)=>`同じ内容がもう登録されています（${LIST(a)}）`],
+ [/NOT NULL constraint failed: ([^\n:;。）)]+)/gi,(m,a)=>`空欄にできない項目が空です（${LIST(a)}）`],
+ [/no such table: ([^\s。）)]+)/gi,(m,a)=>`表「${a}」がありません`],
+ [/no such column: ([^\s。）)]+)/gi,(m,a)=>`列「${a}」がありません`],
+ [/Invalid column type \w+ at index: \d+, name: ([^\n。）)]+)/gi,(m,a)=>`列「${a}」の値を読めません（字と数を取り違えています）`],
+ [/query returned no rows/gi,'その行はもうありません（読み直してください）'],
+];
+/** @param {*} text @returns {string} */
+const plainError=text=>PLAIN_ERRORS.reduce((t,[re,to])=>typeof to==='string'?t.replace(re,to):t.replace(re,to),String(text??''));
 /* 遅い書き込みには「保存しています…」を出す（§9.273、利用者の指示
    「共有へ保存しているときに、少しタイムラグがあるので保存していますという
    メッセージが欲しいです。保存しましたというメッセージが出るまで6秒くらい
@@ -116,6 +137,7 @@ function masterNotice(r){
  if(!raw)return;
  let text='';
  try{text=decodeURIComponent(raw)}catch(_){text=raw}
+ text=plainError(text);
  const now=Date.now();
  if(text===masterNoticeLast.text&&now-masterNoticeLast.at<MASTER_NOTICE_GAP_MS)return;
  masterNoticeLast={text,at:now};
@@ -147,9 +169,12 @@ const api=async(u,o)=>{
  if(!r.ok){
   settle(false);
   /* 口そのものが無い（`no_route`＝新しい画面が古い窓へ話しかけている）ときは、理由より先に打つ手を言う */
-  const err=Error((parsed&&j.kind!=='no_route'&&j.error)||apiErrorMessage(r.status,text,u));
-  if(parsed)Object.assign(err,j);err.status=r.status;err.body=String(text||'').slice(0,500);err.req=req;throw err}
+  const err=Error(plainError((parsed&&j.kind!=='no_route'&&j.error)||apiErrorMessage(r.status,text,u)));
+  if(parsed)Object.assign(err,j);
+  if(j.error&&err.message!==j.error)err.raw=String(j.error);
+  err.status=r.status;err.body=String(text||'').slice(0,500);err.req=req;throw err}
  settle(true);
+ if(j&&typeof j.error==='string')j.error=plainError(j.error);
  return j};
 /* ---------- HTMLへ埋める前の逃がし（§9.276 ⑤、利用者の報告） ----------
    「帳票ブロックのカスタムで表で組み替えて保存したらその瞬間はきれいに
@@ -227,7 +252,7 @@ async function saveFrom(url,fallback='download'){
  if(!r.ok){
   let why='';
   try{const j=await r.json();why=j.error||j.message||''}catch(e){WL.quiet.note('断りの本文がJSONでない（状態コードから言い直す）',e)}
-  throw new Error(why||apiErrorMessage(r.status,'',url));
+  throw new Error(plainError(why)||apiErrorMessage(r.status,'',url));
  }
  return saveBlob(await r.blob(),dispositionName(r.headers.get('Content-Disposition'))||fallback);
 }
@@ -3404,7 +3429,7 @@ Object.assign(window.WL,{registerView,enterView,ttlCache,optionList,mountViewToo
    ここに載せていない名前（131のうち約80）は、このファイルの中だけのもの。
    ============================================================ */
 window.$=$;window.esc=esc;window.S=S;window.api=api;window.showToast=showToast;window.markDirty=markDirty;window.confirmModal=confirmModal;window.alertModal=alertModal;window.promptModal=promptModal;window.pick=pick;window.setState=setState;window.withUserId=withUserId;window.currentConfiguredEquipment=currentConfiguredEquipment;window.fmtDim=fmtDim;window.lengthIndex=lengthIndex;window.fixedToleranceValue=fixedToleranceValue;window.currentUserId=currentUserId;window.normalizedFieldName=normalizedFieldName;
-WL.base={inBrowser,newId,normalizedLot,whereName,durationMs,onTyped,turns,holdRepeat,nameOf,enterMoves,copyText,statusLabel,statusClass,statusShortLabel,aliases,databaseLabel,designCourseValue,actualCourseValue,residualCourseValue,equipmentIsInDesignCourse,escClosesModal,fetchWhoami,fieldFromRows,fixedMeasurementValue,formatDuration,lotKey,measurementDigits,nextPaint,normalizeCourseText,noteMeasureDevice,openLotDsp,openLotDspHome,inDesktopShell,saveBlob,saveFrom,lotDspAttrs,optionFill,qualityText,QUALITY_NONE,QUALITY_UNKNOWN,setActiveNav,setHeaderContext,setUserId,sourceField,sourceValue,toHalfWidth,ttlCache,widthSequence,bindTabs,
+WL.base={inBrowser,newId,normalizedLot,whereName,durationMs,onTyped,turns,holdRepeat,nameOf,enterMoves,copyText,statusLabel,statusClass,statusShortLabel,aliases,databaseLabel,designCourseValue,actualCourseValue,residualCourseValue,equipmentIsInDesignCourse,escClosesModal,fetchWhoami,fieldFromRows,fixedMeasurementValue,formatDuration,lotKey,measurementDigits,nextPaint,normalizeCourseText,noteMeasureDevice,openLotDsp,openLotDspHome,inDesktopShell,saveBlob,saveFrom,plainError,lotDspAttrs,optionFill,qualityText,QUALITY_NONE,QUALITY_UNKNOWN,setActiveNav,setHeaderContext,setUserId,sourceField,sourceValue,toHalfWidth,ttlCache,widthSequence,bindTabs,
  LENGTH_SLOTS,
  /* `let` の入れ物は **getter** で載せる（値で載せると古い物が固定される）。
     `measureDirty` は外からも倒す（`records-store` が保存し終えて false に

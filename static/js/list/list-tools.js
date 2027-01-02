@@ -109,7 +109,7 @@
    const widths=t.header.map((h,i)=>Math.min(60,Math.max(8,...[h].concat(t.rows.slice(0,200).map(r=>r[i])).map(v=>[...String(v??'')].reduce((a,ch)=>a+(ch.charCodeAt(0)>255?2:1),0)+1))));
    const res=await fetch('/api/table/export-xlsx',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({name:stem(),sheet:S.table||'一覧',header:t.header,rows:t.rows,widths})});
-   if(!res.ok){let msg='';try{msg=(await res.json()).error||''}catch(e){msg=`状態 ${res.status}`}throw new Error(msg||`状態 ${res.status}`)}
+   if(!res.ok){let msg='';try{msg=(await res.json()).error||''}catch(e){msg=`状態 ${res.status}`}throw new Error(WL.base.plainError(msg)||`状態 ${res.status}`)}
    const cd=res.headers.get('Content-Disposition')||'';
    const m=/filename\*=UTF-8''([^;]+)/i.exec(cd);
    const name=m?decodeURIComponent(m[1]):`${stem()}.xlsx`;
@@ -150,7 +150,7 @@
    if(Array.isArray(it.filters)){WL.filters.replace(it.filters);done.push('絞り込み条件')}
    const ps=document.getElementById('pageSize');if(ps&&it.pageSize&&[...ps.options].some(o=>o.value===it.pageSize)){ps.value=it.pageSize;done.push('表示件数')}
    const rg=document.getElementById('listRowGap');if(rg&&it.rowGap){rg.value=it.rowGap;rg.dispatchEvent(new Event('input'));rg.dispatchEvent(new Event('change'));done.push('行間')}
-   S.page=1;await WL.list.load();
+   S.page=1;if(!await WL.list.load())return;
    showToast&&showToast(`表示の設定を読み込みました（${x.list===`${S.db}:${S.table}`?'同じ一覧':'別の一覧のファイル'}）`,
     done.join('・')+(skip.length?`／当てられなかったもの: ${skip.join('、')}`:''),6000);
   };
