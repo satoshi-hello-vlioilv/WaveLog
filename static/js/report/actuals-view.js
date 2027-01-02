@@ -38,7 +38,7 @@
 
  const acState={equipment:'',from:'',to:'',basis:'work',days:AC_DEFAULT_DAYS,
                 items:[],total:0,truncated:false,limit:0,loading:false,error:'',showEmpty:false,emptyKeys:[],keys:[],autoW:new Map(),
-                lotFields:[],opKeys:[],opDefs:[],equipments:[],eqErr:'',selected:new Set(),
+                lotFields:[],opKeys:[],opDefs:[],opDefsFor:null,opDefsMissed:false,equipments:[],eqErr:'',selected:new Set(),
                 /* 記録した値の候補（§9.288 ⑧）。**サーバーが答える**——
                    帳票の候補と同じ1箇所（`report_block_read.rs の field_catalog()`）。 */
                 fieldCatalog:[],fieldNote:'',
@@ -418,14 +418,17 @@
     なるのは行き過ぎ（fail-open）。 */
  const takeDefs=WL.base.turns();
  async function loadOpDefs(){
-  const mine=takeDefs();
-  acState.opDefs=[];
+  const mine=takeDefs(),eq=acState.equipment;
+  if(acState.opDefsFor!==eq){acState.opDefs=[];acState.opDefsFor=eq}   // 読めないときは、この設備で前に読めた並びのまま
   try{
    const q=acState.equipment?('?equipment='+encodeURIComponent(acState.equipment)):'';
    const r=await api('/api/operation-form'+q);
    if(r&&r.error)throw new Error(r.error);
-   if(mine())acState.opDefs=(r&&r.items)||[];
-  }catch(e){WL.quiet.note('操業データ項目を取れない（項目の呼び名が出ないだけ）',e)}
+   if(mine()){acState.opDefs=(r&&r.items)||[];acState.opDefsMissed=false}
+  }catch(e){
+   if(mine())acState.opDefsMissed=!acState.opDefs.length;
+   WL.quiet.note('操業データ項目を取れない（記録にある順で出す）',e);
+  }
  }
  function rebuildOpKeys(){
   /* **並びは項目マスタの順**（現場が決めた順）。マスタに無い鍵（項目名を
@@ -939,6 +942,7 @@
   }
   WL.opSheet.open({equipment:acState.equipment,items:filtered(),basis:acState.basis,
                    from:acState.from,to:acState.to,opDefs:acState.opDefs,
+                   defsMissed:acState.opDefsMissed,readDefs:async()=>{await loadOpDefs();return {defs:acState.opDefs,missed:acState.opDefsMissed}},
                    lotFields:acState.lotFields,gap:missingText(),...extra});
  }
 

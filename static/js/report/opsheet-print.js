@@ -450,7 +450,7 @@
     **組み立ては上の1本**（`buildPages`/`splitToSheets`/`pageHtml`）を通す
     ——プレビュー専用の組み立てを作らない（見たものと刷るものが違ったら
     意味が無い）。 */
- const pv={items:[],opt:null,sheets:[],busy:false,again:false,basis:'work',from:'',to:'',onClose:null};
+ const pv={items:[],src:{},gap:'',defsMissed:false,opt:null,sheets:[],busy:false,again:false,basis:'work',from:'',to:'',onClose:null};
  /* 窓の骨組み。**作業でタブを分ける**（§9.575・5案＋複合案から H1）——「① 印刷する」は設定と紙、
     「② 配置を組み替える」は使うデータ・盤・紙の見本（大きく）。前は1枚に両方を積み、盤を開くと紙が
     0.53倍まで縮んでいた。 */
@@ -611,9 +611,7 @@
    if(scale)scale.innerHTML=pv.sheets.map((p,i)=>pageHtml(p,opt,i+1,pv.sheets.length)).join('');
    const cnt=$id('osPvCount');
    if(cnt)cnt.textContent=`${pv.items.length}件 / ${pv.sheets.length}枚`;
-   /* 読めていない実績は、刷るボタンの横で言う（設定の列の下では、送らないと目に入らない・§9.904）。 */
-   const gap=$id('osPvGap');
-   if(gap){gap.hidden=!pv.gap;gap.innerHTML=pv.gap?`<b>この紙に入っていない実績があります。</b>${esc(pv.gap)}`:''}
+   paintGap();
    const note=$id('osPvRowsNote');
    if(note)note.innerHTML=stackNote(opt);
    const fn=$id('osPvFilledNote');
@@ -626,6 +624,27 @@
    pv.busy=false;
    if(pv.again){pv.again=false;renderPreview()}
   }
+ }
+ /* 読めていない物（実績・配置・項目）は、刷るボタンの横で言う（設定の列の下では、送らないと目に入らない・§9.904・§9.931）。 */
+ const oddText=()=>[WL.columnLayout.unread(target())&&'この設備の配置',pv.defsMissed&&'操業データの項目'].filter(Boolean).join('と');
+ function paintGap(){
+  const gap=$id('osPvGap');if(!gap)return;
+  const odd=oddText();
+  gap.hidden=!pv.gap&&!odd;
+  gap.innerHTML=(pv.gap?`<b>この紙に入っていない実績があります。</b>${esc(pv.gap)}`:'')
+   +(odd?`<b>いつもの並びではありません。</b>${odd}を読めないため、既定の並びで載せています。<button type="button" class="os-pv-btn" id="osPvReread">もう一度読む</button>`:'');
+  if(odd)$id('osPvReread').onclick=()=>reread().catch(WL.quiet('配置を読み直せない（既定の並びのまま）'));
+ }
+ /* 読めなかった配置・項目を読み直して、紙を組み直す。待つあいだに別の設備の紙になっていたら当てない。 */
+ async function reread(){
+  const opt=pv.src;
+  if(pv.defsMissed&&typeof opt.readDefs==='function'){
+   const got=await opt.readDefs();
+   if(pv.src!==opt)return;
+   pv.defsMissed=got.missed;opt.opDefs=got.defs;
+  }
+  await prepare(opt);
+  if(pv.src===opt){paintOptions();renderPreview()}
  }
  /* 倍率は**幅と高さの両方**へ合わせる（§9.186。幅だけだと1枚が縦に切れ、
     紙に収まるかが分からない）。**組み替える間は幅だけ**（§9.575）——見出しを押して選ぶので、
@@ -645,7 +664,8 @@
   scale.style.setProperty('--os-zoom-w',(w*z)+'px');
   scale.style.setProperty('--os-zoom-h',((h*z)+12)*Math.max(1,pv.sheets.length)+'px');
  }
- function doPrint(){
+ async function doPrint(){
+  if(oddText())await reread();   // 読めるようになっていれば、いつもの並びで刷る
   if(!pv.sheets.length){
    showToast&&showToast('刷る紙がありません','この設備・期間には実績がありません。',4200);return;
   }
@@ -800,12 +820,12 @@
     if(n&&!seen.has(n)){seen.add(n);keys.push(n)}}));
   opKeys=keys;
   /* 配置設定は**描く前に読む**（読めなくても既定の並びで紙は出る）。 */
-  await Promise.all([WL.columnLayout.load(targetOf(activeEquipment)).catch(WL.quiet('列の設定を取れない（既定の並びで出す）')),
+  await Promise.all([WL.columnLayout.load(targetOf(activeEquipment),{say:false}).catch(WL.quiet('列の設定を取れない（既定の並びで出す）')),
                      (WL.displayRules&&WL.displayRules.load)?WL.displayRules.load().catch(WL.quiet('表示ルールを取れない（読み替え無しで出す）')):Promise.resolve()]);
  }
  async function open(o){
   const opt=o||{};
-  pv.items=(opt.items||[]).slice();pv.gap=opt.gap||'';
+  pv.items=(opt.items||[]).slice();pv.gap=opt.gap||'';pv.src=opt;pv.defsMissed=!!opt.defsMissed;
   pv.basis=opt.basis==='cal'?'cal':'work';
   pv.from=opt.from||'';pv.to=opt.to||'';
   pv.onClose=typeof opt.onClose==='function'?opt.onClose:null;
