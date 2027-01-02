@@ -44,6 +44,12 @@ run('test_scpending: 起動直後の予定は待たせず、取り込み終え�
  const paper=asked.slice(before);
  rec('紙へ渡す道は最新を待つ（provisional を付けない）',paper.length===1&&!paper[0].includes('provisional'),JSON.stringify(paper));
 
+ /* いま画面に出ている設備の紙も、前回の内容を黙って刷らない（§9.922） */
+ const at=asked.length;
+ await page.click('#scPrintBtn');await page.waitForSelector('#spPvPaper .sp-page tbody tr',{timeout:20000});await idle();
+ const own=asked.slice(at).filter(u=>u.startsWith('/api/schedule/plan?')&&!u.includes('provisional'));
+ rec('取り込み中に押した印刷は、最新を読んでから紙にする',own.length===1&&await page.$$eval('#spPvPaper .sp-asof',e=>e.length)===0,JSON.stringify(asked.slice(at)));
+ await page.click('#spPvClose');
  /* 予定を選んでいる最中は、取り込み終えても表を入れ替えない */
  const pick=()=>page.evaluate(()=>{const c=document.querySelector('.sc-row-line.sc-row-pickable');if(c)c.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
   return document.querySelectorAll('.sc-row-line.is-picked').length});

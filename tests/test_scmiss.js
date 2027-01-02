@@ -6,7 +6,8 @@
     3. 取り直せていないのに「他のPCの変更を取り込みました」と言わない
     4. まだ何も出ていないとき（設備を開いた最初）は理由を出し、読めるようになれば自分で出る
     5. 全設備の一覧も同じ
-    6. 設備の一覧（設備マスタ）を読めなくても画面は開き、自分で読み直す（§9.916） */
+    6. 設備の一覧（設備マスタ）を読めなくても画面は開き、自分で読み直す（§9.916）
+    7. 読み直せないまま刷る紙は、いつの内容かを紙にも書く（§9.922） */
 'use strict';
 const {run}=require('./lib/harness.js');
 const EQ='テスト設備A';
@@ -59,6 +60,20 @@ run('test_scmiss: 読み直せないあいだも表を残す（§9.909）', asyn
  await W.until(page,()=>!/読み直せません/.test(document.querySelector('#scWarnings').textContent),null,{ms:10000,what:'自分で読み直す'});
  const p2=await look();
  rec('触らなくても読み直し、読めたら知らせが消える',p2.rows===p0.rows&&!told(p2.said),`${p2.rows}行 ${p2.said}`);
+
+ /* ---- 7) 読み直せないまま刷る紙は、いつの内容かを紙にも書く（§9.922） ---- */
+ const paper=()=>page.evaluate(()=>{const s=[...document.querySelectorAll('#spPvPaper .sp-page')];
+  return {紙:s.length,行:document.querySelectorAll('#spPvPaper .sp-page tbody tr').length,断り:s.map(p=>p.querySelector('.sp-asof')?.textContent||''),
+   はみ出し:s.filter(p=>{const a=p.querySelector('.sp-asof'),h=p.querySelector('.sp-head-main');return a&&(a.getBoundingClientRect().right>h.getBoundingClientRect().right+1||a.getClientRects().length>1)}).length}});
+ const print=async()=>{await page.click('#scPrintBtn');await page.waitForSelector('#spPvPaper .sp-page tbody tr',{timeout:20000});await idle();
+  const p=await paper();if(process.env.WAVELOG_SHOT&&p.断り[0])await page.screenshot({path:process.env.WAVELOG_SHOT.replace(/\.png$/,'-paper.png')});await page.click('#spPvClose');return p};
+ miss=99;await page.evaluate(()=>{WL.scheduleView.reloadPlan()});
+ await W.until(page,()=>/読み直せません/.test(document.querySelector('#scWarnings').textContent),null,{ms:8000,what:'予定の知らせ'});
+ const q1=await print();
+ rec('読み直せないまま刷る紙は、全部の枚に「いつ読んだ内容か」を書く',q1.紙>0&&q1.行>0&&q1.断り.every(t=>/^予定は .*に読んだ内容$/.test(t))&&!q1.はみ出し,JSON.stringify(q1));
+ miss=0;const q2=await print();
+ rec('読めるようになっていれば、画面がまだ前の内容でも、紙は読み直した内容で作る',q2.行>0&&q2.断り.every(t=>!t),JSON.stringify(q2));
+ await W.until(page,()=>!/読み直せません/.test(document.querySelector('#scWarnings').textContent),null,{ms:40000,what:'自分で読み直す（刷った後）'});
 
  /* ---- 3) ほかの PC の変更の知らせ ---- */
  let up=0;

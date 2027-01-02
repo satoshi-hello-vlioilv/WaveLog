@@ -4,19 +4,15 @@
 //! （`routes::ROUTES`）を**全部**叩いて1つも書けないこと、許可した相手でもサーバー役の PC の物に触れないことを見る。
 
 use crate::app::App;
-use crate::kit::{Net, Temp};
+use crate::kit::{free_port, Net, Temp};
 use crate::share::{rows, Share, PLAN};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::TcpStream;
 use std::time::Duration;
 use wavelog_core::routes::{Lan, ROUTES};
 
 const EQ: &str = "ブラウザ設備";
-
-pub(crate) fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0").and_then(|s| s.local_addr()).expect("空いた番号").port()
-}
 
 /// 1つのブラウザ（クッキーを持つ）。
 pub(crate) struct Tab {

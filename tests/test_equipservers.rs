@@ -6,9 +6,9 @@
 //!  4. 設備のサーバーへ渡されたブラウザは、申し込み直さずに使える。渡しの札は1回だけ・URL にブラウザの札を載せない
 
 use crate::app::App;
-use crate::kit::{until, Net, Temp};
+use crate::kit::{free_port, until, Net, Temp};
 use crate::share::{rows, Share, PLAN};
-use crate::test_browsers::{free_port, Tab};
+use crate::test_browsers::Tab;
 use serde_json::{json, Value};
 use std::net::TcpStream;
 use std::path::Path;

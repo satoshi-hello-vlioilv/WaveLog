@@ -1,4 +1,4 @@
-# 帳票と紙（113件）
+# 帳票と紙（114件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| いまの設備の予定を紙へ渡すのは`paperEntries()`の1か所。最新でなければ読み直し、読めなければ「いつの内容か」を紙に書く | `test_scmiss.js`・`test_scpending.js` | [§9.922](../../docs/decisions/9.922.md) |
 | 画面に出していない予定を刷るときは、結合の値を付けてから渡す（`scJoinFill()`）。引けなければ刷る前に言う | `test_qjoinui.js` | [§9.911](../../docs/decisions/9.911.md) |
 | 記録1件は`/backup/get`で引く（全件の一覧を読まない）。`null`は「無い」だけ・読めなければ理由と「もう一度読む」 | `test_readword.js` | [§9.861](../../docs/decisions/9.861.md) |
 | 紙を刷る前に、設備の配置と塊が届くのを待つ（`rpWhenReady()`・届くまで`aria-busy`） | `test_rpmaster.js` | [§9.814](../../docs/decisions/9.814.md) |

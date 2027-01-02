@@ -10,7 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
-| 画面の予定を紙へ渡す前に`joinReady()`で結合の値を待つ。引けなければ`scJoinSettled()`が言い、自分で引き直す | `test_qjoinui.js` | [§9.921](../../docs/decisions/9.921.md) |
+| 結合の値を引けなければ`scJoinSettled()`が言い、自分で引き直す。紙はそろうのを待ってから組む（`scJoinReady()`） | `test_qjoinui.js` | [§9.921](../../docs/decisions/9.921.md) |
 | 設備マスタを読めなくても作業スケジュールは開く（`renderEquipmentControl()`は投げない）。選択欄が言い、自分で読み直す | `test_scmiss.js` | [§9.916](../../docs/decisions/9.916.md) |
 | 段「履歴」の結合の列も`scJoinFill()`で値を付ける。相手を読めなければ、空欄が「無い」ではないと言う | `test_qjoinui.js` | [§9.912](../../docs/decisions/9.912.md) |
 | 予定の行は読み直すたびに差し替わる。結合で引けた値は`scJoinPaste()`が描く前に付け直す（「引き直さない」で空のままにしない） | `test_qjoinui.js` | [§9.910](../../docs/decisions/9.910.md) |

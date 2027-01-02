@@ -928,6 +928,13 @@
     `<tr class="sp-row-child" data-row="${parentIdx}">`);
  }
 
+ /* 紙の頭の1行目: 表の名前・設備、最新を読めずに刷ったときは「いつの内容か」（§9.922）。 */
+ const headMain=page=>`<div class="sp-head-main">
+     <span class="sp-title">作業予定表</span>
+     <span class="sp-equip">${esc(page.equipment||'')}</span>
+     ${page.asOf?`<span class="sp-asof">${esc(page.asOf)}</span>`:''}
+    </div>`;
+
  function pageHtml(page,opt,pageNo,pageCount){
   const fitted=withMm(page.cols||printColumns(opt),paperUsableMm(opt.paper).w,opt,page.textMm);
   const cols=fitted.cols;
@@ -1036,10 +1043,7 @@
   return `<section class="sp-page" data-paper="${esc(opt.paper||'a4-portrait')}"${
     opt.borders===false?' data-borders="off"':''}${boldOf(opt)?' data-bold="on"':''}${fitVar}>
    <header class="sp-head">
-    <div class="sp-head-main">
-     <span class="sp-title">作業予定表</span>
-     <span class="sp-equip">${esc(page.equipment||'')}</span>
-    </div>
+    ${headMain(page)}
     <div class="sp-head-sub">
      <span class="sp-day">${esc(page.day)}${esc(cont)}</span>
      <span class="sp-count">${count}件 / 見積計 ${esc(minutesText(total))}</span>
@@ -1208,30 +1212,27 @@
     共有DBへ取りに行くと、そのあいだ画面が固まる)。 */
  const otherEntries=new Map();
  async function collectPages(pref,onProgress){
-  const view=WL.scheduleView;
+  const view=WL.scheduleView,says=pv.says=[];   // says＝紙にそろっていない物（窓の枚数の所で言う・§9.922）
   const opt={...pref};
   let pages=[];
-  if(typeof view.joinReady==='function'){
-   const slow=setTimeout(()=>{if(onProgress)onProgress('足した列の値を待っています…')},400);   // すぐ済むなら紙を消さない
-   try{await view.joinReady()}finally{clearTimeout(slow)}
-  }
   if(opt.allEquipment&&typeof view.fetchEntries==='function'){
    const names=view.equipmentNames();
    const here=view.equipment();
    for(const name of names){
-    let entries=otherEntries.get(name);
-    if(!entries){
+    let got=otherEntries.get(name);
+    if(!got){
      if(onProgress)onProgress(`${name} の予定を集めています…`);
-     try{entries=await view.fetchEntries(name)}
+     try{const own=[];got={entries:await view.fetchEntries(name,own),says:own}}
      catch(e){
       showToast&&showToast('一部の設備を読めませんでした',`${name}: ${e.message}`,5000);
       continue;
      }
-     otherEntries.set(name,entries);
+     otherEntries.set(name,got);
     }
+    says.push(...got.says);
     /* 印刷範囲(§9.292 ①)。**設備ごとに当てる**——「選んだ予定だけ」は
        この端末が開いている設備の選択なので、他の設備には当てられない。 */
-    const rows=applyRange(entries,opt,name===here);
+    const rows=applyRange(got.entries,opt,name===here);
     if(name===here){
      /* いま開いている設備は成り代わる必要が無い(scStateがそのまま正しい)。 */
      pages=pages.concat(buildPages(name,rows,opt));
@@ -1247,8 +1248,12 @@
     }
    }
   }else{
-   pages=pages.concat(buildPages(view.equipment(),
-                                 applyRange(view.entries(),opt,true),opt));
+   const here=view.equipment(),slow=setTimeout(()=>{if(onProgress)onProgress('予定の最新の値を待っています…')},400);   // すぐ済むなら紙を消さない
+   let got=otherEntries.get(here);
+   try{got=got||await view.paperEntries()}finally{clearTimeout(slow)}
+   if(got.fresh)otherEntries.set(here,got);
+   says.push(...got.says);
+   pages=buildPages(here,applyRange(got.entries,opt,true),opt).map(p=>({...p,asOf:got.note}));
   }
   return pages;
  }
@@ -1276,7 +1281,7 @@
         左の設定ではなく**紙の側の帯**へ置く（同じ場所に置くと「100%で
         刷られる」と読まれる）。 */
  const PREVIEW_ID='schedulePrintPreview';
- let pv={equipment:'',pref:null,sheets:[],busy:false,again:false,sheet:0};
+ let pv={equipment:'',pref:null,sheets:[],busy:false,again:false,sheet:0,says:[]};
 
  /* ---------- 表示倍率(§9.238 ③) ----------
     紙は実寸(mm)のまま組み、`transform`で見え方だけ変える(§9.186)。
@@ -1733,7 +1738,7 @@
  function openPreview(equipment){
   const view=WL.scheduleView;
   const pref=loadPref();
-  pv={equipment:String(equipment||''),pref,sheets:[],busy:false,again:false,sheet:0};
+  pv={equipment:String(equipment||''),pref,sheets:[],busy:false,again:false,sheet:0,says:[]};
   otherEntries.clear();
   const el=ensurePreview();
   el.querySelector('#spPvTitle').textContent=`作業予定表${pv.equipment?`（${pv.equipment}）`:''}`;
@@ -1890,6 +1895,7 @@
  function closePreview(){
   const el=document.getElementById(PREVIEW_ID);if(el)el.hidden=true;
  }
+ const saysHtml=()=>[...new Set(pv.says)].map(t=>`<span class="sp-pv-say" role="status">${esc(t)}</span>`).join('');
  async function renderPreview(){
   const el=document.getElementById(PREVIEW_ID);if(!el||el.hidden)return;
   /* 続けて押されたときは**最後の1回だけ**組む(チェックを続けて触ると
@@ -1935,7 +1941,7 @@
    const fits=[...paper.querySelectorAll('.sp-page')]
     .map(p=>parseFloat(p.style.getPropertyValue('--sp-fit'))||1);
    const minFit=fits.length?Math.min(1,...fits):1;
-   facts.innerHTML=`<b>${sheets.length}枚</b>・${rows}件・${esc(size.label)}`
+   facts.innerHTML=`${saysHtml()}<b>${sheets.length}枚</b>・${rows}件・${esc(size.label)}`
     +(eqs.size>1?`・${eqs.size}台ぶん`:'')
     +`・列幅 ${minFit>=1?'設定どおり':`${Math.round(minFit*100)}%に縮小`}`
     +`<small>画面では実寸の ${Math.round(zoom*100)}%（見え方だけ。紙は${esc(size.label)}のまま）`

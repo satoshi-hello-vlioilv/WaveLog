@@ -11431,8 +11431,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   await scJoinRefresh();await scJoinBusy;   // 引き直しに追い越されたら、新しいほうの終わりまで
   return !scJoinBad;
  }
- const scJoinPaperSay=name=>showToast&&showToast('結合の列を読めませんでした',
-  `${name}: 結合で足した列が空欄のことがあります。刷る前に、印刷の窓を開き直して確かめてください。`,9000,null,'sc-join-paper');
+ const SC_JOIN_PAPER='結合の列を読めませんでした。結合で足した列が空欄のことがあります。刷る前に、印刷の窓を開き直して確かめてください。';
  async function scJoinRefresh(){
   const meta=await scJoinKeyColumns();
   if(!meta){if(WL.dataSource.workKey())scJoinSettled(false);return}
@@ -12318,17 +12317,28 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   sessionBlocked:()=>sessionBlocked(),
   /* いま勝手に読み直してよいか(§9.188)。**触っている最中は読み直さない**。 */
   canAutoReload,
-  /* いまの設備の紙は画面の行をそのまま使うので、結合の値が届くのを待ってから組む（§9.921） */
-  joinReady:async()=>{const ok=await scJoinReady();if(!ok)scJoinPaperSay(scState.equipment);return ok},
+  /* いまの設備の紙に載せる予定 → {entries, note＝紙に書く, says＝窓で言う}。画面が前回の内容を出している（取り込みの途中・読み直せていない）なら読み直し、
+     読めなければ画面の内容に「いつの内容か」を添える（§9.922）。画面の行を使うときは、結合の値が届くのを待つ（§9.921）。 */
+  paperEntries:async()=>{
+   let why='';
+   if(scRecordsPending||scMiss.text){
+    try{const says=[];return {entries:await WL.scheduleView.fetchEntries(scState.equipment,says),note:'',says,fresh:true}}
+    catch(e){why=e.message||String(e)}
+   }
+   const says=await scJoinReady()?[]:[SC_JOIN_PAPER];
+   const note=why?`予定は ${fmtDateTime(new Date(scState.planFetchedAt))} に読んだ内容`:'';
+   if(note)says.unshift(`予定を読み直せません。${note}です（紙の右上にも書きます）。理由: ${why}`);
+   return {entries:(scState.entries||[]).slice(),note,says};
+  },
   /* 他の設備ぶんは画面が持っていないので取りに行く。**表示範囲は画面と
      同じ値**を使う(紙だけ違う範囲で出すと突き合わせられない)。 */
-  fetchEntries:async name=>{
+  fetchEntries:async(name,says=[])=>{
    const r=await api('/api/schedule/plan?equipment='+encodeURIComponent(name)
     +'&history='+encodeURIComponent(scState.historyKey));
    const entries=r.entries||[];
    /* 画面と同じ列を刷るので、結合で足す値も付けて渡す（§9.911） */
    const all=await scJoinFill(entries).catch(e=>{WL.quiet.note('結合の値を引けない（空欄で載せて知らせる）',e);return false});
-   if(all===false)scJoinPaperSay(name);
+   if(all===false)says.push(`${name}: ${SC_JOIN_PAPER}`);
    return entries;
   },
  };

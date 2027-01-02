@@ -15,7 +15,7 @@
 //! 10. 書込役でない PC は書込役につないで待ち、書かれたらすぐ取り込む。線が切れたら落ちたと分かる（§9.841）
 
 use crate::app::App;
-use crate::kit::{until, until_for, Net};
+use crate::kit::{free_port, until, until_for, Net};
 use crate::share::{rows, titles, Share, PLAN, SYNC};
 use serde_json::{json, Map, Value};
 use std::io::{Read, Write};
@@ -26,11 +26,6 @@ use std::time::{Duration, Instant, SystemTime};
 const EQ: &str = "書込役テスト設備";
 const FOREVER: &str = "2099-01-01T00:00:00";
 const PROBE: &str = "/api/schedule/owner-probe";
-
-fn free_port() -> u16 {
-    let l = TcpListener::bind("127.0.0.1:0").expect("空いている口");
-    l.local_addr().expect("口の番号").port()
-}
 
 fn clock() -> f64 {
     SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).expect("いま").as_secs_f64()
