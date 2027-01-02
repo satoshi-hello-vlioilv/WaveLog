@@ -1235,6 +1235,7 @@
     const rows=applyRange(got.entries,opt,name===here);
     if(name===here){
      /* いま開いている設備は成り代わる必要が無い(scStateがそのまま正しい)。 */
+     says.push(...await view.paperColumnSays());
      pages=pages.concat(buildPages(name,rows,opt));
     }else{
      /* **紙の列は`timeline:<設備>`から引く**(§9.235)ので、成り代わる前に
@@ -1242,7 +1243,7 @@
         読み込みは1回だけで済む)。 */
      try{await WL.columnLayout.load('timeline:'+name)}catch(_){WL.quiet.note('列の設定を取れない（既定の並びで出す）',_)}
      const built=(typeof view.withEquipment==='function')
-       ?await view.withEquipment(name,rows,()=>buildPages(name,rows,opt))
+       ?await view.withEquipment(name,rows,()=>buildPages(name,rows,opt),says)
        :buildPages(name,rows,opt);
      pages=pages.concat(built);
     }
@@ -1252,7 +1253,7 @@
    let got=otherEntries.get(here);
    try{got=got||await view.paperEntries()}finally{clearTimeout(slow)}
    if(got.fresh)otherEntries.set(here,got);
-   says.push(...got.says);
+   says.push(...got.says,...await view.paperColumnSays());
    pages=buildPages(here,applyRange(got.entries,opt,true),opt).map(p=>({...p,asOf:got.note}));
   }
   return pages;

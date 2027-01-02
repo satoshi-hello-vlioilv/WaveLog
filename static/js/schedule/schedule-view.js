@@ -2483,7 +2483,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
      `refreshAll()`が読むが、履歴の段は通らない——段のまま設備を替えると、前の設備の列か
      既定の4項目で出ていた（§9.502の追補）。 */
   if(scState.equipment&&scContentPrefs.equipment!==scState.equipment){
-   await Promise.all([loadScheduleContentPrefs(),WL.columnLayout.load(timelineTarget())]);
+   await loadScheduleColumns();
    if(scState.boardMode!=='history')return;   // 待つあいだに段を移った
   }
   await scJoinKeyColumns();   // 突き合わせに要る列も明細で運んでもらう（下の`requestKeys()`）
@@ -4074,11 +4074,9 @@ const SC_LOCK_WAIT_MAX_MS=4000;
      編集モードで読んでも1つも効かないうえ、`loadScheduleColumnPrefs()`は
      末尾で`refreshScheduledLotFilter()`＝仕掛一覧の組み直しを呼ぶ
      （§9.224 ①。見えないもののために見えているものを止めない）。 */
-  jobs.push(loadScheduleContentPrefs());
+  /* 内容の列の見せ方(並び・幅・表示名・書式・読み替え)も同じ理由で先に。読めなければ既定で出し、言って読み直す（§9.928）。 */
+  jobs.push(loadScheduleColumns());
   if(scState.fullControl)jobs.push(loadScheduleColumnPrefs());
-  /* 内容の列の見せ方(並び・幅・表示名・書式・読み替え)も同じ理由で先に。
-     読めなくても既定で出る(fail-open)。 */
-  jobs.push(WL.columnLayout.load(timelineTarget()));
   jobs.push(WL.displayRules.load());
   /* 停止理由・分類は**描画に要らない**ので待ち合わせに混ぜるだけ
      (別パネルの中身なので、遅れてもタイムラインは出る)。 */
@@ -11281,18 +11279,49 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     (Rust の`schedule_display.rs`)。
     選んだ順序がそのまま表示順になるので、追加順を保った配列で扱う。 */
  let scContentPrefs={equipment:'',items:null};
+ async function readContentItems(eq){
+  const r=await api('/api/schedule-content-master?equipment='+encodeURIComponent(eq));
+  return r.items&&r.items.length?r.items:null;
+ }
  async function loadScheduleContentPrefs(){
   if(!scState.equipment){scContentPrefs={equipment:'',items:null};return}
   const eq=scState.equipment;
   try{
-   const r=await api('/api/schedule-content-master?equipment='+encodeURIComponent(eq));
+   const items=await readContentItems(eq);
    if(scState.equipment!==eq)return; // 応答が届く前に設備が切り替わっていたら結果を捨てる
-   scContentPrefs={equipment:eq,items:(r.items&&r.items.length)?r.items:null};
+   scContentPrefs={equipment:eq,items};
   }catch(e){
    if(scState.equipment!==eq)return;
-   scContentPrefs={equipment:eq,items:null,unread:true}; // 既定の組み立てで出す（読めていないので、保存の元にはしない・§9.854）
+   WL.quiet.note('出す項目を読めない（知らせて、自分で読み直す）',e);
+   /* 読めていないので、保存の元にはしない（`unread`・§9.854）。前に読めた項目があればそれで出し、無ければ既定の項目（`guess`）。 */
+   const known=scContentPrefs.equipment===eq&&!scContentPrefs.guess;
+   scContentPrefs={equipment:eq,items:known?scContentPrefs.items:null,unread:true,guess:!known};
   }
  }
+ /* ---------- 出す列（項目・並び）を読む1か所（§9.928） ----------
+    読めなければ、いつもと違う列で出ていることを言い、間を広げて自分で読み直す。 */
+ let scColsTry=0,scColsTimer=0;
+ const scColsMissed=()=>!!scContentPrefs.unread||WL.columnLayout.unread(timelineTarget());
+ async function loadScheduleColumns(){
+  clearTimeout(scColsTimer);
+  await Promise.all([loadScheduleContentPrefs(),WL.columnLayout.load(timelineTarget())]);
+  if(!scColsMissed()){scColsTry=0;return}
+  if(!scColsTry&&scContentPrefs.guess&&showToast)showToast('出す列の設定を読めませんでした','いつもと違う列が出ています。自動で読み直します。',8000,null,'sc-cols');
+  scColsAgain();
+ }
+ function scColsAgain(){
+  clearTimeout(scColsTimer);
+  scColsTimer=setTimeout(()=>{
+   if(WL.currentView!=='schedule')return;   // 離れていれば、次に開いたときに読む
+   if(canAutoReload())rereadColumns();else scColsAgain();
+  },SC_JOIN_AGAIN[Math.min(scColsTry++,SC_JOIN_AGAIN.length-1)]);
+ }
+ async function rereadColumns(){
+  await loadScheduleColumns();
+  if(!scColsMissed())WL.columnResize.defer('timeline:cols',()=>{if(scState.boardMode==='history')switchToHistory();else renderTimeline()});
+ }
+ /* 紙の列が、いつもの列でないとき（印刷の窓が言う）。 */
+ const columnSay=eq=>`${eq}: 出す列の設定を読めず、既定の列で載せています。いつもの列が抜けていることがあります。`;
  /* 未設定のときに「内容」欄を組み立てている既定の項目(entryContentTextの
     フォールバックと同じ並び)。指定が無い設備でもピッカーを開いた時点で
     “今表示されているもの”が選択済みで見えるようにするための初期値。 */
@@ -11764,7 +11793,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
      待つあいだに段・設備を移ったら開かない——移った先の段の上に、前の段の表示列の設定が出ていた（§9.501の追補）。 */
   const at=scState.boardMode+'\n'+scState.equipment;
   await scLoadWorkColumns();
-  if(scContentPrefs.unread)await loadScheduleContentPrefs();
+  if(scContentPrefs.unread)await rereadColumns();
   if(scState.boardMode+'\n'+scState.equipment!==at)return;
   /* 読めていないまま開くと既定の項目から始まり、保存で選んだ項目が消える。 */
   if(scContentPrefs.unread){showToast&&showToast('表示列の設定を開けません','いま選ばれている項目を読めないためです。少し待ってから開き直してください。',6000);return}
@@ -12253,15 +12282,11 @@ const SC_LOCK_WAIT_MAX_MS=4000;
      済ませること——差し替えたあとに`await`を挟むと、そのあいだに別の
      コードが差し替え中の状態を覗いてしまう（1本のタブなので、同期の
      あいだだけ差し替えれば他のコードが割り込む隙が無い）。 */
-  withEquipment:async(equipment,entries,fn)=>{
-   let items=null;
-   try{
-    const r=await api('/api/schedule-content-master?equipment='+encodeURIComponent(equipment));
-    items=(r.items&&r.items.length)?r.items:null;
-   }catch(e){
-    WL.quiet.note('出す項目を読めない（既定の項目で刷る）',e);
-    showToast&&showToast('一部の設備の表示列を読めませんでした',`${equipment}: 既定の項目で載せています。刷る前に、印刷の窓を開き直して確かめてください。`,8000);
-   }
+  withEquipment:async(equipment,entries,fn,says=[])=>{
+   let items=null,miss=WL.columnLayout.unread(`timeline:${equipment}`);
+   try{items=await readContentItems(equipment)}
+   catch(e){WL.quiet.note('出す項目を読めない（既定の項目で載せて知らせる）',e);miss=true}
+   if(miss)says.push(columnSay(equipment));
    const prevEq=scState.equipment,prevEntries=scState.entries,prevPrefs=scContentPrefs;
    scState.equipment=equipment;scState.entries=entries||[];
    scContentPrefs={equipment,items};
@@ -12334,6 +12359,11 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   sessionBlocked:()=>sessionBlocked(),
   /* いま勝手に読み直してよいか(§9.188)。**触っている最中は読み直さない**。 */
   canAutoReload,
+  /* いまの設備の列がいつもの列か（紙を組む前・§9.928）。読めていなければ読み直し、だめなら窓で言う字を返す。 */
+  paperColumnSays:async()=>{
+   if(scColsMissed())await rereadColumns();
+   return scContentPrefs.guess||WL.columnLayout.unread(timelineTarget())?[columnSay(scState.equipment)]:[];
+  },
   /* いまの設備の紙に載せる予定 → {entries, note＝紙に書く, says＝窓で言う}。画面が前回の内容を出している（取り込みの途中・読み直せていない）なら読み直し、
      読めなければ画面の内容に「いつの内容か」を添える（§9.922）。画面の行を使うときは、結合の値が届くのを待つ（§9.921）。 */
   paperEntries:async()=>{

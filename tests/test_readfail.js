@@ -218,8 +218,8 @@ run('test_readfail: 1回読めなかった設定を空と覚えない（§9.854�
  await count(1500);const c2n=await count(3000);bad='';
  rec('作業スケジュール: 同期の状態を読めないあいだ、聞き続けない',c2n<=2,`3秒に${c2n}回`);
  fail=['/api/schedule-content-master'];
- await page.evaluate(e=>WL.scheduleView.withEquipment(e,[],()=>1),EB);const w2=await toast();
- rec('一括印刷: ほかの設備の出す項目を読めなければ、既定で載せたことを言う',/テスト設備B.*既定の項目/.test(w2),w2.slice(0,90));
+ const w2=await page.evaluate(async e=>{const says=[];await WL.scheduleView.withEquipment(e,[],()=>1,says);return says.join()},EB);
+ rec('一括印刷: ほかの設備の出す項目を読めなければ、既定で載せたことを言う',/テスト設備B.*既定の列/.test(w2),w2.slice(0,90));
 
  /* ---------- 読めないのを「無い」と言わない（§9.858） ---------- */
  await setMode('edit');bad='/api/measurement/actuals/equipments';await open();await W.nav(page,'#openActuals');await idle();

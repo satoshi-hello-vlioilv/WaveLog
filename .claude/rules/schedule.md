@@ -1,4 +1,4 @@
-# 作業スケジュール（214件）
+# 作業スケジュール（215件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 出す列の設定を読むのは`loadScheduleColumns()`の1か所。読めなければ言い、自分で読み直す。紙は`columnSay()`で窓が言う | `test_scmiss.js`・`test_readfail.js` | [§9.928](../../docs/decisions/9.928.md) |
 | 予定を読みに行くかは行の数でなく`planKnown()`で決める。まだ無いあいだの字は`planWord()`の1か所（個別・刃組の段） | `test_scmiss.js` | [§9.926](../../docs/decisions/9.926.md) |
 | 持っている予定が選んでいる設備の物かは`planKnown()`の1か所。設備が替わったら前の設備の予定を材料ごと手放す（`dropOtherPlan()`） | `test_scmiss.js` | [§9.925](../../docs/decisions/9.925.md) |
 | 結合の値を引けなければ`scJoinSettled()`が言い、自分で引き直す。紙はそろうのを待ってから組む（`scJoinReady()`） | `test_qjoinui.js` | [§9.921](../../docs/decisions/9.921.md) |
