@@ -31,7 +31,7 @@
     test_scperm test_scperf test_wkfast test_scsplit test_scprint test_scdrop test_scpick test_sccontent test_workable test_scframe test_wkbg
     test_orphan test_histdel test_sclock test_scwritespeed test_split_layout test_sccols test_sctimecols test_scinsert test_audittrail test_scmodecols
     test_scstop test_scwarm test_scpending test_scboardbad test_scundecided test_stopflow test_stoppos test_sctimesedit test_scscrap test_scsubtotal test_sccolpanel test_schistui
-    test_scwatchui test_scwatch test_sccomment test_scowner test_scrowstyle test_scload test_scbar test_scsave test_schistory test_wipgone
+    test_scwatchui test_scmiss test_scwatch test_sccomment test_scowner test_scrowstyle test_scload test_scbar test_scsave test_schistory test_wipgone
     test_lotcopy test_scfail test_plandup test_lotequip test_lotscan test_scinsertpos test_scscrollkeep test_feedback test_scdragscroll test_srcsync
     test_scsession test_scwho test_strictmode test_strictreorder test_stoprules
 # 実績データリストと操業データ表（§9.241 ②③）。**一覧が紙の材料を渡す**ので、

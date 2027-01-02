@@ -712,8 +712,7 @@ core↔timeline、board↔timeline)。`scState`だけで193箇所から参照さ
    if(scWriting||writesBusy()||st.revision<=scBehind.rev)return;
    if(canAutoReload()){
     scSyncSeen=null;renderSyncBanner(false);
-    await reloadForNews();
-    newsToast();
+    if(await reloadForNews()!==false)newsToast();
    }else{
     renderSyncBanner(true);
    }
@@ -3082,7 +3081,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   return req.promise;
  }
  function showOverview(c){
-  scState.overview=c.rows;scState.overviewGap=c.gap;
+  scState.overview=c.rows;scState.overviewGap=c.gap;scState.overviewAt=c.fetchedAt;readDone();
   noteRecords(c.recordsPending);renderOverviewBoard();updateFreshnessUi(c.fetchedAt);
  }
  async function loadOverviewBoard(force){
@@ -3106,7 +3105,11 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    }
    showOverview(scOverviewCache||overviewCacheOf(r));
   }catch(e){
-   board.innerHTML=`<div class="sc-empty-note">俯瞰ボードを取得できませんでした: ${esc(e.message)}</div>`;
+   const kept=!!board.querySelector('.sc-board-row'),text=esc(missWord('全設備の空き状況',kept?scState.overviewAt:0,e));
+   board.querySelector('.sc-board-miss')?.remove();
+   if(kept)board.insertAdjacentHTML('afterbegin',`<div class="sc-warnings sc-board-miss"><div class="sc-warning"><b>注意</b> ${text}</div></div>`);
+   else board.innerHTML=`<div class="sc-empty-note">${text}</div>`;
+   readAgain(()=>scState.boardMode==='board',()=>loadOverviewBoardInner(true));return false;
   }
  }
  function overviewRows(){
@@ -4111,7 +4114,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   scState.actualColumns=r.actualColumns||[];
   setHistoryVocab(r);
   setSourceSyncMode(r);
-  scState.planFetchedAt=fetchedAt;
+  scState.planFetchedAt=fetchedAt;scState.planEq=scState.equipment;readDone();
   renderWarnings();renderTimeline();updateFreshnessUi(fetchedAt);
   renderRunModeChip();
   autoInsertStops();
@@ -4175,6 +4178,27 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    noteRecords(scRecordsPending);
   },1000);
  }
+ /* ---------- 読み直せなかったとき（§9.909） ----------
+    1回読めないだけで出ていた表を消さない。前に読んだ内容を出したまま、いつの内容かと理由を言い、読めるまで間を広げて読み直す。 */
+ const SC_MISS_WAITS=[2000,5000,10000,30000];   // 最後の間隔で続ける
+ const scMiss={tries:0,timer:null,text:''};
+ function readAgain(still,load){
+  clearTimeout(scMiss.timer);
+  scMiss.timer=setTimeout(()=>{
+   const panel=$('#schedulePanel');
+   if(panel&&!panel.hidden&&still())load();   // 開いていなければ、次に開いたときに読む
+  },SC_MISS_WAITS[Math.min(scMiss.tries++,SC_MISS_WAITS.length-1)]);
+ }
+ function readDone(){clearTimeout(scMiss.timer);scMiss.tries=0;scMiss.text=''}
+ const missWord=(what,at,e)=>`${what}を${at?`読み直せませんでした。出ているのは ${fmtDateTime(new Date(at))} に読んだ内容です。`:'読めませんでした。'}`
+   +`自動でもう一度読みます。（${(e&&e.message)||'理由は分かりません'}）`;
+ function planMissed(eq,e){
+  const timeline=$('#scTimeline'),kept=scState.planEq===eq&&!!scState.planFetchedAt;
+  scMiss.text=kept?missWord('予定',scState.planFetchedAt,e):'';
+  if(kept)renderWarnings();
+  else if(timeline)timeline.innerHTML=`<div class="sc-empty-note">${esc(missWord('予定',0,e))}</div>`;
+  readAgain(()=>scState.boardMode!=='board'&&scState.equipment===eq,()=>loadPlan(true));
+ }
  function planBehind(r){
   const n=Number(r&&r.revision);
   return !!r&&!!r.configured&&r.revision!=null&&Number.isFinite(n)&&scBehind.rev>0&&n<scBehind.rev
@@ -4214,9 +4238,10 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   if(timeline&&!timeline.querySelector('.sc-row-line'))
    timeline.innerHTML='<div class="sc-empty-note">読み込んでいます…</div>';
   /* 書込がまだ残っている間に出した読みは、その書込を含まない（§9.613）。印を付けて出す。 */
-  return {eq,gen:planGen(),busy:writesBusy(),
-          promise:api('/api/schedule/plan?equipment='+encodeURIComponent(eq)
-    +'&history='+encodeURIComponent(scState.historyKey)+PROVISIONAL)};
+  const promise=api('/api/schedule/plan?equipment='+encodeURIComponent(eq)
+    +'&history='+encodeURIComponent(scState.historyKey)+PROVISIONAL);
+  promise.catch(WL.quiet('予定を読めない（描く側の`planApply()`が言う）'));   // 描く側が待ち始める前に断られることがある
+  return {eq,gen:planGen(),busy:writesBusy(),promise};
  }
  async function planApply(req){
   if(!req)return;
@@ -4253,18 +4278,19 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    applyPlanResult(r,fetchedAt);
   }catch(e){
    if(scState.equipment!==req.eq)return;
-   if(timeline)timeline.innerHTML=`<div class="sc-empty-note">予定を取得できませんでした: ${esc(e.message)}</div>`;
+   planMissed(req.eq,e);return false;
   }
  }
+ /* → 読めなかったときだけ`false`（「取り込みました」と言ってよいかを呼ぶ側が見る）。 */
  async function loadPlan(force){
-  await planApply(planFetch(force));
+  return planApply(planFetch(force));
  }
 
  function renderWarnings(){
-  const box=$('#scWarnings');
-  if(!scState.warnings.length){box.hidden=true;box.innerHTML='';return}
+  const box=$('#scWarnings'),list=(scMiss.text?[scMiss.text]:[]).concat(scState.warnings);
+  if(!list.length){box.hidden=true;box.innerHTML='';return}
   box.hidden=false;
-  box.innerHTML=scState.warnings.map(w=>`<div class="sc-warning"><b>注意</b> ${esc(w)}</div>`).join('');
+  box.innerHTML=list.map(w=>`<div class="sc-warning"><b>注意</b> ${esc(w)}</div>`).join('');
  }
 
  function renderTimelineMessage(msg){
