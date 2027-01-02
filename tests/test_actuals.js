@@ -316,9 +316,9 @@ run('test_actuals: 実績データリスト（§9.241 ③、利用者の指示�
    await page.evaluate(()=>{
     const el=document.getElementById('listColumnPanel');if(el)el.hidden=true;
    });
-   const broke=await page.evaluate(()=>{
+   const broke=await page.evaluate(async()=>{
     /* 口の1つ（列の顔ぶれ）がわざと転ぶ差し替え口で開く。 */
-    WL.listColumns.open({
+    await WL.listColumns.open({
      key:'zz-broken',eyebrow:'検証',title:()=>'わざと壊した口',
      target:()=>'actuals:list',
      keys:()=>{throw new Error('わざと壊した')},

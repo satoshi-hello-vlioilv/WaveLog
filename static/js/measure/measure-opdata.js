@@ -46,7 +46,7 @@
 
  /* 設備ごとの定義。**開いた設備が変わるまで使い回す**——測定を開くたびに
     引き直すと、ロットを開く速さがマスタの往復に引きずられる。 */
- let defs=[],builtinOff=[],gridCols=12,defsFor=null,loading=null,readErr='';   /* readErr＝読めなかった理由（§9.854） */
+ let defs=[],builtinOff=[],gridCols=12,defsFor=null,defsNo=0,loading=null,readErr='';   /* readErr＝読めなかった理由（§9.854） */
  /* §9.256。式が参照できる取得データの**呼び名→鍵**。サーバーが答える
     （§9.163。画面へ綴りを書き写さない）。読めなかったら空——式は
     「引けません」として空欄になるが、測定そのものは開ける（fail-open）。 */
@@ -78,7 +78,8 @@
 
  async function load(equipment){
   const eq=String(equipment||equipmentNow()||'').trim();
-  if(defsFor===eq&&Array.isArray(defs))return defs;
+  const no=WL.masterNews.no(),had=defsFor===eq&&Array.isArray(defs);
+  if(had&&defsNo===no)return defs;
   if(loading&&loading.eq===eq)return loading.p;
   const p=(async()=>{
    try{
@@ -89,8 +90,9 @@
     gridCols=Number(r.gridCols)>0?Number(r.gridCols):12;
     autoVocab=Array.isArray(r.autoValues)?r.autoValues:[];
     autoFormulaKey=String(r.autoFormulaKey||'');
-    defsFor=eq;readErr='';
+    defsFor=eq;defsNo=no;readErr='';
    }catch(e){
+    if(had){WL.quiet.note('操業データの項目を読み直せない（前に読めた項目で続け、次に開くとき読み直す）',e);loading=null;return defs}
     /* **読めなくても測定は開ける**（fail-open）。入力欄が出ないことは
        画面に書く——黙って空にすると「項目が無い設備」と区別が付かない。
        **組み込みの欄はそのまま**にする（読めなかったことを理由に、今まで

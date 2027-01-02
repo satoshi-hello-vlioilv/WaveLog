@@ -1,4 +1,4 @@
-# 画面の土台（88件）
+# 画面の土台（89件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| マスタから読んだ設定を覚えるなら`WL.masterNews.no()`を一緒に持ち、違えば次に使うとき読み直す（読めなければ前のまま） | `test_masternews.js` | [§9.930](../../docs/decisions/9.930.md) |
 | `fetch`を直に呼ばない。JSON は`api()`、それ以外は`WL.base.reach()`（届かない理由・共有の知らせを1か所で受ける） | `test_dashsave.js` | [§9.920](../../docs/decisions/9.920.md) |
 | 受け取り手の無い失敗を拾うのは`feedback.js`の1か所（最後の受け皿）。呼ぶ側が何をしようとしたかを言うのが先 | `test_feedback.js` | [§9.917](../../docs/decisions/9.917.md) |
 | SQLite の英語の理由を日本語へ言い直すのは`WL.base.plainError()`の1か所。口ごとに書き直さない・生の字は報告に残す | `test_plainerror.js` | [§9.913](../../docs/decisions/9.913.md) |

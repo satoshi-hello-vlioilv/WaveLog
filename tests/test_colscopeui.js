@@ -200,7 +200,7 @@ run('test_colscopeui: 列の見せ方を「みんなと同じ／自分だけ」�
   const offHidden=await page.evaluate(async()=>{
    const p=document.getElementById('listColumnPanel');if(p)p.hidden=true;
    const live=WL.listColumnKeys();
-   WL.listColumns.open({
+   await WL.listColumns.open({
     key:'__scopetest__',eyebrow:'検証',title:()=>'検証',
     target:()=>WL.list.listLayoutTarget(),
     keys:()=>live,healed:()=>null,rows:()=>[],valueOf:()=>'',

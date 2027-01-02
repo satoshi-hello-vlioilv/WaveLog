@@ -75,7 +75,7 @@ static/js/core/base.js: *
 templates/index.html: *
 # --- 画面(JS) ----------------------------------------------------
 static/js/list/list-view.js: test_listmiss test_plainerror @一覧 @列 @フィルタ test_fit test_uiux @更新履歴
-static/js/list/list-columns.js: test_readfail @列 test_sccontent test_sccols test_cols test_lcpanel
+static/js/list/list-columns.js: test_readfail test_actuals @列 test_sccontent test_sccols test_cols test_lcpanel
 static/js/list/list-rules.js: test_readfail @列
 # §9.256 式で作る自動値も同じ評価器を使う（片方だけ直した状態を作らない）
 static/js/list/list-formula.js: test_saferegex test_formula test_colpreset test_lcpanel test_opformula test_formulaparity
@@ -83,7 +83,7 @@ static/js/list/list-formula.js: test_saferegex test_formula test_colpreset test_
 static/js/list/list-slicer.js: @一覧 test_filtersavedui
 static/js/list/list-marks.js: @一覧 test_filtersavedui
 static/js/list/list-tools.js: test_listmiss @一覧 test_filtersavedui
-static/js/list/filters.js: test_readfail test_lateanswer @モーダル @フィルタ test_filterbarui test_listcache test_allrows test_nav
+static/js/list/filters.js: test_masternews test_readfail test_lateanswer @モーダル @フィルタ test_filterbarui test_listcache test_allrows test_nav
 # §9.302: 設備の使える機能で予定の設備の候補を絞る
 # §9.502: 段「履歴」の画面
 static/js/schedule/schedule-history.js: test_unreadsay test_schistui test_scale test_theme
@@ -179,7 +179,7 @@ static/js/measure/measure-steps.js: test_ngcount test_ngcard @測定 @見た目
 static/js/core/terminal-sync.js: test_localread test_terminal test_terminalstore test_share test_flows
 tests/fixtures/parity/terminal_write.json: test_parity test_terminalstore
 static/js/measure/record-kept.js: test_reckeepview test_reckeepui test_reccols test_recdel
-static/js/measure/records-store.js: test_unsurewords test_unreadsay test_livesave test_deletespread test_blanksend test_ngcount test_clockskew test_importkeep test_syncstale test_recresend test_reckeepui test_reckeepview test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
+static/js/measure/records-store.js: test_masternews test_unsurewords test_unreadsay test_livesave test_deletespread test_blanksend test_ngcount test_clockskew test_importkeep test_syncstale test_recresend test_reckeepui test_reckeepview test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
     test_measitems test_audittrail test_recdel test_ctxfail test_eqscope test_eqsetup test_lotdsplink
 # 測定画面は test_scale(寸法の網)の巡回にも入っている(§9.127)ので見た目も回す。
 # §9.334で `measurement-*` は `measure-*` へそろえ、`measure/` へ移した。
@@ -336,6 +336,7 @@ desktop/core/src/master_service.rs: test_parity test_rustplan test_mastershare
 desktop/core/src/master_cycle.rs: test_parity test_rustplan test_mastershare
 desktop/core/src/table_def.rs: test_parity test_rustplan
 desktop/core/src/master_write.rs: test_parity test_rustplan test_mastershare
+desktop/core/src/master_watcher.rs: test_mastershare test_equipservers test_masternews test_rustplan
 desktop/core/src/roll.rs: test_rollio test_roll test_rollwipe test_rollload test_rustplan test_modeguard
 desktop/core/src/xlsx_read.rs: test_rollio test_xlsxexport
 desktop/core/src/master_http.rs: test_rollio test_choicelink test_rustplan test_modeguard
@@ -464,7 +465,7 @@ desktop/core/src/schedule_estimate.rs: test_parity test_rustplan test_eqstd test
 desktop/core/src/schedule_placer.rs: test_parity test_rustplan test_scload test_scframe
 desktop/core/src/edit_levels.rs: test_parity test_rustplan test_roleperm test_roleui
 desktop/core/src/access_calc.rs: test_parity test_rustplan test_modeguard test_roleperm
-desktop/core/src/presence_service.rs: test_parity test_rustplan test_presence test_presenceui test_releaseui test_peers
+desktop/core/src/presence_service.rs: test_masternews test_parity test_rustplan test_presence test_presenceui test_releaseui test_peers
 desktop/core/src/presence_write.rs: test_parity test_rustplan test_presence
 desktop/core/src/peer.rs: test_peers test_browsers test_modeguard test_presence
 desktop/core/src/equip_servers.rs: test_serverupdate test_equipservers test_browsers test_modeguard

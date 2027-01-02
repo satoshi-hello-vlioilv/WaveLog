@@ -14,10 +14,11 @@
 //!      共有のファイルが壊れたら、直し方を言う・作り直せない物は動かさずに言う（§9.903）
 //!  11. 起動の瞬間に開けなければ少し待つ。待っても駄目なら言う（§9.906）
 //!  12. 動いている途中で一瞬開けなくても、読めていた設定のまま動く（§9.907）
+//!  14. 自分では何も書かない PC にも、ほかの PC が直したマスタが届く（§9.930）
 //!  13. 書いている最中に停電・強制終了しても、次の起動でふだんどおり読める（§9.908）
 
 use crate::app::App;
-use crate::kit::{files, rx, until, Net, Temp};
+use crate::kit::{files, rx, until, until_for, Net, Temp};
 use chrono::{Duration, Local};
 use rusqlite::Connection;
 use serde_json::{json, Value};
@@ -314,11 +315,25 @@ pub fn run(t: &mut Net) {
     let mirror = found[0].clone();
     t.rec("2: 済んだマスタなら、起動だけでは共有を変えない", rev(&d.share) == 0 && !d.lock.exists(), "");
     cycle(t, &d, &mut a, &mirror);
+    arrives(t, &d, &mut a, &mirror);
     locks(t, &d, &mut a, &mirror);
     untouched(t, &d, &mut a, &mirror);
     unpushed(t, &d, &mut a, &mirror);
     unreachable(t, &d, &mut a, &mirror);
     broken(t, &d, &mut a, &mirror);
+}
+
+/// 14. 見張り（30秒ごと）。この PC は何も書かない
+fn arrives(t: &mut Net, d: &Desk, a: &mut App, mirror: &Path) {
+    let mut beat = || a.post("/api/heartbeat", json!({})).1["masters"].as_str().unwrap_or_default().to_string();
+    let (before, still) = (beat(), beat());
+    other_pc_writes(&d.share, "1401");
+    let got = until_for(75, || value(mirror) == "1401");
+    t.rec("14: 自分では何も書かない PC にも、ほかの PC が直したマスタが届く", got, value(mirror));
+    let after = beat();
+    t.rec("14: 画面は「生きている」の答えで、変わったことが分かる", !before.is_empty() && before == still && after != before, format!("{before} → {after}"));
+    t.rec("14: 取り込むだけで、共有は変えない・錠も作らない", rev(&d.share) == rev(mirror) && !d.lock.exists(), "");
+    write(a, "603"); // 次の節の前提へ戻す
 }
 
 /// 中身を 0 の並びにする（書いた直後の停電でこうなる）。
