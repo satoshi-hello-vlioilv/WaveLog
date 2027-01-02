@@ -134,11 +134,12 @@
   function sliceInfo() {
     const sl = sliceState(), ps = DS.layout ? DS.layout.panels : [];
     const hits = ps.filter((p) => { const h = Q.sliceHits(p, sl, canEquip); return h.period || h.equip; }).length;
-    return { tree: DS.tree || {}, today: today(), hits, total: ps.length, open: DS.pop === "slice", parts: barParts(), dateOpen: DS.pop === "date", cfgOpen: DS.pop === "cfg" };
+    return { tree: DS.tree || {}, treeMiss: DS.treeMiss || "", today: today(), hits, total: ps.length, open: DS.pop === "slice", parts: barParts(), dateOpen: DS.pop === "date", cfgOpen: DS.pop === "cfg" };
   }
   WL.dashPanels.setEquipOrder(() => (DS.tree && DS.tree.names) || []);     // 設備の色の並び（どのパネルでも同じ設備は同じ色）
   async function loadTree() {
-    try { const r = await WL.dashKit.fetch("/api/dashboard/equip-tree", { cache: "no-store" }); if (r.ok) DS.tree = await r.json(); } catch (e) { WL.quiet.note("設備の木を読めない（スライサーの設備の札が出ないだけ）", e); }
+    try { const r = await WL.dashKit.fetch("/api/dashboard/equip-tree", { cache: "no-store" }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`); DS.tree = d; DS.treeMiss = ""; }
+    catch (e) { DS.treeMiss = WL.base.plainError(e.message || String(e)); WL.quiet.note("設備の木を読めない（理由は「設備…」の面が言い、開き直すと読み直す・§9.918）", e); }
     paintBar();
     if (DS.layout) DS.layout.panels.forEach((p) => paintPanel(p.id, true));     // 添え書きの設備をグループの名前で（設備グループが分かってから）
     if (popEl && DS.pop === "slice") { popEl.innerHTML = D.pickHtml(sliceState(), sliceInfo()); D.mixed(popEl); }

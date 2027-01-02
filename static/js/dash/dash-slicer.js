@@ -134,7 +134,7 @@
   /** 「設備…」の面: 設備グループの見出しの下に設備のチェック（見出しのチェックでグループをまとめて） */
   function pickHtml(sl, info) {
     const s = sl || {}, eq = new Set(s.equips || []), tree = info.tree || {};
-    if (!tree.names) return '<p class="dfl-none">設備を数えています…</p>';
+    if (!tree.names) return `<p class="dfl-none" role="status">${info.treeMiss ? `設備の一覧を読めませんでした。開き直すと読み直します（${esc(info.treeMiss)}）` : "設備を数えています…"}</p>`;
     const sets = (tree.sets || []).map((x) => x.name);
     const head = `<div class="dash-pophead"><b>設備で絞る</b><small>選んだ設備だけを数えます（どれも選ばなければ、パネルごとに組んだ設備）</small></div>`
       + (sets.length > 1 ? `<label class="dash-field">まとめ方<select data-ds-set>${sets.map((n) => `<option${n === (s.set || sets[0]) ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>` : "");

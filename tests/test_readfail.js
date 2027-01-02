@@ -233,6 +233,13 @@ run('test_readfail: 1回読めなかった設定を空と覚えない（§9.854�
  rec('ダッシュボード: 保存したセットを読めないことを言う',/セットを読めませんでした/.test(b1),b1);
  bad='/api/dashboard/sources';const b2=await board();
  rec('ダッシュボード: データの一覧を読めないことを言う',/データの一覧を読めませんでした/.test(b2),b2);
+ const picked=async()=>{const r=page.waitForResponse('**/equip-tree');await page.click('#dashSlicer [data-ds-pick]');if(bad)await r;else r.catch(()=>{});await idle();
+  return page.evaluate(()=>document.querySelector('.dash-slicepop').textContent)};
+ bad='/api/dashboard/equip-tree';await board();const b3=await picked();
+ rec('ダッシュボード: 設備の一覧を読めないのを「数えています」のままにしない',/設備の一覧を読めませんでした/.test(b3)&&/試験: 設定を読めません/.test(b3),b3);
+ await page.click('#dashSlicer [data-ds-pick]');bad='';await picked();
+ await W.until(page,()=>/テスト設備A/.test(document.querySelector('.dash-slicepop').textContent),null,{ms:8000,what:'開き直して設備が出る'});
+ rec('ダッシュボード: 開き直すと、設備の一覧を読み直す',true,'');
  bad='/api/column-preset-master';await open();await page.click('#listColumnBtn');await idle();
  const first=()=>page.evaluate(()=>document.querySelector('#lcPresetSel option').textContent),p1=await first();
  bad='';await open();await page.click('#listColumnBtn');await idle();const p2=await first();

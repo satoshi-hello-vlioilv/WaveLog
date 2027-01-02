@@ -1,4 +1,4 @@
-# そのほか（42件）
+# そのほか（43件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 空の小数の合計は Rust では「-0」。画面へ出す数は`load_factor::round_to()`で丸める（そこで 0 にする） | `test_dashapi.rs` | [§9.919](../../docs/decisions/9.919.md) |
 | ダッシュボードの口は Rust の`dash_api.rs`の1か所（元は`dash_sources.rs`・集計は`dash_pivot.rs`）。試験表は凍結 | `test_dashapi.rs`・`test_parity.rs` | [§9.797](../../docs/decisions/9.797.md) |
 | 前の Python と同じ答えかは凍結した試験表が見る（Rust は`tests/parity.rs`で合わせる）。表は作り直さない | `test_parity.rs` | [§9.634](../../docs/decisions/9.634.md)・[§9.812](../../docs/decisions/9.812.md) |
 | 答える口は`routes::ROUTES`の1箇所、答えは`wavelog_core::answer()`（窓も HTTP の入口も通る） | `test_rustplan.rs` | [§9.633](../../docs/decisions/9.633.md)・[§9.812](../../docs/decisions/9.812.md) |

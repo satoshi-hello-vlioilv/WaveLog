@@ -33,6 +33,13 @@ run('test_reckeepview: 控えと見比べて、どちらを残すかを決める
  rec('一覧の行に「入れ替わり」の印が出る',JSON.stringify(await chips())==='["k1","k2"]',JSON.stringify(await chips()));
  const entry=()=>page.evaluate(()=>{const b=document.getElementById('recordKeptBtn');return b&&!b.hidden?b.innerText:''});
  rec('上の入口は、いまの記録が削除された物も数える',/3ロット/.test(await entry()),await entry());
+ /* 控えの一覧を読めなかったとき（§9.918） */
+ await page.route('**/api/measurement/backup/kept',r=>r.fulfill({status:500,contentType:'application/json',body:JSON.stringify({error:'試験: 控えを読めません'})}));
+ const miss=()=>page.evaluate(()=>{const t=document.querySelector('#recordList .record-mode-notice');return t?t.textContent:''});
+ await page.evaluate(()=>WL.records.refreshRecordList());await idle();
+ rec('控えを読めないとき、前に読めた「入れ替わり」の印を消さずに、確かめられなかったと言う',JSON.stringify(await chips())==='["k1","k2"]'&&/確かめられませんでした.*試験: 控えを読めません/.test(await miss()),await miss());
+ await page.unroute('**/api/measurement/backup/kept');await page.evaluate(()=>WL.records.refreshRecordList());await idle();
+ rec('読めたら、その知らせは消える',await miss()==='',await miss());
  await page.click('.record-list-row[data-rec-id="k1"]');
  const bar=await page.evaluate(()=>[...document.querySelectorAll('#recordActionBar button')].map(b=>[b.textContent,getComputedStyle(b).backgroundColor]));
  const filled=bar.filter(([,c])=>c===bar.find(([t])=>t==='控えと比べる')?.[1]).map(([t])=>t);

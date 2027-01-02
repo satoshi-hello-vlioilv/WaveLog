@@ -56,16 +56,18 @@ const at=(m,path)=>path.startsWith('settings.opData.')?m.settings?.opData?.[path
 }
 
 /* ---------- 控えの一覧（見出しだけ） ---------- */
-let items=[],partial=false;
+let items=[],partial=false,missed='';   // missed＝控えの一覧を読めなかった理由（前に読めた印は消さない・§9.918）
 const of=id=>items.filter(x=>x.id===id);
 /* まだ誰も見比べていない控え（一覧の印と帯の入口が知らせるのは、これだけ）。人が消した記録（`deletedAt`・§9.880）は、消した時に決めた物。 */
 const unseen=x=>!x.settledAt&&!x.deletedAt;
 const pendingIds=()=>[...new Set(items.filter(unseen).map(x=>x.id))];
 const isPending=id=>of(id).some(unseen);
  async function load(){
- try{const r=await api('/api/measurement/backup/kept');items=r.items||[];partial=!!r.partial}
- catch(e){items=[];WL.quiet.note('控えの一覧を読めない（入れ替わりの印を出せない）',e)}
+ try{const r=await api('/api/measurement/backup/kept');items=r.items||[];partial=!!r.partial;missed=''}
+ catch(e){missed=e.message||String(e)}
 }
+/* 読めないあいだ、一覧の頭で言う（印が無いのを「入れ替わっていない」、検索に出ないのを「控えは無い」と読ませない）。 */
+const missedHtml=()=>missed?`<div class="record-mode-notice" role="status"><p class="rmn-body"><b>別の PC の記録と入れ替わっていないかを、確かめられませんでした。</b>${esc(missed)}。消した記録の控えも検索に出ません。この一覧を開き直すと確かめ直します。</p></div>`:'';
 /* 入れ替えられない理由（見るのはどの端末でもできる）。 */
  function blockedWhy(){
  if(WL.base.inBrowser())return '入れ替えられるのは、サーバー役の PC の画面だけです。';
@@ -261,5 +263,5 @@ const chipHtml=id=>isPending(id)?'<span class="record-remote-badge is-newer" tit
    <span>${esc(when(x))}</span></p><button type="button" data-kp-open="${esc(x.id)}" aria-label="${esc(x.lotNo||x.id)} の控えを見る">控えを見る</button></div>`).join('')}${hits.length>3?`<small>控えが残っているロットは、ほかに ${hits.length-3}ロットあります。番号を続けて入れると絞れます。</small>`:''}</div>`;
 }
  function bindUnlisted(list){list?.querySelectorAll('[data-kp-open]').forEach(b=>b.onclick=()=>open(b.dataset.kpOpen))}
-WL.recordKept={compare,unlistedHtml,bindUnlisted,load,open,of,isPending,pendingIds,chipHtml,paintEntry};
+WL.recordKept={compare,missedHtml,unlistedHtml,bindUnlisted,load,open,of,isPending,pendingIds,chipHtml,paintEntry};
 })();
