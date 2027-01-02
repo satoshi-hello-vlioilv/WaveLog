@@ -225,9 +225,8 @@ fn build_rec() -> Result<Table, Fail> {
     let found = ar::rows(&ar::Query::default()).map_err(|e| fail(format!("実績データを読めませんでした: {e}")))?;
     let items: Vec<Item> = found.iter().map(ar::Found::full).collect();
     let groups = ar::catalog("")["groups"].take();
-    let c = datasource::dbs().and_then(|d| master::open(&d.master_path).ok());
-    // 設備マスタを読めなければ、記録に在る設備だけで数える（使う機能を問わない＝空の名前）
-    let names = c.and_then(|c| equipment_master::names_using(&c, "").ok()).unwrap_or_default();
+    // 設備マスタの表を読めなければ、記録に在る設備だけで数える（使う機能を問わない＝空の名前）
+    let names = equipment_master::names_using(&master::live().map_err(fail)?, "").unwrap_or_default();
     Ok(rec_table(&items, &groups, &names))
 }
 

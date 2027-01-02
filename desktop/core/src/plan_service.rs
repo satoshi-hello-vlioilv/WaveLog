@@ -10,7 +10,7 @@ use crate::lot_identity::Conf;
 use crate::plan_read::{read_expand, Source};
 use crate::plan_response::{self, conf_json, history_hours_arg, Input};
 use crate::record_facts::Facts;
-use crate::{finish_columns, line_ops, query, schedule_repo as sr, Ask, Reply};
+use crate::{finish_columns, line_ops, master, query, schedule_repo as sr, Ask, Reply};
 use chrono::NaiveDateTime;
 use rusqlite::Connection;
 use serde_json::{json, Map, Value};
@@ -22,6 +22,10 @@ use std::time::Instant;
 pub trait Env {
     /// 共有の予定の写し（読み取り専用）。写しがまだ無ければ `None`（機能が設定されていない扱い）。
     fn shared(&self) -> Option<Connection>;
+    /// 写しのファイルは在るか（在るのに開けないのは「設定されていない」ではない）。
+    fn shared_there(&self) -> bool {
+        false
+    }
     /// マスタ DB（読み取り専用）。
     fn master(&self) -> Option<Connection>;
     /// 測定バックアップの行（`records_plan::merged` の答え）。
@@ -83,7 +87,11 @@ pub fn try_open(env: &dyn Env) -> Result<Option<Opened>, String> {
         crate::plan_prep::Prep::NotConfigured => return Ok(None),
         crate::plan_prep::Prep::Unavailable(text) => return Err(text),
     };
-    let (Some(shared), Some(master)) = (env.shared(), env.master()) else { return Ok(None) };
+    // 在るファイルを開けないのは「機能が設定されていない」ではない（§9.907）
+    let Some(shared) = env.shared() else {
+        return if env.shared_there() { Err(master::busy_word("作業予定の手元の写し")) } else { Ok(None) };
+    };
+    let master = env.master().ok_or_else(|| master::busy_word("マスタ"))?;
     Ok(Some(Opened { shared, master, stale }))
 }
 

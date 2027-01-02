@@ -28,6 +28,30 @@ fn probe(p: &Path, how: OpenFlags) -> bool {
     }
 }
 
+/// 書いている最中に止まった（停電・強制終了）ファイルを、書き始める前へ戻す（§9.908）。→ 戻したか。
+///
+/// 残った書きかけの控え（`-journal`）で戻すのは SQLite 自身だが、**書ける開き方で読んだときだけ**。読み取り専用では開けないままなので、
+/// 読む側より先にここを通す。ほかの PC がいま書いている最中の控えは、SQLite が錠で見分けて触らない。
+pub fn roll_back(p: &Path) -> bool {
+    let journal = beside(p, "-journal");
+    if !p.is_file() || !journal.is_file() {
+        return false;
+    }
+    let read = || -> rusqlite::Result<i64> {
+        let c = Connection::open_with_flags(p, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+        c.busy_timeout(std::time::Duration::from_secs(2))?;
+        c.query_row("SELECT count(*) FROM sqlite_master", [], |r| r.get(0))
+    };
+    let got = read();
+    let done = got.is_ok() && !journal.exists();
+    if done {
+        app_log(Level::Warning, &format!("書いている最中に止まったファイルを、書き始める前へ戻しました: {}", p.display()));
+    } else if let Err(e) = got {
+        app_log(Level::Warning, &format!("書きかけの控えが残っていますが、まだ戻せません（{e}）: {}", p.display()));
+    }
+    done
+}
+
 fn beside(p: &Path, tail: &str) -> PathBuf {
     let mut n = p.as_os_str().to_os_string();
     n.push(tail);

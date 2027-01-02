@@ -168,11 +168,18 @@ pub fn path_config_get(_ask: &Ask) -> Reply {
         Ok(g) => g,
         Err(r) => return r,
     };
-    // マスタを読めなければ「保存した値なし」で組み立てる（設定の画面ごと開けなくしない）
-    let (rows, cfg) = saved_rows(d, false).map(|(r, c, _)| (r, c)).unwrap_or_else(|e| {
-        app_log(Level::Warning, &format!("パス設定を読めません（保存した値なしで組み立てます）: {e}"));
-        (vec![], Map::new())
-    });
+    // 読めないのに「保存した値なし」で答えない。画面は出ている欄を全部送るので、空の欄のまま保存すると設定が全部消える（§9.907）
+    let (rows, cfg) = match saved_rows(d, false) {
+        Ok((r, c, _)) => (r, c),
+        Err(e) => {
+            app_log(Level::Warning, &format!("パス設定を読めません: {e}"));
+            let t = format!(
+                "マスタを開けないため、保存してある設定を読めません。少し待ってから開き直してください。\n\n{}\n{e}",
+                d.master_path.display()
+            );
+            return Reply::json(503, &json!({"error": t}));
+        }
+    };
     let sources = sources_doc(root, d, &rows, &cfg);
     let mut on = active_doc(root, d, &cfg);
     let mut values: Map<String, Value> = SETTINGS

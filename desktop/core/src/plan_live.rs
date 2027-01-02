@@ -87,6 +87,9 @@ impl Env for Live<'_> {
         let root = env::root()?;
         open_ro(&paths::work_dir(root, &paths::std_env).join(CACHE_NAME))
     }
+    fn shared_there(&self) -> bool {
+        env::root().is_some_and(|root| paths::work_dir(root, &paths::std_env).join(CACHE_NAME).exists())
+    }
     fn master(&self) -> Option<Connection> {
         master::open(&datasource::dbs()?.master_path).ok()
     }

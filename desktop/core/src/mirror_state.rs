@@ -242,7 +242,13 @@ impl Book {
         let now = c.now;
         let retry = retry.unwrap_or_else(|| self.known_good(key, remote));
         let tracker = &mut self.tracker;
-        let mut stale = |marks: &[String], sig: &Signature| tracker.check(key, remote, marks, sig, now);
+        let mut stale = |marks: &[String], sig: &Signature| {
+            let left = tracker.check(key, remote, marks, sig, now);
+            if left {
+                crate::broken_db::roll_back(remote); // 途中まで書かれた中身を写さない。戻れば元が変わるので、次の回に写る（§9.908）
+            }
+            left
+        };
         let mut o = Opts { retry, sleep, stale: &mut stale };
         let r = refresh_core(cache, key, remote, &mut o);
         let mut result = r.result;

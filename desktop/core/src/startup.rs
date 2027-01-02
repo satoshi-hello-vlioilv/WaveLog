@@ -245,6 +245,9 @@ pub fn run() {
     if let Some(share) = crate::master_service::current_share() {
         ready_mirror(&share);
     }
+    for own in [&path, &crate::terminal::store_path(&crate::env::local_root()), &crate::storage_layout::active(root).records] {
+        broken_db::roll_back(own);
+    }
     if broken_db::is_broken(&path) {
         // 作り直せる元が無い（共有に置いていない）か、写しを逃がせなかった。動かさずに言う
         return note_problem(format!(
@@ -274,6 +277,7 @@ fn wait_open(path: &Path) -> Result<(), String> {
         match read {
             Ok(_) => return Ok(()),
             Err(e) if std::time::Instant::now() >= until => return Err(e.to_string()),
+            Err(_) if broken_db::roll_back(path) => {}
             Err(_) => std::thread::sleep(std::time::Duration::from_millis(100)),
         }
     }
@@ -300,6 +304,10 @@ pub fn settle() {
     }
     if let Err(e) = crate::join_write::prepare() {
         warn("クエリ結合の引き継ぎができませんでした（次の起動でもう一度試します）", e.to_string());
+    }
+    // 共有の測定の記録も。写す係は書きかけの控えがあるあいだ写さないので、この PC が止まったせいなら早く戻す（§9.908）
+    for p in crate::records_place::Place::live().map(|w| w.files().0).unwrap_or_default() {
+        broken_db::roll_back(&p);
     }
 }
 
