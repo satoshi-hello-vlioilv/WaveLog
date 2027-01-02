@@ -15,7 +15,7 @@
 const {run}=require('./lib/harness.js');
 const B='http://127.0.0.1:5029';
 const NAME='テスト結合UI';
-const EQ='テスト設備A';
+const EQ='テスト設備A',EQ2='テスト設備B';
 let joinId=null,contentTouched=false,builtinTouched=false;
 
 async function call(method,path,body){
@@ -384,6 +384,37 @@ run('test_qjoinui: クエリ結合の画面（§9.193）', async ({page,rec,B,W,
   });
   rec('見出しにも項目名が出る（生のキーのままにしない）',head.includes('UI_検査結果'),head);
 
+  /* ---- 4c) 全部の設備を続けて刷る紙にも、結合の値が載る（§9.911） ---- */
+  await call('POST','/api/schedule-content-master',{equipment:EQ2,items:['lotNo','UI_検査結果'],user_id:'test-qjoin'});
+  const paper=()=>page.evaluate(()=>[...document.querySelectorAll('#spPvPaper .sp-page')].reduce((o,pg)=>{
+   const heads=[...pg.querySelectorAll('thead th')].map(t=>t.textContent.trim());
+   const at=heads.findIndex(t=>t.includes('UI_検査結果'));
+   const lots=[...pg.querySelectorAll('tbody tr')].filter(tr=>tr.children.length===heads.length);
+   o.pages++;o.rows+=lots.length;
+   if(at>=0)o.filled+=lots.filter(tr=>/合格/.test(tr.children[at].textContent)).length;
+   return o;
+  },{pages:0,rows:0,filled:0}));
+  await page.click('#scPrintBtn');
+  await page.waitForSelector('.sp-page tbody tr',{timeout:20000});await idle();
+  const one=await paper();
+  rec('前提: いまの設備だけの紙には、結合の値が載る',one.rows>0&&one.filled===one.rows,JSON.stringify(one));
+  await page.evaluate(()=>{const c=document.querySelector('.sp-pv-side [data-opt="allEquipment"]');c.click()});
+  await W.until(page,n=>document.querySelectorAll('.sp-page tbody tr').length>n,one.rows,{ms:20000,what:'全設備の紙'});await idle();
+  const all=await paper();
+  rec('すべての設備を続けて刷る紙にも、どの設備の行にも結合の値が載る',all.rows>one.rows&&all.filled===all.rows,JSON.stringify(all));
+  const close=()=>page.evaluate(()=>{const b=document.querySelector('#spPvClose');if(b)b.click()});
+  await close();
+  /* 引けなければ、空欄で刷る前に言う */
+  await page.route('**/api/query-join/resolve',refuse);
+  await page.click('#scPrintBtn');await page.waitForSelector('#spPvPaper .sp-page tbody tr',{timeout:20000});
+  if(!await page.evaluate(()=>document.querySelector('.sp-pv-side [data-opt="allEquipment"]').checked))
+   await page.click('.sp-pv-side [data-opt="allEquipment"]');
+  const said=await W.until(page,()=>/結合の列を読めませんでした/.test(document.body.innerText),null,{ms:20000,what:'引けない知らせ'})
+   .then(()=>true).catch(()=>false);
+  rec('引けないときは、空欄のことがあると刷る前に言う',said,'');
+  await page.unroute('**/api/query-join/resolve',refuse);
+  await close();
+
   /* ---- 5) 既定の品質データ結合を解除できる（§9.194、利用者の指示） ---- */
   await page.evaluate(()=>window.exitMasterMaint&&window.exitMasterMaint());
   await call('POST','/api/access-mode',{mode:'edit'});
@@ -615,8 +646,8 @@ run('test_qjoinui: クエリ結合の画面（§9.193）', async ({page,rec,B,W,
      設備の編集セッションを掴み続け、後続のスケジュール系が連鎖的に落ちる。 */
   /* **内容欄の設定はマスタDBに残り、実行をまたいで生き延びる**（§9.121）。
      戻し忘れると、関係の無いテストが「実績がスケジュールに出ない」で落ちる。 */
-  try{if(contentTouched)await call('POST','/api/schedule-content-master',
-    {equipment:EQ,items:[],user_id:'test-qjoin'})}catch(_){}
+  try{for(const equipment of contentTouched?[EQ,EQ2]:[])await call('POST','/api/schedule-content-master',
+    {equipment,items:[],user_id:'test-qjoin'})}catch(_){}
   try{await call('POST','/api/access-mode',{mode:'edit'})}catch(_){}
   /* **既定の結合の印はマスタDBに残る**（§9.121）。解除したまま終わると、
      次の実行では品質の列が出ず、関係の無いテストが「列が消えた」で落ちる。 */

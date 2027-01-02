@@ -11372,6 +11372,28 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   joins:((scJoinKeys&&scJoinKeys.joins)||[]).map(j=>j.name),
   resolved:(scState.entries||[]).filter(e=>e.joined&&Object.keys(e.joined).length).length,
  });
+ /* 鍵の値の行（`scJoinRow()`）へ足す値を引く。画面も紙もここを通る。相手を読めなかった結合があれば（`part`）、前に引けた値を残す。 */
+ async function scJoinAsk(db,rows){
+  const r=await api('/api/query-join/resolve',{quiet:true,method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({db,rows,builtin:false,for:'schedule'})});
+  const part=!!(r.summary&&r.summary.failed);
+  const values=rows.map((row,i)=>{
+   const v=(r.values||[])[i]||{};
+   return part?Object.assign({},scJoinVals.get(JSON.stringify(row)),v):v;
+  });
+  return {part,columns:r.columns||[],values};
+ }
+ /* 画面に出していない予定（ほかの設備・全設備の紙）へ結合の値を付ける（§9.911）。→ 全部そろったか */
+ async function scJoinFill(entries){
+  const meta=await scJoinKeyColumns();
+  if(!meta)return false;
+  const targets=entries.filter(e=>e.kind==='作業');
+  if(!meta.keys.length||!targets.length)return true;
+  const r=await scJoinAsk(meta.db,targets.map(scJoinRow));
+  targets.forEach((e,i)=>{e.joined=r.values[i]});
+  return !r.part;
+ }
  async function scJoinRefresh(){
   const meta=await scJoinKeyColumns();
   if(!meta)return;
@@ -11393,22 +11415,18 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   const seq=++scJoinSeq;
   const joinStarted=Date.now();
   try{
-   const r=await api('/api/query-join/resolve',{quiet:true,method:'POST',
-     headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({db:meta.db,rows,builtin:false,for:'schedule'})});
+   const r=await scJoinAsk(meta.db,rows);
    if(seq!==scJoinSeq||scState.equipment!==eq)return;
    /* 結合は予定を描いたあとに走るので**合計には足さない**（読み込みの
       体感には乗らない）。それでも遅ければ内訳で分かるようにしておく。 */
    if(scLastTimings){scLastTimings.join=Date.now()-joinStarted;updateFreshnessUi(scState.planFetchedAt)}
-   /* 相手を読めなかった結合があれば、前に引けた値を残し、次の読み直しで引き直す。 */
-   const part=!!(r.summary&&r.summary.failed);
-   if(part)scJoinSig='';
-   scState.joinColumns=part?[...new Set([...scState.joinColumns,...(r.columns||[])])]:(r.columns||[]);
+   if(r.part)scJoinSig='';   // 次の読み直しで引き直す
+   scState.joinColumns=r.part?[...new Set([...scState.joinColumns,...r.columns])]:r.columns;
    const byId=new Map((scState.entries||[]).map(e=>[String(e.id),e])),vals=new Map();
-   (r.values||[]).forEach((v,i)=>{
-    const key=JSON.stringify(rows[i]),now=part?Object.assign({},scJoinVals.get(key),v):v,e=byId.get(ids[i]);
-    vals.set(key,now);
-    if(e)e.joined=now;
+   r.values.forEach((v,i)=>{
+    const e=byId.get(ids[i]);
+    vals.set(JSON.stringify(rows[i]),v);
+    if(e)e.joined=v;
    });
    scJoinVals=vals;
    touchContentCandidates();
@@ -12262,7 +12280,12 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   fetchEntries:async name=>{
    const r=await api('/api/schedule/plan?equipment='+encodeURIComponent(name)
     +'&history='+encodeURIComponent(scState.historyKey));
-   return r.entries||[];
+   const entries=r.entries||[];
+   /* 画面と同じ列を刷るので、結合で足す値も付けて渡す（§9.911） */
+   const all=await scJoinFill(entries).catch(e=>{WL.quiet.note('結合の値を引けない（空欄で載せて知らせる）',e);return false});
+   if(!all&&showToast)showToast('結合の列を読めませんでした',
+    `${name}: 結合で足した列が空欄のことがあります。刷る前に、印刷の窓を開き直して確かめてください。`,9000,null,'sc-join-paper');
+   return entries;
   },
  };
 
