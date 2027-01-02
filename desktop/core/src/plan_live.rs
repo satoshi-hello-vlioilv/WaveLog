@@ -113,7 +113,7 @@ impl Env for Live<'_> {
     }
     fn finish_defs(&self) -> Vec<Value> {
         let wk = work_key();
-        query_join::all_definitions(&query_join::Live, false)
+        query_join::all_definitions(&query_join::Live)
             .into_iter()
             .filter(|d| {
                 d.get("purpose").and_then(Value::as_str) == Some("完了突合")

@@ -46,6 +46,7 @@ pub fn run(t: &mut Net) {
     applied(t, &mut a, &id);
     reasons(t, &mut a, &id);
     peek(t, &mut a, &id);
+    blink(t, &mut a);
     let (code, j) = a.post(&format!("{JOINS}/delete"), json!({"id": id}));
     let (_, cols) = joined(&mut a);
     t.rec("消すと、足した列も消える", code == 200 && j["deleted"] == 1 && !cols.iter().any(|c| c.starts_with("Q_")), format!("{cols:?}"));
@@ -150,4 +151,53 @@ fn peek(t: &mut Net, a: &mut App, id: &Value) {
     let same = j["values"][0]["Q_検査結果"] == row["Q_検査結果"] && !row["Q_検査結果"].is_null();
     t.rec("鍵の値だけ渡せば、一覧と同じ値が返る（鍵の無い行は空・行数は崩さない）", code == 200 && same && j["values"][1] == json!({}) && j["values"].as_array().is_some_and(|v| v.len() == 2), j["values"].to_string());
     update(a, id, json!({}));
+}
+
+/// マスタを一瞬開けない（ほかのプログラムが掴んでいる）あいだの、足した列と、表示ルールを使う並べ替え（§9.910）。
+fn blink(t: &mut Net, a: &mut App) {
+    let rows = json!([{"conditions": [{"op": "contains", "left": {"kind": "self"}, "right": {"kind": "value", "value": "1"}}], "text": "!", "color": ""}]);
+    let (code, j) = a.post("/api/display-rule-master", json!({"name": "網の順", "rows": rows}));
+    assert!(code == 200 && j["rows"] == 1, "表示ルール: {j}");
+    let sorts = json!([{"column": LOT, "dir": "asc", "rule": "網の順", "sort": {"on": "display"}}]).to_string();
+    let by_rule = |a: &mut App| {
+        let j = table(a, WORK, &[("sorts", &sorts)]);
+        let lots: Vec<Value> = j["rows"].as_array().into_iter().flatten().map(|r| r[LOT].clone()).collect();
+        (json!(lots), j["sortNote"].as_str().unwrap_or("").to_string())
+    };
+    let keys = format!("/api/query-join/keys?db={WORK}");
+    let plain: Vec<Value> = table(a, WORK, &[])["rows"].as_array().into_iter().flatten().map(|r| r[LOT].clone()).collect();
+    let (cols, order, told) = (joined(a).1, by_rule(a), a.get(&keys));
+    t.rec("前提: 列が足され、表示ルールの字で並ぶ（ふだんの並びと違う）", !cols.is_empty() && order.1.is_empty() && order.0 != json!(plain), format!("{} {}", cols.len(), order.1));
+    let (p, kept) = (a.at("db/master.sqlite3"), a.at("db/kept"));
+    let shut = || {
+        std::fs::rename(&p, &kept).expect("隠す");
+        std::fs::create_dir(&p).expect("開けない物を置く");
+    };
+    let open = || {
+        std::fs::remove_dir(&p).expect("どける");
+        std::fs::rename(&kept, &p).expect("戻す");
+    };
+    shut();
+    let now = (joined(a).1, by_rule(a), a.get(&keys));
+    open();
+    t.rec("マスタを一瞬開けなくても、足した列は消えない", now.0 == cols, format!("{}列→{}列", cols.len(), now.0.len()));
+    t.rec("並びも変わらない", now.1 == order, now.1.1.clone());
+    t.rec("作業スケジュールが聞く突合キーも空にならない", now.2["keys"] == told["keys"] && told["keys"] == json!([LOT]), now.2.to_string());
+
+    // 起こしてから1度も読めていないうちは、覚えが無い。黙って落とさず、理由を言う
+    a.restart();
+    a.settled();
+    a.mode("edit");
+    let ready = crate::kit::until(|| a.call("GET", &format!("/api/tables?db={WORK}"), Value::Null).0 == 200);
+    assert!(ready, "元データを写し終えない");
+    shut();
+    let (list, cols) = joined(a);
+    let (order, why) = by_rule(a);
+    let (code, j) = a.call("GET", &keys, Value::Null);
+    open();
+    let busy = |w: &str| w.contains("マスタを開けません");
+    let reason = list["joinQuality"]["reason"].as_str().unwrap_or("").to_string();
+    t.rec("1度も読めていなければ、列を足せない理由を言って一覧は出す", cols.is_empty() && list["rows"].as_array().is_some_and(|r| r.len() == 50) && busy(&reason), reason);
+    t.rec("並べ替えも、ふだんの並びで出して理由を言う", order == json!(plain) && busy(&why), why);
+    t.rec("突合キーは「無い」と答えず断る", code == 503 && j["error"].as_str().is_some_and(busy), j.to_string());
 }

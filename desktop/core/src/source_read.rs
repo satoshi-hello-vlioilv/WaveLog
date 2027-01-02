@@ -101,6 +101,9 @@ pub fn join_keys_with(q: &str, src: &dyn Sources) -> Value {
     if k.is_empty() {
         return json!({"ok": true, "keys": [], "joins": []});
     }
+    if let Err(why) = query_join::known_definitions(src) {
+        return json!({"error": why});
+    }
     let t = arg("table");
     let defs = query_join::definitions_for(src, &k, &t, arg("builtin") != "0", arg("for") == "schedule");
     let lefts: Vec<String> = defs
@@ -114,7 +117,8 @@ pub fn join_keys_with(q: &str, src: &dyn Sources) -> Value {
 }
 
 pub fn join_keys_get(ask: &Ask) -> Reply {
-    Reply::json(200, &join_keys_with(ask.query, &Live))
+    let v = join_keys_with(ask.query, &Live);
+    Reply::json(if v.get("error").is_some() { 503 } else { 200 }, &v)
 }
 
 /// 渡した行に結合を当て、足された列の値だけを返す（行数は崩さない）。

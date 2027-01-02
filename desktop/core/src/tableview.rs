@@ -33,7 +33,7 @@ pub struct View<'a> {
     pub src: &'a dyn Sources,
     pub identity: &'a dyn Fn() -> Conf,
     pub source_info: &'a dyn Fn(&str, &Path) -> Option<Value>,
-    pub rules: &'a dyn Fn() -> Option<RuleBook>,
+    pub rules: &'a dyn Fn() -> Result<RuleBook, String>,
 }
 
 fn fail(msg: String) -> Fail {
@@ -258,10 +258,7 @@ pub fn table_with(q: &str, v: &View) -> Reply {
 /// 本番の `GET /api/table`。
 pub fn table_get(ask: &Ask) -> Reply {
     let src = query_join::Live;
-    let rules = || -> Option<RuleBook> {
-        let c = crate::master::open(&crate::datasource::dbs()?.master_path).ok()?;
-        crate::display_rules::read(&c).ok()
-    };
+    let rules = || crate::display_rules::known().ok_or_else(|| crate::master::busy_word("マスタ"));
     let v = View { src: &src, identity: &lot_identity::identity, source_info: &crate::mirror::live_source_info, rules: &rules };
     table_with(ask.query, &v)
 }

@@ -210,12 +210,12 @@ pub fn fetch_custom_sorted(
     keys: &[Value],
     size: usize,
     start: usize,
-    rules: &dyn Fn() -> Option<RuleBook>,
+    rules: &dyn Fn() -> Result<RuleBook, String>,
 ) -> Result<Vec<Vec<Value>>, Fail> {
     let fail = |m: String| Fail { status: 500, copying: false, msg: m, hint: String::new() };
     let mut need: Vec<String> = Vec::new();
     let mut keys: Vec<Value> = keys.to_vec();
-    let mut book: Option<Option<RuleBook>> = None;
+    let mut book: Option<RuleBook> = None;
     for k in keys.iter_mut() {
         let col = k["column"].as_str().unwrap_or("").to_string();
         if cs.contains(&col) {
@@ -223,9 +223,10 @@ pub fn fetch_custom_sorted(
         }
         if k["spec"]["on"] == json!("display") {
             let name = k["rule"].as_str().unwrap_or("").to_string();
-            let rows: Option<Vec<Value>> =
-                if name.is_empty() { None } else { book.get_or_insert_with(rules).as_ref().and_then(|b| b.get(&name).cloned()) };
-            let rr = rows.clone().unwrap_or_default();
+            if !name.is_empty() && book.is_none() {
+                book = Some(rules().map_err(|why| fail(format!("列「{col}」の表示ルールを読めません。{why}")))?);
+            }
+            let rr = book.as_ref().and_then(|b| b.get(&name).cloned()).unwrap_or_default();
             if sort_order::rules_need_formula(&rr) {
                 return Err(fail(format!("列「{col}」の表示ルールが式を使っているので、表示の値では並べ替えられません")));
             }

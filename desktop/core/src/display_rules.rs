@@ -130,6 +130,13 @@ pub fn options(c: &Connection) -> rusqlite::Result<BTreeMap<String, Value>> {
     Ok(out)
 }
 
+/// いま効いている表示ルール。一瞬開けないときは前に読めた物（[`crate::master::Kept`]・§9.910）、1度も読めていなければ`None`。
+pub fn known() -> Option<crate::tabledata::RuleBook> {
+    static SEEN: crate::master::Kept<crate::tabledata::RuleBook> = crate::master::Kept::new();
+    let at = &crate::datasource::dbs()?.master_path;
+    SEEN.settle(at, crate::master::open(at).and_then(|c| read(&c)).ok())
+}
+
 /// `{ルール名: [{conditions, text, color}…]}`。壊れた JSON の行はその行だけ落とす。表が無ければ空。
 pub fn read(c: &Connection) -> rusqlite::Result<BTreeMap<String, Vec<Value>>> {
     let has: i64 = c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?1", [TABLE], |r| r.get(0))?;

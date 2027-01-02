@@ -2600,9 +2600,9 @@ fn tableget_call(spec: &Value, query: &Value) -> Value {
         .collect::<Vec<_>>()
         .join("&");
     let master = scn.dir.join("master.sqlite3");
-    let rules = || -> Option<wavelog_core::tabledata::RuleBook> {
-        let c = rusqlite::Connection::open(&master).ok()?;
-        display_rules::read(&c).ok()
+    let rules = || -> Result<wavelog_core::tabledata::RuleBook, String> {
+        let c = rusqlite::Connection::open(&master).map_err(|e| e.to_string())?;
+        display_rules::read(&c).map_err(|e| e.to_string())
     };
     let conf = spec["lotconf"].clone();
     let identity = || lot_identity::parse(&conf);
@@ -2772,9 +2772,9 @@ fn tablesort_call(fun: &str, a: &[Value]) -> Value {
             let (where_, params) = tabledata::table_where(&cs, &g("search"), &g("filters"));
             let (order, keys) = tabledata::table_order(&cs, &g("sorts"), &g("sort"), &g("sort_dir"));
             let num = |k: &str, dflt: usize| args[k].as_u64().map_or(dflt, |n| n as usize);
-            let rules = || -> Option<tabledata::RuleBook> {
-                let mc = rusqlite::Connection::open(&m).ok()?;
-                display_rules::read(&mc).ok()
+            let rules = || -> Result<tabledata::RuleBook, String> {
+                let mc = rusqlite::Connection::open(&m).map_err(|e| e.to_string())?;
+                display_rules::read(&mc).map_err(|e| e.to_string())
             };
             let mut out = json!({"order": order});
             match tabledata::fetch_custom_sorted(&c, t, &cs, &where_, &params, &keys, num("size", 5), num("start", 0), &rules) {

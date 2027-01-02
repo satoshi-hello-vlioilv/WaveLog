@@ -4099,7 +4099,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   /* 読み込みの内訳(§9.198)。サーバーが測った値をそのまま持つ。 */
   scLastTimings=r.timings?Object.assign({},r.timings):null;
   noteRecords(r.recordsPending);
-  scState.entries=r.entries||[];scState.anchor=r.anchor;scState.warnings=r.warnings||[];
+  scState.entries=r.entries||[];scJoinPaste();scState.anchor=r.anchor;scState.warnings=r.warnings||[];
   scState.runMode=String(r.runMode||'');scState.strictTop=r.strictTop||null;
   /* 予定を取り直したら**設備停止の追加パネルも描き直す**（§9.402の追補）。
      「いま入れた」の列は`scState.entries`を見て「まだ生きているか」と
@@ -11323,8 +11323,23 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   if(!e.joined&&!e.actualSource)return e.detail||{};
   return Object.assign({},e.detail||{},e.actualSource||{},e.joined||{});
  }
- let scJoinKeys=null,scJoinKeysAt=0,scJoinSig='',scJoinSeq=0;
+ let scJoinKeys=null,scJoinKeysAt=0,scJoinSig='',scJoinAt=0,scJoinSeq=0;
  const SC_JOIN_KEYS_TTL=60000;
+ /* 引けた値の覚え（鍵の値の字 → 足す値・§9.910）。予定を読み直すと行は**別の物へ丸ごと差し替わる**ので、
+    同じ鍵の行へは引き直さずにここから付け直す（付け直さないと、読み直すたびに足した列が空になる）。 */
+ let scJoinVals=new Map();
+ const scJoinRow=e=>{
+  const o={};
+  scJoinKeys.keys.forEach(k=>{const v=contentValueOf(e.detail,k);if(v!==undefined&&v!==null&&String(v)!=='')o[k]=v});
+  return o;
+ };
+ function scJoinPaste(){
+  if(!scJoinVals.size||!scJoinKeys)return;
+  scState.entries.forEach(e=>{
+   const v=e.kind==='作業'&&scJoinVals.get(JSON.stringify(scJoinRow(e)));
+   if(v)e.joined=v;
+  });
+ }
  /* 突合に要る列名は**サーバーが答える**。予定1行は200列のスナップショットを
     持っているので、全部送ると50行で数MBの往復になる。 */
  async function scJoinKeyColumns(){
@@ -11342,9 +11357,12 @@ const SC_LOCK_WAIT_MAX_MS=4000;
       画面は結合の顔ぶれを組み立て直さない。 */
    const r=await api('/api/query-join/keys?db='+encodeURIComponent(db)+'&builtin=0&for=schedule');
    scJoinKeys={db,keys:r.keys||[],joins:r.joins||[]};
-  }catch(_){scJoinKeys={db,keys:[],joins:[]}}
-  scJoinKeysAt=Date.now();
-  return scJoinKeys;
+   scJoinKeysAt=Date.now();
+  }catch(e){
+   /* 読めなかったことを「結合が無い」と覚えない（§9.910）。前に読めた顔ぶれで続け、次の読み直しで聞き直す。 */
+   WL.quiet.note('結合の顔ぶれを読めない（次の読み直しで聞き直す）',e);
+  }
+  return scJoinKeys&&scJoinKeys.db===db?scJoinKeys:null;
  }
  /* 画面の外から中身を確かめる口(§9.51の`scheduleWorkableState`と同じ扱い)。
     **読むだけ**——結合が当たっているか、どの列が足されたかを、DOMを掘らずに
@@ -11356,7 +11374,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  });
  async function scJoinRefresh(){
   const meta=await scJoinKeyColumns();
-  if(!meta||!meta.keys.length){scState.joinColumns=[];return}
+  if(!meta)return;
+  if(!meta.keys.length){scState.joinColumns=[];scJoinSig='';return}
   const targets=scState.entries.filter(e=>e.kind==='作業');
   if(!targets.length){scState.joinColumns=[];return}
   const eq=scState.equipment;
@@ -11365,16 +11384,12 @@ const SC_LOCK_WAIT_MAX_MS=4000;
      書き込んでも画面には出ない（描いているのは新しいほうなので、値が
      入っているのに空欄のまま、という見え方になる）。 */
   const ids=targets.map(e=>String(e.id));
-  const rows=targets.map(e=>{
-   const o={};
-   meta.keys.forEach(k=>{const v=contentValueOf(e.detail,k);if(v!==undefined&&v!==null&&String(v)!=='')o[k]=v});
-   return o;
-  });
-  /* **同じ鍵なら引き直さない。** 描き直しのたびに相手のDBを引くと、
-     並べ替え1回で往復が積み上がる。 */
+  const rows=targets.map(scJoinRow);
+  /* **同じ鍵なら続けては引き直さない。** 描き直しのたびに相手のDBを引くと、
+     並べ替え1回で往復が積み上がる（値は`scJoinPaste()`が付け直している）。 */
   const sig=meta.db+'|'+JSON.stringify(rows);
-  if(sig===scJoinSig)return;
-  scJoinSig=sig;
+  if(sig===scJoinSig&&Date.now()-scJoinAt<SC_JOIN_KEYS_TTL)return;
+  scJoinSig=sig;scJoinAt=Date.now();
   const seq=++scJoinSeq;
   const joinStarted=Date.now();
   try{
@@ -11385,9 +11400,17 @@ const SC_LOCK_WAIT_MAX_MS=4000;
    /* 結合は予定を描いたあとに走るので**合計には足さない**（読み込みの
       体感には乗らない）。それでも遅ければ内訳で分かるようにしておく。 */
    if(scLastTimings){scLastTimings.join=Date.now()-joinStarted;updateFreshnessUi(scState.planFetchedAt)}
-   scState.joinColumns=r.columns||[];
-   const byId=new Map((scState.entries||[]).map(e=>[String(e.id),e]));
-   (r.values||[]).forEach((v,i)=>{const e=byId.get(ids[i]);if(e)e.joined=v});
+   /* 相手を読めなかった結合があれば、前に引けた値を残し、次の読み直しで引き直す。 */
+   const part=!!(r.summary&&r.summary.failed);
+   if(part)scJoinSig='';
+   scState.joinColumns=part?[...new Set([...scState.joinColumns,...(r.columns||[])])]:(r.columns||[]);
+   const byId=new Map((scState.entries||[]).map(e=>[String(e.id),e])),vals=new Map();
+   (r.values||[]).forEach((v,i)=>{
+    const key=JSON.stringify(rows[i]),now=part?Object.assign({},scJoinVals.get(key),v):v,e=byId.get(ids[i]);
+    vals.set(key,now);
+    if(e)e.joined=now;
+   });
+   scJoinVals=vals;
    touchContentCandidates();
    /* 結合は予定を描いたあと**数百ms〜数秒遅れて**着弾する。列幅を掴んで
       いる最中に来ると表ごと入れ替わるので待たせる（§9.211 ①）。 */
