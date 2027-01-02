@@ -65,7 +65,7 @@
  /* ---------- 全体 ---------- */
  function renderList(){
   const list=$('#masterMaintList');if(!list)return;
-  if(!st.configured){list.innerHTML='<div class="mm-empty">スケジュール機能が設定されていません(config/local.jsonのschedule_share_path未設定)。</div>';return}
+  if(!st.configured){list.innerHTML=`<div class="mm-empty">${esc(WL.scheduleView.offWord)}</div>`;return}
   if(!st.model){list.innerHTML=scopeHtml()+gapHtml()+`<div class="mm-empty">${st.gap?'読めている記録の中には完了した実績が無く、係数を作れません。':'この設備の完了実績がまだ無く、係数を作れません。完了した実績（開始と終了の時刻つき）がたまると作ります。'}</div>`;wireScope(list);return}
   /* 「1ロットの積み上げ」「係数を直す」は、点・係数を選ぶまでは案内の1行（面を空のまま取らない・§9.602）。 */
   const hint=(id,on)=>`lf-box${on?'':' is-hint'}" id="${id}`;
