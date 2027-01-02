@@ -195,6 +195,8 @@ fn say(r: Result<Seeded, Fail>) {
     }
 }
 
+/// 起動で、マスタを開けるまで待つ長さ（秒）。ウイルス対策ソフトなどが掴むのは1秒ほど。
+const OPEN_WAIT_SEC: u64 = 5;
 /// 共有から取り込むのを待つ上限（秒）。届かない共有で窓を待たせない。
 const PULL_WAIT_SEC: u64 = 5;
 
@@ -250,7 +252,31 @@ pub fn run() {
             path.display()
         ));
     }
+    if let Err(e) = wait_open(&path) {
+        return note_problem(format!(
+            "ほかのプログラムが使っているなどで、このファイルを開けないまま始まりました: {}\n\n共有の置き場の設定も読めていないので、\
+             測定の記録はこの PC にだけ入り、ほかの PC からは見えません。WaveLog を閉じて、少し待ってから開き直してください。\n\n{e}",
+            path.display()
+        ));
+    }
     say(seed_file(root, &path));
+}
+
+/// マスタを読めるまで待つ（無ければすぐ帰る）。データソースと置き場はこの直後に1回だけ読んで決めるので、ここで一瞬開けないだけで、
+/// その起動のあいだずっと既定の置き場になる（§9.906）。
+fn wait_open(path: &Path) -> Result<(), String> {
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(OPEN_WAIT_SEC);
+    loop {
+        if !path.exists() {
+            return Ok(());
+        }
+        let read = crate::master::open(path).and_then(|c| crate::master::has_table(&c, crate::master::PATH_CONFIG_TABLE));
+        match read {
+            Ok(_) => return Ok(()),
+            Err(e) if std::time::Instant::now() >= until => return Err(e.to_string()),
+            Err(_) => std::thread::sleep(std::time::Duration::from_millis(100)),
+        }
+    }
 }
 
 /// 裏の糸で続ける物。

@@ -228,7 +228,7 @@ run('test_storageui: 置き場を1枚で見せて、その場で直す（§9.267
  await page.route('**/api/access-mode',masterLost);
  await start();
  const told=await win();
- rec('マスタを読めないまま始まったら、窓で理由と連絡先を言う',told.includes(bad)&&/使えません/.test(told)&&/メンテナンス者/.test(told),told.slice(0,90));
+ rec('マスタを読めないまま始まったら、窓で理由と連絡先を言う',told.includes(bad)&&/登録を読めていません/.test(told)&&/メンテナンス者/.test(told),told.slice(0,90));
  await page.click('#appConfirmOk');
  /* 権限を読めないと既定（編集できる）で始まる。見るだけの PC にそう言う（§9.905） */
  const lost='試験: 権限の表を読めません';

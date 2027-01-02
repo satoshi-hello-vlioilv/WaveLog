@@ -1017,12 +1017,13 @@ function clSetShowDev(on){
  catch(e){WL.quiet.note('更新履歴の見え方を覚えられない（この回だけ効く）',e)}
  clRender();
 }
-/* 先頭の強調（`**…**`）＝その版の見出し。無ければ最初の1文。
+/* 先頭の強調（`**…**`）＝その版の見出し。無いとき・語を1つ強めただけのとき（「内訳」だけでは何が変わったか分からない・§9.906）は最初の1文。
    **レールにしか出さない**（中身にも出すと同じ文が2箇所に並ぶ・§CLAUDE 8）。 */
+const CL_LEAD_MIN=12;
 function clLead(entry){
  const first=String((entry.notes||[])[0]||'');
  const m=first.match(/\*\*([^*]+)\*\*/);
- const t=(m?m[1]:first).replace(/`/g,'');
+ const t=(m&&m[1].length>=CL_LEAD_MIN?m[1]:first).replace(/`|\*\*/g,'');
  const i=t.indexOf('。');
  return (i>=0?t.slice(0,i):t).trim();
 }
