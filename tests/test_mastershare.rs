@@ -12,6 +12,9 @@
 //!  9. 共有へ届かないまま起動しても、書き出せていない変更を消さない
 //!  10. 手元の写しが壊れたら、脇へ逃がして共有から作り直す（書き出せていない印を残して、種だけの写しを共有へ送らない）・
 //!      共有のファイルが壊れたら、直し方を言う・作り直せない物は動かさずに言う（§9.903）
+//!  11. 起動の瞬間に開けなければ少し待つ。待っても駄目なら言う（§9.906）
+//!  12. 動いている途中で一瞬開けなくても、読めていた設定のまま動く（§9.907）
+//!  13. 書いている最中に停電・強制終了しても、次の起動でふだんどおり読める（§9.908）
 
 use crate::app::App;
 use crate::kit::{files, rx, until, Net, Temp};
@@ -166,7 +169,135 @@ fn shut(t: &mut Net) {
     t.rec("11: 開き直せば、いつもの置き場に戻る", place(&mut a) && said.is_empty(), said);
 }
 
+/// 答えがマスタ次第の口 → （道・状態・答え）。
+fn doors(a: &mut App) -> Vec<(String, i64, Value)> {
+    let eq = "equipment=LS4";
+    let gets = [
+        "/api/path-config-master".to_string(),
+        format!("/api/schedule/plan?{eq}"),
+        "/api/schedule/overview".into(),
+        format!("/api/schedule/history?{eq}"),
+        "/api/measurement/actuals?from=2026-12-01&to=2026-12-31".into(),
+    ];
+    let mut out: Vec<(String, i64, Value)> = Vec::new();
+    for p in gets {
+        let (code, v) = a.call("GET", &p, Value::Null);
+        out.push((p, code, v));
+    }
+    let p = "/api/measurement/record-dates";
+    let (code, v) = a.post(p, json!({"items": [{"id": "x", "equipment": "LS4", "at": "2026-12-31T00:30:00"}]}));
+    out.push((p.into(), code, v));
+    out
+}
+
+fn codes(v: &[(String, i64, Value)]) -> String {
+    v.iter().map(|x| format!("{} {} {}", x.0, x.1, x.2["error"])).collect::<Vec<_>>().join(" / ")
+}
+
+/// 動いている途中で、マスタを一瞬開けない（掴まれている）とき。
+fn blink(t: &mut Net) {
+    let dir = Temp::new("blink");
+    let ups = dir.at("updates").to_string_lossy().into_owned();
+    std::fs::create_dir_all(&ups).expect("更新の置き場");
+    let mut a = App::new(dir.at("pc"), &[("schedule_share_path", &dir.at("schedule.sqlite3").to_string_lossy())]);
+    a.mode("edit");
+    for (k, v) in [("update_dir", ups.as_str()), ("cleanup_auto_enabled", "off"), ("cleanup_keep_days", "400"), ("db_mirror_interval_sec", "77")] {
+        write_to(&mut a, k, v);
+    }
+    let look = |a: &mut App| {
+        let (up, clean, copy) = (a.get("/api/app/update"), a.get("/api/cleanup"), a.get("/api/db-mirror"));
+        json!([up["dir"], clean["policy"]["auto"], clean["policy"]["keepDays"], copy["interval_sec"]])
+    };
+    let want = json!([ups, false, 400, 77]);
+    let first = look(&mut a);
+    let open = doors(&mut a);
+    t.rec("12: 前提: 決めた設定（更新の置き場・掃除の入切と日数・写しの間隔）で動いている", first == want, first.to_string());
+    let (p, kept) = (a.at("db/master.sqlite3"), a.at("db/kept"));
+    std::fs::rename(&p, &kept).expect("隠す");
+    std::fs::create_dir(&p).expect("開けない物を置く");
+    let now = look(&mut a);
+    let shut = doors(&mut a);
+    t.rec("12: マスタを一瞬開けなくても、読めていた設定のまま動く（既定へ変わらない）", now == want, now.to_string());
+    let all = |v: &[(String, i64, Value)], code: i64| v.iter().all(|x| x.1 == code);
+    t.rec("12: 前提: 共通設定・予定・俯瞰・過去履歴・測定実績・記録の日付は、ふだんは答える", all(&open, 200) && open[1].2["configured"] == json!(true), codes(&open));
+    let said = shut.iter().all(|x| x.2["error"].as_str().is_some_and(|e| e.contains("マスタを開け")));
+    t.rec("12: 開けないあいだは理由を言って断る（空の設定・「未設定」・ずれた作業日を答えない）", shut.iter().all(|x| x.1 >= 500) && said, codes(&shut));
+    std::fs::remove_dir(&p).expect("どける");
+    std::fs::rename(&kept, &p).expect("戻す");
+    write_to(&mut a, "cleanup_keep_days", "500");
+    let back = look(&mut a);
+    t.rec("12: 開けるようになれば、変えた設定がすぐ効く", back[2] == json!(500), back.to_string());
+}
+
+/// 書いている最中に停電・強制終了したときの形にする（途中まで書いた本体と、元へ戻すための書きかけの控え `-journal`）。
+fn cut_off(p: &Path) {
+    let side = |p: &Path, tail: &str| PathBuf::from(format!("{}{tail}", p.display()));
+    let (aside, journal) = (side(p, ".cut"), side(p, "-journal"));
+    let c = open(p);
+    c.execute_batch("PRAGMA cache_size=2; BEGIN IMMEDIATE; CREATE TABLE zz_cut(a);").expect("書き始める");
+    for _ in 0..400 {
+        c.execute("INSERT INTO zz_cut VALUES (?)", ["x".repeat(900)]).expect("途中まで書く");
+    }
+    std::fs::copy(p, &aside).expect("本体");
+    std::fs::copy(&journal, side(&aside, "-journal")).expect("控え");
+    c.execute_batch("ROLLBACK").expect("写しだけ残す");
+    drop(c);
+    std::fs::rename(side(&aside, "-journal"), &journal).expect("控えを置く");
+    std::fs::rename(&aside, p).expect("本体を置く");
+}
+
+fn found_dbs(dir: &Path, out: &mut Vec<PathBuf>) {
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            found_dbs(&p, out);
+        } else if p.extension().is_some_and(|x| x == "sqlite3") {
+            out.push(p);
+        }
+    }
+}
+
+/// 書いている最中に電源が落ちた次の起動（この PC が書くファイルの全部）。
+fn power_loss(t: &mut Net) {
+    let dir = Temp::new("power");
+    let share = dir.at("share");
+    std::fs::create_dir_all(&share).expect("共有");
+    let conf = [("records_share_dir", share.to_string_lossy().into_owned()), ("schedule_share_path", share.join("schedule.sqlite3").to_string_lossy().into_owned())];
+    let conf: Vec<(&str, &str)> = conf.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let mut a = App::new(dir.at("pc"), &conf);
+    a.mode("edit");
+    let rec = json!({"id": "R1", "equipment": "LS4", "lotNo": "L1", "status": "編集中", "updatedAt": "2026-10-01T00:00:00Z", "payload": "{\"id\":\"R1\"}"});
+    a.post("/api/measurement/backup", rec.clone());
+    a.post("/api/terminal/records/put", json!({"origin": "x", "records": [{"id": "R1", "updatedAt": "2026-10-01T00:00:00Z"}]}));
+    a.get("/api/schedule/plan?equipment=LS4");
+    // ふだんどおりか: 知らせが無い・記録と端末の控えが読める・次の保存も共有へ入る
+    let look = |a: &mut App| {
+        let said = a.get("/api/access-mode")["masterError"].as_str().unwrap_or("").to_string();
+        // 共有の記録を戻すのは裏の糸（画面は写し終えたら読み直す）
+        let list = until(|| a.get("/api/measurement/backup/list-view")["count"] == json!(1));
+        let plan = a.get("/api/schedule/plan?equipment=LS4")["configured"].clone();
+        let kept = a.get("/api/terminal/records")["items"].as_array().map_or(0, Vec::len);
+        let save = a.post("/api/measurement/backup", rec.clone()).1["meas_path"].as_str().unwrap_or("").contains("/share/");
+        (said.is_empty() && list && plan == json!(true) && kept == 1 && save, format!("知らせ=「{said}」 一覧={list} 予定={plan} 端末の控え={kept} 保存は共有へ={save}"))
+    };
+    let (ok, n) = look(&mut a);
+    t.rec("13: 前提: 記録・端末の控え・予定がふだんどおり読める", ok, n);
+    let mut dbs = Vec::new();
+    found_dbs(&dir.at(""), &mut dbs);
+    t.rec("13: 前提: この PC が書くファイルが4本ある（マスタ・記録・端末の控え・予定の写し）", dbs.len() == 4, format!("{dbs:?}"));
+    for p in dbs {
+        a.stop();
+        cut_off(&p);
+        a.restart();
+        let (ok, n) = look(&mut a);
+        let name = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        t.rec(&format!("13: {name} を書いている最中に電源が落ちても、次の起動はふだんどおり"), ok, n);
+    }
+}
+
 pub fn run(t: &mut Net) {
+    power_loss(t);
+    blink(t);
     shut(t);
     let dir = Temp::new("mshare");
     let share = dir.at("share/master.sqlite3");

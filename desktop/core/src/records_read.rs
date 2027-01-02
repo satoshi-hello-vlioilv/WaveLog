@@ -562,9 +562,11 @@ pub fn dates_post(ask: &Ask) -> Reply {
         Ok(x) => x,
         Err(r) => return r,
     };
-    let c = crate::datasource::dbs().and_then(|d| master::open(&d.master_path).ok());
-    // 勤務体系を引けないときは直を当てずに日付だけ答える
-    let shifts = |eq: &str| c.as_ref().and_then(|c| schedule_repo::shift_rows(c, &json!(eq)).ok()).unwrap_or_default();
+    let c = match master::live() {
+        Ok(c) => c,
+        Err(e) => return no(503, format!("記録の日付と直を引けませんでした: {e}")),
+    };
+    let shifts = |eq: &str| schedule_repo::shift_rows(&c, &json!(eq)).unwrap_or_default();
     match dates(x.get("items").and_then(Value::as_array).map_or(&[], Vec::as_slice), &shifts) {
         Ok(d) => Reply::json(200, &json!({"ok": true, "dates": d})),
         Err(e) => no(500, format!("記録の日付と直を引けませんでした: {e}")),

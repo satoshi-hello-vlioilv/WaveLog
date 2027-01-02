@@ -9,6 +9,7 @@ use crate::{paths, pyish};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 pub const PATH_CONFIG_TABLE: &str = "パス設定マスタ";
 pub const LOCAL_COPY_NAME: &str = "master.local.sqlite3";
@@ -41,6 +42,17 @@ pub fn mirror_of(root: &Path, env: paths::Env, src: &Path) -> Option<PathBuf> {
 /// この端末が実際に開くマスタのファイル。
 pub fn local_path_of(root: &Path, env: paths::Env, master: &Path) -> PathBuf {
     mirror_of(root, env, master).unwrap_or_else(|| master.to_path_buf())
+}
+
+/// 開けないことを画面へ言う字。**「未設定」「0件」と言い換えない**（§9.907）。
+pub fn busy_word(what: &str) -> String {
+    format!("{what}を開けません（ほかのプログラムが使っている等）。少し待ってから、もう一度読み直してください。")
+}
+
+/// いまのマスタを読み取り専用で開く。答えがマスタ次第の口は、開けないときに値を落とさずこの理由で断る。
+pub fn live() -> Result<Connection, String> {
+    let d = crate::datasource::dbs().ok_or("マスタの置き場がまだ決まっていません。")?;
+    open(&d.master_path).map_err(|_| busy_word("マスタ"))
 }
 
 pub(crate) fn open(path: &Path) -> rusqlite::Result<Connection> {
@@ -113,13 +125,38 @@ pub(crate) fn cell_value(v: rusqlite::types::ValueRef<'_>) -> Value {
 
 /// この端末が開くマスタの、パス設定マスタ。
 pub fn path_config(root: &Path, env: paths::Env) -> Map<String, Value> {
-    path_config_at(&local_path_of(root, env, &paths::master_db_file(root, env)))
+    path_config_known(root, env).unwrap_or_default()
 }
 
-/// [`path_config`] の、**読めなかったことを区別する**版。マスタがまだ無い・開けないなら `None`（「設定が空」ではない）。
+/// [`path_config`] の、**分からないことを区別する**版。一瞬開けない（掴まれている）ときは、前に読めた値で答える——既定へ倒すと、
+/// 切ってある掃除が動き、更新の置き場が替わる（§9.907）。マスタがまだ無い・1度も読めていないなら `None`（「設定が空」ではない）。
 pub fn path_config_known(root: &Path, env: paths::Env) -> Option<Map<String, Value>> {
+    static SEEN: Kept<Map<String, Value>> = Kept::new();
     let at = local_path_of(root, env, &paths::master_db_file(root, env));
-    at.exists().then(|| read_path_config(&at).ok()).flatten()
+    if !at.exists() {
+        return None;
+    }
+    SEEN.settle(&at, read_path_config(&at).ok())
+}
+
+/// マスタから読んだ設定の、**最後に読めた値**の覚え（§9.907）。一瞬開けないときに、既定へ倒さず前の値で答えるための1か所。
+pub struct Kept<T>(Mutex<Option<(PathBuf, T)>>);
+
+impl<T: Clone> Kept<T> {
+    #[allow(clippy::new_without_default)]
+    pub const fn new() -> Self {
+        Self(Mutex::new(None))
+    }
+
+    /// `got`＝いま読んだ結果（読めなければ`None`）。読めたら覚えて返す。読めなければ、同じファイルから前に読めた値。
+    pub fn settle(&self, at: &Path, got: Option<T>) -> Option<T> {
+        let mut seen = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(v) = got {
+            *seen = Some((at.to_path_buf(), v.clone()));
+            return Some(v);
+        }
+        seen.as_ref().filter(|(p, _)| p == at).map(|(_, v)| v.clone())
+    }
 }
 
 /// 1項目。空なら None。

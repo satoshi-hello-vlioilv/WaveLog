@@ -1,4 +1,4 @@
-# データの置き場と共有（158件）
+# データの置き場と共有（160件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,8 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 書いている最中に止まったファイル（`-journal`が残る）は、読む前に`broken_db::roll_back()`の1か所で戻す | `test_mastershare.rs` | [§9.908](../../docs/decisions/9.908.md) |
+| マスタを一瞬開けないとき、設定は最後に読めた値（`master::Kept`）、答えがマスタ次第の口は断る（`master::live()`） | `test_mastershare.rs` | [§9.907](../../docs/decisions/9.907.md) |
 | 起動で読み先を決める前に、マスタを開けるまで5秒まで待つ（`startup::wait_open()`）。開けなければ`masterError`で言う | `test_mastershare.rs` | [§9.906](../../docs/decisions/9.906.md) |
 | 測定の記録から数や一覧を答える口は`records_read::tell_missing()`で`unread`を添える。画面は`unreadText()`で言い「無い」と言わない | `test_unreadsay.js`・`test_recshare.rs` | [§9.904](../../docs/decisions/9.904.md) |
 | 壊れた SQLite を見分けて脇へ移すのは`broken_db.rs`の1か所。使うのは作り直せる物だけ（端末の控え・マスタの手元の写し） | `test_mastershare.rs`・`test_terminalstore.rs`・`test_terminal.js` | [§9.903](../../docs/decisions/9.903.md) |

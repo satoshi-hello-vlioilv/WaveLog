@@ -13,7 +13,7 @@ use crate::pyish::{py_int_str, py_str, py_str_or_empty, py_strip, truthy};
 use crate::schedule_calendar::Row;
 use crate::schedule_state::parse_dt;
 use crate::textnorm::normalize_equipment_name;
-use crate::{datasource, master, mirror_service, query, records_read, report_block_read, schedule_repo, Ask, Reply};
+use crate::{master, mirror_service, query, records_read, report_block_read, schedule_repo, Ask, Reply};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -236,10 +236,10 @@ pub fn rows_from(records: &[Arc<Item>], shifts: &dyn Fn(&str) -> Vec<Row>, q: &Q
     Ok(out)
 }
 
-/// いま見えている記録の実績の行。勤務体系を引けないときは直を当てずに出す。
+/// いま見えている記録の実績の行。マスタを開けなければ断る（直を当てずに出すと、夜の記録の作業日が1日ずれる・§9.907）。
 pub fn rows(q: &Query) -> Result<Vec<Found>, String> {
-    let c = datasource::dbs().and_then(|d| master::open(&d.master_path).ok());
-    let shifts = |eq: &str| c.as_ref().and_then(|c| schedule_repo::shift_rows(c, &json!(eq)).ok()).unwrap_or_default();
+    let c = master::live()?;
+    let shifts = |eq: &str| schedule_repo::shift_rows(&c, &json!(eq)).unwrap_or_default();
     rows_from(&current(), &shifts, q)
 }
 

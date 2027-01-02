@@ -546,6 +546,7 @@ fn now() -> f64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
 }
 
+/// 決まりを1度も読めていないあいだは`None`（既定で消し始めない・§9.907）。
 fn live() -> Option<(Places, Policy)> {
     let root = crate::env::root()?;
     let local = crate::env::local_root();
@@ -560,7 +561,7 @@ fn live() -> Option<(Places, Policy)> {
         app: root.to_path_buf(),
         visible,
     };
-    Some((at, policy_of(&crate::master::path_config(root, &paths::std_env))))
+    Some((at, policy_of(&crate::master::path_config_known(root, &paths::std_env)?)))
 }
 
 fn clean(at: &Places, pol: &Policy, want: &Want) -> Value {
@@ -608,7 +609,7 @@ fn no(status: u16, error: &str) -> Reply {
 fn answer(f: impl FnOnce(&Places, &Policy) -> Value) -> Reply {
     match live() {
         Some((at, pol)) => Reply::json(200, &f(&at, &pol)),
-        None => no(503, "アプリの置き場がまだ決まっていません。"),
+        None => no(503, "掃除の決まり（共通設定）をまだ読めていません。しばらくしてからもう一度開いてください。"),
     }
 }
 

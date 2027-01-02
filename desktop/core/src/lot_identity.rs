@@ -126,27 +126,26 @@ pub fn attach(rows: &mut [Map<String, Value>], conf: &Conf) {
     }
 }
 
-/// マスタから、いま効いている決まりを読む。読めなければ既定。
-pub fn read(master_path: &Path) -> Conf {
-    let run = || -> rusqlite::Result<Conf> {
-        let c = master::open(master_path)?;
-        let sql = format!("SELECT [{COLUMN}] FROM [{DATA_SOURCE_TABLE}] WHERE [役割]=?1 AND ([有効] IS NULL OR [有効]<>0)");
-        let mut st = c.prepare(&sql)?;
-        let mut rows = st.query(params![PURPOSE_WORK])?;
-        Ok(match rows.next()? {
-            Some(r) => parse(&crate::sqlfn::json_of(r.get_ref(0)?)),
-            None => parse(&json!("")),
-        })
-    };
-    run().unwrap_or_else(|_| parse(&json!("")))
+fn try_read(master_path: &Path) -> rusqlite::Result<Conf> {
+    let c = master::open(master_path)?;
+    let sql = format!("SELECT [{COLUMN}] FROM [{DATA_SOURCE_TABLE}] WHERE [役割]=?1 AND ([有効] IS NULL OR [有効]<>0)");
+    let mut st = c.prepare(&sql)?;
+    let mut rows = st.query(params![PURPOSE_WORK])?;
+    Ok(match rows.next()? {
+        Some(r) => parse(&crate::sqlfn::json_of(r.get_ref(0)?)),
+        None => parse(&json!("")),
+    })
 }
 
-/// 既定の置き場のマスタから読む（アプリの根が決まっていなければ既定）。
+/// マスタから、いま効いている決まりを読む。読めなければ既定。
+pub fn read(master_path: &Path) -> Conf {
+    try_read(master_path).unwrap_or_else(|_| parse(&json!("")))
+}
+
+/// 既定の置き場のマスタから読む。一瞬開けないときは前に読めた決まり（[`master::Kept`]）、1度も読めていなければ既定。
 pub fn identity() -> Conf {
-    match crate::datasource::dbs() {
-        Some(d) => read(&d.master_path),
-        None => parse(&json!("")),
-    }
+    static SEEN: master::Kept<Conf> = master::Kept::new();
+    crate::datasource::dbs().and_then(|d| SEEN.settle(&d.master_path, try_read(&d.master_path).ok())).unwrap_or_else(|| parse(&json!("")))
 }
 
 const DENIED: &str = "この端末ではロットの見分け方を変えられません。変えられるのは、アクセス権限マスタの「マスタ編集」で\

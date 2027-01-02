@@ -221,7 +221,7 @@ desktop/core/src/log_file.rs: test_rustplan test_logs test_logview
 desktop/core/src/boot_report.rs: test_parity test_rustplan test_bootreport test_logclean test_feedback
 desktop/core/src/query.rs: test_rustplan
 # 共通設定・データ接続・置き場の口（§9.805）
-desktop/core/src/path_config_read.rs: test_parity test_rustplan test_storage test_datasource test_setpage test_dsnav
+desktop/core/src/path_config_read.rs: test_parity test_rustplan test_storage test_datasource test_setpage test_dsnav test_mastershare
 desktop/core/src/path_config_write.rs: test_parity test_rustplan test_storage test_datasource test_dsrestart test_setpage test_boxactual
 desktop/core/src/storage_layout.rs: test_parity test_rustplan test_storage test_storageui test_setpage test_reccopyui test_recshare test_demoswitch
 templates/bundle.list: test_csslint test_loadorder test_globallint test_terminalstore
@@ -301,7 +301,7 @@ desktop/core/src/mirror_copy.rs: test_parity test_rustplan
 desktop/core/src/broken_db.rs: test_rustplan test_mastershare test_terminalstore test_terminal test_startup
 desktop/core/src/atomic_io.rs: test_parity test_rustplan test_storage test_appupdate test_shortcut test_mastershare
 desktop/core/src/datasource.rs: test_parity test_rustplan test_datasource test_dsrestart test_dsnav
-desktop/core/src/master.rs: test_parity test_rustplan
+desktop/core/src/master.rs: test_parity test_rustplan test_mastershare
 desktop/core/src/routes.rs: test_rustplan test_tscheck test_terminalstore test_scsave
 desktop/core/src/demo_seed.rs: test_demomode test_demoswitch test_demoui test_modeguard test_rustplan
 desktop/core/src/build_info.rs: test_scsave test_demoswitch test_bootreport test_bootui test_presence test_rustplan
@@ -365,7 +365,7 @@ desktop/core/src/schedule_display.rs: test_schedisplay test_sctimecols test_scco
 desktop/core/src/column_layout.rs: test_columnlayout test_colscope test_colsave test_colrule test_sctimecols test_roleperm test_modeguard
     test_rustplan
 desktop/core/src/operation_item.rs: test_opitemensure test_opitemwrite test_opitemlayout test_opdata test_opchoicewrite test_rustplan test_modeguard
-desktop/core/src/actuals_read.rs: test_recshare @実績 test_parity test_rustplan test_actimes test_dashapi test_dashperf
+desktop/core/src/actuals_read.rs: test_recshare @実績 test_parity test_rustplan test_actimes test_dashapi test_dashperf test_mastershare
 desktop/core/src/dash_material.rs: test_parity test_rustplan test_actimes test_dashapi test_dashperf test_dashboard
 desktop/core/src/dash_aggregate.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
 desktop/core/src/dash_abc.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
@@ -440,7 +440,7 @@ desktop/core/src/access_state.rs: test_roleperm test_parity test_rustplan
 desktop/core/src/os_names.rs: test_pcname test_rustplan
 desktop/core/src/line_ops.rs: test_parity test_rustplan
 desktop/core/src/plan_response.rs: test_parity test_rustplan
-desktop/core/src/plan_service.rs: test_parity test_rustplan
+desktop/core/src/plan_service.rs: test_parity test_rustplan test_mastershare
 desktop/core/src/plan_live.rs: test_roleperm test_rustplan
 desktop/core/src/plan_prep.rs: test_scwatch test_scwriteback test_scowner
 desktop/core/src/schedule_plan_write.rs: test_scwriteback test_scinsertpos test_plandup test_planwrite test_strictstart test_doneflow test_donestops
