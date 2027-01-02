@@ -12,7 +12,7 @@
    ============================================================ */
 (function(){
  const {requireMaintUser,setMaintLoading,tipHtml}=WL.mm;
- const st={equipment:'',configured:true,model:null,points:[],summary:null,labels:{},lot:'',sel:null};
+ const st={equipment:'',configured:true,model:null,points:[],summary:null,labels:{},gap:'',lot:'',sel:null};
  const BASIS={equipment:'この設備の実績',pooled:'全設備の実績（この設備の実績が20件に足りない間）'};
  const nameOf=k=>(st.labels[k]||{}).label||k,unitOf=k=>(st.labels[k]||{}).unit||'';
  const levelText=(k,lv)=>`${nameOf(k)}＝${lv}${unitOf(k)&&/\d/.test(lv)?' '+unitOf(k):''}`;
@@ -38,7 +38,7 @@
    const r=await api('/api/schedule/load-factors?equipment='+encodeURIComponent(st.equipment));
    if(!mine())return;                        // 待つあいだに別の設備を選んだ（§9.853）
    st.configured=!!(r&&r.configured);st.model=st.configured?r.model:null;
-   st.points=(r&&r.points)||[];st.summary=(r&&r.accuracy)||null;st.labels=(r&&r.factorLabels)||{};
+   st.points=(r&&r.points)||[];st.summary=(r&&r.accuracy)||null;st.labels=(r&&r.factorLabels)||{};st.gap=WL.records.unreadText(r&&r.unread);
    if(!st.points.some(p=>p.lot===st.lot))st.lot='';
    renderList();
    return true;
@@ -66,13 +66,15 @@
  function renderList(){
   const list=$('#masterMaintList');if(!list)return;
   if(!st.configured){list.innerHTML='<div class="mm-empty">スケジュール機能が設定されていません(config/local.jsonのschedule_share_path未設定)。</div>';return}
-  if(!st.model){list.innerHTML=scopeHtml()+'<div class="mm-empty">この設備の完了実績がまだ無く、係数を作れません。完了した実績（開始と終了の時刻つき）がたまると作ります。</div>';wireScope(list);return}
+  if(!st.model){list.innerHTML=scopeHtml()+gapHtml()+`<div class="mm-empty">${st.gap?'読めている記録の中には完了した実績が無く、係数を作れません。':'この設備の完了実績がまだ無く、係数を作れません。完了した実績（開始と終了の時刻つき）がたまると作ります。'}</div>`;wireScope(list);return}
   /* 「1ロットの積み上げ」「係数を直す」は、点・係数を選ぶまでは案内の1行（面を空のまま取らない・§9.602）。 */
   const hint=(id,on)=>`lf-box${on?'':' is-hint'}" id="${id}`;
-  list.innerHTML=`${scopeHtml()}${kpiHtml()}<div class="lf-grid"><section class="lf-col"><div class="lf-box" id="lfPlot">${plotHtml()}</div><div class="${hint('lfWf',st.points.some(p=>p.lot===st.lot))}">${wfHtml()}</div></section>`
+  list.innerHTML=`${scopeHtml()}${gapHtml()}${kpiHtml()}<div class="lf-grid"><section class="lf-col"><div class="lf-box" id="lfPlot">${plotHtml()}</div><div class="${hint('lfWf',st.points.some(p=>p.lot===st.lot))}">${wfHtml()}</div></section>`
    +`<section class="lf-col"><div class="lf-box" id="lfForest">${forestHtml()}</div><div class="${hint('lfEdit',!!st.sel)}">${editHtml()}</div></section></div>`;
   wireScope(list);wire(list);WL.popMenu.tips(list);
  }
+ /* 読めていない記録があるあいだは、少ない実績から作った係数だと言う（§9.904）。 */
+ const gapHtml=()=>st.gap?`<div class="record-mode-notice" role="status"><p class="rmn-body"><b>係数に入っていない実績があります。</b>${esc(st.gap)}。</p></div>`:'';
  function kpiHtml(){
   const m=st.model,s=st.summary,base=ovOf('BASE','');
   const card=(key,v,label,val,note,tone)=>`<div class="lf-kpi${tone?' is-'+tone:''}" data-lf-kpi="${key}" data-v="${v}"><small>${label}</small><b>${val}</b>${note?`<i>${note}</i>`:''}</div>`;

@@ -502,7 +502,7 @@
      <div class="os-pv-main">
       <div class="os-pv-board" id="osPvBoard" hidden></div>
       <div class="os-pv-bar">
-       <span id="osPvCount"></span>
+       <span id="osPvCount"></span><span class="os-pv-gap" id="osPvGap" role="status" hidden></span>
        <span class="os-pv-look" id="osPvLook" hidden>できあがり
         <span class="os-pv-seg" id="osPvLookSeg"><button type="button" data-look="paper" class="is-on">紙</button><button type="button" data-look="list">一覧（段組）</button></span></span>
        <span class="os-pv-grow"></span>
@@ -611,6 +611,9 @@
    if(scale)scale.innerHTML=pv.sheets.map((p,i)=>pageHtml(p,opt,i+1,pv.sheets.length)).join('');
    const cnt=$id('osPvCount');
    if(cnt)cnt.textContent=`${pv.items.length}件 / ${pv.sheets.length}枚`;
+   /* 読めていない実績は、刷るボタンの横で言う（設定の列の下では、送らないと目に入らない・§9.904）。 */
+   const gap=$id('osPvGap');
+   if(gap){gap.hidden=!pv.gap;gap.innerHTML=pv.gap?`<b>この紙に入っていない実績があります。</b>${esc(pv.gap)}`:''}
    const note=$id('osPvRowsNote');
    if(note)note.innerHTML=stackNote(opt);
    const fn=$id('osPvFilledNote');
@@ -802,7 +805,7 @@
  }
  async function open(o){
   const opt=o||{};
-  pv.items=(opt.items||[]).slice();
+  pv.items=(opt.items||[]).slice();pv.gap=opt.gap||'';
   pv.basis=opt.basis==='cal'?'cal':'work';
   pv.from=opt.from||'';pv.to=opt.to||'';
   pv.onClose=typeof opt.onClose==='function'?opt.onClose:null;

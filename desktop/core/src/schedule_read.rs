@@ -213,7 +213,10 @@ pub fn load_factors_get(ask: &Ask) -> Reply {
         load_factors(&master, &env.records(), &equipment, &env.stamp())
     };
     match run() {
-        Ok((status, body)) => Reply::json(status, &body),
+        Ok((status, mut body)) => {
+            crate::records_read::tell_missing(&mut body, &equipment);
+            Reply::json(status, &body)
+        }
         Err(e) => Reply::json(500, &json!({"error": format!("換算係数を読めません: {e}")})),
     }
 }
@@ -226,6 +229,7 @@ pub fn overview_get(ask: &Ask) -> Reply {
     match overview(&live) {
         Ok((status, mut body)) => {
             body["recordsPending"] = json!(pending);
+            crate::records_read::tell_missing(&mut body, "");
             Reply::json(status, &body)
         }
         Err(r) => r,

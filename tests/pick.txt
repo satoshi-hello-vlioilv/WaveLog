@@ -86,8 +86,8 @@ static/js/list/list-tools.js: @一覧 test_filtersavedui
 static/js/list/filters.js: test_readfail test_lateanswer @モーダル @フィルタ test_filterbarui test_listcache test_allrows test_nav
 # §9.302: 設備の使える機能で予定の設備の候補を絞る
 # §9.502: 段「履歴」の画面
-static/js/schedule/schedule-history.js: test_schistui test_scale test_theme
-static/js/schedule/schedule-view.js: test_readword test_splitread test_readfail test_lateanswer test_listswitch @スケジュール @モーダル test_listmodal test_eqfeature test_planstrip
+static/js/schedule/schedule-history.js: test_unreadsay test_schistui test_scale test_theme
+static/js/schedule/schedule-view.js: test_unreadsay test_readword test_splitread test_readfail test_lateanswer test_listswitch @スケジュール @モーダル test_listmodal test_eqfeature test_planstrip
 # §9.580: 初期画面の「作業予定」の帯（予定の要約と始め方は schedule-view.js の口）
 static/js/schedule/plan-strip.js: test_planstrip test_bootui test_scale
 # §9.588: 足りない設備停止の判定（純粋な関数）と、厳密モードの開始の関門
@@ -102,8 +102,8 @@ static/js/schedule/schedule-print.js: @モーダル test_scprint
 # §9.514: 実際の時刻を手で入れる小窓（予定の画面と段「履歴」が呼ぶ）
 static/js/schedule/schedule-times.js: test_sctimes test_sctimesedit test_schistui
 # 実績データリストは列の設定パネル・帳票・アクセスモードへつながる。
-static/js/report/actuals-view.js: test_readfail @実績 @モーダル @列 test_recperm test_nav
-static/js/report/opsheet-print.js: @実績 @モーダル @列
+static/js/report/actuals-view.js: test_unreadsay test_readfail @実績 @モーダル @列 test_recperm test_nav
+static/js/report/opsheet-print.js: test_unreadsay @実績 @モーダル @列
 static/js/report/record-layout.js: @実績 @列
 static/js/report/report-tree.js: test_rptree test_rpfresh test_screport
 static/js/schedule/lot-scan.js: test_lotscan
@@ -118,7 +118,7 @@ static/js/master/master-defs.js: @マスタ @モーダル @操業意匠 test_raw
 static/js/master/master-report.js: test_readword test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
     test_rlmaster @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
-static/js/master/master-data.js: test_numrefuse test_localread @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
+static/js/master/master-data.js: test_unreadsay test_numrefuse test_localread @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
     @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
 static/js/master/master-opdata.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
@@ -127,7 +127,7 @@ static/js/master/master-opdata.js: @マスタ @モーダル @操業意匠 test_r
 static/js/master/master-roll.js: test_roll test_rollio test_rollwipe
 # §9.538: アクセス権限マスタの見張りのタブと行の「できること」。
 static/js/master/master-access.js: test_roleui test_roleperm
-static/js/master/master-loadfactor.js: test_lfui test_mmboard
+static/js/master/master-loadfactor.js: test_unreadsay test_lfui test_mmboard
 static/js/master/master-equse.js: test_equse test_eqfeature test_measitems
 static/js/schedule/calendar-view.js: test_uisize test_histdel test_headbar
 # 帳票の塊の組み換え(§9.169)は列レイアウトマスタに載るので列の網も回す。
@@ -179,7 +179,7 @@ static/js/measure/measure-steps.js: test_ngcount test_ngcard @測定 @見た目
 static/js/core/terminal-sync.js: test_localread test_terminal test_terminalstore test_share test_flows
 tests/fixtures/parity/terminal_write.json: test_parity test_terminalstore
 static/js/measure/record-kept.js: test_reckeepview test_reckeepui test_reccols test_recdel
-static/js/measure/records-store.js: test_livesave test_deletespread test_blanksend test_ngcount test_clockskew test_importkeep test_syncstale test_recresend test_reckeepui test_reckeepview test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
+static/js/measure/records-store.js: test_unreadsay test_livesave test_deletespread test_blanksend test_ngcount test_clockskew test_importkeep test_syncstale test_recresend test_reckeepui test_reckeepview test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
     test_measitems test_audittrail test_recdel test_ctxfail test_eqscope test_eqsetup test_lotdsplink
 # 測定画面は test_scale(寸法の網)の巡回にも入っている(§9.127)ので見た目も回す。
 # §9.334で `measurement-*` は `measure-*` へそろえ、`measure/` へ移した。
@@ -208,7 +208,7 @@ static/css/88-logs.css: @見た目 test_logview test_logclean
 # --- サーバー(ルート) --------------------------------------------
 tests/test_saferegex.rs: test_saferegex
 # §9.628: ダッシュボードの画面（LotScope の移植）。前の画面を読んでいた網（自設備・稼働状況・見出し・待ち）も一緒に回す
-static/js/dash/: test_readfail @見た目 test_dashboard test_dashsrc test_homenav test_dbequip test_uiux test_uisize test_headbar test_flows test_waiting test_nav
+static/js/dash/: test_unreadsay test_readfail @見た目 test_dashboard test_dashsrc test_homenav test_dbequip test_uiux test_uisize test_headbar test_flows test_waiting test_nav
     test_loadorder test_eslint test_tscheck test_funclen
 static/css/63-dashboard.css: @見た目 test_dashboard test_csslint
 # §9.612: ロットの見分け方（開始の口は Rust・§9.792）
@@ -236,7 +236,7 @@ desktop/core/src/source_capability.rs: test_parity test_rustplan test_datasource
 desktop/core/src/mirror_service.rs: test_scpending test_dbopen test_listcache test_boxactual test_srcread test_rustplan
 # 不要ファイルの掃除（§9.249・§9.789）。消す道具なので、触ったら実物の置き場で確かめる網まで回す。
 desktop/core/src/record_facts.rs: test_parity test_rustplan test_scpending test_actualmatch test_lfui test_scperf
-desktop/core/src/records_read.rs: test_reckeep test_reckeepview test_recgap test_recshare test_parity test_rustplan test_recstore test_reccopyui test_recresend test_recshareui test_rptree
+desktop/core/src/records_read.rs: test_unreadsay test_reckeep test_reckeepview test_recgap test_recshare test_parity test_rustplan test_recstore test_reccopyui test_recresend test_recshareui test_rptree
     test_share test_storageui test_lfui
 desktop/core/src/cleanup.rs: test_cleanup test_parity test_rustplan test_modeguard test_mmset
 tests/fixtures/parity/cleanup.json: test_parity
@@ -365,14 +365,14 @@ desktop/core/src/schedule_display.rs: test_schedisplay test_sctimecols test_scco
 desktop/core/src/column_layout.rs: test_columnlayout test_colscope test_colsave test_colrule test_sctimecols test_roleperm test_modeguard
     test_rustplan
 desktop/core/src/operation_item.rs: test_opitemensure test_opitemwrite test_opitemlayout test_opdata test_opchoicewrite test_rustplan test_modeguard
-desktop/core/src/actuals_read.rs: @実績 test_parity test_rustplan test_actimes test_dashapi test_dashperf
+desktop/core/src/actuals_read.rs: test_recshare @実績 test_parity test_rustplan test_actimes test_dashapi test_dashperf
 desktop/core/src/dash_material.rs: test_parity test_rustplan test_actimes test_dashapi test_dashperf test_dashboard
 desktop/core/src/dash_aggregate.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
 desktop/core/src/dash_abc.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
 desktop/core/src/dash_answer.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
 desktop/core/src/dash_ops.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
 desktop/core/src/dash_work.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
-desktop/core/src/dash_sources.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
+desktop/core/src/dash_sources.rs: test_recshare test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
 desktop/core/src/dash_api.rs: test_rustplan test_dashapi test_dashperf test_equipgroupui test_dashboard test_dbequip test_modeguard test_savechip
 desktop/core/src/dash_equip.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc test_equipgroupui
 desktop/core/src/dash_keys.rs: test_parity test_rustplan test_dashapi test_dashperf test_dashboard test_dbequip test_dashsrc
@@ -419,8 +419,8 @@ desktop/core/src/master_guard.rs: test_parity test_rustplan test_modeguard test_
 desktop/core/src/master_sync.rs: test_parity test_rustplan
 desktop/core/src/master_lock.rs: test_parity test_rustplan
 desktop/core/src/presence_files.rs: test_parity test_rustplan test_presence
-desktop/core/src/schedule_read.rs: test_scboardbad test_parity test_rustplan test_lfui test_scperf test_scwarm test_scpending
-desktop/core/src/schedule_history.rs: test_parity test_rustplan test_schistui test_actualmatch test_doneflow
+desktop/core/src/schedule_read.rs: test_recshare test_scboardbad test_parity test_rustplan test_lfui test_scperf test_scwarm test_scpending
+desktop/core/src/schedule_history.rs: test_recshare test_parity test_rustplan test_schistui test_actualmatch test_doneflow
 desktop/core/src/load_factor.rs: test_parity test_rustplan
 desktop/core/src/schedule_unplanned.rs: test_parity test_rustplan test_actualmatch
 desktop/core/src/schedule_settle.rs: test_parity test_rustplan test_actualmatch test_doneflow test_donestops test_sctimes test_sctimesedit

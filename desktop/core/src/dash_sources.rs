@@ -147,8 +147,12 @@ fn work_parts(kind: Kind, equips: &[String], basis: &str) -> Result<Found, Fail>
         Kind::Rec => (REC_NAME, REC_START, "測定データ（作業の記録）"),
         Kind::Plan => (PLAN_NAME, PLAN_START, "作業予定"),
     };
+    let failed = unread_of(kind, &pick);
     if all.is_empty() {
-        return Err(stop(404, "unknown", format!("数える{what}がありません。")));
+        return Err(match failed.first() {
+            Some(f) => stop(503, if f["kind"] == "copying" { "copying" } else { "error" }, text(f, "error")),
+            None => stop(404, "unknown", format!("数える{what}がありません。")),
+        });
     }
     let clocks = clocks(&all.iter().map(|(eq, _)| eq).collect::<Vec<_>>());
     let one = |(eq, t): (String, String)| Part {
@@ -160,7 +164,21 @@ fn work_parts(kind: Kind, equips: &[String], basis: &str) -> Result<Found, Fail>
         equip: Some(Equip::Name(eq.clone())),
         name: eq,
     };
-    Ok(Found { parts: all.into_iter().map(one).collect(), failed: Vec::new(), name: name.into() })
+    Ok(Found { parts: all.into_iter().map(one).collect(), failed, name: name.into() })
+}
+
+/// 測定の記録を読めていない設備（パネルの足元が「数に入っていない」と言う・§9.904）。作業予定も、完了・作業中は記録から決まる。
+fn unread_of(kind: Kind, pick: &[String]) -> Vec<Value> {
+    let counted = |u: &Value| pick.is_empty() || u["equipment"] == "この端末" || pick.contains(&norm(&text(u, "equipment")));
+    let one = |u: Value| {
+        let say = text(&u, "say");
+        let error = match kind {
+            Kind::Rec => format!("測定の記録を読めていません（{say}）"),
+            Kind::Plan => format!("測定の記録を読めていないので、完了・作業中を数えられません（{say}）"),
+        };
+        json!({"name": u["equipment"], "error": error, "kind": if u["copying"] == true { "copying" } else { "error" }})
+    };
+    crate::records_read::missing("").into_iter().filter(counted).map(one).collect()
 }
 
 impl Live {

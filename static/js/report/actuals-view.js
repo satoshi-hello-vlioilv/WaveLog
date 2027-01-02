@@ -383,7 +383,7 @@
    eq.innerHTML=`<option value="">すべての設備</option>`
     +names.map(n=>{
       const hit=acState.equipments.find(x=>x.name===n);
-      return `<option value="${esc(n)}"${acState.equipment===n?' selected':''}>${esc(n)}${hit?`（${hit.count}件）`:acState.eqErr?'（件数不明）':'（実績なし）'}</option>`;
+      return `<option value="${esc(n)}"${acState.equipment===n?' selected':''}>${esc(n)}${eqCountWord(n,hit)}</option>`;
      }).join('');
   }
   const f=$id('acFrom'),t=$id('acTo');
@@ -407,7 +407,7 @@
  async function loadEquipments(){
   try{
    const r=await api('/api/measurement/actuals/equipments');
-   acState.equipments=(r&&r.items)||[];acState.eqErr='';
+   acState.equipments=(r&&r.items)||[];acState.eqErr='';acState.eqGap=new Set(((r&&r.unread)||[]).map(u=>u.equipment));
   }catch(e){
    acState.eqErr=(e&&e.message)||String(e);      // 前に読めた一覧は残す。読めないのを「実績なし」と言わない（§9.858）
    if(window.showToast)showToast('設備の一覧を読めませんでした',`${acState.eqErr}\nほかの設備を選ぶには、この画面を開き直してください`,6000);
@@ -442,7 +442,7 @@
  }
  async function load(force){
   const gen=++acState.gen;
-  acState.loading=true;acState.error='';
+  acState.loading=true;acState.error='';acState.gap='';
   renderList();
   const q=new URLSearchParams();
   if(acState.equipment)q.set('equipment',acState.equipment);
@@ -463,6 +463,7 @@
    acState.items=(r&&r.items)||[];
    acState.stackFor='';
    acState.total=(r&&r.total)||0;
+   acState.gap=WL.records.unreadText(r&&r.unread);
    acState.truncated=!!(r&&r.truncated);
    acState.limit=(r&&r.limit)||0;
    acState.lotFields=(r&&r.lotFields)||[];
@@ -523,6 +524,7 @@
  function noteHtml(){
   const parts=[];
   if(acState.error)parts.push(`<b class="ac-bad">読み込めませんでした</b><span>${esc(acState.error)}</span>`);
+  if(acState.gap)parts.push(`<b class="ac-bad">ここに入っていない実績があります</b><span>${esc(acState.gap)}</span>`);
   if(acState.truncated)parts.push(`<b class="ac-bad">${acState.total}件のうち${acState.limit}件だけ出しています</b>`
     +`<span>期間を狭めるか、設備を選んでください（黙って切らないためにお知らせしています）。</span>`);
   const unread=acState.items.filter(x=>!x.readable).length;
@@ -531,6 +533,16 @@
   if(!parts.length)return '';
   return parts.map(p=>`<span class="ac-note-line">${p}</span>`).join('');
  }
+ /* 設備の欄の件数。読めていない設備は、前に読めた分の件数を全部だと言わない（§9.904）。 */
+ const eqCountWord=(n,hit)=>{
+  const gap=acState.eqGap&&(acState.eqGap.has(n)||acState.eqGap.has('この端末'));
+  if(hit)return gap?`（${hit.count}件以上）`:`（${hit.count}件）`;
+  return acState.eqErr?'（件数不明）':gap?'（未確認）':'（実績なし）';
+ };
+ /* 1件も無いときの字。読めていない記録があるあいだは「無い」と言い切らない（§9.904）。 */
+ const emptyWord=()=>acState.query?'絞り込み条件に一致する実績がありません。'
+  :acState.gap?'読めている記録の中には、この設備・期間の実績がありません。読めていない記録は、上の知らせに出ています。'
+  :'この設備・期間には記録された実績がありません。期間を広げるか、設備を「すべての設備」にしてみてください。';
  function renderList(){
   const list=$id('acList');if(!list)return;
   const note=$id('acNote');
@@ -566,8 +578,7 @@
    +`</div>`;
   if(!items.length){
    const why=acState.error?'読み込みに失敗しました。上の「再読込」で試せます。'
-    :(acState.query?'絞り込み条件に一致する実績がありません。'
-      :'この設備・期間には記録された実績がありません。期間を広げるか、設備を「すべての設備」にしてみてください。');
+    :emptyWord();
    list.innerHTML=head+`<div class="ac-empty">${esc(why)}</div>`;
    paintGuide(list,keys,grp);
    return;
@@ -733,8 +744,7 @@
   }
   const items=filtered();
   if(!items.length){
-   list.innerHTML=`<div class="ac-empty">${esc(acState.query?'絞り込み条件に一致する実績がありません。'
-     :'この設備・期間には記録された実績がありません。期間を広げるか、設備を「すべての設備」にしてみてください。')}</div>`;
+   list.innerHTML=`<div class="ac-empty">${esc(emptyWord())}</div>`;
    return;
   }
   const want=acState.equipment+'|'+acState.gen;
@@ -767,7 +777,7 @@
    showToast&&showToast('配置の盤を開けません','操業データ表の画面が読み込まれていません。',5000);return;
   }
   WL.opSheet.open({equipment:acState.equipment,items:filtered(),basis:acState.basis,
-                   from:acState.from,to:acState.to,opDefs:acState.opDefs,lotFields:acState.lotFields,
+                   from:acState.from,to:acState.to,opDefs:acState.opDefs,lotFields:acState.lotFields,gap:acState.gap,
                    board:true,onClose:()=>{acState.stackFor='';renderList()}});
  }
  function syncSelectionUi(){
@@ -923,7 +933,7 @@
   }
   WL.opSheet.open({equipment:acState.equipment,items:filtered(),basis:acState.basis,
                    from:acState.from,to:acState.to,opDefs:acState.opDefs,
-                   lotFields:acState.lotFields});
+                   lotFields:acState.lotFields,gap:acState.gap});
  }
 
  /* ---------- 入口 ---------- */
