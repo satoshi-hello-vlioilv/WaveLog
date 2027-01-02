@@ -36,7 +36,11 @@ impl<'a> Live<'a> {
 }
 
 fn open_ro(p: &Path) -> Option<Connection> {
-    p.exists().then(|| Connection::open_with_flags(p, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI).ok()).flatten()
+    p.exists().then(|| read_only(p).ok()).flatten()
+}
+
+fn read_only(p: &Path) -> rusqlite::Result<Connection> {
+    Connection::open_with_flags(p, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI)
 }
 
 /// この端末の測定データ（`db_access.MEAS_DB` と同じ答え）。
@@ -156,8 +160,9 @@ pub(crate) fn live_flags() -> Value {
 
 /// 名乗り（ログイン ID・PC 名）からの権限。書込役が、頼んだ端末の権限を引くのにも使う。
 pub(crate) fn flags_of(login: &Value, pc: &Value) -> Value {
-    match datasource::dbs().and_then(|d| open_ro(&d.master_path)) {
-        Some(c) => access_repo::permission_flags(&c, login, pc),
+    match datasource::dbs().filter(|d| d.master_path.exists()).map(|d| read_only(&d.master_path)) {
+        Some(Ok(c)) => access_repo::permission_flags(&c, login, pc),
+        Some(Err(e)) => access_repo::unread_flags(&e.to_string()),
         None => crate::roles::default_permission_flags(),
     }
 }

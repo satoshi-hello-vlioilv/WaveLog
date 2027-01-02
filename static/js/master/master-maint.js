@@ -2891,8 +2891,8 @@
  async function deleteEquipmentWithReferenceCheck(item,uid){
   try{
    setMaintLoading(true,'設備マスタを無効化しています…');
-   await api('/api/equipment-master/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,user_id:uid})});
-   return true;
+   const r=await api('/api/equipment-master/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,user_id:uid})});
+   return {unchecked:!!r.referencesCheckFailed};
   }catch(e){
    if(e.code!=='schedule_references_exist')throw e;
    setMaintLoading(false);
@@ -2905,10 +2905,10 @@
      <table class="eq-ref-table"><tbody>${rows}</tbody></table>`,
     confirmLabel:'削除する',cancelLabel:'キャンセル'
    });
-   if(!proceed)return false;
+   if(!proceed)return null;
    setMaintLoading(true,'設備マスタを無効化しています…');
    await api('/api/equipment-master/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,user_id:uid,force:true})});
-   return true;
+   return {};
   }finally{
    setMaintLoading(false);
   }
@@ -2918,10 +2918,11 @@
   const nm=item[def.cols[0].k]||item.name||'';
   if(def.key==='equipment'){
    try{
-    const proceeded=await deleteEquipmentWithReferenceCheck(item,uid);
-    if(!proceeded)return;
+    const done=await deleteEquipmentWithReferenceCheck(item,uid);
+    if(!done)return;
     if(maintState.editing&&maintState.editing.id===item.id)maintState.editing=null;
-    await loadMaint(true);showToast&&showToast(def.label+'を無効化しました',nm,3600);
+    await loadMaint(true);showToast&&showToast(def.label+'を無効化しました',done.unchecked
+     ?`${nm}\n共有の予定を読めなかったので、この設備の作業予定が残っているかは確かめていません。共有につながったら、作業スケジュールで確かめてください。`:nm,done.unchecked?12000:3600);
    }catch(e){showToast&&showToast('削除できませんでした',e.message,6500)}
    return;
   }

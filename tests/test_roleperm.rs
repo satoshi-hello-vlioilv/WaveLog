@@ -172,6 +172,21 @@ fn running(t: &mut Net) {
     a.row(&[("スケジュール可否", Sql::Integer(0))]);
     a.restart();
     t.rec("どちらも不可の端末は、閲覧モードで始まる", a.get("/api/access-mode")["mode"] == "view", "");
+
+    // マスタを読めないまま始まったとき（§9.905）: 既定の「編集可」で始めるのは測定を止めないため。決めたことにはしない
+    let (p, keep) = (a.at("db/master.sqlite3"), a.at("master.keep"));
+    a.stop();
+    std::fs::copy(&p, &keep).expect("控え");
+    std::fs::write(&p, vec![0u8; 8192]).expect("壊す");
+    a.restart();
+    let j = a.get("/api/access-mode");
+    let why = j["permissionError"].as_str().unwrap_or("").to_string();
+    t.rec("権限を読めないまま始まったら、理由を答える（既定の権限を、登録どおりのように見せない）", !why.is_empty(), format!("{} {why}", j["mode"]));
+    // 名前を差し替えて戻す。上から書くと一度空になり、起動の裏の仕事が「新しいマスタ」として表を作ってしまう
+    std::fs::rename(&keep, &p).expect("戻す");
+    let j = a.get("/api/access-mode");
+    let back = j["mode"] == "view" && j["canEdit"] == false && j["permissionError"] == "";
+    t.rec("読めるようになったら、登録どおりの閲覧モードになる（編集モードのまま残らない）", back, format!("{} {}", j["mode"], j["canEdit"]));
 }
 
 pub fn run(t: &mut Net) {

@@ -2225,6 +2225,10 @@
   /* マスタが壊れていると、どの画面も「0件」や英語の断りになるだけで、なぜかが分からない（§9.903）。 */
   if(said.masterError)await alertModal({title:'マスタを読めません',
    message:'設備・項目・選択肢などの登録を読めないため、ほとんどの画面が使えません。メンテナンス者へ連絡してください。\n\n'+said.masterError});
+  /* 権限を読めないあいだは、測定を止めないため既定（編集できる）で始まる。見るだけに登録した PC がそう見えないよう言う（§9.905）。 */
+  else if(said.permissionError)await alertModal({title:'この PC の権限を確かめられません',
+   message:'登録してある権限を読めないため、いまは「編集できる」既定の権限で動いています。見るだけの PC では、測定や予定を変えないでください。\n\n'
+    +'少し待って WaveLog を開き直すと、登録どおりになります。続くときはメンテナンス者へ連絡してください。\n\n理由: '+said.permissionError});
   if(!why)return;
   const title='この PC の設定ファイルを読めません';
   const message='いつもの置き場ではなく、既定の置き場で動いています。このまま測定や登録をすると、いつものデータとは別の場所に入ります。\n\n'+why;
@@ -3974,7 +3978,8 @@
     return {cls:x.outdated?'is-old':'',attrs:forget?setRowAttrs(x.key,'押すとこの端末の記録を消せます（確かめてから）'):'',
      cells:cells.map((v,i)=>i===0?pzStateHtml(x,f):`<span${!byUsers&&i===4&&x.online?' class="is-online"':''} title="${esc(String(v))}">${esc(String(v))}</span>`)};
    }),
-   empty:{title:pzView.onlyOld?'最新でない版の端末はありません':'まだ記録がありません',text:pzView.onlyOld?'':'この版から記録を始めます。'},
+   empty:d.historyReadable===false?{title:'接続の記録を読めませんでした',text:'共有フォルダへの接続を確認してください。'}
+    :{title:pzView.onlyOld?'最新でない版の端末はありません':'まだ記録がありません',text:pzView.onlyOld?'':'この版から記録を始めます。'},
    onRow:(key,row)=>openActMenu(row,[{label:'この端末の記録を消す…',danger:true,note:'使わなくなった端末を「最新でない端末」の数から外します',
     data:{pzAct:'forget'},onClick:()=>pzForget(key)}],'この端末の記録')});
   const only=el.querySelector('#pzOnlyOld');

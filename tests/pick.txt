@@ -109,7 +109,7 @@ static/js/report/report-tree.js: test_rptree test_rpfresh test_screport
 static/js/schedule/lot-scan.js: test_lotscan
 static/js/measure/lot-split.js: test_splitread @異常位置 test_orphan test_sub
 static/js/measure/design-fix.js: test_numtype test_designfix test_splitlive test_msteps
-static/js/master/master-maint.js: test_numrefuse test_readword test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
+static/js/master/master-maint.js: test_unsurewords test_numrefuse test_readword test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
     @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
 static/js/master/master-defs.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
@@ -118,7 +118,7 @@ static/js/master/master-defs.js: @マスタ @モーダル @操業意匠 test_raw
 static/js/master/master-report.js: test_readword test_readfail @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
     test_rlmaster @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
-static/js/master/master-data.js: test_unreadsay test_numrefuse test_localread @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
+static/js/master/master-data.js: test_unsurewords test_unreadsay test_numrefuse test_localread @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal test_rlmaster
     @更新履歴
 # §9.324 R3: マスタ管理の分割ファイル（盤と同じ網で見る）
 static/js/master/master-opdata.js: @マスタ @モーダル @操業意匠 test_rawmaster test_headbar test_datasource test_qjoinui test_blockbuild test_rbmodal
@@ -179,7 +179,7 @@ static/js/measure/measure-steps.js: test_ngcount test_ngcard @測定 @見た目
 static/js/core/terminal-sync.js: test_localread test_terminal test_terminalstore test_share test_flows
 tests/fixtures/parity/terminal_write.json: test_parity test_terminalstore
 static/js/measure/record-kept.js: test_reckeepview test_reckeepui test_reccols test_recdel
-static/js/measure/records-store.js: test_unreadsay test_livesave test_deletespread test_blanksend test_ngcount test_clockskew test_importkeep test_syncstale test_recresend test_reckeepui test_reckeepview test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
+static/js/measure/records-store.js: test_unsurewords test_unreadsay test_livesave test_deletespread test_blanksend test_ngcount test_clockskew test_importkeep test_syncstale test_recresend test_reckeepui test_reckeepview test_recgap test_readword test_localread test_readfail test_lateanswer @モーダル test_share test_flows test_master test_terminal test_recperm test_reccols test_lcpanel test_eqfeature
     test_measitems test_audittrail test_recdel test_ctxfail test_eqscope test_eqsetup test_lotdsplink
 # 測定画面は test_scale(寸法の網)の巡回にも入っている(§9.127)ので見た目も回す。
 # §9.334で `measurement-*` は `measure-*` へそろえ、`measure/` へ移した。
@@ -436,12 +436,12 @@ desktop/core/src/match_io.rs: test_parity test_rustplan test_actualmatch test_bo
 desktop/core/src/access_service.rs: test_parity test_rustplan test_modeguard test_roleperm test_pcname test_nav test_roleui
 desktop/core/src/identity.rs: test_parity test_rustplan test_pcname
 desktop/core/src/access_repo.rs: test_parity test_rustplan test_roleperm
-desktop/core/src/access_state.rs: test_parity test_rustplan
+desktop/core/src/access_state.rs: test_roleperm test_parity test_rustplan
 desktop/core/src/os_names.rs: test_pcname test_rustplan
 desktop/core/src/line_ops.rs: test_parity test_rustplan
 desktop/core/src/plan_response.rs: test_parity test_rustplan
 desktop/core/src/plan_service.rs: test_parity test_rustplan
-desktop/core/src/plan_live.rs: test_rustplan
+desktop/core/src/plan_live.rs: test_roleperm test_rustplan
 desktop/core/src/plan_prep.rs: test_scwatch test_scwriteback test_scowner
 desktop/core/src/schedule_plan_write.rs: test_scwriteback test_scinsertpos test_plandup test_planwrite test_strictstart test_doneflow test_donestops
 desktop/core/src/schedule_keep.rs: test_keepactual test_boxactual test_actualmatch test_doneflow test_donestops
