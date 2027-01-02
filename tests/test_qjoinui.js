@@ -404,7 +404,33 @@ run('test_qjoinui: クエリ結合の画面（§9.193）', async ({page,rec,B,W,
   rec('すべての設備を続けて刷る紙にも、どの設備の行にも結合の値が載る',all.rows>one.rows&&all.filled===all.rows,JSON.stringify(all));
   const close=()=>page.evaluate(()=>{const b=document.querySelector('#spPvClose');if(b)b.click()});
   await close();
-  /* 引けなければ、空欄で刷る前に言う */
+  /* 引いている途中に刷っても、値が届いてから紙を組む（§9.921） */
+  const again=async()=>{await page.reload({waitUntil:'domcontentloaded'});await W.booted(page);await W.nav(page,'#openSchedule');
+   await page.waitForSelector('.sc-board-row',{timeout:20000});
+   await page.evaluate(eq=>[...document.querySelectorAll('.sc-board-row')].find(x=>x.dataset.equipment===eq).click(),EQ);
+   await page.waitForSelector('.sc-row-line [data-content-col="UI_検査結果"]',{state:'attached',timeout:20000})};
+  const shown=()=>page.evaluate(()=>{const c=[...document.querySelectorAll('.sc-row-line [data-content-col="UI_検査結果"]')];return [c.length,c.filter(n=>/合格/.test(n.textContent)).length]});
+  let open;const gate=new Promise(r=>{open=r});
+  const slowly=async r=>{await gate;return r.continue()};
+  await page.route('**/api/query-join/resolve',slowly);
+  await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({...JSON.parse(localStorage.getItem(k)||'{}'),allEquipment:false})),'SchedulePrintPrefV1');   // この設備だけの紙
+  await again();const s0=await shown();
+  await page.evaluate(()=>{document.querySelector('#scPrintBtn').click()});
+  await W.until(page,()=>/足した列の値を待っています|L00/.test(document.getElementById('spPvPaper')?.textContent||''),null,{ms:10000,what:'待っている字か紙'});
+  const early=(await paper()).rows;
+  open();await page.waitForSelector('#spPvPaper .sp-page tbody tr',{timeout:20000});await idle();const late=await paper();
+  rec('値が届く前に印刷を押しても、空欄の紙を作らず、届いてから組む',s0[1]===0&&early===0&&late.rows>0&&late.filled===late.rows,JSON.stringify([s0,early,late]));
+  await page.unroute('**/api/query-join/resolve',slowly);await close();
+  /* 画面: 引けなければ空欄の意味を言い、自分で引き直す */
+  await page.route('**/api/query-join/resolve',refuse);
+  await again();
+  await W.until(page,()=>/結合で足した列の一部を読めませんでした.*空欄は/.test(document.getElementById('toastArea').textContent),null,{ms:15000,what:'空欄の知らせ'});
+  const s1=await shown();
+  await page.unroute('**/api/query-join/resolve',refuse);
+  await W.until(page,()=>[...document.querySelectorAll('.sc-row-line [data-content-col="UI_検査結果"]')].some(n=>/合格/.test(n.textContent)),null,{ms:25000,what:'自分で引き直した値'});
+  const s2=await shown();
+  rec('画面の結合の列を引けないときは、空欄の意味を言い、自分で引き直して埋める',s1[1]===0&&s2[1]===s2[0],JSON.stringify([s1,s2]));
+ /* 引けなければ、空欄で刷る前に言う */
   await page.route('**/api/query-join/resolve',refuse);
   await page.click('#scPrintBtn');await page.waitForSelector('#spPvPaper .sp-page tbody tr',{timeout:20000});
   if(!await page.evaluate(()=>document.querySelector('.sp-pv-side [data-opt="allEquipment"]').checked))
