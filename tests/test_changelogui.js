@@ -103,9 +103,9 @@ run('test_changelogui: 更新履歴の窓（§9.286 ⑦、利用者の報告）'
   const gap=Math.round(el.getBoundingClientRect().top-main.getBoundingClientRect().top);
   return {ver,before,after:main.scrollTop,gap,
           active:target.classList.contains('is-active'),
-          lead:(target.querySelector('small')?.textContent||'').trim().length};
+          lead:rows.map(r=>[r.dataset.clVer,(r.querySelector('small')?.textContent||'').trim()]).filter(x=>x[1].length<8)};
  });
- rec('レールの行に一言（見出し）が出る',jump.lead>4,`${jump.lead}文字`);
+ rec('レールのどの行にも、何が変わったか分かる長さの一言が出る',!jump.lead.length,jump.lead.slice(0,5).map(x=>x.join(' ')).join(' / '));
  rec('レールを押すとその版が器の先頭に来る',jump.after>jump.before&&Math.abs(jump.gap)<=2,
      JSON.stringify(jump));
  rec('跳んだ先がレールで分かる',jump.active,String(jump.active));

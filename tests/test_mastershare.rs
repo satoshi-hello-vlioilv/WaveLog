@@ -129,7 +129,45 @@ fn mirrors(app: &App) -> Vec<PathBuf> {
     files(&app.at("")).into_iter().filter(|p| p.file_name().is_some_and(|n| n == "master.local.sqlite3")).collect()
 }
 
+/// 11. 壊れてはいないが、起動の瞬間だけ開けない（ウイルス対策ソフトや写しの道具が掴んでいる）
+fn shut(t: &mut Net) {
+    let dir = Temp::new("shut");
+    let share = dir.at("share");
+    std::fs::create_dir_all(&share).expect("共有");
+    let mut a = App::new(dir.at("pc"), &[("records_share_dir", &share.to_string_lossy())]);
+    let place = |a: &mut App| {
+        let j = a.post("/api/measurement/backup", json!({"id": "R1", "equipment": "LS4", "lotNo": "L1", "status": "編集中", "updatedAt": "2026-10-01T00:00:00Z", "payload": "{}"})).1;
+        j["meas_path"].as_str().unwrap_or("").contains("/share/")
+    };
+    a.mode("edit");
+    t.rec("11: 前提: 測定の記録は共有へ入る", place(&mut a), "");
+    for ms in [1000, 8000] {
+        let (p, kept) = (a.at("db/master.sqlite3"), a.at("db/kept"));
+        a.stop();
+        std::fs::rename(&p, &kept).expect("隠す");
+        std::fs::create_dir(&p).expect("開けない物を置く");
+        let back = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            std::fs::remove_dir(&p).expect("どける");
+            std::fs::rename(&kept, &p).expect("戻す");
+        });
+        a.restart();
+        let said = a.get("/api/access-mode")["masterError"].as_str().unwrap_or("").to_string();
+        back.join().expect("戻す糸");
+        let (there, n) = (place(&mut a), format!("{}秒: {said}", ms / 1000));
+        if ms == 1000 {
+            t.rec("11: 1秒だけ開けなくても、待って始まり、測定の記録は共有へ入る", there && said.is_empty(), n);
+        } else {
+            t.rec("11: 待っても開けなければ、置き場を読めていないことと次の一手を言う", said.contains("この PC にだけ入り") && said.contains("開き直して"), n);
+        }
+    }
+    a.restart();
+    let said = a.get("/api/access-mode")["masterError"].as_str().unwrap_or("").to_string();
+    t.rec("11: 開き直せば、いつもの置き場に戻る", place(&mut a) && said.is_empty(), said);
+}
+
 pub fn run(t: &mut Net) {
+    shut(t);
     let dir = Temp::new("mshare");
     let share = dir.at("share/master.sqlite3");
     std::fs::create_dir_all(dir.at("share")).expect("共有");
