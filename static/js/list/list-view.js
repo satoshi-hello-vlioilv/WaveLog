@@ -150,7 +150,7 @@ WL.listSort=listSort;
 
 /* いつも使う並びの保存・再利用。対象はフィルタと同じ「DB×テーブル×モード」。 */
 const sortPresets=(()=>{
- let items=[],picked=null;
+ let items=[],picked=null,missed=false;
  const take=WL.base.turns();
  const mode=()=>window.accessMode?.mode==='schedule'?'schedule':'';
  async function load(){
@@ -159,11 +159,11 @@ const sortPresets=(()=>{
   try{
    const q=new URLSearchParams({db:S.db,table:S.table,mode:mode()});
    const r=await api('/api/sort-presets?'+q);
-   if(mine())items=(r.items||[]).sort((a,b)=>(b.uses||0)-(a.uses||0)||a.name.localeCompare(b.name,'ja'));
-  }catch(e){WL.quiet.note('読めなくても並び替えそのものは使える(fail-open)',e)}
+   if(mine()){missed=false;items=(r.items||[]).sort((a,b)=>(b.uses||0)-(a.uses||0)||a.name.localeCompare(b.name,'ja'))}
+  }catch(e){if(mine())missed=true;WL.quiet.note('読めなくても並び替えそのものは使える(fail-open)',e)}
   return items;
  }
- return {load,all:()=>items,picked:()=>picked,setPicked:v=>{picked=v},
+ return {load,all:()=>items,missed:()=>missed,picked:()=>picked,setPicked:v=>{picked=v},
          find:id=>items.find(x=>String(x.id)===String(id))||null,
          mode};
 })();
@@ -258,6 +258,7 @@ function renderSortMenu(){
       ${String(p.id)===cur?'●':'○'} ${esc(p.name)}</button>
      <button type="button" class="lsm-del" data-act="del" data-id="${esc(String(p.id))}" title="この並びを削除">×</button>
     </div>`).join('')
+   :sortPresets.missed()?'<div class="lsm-empty">登録した並びを読めませんでした。再読込すると、もう一度読みます。</div>'
    :'<div class="lsm-empty">まだ登録がありません。見出しをクリックして並べ替えてから「今の並びを保存」を押します。</div>'}</div>
   <div class="lsm-actions">
    <button type="button" data-act="save">今の並びを保存…</button>

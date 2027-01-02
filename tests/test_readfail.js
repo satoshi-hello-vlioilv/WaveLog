@@ -99,6 +99,31 @@ run('test_readfail: 1回読めなかった設定を空と覚えない（§9.854�
  const f1=await form(),f2=await form();
  rec('操業データ: 1回読めなくても、次に開くと入力欄がそろう',!fail.length&&f1===0&&f2>0,`1回目 ${f1}・次 ${f2}`);
 
+ /* サーバーは、マスタを開けないと「200＋理由＋項目0件」で答える（§9.915）。「項目が無い設備」と覚えず、開いたまま読み直す。 */
+ let left=2;
+ const blink=r=>left-->0?r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,equipment:EQ,items:[],builtinOff:[],gridCols:12,error:'操業データの項目を読めませんでした: database is locked'})}):r.continue();
+ await page.goto(B+'/',{waitUntil:'domcontentloaded'});await W.booted(page);await idle();
+ await page.route('**/api/operation-form**',blink);
+ await page.evaluate(async()=>{
+  const j=await(await fetch('/api/table?'+new URLSearchParams({db:'SIKALOTNOW',table:'仕掛',page:1,page_size:30}))).json();
+  await WL.records.openMeasurement(j.rows.find(x=>!WL.split.hasSplit(x)));
+ });
+ await W.until(page,()=>/入力欄を出せません/.test(document.getElementById('toastArea').textContent),null,{ms:10000,what:'欄を出せない知らせ'});
+ const o1=await page.evaluate(()=>({fields:document.querySelectorAll('.opf-host').length,note:document.getElementById('opDataNote').textContent}));
+ rec('測定画面: 項目を読めなければ、理由と読み直すことを言う',o1.fields===0&&/番が空きませんでした/.test(o1.note)&&!/登録されていません/.test(o1.note),JSON.stringify(o1));
+ await page.selectOption('#crewSize',{index:1});await page.evaluate(()=>document.activeElement.blur());
+ const crew=await page.inputValue('#crewSize');
+ await W.until(page,()=>document.querySelectorAll('.opf-host').length>0,null,{ms:25000,what:'入力欄が戻る'});await idle();
+ const o2=await page.evaluate(()=>({crew:document.querySelector('#crewSize').value,hidden:document.getElementById('opDataNote').hidden,t:document.getElementById('toastArea').textContent}));
+ rec('測定画面: 開いたまま入力欄が戻り、先に選んだ値も残る',o2.hidden&&o2.crew===crew&&!!crew&&/入力欄を出しました/.test(o2.t),JSON.stringify(o2));
+ await page.unroute('**/api/operation-form**',blink);
+
+ /* 表示ルール・並べ替えの登録も、読めなければ言う（§9.915）。 */
+ fail=['/api/display-rule-master','/api/sort-presets?'];await open();
+ const o3=await page.evaluate(()=>{document.getElementById('listSortPresetBtn').click();return {t:document.getElementById('toastArea').textContent,menu:document.getElementById('listSortMenu').textContent}});
+ rec('仕掛一覧: 表示ルールを読めなければ、元の値のまま出していると言う',/表示ルールを読めませんでした/.test(o3.t),o3.t.slice(0,120));
+ rec('並べ替えの登録を読めないのを「まだ登録がありません」と言わない',/読めませんでした/.test(o3.menu)&&!/まだ登録がありません/.test(o3.menu),o3.menu.replace(/\s+/g,' ').slice(0,120));
+
  /* ---------- 読めなかったことを「無い」「読み込み中」と言わない（§9.855） ---------- */
  const many=x=>Array(99).fill(x),list=()=>page.evaluate(()=>document.getElementById('masterMaintList').textContent.replace(/\s+/g,' ').trim());
  const master=async(k,bad)=>{

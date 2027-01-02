@@ -83,6 +83,7 @@
   const p=(async()=>{
    try{
     const r=await api('/api/operation-form?equipment='+encodeURIComponent(eq));
+    if(r.error)throw new Error(String(r.error).replace(/^操業データの項目を読めませんでした: /,''));   // 読めなくても200で答える口（§9.915）。「項目が無い設備」と覚えない
     defs=Array.isArray(r.items)?r.items:[];
     builtinOff=Array.isArray(r.builtinOff)?r.builtinOff:[];
     gridCols=Number(r.gridCols)>0?Number(r.gridCols):12;
@@ -3132,7 +3133,7 @@
   if(note){
    const msgs=[];
    if(!defs.length){
-    msgs.push(readErr?`操業データの項目を読めませんでした（${esc(readErr)}）。測定は続けられます。ロットを開き直すと、もう一度読みます。`
+    msgs.push(readErr?`操業データの項目を読めませんでした（${esc(readErr)}）。測定は続けられます。自動でもう一度読みます。`
      :defsFor===null?'操業データの項目を読み込んでいます…'
      :'この設備の操業データの項目は登録されていません（マスタ管理 &gt; 操業データ項目）。');
    }
@@ -3648,6 +3649,27 @@
  async function refresh(equipment){
   await load(equipment);
   layout();
+  readAgain(equipment,0);
+ }
+ /* 読めなくて入力欄を出せなかったら、そう言って、開いているロットのまま自動で読み直す（§9.915）。打っている最中は動かさない。 */
+ const AGAIN_MS=[2000,5000,10000,30000];
+ let againTimer=0;
+ function readAgain(equipment,nth){
+  clearTimeout(againTimer);
+  const m=state()&&S.measure;
+  if(!readErr||!m)return;
+  if(!nth)showToast('操業データの入力欄を出せません',`測定は続けられます。自動でもう一度読みます。（${readErr}）`,9000,null,'op-form');
+  againTimer=setTimeout(async()=>{
+   if(!readErr||S.measure!==m)return;
+   const typing=document.activeElement&&document.activeElement.matches('.selectors input,.selectors select,.selectors textarea');
+   if(typing)return readAgain(equipment,nth+1);
+   collect();
+   await load(equipment);
+   if(S.measure!==m)return;
+   if(readErr)return readAgain(equipment,nth+1);
+   layout();
+   showToast('操業データの入力欄を出しました','読み直せました。入力を続けてください。',5000,null,'op-form');
+  },AGAIN_MS[Math.min(nth,AGAIN_MS.length-1)]);
  }
 
  window.WL=window.WL||{};
