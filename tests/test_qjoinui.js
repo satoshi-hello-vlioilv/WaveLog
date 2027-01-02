@@ -343,6 +343,21 @@ run('test_qjoinui: クエリ結合の画面（§9.193）', async ({page,rec,B,W,
   rec('スケジュール表でも同じ結合が当たる',
       !!st&&st.columns.some(c=>c.startsWith('UI_'))&&st.resolved>0,
       JSON.stringify(st));
+  /* 予定を読み直すと行は丸ごと差し替わる（書込のあと・ほかの PC の変更）。足した値は付いたまま（§9.910） */
+  const reread=async()=>{
+   await page.evaluate(()=>WL.scheduleView.reloadPlan());await idle();
+   return page.evaluate(()=>WL.scheduleJoinState());
+  };
+  const kept=await reread();
+  rec('予定を読み直しても、足した列の値が残る',!!st&&kept.resolved===st.resolved&&kept.columns.length===st.columns.length,
+      `${st&&st.resolved}行→${kept.resolved}行`);
+  const refuse=r=>r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'マスタを開けません（試験）'})});
+  await page.evaluate(()=>{const now=Date.now.bind(Date);Date.now=()=>now()+120000});   // 覚えの期限（1分）を過ぎた先へ
+  await page.route('**/api/query-join/keys?*',refuse);
+  const shut=await reread();
+  await page.unroute('**/api/query-join/keys?*',refuse);
+  rec('結合の顔ぶれを読めなくても「結合が無い」と覚えない',!!st&&shut.resolved===st.resolved&&shut.columns.length===st.columns.length,
+      `${shut.resolved}行 ${shut.columns.length}列`);
   // 内容欄へ出す項目として選ぶ（保存先はスケジュール内容表示マスタ）。
   contentTouched=true;
   await call('POST','/api/schedule-content-master',

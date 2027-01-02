@@ -1,4 +1,4 @@
-# 一覧と列（209件）
+# 一覧と列（210件）
 
 索引: [規則の置き場](README.md)｜入口: [CLAUDE.md](../../CLAUDE.md)
 
@@ -10,6 +10,7 @@
 
 | 守ること | 固定する網 | くわしく |
 | --- | --- | --- |
+| 登録した結合・表示ルールを一瞬読めないときは前に読めた物で答える（`known_definitions()`・`known()`）。1度も読めなければ理由を言う | `test_qjoin.rs` | [§9.910](../../docs/decisions/9.910.md) |
 | データ一覧の帯で譲るのは検索欄（`flex`の基準の幅を小さく取る）。知らせのボタンが出ても一覧の上端を動かさない | `test_reckeepview.js` | [§9.870](../../docs/decisions/9.870.md) |
 | データ一覧の仕上げ（下の帯・件数・上の入口）は`finishRecordList()`の1か所。0件でも必ず通す | `test_reckeepview.js` | [§9.869](../../docs/decisions/9.869.md) |
 | 失敗した読み込みをその場で頼み直さない（間をあける・`retryPresets()`）。「いつも適用」が当たっていないおそれは字で言う | `test_readfail.js` | [§9.857](../../docs/decisions/9.857.md) |

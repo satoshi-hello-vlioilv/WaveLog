@@ -209,6 +209,8 @@ fn blink(t: &mut Net) {
         json!([up["dir"], clean["policy"]["auto"], clean["policy"]["keepDays"], copy["interval_sec"]])
     };
     let want = json!([ups, false, 400, 77]);
+    // 写す係が最初の状態を控えるまでは、写しの口は 503 で断る（起こした直後・§9.910）
+    assert!(until(|| a.call("GET", "/api/db-mirror", Value::Null).0 == 200), "写しの状態が控えられない");
     let first = look(&mut a);
     let open = doors(&mut a);
     t.rec("12: 前提: 決めた設定（更新の置き場・掃除の入切と日数・写しの間隔）で動いている", first == want, first.to_string());

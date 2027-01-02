@@ -441,13 +441,26 @@ pub fn builtin_def(src: &dyn Sources) -> Option<Value> {
     }))
 }
 
-/// マスタに保存されている結合。読めなければ空。
-pub fn all_definitions(src: &dyn Sources, include_disabled: bool) -> Vec<Value> {
-    let run = || -> Result<Vec<Value>, String> {
-        let c = open_ro(&src.master_path()).map_err(|f| f.msg)?;
-        query_joins(&c, include_disabled)
-    };
-    run().unwrap_or_default()
+/// マスタに保存されている、有効な結合。一瞬開けないときは前に読めた顔ぶれ（[`crate::master::Kept`]）——空で答えると、足していた列が
+/// 黙って消え、完了突合が1件も当たらない（§9.910）。1度も読めていなければ理由。マスタがまだ無いのは「結合が無い」。
+pub fn known_definitions(src: &dyn Sources) -> Result<Vec<Value>, String> {
+    static SEEN: crate::master::Kept<Vec<Value>> = crate::master::Kept::new();
+    let at = src.master_path();
+    if !at.exists() {
+        return Ok(vec![]);
+    }
+    let got = open_ro(&at).map_err(|f| f.msg).and_then(|c| query_joins(&c, false));
+    SEEN.settle(&at, got.ok()).ok_or_else(|| crate::master::busy_word("マスタ"))
+}
+
+/// [`known_definitions`] の、分からないときは空で続ける版。
+pub fn all_definitions(src: &dyn Sources) -> Vec<Value> {
+    known_definitions(src).unwrap_or_default()
+}
+
+/// 登録した結合を1度も読めていないときに、結合の内訳で理由を言うための1件（[`apply_one`] は行に触らず理由だけ返す）。
+fn unread_def(why: &str) -> Value {
+    json!({"name": "登録した結合", "unread": why, "keys": [], "right": ""})
 }
 
 fn right_label(src: &dyn Sources, d: &Value) -> String {
@@ -472,7 +485,11 @@ pub fn definition_issue(src: &dyn Sources, d: &Value) -> String {
 /// この一覧（データソース＋表）に効く結合を、当てる順に返す。
 pub fn definitions_for(src: &dyn Sources, db_key: &str, table: &str, include_builtin: bool, for_schedule: bool) -> Vec<Value> {
     let mut out: Vec<Value> = Vec::new();
-    for d in all_definitions(src, false) {
+    for d in known_definitions(src).unwrap_or_else(|why| vec![unread_def(&why)]) {
+        if d.get("unread").is_some() {
+            out.push(d);
+            continue;
+        }
         if d_text(&d, "left") != db_key || d_text(&d, "purpose") != PURPOSE_LIST {
             continue;
         }
@@ -728,6 +745,9 @@ fn apply_one(
     columns: Vec<String>,
     rows: Vec<Row>,
 ) -> (Vec<String>, Vec<Row>, Map<String, Value>) {
+    if let Some(why) = d.get("unread").and_then(Value::as_str) {
+        return (columns, rows, info(d, false, why));
+    }
     let kind = kind_of(d);
     let keys = d.get("keys").and_then(Value::as_array).cloned().unwrap_or_default();
     if keys.is_empty() {
