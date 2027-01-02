@@ -2277,8 +2277,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  }
  function renderBladeList(){
   const box=$('#scBladeBody');if(!box)return;
-  if(!scState.equipment){
-   box.innerHTML='<div class="sc-blade-empty">設備を選んでください。</div>';return;
+  if(!scState.equipment||!planKnown()){   // 予定がまだ無いあいだに「段取りがありません」と言わない（§9.926）
+   box.innerHTML=`<div class="sc-blade-empty">${esc(scState.equipment?planWord():'設備を選んでください。')}</div>`;return;
   }
   if(scBladeHistory.failed){renderBladeUnread(box);return}
   if(scBladeHistory.items===null){
@@ -2462,7 +2462,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
   applyFieldReorderPermission();
   applyBoardModeUi();
   if(!scState.equipment){renderBladeList();return}
-  if(!(scState.entries||[]).length)await refreshAll();
+  if(!planKnown()||!scState.entries.length)await refreshAll();   // 履歴の段で設備を替えると、前の設備の予定が残っている（§9.926）
   renderBladeList();
   /* 記録と刃組マスタは**同時に**取りに行く（直列にすると段の切り替えが遅い）。
      マスタは設備ごとに1回だけ——部材の登録を直すのは稀なので、毎回は読まない
@@ -4304,6 +4304,7 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  }
 
  /* いま持っている予定（`entries`）は、選んでいる設備の物か。`planEq`が答える（入れるのは`applyPlanResult()`だけ・§9.925）。 */
+ const planWord=()=>scState.planSay||'読み込んでいます…';
  const planKnown=()=>scState.planEq===scState.equipment;
  /* 設備が替わったら、前の設備の予定を材料ごと手放す。残すと、読めなかったときに前の設備の行が新しい設備の名前で紙になる。 */
  function dropOtherPlan(){
@@ -4315,7 +4316,8 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  /* 予定がまだ無いあいだの表。「予定はまだありません」と言わない。 */
  function showPlanSay(timeline){
   if(!timeline)return;
-  renderTimelineMessage(scState.planSay||'読み込んでいます…');
+  renderTimelineMessage(planWord());
+  if(scState.boardMode==='blade')renderBladeList();
   renderPickBar(timeline);renderUndecided();renderTimesNeeded();
  }
  function renderTimelineMessage(msg){

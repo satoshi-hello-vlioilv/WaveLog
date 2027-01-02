@@ -9,7 +9,8 @@
     6. 設備の一覧（設備マスタ）を読めなくても画面は開き、自分で読み直す（§9.916）
     7. 読み直せないまま刷る紙は、いつの内容かを紙にも書く（§9.922）
     8. 続けて刷るとき、読めなかった設備が抜けることを言い、読み直せる（§9.923）
-    9. 設備を替えて読めないとき、前の設備の行を新しい設備の物として扱わない（§9.925） */
+    9. 設備を替えて読めないとき、前の設備の行を新しい設備の物として扱わない（§9.925）
+   10. 段「履歴」で設備を替えてから「刃組」へ移っても同じ（§9.926） */
 'use strict';
 const {run}=require('./lib/harness.js');
 const EQ='テスト設備A';
@@ -113,6 +114,22 @@ run('test_scmiss: 読み直せないあいだも表を残す（§9.909）', asyn
  await page.click('#spPvClose');await page.unroute('**/api/schedule/plan?*',lose);
  await W.until(page,()=>document.querySelectorAll('#scTimeline .sc-row-line').length>0,null,{ms:40000,what:'替えた先を自分で読み直す'});
  await swap(EQ);await idle();
+
+ /* ---- 10) 段「履歴」で設備を替えてから「刃組」へ移っても、前の設備の予定から段取りを探さない（§9.926） ---- */
+ const tab=re=>page.evaluate(r=>[...document.querySelectorAll('.sc-mode-toggle-btn')].find(b=>new RegExp(r).test(b.textContent)).click(),re);
+ const blade=()=>page.evaluate(()=>({設備:WL.scheduleView.equipment(),先頭:(WL.scheduleView.entries()[0]||{}).lotNo||'',字:document.querySelector('#scBladeBody').textContent.trim().slice(0,80)}));
+ const first=await page.evaluate(()=>WL.scheduleView.entries()[0].lotNo);
+ await tab('履歴');await idle();await swap(OTHER);await idle();await tab('刃組');await idle();
+ const t1=await blade();
+ rec('「履歴」で設備を替えてから「刃組」へ移ると、替えた設備の予定で段取りを探す',t1.設備===OTHER&&t1.先頭!==''&&t1.先頭!==first,JSON.stringify({first,...t1}));
+ await tab('履歴');await idle();await swap(EQ);await idle();
+ await page.evaluate(()=>window.invalidateSchedulePlanCache());every=true;await page.route('**/api/schedule/plan?*',lose);
+ await tab('刃組');await W.until(page,()=>/読めませんでした/.test(document.querySelector('#scBladeBody').textContent),null,{ms:20000,what:'刃組の段の読めない知らせ'});
+ const t2=await blade();
+ rec('予定を読めないとき、刃組の段は「段取りがありません」と言わない',/読めませんでした/.test(t2.字)&&!/ありません。?この/.test(t2.字)&&!/段取りがありません/.test(t2.字)&&t2.先頭==='',JSON.stringify(t2));
+ every=false;await page.unroute('**/api/schedule/plan?*',lose);
+ await W.until(page,()=>!/読めませんでした|読み込んでいます/.test(document.querySelector('#scBladeBody').textContent),null,{ms:40000,what:'刃組の段が自分で読み直す'});
+ await tab('個別');await idle();
 
  /* ---- 3) ほかの PC の変更の知らせ ---- */
  let up=0;
