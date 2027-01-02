@@ -333,6 +333,10 @@ fn arrives(t: &mut Net, d: &Desk, a: &mut App, mirror: &Path) {
     let after = beat();
     t.rec("14: 画面は「生きている」の答えで、変わったことが分かる", !before.is_empty() && before == still && after != before, format!("{before} → {after}"));
     t.rec("14: 取り込むだけで、共有は変えない・錠も作らない", rev(&d.share) == rev(mirror) && !d.lock.exists(), "");
+    // 行を保存する直前の画面は、見張りの30秒を待たずに取り込ませる（§9.932）
+    other_pc_writes(&d.share, "1402");
+    let said = a.get("/api/masters/fresh");
+    t.rec("14: 頼めば、その場で取り込む", said["ok"] == json!(true) && value(mirror) == "1402", format!("{said} {}", value(mirror)));
     write(a, "603"); // 次の節の前提へ戻す
 }
 

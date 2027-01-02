@@ -2846,10 +2846,39 @@
   });
   return {body,ok,firstMissing};
  }
+ /* 定義の欄へ`item`を入れたときに送る値（画面の外で組んで、保存と同じ読み方で集める）。 */
+ async function bodyOfItem(def,item){
+  const box=document.createElement('div');box.id='mmBodyProbe';box.style.display='none';
+  box.innerHTML=buildFieldControls(def,item);document.body.append(box);
+  try{
+   bindEquipmentPickers(box);bindInputHelpers(box);
+   await new Promise(done=>requestAnimationFrame(done));   // 配線が済んだあとの値（右の詳細の`paneSnap`と同じ）
+   return collectMaintBody(def,'#mmBodyProbe').body;
+  }finally{box.remove()}
+ }
+ /* 開いたあとにほかの PC が直した欄を、送る本文へ取り込む（§9.932）。やめたら`null`。 */
+ async function withOthersEdits(def,seen,body){
+  const now=await WL.mm.freshRow(def.endpoint,seen.id);
+  if(!now){
+   if(def.special)return body;   // 専用の画面の一覧は条件つきで引く物がある（無いと言い切れない）
+   throw new Error('ほかの PC がこの行を消しています。「再読込」で一覧を出し直してください。');
+  }
+  const moved=WL.mm.movedKeys(seen,now,def.fields.map(f=>f.k));
+  if(!moved.length)return body;
+  /* 組み立ての欄は画面の外で組めない。開いたときの値は行のまま＝違えば聞く。 */
+  const raw=def.fields.some(f=>f.type==='field-builder');
+  const latest=raw?now:await bodyOfItem(def,now),opened=raw?seen:await bodyOfItem(def,seen);
+  return WL.mm.mergeRow({name:`この${def.label}`,body,moved,opened,latest,who:now.updated_by,
+   label:k=>(def.fields.find(f=>f.k===k)||{}).label||k});
+ }
  async function submitMaintBody(def,editing,body){
   const endpoint=editing?def.endpoint+'/update':def.endpoint;
   try{
    setMaintLoading(true,editing?`${def.label}を更新しています…`:`${def.label}を登録しています…`);
+   if(editing){
+    body=await withOthersEdits(def,editing,body);
+    if(!body)return;   // 同じ欄が直されていて、戻って確かめる（欄はそのまま残す）
+   }
    const r=(def.key==='equipment'&&!editing)?await registerEquipmentWithChoice(body):await api(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
    if(r===null)return; // 設備の新規/復元どちらもキャンセルされた
    // 編集モーダルから保存した場合は閉じてから一覧を更新する(closeMaintEditor

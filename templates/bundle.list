@@ -89,6 +89,7 @@ list/list-tools.js  # ファイル（Excel に出力・表示の設定）と一�
 measure/measure-worklog.js
 master/master-defs.js  # マスタ管理: 定義（MASTER_DEFS / MASTER_GROUPS）
 master/master-maint.js  # マスタ管理: 盤（WL.mm を作る）
+master/master-merge.js  # マスタ管理: ほかの PC が直した欄を消さずに保存する（§9.932）
 master/master-report.js  # マスタ管理: 帳票ブロック・帳票レイアウト
 master/master-data.js  # マスタ管理: データと接続・作業スケジュール・管理
 master/master-opdata.js  # マスタ管理: 操業データ項目・選択肢・記録した値

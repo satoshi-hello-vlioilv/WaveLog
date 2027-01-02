@@ -197,6 +197,7 @@ pub static ROUTES: &[Route] = &[
     Route { method: "POST", path: "/api/cleanup/run", lan: No, handler: crate::cleanup::run_post },
     Route { method: "GET", path: "/api/access-mode", lan: Anyone, handler: crate::access_service::mode_get },
     Route { method: "POST", path: "/api/access-mode", lan: Anyone, handler: crate::access_service::mode_post },
+    Route { method: "GET", path: "/api/masters/fresh", lan: Allowed, handler: crate::master_watcher::fresh_get },
     Route { method: "POST", path: "/api/heartbeat", lan: Anyone, handler: crate::presence_service::heartbeat_post },
     Route { method: "GET", path: "/api/presence", lan: Allowed, handler: crate::presence_admin::list_get },
     Route { method: "GET", path: "/api/presence/release-spread", lan: Anyone, handler: crate::presence_admin::spread_get },
