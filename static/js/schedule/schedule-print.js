@@ -1224,7 +1224,7 @@
      if(onProgress)onProgress(`${name} の予定を集めています…`);
      try{const own=[];got={entries:await view.fetchEntries(name,own),says:own}}
      catch(e){
-      showToast&&showToast('一部の設備を読めませんでした',`${name}: ${e.message}`,5000);
+      says.push(`${name}: 予定を読めず、紙に入っていません。理由: ${e.message}`);   // 抜けたまま配らないよう、刷るまで言い続ける（§9.923）
       continue;
      }
      otherEntries.set(name,got);
@@ -1895,7 +1895,18 @@
  function closePreview(){
   const el=document.getElementById(PREVIEW_ID);if(el)el.hidden=true;
  }
- const saysHtml=()=>[...new Set(pv.says)].map(t=>`<span class="sp-pv-say" role="status">${esc(t)}</span>`).join('');
+ /* 紙にそろっていない物と、読み直す1手（§9.922・§9.923）。 */
+ const saysHtml=()=>pv.says.length?`<span class="sp-pv-say" role="status">${[...new Set(pv.says)].map(esc).join('<br>')}
+   <button type="button" id="spPvAgain" class="sp-pv-reset">もう一度読む</button></span>`:'';
+ function paintSays(facts,html){
+  facts.innerHTML=saysHtml()+html;
+  const b=facts.querySelector('#spPvAgain');
+  if(b)b.onclick=()=>{b.disabled=true;otherEntries.clear();renderPreview()};
+ }
+ /* 刷る物が無いときの字。読めなかったのを「予定がありません」と言わない。 */
+ const noPaperHtml=()=>pv.says.length?'<p class="sp-pv-empty">予定を読めなかったため、紙を作れません。</p>'
+  :`<p class="sp-pv-empty">${pv.pref.includeDone?'この設備に予定がありません。':'これから流す予定がありません。'}</p>`
+   +(pv.pref.includeDone?'':'<p class="sp-pv-empty-how">「完了・取消も載せる」を入れると過去分も出せます。</p>');
  async function renderPreview(){
   const el=document.getElementById(PREVIEW_ID);if(!el||el.hidden)return;
   /* 続けて押されたときは**最後の1回だけ**組む(チェックを続けて触ると
@@ -1909,10 +1920,8 @@
    });
    if(!pages.length||pages.every(p=>!p.rows.length)){
     pv.sheets=[];pv.sheet=0;
-    paper.innerHTML=`<p class="sp-pv-empty">${esc(pv.pref.includeDone
-      ?'この設備に予定がありません。':'これから流す予定がありません。')}</p>`
-     +(pv.pref.includeDone?'':'<p class="sp-pv-empty-how">「完了・取消も載せる」を入れると過去分も出せます。</p>');
-    facts.innerHTML='<b>0枚</b>';
+    paper.innerHTML=noPaperHtml();
+    paintSays(facts,'<b>0枚</b>');
     el.querySelector('#spPvPrint').disabled=true;
     /* 紙が無いときに前回の%を残さない（見えている紙が無いのに「62%」と
        出ていると、何かが縮んでいるように読める）。 */
@@ -1941,14 +1950,14 @@
    const fits=[...paper.querySelectorAll('.sp-page')]
     .map(p=>parseFloat(p.style.getPropertyValue('--sp-fit'))||1);
    const minFit=fits.length?Math.min(1,...fits):1;
-   facts.innerHTML=`${saysHtml()}<b>${sheets.length}枚</b>・${rows}件・${esc(size.label)}`
+   paintSays(facts,`<b>${sheets.length}枚</b>・${rows}件・${esc(size.label)}`
     +(eqs.size>1?`・${eqs.size}台ぶん`:'')
     +`・列幅 ${minFit>=1?'設定どおり':`${Math.round(minFit*100)}%に縮小`}`
     +`<small>画面では実寸の ${Math.round(zoom*100)}%（見え方だけ。紙は${esc(size.label)}のまま）`
     +(minFit>=1?''
       :`／用紙に収めるため列と文字を詰めています。設定どおりの幅で刷るには、`
        +`用紙を大きく（A3・横）するか「見える範囲の列だけ」を選んでください。`)
-    +`</small>`;
+    +`</small>`);
   }catch(e){
    paper.innerHTML=`<p class="sp-pv-empty">プレビューを作れませんでした: ${esc(e.message)}</p>`;
    pv.sheets=[];
