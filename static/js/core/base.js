@@ -1038,6 +1038,15 @@ window.WL.saveState=saveState;
              `discard()`で捨てる（＝保存せずに閉じたら開いた時点へ戻る）。
    ・live  … 掴んでいる最中の見え方。`hold()`で置き、`release()`で捨てる。
              **保存には行かない**——離した時点の値だけを`patch()`が送る。 */
+/* ---------- マスタが変わった合図（§9.930） ----------
+   設定（列・紙の配置・表示ルール・設備・保存したフィルタなど）を1回読んで覚えたままだと、ほかの PC が直しても窓を閉じるまで届かず、
+   古い控えから作った保存が相手の変更を元へ戻す。サーバーが「生きている」の答えでいまのマスタの見かけを返すので、変わった回数を数える。
+   覚える側は読んだときの`no()`を一緒に持ち、違っていれば次に使うときに読み直す（読めなければ前の控えで続ける）。
+   開いている画面をその場で描き替えない——触っている最中の物を動かさないため。 */
+const masterNews=(()=>{
+ let at='',n=0;
+ return {apply(v){if(!v||v===at)return;if(at)n++;at=v},no:()=>n};
+})();
 const columnLayout=(()=>{
  const saved=new Map();                 // target -> 保存済み
  /* その一覧の列を「みんなと同じ(common)／自分だけ(personal)」のどちらで
@@ -1049,6 +1058,9 @@ const columnLayout=(()=>{
     個人設定は**永久に載って来ない**。IDが変わったら読み直す。 */
  const loadedFor=new Map();             // target -> そのとき使った利用者ID
  let canPersonalize=false;              // 利用者IDが分かっているか(サーバーの答え)
+ const readNo=new Map();                // target -> 読んだときの`masterNews.no()`（§9.930）
+ const writes=new Map();                // target -> ここから保存した回数
+ const wrote=t=>writes.set(t,(writes.get(t)||0)+1);
  const draft=new Map();                 // target -> 設定パネルの下書き(無ければ持たない)
  const live=new Map();                  // target -> 掴んでいる最中の見え方
  /* locks=幅を固定した列(§9.119)。**幅の「自動/手動/固定」は3つの状態**で、
@@ -1077,11 +1089,15 @@ const columnLayout=(()=>{
   if(!target)return empty();
   const uid=ensureUserId();
   /* IDが後から届いたときは読み直す。**同じIDで読み済みならそのまま。** */
-  if(saved.has(target)&&loadedFor.get(target)===uid)return get(target);
+  const no=masterNews.no(),had=saved.has(target)&&loadedFor.get(target)===uid;
+  /* 触っている最中（下書き・掴んでいる最中）と、この画面だけの変更は、読み直して上書きしない。 */
+  if(had&&(readNo.get(target)===no||draft.has(target)||live.has(target)||told.has(target)))return get(target);
+  const mark=writes.get(target)||0;
   try{
    const r=await api('/api/column-layout-master?target='+encodeURIComponent(target)
                      +'&user='+encodeURIComponent(uid));
-   saved.set(target,norm(r));loadedFor.set(target,uid);
+   if(had&&(writes.get(target)||0)!==mark)return get(target);   // 読んでいるあいだにここで保存した（古い答えで戻さない・次に読み直す）
+   saved.set(target,norm(r));loadedFor.set(target,uid);readNo.set(target,no);
    /* 読めないあいだに触った下書きは、空の設定が元——当てると共通の設定を消す。 */
    if(unread.delete(target)){draft.delete(target);live.delete(target)}
    scopes.set(target,r&&r.scope==='personal'?'personal':'common');
@@ -1089,6 +1105,7 @@ const columnLayout=(()=>{
    keepRights(target,r);
   }catch(e){
    WL.quiet.note('読めなくても既定の並びで一覧は出す(fail-open)',e);
+   if(had)return get(target);   // 前に読めた設定のまま（次に読み直す）
    if(say&&!unread.size)showToast('列の設定を読めませんでした',
     '既定の並びで出しています。読み直せるまで、列幅や表示列を変えても保存しません。',7000);
    unread.add(target);
@@ -1206,7 +1223,7 @@ const columnLayout=(()=>{
    v[k]=savedOf(target)[k]||{};delete send[k];
   });
   const way=routeNow(target)||await route(target);   // 行き先を先に決める（切り替えは保存済みを入れ替える）
-  saved.set(target,v);draft.delete(target);live.delete(target);bump(target);
+  saved.set(target,v);draft.delete(target);live.delete(target);bump(target);wrote(target);
   if(way==='local')return;
   await saveState.run(target,()=>api('/api/column-layout-master',
    {method:'POST',headers:{'Content-Type':'application/json'},
@@ -1225,7 +1242,7 @@ const columnLayout=(()=>{
   const way=routeNow(target)||await route(target);
   saved.set(target,{...savedOf(target),...pick});
   if(draft.has(target))draft.set(target,{...draft.get(target),...pick});
-  bump(target);
+  bump(target);wrote(target);
   if(way==='local')return;
   await saveState.run(target,()=>api('/api/column-layout-master',
    {method:'POST',headers:{'Content-Type':'application/json'},
@@ -1322,6 +1339,7 @@ const columnLayout=(()=>{
          }};
 })();
 window.WL.columnLayout=columnLayout;
+window.WL.masterNews=masterNews;
 
 /* ---------- 列の揃え(§9.239 ④、利用者の指示) ----------
    「数値は右詰め、文字列は左詰めなど自動で書式に合わせた設定になりますが、
@@ -1602,7 +1620,7 @@ window.WL.sortSpec=sortSpec;
    **判定は画面側だけ**で行う(サーバーは生の値を返し、並べ替え・絞り込みは
    生の値のまま効かせる。書式と同じ方針)。 */
 const displayRules=(()=>{
- let cache=null,inflight=null,usageMap=null,optMap={},told=false;
+ let cache=null,readNo=0,inflight=null,usageMap=null,optMap={},told=false;
  /* 数の読み方は式の`cmp()`が持つ（§9.477・ここに写しを置かない）。 */
  /* 条件の片側を実際の値へ。self=この列 / column=他の列 / value=固定値 / calc=式。
     **他の列を見られる**ので「区分が3のときだけ○○と出す」が書ける。
@@ -1809,13 +1827,14 @@ const displayRules=(()=>{
   return out;
  }
  async function load(force){
-  if(cache&&!force)return cache;
+  const no=masterNews.no();
+  if(cache&&!force&&readNo===no)return cache;
   if(inflight&&!force)return inflight;
   inflight=(async()=>{
    try{
     const r=await api('/api/display-rule-master');
     cache=r.rules||{};usageMap=r.usage||{};optMap=r.options||{};
-    usedMemo=null;rev++;   /* 中身が変わったので「どの列を見ているか」の控えを捨てる */
+    readNo=no;usedMemo=null;rev++;   /* 中身が変わったので「どの列を見ているか」の控えを捨てる */
     told=false;
    }catch(e){
     WL.quiet.note('表示ルールを読めない（読み替えなしで出し、次に読み直す・§9.854）',e);
@@ -2656,6 +2675,7 @@ async function sendHeartbeat(){
   WL.updateNotice.apply(body&&body.update);
   WL.browserUse.apply(body&&body.browser);
   WL.serverUpdate.beat(body);
+  masterNews.apply(body&&body.masters);
   WL.equipServer.tick();
  }catch(e){
   heartbeatFailures++;

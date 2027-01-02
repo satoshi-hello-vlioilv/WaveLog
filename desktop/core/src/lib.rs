@@ -78,6 +78,7 @@ pub mod master_lock;
 pub mod master_service;
 pub mod master_sync;
 pub mod master_tables;
+pub mod master_watcher;
 pub mod master_write;
 pub mod match_io;
 pub mod measure_context;
@@ -241,6 +242,7 @@ pub fn start() {
     life::begin(); // 起動の記録・前の置き場の DB の取り込み（マスタを開く前に・§9.812）
     startup::start(); // マスタの用意（読み先を決める前に・§9.806）
     access_service::start(); // この端末の名乗りとアクセスモード（マスタの権限から・§9.808）
+    master_watcher::start(); // ほかの PC が直したマスタの取り込み（§9.930）
     storage_layout::start(); // いま効いている置き場を決めておく
     mirror_service::start(); // 共有の写し
     record_facts::start(); // 測定の記録の材料を先に作っておく（§9.829）

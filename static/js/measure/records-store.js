@@ -2359,7 +2359,7 @@ function residualEquipmentSuggestion(){const raw=WL.base.residualCourseValue();r
    空/未反映、何か別の操作で再読込されて初めて表示される」ように見える
    不具合の原因になり得る)。同一の取得処理が進行中なら新たなリクエストを
    発行せず、進行中のPromiseへ相乗りさせる。 */
-let equipmentMasterLoading=null,equipmentMasterErr='';
+let equipmentMasterLoading=null,equipmentMasterErr='',equipmentMasterNo=0;
 /* 選べる設備が1つも無い画面に出す字。**読めなかったのを「未登録」と言わない**（§9.855）——登録し直しに行かせてしまう。 */
 function noEquipmentWord(){
  return equipmentMasterState.loaded||!equipmentMasterErr?'設備マスタが未登録です。先に「設備」タブで登録してください。'
@@ -2368,16 +2368,19 @@ function noEquipmentWord(){
 /* その設備が設備マスタに無いか。**読めていないあいだは「無い」と答えない**（§9.861）。読めない理由は`noEquipmentWord()`。 */
 const equipmentGone=name=>equipmentMasterState.loaded&&!equipmentMasterState.items.some(x=>x.name===name);
 async function loadEquipmentMaster(force=false){
- if(equipmentMasterState.loaded&&!force)return equipmentMasterState;
+ const no=WL.masterNews.no(),had=equipmentMasterState.loaded&&!force;
+ if(had&&equipmentMasterNo===no)return equipmentMasterState;
  if(equipmentMasterLoading)return equipmentMasterLoading;
  equipmentMasterLoading=(async()=>{
   try{
    const result=await api('/api/equipment-master');
-   equipmentMasterErr='';
+   equipmentMasterErr='';equipmentMasterNo=no;
    equipmentMasterState={items:result.items||[],loaded:true,created:!!result.created};
    const list=$('#equipmentMasterOptions');if(list)list.innerHTML=equipmentMasterState.items.map(x=>`<option value="${esc(x.name)}"></option>`).join('');
    return equipmentMasterState;
-   }catch(e){equipmentMasterErr=e&&e.message||String(e);throw e}
+   }catch(e){
+    if(had){WL.quiet.note('設備マスタを読み直せない（前に読めた設備で続け、次に読み直す）',e);return equipmentMasterState}
+    equipmentMasterErr=e&&e.message||String(e);throw e}
   finally{equipmentMasterLoading=null}
  })();
  return equipmentMasterLoading;

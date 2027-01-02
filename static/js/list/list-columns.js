@@ -1756,7 +1756,7 @@ ${detailValueHtml(virt,f)}`;
                                    panelSrc.noTargetNote||'列の設定はその一覧ごとに保存します',3200);return}
   /* 読めていないまま開くと空の設定から始まり、保存で列の設定が消える（§9.854）。 */
   const at=target;
-  if(WL.columnLayout.unread(at)){await WL.columnLayout.load(at);if(target!==at)return}
+  await WL.columnLayout.load(at);if(target!==at)return;   // ほかの PC が直していれば、直した後の設定から始める（§9.930）
   if(WL.columnLayout.unread(at)){showToast&&showToast('列の設定を開けません','いまの設定を読めないためです。少し待ってから開き直してください。',6000);return}
   const el=ensurePanel();
   el.hidden=false;

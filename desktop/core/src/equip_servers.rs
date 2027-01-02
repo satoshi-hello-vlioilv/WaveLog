@@ -289,9 +289,7 @@ fn tick(port: u16) {
         let _ = name_it(&equipment, port); // 名乗れない訳は状態と記録に残してある
     }
     read_marks();
-    if let Err(e) = crate::master_write::catch_up() {
-        log(Level::Warning, &format!("設備のサーバー: 共有のマスタを確かめられません（次の周回でまた確かめます）: {e}"));
-    }
+    crate::master_watcher::look();
 }
 
 fn read_marks() {

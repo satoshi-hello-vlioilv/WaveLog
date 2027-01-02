@@ -174,20 +174,21 @@
   function readLocalPresets(){try{return JSON.parse(localStorage.getItem(FILTER_STORE)||'[]')}catch(_){return []}}
   function writeLocalPresets(){try{localStorage.setItem(FILTER_STORE,JSON.stringify((S.filterPresets||[]).slice(0,120)))}catch(_){WL.quiet.note('端末の覚えを書けない（次に開くと既定へ戻るだけ）',_)}}
   const jpost=(path,body)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(withUserId(body))});
-  let presetsLoadedFor=null,presetsLoading=null;
+  let presetsLoadedFor=null,presetsLoading=null,presetsNo=0;
   const presetsKeyFor=(db,table)=>`${mapKeyOf(db,table,presetMode())}\u001f${filterUserId()}`;
   const presetsReady=(db,table)=>presetsLoadedFor===presetsKeyFor(db,table);
   async function ensurePresetsFor(db,table){
     const key=presetsKeyFor(db,table);
-    if(presetsLoadedFor===key)return;
+    const had=presetsLoadedFor===key;
+    if(had&&presetsNo===WL.masterNews.no())return;
     if(presetsLoading&&presetsLoading.key===key)return presetsLoading.p;
-    const p=loadMasterPresets({db,table}).catch(WL.quiet('読めなければ次の機会に取り直す'))
+    const p=loadMasterPresets({db,table,had}).catch(WL.quiet('読めなければ次の機会に取り直す'))
       .finally(()=>{if(presetsLoading&&presetsLoading.key===key)presetsLoading=null});
     presetsLoading={key,p};
     return p;
   }
   async function loadMasterPresets(opts={}){
-    const db=opts.db!=null?opts.db:S.db,table=opts.table!=null?opts.table:S.table;
+    const db=opts.db!=null?opts.db:S.db,table=opts.table!=null?opts.table:S.table,no=WL.masterNews.no();
     try{
       const q=new URLSearchParams();if(db)q.set('db',db);if(table)q.set('table',table);
       q.set('mode',presetMode());q.set('user',filterUserId());
@@ -202,9 +203,10 @@
       /* マスタへ書けなかった控えは捨てない（「保存したのに出ない」にしない）。 */
       const localOnly=(S.filterPresets||[]).filter(pz=>!pz.master);
       S.filterPresets=[...localOnly,...fromMaster];
-      presetsLoadedFor=presetsKeyFor(db,table);
+      presetsLoadedFor=presetsKeyFor(db,table);presetsNo=no;
       S.filterPresetSource='master';presetsErr='';retryAt=0;writeLocalPresets();return true;
     }catch(e){
+      if(opts.had){WL.quiet.note('保存したフィルタを読み直せない（前に読めた物で続け、次に読み直す）',e);return false}
       presetsErr=e.message||String(e);S.filterPresets=readLocalPresets();S.filterPresetSource='local';console.warn('フィルタマスタ読込失敗、ローカルを使用',e);return false;
     }
   }

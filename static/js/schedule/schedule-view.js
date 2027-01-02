@@ -2905,14 +2905,15 @@ const SC_LOCK_WAIT_MAX_MS=4000;
     わかるように、見られるように」。
     **判定はサーバーの1箇所**（`bladeset_read.rs`の`carriage_state()`）で、画面は履歴を
     数え直さない。設備が変わったときだけ取りに行く。 */
- let scCarState=null,scCarFor='';
+ let scCarState=null,scCarFor='',scCarNo=0;
  const scCondText=c=>c
   ?`${c.strips||0}条 / t${(+c.thickness||0).toFixed(2)} / Φ${(+c.knife||0).toFixed(1)}`:'';
  async function loadCarriageState(force){
   const eq=scState.equipment||'';
   if(!eq){scCarState=null;scCarFor='';renderCarriageState();return}
-  if(!force&&scCarFor===eq)return;
-  scCarFor=eq;
+  const no=WL.masterNews.no();
+  if(!force&&scCarFor===eq&&scCarNo===no)return;   // 刃組の記録もマスタに在る（ほかの PC が記録したら読み直す・§9.930）
+  scCarFor=eq;scCarNo=no;
   try{
    const r=await api('/api/bladeset/carriage-state?equipment='+encodeURIComponent(eq));
    if(scCarFor!==eq)return;                 // 待つあいだに設備を替えた（前の設備の台車を出さない・§9.852）
@@ -5505,17 +5506,18 @@ const SC_LOCK_WAIT_MAX_MS=4000;
  }
  /* 保存済みの設定。**行が無い＝既定**（空文字を保存すると「空という設定」に
     なり、既定を変えても追随しなくなる。§9.99と同じ約束）。 */
- let scRowStyles=null,scRowStylesAt=0;
+ let scRowStyles=null,scRowStylesAt=0,scRowStylesNo=0;
  /* 題名の見せ方の語彙（§9.295）。**サーバーが答える**ので画面へ綴りを
     書き写さない（§9.163）。届くまでは空＝選ばせない（推測で並べない）。 */
  let scRowTitleVocab={looks:[],places:[],aligns:[],times:[]};
  async function loadRowStyles(force){
-  if(!force&&scRowStyles)return scRowStyles;
+  const no=WL.masterNews.no();
+  if(!force&&scRowStyles&&scRowStylesNo===no)return scRowStyles;
   try{
    const r=await api('/api/schedule/row-style-master');
    const m=new Map();
    (r.items||[]).forEach(x=>{if(x&&x.key)m.set(String(x.key),x)});
-   scRowStyles=m;scRowStylesAt=Date.now();
+   scRowStyles=m;scRowStylesAt=Date.now();scRowStylesNo=no;
    scRowTitleVocab={looks:r.titleLooks||[],places:r.titlePlaces||[],
                     aligns:r.titleAligns||[],times:r.titleTimes||[]};
   }catch(e){WL.quiet.note('行の見せ方を読めない（既定で出し、次に読み直す・§9.854）',e)}

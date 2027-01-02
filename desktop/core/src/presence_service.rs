@@ -129,7 +129,9 @@ pub fn heartbeat_post(ask: &Ask) -> Reply {
     let of = |f: fn() -> Value| if here { f() } else { Value::Null };
     let (update, asked) = (of(crate::app_update_http::beat), of(crate::server_update::beat));
     let version = crate::presence_admin::running_version();
-    Reply::json(200, &json!({"ok": true, "version": version, "update": update, "updateAsk": asked, "browser": crate::browsers::beat()}))
+    let masters = crate::master_watcher::beat(); // 変わったら画面が覚えた設定を読み直す（§9.930）
+    let v = json!({"ok": true, "version": version, "update": update, "updateAsk": asked, "browser": crate::browsers::beat(), "masters": masters});
+    Reply::json(200, &v)
 }
 
 #[cfg(test)]
